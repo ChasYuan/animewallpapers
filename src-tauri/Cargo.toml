@@ -1,0 +1,25 @@
+[package]
+name = "anime-wallpaper"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+
+[lib]
+name = "anime_wallpaper"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "=2.7.1", features = [] }
+
+[dependencies]
+rusqlite = { version = "=0.40.2", default-features = false, features = ["bundled"] }
+dom_query = { version = "=0.28.0", default-features = false }
+tauri = { version = "=2.12.2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
+tokio = { version = "1", features = ["sync", "time", "macros"] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]
+smoke-test = []
