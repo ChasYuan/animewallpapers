@@ -1,0 +1,15 @@
+export const text = {
+  title: 'Anime Wallpaper', subtitle: 'M0 · 匿名浏览原型',
+  offline: '离线契约重放', live: '源站实时读取',
+  all: 'All · 全部分级', safe: 'Safe · 安全', questionable: 'Questionable · 可疑', explicit: 'Explicit · 露骨',
+  refresh: '读取一页', loading: '正在读取…', empty: '当前页没有符合分级的图片。',
+  offlineNotice: '离线模式使用脱敏元数据和自绘占位图，不请求源站或 CDN。',
+  liveNotice: '实时模式由 Rust 读取源站；预览失败不会替换为离线图片。',
+  browserNotice: '请通过 Tauri 启动桌面原型。浏览器页面不直接请求源站。',
+  previewFailed: '预览加载失败', uploader: '投稿者', score: '总分',
+  unknown: '未知', count: '张图片', previous: '上一页', next: '下一页',
+  connection: '连接方式', auto: '自动 · API 优先', api: 'API', webpage: '网页读取',
+  activeConnection: '当前连接', fallback: 'API 不可用，已切换网页读取',
+  settingsReadFailed: '无法恢复本地设置，暂按 All 浏览；原数据已保留。',
+  settingsSaveFailed: '内容分级已生效，但未保存；重启后可能恢复旧选择。',
+};

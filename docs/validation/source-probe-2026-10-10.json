@@ -1,0 +1,22 @@
+{
+  "date": "2026-10-10",
+  "method": "Rust reqwest 0.12.28, anonymous GET, no redirects, Safe page=1 limit=3; yande.re first preview GET",
+  "results": [
+    {
+      "site": "yandere",
+      "httpStatus": 200,
+      "contentType": "application/json; charset=utf-8",
+      "posts": 3,
+      "preview": {
+        "status": "jpeg_verified",
+        "bytes": 17816
+      }
+    },
+    {
+      "site": "konachan",
+      "httpStatus": 403,
+      "contentType": "text/html; charset=UTF-8",
+      "error": "access_restricted"
+    }
+  ]
+}

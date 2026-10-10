@@ -1,9 +1,12 @@
 # 构建产物与本地缓存
 node_modules/
+.tools/
+src-tauri/gen/
 target/
 dist/
 .vite/
 .DS_Store
+__pycache__/
 
 # 本地配置与凭据
 .env
