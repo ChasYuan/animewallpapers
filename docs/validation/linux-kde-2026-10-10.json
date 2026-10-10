@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "captured_at_utc": "2026-10-10T13:20:25.107020+00:00",
+  "system": "Linux",
+  "architecture": "x86_64",
+  "kernel": "7.2.9-1-cachyos",
+  "session": {
+    "XDG_CURRENT_DESKTOP": "KDE",
+    "XDG_SESSION_TYPE": "wayland"
+  },
+  "os_release": "NAME=\"CachyOS Linux\"\nPRETTY_NAME=\"CachyOS\"\nID=cachyos\nID_LIKE=arch\nBUILD_ID=rolling\nANSI_COLOR=\"38;2;23;147;209\"\nHOME_URL=\"https://cachyos.org/\"\nDOCUMENTATION_URL=\"https://wiki.cachyos.org/\"\nSUPPORT_URL=\"https://discuss.cachyos.org/\"\nBUG_REPORT_URL=\"https://github.com/cachyos\"\nPRIVACY_POLICY_URL=\"https://terms.archlinux.org/docs/privacy-policy/\"\nLOGO=cachyos\n",
+  "probes": {
+    "node": {
+      "status": "ok",
+      "command": [
+        "node",
+        "--version"
+      ],
+      "exit_code": 0,
+      "stdout": "v26.11.1"
+    },
+    "npm": {
+      "status": "ok",
+      "command": [
+        "npm",
+        "--version"
+      ],
+      "exit_code": 0,
+      "stdout": "12.2.0"
+    },
+    "rustc": {
+      "status": "missing",
+      "command": [
+        "rustc",
+        "--version"
+      ]
+    },
+    "cargo": {
+      "status": "missing",
+      "command": [
+        "cargo",
+        "--version"
+      ]
+    },
+    "cc": {
+      "status": "ok",
+      "command": [
+        "cc",
+        "--version"
+      ],
+      "exit_code": 0,
+      "stdout": "cc (GCC) 16.2.1 20260810\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+    },
+    "flatpak": {
+      "status": "ok",
+      "command": [
+        "flatpak",
+        "--version"
+      ],
+      "exit_code": 0,
+      "stdout": "Flatpak 1.18.4"
+    },
+    "flatpak_builder": {
+      "status": "missing",
+      "command": [
+        "flatpak-builder",
+        "--version"
+      ]
+    },
+    "flatpak_runtimes": {
+      "status": "ok",
+      "command": [
+        "flatpak",
+        "list",
+        "--runtime",
+        "--columns=application,branch,arch"
+      ],
+      "exit_code": 0,
+      "stdout": "org.freedesktop.LinuxAudio.Plugins.Calf\t25.08\tx86_64\norg.freedesktop.LinuxAudio.Plugins.LSP\t25.08\tx86_64\norg.freedesktop.LinuxAudio.Plugins.MDA\t25.08\tx86_64\norg.freedesktop.LinuxAudio.Plugins.ZamPlugins\t25.08\tx86_64\norg.freedesktop.LinuxAudio.Plugins.x42Plugins\t25.08\tx86_64\norg.freedesktop.Platform\t25.08\tx86_64\norg.freedesktop.Platform\t26.08\tx86_64\norg.freedesktop.Platform.GL.default\t25.08\tx86_64\norg.freedesktop.Platform.GL.default\t25.08-extra\tx86_64\norg.freedesktop.Platform.GL.default\t26.08\tx86_64\norg.freedesktop.Platform.GL.default\t26.08-extra\tx86_64\norg.freedesktop.Platform.GL.nvidia-driver\t1.4\tx86_64\norg.freedesktop.Platform.VAAPI.nvidia\t25.08\tx86_64\norg.freedesktop.Platform.VAAPI.nvidia\t26.08\tx86_64\norg.freedesktop.Platform.codecs-extra\t25.08-extra\tx86_64\norg.freedesktop.Platform.codecs-extra\t26.08-extra\tx86_64\norg.gnome.Platform\t49\tx86_64\norg.gnome.Platform\t50\tx86_64\norg.gnome.Platform\t51\tx86_64\norg.gtk.Gtk3theme.Breeze\t3.22\tx86_64\norg.kde.KStyle.Adwaita\t6.10\tx86_64\norg.kde.Platform\t6.10\tx86_64"
+    },
+    "graphics": {
+      "status": "ok",
+      "command": [
+        "lspci",
+        "-nnk",
+        "-d",
+        "::03xx"
+      ],
+      "exit_code": 0,
+      "stdout": "08:00.0 VGA compatible controller [0300]: Desktop GPU [0300]\n\tSubsystem: PCIe Graphics\n\tKernel driver in use: nvidia\n\tKernel modules: nouveau, nvidia_drm, nvidia"
+    },
+    "native_libraries": {
+      "status": "ok",
+      "command": [
+        "pkg-config",
+        "--modversion",
+        "gtk+-3.0",
+        "webkit2gtk-4.1",
+        "javascriptcoregtk-4.1",
+        "libsoup-3.0",
+        "openssl",
+        "librsvg-2.0"
+      ],
+      "exit_code": 0,
+      "stdout": "3.24.52\n2.54.1\n2.54.1\n3.8.0\n3.6.5\n2.63.2"
+    },
+    "display": {
+      "status": "ok",
+      "command": [
+        "kscreen-doctor",
+        "-o"
+      ],
+      "exit_code": 0,
+      "stdout": "Output: 1 DP-1 [device-id]\n\tenabled\n\tconnected\n\tpriority 1\n\tDisplayPort\n\treplication source:0\n\tModes:  1:3840x2160@60.00!  10:3840x2160@25.00  11:3840x2160@23.98  12:2560x1440@159.80  13:2560x1440@120.00  14:2560x1440@59.95  15:1920x1080@119.88  16:1920x1080@100.00  17:1920x1080@60.00  18:1920x1080@59.94  19:1920x1080@50.00  2:3840x2160@160.00*  20:1920x1080@29.97  21:1920x1080@25.00  22:1920x1080@23.98  23:1600x1200@60.00  24:1280x1024@60.02  25:1280x960@60.00  26:1280x720@60.00  27:1280x720@59.94  28:1280x720@50.00  29:1024x768@75.03  3:3840x2160@143.85  30:1024x768@60.00  31:800x600@75.00  32:800x600@60.32  33:720x576@50.00  34:720x480@59.94  35:640x480@75.00  36:640x480@59.94  37:640x480@59.93  4:3840x2160@119.88  5:3840x2160@120.00  6:3840x2160@100.00  7:3840x2160@59.94  8:3840x2160@50.00  9:3840x2160@29.97 \n\tCustom modes: None\n\tGeometry: 0,0 2560x1440\n\tScale: 1.5\n\tRotation: 1\n\tOverscan: 0\n\tVrr: Never\n\tRgbRange: unknown\n\tHDR: disabled\n\tWide Color Gamut: disabled\n\tICC profile: none\n\tColor profile source: sRGB\n\tColor power preference: prefer efficiency and performance\n\tBrightness control: supported, set to 100% and dimming to 100%\n\tDDC/CI: allowed\n\tColor resolution: unknown\n\tAllow EDR: unsupported\n\tSharpness control: unsupported\n\tAutomatic brightness: unsupported\n\tAuto Rotate Policy: incapable\n\tAdaptive backlight modulation: unsupported"
+    }
+  }
+}

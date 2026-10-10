@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main-local",
+  "description": "仅本地 main 窗口可调用原型命令，无文件、shell 或远程页面权限。",
+  "windows": ["main"],
+  "permissions": []
+}

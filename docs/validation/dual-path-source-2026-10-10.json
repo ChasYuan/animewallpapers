@@ -1,0 +1,46 @@
+{
+  "date": "2026-10-10",
+  "method": "Rust connection_probe; anonymous GET; Safe page=1 limit=3; redirects disabled; no authentication or writes",
+  "results": [
+    {
+      "site": "yandere",
+      "connection": "api",
+      "httpStatus": 200,
+      "contentType": "application/json; charset=utf-8",
+      "posts": 3,
+      "postIds": [
+        1270237,
+        1270235,
+        1270233
+      ],
+      "hasNext": null
+    },
+    {
+      "site": "yandere",
+      "connection": "webpage",
+      "httpStatus": 200,
+      "contentType": "text/html; charset=utf-8",
+      "posts": 3,
+      "postIds": [
+        1270237,
+        1270233,
+        1268663
+      ],
+      "hasNext": true
+    },
+    {
+      "site": "konachan",
+      "connection": "api",
+      "httpStatus": 403,
+      "contentType": "text/html; charset=UTF-8",
+      "error": "access_restricted"
+    },
+    {
+      "site": "konachan",
+      "connection": "webpage",
+      "httpStatus": 403,
+      "contentType": "text/html; charset=UTF-8",
+      "error": "access_restricted"
+    }
+  ]
+}
