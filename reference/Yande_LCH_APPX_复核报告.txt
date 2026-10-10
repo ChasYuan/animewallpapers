@@ -1,0 +1,69 @@
+L.CH Yande Anime Wallpaper 4.1.2.0 (2016) — APPX 复核报告
+复核日期：2026-10-08
+
+一、输入文件
+- 1223L.CH.Yandeforwindows8_4.1.2.0_x64__agedc66ny1b1c.appx
+- 同名 .cer、.pfx、.pvk
+
+二、包内证据（AppxManifest.xml）
+- Package Name: 1223L.CH.Yandeforwindows8
+- Publisher: CN=4DF2125A-152A-4340-A488-E54AD9F371B6
+- Version: 4.1.2.0; ProcessorArchitecture: x64
+- DisplayName: Yande Anime Wallpaper
+- PublisherDisplayName: L.CH
+- Application: Yande.Win10.exe; EntryPoint: Yande.Win10.App
+- TargetDeviceFamily: Windows.Universal, MinVersion 10.0.10240.0, MaxVersionTested 10.0.10586.0
+- PhoneProductId: 155fc995-8671-4487-b684-00e23a73deb4 （不可直接当作 Microsoft Store 商品 ID）
+- Languages: EN, JA, ZH-HANS, ZH-HANT
+- Capabilities: internetClient, picturesLibrary
+- Extensions: backgroundTasks(timer), windows.search, windows.accountPictureProvider
+- Dependencies: Microsoft.Advertising.Xaml 10.0.1603.0; Microsoft.VCLibs.140.00 14.0.23816.0; Microsoft.NET.Native.Framework.1.3 and Runtime.1.3
+- Development metadata: Microsoft Visual Studio Enterprise 2015; .NETCore v5.0
+
+三、包内完整性与时间
+- APPX 为 ZIP 容器，测试 32 个条目均正常，未发现 ZIP 结构错误。
+- APPX 大小：6,556,725 字节
+- SHA-256：891bb890084113b13b5b0165c07954dad1aa392f66034a836d2362c3000b3318
+- 绝大多数打包条目记录为 2016-10-13 21:45，AppxSignature.p7x 记录为 2016-11-20 00:04；均属于文件系统/ZIP 元数据，不等于首次发布日。
+- APPX 内嵌签名证书与上传 CER 的 SHA-256 指纹一致：F7:D2:B5:00:83:1B:DC:4B:7F:AF:C3:66:EF:D9:B4:06:24:F8:AC:F3:C3:D8:43:5D:DD:09:9D:25:67:F6:52:DF
+- 证书为自签名，Issuer = Subject = CN=4DF2125A-152A-4340-A488-E54AD9F371B6；有效期 1999-12-31 16:00:00 UTC 至 2039-12-31 23:59:59 UTC，包含 Code Signing 扩展。
+- 注意：仅核对了证书匹配和 ZIP 结构，未完成 Windows 平台 AppX 包签名的完整密码学验证；自签名也不能证明其为最初商店签名或未经重新签名。
+
+四、重要发现：另一款 Konchan 软件的残留文案
+在 Yande 安装包的 resources.pri 里保留以下原文（拼写保持原样）：
+"The Konchan app lets you to easily visit konchan.com, download and set wallpaper from the site."
+原文写 Konchan / konchan.com，而不是 Konachan / konachan.com。很可能是旧版应用文案残留或复用资源，支持两个项目有共用代码/资源的推断，但并不证明两者同一个 Store 商品、也无法还原 Konachan 的完整安装包。
+
+五、复核过的页面与功能线索
+- resources.pri 中能确认 MainPage.xbf、ListPage.xbf、PopularPage.xbf、PreviewPage.xbf、TagPage.xbf 等 UI 资源名称。
+- 英文/中文文案直接包含：搜索、Tag、最近更新、随机、评分排行、24 小时排行、首页自定义规则、首页置顶/固定、保存到图片库、设置桌面壁纸、设置锁屏、设置账户头像/应用头像、图像信息显示、清除缓存、去除广告、18X Mode（需重启）等。
+- 排序字符串含 Newest first/last, High scores first/last, High pixels first/last, Widescreen first/last, Vote, Random。
+- 图片过滤标签含 All、Safe only、Questionable only、Explicit only 等多个选项。
+- 系统注册了后台定时任务 Moebooru.TileBackgroundTask、搜索及账户头像接口；表现细节和是否正常运行需在 Windows 环境验证。
+- DLL 存在 API 模板：
+  https://{0}/post.json?limit=15&page=1&tags={{0}}
+  https://{0}/tag.json?name={{0}}&order=count&limit=60
+  https://{0}/post/popular_recent.json
+  https://{0}/post/popular_by_day.json
+  https://{0}/post/popular_by_week.json
+  https://{0}/post/popular_by_month.json
+  https://{0}/comment.json?post_id={{0}}
+  https://{0}/user/authenticate.json
+  https://{0}/user/create.json
+  https://{0}/post/vote.json
+  URL 中 {0} 和 {{0}} 为原程序保存的格式化占位符。
+- 隐私政策地址线索：https://moe-lch106.rhcloud.com/yande/privacy
+
+六、内置图像资源
+- Assets 文件夹包含 14 张 PNG/JPG：启动画面、不同尺寸磁贴、应用图标、背景、按钮、错误图片等。
+- 图片资源并非应用运行画面的截图。
+- resources.pri 包含 XBF/XAML 资源记录，但未找到微软商店商品页截图；若要恢复真实操作界面，需要合适 Windows 运行环境或专用 XBF 解析工具。
+
+七、证书安全注意
+- .cer 仅含公开证书；.pfx 是 PKCS#12 密钥容器；.pvk 的头部标识为 Microsoft PVK 且加密标志为 0（未加密）。
+- 不要公开传输 .pfx/.pvk；原始图片提取、资源研究和 UI 资料保存不需要这些密钥。
+
+八、未能证实
+- 不能仅由 Yande APPX 确定 Konachan 的 Store 商品 ID、包版本、界面截图或原始安装包。
+- 原始 Win8 Metro 版本的具体发布日期和该版本历史均未得到证实；本文件明确是面向 Windows 10 的 UWP 版本。
+- 未对 APPX 运行时网络安全、完整签名有效性和远端服务现状进行确认。
