@@ -1,0 +1,231 @@
+use super::{AppError, Rating, Site};
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Range<T> {
+    pub min: Option<T>,
+    pub max: Option<T>,
+}
+
+impl<T: Copy + PartialOrd> Range<T> {
+    fn valid(&self, allowed: impl Fn(T) -> bool) -> bool {
+        (self.min.is_some() || self.max.is_some())
+            && self.min.is_none_or(&allowed)
+            && self.max.is_none_or(allowed)
+            && match (self.min, self.max) {
+                (Some(min), Some(max)) => min <= max,
+                _ => true,
+            }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Sort {
+    #[default]
+    Latest,
+    Score,
+    Area,
+    Ratio,
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Direction {
+    Asc,
+    #[default]
+    Desc,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum CalendarPeriod {
+    Day,
+    Week,
+    Month,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct CalendarDate {
+    pub year: u16,
+    pub month: u8,
+    pub day: u8,
+}
+
+impl CalendarDate {
+    fn valid(self) -> bool {
+        let leap = self.year.is_multiple_of(4)
+            && (!self.year.is_multiple_of(100) || self.year.is_multiple_of(400));
+        let days = match self.month {
+            1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+            4 | 6 | 9 | 11 => 30,
+            2 if leap => 29,
+            2 => 28,
+            _ => return false,
+        };
+        (1970..=9999).contains(&self.year) && self.day > 0 && self.day <= days
+    }
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum Discovery {
+    Latest {},
+    Random {},
+    Recent {
+        hours: u8,
+    },
+    Calendar {
+        period: CalendarPeriod,
+        date: CalendarDate,
+    },
+}
+
+impl Default for Discovery {
+    fn default() -> Self {
+        Self::Latest {}
+    }
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SearchSpec {
+    pub site: Site,
+    pub rating: Rating,
+    pub page: u32,
+    pub limit: u32,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub excluded_tags: Vec<String>,
+    #[serde(default)]
+    pub width: Option<Range<u32>>,
+    #[serde(default)]
+    pub height: Option<Range<u32>>,
+    #[serde(default)]
+    pub aspect_ratio: Option<Range<f64>>,
+    #[serde(default)]
+    pub aggregate_score: Option<Range<i64>>,
+    #[serde(default)]
+    pub sort: Sort,
+    #[serde(default)]
+    pub direction: Direction,
+    #[serde(default)]
+    pub discovery: Discovery,
+}
+
+impl SearchSpec {
+    pub fn new(site: Site, rating: Rating, page: u32, limit: u32) -> Self {
+        Self {
+            site,
+            rating,
+            page,
+            limit,
+            tags: Vec::new(),
+            excluded_tags: Vec::new(),
+            width: None,
+            height: None,
+            aspect_ratio: None,
+            aggregate_score: None,
+            sort: Sort::Latest,
+            direction: Direction::Desc,
+            discovery: Discovery::Latest {},
+        }
+    }
+
+    pub fn validate(&self) -> Result<(), AppError> {
+        let invalid = || AppError::new("invalid_input", "查询条件无效或超出允许范围");
+        if self.page == 0 || self.page > 1000 || self.limit == 0 || self.limit > 48 {
+            return Err(invalid());
+        }
+        if self.tags.len() + self.excluded_tags.len() > 20 {
+            return Err(invalid());
+        }
+        for tag in self.tags.iter().chain(&self.excluded_tags) {
+            // 标签只表达字面名称，元标签／操作符必须来自独立结构字段。
+            if tag.is_empty()
+                || tag.len() > 128
+                || tag.starts_with(['-', '~'])
+                || tag
+                    .chars()
+                    .any(|ch| ch.is_whitespace() || ch.is_control() || ":*~\"\\".contains(ch))
+            {
+                return Err(invalid());
+            }
+        }
+        if self.tags.iter().any(|tag| self.excluded_tags.contains(tag)) {
+            return Err(invalid());
+        }
+        if self
+            .width
+            .as_ref()
+            .is_some_and(|range| !range.valid(|v| (1..=100_000).contains(&v)))
+            || self
+                .height
+                .as_ref()
+                .is_some_and(|range| !range.valid(|v| (1..=100_000).contains(&v)))
+            || self
+                .aspect_ratio
+                .as_ref()
+                .is_some_and(|range| !range.valid(|v| v.is_finite() && (0.01..=100.0).contains(&v)))
+            || self.aggregate_score.as_ref().is_some_and(|range| {
+                !range.valid(|v| (-1_000_000_000..=1_000_000_000).contains(&v))
+            })
+        {
+            return Err(invalid());
+        }
+        match self.discovery {
+            Discovery::Latest {} => {}
+            Discovery::Random {}
+                if self.page == 1
+                    && self.sort == Sort::Latest
+                    && self.direction == Direction::Desc => {}
+            Discovery::Recent { hours: 24 } | Discovery::Calendar { .. }
+                if self.page == 1
+                    && self.sort == Sort::Latest
+                    && self.direction == Direction::Desc =>
+            {
+                if let Discovery::Calendar { date, .. } = self.discovery
+                    && !date.valid()
+                {
+                    return Err(invalid());
+                }
+            }
+            _ => return Err(invalid()),
+        }
+        Ok(())
+    }
+
+    pub fn normalized(&self) -> Result<Self, AppError> {
+        self.validate()?;
+        let mut result = self.clone();
+        result.tags.sort();
+        result.tags.dedup();
+        result.excluded_tags.sort();
+        result.excluded_tags.dedup();
+        Ok(result)
+    }
+
+    /// 当前只验收最新列表＋分级，未验证的条件不能悄悄丢弃。
+    pub fn validate_list_capability(&self) -> Result<(), AppError> {
+        self.validate()?;
+        if !self.tags.is_empty()
+            || !self.excluded_tags.is_empty()
+            || self.width.is_some()
+            || self.height.is_some()
+            || self.aspect_ratio.is_some()
+            || self.aggregate_score.is_some()
+            || self.sort != Sort::Latest
+            || self.direction != Direction::Desc
+            || self.discovery != (Discovery::Latest {})
+        {
+            return Err(AppError::new(
+                "query_unverified",
+                "所选查询条件的源站契约尚未验证，暂不可执行",
+            ));
+        }
+        Ok(())
+    }
+}
