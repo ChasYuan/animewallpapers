@@ -1,10 +1,12 @@
 use anime_wallpaper::{
     core::{
-        Rating, SearchSpec, Site,
+        ConnectionPath, Rating, SearchSpec, Site,
         query::{CalendarDate, CalendarPeriod, Direction, Discovery, Range, Sort},
     },
     providers,
 };
+use std::sync::Arc;
+use tokio::sync::Semaphore;
 
 fn spec() -> SearchSpec {
     SearchSpec::new(Site::Yandere, Rating::Safe, 1, 24)
@@ -299,7 +301,7 @@ async fn unverified_filters_never_reach_api_webpage_or_offline_parser() {
     ] {
         let mut wire = serde_json::to_value(spec()).unwrap();
         wire[field] = match field {
-            "tags" | "excludedTags" => serde_json::json!(["landscape"]),
+            "tags" | "excludedTags" => serde_json::json!(["landscape", "scenic", "tattoo"]),
             "sort" => serde_json::json!("score"),
             "direction" => serde_json::json!("asc"),
             "discovery" => serde_json::json!({"kind":"random"}),
@@ -345,4 +347,55 @@ async fn unverified_filters_never_reach_api_webpage_or_offline_parser() {
         url.query_pairs().find(|(key, _)| key == "tags").unwrap().1,
         "rating:safe"
     );
+}
+
+#[test]
+fn verified_tag_query_preserves_rating_url_encoding_and_paging() {
+    let mut input = spec();
+    input.tags = vec!["fortune×world".into()];
+    input.excluded_tags = vec!["tattoo".into()];
+    input.page = 2;
+    let api = providers::list_url(&input).unwrap();
+    let html = providers::webpage::list_url(&input).unwrap();
+    assert_eq!(api.query(), html.query());
+    assert_eq!(
+        api.query_pairs().find(|(key, _)| key == "tags").unwrap().1,
+        "fortune×world -tattoo rating:safe"
+    );
+    assert_eq!(
+        api.query_pairs().find(|(key, _)| key == "page").unwrap().1,
+        "2"
+    );
+    input.site = Site::Konachan;
+    assert_eq!(
+        providers::list_url(&input).unwrap_err().code,
+        "query_unverified"
+    );
+}
+
+#[tokio::test]
+async fn offline_tag_search_is_literal_and_cannot_override_rating() {
+    let mut input = spec();
+    input.tags = vec!["tattoo".into()];
+    input.excluded_tags = vec!["genshin_impact".into()];
+    let page = providers::parse_body(
+        include_bytes!("../fixtures/yandere-safe.json").to_vec(),
+        input.clone(),
+        ConnectionPath::Offline,
+        Arc::new(Semaphore::new(2)),
+    )
+    .await
+    .unwrap();
+    assert_eq!(page.posts.len(), 1);
+    assert_eq!(page.posts[0].post.post_id, 1270237);
+    input.rating = Rating::Explicit;
+    let page = providers::parse_body(
+        include_bytes!("../fixtures/yandere-safe.json").to_vec(),
+        input,
+        ConnectionPath::Offline,
+        Arc::new(Semaphore::new(2)),
+    )
+    .await
+    .unwrap();
+    assert!(page.posts.is_empty());
 }

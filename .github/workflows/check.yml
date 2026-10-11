@@ -47,6 +47,9 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm run check
           npm run test:grid
+          npm run test:search
+          npm run test:preview
+          npm run test:performance
           npm run build
       - name: Rust format, static checks and offline tests
         run: |

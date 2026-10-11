@@ -1,12 +1,13 @@
 use crate::core::{AppError, Rating, Site};
 use rusqlite::{Connection, TransactionBehavior, params};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::{path::PathBuf, sync::mpsc, time::Duration};
 use tokio::sync::oneshot;
 
 const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/001-local.sql"),
     include_str!("../migrations/002-private-tasks.sql"),
+    include_str!("../migrations/003-display.sql"),
 ];
 
 fn storage_error(_: rusqlite::Error) -> AppError {
@@ -14,9 +15,35 @@ fn storage_error(_: rusqlite::Error) -> AppError {
     AppError::new("storage", "本地数据库不可用，原数据已保留")
 }
 
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    System,
+    Light,
+    Dark,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Density {
+    Compact,
+    Standard,
+    Spacious,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DisplayPreferences {
+    pub show_info: bool,
+    pub theme: Theme,
+    pub density: Density,
+}
+
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Settings {
     pub rating: Rating,
+    pub display: DisplayPreferences,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -90,11 +117,13 @@ impl Database {
     }
 
     pub fn settings(&self) -> Result<Settings, AppError> {
-        let name: String = self
+        let (name, show_info, theme, density): (String, bool, String, String) = self
             .connection
-            .query_row("SELECT rating FROM settings WHERE singleton=1", [], |row| {
-                row.get(0)
-            })
+            .query_row(
+                "SELECT rating, show_info, theme, density FROM settings WHERE singleton=1",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+            )
             .map_err(storage_error)?;
         let rating = match name.as_str() {
             "all" => Rating::All,
@@ -108,7 +137,27 @@ impl Database {
                 ));
             }
         };
-        Ok(Settings { rating })
+        let invalid = || AppError::new("storage_contract", "本地显示设置结构无效，原数据已保留");
+        let theme = match theme.as_str() {
+            "system" => Theme::System,
+            "light" => Theme::Light,
+            "dark" => Theme::Dark,
+            _ => return Err(invalid()),
+        };
+        let density = match density.as_str() {
+            "compact" => Density::Compact,
+            "standard" => Density::Standard,
+            "spacious" => Density::Spacious,
+            _ => return Err(invalid()),
+        };
+        Ok(Settings {
+            rating,
+            display: DisplayPreferences {
+                show_info,
+                theme,
+                density,
+            },
+        })
     }
 
     pub fn save_rating(&mut self, rating: Rating) -> Result<Settings, AppError> {
@@ -133,7 +182,36 @@ impl Database {
             ));
         }
         tx.commit().map_err(storage_error)?;
-        Ok(Settings { rating })
+        self.settings()
+    }
+
+    pub fn save_display(&mut self, display: DisplayPreferences) -> Result<Settings, AppError> {
+        let theme = match display.theme {
+            Theme::System => "system",
+            Theme::Light => "light",
+            Theme::Dark => "dark",
+        };
+        let density = match display.density {
+            Density::Compact => "compact",
+            Density::Standard => "standard",
+            Density::Spacious => "spacious",
+        };
+        let tx = self.connection.transaction().map_err(storage_error)?;
+        if tx
+            .execute(
+                "UPDATE settings SET show_info=?1, theme=?2, density=?3 WHERE singleton=1",
+                params![display.show_info, theme, density],
+            )
+            .map_err(storage_error)?
+            != 1
+        {
+            return Err(AppError::new(
+                "storage_contract",
+                "本地设置记录缺失，原数据已保留",
+            ));
+        }
+        tx.commit().map_err(storage_error)?;
+        self.settings()
     }
 }
 
@@ -163,6 +241,7 @@ fn migrate(connection: &mut Connection, migrations: &[&str]) -> Result<(), AppEr
 enum Action {
     ReadSettings,
     SaveRating(Rating),
+    SaveDisplay(DisplayPreferences),
 }
 struct Request {
     action: Action,
@@ -188,6 +267,7 @@ impl Storage {
                         Ok(database) => match request.action {
                             Action::ReadSettings => database.settings(),
                             Action::SaveRating(rating) => database.save_rating(rating),
+                            Action::SaveDisplay(display) => database.save_display(display),
                         },
                         Err(error) => Err(error.clone()),
                     };
@@ -220,6 +300,9 @@ impl Storage {
     }
     pub async fn save_rating(&self, rating: Rating) -> Result<Settings, AppError> {
         self.request(Action::SaveRating(rating)).await
+    }
+    pub async fn save_display(&self, display: DisplayPreferences) -> Result<Settings, AppError> {
+        self.request(Action::SaveDisplay(display)).await
     }
 }
 
@@ -284,6 +367,98 @@ mod tests {
     }
 
     #[test]
+    fn display_defaults_and_all_choices_survive_reopen_without_changing_rating() {
+        let directory = TestDirectory::new();
+        let mut database = Database::open(&directory.database()).unwrap();
+        assert_eq!(
+            database.settings().unwrap().display,
+            DisplayPreferences {
+                show_info: true,
+                theme: Theme::System,
+                density: Density::Standard
+            }
+        );
+        database.save_rating(Rating::Safe).unwrap();
+        for theme in [Theme::System, Theme::Light, Theme::Dark] {
+            for density in [Density::Compact, Density::Standard, Density::Spacious] {
+                for show_info in [false, true] {
+                    let display = DisplayPreferences {
+                        show_info,
+                        theme,
+                        density,
+                    };
+                    database.save_display(display.clone()).unwrap();
+                    drop(database);
+                    database = Database::open(&directory.database()).unwrap();
+                    let settings = database.settings().unwrap();
+                    assert_eq!(settings.rating, Rating::Safe);
+                    assert_eq!(settings.display, display);
+                    assert_eq!(database.save_rating(Rating::Safe).unwrap().display, display);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn version_two_display_migration_preserves_rating_favorites_and_private_records() {
+        let mut connection = Connection::open_in_memory().unwrap();
+        migrate(&mut connection, &MIGRATIONS[..2]).unwrap();
+        connection
+            .execute("UPDATE settings SET rating='questionable'", [])
+            .unwrap();
+        add_post(&connection, Site::Yandere, 42, "safe");
+        connection
+            .execute(
+                "INSERT INTO account_mirror VALUES ('yandere', 1, 42, 3, NULL)",
+                [],
+            )
+            .unwrap();
+        migrate(&mut connection, MIGRATIONS).unwrap();
+        migrate(&mut connection, MIGRATIONS).unwrap();
+        let database = Database { connection };
+        let settings = database.settings().unwrap();
+        assert_eq!(settings.rating, Rating::Questionable);
+        assert_eq!(settings.display.density, Density::Standard);
+        assert_eq!(
+            database
+                .favorite_page(Site::Yandere, Rating::All, None, 24)
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(
+            database
+                .connection
+                .query_row("SELECT my_vote FROM account_mirror", [], |row| row
+                    .get::<_, i64>(0))
+                .unwrap(),
+            3
+        );
+    }
+
+    #[test]
+    fn display_input_and_database_constraints_reject_invalid_preferences() {
+        for invalid in [
+            r#"{"showInfo":true,"theme":"unknown","density":"standard"}"#,
+            r#"{"showInfo":true,"theme":"system","density":"unknown"}"#,
+            r#"{"showInfo":1,"theme":"system","density":"standard"}"#,
+            r#"{"showInfo":true,"theme":"system","density":"standard","path":"other"}"#,
+        ] {
+            assert!(serde_json::from_str::<DisplayPreferences>(invalid).is_err());
+        }
+        let directory = TestDirectory::new();
+        let database = Database::open(&directory.database()).unwrap();
+        for sql in [
+            "UPDATE settings SET theme='other'",
+            "UPDATE settings SET density='other'",
+            "UPDATE settings SET show_info=2",
+        ] {
+            assert!(database.connection.execute(sql, []).is_err());
+        }
+        assert_eq!(database.settings().unwrap().display.theme, Theme::System);
+    }
+
+    #[test]
     fn upgrade_is_idempotent_and_preserves_existing_business_data() {
         let mut connection = Connection::open_in_memory().unwrap();
         migrate(&mut connection, &MIGRATIONS[..1]).unwrap();
@@ -306,7 +481,7 @@ mod tests {
             .connection
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .unwrap();
-        assert_eq!(version, 2);
+        assert_eq!(version, 3);
     }
 
     #[test]
@@ -329,8 +504,11 @@ mod tests {
             1
         );
         assert_eq!(
-            Database { connection }.settings().unwrap().rating,
-            Rating::Safe
+            connection
+                .query_row("SELECT rating FROM settings", [], |row| row
+                    .get::<_, String>(0))
+                .unwrap(),
+            "safe"
         );
     }
 

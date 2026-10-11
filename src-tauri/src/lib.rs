@@ -5,7 +5,7 @@ pub mod resources;
 pub mod storage;
 
 use core::{AppError, ConnectionPath, ConnectionPreference, Mode, Page, Rating, SearchSpec, Site};
-use resources::{Entry, Resources, Source};
+use resources::{Entry, PreviewPriority, Resources, Source};
 use std::sync::Arc;
 use tauri::{Manager, State};
 use tokio::sync::Mutex;
@@ -21,6 +21,14 @@ async fn save_rating(
     state: State<'_, storage::Storage>,
 ) -> Result<storage::Settings, AppError> {
     state.save_rating(rating).await
+}
+
+#[tauri::command]
+async fn save_display(
+    display: storage::DisplayPreferences,
+    state: State<'_, storage::Storage>,
+) -> Result<storage::Settings, AppError> {
+    state.save_display(display).await
 }
 
 #[tauri::command]
@@ -71,7 +79,10 @@ async fn list_posts(
         let mut result = result;
         // 只在测试构建中提供千条元数据；正常命令仍受分页上限约束。
         if mode == Mode::Offline
-            && std::env::var("ANIMEWALLPAPER_SMOKE").as_deref() == Ok("grid")
+            && matches!(
+                std::env::var("ANIMEWALLPAPER_SMOKE").as_deref(),
+                Ok("grid" | "performance" | "display-save" | "display-restore")
+            )
             && !result.posts.is_empty()
         {
             result.posts = (0..1000)
@@ -104,7 +115,7 @@ async fn list_posts(
             Arc::new(Entry {
                 generation,
                 source,
-                bytes: Mutex::new(None),
+                read_lock: Mutex::new(()),
             }),
         );
         item.post.preview_token = token;
@@ -125,6 +136,45 @@ fn cancel_requests(state: State<'_, Arc<Resources>>) {
     state.cancel();
 }
 
+#[tauri::command]
+async fn clear_preview_cache(state: State<'_, Arc<Resources>>) -> Result<(), AppError> {
+    state.clear_preview_cache().await
+}
+
+#[tauri::command]
+fn acquire_preview(
+    token: String,
+    priority: Option<PreviewPriority>,
+    state: State<'_, Arc<Resources>>,
+) -> Result<String, AppError> {
+    if token.len() > 128 {
+        return Err(AppError::new("invalid_input", "预览标识过长"));
+    }
+    state.acquire_preview_with_priority(&token, priority.unwrap_or_default())
+}
+
+#[tauri::command]
+fn set_preview_priority(
+    resource: String,
+    priority: PreviewPriority,
+    revision: u64,
+    state: State<'_, Arc<Resources>>,
+) -> Result<(), AppError> {
+    if resource.len() > 160 {
+        return Err(AppError::new("invalid_input", "预览租约标识过长"));
+    }
+    state.set_preview_priority(&resource, priority, revision)
+}
+
+#[tauri::command]
+fn release_preview(resource: String, state: State<'_, Arc<Resources>>) -> Result<(), AppError> {
+    if resource.len() > 160 {
+        return Err(AppError::new("invalid_input", "预览租约标识过长"));
+    }
+    state.release_preview(&resource);
+    Ok(())
+}
+
 #[cfg(feature = "smoke-test")]
 #[derive(serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -140,12 +190,85 @@ struct SmokeReport {
 
 #[cfg(feature = "smoke-test")]
 #[tauri::command]
+fn preview_lease_active(resource: String, state: State<'_, Arc<Resources>>) -> bool {
+    state.lease_active(&resource)
+}
+
+#[cfg(feature = "smoke-test")]
+#[tauri::command]
+fn preview_lease_priority(
+    resource: String,
+    state: State<'_, Arc<Resources>>,
+) -> Option<PreviewPriority> {
+    state.lease_priority(&resource)
+}
+
+#[cfg(feature = "smoke-test")]
+#[tauri::command]
+fn smoke_stage(stage: String) {
+    if stage.len() <= 64
+        && stage
+            .bytes()
+            .all(|value| value.is_ascii_lowercase() || value == b'-')
+    {
+        eprintln!("M0_SMOKE_STAGE {stage}");
+    }
+}
+
+#[cfg(feature = "smoke-test")]
+#[tauri::command]
 fn finish_smoke(app: tauri::AppHandle, report: SmokeReport) {
     println!(
         "M0_SMOKE {}",
         serde_json::to_string(&report).expect("测试报告")
     );
     app.exit(if report.passed { 0 } else { 1 });
+}
+
+#[cfg(feature = "smoke-test")]
+#[derive(serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct PerformanceReport {
+    passed: bool,
+    stage: String,
+    ready_ms: f64,
+    phases: Vec<FramePhase>,
+    max_mounted: usize,
+    max_decoded: usize,
+    viewport_width: u32,
+    viewport_height: u32,
+    device_pixel_ratio: f64,
+}
+
+#[cfg(feature = "smoke-test")]
+#[derive(serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct FramePhase {
+    name: String,
+    timestamps_ms: Vec<f64>,
+}
+
+#[cfg(feature = "smoke-test")]
+#[tauri::command]
+fn finish_performance(app: tauri::AppHandle, report: PerformanceReport) -> Result<(), AppError> {
+    // 测量专用 IPC 也有界；生产构建不注册该命令。
+    if report.stage.len() > 64
+        || report.phases.len() > 4
+        || !report.ready_ms.is_finite()
+        || report.phases.iter().any(|phase| {
+            phase.name.len() > 32
+                || phase.timestamps_ms.len() > 10_000
+                || phase.timestamps_ms.iter().any(|value| !value.is_finite())
+        })
+    {
+        return Err(AppError::new("invalid_input", "测量报告超出范围"));
+    }
+    println!(
+        "M1_PERFORMANCE {}",
+        serde_json::to_string(&report).expect("测量报告")
+    );
+    app.exit(if report.passed { 0 } else { 1 });
+    Ok(())
 }
 
 pub fn run() {
@@ -158,6 +281,14 @@ pub fn run() {
         let storage = storage::Storage::start(directory)
             .map_err(|_| std::io::Error::other("本地数据线程启动失败"))?;
         app.manage(storage);
+        let cache_ready = app.path().app_cache_dir().is_ok_and(|directory| {
+            app.state::<Arc<Resources>>()
+                .enable_disk_cache(directory)
+                .is_ok()
+        });
+        if !cache_ready {
+            eprintln!("无法启动预览磁盘缓存线程；继续使用内存缓存");
+        }
         Ok(())
     });
     #[cfg(feature = "smoke-test")]
@@ -165,24 +296,44 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             list_posts,
             cancel_requests,
+            clear_preview_cache,
+            acquire_preview,
+            release_preview,
+            set_preview_priority,
             get_settings,
             save_rating,
-            finish_smoke
+            save_display,
+            preview_lease_active,
+            preview_lease_priority,
+            smoke_stage,
+            finish_smoke,
+            finish_performance
         ])
         .on_page_load(|webview, payload| {
             if payload.event() == tauri::webview::PageLoadEvent::Finished {
                 eprintln!("M0_SMOKE_PAGE_READY");
                 let mode =
                     std::env::var("ANIMEWALLPAPER_SMOKE").unwrap_or_else(|_| "offline".into());
-                if matches!(
+                if mode == "performance" {
+                    webview
+                        .eval(include_str!("../../scripts/webview-performance.js"))
+                        .expect("注入性能测量");
+                } else if matches!(
                     mode.as_str(),
                     "offline"
+                        | "ui"
                         | "live"
                         | "webpage"
                         | "grid"
                         | "query"
+                        | "cache-clear"
                         | "settings-save"
                         | "settings-restore"
+                        | "display-save"
+                        | "display-restore"
+                        | "search-offline"
+                        | "search-api"
+                        | "search-webpage"
                 ) {
                     let script = include_str!("../../scripts/webview-smoke.js")
                         .replace("__SMOKE_MODE__", &mode);
@@ -194,8 +345,13 @@ pub fn run() {
     let builder = builder.invoke_handler(tauri::generate_handler![
         list_posts,
         cancel_requests,
+        clear_preview_cache,
+        acquire_preview,
+        release_preview,
+        set_preview_priority,
         get_settings,
-        save_rating
+        save_rating,
+        save_display
     ]);
     builder
         .register_asynchronous_uri_scheme_protocol("preview", |context, request, responder| {

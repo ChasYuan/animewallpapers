@@ -10,6 +10,9 @@
   },
   "scripts": {
     "test:grid": "node scripts/grid.test.ts",
+    "test:search": "node scripts/search.test.ts",
+    "test:preview": "node scripts/preview.test.ts",
+    "test:performance": "python3 scripts/performance_test.py",
     "env:baseline": "python3 scripts/collect_environment.py",
     "dev": "vite --host 127.0.0.1",
     "check": "svelte-check --tsconfig ./tsconfig.json",
