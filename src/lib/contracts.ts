@@ -1,9 +1,13 @@
 export type Site = 'yandere' | 'konachan';
 export type Rating = 'all' | 'safe' | 'questionable' | 'explicit';
-export interface Settings { rating: Rating }
+export type Theme = 'system' | 'light' | 'dark';
+export type Density = 'compact' | 'standard' | 'spacious';
+export interface DisplayPreferences { showInfo: boolean; theme: Theme; density: Density }
+export interface Settings { rating: Rating; display: DisplayPreferences }
 export type Mode = 'offline' | 'live';
 export type ConnectionPreference = 'auto' | 'api' | 'webpage';
 export type ConnectionPath = 'offline' | 'api' | 'webpage';
+export type PreviewPriority = 'visible' | 'prefetch';
 export interface QueryRange { min?: number | null; max?: number | null }
 export type Discovery = { kind: 'latest' } | { kind: 'random' } | { kind: 'recent'; hours: 24 }
   | { kind: 'calendar'; period: 'day' | 'week' | 'month'; date: { year: number; month: number; day: number } };

@@ -1,0 +1,21 @@
+export interface TagQuery { tags: string[]; excludedTags: string[] }
+
+export function parseTagSearch(input: string): TagQuery {
+  const query: TagQuery = { tags: [], excludedTags: [] };
+  for (const token of input.trim().split(/\s+/).filter(Boolean)) {
+    const excluded = token.startsWith('-');
+    const tag = excluded ? token.slice(1) : token;
+    if (!tag || new TextEncoder().encode(tag).length > 128 || tag.startsWith('-') || tag.startsWith('~')
+      || /[\s\x00-\x1f\x7f:*~"\\]/u.test(tag)) throw new Error('invalid');
+    const target = excluded ? query.excludedTags : query.tags;
+    if (!target.includes(tag)) target.push(tag);
+  }
+  if (query.tags.length + query.excludedTags.length > 2) throw new Error('limit');
+  if (query.tags.some((tag) => query.excludedTags.includes(tag))) throw new Error('conflict');
+  query.tags.sort(); query.excludedTags.sort();
+  return query;
+}
+
+export function formatTagSearch(query: TagQuery): string {
+  return [...query.tags, ...query.excludedTags.map((tag) => `-${tag}`)].join(' ');
+}

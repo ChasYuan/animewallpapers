@@ -79,7 +79,33 @@ pub fn parse_list_html(body: &[u8], spec: &SearchSpec) -> Result<WebpageList, Ap
     }
     let list = document.select("#post-list #post-list-posts");
     if list.length() != 1 {
-        if document.select("input[type=password]").exists() {
+        let content = document.select("#post-list > .content");
+        let empty_marker = content
+            .select("div > p")
+            .iter()
+            .filter(|node| node.text().trim() == "Nobody here but us chickens!")
+            .count();
+        // 正常空页面带公共登录弹窗；只接受已实测的空结果结构，不能凭缺列表判空。
+        if list.length() == 0
+            && document.select("#post-list").length() == 1
+            && content.length() == 1
+            && empty_marker == 1
+            && content.select("#paginator").length() == 1
+            && !content.select("li[id^=p], a.next_page").exists()
+            && !document
+                .select("script:not([src])")
+                .iter()
+                .any(|node| node.text().contains("Post.register("))
+        {
+            return Ok(WebpageList {
+                posts: Vec::new(),
+                has_next: Some(false),
+            });
+        }
+        if document
+            .select("form:not(#login-popup) input[type=password]")
+            .exists()
+        {
             return Err(AppError::new(
                 "login_required",
                 "返回了登录页面，不能视为空列表",
@@ -229,6 +255,64 @@ mod tests {
         .unwrap();
         assert!(result.posts.is_empty());
         assert_eq!(result.has_next, None);
+    }
+
+    #[test]
+    fn verified_empty_structure_is_not_the_public_login_popup() {
+        let html = include_str!("../../fixtures/yandere-search-empty.html");
+        let page = parse_list_html(html.as_bytes(), &spec()).unwrap();
+        assert!(page.posts.is_empty());
+        assert_eq!(page.has_next, Some(false));
+        assert_eq!(
+            parse_list_html(
+                html.replace("Nobody here but us chickens!", "Changed response")
+                    .as_bytes(),
+                &spec()
+            )
+            .err()
+            .unwrap()
+            .code,
+            "html_layout_changed"
+        );
+        for changed in [
+            html.replace("Nobody here but us chickens!", "Unknown response"),
+            html.replace("id=\"paginator\"", "id=\"changed\""),
+            html.replace(
+                "</body>",
+                "<script>Post.register({\"id\":1});</script></body>",
+            ),
+            html.replace("<body>", "<body><form id=\"challenge-form\"></form>"),
+        ] {
+            assert!(parse_list_html(changed.as_bytes(), &spec()).is_err());
+        }
+    }
+
+    #[test]
+    fn tagged_pagination_cannot_drop_or_replace_exclusions() {
+        let mut spec = spec();
+        spec.tags = vec!["tattoo".into()];
+        spec.excluded_tags = vec!["genshin_impact".into()];
+        // 合成查询链接；原图片元数据来自已有脱敏夹具，不作为新源站样本。
+        let html = include_str!("../../fixtures/yandere-list.html").replace(
+            "tags=rating%3Asafe",
+            "tags=tattoo+-genshin_impact+rating%3Asafe",
+        );
+        assert_eq!(
+            parse_list_html(html.as_bytes(), &spec).unwrap().has_next,
+            Some(true)
+        );
+        for altered in [
+            html.replace("-genshin_impact+", ""),
+            html.replace("-genshin_impact+", "-scenic+"),
+        ] {
+            assert_eq!(
+                parse_list_html(altered.as_bytes(), &spec)
+                    .err()
+                    .unwrap()
+                    .code,
+                "html_pagination_changed"
+            );
+        }
     }
     #[test]
     fn incomplete_metadata_and_script_expressions_are_rejected() {
