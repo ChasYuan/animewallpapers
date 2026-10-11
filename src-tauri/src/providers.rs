@@ -25,8 +25,14 @@ pub fn list_url(spec: &SearchSpec) -> Result<Url, AppError> {
     url.query_pairs_mut()
         .append_pair("page", &spec.page.to_string())
         .append_pair("limit", &spec.limit.to_string());
+    let spec = spec.normalized()?;
+    let mut tags = spec.tags;
+    tags.extend(spec.excluded_tags.iter().map(|tag| format!("-{tag}")));
     if let Some(tag) = spec.rating.tag() {
-        url.query_pairs_mut().append_pair("tags", tag);
+        tags.push(tag.to_owned());
+    }
+    if !tags.is_empty() {
+        url.query_pairs_mut().append_pair("tags", &tags.join(" "));
     }
     Ok(url)
 }
@@ -197,8 +203,19 @@ pub async fn parse_body(
                 has_next: result.has_next,
             })
         } else {
+            let mut posts = parse_list(&body, &spec)?;
+            if connection == ConnectionPath::Offline {
+                // 离线只匹配夹具里的字面标签，不模拟源站别名／隐含关系。
+                posts.retain(|item| {
+                    spec.tags.iter().all(|tag| item.post.tags.contains(tag))
+                        && spec
+                            .excluded_tags
+                            .iter()
+                            .all(|tag| !item.post.tags.contains(tag))
+                });
+            }
             Ok(ProviderPage {
-                posts: parse_list(&body, &spec)?,
+                posts,
                 connection,
                 fallback_reason: None,
                 has_next: None,

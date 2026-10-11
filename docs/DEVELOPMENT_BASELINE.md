@@ -1,5 +1,13 @@
 # M0-02 开发基准与原型依赖
 
+2026-10-11 基础标签搜索无新增依赖或宿主变更。Rust只读元数据及KDE Release离线／API／网页搜索验证通过；保留`.tools/runtime/search-2026-10-11/{cache,data,config}`供复核，原始临时官方文档／空搜索HTML已清理。记录与边界见[搜索验证](validation/tag-search-2026-10-11.md)，清理只处理确认归属的本项目测试目录。
+
+2026-10-11 显示设置继续复用现有工具链／依赖，新增业务库003迁移，无安装或宿主变更。保留`.tools/runtime/display-2026-10-11/`与`display-regression-2026-10-11/`的隔离XDG测试数据供复核；保存／重启恢复与千条网格Release回归通过，见[显示设置验证](validation/display-settings-2026-10-11.md)。清理仅处理确认归属的本次测试目录。
+
+2026-10-11 M1-05 新增标准库 Python 测量脚本与测试构建专用 WebView 场景，无新增依赖／宿主变更。保留 `.tools/runtime/performance-2026-10-11-run1/` 的隔离运行数据、日志、报告与测量二进制副本；普通 Release 产物随后重新构建。当前160 Hz模式未改变，完整资源预算未冻结；用户随后确认高刷非优先、非强制，实际数据与清理边界见[性能基线](validation/performance-2026-10-11.md)。
+
+2026-10-11 界面对齐继续复用现有环境与锁文件，无新增依赖或宿主变更。保留专用 `.tools/runtime/reference-ui-2026-10-11/{cache,data,config}` 用于 KDE WebView 回归；仅进程级 XDG 与 NVIDIA 兼容变量。清理时先确认目录归属，仅处理该项目测试目录，不删除常规用户数据或共享缓存。实施与验证见 [界面对齐记录](UI_ALIGNMENT.md)。
+
 采集／核验日期：2026-10-10（Asia/Shanghai）。前半部分保留建工程前基准；后续工程、工具链与实际构建结果见末尾“M0-04 推进”。性能与跨平台验收仍未通过。
 
 ## 开发标识与工具选择
@@ -27,7 +35,7 @@
 
 原始采集结果：[KDE 基准 JSON](validation/linux-kde-2026-10-10.json)。额外版本来自 `pacman -Q plasma-workspace kwin nvidia-utils xdg-desktop-portal xdg-desktop-portal-kde xdg-desktop-portal-gtk`、`clang --version`、`/proc/driver/nvidia/version`。显示 UUID 已从 JSON 删除。
 
-当前 160 Hz 模式不能替代 TODO 指定的 120／60 Hz 回归。没有应用和帧轨迹，不能得出流畅度结论。Portal 包已安装也不能证明文件选择、安全存储或壁纸成功。
+显示模式以实际采集记录为准；120 Hz已按用户2026-10-11要求改为非优先、非强制。建工程前没有应用和帧轨迹，不能得出流畅度结论；后续实测见性能基线。Portal 包已安装也不能证明文件选择、安全存储或壁纸成功。
 
 ## 依赖锁定及验证
 
@@ -74,7 +82,7 @@ M0-02 保持未勾选：Linux 基准、开发 ID 和 npm 原型依赖已落地�
 - 本轮使用已有系统 Node/npm、Python 3、GTK/WebKitGTK 与 C 工具；没有系统包安装／升级。前两次 npm 元数据查询／失败的安装曾使用默认共享 npm 缓存与日志目录；后续 npm 下载均指定 `.tools/npm-cache`。未安装共享 npm 包，不删除共享缓存。
 - 原生 Linux Release、9 项离线测试、类型检查和 Clippy 通过；KDE WebView 使用 `WEBKIT_DISABLE_DMABUF_RENDERER=1` 的当前进程兼容变量，离线／实时图片链路通过。默认渲染曾出现 GBM 错误，不代表 GPU 或高刷验收通过。依据：[Tauri Linux 图形问题](https://v2.tauri.app/develop/debug/linux-graphics/)。
 - 自动化 WebView 测试使用 `.tools/runtime/{cache,data,config}`，由当前进程的 XDG 环境变量指定。未写入宿主应用配置或修改驱动。常规用户启动可能按 Tauri 默认路径写入本机应用运行数据。
-- `.github/workflows/check.yml` 配套 Linux／macOS 构建，action SHA 经 GitHub 官方 refs API 核验；尚未推送或运行。CI 系统库安装只限 GitHub 临时 runner。
+- `.github/workflows/check.yml` 配套 Linux／macOS 构建，action SHA 经 GitHub 官方 refs API 核验；完成本节原型时尚未推送或运行，后续已上传并触发 CI，见 [Git 进度记录](GIT_PROGRESS.md)。CI 系统库安装只限 GitHub 临时 runner。
 
 保留 `.tools` 用于继续开发。安装后采样：Rust 工具链约 617 MiB、Cargo 安装／源缓存约 250 MiB、npm 专用缓存约 38 MiB，debug＋Release 构建约 6.2 GiB（后续构建可能变化）。安装器下载与运行测试数据也在 `.tools` 内，全部被 Git 忽略。无需恢复宿主工具链或系统包。
 
@@ -93,3 +101,23 @@ API／网页共用 2 个阻塞解析额度；额度移动到工作线程内，�
 M1-02 新增 rusqlite 0.40.2（关闭默认特性，启用 bundled），Cargo 锁固定 libsqlite3-sys 0.38.2；捆绑 SQLite 头文件版本 3.53.2。使用既有项目 C 编译器，将库编入项目产物，不安装／替换宿主 SQLite。驱动及绑定 crate 的许可声明均为 MIT，发行前仍需汇总全部捆绑源码许可。参考 [固定版本特性](https://docs.rs/crate/rusqlite/0.40.2/features)。
 
 项目 Cargo 下载与锁文件更新已通过工具审批，内容仅在 `.tools/cargo`；首次 fetch 还下载了已有锁文件中此前缺少的跨平台依赖，不代表这些平台已经构建。最终直接依赖关闭默认特性，未启用 wasm 或语句缓存特性。运行验证保留 `.tools/runtime/storage-m1-PJJsMN`，包含专用 XDG 目录与 Safe 设置测试数据库；后续继续使用，清理时仅处理该项目所有的测试目录。存储线程、路径与恢复边界见 [存储验证](validation/storage-2026-10-10.md)。
+
+### 预览缓存回归（2026-10-11）
+
+有界内存 LRU 未增加依赖，继续使用现有锁文件和项目工具链；49 项 Rust 离线测试、前端检查／构建、严格 Clippy、Linux 原生 Release 和 KDE 千条离线 WebView 回归通过。专用运行目录 `.tools/runtime/preview-cache-2026-10-11/{cache,data,config}` 保留供后续回归；仅当前进程指定 XDG 路径和既有 NVIDIA 兼容变量，没有宿主包安装或系统配置修改。退出进程后预览 LRU 释放，不产生图片磁盘缓存。清理时先确认目录仍归本项目测试所有，再仅移除该测试目录；既有运行数据与共享缓存继续保留。预算和验收边界见[缓存验证](validation/preview-cache-2026-10-11.md)。
+
+同日后续租约取消回归也复用相同依赖；56 项 Rust 测试、3 项网格和 4 项生命周期测试通过，KDE 千条离线 WebView 已确认离屏租约释放／重新挂载。另保留专用 `.tools/runtime/preview-lease-2026-10-11/{cache,data,config}`，清理原则与上文一致，无新增宿主变更。方法、初次测试失败原因及后续边界见[生命周期验证](validation/preview-cancellation-2026-10-11.md)。
+
+同日优先级调度推进无新增依赖；64 项 Rust 测试、3 项网格／4 项生命周期测试、静态检查与 KDE 离线优先级连接回归通过。新增保留 `.tools/runtime/preview-priority-2026-10-11/{cache,data,config}` 供回归，继续只使用进程级 XDG 和 NVIDIA 兼容变量；清理时仅处理确认归项目测试所有的目录。调度参数与验证边界见[优先级记录](validation/preview-priority-2026-10-11.md)。
+
+同日有界解码推进继续复用相同依赖；12 项预览、3 项网格、64 项 Rust 测试及静态检查通过，KDE 千条离线 WebView 已确认显式解码／分批显示。新增保留 `.tools/runtime/preview-decode-2026-10-11/{cache,data,config}` 供回归，清理原则与上文一致，无宿主修改。任务上限与原生解码取消边界见[解码记录](validation/preview-decode-2026-10-11.md)。
+
+同日跨标识去重复用既有 std／Tokio／锁文件，74 项 Rust 离线测试、15 项前端测试及静态检查通过。无新增运行数据目录、依赖安装、宿主配置修改或源站探测；共享读取仅保留活动需求与有界弱引用，不持久化图片。取消／优先级和验证边界见[去重记录](validation/preview-dedup-2026-10-11.md)。
+
+### 磁盘预览缓存（2026-10-11）
+
+新增直接依赖 `sha2 = 0.10.9`（MIT OR Apache-2.0）；版本、官方源码与依赖已在本项目 Cargo 缓存／锁文件中，读取缓存中的用法文档及许可后离线更新应用依赖引用，未下载或安装宿主／共享包。继续使用既有 bundled rusqlite，新增缓存索引版本不改变业务数据库迁移。
+
+89 项 Rust 测试、15 项前端测试、严格 Clippy／格式／类型检查及 Linux Release 构建通过。KDE／Wayland 的清理入口与千条网格回归通过；新增保留 `.tools/runtime/preview-disk-2026-10-11/{cache,data,config}`，仅进程级 XDG 和 NVIDIA 兼容变量，没有宿主配置修改。缓存索引位于该 cache 目录的 `io.github.ChasYuan.animewallpaper/previews-v1/`；GUI 使用自绘离线占位图，本轮无真实 CDN 请求。临时 Rust 测试目录由测试在 `/tmp` 专属命名范围创建并清理；没有清理既有应用数据或共享缓存。
+
+常规应用使用 Tauri 解析的应用缓存目录，预览清理入口只处理 `previews-v1` 索引及受控命名文件。开发回归目录继续保留，清理时先确认归属，再仅移除该项目测试目录；不删除业务数据库、下载、收藏或当前壁纸。详细预算、取消／恢复限制和初次 GUI 报告契约修复见[磁盘验证](validation/preview-disk-2026-10-11.md)。

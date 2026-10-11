@@ -1,0 +1,498 @@
+{
+  "capturedAt": "2026-10-11",
+  "method": "Rust anonymous GET; no redirects, credentials, image bodies or writes",
+  "results": [
+    {
+      "case": "include",
+      "path": "api",
+      "result": {
+        "hasNext": null,
+        "matchesLiteralTagsAndRating": true,
+        "mime": "application/json; charset=utf-8",
+        "posts": [
+          {
+            "id": 1269822,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape"
+            ]
+          },
+          {
+            "id": 1269663,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape"
+            ]
+          },
+          {
+            "id": 1269524,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape"
+            ]
+          }
+        ],
+        "status": 200
+      },
+      "spec": {
+        "aggregateScore": null,
+        "aspectRatio": null,
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [],
+        "height": null,
+        "limit": 3,
+        "page": 1,
+        "rating": "safe",
+        "site": "yandere",
+        "sort": "latest",
+        "tags": [
+          "landscape"
+        ],
+        "width": null
+      }
+    },
+    {
+      "case": "include",
+      "path": "webpage",
+      "result": {
+        "hasNext": true,
+        "matchesLiteralTagsAndRating": true,
+        "mime": "text/html; charset=utf-8",
+        "posts": [
+          {
+            "id": 1269663,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape"
+            ]
+          },
+          {
+            "id": 1269822,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape"
+            ]
+          },
+          {
+            "id": 1269427,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape"
+            ]
+          }
+        ],
+        "status": 200
+      },
+      "spec": {
+        "aggregateScore": null,
+        "aspectRatio": null,
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [],
+        "height": null,
+        "limit": 3,
+        "page": 1,
+        "rating": "safe",
+        "site": "yandere",
+        "sort": "latest",
+        "tags": [
+          "landscape"
+        ],
+        "width": null
+      }
+    },
+    {
+      "case": "combined",
+      "path": "api",
+      "result": {
+        "hasNext": null,
+        "matchesLiteralTagsAndRating": true,
+        "mime": "application/json; charset=utf-8",
+        "posts": [
+          {
+            "id": 1212467,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape",
+              "genshin_impact"
+            ]
+          },
+          {
+            "id": 1159110,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape",
+              "genshin_impact"
+            ]
+          },
+          {
+            "id": 1159109,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape",
+              "genshin_impact"
+            ]
+          }
+        ],
+        "status": 200
+      },
+      "spec": {
+        "aggregateScore": null,
+        "aspectRatio": null,
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [],
+        "height": null,
+        "limit": 3,
+        "page": 1,
+        "rating": "safe",
+        "site": "yandere",
+        "sort": "latest",
+        "tags": [
+          "landscape",
+          "genshin_impact"
+        ],
+        "width": null
+      }
+    },
+    {
+      "case": "combined",
+      "path": "webpage",
+      "result": {
+        "hasNext": true,
+        "matchesLiteralTagsAndRating": true,
+        "mime": "text/html; charset=utf-8",
+        "posts": [
+          {
+            "id": 1212467,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape",
+              "genshin_impact"
+            ]
+          },
+          {
+            "id": 1159110,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape",
+              "genshin_impact"
+            ]
+          },
+          {
+            "id": 1159109,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape",
+              "genshin_impact"
+            ]
+          }
+        ],
+        "status": 200
+      },
+      "spec": {
+        "aggregateScore": null,
+        "aspectRatio": null,
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [],
+        "height": null,
+        "limit": 3,
+        "page": 1,
+        "rating": "safe",
+        "site": "yandere",
+        "sort": "latest",
+        "tags": [
+          "landscape",
+          "genshin_impact"
+        ],
+        "width": null
+      }
+    },
+    {
+      "case": "exclude",
+      "path": "api",
+      "result": {
+        "hasNext": null,
+        "matchesLiteralTagsAndRating": true,
+        "mime": "application/json; charset=utf-8",
+        "posts": [
+          {
+            "id": 1269822,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape"
+            ]
+          },
+          {
+            "id": 1269663,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape"
+            ]
+          },
+          {
+            "id": 1269524,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape"
+            ]
+          }
+        ],
+        "status": 200
+      },
+      "spec": {
+        "aggregateScore": null,
+        "aspectRatio": null,
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [
+          "genshin_impact"
+        ],
+        "height": null,
+        "limit": 3,
+        "page": 1,
+        "rating": "safe",
+        "site": "yandere",
+        "sort": "latest",
+        "tags": [
+          "landscape"
+        ],
+        "width": null
+      }
+    },
+    {
+      "case": "exclude",
+      "path": "webpage",
+      "result": {
+        "hasNext": true,
+        "matchesLiteralTagsAndRating": true,
+        "mime": "text/html; charset=utf-8",
+        "posts": [
+          {
+            "id": 1269663,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape"
+            ]
+          },
+          {
+            "id": 1269822,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape"
+            ]
+          },
+          {
+            "id": 1269427,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape"
+            ]
+          }
+        ],
+        "status": 200
+      },
+      "spec": {
+        "aggregateScore": null,
+        "aspectRatio": null,
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [
+          "genshin_impact"
+        ],
+        "height": null,
+        "limit": 3,
+        "page": 1,
+        "rating": "safe",
+        "site": "yandere",
+        "sort": "latest",
+        "tags": [
+          "landscape"
+        ],
+        "width": null
+      }
+    },
+    {
+      "case": "page-two",
+      "path": "api",
+      "result": {
+        "hasNext": null,
+        "matchesLiteralTagsAndRating": true,
+        "mime": "application/json; charset=utf-8",
+        "posts": [
+          {
+            "id": 1269427,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape"
+            ]
+          },
+          {
+            "id": 1268813,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape"
+            ]
+          },
+          {
+            "id": 1268009,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape"
+            ]
+          }
+        ],
+        "status": 200
+      },
+      "spec": {
+        "aggregateScore": null,
+        "aspectRatio": null,
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [
+          "genshin_impact"
+        ],
+        "height": null,
+        "limit": 3,
+        "page": 2,
+        "rating": "safe",
+        "site": "yandere",
+        "sort": "latest",
+        "tags": [
+          "landscape"
+        ],
+        "width": null
+      }
+    },
+    {
+      "case": "page-two",
+      "path": "webpage",
+      "result": {
+        "hasNext": true,
+        "matchesLiteralTagsAndRating": true,
+        "mime": "text/html; charset=utf-8",
+        "posts": [
+          {
+            "id": 1269524,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape"
+            ]
+          },
+          {
+            "id": 1268813,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape"
+            ]
+          },
+          {
+            "id": 1268009,
+            "rating": "safe",
+            "requestedTagsPresent": [
+              "landscape"
+            ]
+          }
+        ],
+        "status": 200
+      },
+      "spec": {
+        "aggregateScore": null,
+        "aspectRatio": null,
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [
+          "genshin_impact"
+        ],
+        "height": null,
+        "limit": 3,
+        "page": 2,
+        "rating": "safe",
+        "site": "yandere",
+        "sort": "latest",
+        "tags": [
+          "landscape"
+        ],
+        "width": null
+      }
+    },
+    {
+      "case": "empty",
+      "path": "api",
+      "result": {
+        "hasNext": null,
+        "matchesLiteralTagsAndRating": true,
+        "mime": "application/json; charset=utf-8",
+        "posts": [],
+        "status": 200
+      },
+      "spec": {
+        "aggregateScore": null,
+        "aspectRatio": null,
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [],
+        "height": null,
+        "limit": 3,
+        "page": 1,
+        "rating": "safe",
+        "site": "yandere",
+        "sort": "latest",
+        "tags": [
+          "animewallpaper_contract_nonexistent_20261011"
+        ],
+        "width": null
+      }
+    },
+    {
+      "case": "empty",
+      "path": "webpage",
+      "result": {
+        "hasNext": false,
+        "matchesLiteralTagsAndRating": true,
+        "mime": "text/html; charset=utf-8",
+        "posts": [],
+        "status": 200
+      },
+      "spec": {
+        "aggregateScore": null,
+        "aspectRatio": null,
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [],
+        "height": null,
+        "limit": 3,
+        "page": 1,
+        "rating": "safe",
+        "site": "yandere",
+        "sort": "latest",
+        "tags": [
+          "animewallpaper_contract_nonexistent_20261011"
+        ],
+        "width": null
+      }
+    }
+  ]
+}

@@ -208,11 +208,11 @@ impl SearchSpec {
         Ok(result)
     }
 
-    /// 当前只验收最新列表＋分级，未验证的条件不能悄悄丢弃。
+    /// 当前验收最新列表＋分级及 yande.re 两项以内的包含／排除标签。
     pub fn validate_list_capability(&self) -> Result<(), AppError> {
         self.validate()?;
-        if !self.tags.is_empty()
-            || !self.excluded_tags.is_empty()
+        if ((!self.tags.is_empty() || !self.excluded_tags.is_empty())
+            && (self.site != Site::Yandere || self.tags.len() + self.excluded_tags.len() > 2))
             || self.width.is_some()
             || self.height.is_some()
             || self.aspect_ratio.is_some()
