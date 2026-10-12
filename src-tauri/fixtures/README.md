@@ -14,3 +14,13 @@ Konachan 没有成功样本，不伪造其离线支持。
 该网页样本 ID 为 1270237／1270233／1268663，与 API 列表样本集合不同；原因未核定，不能宣称两路径逐页等价。
 
 `yandere-search-empty.html`：2026-10-11匿名读取专用不存在标签＋Safe的正常空搜索页面后裁剪；保留公共登录弹窗的无值password输入和明确空结果／分页结构，不含表单令牌或远端脚本。用于区分空搜索与真实登录／布局变化；实际双路径结果见[搜索验证](../../docs/validation/tag-search-2026-10-11.md)。
+
+`yandere-lookup.html`：2026-10-12匿名按ID列表网页读取后裁剪的单图DOM与公开元数据白名单，省略完整页面、令牌及脚本。用于收藏／历史重开的精确身份、分级及可信预览验证；来源与限制见[记录](../../docs/validation/lookup-webpage-2026-10-12.md)。
+
+`yandere-variants.json`／`yandere-variants.html`：2026-10-12匿名按ID API／网页读取后裁剪，保留现有公开字段与文件变体声明尺寸／格式／字节数。只保留受控预览URL，不包含高清变体URL或账号字段。用于区分正文／列表显示尺寸、双路径一致性和未知字段，见[记录](../../docs/validation/variants-2026-10-12.md)。
+
+- `yandere-tag-types.html`：2026-10-12匿名Safe、tatekawa_mako查询的最小脱敏网页结构；保留一张图的既有基础元数据／受控preview URL及真实register_tags类型映射。已去除脚本、来源及非预览变体URL；不是完整网页快照，也不验证图片正文。覆盖artist与投稿者不同、circle未知类型保留。见[验证](../../docs/validation/tag-types-2026-10-12.md)。
+
+- `yandere-api-v2.json`、`yandere-api-v2-page1.json`、`yandere-api-v2-page2.json`：2026-10-12匿名v2＋include_tags响应的最小脱敏样本，分别为画师图与Safe前两页。保留posts基础公开字段／受控preview URL及真实tags映射，不保留账号、来源或高清URL。旧v1夹具继续用于离线及历史契约测试，API路径测试会显式包装v2结构。见[记录](../../docs/validation/api-v2-2026-10-12.md)。
+
+- `yandere-tag-page.html`、`yandere-tag-page-unicode.html`、`yandere-tag-page-empty.html`：2026-10-12普通／Unicode／空前缀的匿名标签页最小脱敏表格，保留真实表头、计数、标签／类型、相对公开链接；完整页面导航、登录弹窗与脚本已删除，#content容器沿用实际结构。见[记录](../../docs/validation/tag-webpage-2026-10-12.md)。

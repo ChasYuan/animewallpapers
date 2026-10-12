@@ -6,7 +6,7 @@
   import { previewQueue, type PreviewJob } from './preview-queue';
   import type { PreviewPriority } from './contracts';
 
-  let { token, alt, priority }: { token: string; alt: string; priority: PreviewPriority } = $props();
+  let { token, alt, priority, onready }: { token: string; alt: string; priority: PreviewPriority; onready?: (size: { width: number; height: number }, token: string) => void } = $props();
   let image = $state<HTMLImageElement>();
   let decoded = $state(false);
   let failed = $state(false);
@@ -23,8 +23,9 @@
 
   onMount(() => {
     if (!isTauri()) return;
+    const requestedToken = token;
     const loader = createPreviewLoader(
-      () => invoke<string>('acquire_preview', { token, priority }),
+      () => invoke<string>('acquire_preview', { token: requestedToken, priority }),
       (resource) => { void invoke('release_preview', { resource }).catch(() => {}); },
       async (value) => {
         resource = value;
@@ -36,7 +37,10 @@
       },
     );
     try {
-      job = previewQueue.enqueue(priority, loader.run, () => { decoded = true; }, () => { failed = true; });
+      job = previewQueue.enqueue(priority, loader.run, () => {
+        decoded = true;
+        if (image) onready?.({ width: image.naturalWidth, height: image.naturalHeight }, requestedToken);
+      }, () => { failed = true; });
     } catch { failed = true; }
     return () => {
       job?.cancel();

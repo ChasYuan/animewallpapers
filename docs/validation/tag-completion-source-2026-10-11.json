@@ -1,0 +1,316 @@
+{
+  "officialHelp": {
+    "url": "https://yande.re/help/api",
+    "status": 200,
+    "observedFields": [
+      "name_pattern is documented but ignored in tested deployment",
+      "tag[tag_type]: General 0, artist 1, copyright 3, character 4"
+    ],
+    "verifiedDate": "2026-10-11"
+  },
+  "method": "anonymous fixed HTTPS, no redirect, limit8, order=count, 512KiB cap; name literal, name wildcard and name_pattern independently probed",
+  "results": [
+    {
+      "field": "name",
+      "value": "tattoo",
+      "status": 200,
+      "rows": [
+        {
+          "id": 111550,
+          "name": "tattoo",
+          "count": 25269,
+          "type": 0
+        },
+        {
+          "id": 135502,
+          "name": "taboo_tattoo",
+          "count": 2,
+          "type": 3
+        },
+        {
+          "id": 253715,
+          "name": "tattoopussy",
+          "count": 0,
+          "type": 0
+        },
+        {
+          "id": 249069,
+          "name": "public_tattoo",
+          "count": 0,
+          "type": 0
+        },
+        {
+          "id": 244420,
+          "name": "thightattoo",
+          "count": 0,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "field": "name_pattern",
+      "value": "tat*",
+      "status": 200,
+      "rows": [
+        {
+          "id": 1148,
+          "name": "thighhighs",
+          "count": 264589,
+          "type": 0
+        },
+        {
+          "id": 9487,
+          "name": "no_bra",
+          "count": 208388,
+          "type": 0
+        },
+        {
+          "id": 2719,
+          "name": "nipples",
+          "count": 203506,
+          "type": 0
+        },
+        {
+          "id": 168,
+          "name": "pantsu",
+          "count": 180687,
+          "type": 0
+        },
+        {
+          "id": 1210,
+          "name": "animal_ears",
+          "count": 169287,
+          "type": 0
+        },
+        {
+          "id": 539,
+          "name": "seifuku",
+          "count": 158638,
+          "type": 0
+        },
+        {
+          "id": 120,
+          "name": "swimsuits",
+          "count": 138799,
+          "type": 0
+        },
+        {
+          "id": 8072,
+          "name": "cleavage",
+          "count": 124204,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "field": "name",
+      "value": "tat*",
+      "status": 200,
+      "rows": [
+        {
+          "id": 111550,
+          "name": "tattoo",
+          "count": 25269,
+          "type": 0
+        },
+        {
+          "id": 3443,
+          "name": "tatekawa_mako",
+          "count": 981,
+          "type": 1
+        },
+        {
+          "id": 6993,
+          "name": "tateha",
+          "count": 609,
+          "type": 1
+        },
+        {
+          "id": 162605,
+          "name": "tate_no_yuusha_no_nariagari",
+          "count": 393,
+          "type": 3
+        },
+        {
+          "id": 97903,
+          "name": "tatsumaki_(one_punch_man)",
+          "count": 359,
+          "type": 4
+        },
+        {
+          "id": 33105,
+          "name": "tatara_kogasa",
+          "count": 278,
+          "type": 4
+        },
+        {
+          "id": 141600,
+          "name": "tatsumiya_kagari",
+          "count": 247,
+          "type": 1
+        },
+        {
+          "id": 95720,
+          "name": "tatsuta_(kancolle)",
+          "count": 167,
+          "type": 4
+        }
+      ]
+    },
+    {
+      "field": "name_pattern",
+      "value": "zzzz_contract_no_tag*",
+      "status": 200,
+      "rows": [
+        {
+          "id": 1148,
+          "name": "thighhighs",
+          "count": 264589,
+          "type": 0
+        },
+        {
+          "id": 9487,
+          "name": "no_bra",
+          "count": 208388,
+          "type": 0
+        },
+        {
+          "id": 2719,
+          "name": "nipples",
+          "count": 203506,
+          "type": 0
+        },
+        {
+          "id": 168,
+          "name": "pantsu",
+          "count": 180687,
+          "type": 0
+        },
+        {
+          "id": 1210,
+          "name": "animal_ears",
+          "count": 169287,
+          "type": 0
+        },
+        {
+          "id": 539,
+          "name": "seifuku",
+          "count": 158638,
+          "type": 0
+        },
+        {
+          "id": 120,
+          "name": "swimsuits",
+          "count": 138799,
+          "type": 0
+        },
+        {
+          "id": 8072,
+          "name": "cleavage",
+          "count": 124204,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "field": "name",
+      "value": "fortune×world",
+      "status": 200,
+      "rows": [
+        {
+          "id": 254272,
+          "name": "fortune×world",
+          "count": 2,
+          "type": 3
+        }
+      ]
+    },
+    {
+      "field": "name_pattern",
+      "value": "fortune×*",
+      "status": 200,
+      "rows": [
+        {
+          "id": 1148,
+          "name": "thighhighs",
+          "count": 264589,
+          "type": 0
+        },
+        {
+          "id": 9487,
+          "name": "no_bra",
+          "count": 208388,
+          "type": 0
+        },
+        {
+          "id": 2719,
+          "name": "nipples",
+          "count": 203506,
+          "type": 0
+        },
+        {
+          "id": 168,
+          "name": "pantsu",
+          "count": 180687,
+          "type": 0
+        },
+        {
+          "id": 1210,
+          "name": "animal_ears",
+          "count": 169287,
+          "type": 0
+        },
+        {
+          "id": 539,
+          "name": "seifuku",
+          "count": 158638,
+          "type": 0
+        },
+        {
+          "id": 120,
+          "name": "swimsuits",
+          "count": 138799,
+          "type": 0
+        },
+        {
+          "id": 8072,
+          "name": "cleavage",
+          "count": 124204,
+          "type": 0
+        }
+      ]
+    },
+    {
+      "field": "name",
+      "value": "fortune×*",
+      "status": 200,
+      "rows": [
+        {
+          "id": 254272,
+          "name": "fortune×world",
+          "count": 2,
+          "type": 3
+        }
+      ]
+    },
+    {
+      "field": "name",
+      "value": "zzzz_contract_no_tag*",
+      "status": 200,
+      "rows": []
+    },
+    {
+      "field": "name",
+      "value": "tate_no*",
+      "status": 200,
+      "rows": [
+        {
+          "id": 162605,
+          "name": "tate_no_yuusha_no_nariagari",
+          "count": 393,
+          "type": 3
+        }
+      ]
+    }
+  ]
+}

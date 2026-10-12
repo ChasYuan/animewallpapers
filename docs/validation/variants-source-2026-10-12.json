@@ -1,0 +1,57 @@
+{
+  "date": "2026-10-12 Asia/Shanghai",
+  "requests": [
+    {
+      "url": "https://yande.re/post.json?limit=1&tags=id%3A1270237+rating%3Asafe",
+      "status": 200,
+      "mime": "application/json; charset=utf-8",
+      "bytes": 1921,
+      "metadata": {
+        "id": 1270237,
+        "width": 4000,
+        "height": 2250,
+        "score": 9,
+        "rating": "s",
+        "actual_preview_width": 300,
+        "actual_preview_height": 169,
+        "preview_width": 150,
+        "preview_height": 84,
+        "sample_width": 1500,
+        "sample_height": 844,
+        "sample_file_size": 366779,
+        "jpeg_width": 4000,
+        "jpeg_height": 2250,
+        "jpeg_file_size": 2128553,
+        "file_size": 9946406,
+        "file_ext": "png"
+      },
+      "method": "metadata only; no CDN bodies fetched"
+    },
+    {
+      "url": "https://yande.re/post?limit=1&tags=id%3A1270237+rating%3Asafe",
+      "status": 200,
+      "mime": "text/html; charset=utf-8",
+      "bytes": 31728,
+      "metadata": {
+        "id": 1270237,
+        "width": 4000,
+        "height": 2250,
+        "score": 9,
+        "rating": "s",
+        "actual_preview_width": 300,
+        "actual_preview_height": 169,
+        "preview_width": 150,
+        "preview_height": 84,
+        "sample_width": 1500,
+        "sample_height": 844,
+        "sample_file_size": 366779,
+        "jpeg_width": 4000,
+        "jpeg_height": 2250,
+        "jpeg_file_size": 2128553,
+        "file_size": 9946406,
+        "file_ext": "png"
+      },
+      "method": "metadata only; no CDN bodies fetched"
+    }
+  ]
+}

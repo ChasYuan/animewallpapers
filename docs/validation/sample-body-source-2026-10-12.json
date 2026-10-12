@@ -1,0 +1,50 @@
+{
+  "date": "2026-10-12",
+  "method": "anonymous HTTPS GET; no redirects; metadata limit 2MiB; body limit 8MiB",
+  "metadata_http_status": null,
+  "metadata_status_note": "首轮未单独保存状态码；JSON解析及身份／Safe校验通过",
+  "python_body_result": "SSL handshake timed out; no sample body obtained",
+  "curl_connect_timeout_seconds": 8,
+  "curl_total_timeout_seconds": 20,
+  "samples": [
+    {
+      "id": 1270237,
+      "sample_url": "https://files.yande.re/sample/d5d819909679bd91f251356f09e6bd94/yande.re%201270237%20sample%20animal_ears%20asian_clothes%20bandages%20halloween%20heterochromia%20jingran%20kitsune%20rover_%28male%29%20suoming%20tagme%20tattoo%20witch%20wuthering_waves.jpg",
+      "sample_width": 1500,
+      "sample_height": 844,
+      "sample_file_size": 366779,
+      "width": 4000,
+      "height": 2250,
+      "body_probe": {
+        "id": 1270237,
+        "exit_code": 28,
+        "status": "000",
+        "sample_width": 1500,
+        "sample_height": 844,
+        "sample_file_size": 366779,
+        "error": "connection_or_tls_failed"
+      }
+    },
+    {
+      "id": 1262252,
+      "sample_url": "https://files.yande.re/sample/164f89cf965aa313076c1c5448a76d9a/yande.re%201262252%20sample%20asuka_minato%20bloomers%20otome_domain%20palette_qualia%20pantyhose%20seifuku%20skirt_lift%20tatekawa_mako%20trap.jpg",
+      "sample_width": 1200,
+      "sample_height": 1429,
+      "sample_file_size": 347805,
+      "width": 1680,
+      "height": 2000,
+      "body_probe": {
+        "id": 1262252,
+        "exit_code": 28,
+        "status": "000",
+        "sample_width": 1200,
+        "sample_height": 1429,
+        "sample_file_size": 347805,
+        "error": "connection_or_tls_failed"
+      }
+    }
+  ],
+  "credentials_used": false,
+  "remote_writes": false,
+  "sample_enabled": false
+}

@@ -1,3 +1,7 @@
+pub mod lookup;
+mod tag_types;
+pub mod tags;
+mod tags_webpage;
 pub mod webpage;
 use crate::core::{
     AppError, ConnectionPath, ConnectionPreference, ContentRating, Post, SearchSpec, Site,
@@ -30,6 +34,78 @@ pub fn list_url(spec: &SearchSpec) -> Result<Url, AppError> {
     tags.extend(spec.excluded_tags.iter().map(|tag| format!("-{tag}")));
     if let Some(tag) = spec.rating.tag() {
         tags.push(tag.to_owned());
+    }
+    if let Some(range) = spec.aggregate_score {
+        let value = match (range.min, range.max) {
+            (Some(min), Some(max)) if min == max => min.to_string(),
+            (min, max) => format!(
+                "{}..{}",
+                min.map(|v| v.to_string()).unwrap_or_default(),
+                max.map(|v| v.to_string()).unwrap_or_default()
+            ),
+        };
+        tags.push(format!("score:{value}"));
+    }
+    if let Some(range) = &spec.aspect_ratio {
+        let value = match (range.min, range.max) {
+            (Some(min), Some(max)) if min == max => min.to_string(),
+            (min, max) => format!(
+                "{}..{}",
+                min.map(|v| v.to_string()).unwrap_or_default(),
+                max.map(|v| v.to_string()).unwrap_or_default()
+            ),
+        };
+        tags.push(format!("ratio:{value}"));
+    }
+    if spec.aspect_ratio.is_some()
+        || spec.width.is_some()
+        || spec.height.is_some()
+        || matches!(
+            spec.sort,
+            crate::core::query::Sort::Area | crate::core::query::Sort::Ratio
+        )
+    {
+        // 未指定的轴仍限定正尺寸；与几何排序共用一组条件，避免重复范围词。
+        for (name, range) in [("width", &spec.width), ("height", &spec.height)] {
+            let value = match range {
+                Some(range) if range.min.is_some() && range.min == range.max => {
+                    range.min.unwrap().to_string()
+                }
+                Some(range) => format!(
+                    "{}..{}",
+                    range.min.unwrap_or(1),
+                    range.max.map(|v| v.to_string()).unwrap_or_default()
+                ),
+                None => "1..".into(),
+            };
+            tags.push(format!("{name}:{value}"));
+        }
+        tags.push("-flash".into());
+    }
+    if spec.sort == crate::core::query::Sort::Score {
+        tags.push(
+            if spec.direction == crate::core::query::Direction::Asc {
+                "order:score_asc"
+            } else {
+                "order:score"
+            }
+            .into(),
+        );
+    } else if matches!(
+        spec.sort,
+        crate::core::query::Sort::Area | crate::core::query::Sort::Ratio
+    ) {
+        // 部署中存在 null／负尺寸与Flash占位图；几何排序采用明确的有效尺寸范围。
+        tags.push(
+            match (spec.sort, spec.direction) {
+                (crate::core::query::Sort::Ratio, _) => "order:landscape",
+                (_, crate::core::query::Direction::Asc) => "order:mpixels_asc",
+                (_, crate::core::query::Direction::Desc) => "order:mpixels",
+            }
+            .into(),
+        );
+    } else if spec.direction == crate::core::query::Direction::Asc {
+        tags.push("order:id".into());
     }
     if !tags.is_empty() {
         url.query_pairs_mut().append_pair("tags", &tags.join(" "));
@@ -203,16 +279,66 @@ pub async fn parse_body(
                 has_next: result.has_next,
             })
         } else {
-            let mut posts = parse_list(&body, &spec)?;
+            let mut posts = if connection == ConnectionPath::Api {
+                parse_api_list(&body, &spec)?
+            } else {
+                parse_list(&body, &spec)?
+            };
             if connection == ConnectionPath::Offline {
                 // 离线只匹配夹具里的字面标签，不模拟源站别名／隐含关系。
                 posts.retain(|item| {
                     spec.tags.iter().all(|tag| item.post.tags.contains(tag))
+                        && matches_aspect(item, &spec)
+                        && spec.width.as_ref().is_none_or(|range| {
+                            range.min.is_none_or(|min| item.post.width >= min)
+                                && range.max.is_none_or(|max| item.post.width <= max)
+                        })
+                        && spec.height.as_ref().is_none_or(|range| {
+                            range.min.is_none_or(|min| item.post.height >= min)
+                                && range.max.is_none_or(|max| item.post.height <= max)
+                        })
+                        && spec.aggregate_score.as_ref().is_none_or(|range| {
+                            range.min.is_none_or(|min| item.post.aggregate_score >= min)
+                                && range.max.is_none_or(|max| item.post.aggregate_score <= max)
+                        })
+                        && (!(matches!(
+                            spec.sort,
+                            crate::core::query::Sort::Area | crate::core::query::Sort::Ratio
+                        ) || spec.width.is_some()
+                            || spec.height.is_some()
+                            || spec.aspect_ratio.is_some())
+                            || !item.post.tags.iter().any(|tag| tag == "flash"))
                         && spec
                             .excluded_tags
                             .iter()
                             .all(|tag| !item.post.tags.contains(tag))
                 });
+                if spec.sort == crate::core::query::Sort::Score {
+                    if spec.direction == crate::core::query::Direction::Asc {
+                        posts.sort_by_key(|item| item.post.aggregate_score);
+                    } else {
+                        posts.sort_by_key(|item| std::cmp::Reverse(item.post.aggregate_score));
+                    }
+                } else if spec.sort == crate::core::query::Sort::Area {
+                    if spec.direction == crate::core::query::Direction::Asc {
+                        posts.sort_by_key(pixel_area);
+                    } else {
+                        posts.sort_by_key(|item| std::cmp::Reverse(pixel_area(item)));
+                    }
+                } else if spec.sort == crate::core::query::Sort::Ratio {
+                    posts.sort_by(|left, right| {
+                        let order = compare_ratio(left, right);
+                        if spec.direction == crate::core::query::Direction::Asc {
+                            order
+                        } else {
+                            order.reverse()
+                        }
+                    });
+                } else if spec.direction == crate::core::query::Direction::Asc {
+                    posts.sort_by_key(|item| item.post.post_id);
+                }
+            } else {
+                validate_order(&posts, &spec)?;
             }
             Ok(ProviderPage {
                 posts,
@@ -277,9 +403,44 @@ pub async fn bounded_body(
     Ok(body)
 }
 
+pub fn typed_api_url(mut endpoint: Url) -> Url {
+    if endpoint.host_str() == Some("yande.re") && endpoint.path() == "/post.json" {
+        endpoint
+            .query_pairs_mut()
+            .append_pair("api_version", "2")
+            .append_pair("include_tags", "1");
+    }
+    endpoint
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawApiPage {
+    posts: Vec<RawPost>,
+    tags: tag_types::TagTypes,
+}
+
+pub fn parse_api_list(body: &[u8], spec: &SearchSpec) -> Result<Vec<ParsedPost>, AppError> {
+    spec.validate_list_capability()?;
+    if body.len() > MAX_METADATA_BYTES {
+        return Err(AppError::contract());
+    }
+    let page: RawApiPage = serde_json::from_slice(body).map_err(|_| AppError::contract())?;
+    let mut posts = parse_posts(page.posts, spec)?;
+    for item in &mut posts {
+        item.post.tag_types = item
+            .post
+            .tags
+            .iter()
+            .filter_map(|tag| page.tags.0.get(tag).map(|kind| (tag.clone(), kind.clone())))
+            .collect();
+    }
+    Ok(posts)
+}
+
 pub async fn list_body(client: &Client, spec: &SearchSpec) -> Result<Vec<u8>, AppError> {
     let response = client
-        .get(list_url(spec)?)
+        .get(typed_api_url(list_url(spec)?))
         .send()
         .await
         .map_err(|_| AppError::network())?;
@@ -302,11 +463,147 @@ struct RawPost {
     rating: String,
     tags: String,
     preview_url: String,
+    #[serde(default)]
+    source: Option<String>,
+    #[serde(flatten)]
+    image: crate::core::image::RawImageMetadata,
 }
 
 pub struct ParsedPost {
     pub post: Post,
     pub preview_url: Url,
+}
+
+fn pixel_area(item: &ParsedPost) -> u64 {
+    u64::from(item.post.width) * u64::from(item.post.height)
+}
+
+fn compare_ratio(left: &ParsedPost, right: &ParsedPost) -> std::cmp::Ordering {
+    // u32尺寸交叉乘积在u64内精确比较，避免浮点舍入与除法。
+    (u64::from(left.post.width) * u64::from(right.post.height))
+        .cmp(&(u64::from(right.post.width) * u64::from(left.post.height)))
+}
+
+fn matches_aspect(item: &ParsedPost, spec: &SearchSpec) -> bool {
+    spec.aspect_ratio.as_ref().is_none_or(|range| {
+        if item.post.width == 0 || item.post.height == 0 {
+            return false;
+        }
+        // 正u32尺寸的整数四舍五入，乘积在u64内；这只用于站点比例筛选。
+        let height = u64::from(item.post.height);
+        let units = (u64::from(item.post.width) * 2000 + height) / (height * 2);
+        range
+            .min
+            .is_none_or(|min| crate::core::query::aspect_units(min).is_some_and(|min| units >= min))
+            && range.max.is_none_or(|max| {
+                crate::core::query::aspect_units(max).is_some_and(|max| units <= max)
+            })
+    })
+}
+
+pub fn validate_order(posts: &[ParsedPost], spec: &SearchSpec) -> Result<(), AppError> {
+    if posts.iter().any(|item| !matches_aspect(item, spec)) {
+        return Err(AppError::new(
+            "aspect_contract",
+            "源站返回的三位小数比例不在所选范围内，不能作为筛选结果",
+        ));
+    }
+    if posts.iter().any(|item| {
+        spec.width.as_ref().is_some_and(|range| {
+            range.min.is_some_and(|min| item.post.width < min)
+                || range.max.is_some_and(|max| item.post.width > max)
+        }) || spec.height.as_ref().is_some_and(|range| {
+            range.min.is_some_and(|min| item.post.height < min)
+                || range.max.is_some_and(|max| item.post.height > max)
+        })
+    }) {
+        return Err(AppError::new(
+            "dimensions_contract",
+            "源站返回的宽高不在所选范围内，不能作为筛选结果",
+        ));
+    }
+    if (spec.width.is_some() || spec.height.is_some() || spec.aspect_ratio.is_some())
+        && posts
+            .iter()
+            .any(|item| item.post.tags.iter().any(|tag| tag == "flash"))
+    {
+        return Err(AppError::new(
+            "dimensions_contract",
+            "尺寸筛选返回了已排除的Flash标签记录",
+        ));
+    }
+    if spec.aggregate_score.as_ref().is_some_and(|range| {
+        posts.iter().any(|item| {
+            range.min.is_some_and(|min| item.post.aggregate_score < min)
+                || range.max.is_some_and(|max| item.post.aggregate_score > max)
+        })
+    }) {
+        return Err(AppError::new(
+            "score_contract",
+            "源站返回的总分不在所选范围内，不能作为筛选结果",
+        ));
+    }
+    if matches!(
+        spec.sort,
+        crate::core::query::Sort::Area | crate::core::query::Sort::Ratio
+    ) {
+        if posts
+            .iter()
+            .any(|item| item.post.tags.iter().any(|tag| tag == "flash"))
+        {
+            return Err(AppError::new(
+                "order_contract",
+                "源站几何排序返回了已排除的Flash标签记录",
+            ));
+        }
+        if posts.windows(2).any(|pair| {
+            if spec.sort == crate::core::query::Sort::Ratio {
+                let order = compare_ratio(&pair[0], &pair[1]);
+                return if spec.direction == crate::core::query::Direction::Asc {
+                    order.is_gt()
+                } else {
+                    order.is_lt()
+                };
+            }
+            if spec.direction == crate::core::query::Direction::Asc {
+                pixel_area(&pair[0]) > pixel_area(&pair[1])
+            } else {
+                pixel_area(&pair[0]) < pixel_area(&pair[1])
+            }
+        }) {
+            return Err(AppError::new(
+                "order_contract",
+                "源站未按所选面积／宽高比方向返回，不能作为排序结果",
+            ));
+        }
+        return Ok(());
+    }
+    if spec.sort == crate::core::query::Sort::Score {
+        if posts.windows(2).any(|pair| {
+            if spec.direction == crate::core::query::Direction::Asc {
+                pair[0].post.aggregate_score > pair[1].post.aggregate_score
+            } else {
+                pair[0].post.aggregate_score < pair[1].post.aggregate_score
+            }
+        }) {
+            return Err(AppError::new(
+                "order_contract",
+                "源站未按总分排序返回，不能作为总分排序结果",
+            ));
+        }
+        return Ok(());
+    }
+    if spec.direction == crate::core::query::Direction::Asc
+        && posts
+            .windows(2)
+            .any(|pair| pair[0].post.post_id >= pair[1].post.post_id)
+    {
+        return Err(AppError::new(
+            "order_contract",
+            "源站未按图片ID升序返回，不能作为旧到新结果",
+        ));
+    }
+    Ok(())
 }
 
 pub fn parse_list(body: &[u8], spec: &SearchSpec) -> Result<Vec<ParsedPost>, AppError> {
@@ -315,6 +612,10 @@ pub fn parse_list(body: &[u8], spec: &SearchSpec) -> Result<Vec<ParsedPost>, App
         return Err(AppError::contract());
     }
     let raw: Vec<RawPost> = serde_json::from_slice(body).map_err(|_| AppError::contract())?;
+    parse_posts(raw, spec)
+}
+
+fn parse_posts(raw: Vec<RawPost>, spec: &SearchSpec) -> Result<Vec<ParsedPost>, AppError> {
     if raw.len() > spec.limit as usize {
         return Err(AppError::contract());
     }
@@ -349,7 +650,13 @@ pub fn parse_list(body: &[u8], spec: &SearchSpec) -> Result<Vec<ParsedPost>, App
                 content_rating: rating,
                 aggregate_score: p.score,
                 tags: p.tags.split_whitespace().map(str::to_owned).collect(),
+                tag_types: Default::default(),
                 preview_token: String::new(),
+                source_url: p
+                    .source
+                    .as_deref()
+                    .and_then(crate::core::links::external_url),
+                image_variants: p.image.variants(p.width, p.height)?,
             },
             preview_url,
         });
@@ -393,11 +700,143 @@ mod tests {
         SearchSpec::new(Site::Yandere, Rating::All, 1, 24)
     }
     #[test]
+    fn typed_api_preserves_queries_without_adding_account_fields_to_webpage() {
+        let base = list_url(&spec()).unwrap();
+        let api = typed_api_url(base.clone());
+        assert_eq!(api.path(), "/post.json");
+        for (name, value) in base.query_pairs() {
+            assert!(
+                api.query_pairs()
+                    .any(|pair| pair == (name.clone(), value.clone()))
+            );
+        }
+        let pairs: Vec<_> = api.query_pairs().collect();
+        assert!(pairs.iter().any(|(k, v)| k == "api_version" && v == "2"));
+        assert!(pairs.iter().any(|(k, v)| k == "include_tags" && v == "1"));
+        assert!(
+            !pairs
+                .iter()
+                .any(|(k, _)| k == "include_votes" || k == "include_pools")
+        );
+        assert_eq!(webpage::list_url(&spec()).unwrap().query(), base.query());
+    }
+    #[test]
+    fn real_api_v2_matches_webpage_types_and_keeps_pagination_bounded() {
+        let api =
+            parse_api_list(include_bytes!("../fixtures/yandere-api-v2.json"), &spec()).unwrap();
+        let html = webpage::parse_list_html(
+            include_bytes!("../fixtures/yandere-tag-types.html"),
+            &spec(),
+        )
+        .unwrap();
+        assert_eq!(api[0].post.tag_types, html.posts[0].post.tag_types);
+        assert_eq!(api[0].post.uploader, "moonian");
+        assert_eq!(
+            api[0]
+                .post
+                .tag_types
+                .get("tatekawa_mako")
+                .map(String::as_str),
+            Some("artist")
+        );
+        for body in [
+            include_bytes!("../fixtures/yandere-api-v2-page1.json").as_slice(),
+            include_bytes!("../fixtures/yandere-api-v2-page2.json").as_slice(),
+        ] {
+            let posts = parse_api_list(body, &spec()).unwrap();
+            assert_eq!(posts.len(), 24);
+            assert!(
+                posts
+                    .windows(2)
+                    .all(|pair| pair[0].post.post_id > pair[1].post.post_id)
+            );
+            assert!(posts.iter().all(|p| {
+                p.post
+                    .tags
+                    .iter()
+                    .all(|tag| p.post.tag_types.contains_key(tag))
+            }));
+        }
+    }
+    #[test]
+    fn api_v2_rejects_wrong_envelopes_and_preserves_valid_empty_and_partial_types() {
+        for body in [
+            b"[]".as_slice(),
+            br#"{"posts":[]}"#,
+            br#"{"posts":[],"tags":null}"#,
+            br#"{"posts":[],"tags":{"a":"general","a":"artist"}}"#,
+            br#"{"posts":[],"tags":{},"votes":{}}"#,
+        ] {
+            assert!(parse_api_list(body, &spec()).is_err());
+        }
+        assert!(
+            parse_api_list(br#"{"posts":[],"tags":{}}"#, &spec())
+                .unwrap()
+                .is_empty()
+        );
+        let mut raw: serde_json::Value =
+            serde_json::from_slice(include_bytes!("../fixtures/yandere-api-v2.json")).unwrap();
+        raw["tags"] = serde_json::json!({"tatekawa_mako":"artist","moonian":"artist"});
+        let posts = parse_api_list(&serde_json::to_vec(&raw).unwrap(), &spec()).unwrap();
+        assert_eq!(posts[0].post.tag_types.len(), 1);
+        assert!(!posts[0].post.tag_types.contains_key("moonian"));
+        let mut limited = spec();
+        limited.limit = 1;
+        assert!(
+            parse_api_list(
+                include_bytes!("../fixtures/yandere-api-v2-page1.json"),
+                &limited
+            )
+            .is_err()
+        );
+    }
+    #[test]
+    fn source_links_share_api_and_webpage_validation_without_image_fetch() {
+        let source = "https://www.youtube.com/post/Ugkx5XwAb_ZU5pMKtEGX_oocplGJavoPb5hk";
+        let mut raw: serde_json::Value =
+            serde_json::from_slice(include_bytes!("../fixtures/yandere-variants.json")).unwrap();
+        let mut request = spec();
+        request.limit = 1;
+        for value in [
+            Some(source),
+            None,
+            Some(""),
+            Some("file:///tmp/a"),
+            Some("https://127.0.0.1/a"),
+            Some("https://name:secret@artist.net/a"),
+        ] {
+            raw[0]["source"] = value
+                .map(serde_json::Value::from)
+                .unwrap_or(serde_json::Value::Null);
+            let api = parse_list(&serde_json::to_vec(&raw).unwrap(), &request).unwrap();
+            // 仅作为恶意／缺失字段测试构造；不是另一份真实网页抓取。
+            let html = format!(
+                "<html><body><div id=\"post-list\"><ul id=\"post-list-posts\"><li id=\"p1270237\"></li></ul></div><script>Post.register({});</script></body></html>",
+                raw[0]
+            );
+            let page = webpage::parse_list_html(html.as_bytes(), &request).unwrap();
+            let expected = value.and_then(crate::core::links::external_url);
+            assert_eq!(api[0].post.source_url, expected);
+            assert_eq!(page.posts[0].post.source_url, expected);
+            assert_eq!(api[0].post.post_id, 1270237);
+        }
+        raw[0].as_object_mut().unwrap().remove("source");
+        assert!(
+            parse_list(&serde_json::to_vec(&raw).unwrap(), &request).unwrap()[0]
+                .post
+                .source_url
+                .is_none()
+        );
+        raw[0]["source"] = serde_json::json!({"url": source});
+        assert!(parse_list(&serde_json::to_vec(&raw).unwrap(), &request).is_err());
+    }
+    #[test]
     fn real_sanitized_fixture_parses() {
         let posts = parse_list(include_bytes!("../fixtures/yandere-safe.json"), &spec()).unwrap();
         assert_eq!(posts.len(), 3);
         assert_eq!(posts[0].post.post_id, 1270237);
         assert_eq!(posts[0].post.content_rating, ContentRating::Safe);
+        assert!(posts[0].post.tag_types.is_empty());
     }
     #[test]
     fn html_and_wrong_shape_are_errors_not_empty_results() {

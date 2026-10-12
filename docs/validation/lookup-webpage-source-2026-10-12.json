@@ -1,0 +1,68 @@
+{
+  "date": "2026-10-12 Asia/Shanghai",
+  "method": "anonymous HTTPS GET, no redirects, 2MiB cap; no scripts executed",
+  "requests": [
+    {
+      "url": "https://yande.re/post?limit=1&tags=id%3A1270237+rating%3Asafe",
+      "status": 200,
+      "mime": "text/html; charset=utf-8",
+      "bytes": 31729,
+      "ids": [
+        1270237
+      ],
+      "ratings": [
+        "s"
+      ],
+      "emptyMarker": false,
+      "nextLink": false
+    },
+    {
+      "url": "https://yande.re/post?limit=1&tags=id%3A1270237",
+      "status": 200,
+      "mime": "text/html; charset=utf-8",
+      "bytes": 31510,
+      "ids": [
+        1270237
+      ],
+      "ratings": [
+        "s"
+      ],
+      "emptyMarker": false,
+      "nextLink": false
+    },
+    {
+      "url": "https://yande.re/post?limit=1&tags=id%3A1270237+rating%3Aexplicit",
+      "status": 200,
+      "mime": "text/html; charset=utf-8",
+      "bytes": 27081,
+      "ids": [],
+      "ratings": [],
+      "emptyMarker": true,
+      "nextLink": false
+    },
+    {
+      "url": "https://yande.re/post?limit=1&tags=id%3A9007199254740991",
+      "status": 200,
+      "mime": "text/html; charset=utf-8",
+      "bytes": 26920,
+      "ids": [],
+      "ratings": [],
+      "emptyMarker": true,
+      "nextLink": false
+    },
+    {
+      "url": "https://yande.re/post.json?limit=1&tags=id%3A1270237+rating%3Asafe",
+      "status": 200,
+      "mime": "application/json; charset=utf-8",
+      "bytes": 1921,
+      "ids": [
+        1270237
+      ],
+      "ratings": [
+        "s"
+      ],
+      "emptyMarker": false,
+      "nextLink": false
+    }
+  ]
+}

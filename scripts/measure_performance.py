@@ -11,6 +11,7 @@ import subprocess
 import time
 
 from collect_environment import collect
+from check_desktop import require_unlocked_desktop
 
 
 def percentile(values, fraction):
@@ -82,6 +83,7 @@ def run(binary, output, refresh_hz):
     if not Path("/proc/self/stat").exists():
         raise RuntimeError("本采样器仅支持 Linux /proc")
     binary = binary.resolve(strict=True)
+    require_unlocked_desktop()
     output.mkdir(parents=True, exist_ok=False)  # 不覆盖已有测量或用户数据。
     environment = collect(include_display=True)
     environment["probes"] = {name: result for name, result in environment["probes"].items()

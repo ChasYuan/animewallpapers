@@ -1,0 +1,213 @@
+{
+  "officialHelp": {
+    "url": "https://yande.re/help/cheatsheet",
+    "status": 200
+  },
+  "method": "anonymous HTTPS GET, redirects disabled, Safe, limit=3, 2MiB cap; independent bounds check; standalone JSON decode for HTML",
+  "results": [
+    {
+      "kind": "between",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270265,
+        1270242,
+        1270235
+      ],
+      "scores": [
+        16,
+        17,
+        15
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "between",
+      "route": "post.json",
+      "page": 2,
+      "status": 200,
+      "ids": [
+        1270222,
+        1270221,
+        1270211
+      ],
+      "scores": [
+        14,
+        14,
+        15
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "between",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270265,
+        1270065,
+        1270017
+      ],
+      "scores": [
+        16,
+        13,
+        19
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "between",
+      "route": "post",
+      "page": 2,
+      "status": 200,
+      "ids": [
+        1270242,
+        1268663,
+        1270122
+      ],
+      "scores": [
+        17,
+        10,
+        19
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "min",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1269607,
+        1253577,
+        1248932
+      ],
+      "scores": [
+        119,
+        117,
+        100
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "min",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1269607,
+        1253577,
+        1248932
+      ],
+      "scores": [
+        119,
+        117,
+        100
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "max",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270257,
+        1270255,
+        1270253
+      ],
+      "scores": [
+        2,
+        1,
+        4
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "max",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270253,
+        1270064,
+        1270055
+      ],
+      "scores": [
+        4,
+        5,
+        4
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "empty",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [],
+      "scores": [],
+      "ratings": []
+    },
+    {
+      "kind": "empty",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [],
+      "scores": [],
+      "ratings": []
+    },
+    {
+      "kind": "negative",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [],
+      "scores": [],
+      "ratings": []
+    },
+    {
+      "kind": "negative",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [],
+      "scores": [],
+      "ratings": []
+    }
+  ]
+}

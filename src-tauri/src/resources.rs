@@ -34,11 +34,25 @@ struct LeaseRegistry {
     next: u64,
 }
 const MAX_PREVIEW_LEASES: usize = 256;
+// 只供离线测试和 smoke 构建采样，不记录 URL、图片标识或正文。
+#[cfg(any(test, feature = "smoke-test"))]
+#[derive(Default, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PreviewReadStats {
+    pub memory_hits: u64,
+    pub disk_hits: u64,
+    pub network_attempts: u64,
+    pub network_bytes: u64,
+}
 pub struct Resources {
     pub entries: Mutex<HashMap<String, Arc<Entry>>>,
+    pub(crate) posts: Mutex<HashMap<String, crate::core::Post>>,
     pub client: Client,
     pub generation: watch::Sender<u64>,
     pub lists: Semaphore,
+    pub lookup: watch::Sender<u64>,
+    pub lookups: Semaphore,
+    pub suggestions: providers::tags::Suggestions,
     pub parsers: Arc<Semaphore>,
     slots: Semaphore,
     network: PreviewScheduler,
@@ -46,16 +60,23 @@ pub struct Resources {
     cache: Mutex<PreviewCache>,
     disk: Mutex<Option<Arc<disk::DiskCache>>>,
     leases: Mutex<LeaseRegistry>,
+    #[cfg(any(test, feature = "smoke-test"))]
+    read_stats: Mutex<PreviewReadStats>,
 }
 
 impl Resources {
     pub fn new() -> Result<Self, reqwest::Error> {
         let (generation, _) = watch::channel(0);
+        let (lookup, _) = watch::channel(0);
         Ok(Self {
             entries: Mutex::new(HashMap::new()),
+            posts: Mutex::new(HashMap::new()),
             client: providers::client()?,
             generation,
             lists: Semaphore::new(2),
+            lookup,
+            lookups: Semaphore::new(1),
+            suggestions: providers::tags::Suggestions::default(),
             parsers: Arc::new(Semaphore::new(2)),
             slots: Semaphore::new(32),
             network: PreviewScheduler::new(),
@@ -69,6 +90,8 @@ impl Resources {
                 entries: HashMap::new(),
                 next: 1,
             }),
+            #[cfg(any(test, feature = "smoke-test"))]
+            read_stats: Mutex::new(PreviewReadStats::default()),
         })
     }
     pub fn enable_disk_cache(&self, directory: std::path::PathBuf) -> Result<(), AppError> {
@@ -83,6 +106,11 @@ impl Resources {
 
     fn disk_cache(&self) -> Option<Arc<disk::DiskCache>> {
         self.disk.lock().expect("磁盘缓存状态锁").clone()
+    }
+
+    #[cfg(any(test, feature = "smoke-test"))]
+    pub fn preview_read_stats(&self) -> PreviewReadStats {
+        self.read_stats.lock().expect("预览采样锁").clone()
     }
 
     pub async fn clear_preview_cache(&self) -> Result<(), AppError> {
@@ -113,21 +141,117 @@ impl Resources {
             return Err(AppError::cancelled());
         }
         entries.clear();
+        self.posts.lock().expect("图片元数据锁").clear();
         self.leases.lock().expect("预览租约锁").entries.clear();
         Ok(())
     }
     pub fn current(&self, generation: u64) -> bool {
         *self.generation.borrow() == generation
     }
+    pub fn cancel_lookup(&self) {
+        self.lookup
+            .send_modify(|value| *value = value.wrapping_add(1));
+        let mut entries = self.entries.lock().expect("资源表锁");
+        entries.retain(|token, _| !token.starts_with("lookup-"));
+        self.posts
+            .lock()
+            .expect("图片元数据锁")
+            .retain(|token, _| !token.starts_with("lookup-"));
+        self.leases
+            .lock()
+            .expect("预览租约锁")
+            .entries
+            .retain(|token, lease| {
+                if token.starts_with("lookup-") {
+                    lease.active.send_replace(false);
+                    false
+                } else {
+                    true
+                }
+            });
+    }
+    pub fn register_lookup(
+        &self,
+        generation: u64,
+        revision: u64,
+        mut item: providers::ParsedPost,
+        offline: bool,
+    ) -> Result<crate::core::Post, AppError> {
+        let mut entries = self.entries.lock().expect("资源表锁");
+        if generation == 0 || !self.current(generation) || *self.lookup.borrow() != revision {
+            return Err(AppError::cancelled());
+        }
+        // 单个额外图片槽；不替换当前列表，也不接受本地存档提供的URL。
+        entries.retain(|token, _| !token.starts_with("lookup-"));
+        self.posts
+            .lock()
+            .expect("图片元数据锁")
+            .retain(|token, _| !token.starts_with("lookup-"));
+        let token = format!(
+            "lookup-{revision}-{generation}-{}-{}",
+            item.post.site.name(),
+            item.post.post_id
+        );
+        let source = if offline {
+            Source::Offline(placeholder(item.post.post_id))
+        } else {
+            Source::Remote(item.preview_url)
+        };
+        entries.insert(
+            token.clone(),
+            Arc::new(Entry {
+                generation,
+                source,
+                read_lock: AsyncMutex::new(()),
+            }),
+        );
+        item.post.preview_token = token.clone();
+        self.posts
+            .lock()
+            .expect("图片元数据锁")
+            .insert(token, item.post.clone());
+        Ok(item.post)
+    }
     pub fn cancel(&self) {
         let mut entries = self.entries.lock().expect("资源表锁");
         self.generation
             .send_modify(|current| *current = current.saturating_add(1));
         entries.clear();
+        self.posts.lock().expect("图片元数据锁").clear();
         self.leases.lock().expect("预览租约锁").entries.clear();
     }
     pub fn acquire_preview(&self, token: &str) -> Result<String, AppError> {
         self.acquire_preview_with_priority(token, PreviewPriority::Visible)
+    }
+    pub fn trusted_live_post(&self, token: &str) -> Result<crate::core::Post, AppError> {
+        let post = self.trusted_post(token)?;
+        let entries = self.entries.lock().expect("资源表锁");
+        if !entries.get(token).is_some_and(|entry| {
+            self.current(entry.generation) && matches!(entry.source, Source::Remote(_))
+        }) {
+            return Err(AppError::new(
+                "link_unavailable",
+                "离线样本不提供真实网页链接",
+            ));
+        }
+        Ok(post)
+    }
+    pub fn trusted_post(&self, token: &str) -> Result<crate::core::Post, AppError> {
+        let entries = self.entries.lock().expect("资源表锁");
+        let denied = || AppError::new("resource_denied", "图片标识已失效，请刷新列表后重试");
+        if token.len() > 128
+            || !entries
+                .get(token)
+                .is_some_and(|entry| self.current(entry.generation))
+        {
+            return Err(denied());
+        }
+        self.posts
+            .lock()
+            .expect("图片元数据锁")
+            .get(token)
+            .cloned()
+            .ok_or_else(denied)
     }
 
     pub fn acquire_preview_with_priority(
@@ -269,16 +393,26 @@ impl Resources {
                         let shared = shared.as_ref().expect("远端共享读取");
                         let _read = shared.shared.lock.lock().await;
                         let cached = self.cache.lock().expect("预览缓存锁").get(url.as_str());
-                        if let Some(body) = cached { return Ok((body, mime)); }
+                        if let Some(body) = cached {
+                            #[cfg(any(test, feature = "smoke-test"))]
+                            { self.read_stats.lock().expect("预览采样锁").memory_hits += 1; }
+                            return Ok((body, mime));
+                        }
                         let disk = self.disk_cache();
                         if let Some(disk) = &disk && let Ok(Some(body)) = disk.get(url.to_string()).await {
                             self.cache_preview(&lease, url, &body)?;
+                            #[cfg(any(test, feature = "smoke-test"))]
+                            { self.read_stats.lock().expect("预览采样锁").disk_hits += 1; }
                             return Ok((body, mime));
                         }
                         let body = {
                             let _permit = self.network.acquire(url.as_str(), shared.shared.priority.clone()).await?;
+                            #[cfg(any(test, feature = "smoke-test"))]
+                            { self.read_stats.lock().expect("预览采样锁").network_attempts += 1; }
                             fetch(url.clone()).await?
                         };
+                        #[cfg(any(test, feature = "smoke-test"))]
+                        { self.read_stats.lock().expect("预览采样锁").network_bytes += body.len() as u64; }
                         self.cache_preview(&lease, url, &body)?;
                         if let Some(disk) = disk {
                             let validity = disk::WriteValidity {
@@ -322,6 +456,83 @@ pub fn placeholder(id: u64) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn lookup_post() -> providers::ParsedPost {
+        providers::lookup::parse(
+            include_bytes!("../fixtures/yandere-by-id.json"),
+            crate::storage::FavoriteKey {
+                site: crate::core::Site::Yandere,
+                post_id: 1270237,
+            },
+            crate::core::Rating::All,
+            false,
+        )
+        .unwrap()
+    }
+    #[test]
+    fn external_links_require_current_remote_metadata() {
+        let r = Resources::new().unwrap();
+        r.begin(1).unwrap();
+        let revision = *r.lookup.borrow();
+        let offline = r.register_lookup(1, revision, lookup_post(), true).unwrap();
+        assert!(r.trusted_live_post(&offline.preview_token).is_err());
+        let remote = r
+            .register_lookup(1, revision, lookup_post(), false)
+            .unwrap();
+        assert_eq!(
+            r.trusted_live_post(&remote.preview_token).unwrap().post_id,
+            1270237
+        );
+        assert!(
+            r.trusted_live_post("https://yande.re/post/show/1270237")
+                .is_err()
+        );
+        r.begin(2).unwrap();
+        assert!(r.trusted_live_post(&remote.preview_token).is_err());
+    }
+    #[test]
+    fn saved_lookup_has_one_slot_and_cancellation_preserves_list_resources() {
+        let r = Resources::new().unwrap();
+        r.begin(1).unwrap();
+        register_remote(&r, 1, "list", preview_url());
+        let list = r.acquire_preview("list").unwrap();
+        r.cancel_lookup();
+        let revision = *r.lookup.borrow();
+        let post = r.register_lookup(1, revision, lookup_post(), true).unwrap();
+        let saved_lease = r.acquire_preview(&post.preview_token).unwrap();
+        assert_eq!(r.entries.lock().unwrap().len(), 2);
+        assert_eq!(
+            r.trusted_post(&post.preview_token).unwrap().post_id,
+            1270237
+        );
+        let old = lease(&r, &saved_lease);
+        r.cancel_lookup();
+        assert!(!*old.active.borrow());
+        assert!(!r.leases.lock().unwrap().entries.contains_key(&saved_lease));
+        assert!(r.leases.lock().unwrap().entries.contains_key(&list));
+        assert!(r.trusted_post(&post.preview_token).is_err());
+        assert!(r.register_lookup(1, revision, lookup_post(), true).is_err());
+        let revision = *r.lookup.borrow();
+        r.register_lookup(1, revision, lookup_post(), true).unwrap();
+        r.register_lookup(1, revision, lookup_post(), true).unwrap();
+        assert_eq!(r.entries.lock().unwrap().len(), 2);
+        assert_eq!(r.posts.lock().unwrap().len(), 1);
+        r.begin(2).unwrap();
+        assert!(r.register_lookup(1, revision, lookup_post(), true).is_err());
+    }
+    #[tokio::test]
+    async fn lookup_cancel_wakes_request_and_single_permit_recovers() {
+        let r = Resources::new().unwrap();
+        let permit = r.lookups.try_acquire().unwrap();
+        assert!(r.lookups.try_acquire().is_err());
+        let mut changed = r.lookup.subscribe();
+        r.cancel_lookup();
+        tokio::time::timeout(std::time::Duration::from_secs(1), changed.changed())
+            .await
+            .unwrap()
+            .unwrap();
+        drop(permit);
+        assert!(r.lookups.try_acquire().is_ok());
+    }
     async fn reserve_network(r: &Resources) -> Vec<scheduler::NetworkPermit<'_>> {
         let mut permits = Vec::new();
         for i in 0..4 {
@@ -463,6 +674,42 @@ mod tests {
             r.cache_preview(&new, &url, &[3]).unwrap_err().code,
             "cancelled"
         );
+    }
+
+    #[test]
+    fn trusted_metadata_requires_current_registered_resource_and_is_cleared() {
+        let resources = Resources::new().unwrap();
+        resources.begin(1).unwrap();
+        register_remote(&resources, 1, "trusted", preview_url());
+        let post = crate::core::Post {
+            site: crate::core::Site::Yandere,
+            post_id: 42,
+            width: 1920,
+            height: 1080,
+            uploader: "作者".into(),
+            content_rating: crate::core::ContentRating::Safe,
+            aggregate_score: 1,
+            tags: vec!["tattoo".into()],
+            preview_token: "trusted".into(),
+            source_url: None,
+            tag_types: Default::default(),
+            image_variants: Vec::new(),
+        };
+        resources
+            .posts
+            .lock()
+            .unwrap()
+            .insert("trusted".into(), post);
+        assert_eq!(resources.trusted_post("trusted").unwrap().post_id, 42);
+        assert!(resources.trusted_post("https://other").is_err());
+        assert!(resources.trusted_post(&"x".repeat(129)).is_err());
+        resources.begin(2).unwrap();
+        assert!(resources.trusted_post("trusted").is_err());
+        assert!(resources.posts.lock().unwrap().is_empty());
+        register_remote(&resources, 2, "empty", preview_url());
+        assert!(resources.trusted_post("empty").is_err());
+        resources.cancel();
+        assert!(resources.posts.lock().unwrap().is_empty());
     }
 
     #[tokio::test]
@@ -933,6 +1180,17 @@ mod tests {
                 .0,
             body
         );
+        assert_eq!(r.preview_read_stats().network_attempts, 1);
+        assert_eq!(r.preview_read_stats().network_bytes, body.len() as u64);
+        let memory = r.acquire_preview("first").unwrap();
+        r.read_with(&memory, |_| async { panic!("内存命中不应联网") })
+            .await
+            .unwrap();
+        let stats = r.preview_read_stats();
+        assert_eq!(
+            (stats.memory_hits, stats.disk_hits, stats.network_attempts),
+            (1, 0, 1)
+        );
         stop_disk(&r);
         let fresh = Resources::new().unwrap();
         fresh.enable_disk_cache(directory.0.clone()).unwrap();
@@ -950,8 +1208,43 @@ mod tests {
                 .0,
             body
         );
+        let stats = fresh.preview_read_stats();
+        assert_eq!(
+            (
+                stats.memory_hits,
+                stats.disk_hits,
+                stats.network_attempts,
+                stats.network_bytes
+            ),
+            (0, 1, 0, 0)
+        );
         drop(held);
         stop_disk(&fresh);
+    }
+
+    #[tokio::test]
+    async fn failed_fetch_counts_attempt_but_not_bytes_or_cache_hit() {
+        let r = Resources::new().unwrap();
+        r.begin(1).unwrap();
+        register_remote(&r, 1, "failed", preview_url());
+        let resource = r.acquire_preview("failed").unwrap();
+        assert!(
+            r.read_with(&resource, |_| async {
+                Err(AppError::new("network", "测试失败"))
+            })
+            .await
+            .is_err()
+        );
+        let stats = r.preview_read_stats();
+        assert_eq!(
+            (
+                stats.memory_hits,
+                stats.disk_hits,
+                stats.network_attempts,
+                stats.network_bytes
+            ),
+            (0, 0, 1, 0)
+        );
     }
 
     #[tokio::test]

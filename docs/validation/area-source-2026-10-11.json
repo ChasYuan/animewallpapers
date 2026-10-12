@@ -1,0 +1,875 @@
+{
+  "method": "anonymous HTTPS GET, redirects disabled, Safe, limit=3, 2MiB cap, standalone JSON decode for HTML",
+  "results": [
+    {
+      "route": "post.json",
+      "direction": "desc",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        6437,
+        5476,
+        432949
+      ],
+      "dimensions": [
+        [
+          null,
+          null
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          10000,
+          37143
+        ]
+      ],
+      "error": "TypeError"
+    },
+    {
+      "route": "post.json",
+      "direction": "desc",
+      "page": 2,
+      "status": 200,
+      "ids": [
+        417620,
+        401326,
+        401325
+      ],
+      "dimensions": [
+        [
+          13894,
+          20884
+        ],
+        [
+          13287,
+          21260
+        ],
+        [
+          13287,
+          21260
+        ]
+      ],
+      "areas": [
+        290162296,
+        282481620,
+        282481620
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post",
+      "direction": "desc",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        6437,
+        5476,
+        432949
+      ],
+      "dimensions": [
+        [
+          null,
+          null
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          10000,
+          37143
+        ]
+      ],
+      "error": "TypeError"
+    },
+    {
+      "route": "post",
+      "direction": "desc",
+      "page": 2,
+      "status": 200,
+      "ids": [
+        417620,
+        401326,
+        401325
+      ],
+      "dimensions": [
+        [
+          13894,
+          20884
+        ],
+        [
+          13287,
+          21260
+        ],
+        [
+          13287,
+          21260
+        ]
+      ],
+      "areas": [
+        290162296,
+        282481620,
+        282481620
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post.json",
+      "direction": "asc",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        273596,
+        100566,
+        102995
+      ],
+      "dimensions": [
+        [
+          1178,
+          -582
+        ],
+        [
+          150,
+          180
+        ],
+        [
+          320,
+          240
+        ]
+      ],
+      "areas": [
+        -685596,
+        27000,
+        76800
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post.json",
+      "direction": "asc",
+      "page": 2,
+      "status": 200,
+      "ids": [
+        83400,
+        211669,
+        76459
+      ],
+      "dimensions": [
+        [
+          480,
+          270
+        ],
+        [
+          56,
+          3015
+        ],
+        [
+          480,
+          360
+        ]
+      ],
+      "areas": [
+        129600,
+        168840,
+        172800
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post",
+      "direction": "asc",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        273596,
+        100566,
+        102995
+      ],
+      "dimensions": [
+        [
+          1178,
+          -582
+        ],
+        [
+          150,
+          180
+        ],
+        [
+          320,
+          240
+        ]
+      ],
+      "areas": [
+        -685596,
+        27000,
+        76800
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post",
+      "direction": "asc",
+      "page": 2,
+      "status": 200,
+      "ids": [
+        83400,
+        211669,
+        76459
+      ],
+      "dimensions": [
+        [
+          480,
+          270
+        ],
+        [
+          56,
+          3015
+        ],
+        [
+          480,
+          360
+        ]
+      ],
+      "areas": [
+        129600,
+        168840,
+        172800
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post.json",
+      "direction": "desc",
+      "page": 1,
+      "sizeConstraint": "width:1.. height:1..",
+      "status": 200,
+      "ids": [
+        432949,
+        417620,
+        401326
+      ],
+      "dimensions": [
+        [
+          10000,
+          37143
+        ],
+        [
+          13894,
+          20884
+        ],
+        [
+          13287,
+          21260
+        ]
+      ],
+      "areas": [
+        371430000,
+        290162296,
+        282481620
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post.json",
+      "direction": "desc",
+      "page": 2,
+      "sizeConstraint": "width:1.. height:1..",
+      "status": 200,
+      "ids": [
+        401325,
+        1186524,
+        219192
+      ],
+      "dimensions": [
+        [
+          13287,
+          21260
+        ],
+        [
+          12949,
+          20167
+        ],
+        [
+          18129,
+          13583
+        ]
+      ],
+      "areas": [
+        282481620,
+        261142483,
+        246246207
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post",
+      "direction": "desc",
+      "page": 1,
+      "sizeConstraint": "width:1.. height:1..",
+      "status": 200,
+      "ids": [
+        432949,
+        417620,
+        401326
+      ],
+      "dimensions": [
+        [
+          10000,
+          37143
+        ],
+        [
+          13894,
+          20884
+        ],
+        [
+          13287,
+          21260
+        ]
+      ],
+      "areas": [
+        371430000,
+        290162296,
+        282481620
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post",
+      "direction": "desc",
+      "page": 2,
+      "sizeConstraint": "width:1.. height:1..",
+      "status": 200,
+      "ids": [
+        401325,
+        1186524,
+        219192
+      ],
+      "dimensions": [
+        [
+          13287,
+          21260
+        ],
+        [
+          12949,
+          20167
+        ],
+        [
+          18129,
+          13583
+        ]
+      ],
+      "areas": [
+        282481620,
+        261142483,
+        246246207
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post.json",
+      "direction": "asc",
+      "page": 1,
+      "sizeConstraint": "width:1.. height:1..",
+      "status": 200,
+      "ids": [
+        100566,
+        102995,
+        83400
+      ],
+      "dimensions": [
+        [
+          150,
+          180
+        ],
+        [
+          320,
+          240
+        ],
+        [
+          480,
+          270
+        ]
+      ],
+      "areas": [
+        27000,
+        76800,
+        129600
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post.json",
+      "direction": "asc",
+      "page": 2,
+      "sizeConstraint": "width:1.. height:1..",
+      "status": 200,
+      "ids": [
+        211669,
+        76459,
+        21143
+      ],
+      "dimensions": [
+        [
+          56,
+          3015
+        ],
+        [
+          480,
+          360
+        ],
+        [
+          550,
+          400
+        ]
+      ],
+      "areas": [
+        168840,
+        172800,
+        220000
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post",
+      "direction": "asc",
+      "page": 1,
+      "sizeConstraint": "width:1.. height:1..",
+      "status": 200,
+      "ids": [
+        100566,
+        102995,
+        83400
+      ],
+      "dimensions": [
+        [
+          150,
+          180
+        ],
+        [
+          320,
+          240
+        ],
+        [
+          480,
+          270
+        ]
+      ],
+      "areas": [
+        27000,
+        76800,
+        129600
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post",
+      "direction": "asc",
+      "page": 2,
+      "sizeConstraint": "width:1.. height:1..",
+      "status": 200,
+      "ids": [
+        211669,
+        76459,
+        21143
+      ],
+      "dimensions": [
+        [
+          56,
+          3015
+        ],
+        [
+          480,
+          360
+        ],
+        [
+          550,
+          400
+        ]
+      ],
+      "areas": [
+        168840,
+        172800,
+        220000
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post.json",
+      "direction": "desc",
+      "page": 1,
+      "sizeConstraint": "width:1.. height:1.. -flash",
+      "status": 200,
+      "ids": [
+        432949,
+        417620,
+        401326
+      ],
+      "dimensions": [
+        [
+          10000,
+          37143
+        ],
+        [
+          13894,
+          20884
+        ],
+        [
+          13287,
+          21260
+        ]
+      ],
+      "areas": [
+        371430000,
+        290162296,
+        282481620
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post.json",
+      "direction": "desc",
+      "page": 2,
+      "sizeConstraint": "width:1.. height:1.. -flash",
+      "status": 200,
+      "ids": [
+        401325,
+        1186524,
+        219192
+      ],
+      "dimensions": [
+        [
+          13287,
+          21260
+        ],
+        [
+          12949,
+          20167
+        ],
+        [
+          18129,
+          13583
+        ]
+      ],
+      "areas": [
+        282481620,
+        261142483,
+        246246207
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post",
+      "direction": "desc",
+      "page": 1,
+      "sizeConstraint": "width:1.. height:1.. -flash",
+      "status": 200,
+      "ids": [
+        432949,
+        417620,
+        401326
+      ],
+      "dimensions": [
+        [
+          10000,
+          37143
+        ],
+        [
+          13894,
+          20884
+        ],
+        [
+          13287,
+          21260
+        ]
+      ],
+      "areas": [
+        371430000,
+        290162296,
+        282481620
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post",
+      "direction": "desc",
+      "page": 2,
+      "sizeConstraint": "width:1.. height:1.. -flash",
+      "status": 200,
+      "ids": [
+        401325,
+        1186524,
+        219192
+      ],
+      "dimensions": [
+        [
+          13287,
+          21260
+        ],
+        [
+          12949,
+          20167
+        ],
+        [
+          18129,
+          13583
+        ]
+      ],
+      "areas": [
+        282481620,
+        261142483,
+        246246207
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post.json",
+      "direction": "asc",
+      "page": 1,
+      "sizeConstraint": "width:1.. height:1.. -flash",
+      "status": 200,
+      "ids": [
+        211669,
+        138844,
+        162903
+      ],
+      "dimensions": [
+        [
+          56,
+          3015
+        ],
+        [
+          382,
+          612
+        ],
+        [
+          280,
+          836
+        ]
+      ],
+      "areas": [
+        168840,
+        233784,
+        234080
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post.json",
+      "direction": "asc",
+      "page": 2,
+      "sizeConstraint": "width:1.. height:1.. -flash",
+      "status": 200,
+      "ids": [
+        60674,
+        18958,
+        30739
+      ],
+      "dimensions": [
+        [
+          97,
+          2702
+        ],
+        [
+          101,
+          3498
+        ],
+        [
+          105,
+          3504
+        ]
+      ],
+      "areas": [
+        262094,
+        353298,
+        367920
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post",
+      "direction": "asc",
+      "page": 1,
+      "sizeConstraint": "width:1.. height:1.. -flash",
+      "status": 200,
+      "ids": [
+        211669,
+        138844,
+        162903
+      ],
+      "dimensions": [
+        [
+          56,
+          3015
+        ],
+        [
+          382,
+          612
+        ],
+        [
+          280,
+          836
+        ]
+      ],
+      "areas": [
+        168840,
+        233784,
+        234080
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post",
+      "direction": "asc",
+      "page": 2,
+      "sizeConstraint": "width:1.. height:1.. -flash",
+      "status": 200,
+      "ids": [
+        60674,
+        18958,
+        30739
+      ],
+      "dimensions": [
+        [
+          97,
+          2702
+        ],
+        [
+          101,
+          3498
+        ],
+        [
+          105,
+          3504
+        ]
+      ],
+      "areas": [
+        262094,
+        353298,
+        367920
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    }
+  ],
+  "officialHelp": {
+    "url": "https://yande.re/help/cheatsheet",
+    "status": 200,
+    "note": "width/height use range syntax; order:mpixels_asc description duplicates descending wording, deployment independently verified ascending"
+  },
+  "observations": [
+    {
+      "constraint": "none",
+      "ids": [
+        6437,
+        5476
+      ],
+      "note": "width and height are null in both API and HTML"
+    },
+    {
+      "constraint": "none",
+      "id": 273596,
+      "width": 1178,
+      "height": -582
+    },
+    {
+      "constraint": "positive sizes only",
+      "ids": [
+        100566,
+        102995,
+        83400
+      ],
+      "tag": "flash",
+      "previewUrl": "https://assets.yande.re/download-preview.png",
+      "note": "generic download placeholder, outside verified preview scope"
+    }
+  ]
+}
