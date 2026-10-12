@@ -1,0 +1,865 @@
+{
+  "officialHelp": {
+    "url": "https://yande.re/help/cheatsheet",
+    "status": 200
+  },
+  "method": "anonymous HTTPS; no redirect; Safe, limit3, 2MiB cap, positive sizes, -flash; exact Fraction bounds; standalone JSON for HTML",
+  "results": [
+    {
+      "kind": "between",
+      "query": "0.5..2",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270267,
+        1270265,
+        1270257
+      ],
+      "dimensions": [
+        [
+          4634,
+          7000
+        ],
+        [
+          3059,
+          4258
+        ],
+        [
+          2480,
+          3508
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "withinExactBounds": [
+        true,
+        true,
+        true
+      ],
+      "roundedRatios": [
+        0.662,
+        0.718,
+        0.707
+      ],
+      "withinRoundedBounds": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "kind": "between",
+      "query": "0.5..2",
+      "route": "post.json",
+      "page": 2,
+      "status": 200,
+      "ids": [
+        1270255,
+        1270253,
+        1270252
+      ],
+      "dimensions": [
+        [
+          2894,
+          3356
+        ],
+        [
+          2047,
+          2894
+        ],
+        [
+          4000,
+          2211
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "withinExactBounds": [
+        true,
+        true,
+        true
+      ],
+      "roundedRatios": [
+        0.862,
+        0.707,
+        1.809
+      ],
+      "withinRoundedBounds": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "kind": "between",
+      "query": "0.5..2",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270267,
+        1270265,
+        1270253
+      ],
+      "dimensions": [
+        [
+          4634,
+          7000
+        ],
+        [
+          3059,
+          4258
+        ],
+        [
+          2047,
+          2894
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "withinExactBounds": [
+        true,
+        true,
+        true
+      ],
+      "roundedRatios": [
+        0.662,
+        0.718,
+        0.707
+      ],
+      "withinRoundedBounds": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "kind": "between",
+      "query": "0.5..2",
+      "route": "post",
+      "page": 2,
+      "status": 200,
+      "ids": [
+        1270252,
+        1270018,
+        1270064
+      ],
+      "dimensions": [
+        [
+          4000,
+          2211
+        ],
+        [
+          1070,
+          2014
+        ],
+        [
+          2047,
+          2894
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "withinExactBounds": [
+        true,
+        true,
+        true
+      ],
+      "roundedRatios": [
+        1.809,
+        0.531,
+        0.707
+      ],
+      "withinRoundedBounds": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "kind": "minimum",
+      "query": "1.5..",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270252,
+        1270237,
+        1270222
+      ],
+      "dimensions": [
+        [
+          4000,
+          2211
+        ],
+        [
+          4000,
+          2250
+        ],
+        [
+          3840,
+          2160
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "withinExactBounds": [
+        true,
+        true,
+        true
+      ],
+      "roundedRatios": [
+        1.809,
+        1.778,
+        1.778
+      ],
+      "withinRoundedBounds": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "kind": "minimum",
+      "query": "1.5..",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270252,
+        1270237,
+        1270222
+      ],
+      "dimensions": [
+        [
+          4000,
+          2211
+        ],
+        [
+          4000,
+          2250
+        ],
+        [
+          3840,
+          2160
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "withinExactBounds": [
+        true,
+        true,
+        true
+      ],
+      "roundedRatios": [
+        1.809,
+        1.778,
+        1.778
+      ],
+      "withinRoundedBounds": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "kind": "maximum",
+      "query": "..0.7",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270267,
+        1270248,
+        1270233
+      ],
+      "dimensions": [
+        [
+          4634,
+          7000
+        ],
+        [
+          1800,
+          2632
+        ],
+        [
+          2445,
+          3812
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "withinExactBounds": [
+        true,
+        true,
+        true
+      ],
+      "roundedRatios": [
+        0.662,
+        0.684,
+        0.641
+      ],
+      "withinRoundedBounds": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "kind": "maximum",
+      "query": "..0.7",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270267,
+        1270018,
+        1270233
+      ],
+      "dimensions": [
+        [
+          4634,
+          7000
+        ],
+        [
+          1070,
+          2014
+        ],
+        [
+          2445,
+          3812
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "withinExactBounds": [
+        true,
+        true,
+        true
+      ],
+      "roundedRatios": [
+        0.662,
+        0.531,
+        0.641
+      ],
+      "withinRoundedBounds": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "kind": "equal",
+      "query": "1",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270056,
+        1269749,
+        1269688
+      ],
+      "dimensions": [
+        [
+          2667,
+          2667
+        ],
+        [
+          3000,
+          3000
+        ],
+        [
+          3000,
+          3000
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "withinExactBounds": [
+        true,
+        true,
+        true
+      ],
+      "roundedRatios": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "withinRoundedBounds": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "kind": "equal",
+      "query": "1",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1269749,
+        1270056,
+        1269688
+      ],
+      "dimensions": [
+        [
+          3000,
+          3000
+        ],
+        [
+          2667,
+          2667
+        ],
+        [
+          3000,
+          3000
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "withinExactBounds": [
+        true,
+        true,
+        true
+      ],
+      "roundedRatios": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "withinRoundedBounds": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "kind": "empty",
+      "query": "100",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [],
+      "dimensions": [],
+      "ratings": [],
+      "withinExactBounds": [],
+      "roundedRatios": [],
+      "withinRoundedBounds": []
+    },
+    {
+      "kind": "empty",
+      "query": "100",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [],
+      "dimensions": [],
+      "ratings": [],
+      "withinExactBounds": [],
+      "roundedRatios": [],
+      "withinRoundedBounds": []
+    },
+    {
+      "kind": "narrow",
+      "query": "1.77..1.78",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270237,
+        1270222,
+        1270221
+      ],
+      "dimensions": [
+        [
+          4000,
+          2250
+        ],
+        [
+          3840,
+          2160
+        ],
+        [
+          3840,
+          2160
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "withinExactBounds": [
+        true,
+        true,
+        true
+      ],
+      "roundedRatios": [
+        1.778,
+        1.778,
+        1.778
+      ],
+      "withinRoundedBounds": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "kind": "narrow",
+      "query": "1.77..1.78",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270237,
+        1270222,
+        1270221
+      ],
+      "dimensions": [
+        [
+          4000,
+          2250
+        ],
+        [
+          3840,
+          2160
+        ],
+        [
+          3840,
+          2160
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "withinExactBounds": [
+        true,
+        true,
+        true
+      ],
+      "roundedRatios": [
+        1.778,
+        1.778,
+        1.778
+      ],
+      "withinRoundedBounds": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "kind": "rounded-equal",
+      "query": "1.778",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270237,
+        1270222,
+        1270221
+      ],
+      "dimensions": [
+        [
+          4000,
+          2250
+        ],
+        [
+          3840,
+          2160
+        ],
+        [
+          3840,
+          2160
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "withinExactBounds": [
+        false,
+        false,
+        false
+      ],
+      "roundedRatios": [
+        1.778,
+        1.778,
+        1.778
+      ],
+      "withinRoundedBounds": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "kind": "rounded-equal",
+      "query": "1.778",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270237,
+        1270222,
+        1270221
+      ],
+      "dimensions": [
+        [
+          4000,
+          2250
+        ],
+        [
+          3840,
+          2160
+        ],
+        [
+          3840,
+          2160
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "withinExactBounds": [
+        false,
+        false,
+        false
+      ],
+      "roundedRatios": [
+        1.778,
+        1.778,
+        1.778
+      ],
+      "withinRoundedBounds": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "kind": "rounded-minimum",
+      "query": "1.778..",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270252,
+        1270237,
+        1270222
+      ],
+      "dimensions": [
+        [
+          4000,
+          2211
+        ],
+        [
+          4000,
+          2250
+        ],
+        [
+          3840,
+          2160
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "withinExactBounds": [
+        true,
+        false,
+        false
+      ],
+      "roundedRatios": [
+        1.809,
+        1.778,
+        1.778
+      ],
+      "withinRoundedBounds": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "kind": "rounded-minimum",
+      "query": "1.778..",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270252,
+        1270237,
+        1270222
+      ],
+      "dimensions": [
+        [
+          4000,
+          2211
+        ],
+        [
+          4000,
+          2250
+        ],
+        [
+          3840,
+          2160
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "withinExactBounds": [
+        true,
+        false,
+        false
+      ],
+      "roundedRatios": [
+        1.809,
+        1.778,
+        1.778
+      ],
+      "withinRoundedBounds": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "kind": "rounded-square-low",
+      "query": "..0.667",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270267,
+        1270233,
+        1270020
+      ],
+      "dimensions": [
+        [
+          4634,
+          7000
+        ],
+        [
+          2445,
+          3812
+        ],
+        [
+          2516,
+          3772
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "withinExactBounds": [
+        true,
+        true,
+        false
+      ],
+      "roundedRatios": [
+        0.662,
+        0.641,
+        0.667
+      ],
+      "withinRoundedBounds": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "kind": "rounded-square-low",
+      "query": "..0.667",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270267,
+        1270018,
+        1270233
+      ],
+      "dimensions": [
+        [
+          4634,
+          7000
+        ],
+        [
+          1070,
+          2014
+        ],
+        [
+          2445,
+          3812
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "withinExactBounds": [
+        true,
+        true,
+        true
+      ],
+      "roundedRatios": [
+        0.662,
+        0.531,
+        0.641
+      ],
+      "withinRoundedBounds": [
+        true,
+        true,
+        true
+      ]
+    }
+  ],
+  "upstreamQueryParser": "https://raw.githubusercontent.com/moebooru/moebooru/master/app/models/tag/parse_methods.rb",
+  "semantics": "Site ratio rounds width/height to three decimal places; exact ratios retained for comparison. Upstream rounds query rationals to 3 digits; target boundary behavior independently verified."
+}

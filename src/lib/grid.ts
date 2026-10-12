@@ -34,3 +34,28 @@ export function resizedScrollTop(scrollTop: number, oldColumns: number, newColum
   const anchor = row * oldColumns;
   return Math.floor(anchor / newColumns) * newStride + (scrollTop % oldStride) / oldStride * newStride;
 }
+
+export function keyboardIndex(index: number, count: number, columns: number, height: number, stride: number, key: string, wholeList = false): number | null {
+  if (count <= 0) return null;
+  const current = Math.max(0, Math.min(count - 1, index));
+  const row = Math.floor(current / columns) * columns;
+  const page = Math.max(1, Math.floor(height / stride)) * columns;
+  const target = key === 'ArrowLeft' ? current - 1 : key === 'ArrowRight' ? current + 1
+    : key === 'ArrowUp' ? row === 0 ? current : current - columns
+    : key === 'ArrowDown' ? row + columns >= count ? current : current + columns
+    : key === 'Home' ? wholeList ? 0 : row
+    : key === 'End' ? wholeList ? count - 1 : row + columns - 1
+    : key === 'PageUp' ? Math.max(0, row - page) + current % columns
+    : key === 'PageDown' ? Math.min(Math.floor((count - 1) / columns) * columns, row + page) + current % columns : null;
+  return target === null ? null : Math.max(0, Math.min(count - 1, target));
+}
+
+export function scrollToIndex(index: number, count: number, columns: number, height: number, scrollTop: number, cardHeight = CARD_HEIGHT): number {
+  if (count <= 0) return 0;
+  const stride = cardHeight + GRID_GAP;
+  const top = Math.floor(Math.max(0, Math.min(count - 1, index)) / columns) * stride;
+  const bottom = top + cardHeight;
+  const next = top < scrollTop || cardHeight > height ? top : bottom > scrollTop + height ? bottom - height : scrollTop;
+  const total = Math.ceil(count / columns) * stride - GRID_GAP;
+  return Math.max(0, Math.min(next, Math.max(0, total - height)));
+}

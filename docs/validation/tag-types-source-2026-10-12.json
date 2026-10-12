@@ -1,0 +1,43 @@
+{
+  "date": "2026-10-12",
+  "method": "two anonymous webpage metadata GETs, no scripts executed or images fetched",
+  "samples": [
+    {
+      "postId": 1270237,
+      "status": 200,
+      "types": {
+        "abby_(wuthering_waves)": "character",
+        "animal_ears": "general",
+        "asian_clothes": "general",
+        "bandages": "general",
+        "halloween": "general",
+        "heterochromia": "general",
+        "hsin_(wuthering_waves)": "character",
+        "jingran": "character",
+        "kitsune": "general",
+        "rover_(male)": "character",
+        "suoming": "character",
+        "tagme": "general",
+        "tattoo": "general",
+        "witch": "general",
+        "wuthering_waves": "copyright"
+      }
+    },
+    {
+      "postId": 1262252,
+      "status": 200,
+      "uploader": "moonian",
+      "types": {
+        "asuka_minato": "character",
+        "bloomers": "general",
+        "otome_domain": "copyright",
+        "palette_qualia": "circle",
+        "pantyhose": "general",
+        "seifuku": "general",
+        "skirt_lift": "general",
+        "tatekawa_mako": "artist",
+        "trap": "general"
+      }
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "method": "anonymous HTTPS GET, redirects disabled, limit=3, Safe, 2MiB cap",
+  "results": [
+    {
+      "route": "post.json",
+      "direction": "asc",
+      "page": 1,
+      "status": 200,
+      "bytes": 4627,
+      "ids": [
+        3,
+        5,
+        7
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post.json",
+      "direction": "asc",
+      "page": 2,
+      "status": 200,
+      "bytes": 4996,
+      "ids": [
+        10,
+        13,
+        17
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post.json",
+      "direction": "desc",
+      "page": 1,
+      "status": 200,
+      "bytes": 4454,
+      "ids": [
+        1270267,
+        1270265,
+        1270257
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post.json",
+      "direction": "desc",
+      "page": 2,
+      "status": 200,
+      "bytes": 5340,
+      "ids": [
+        1270255,
+        1270253,
+        1270252
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post",
+      "direction": "asc",
+      "page": 1,
+      "status": 200,
+      "bytes": 39481,
+      "ids": [
+        3,
+        5,
+        7
+      ],
+      "ratings": []
+    },
+    {
+      "route": "post",
+      "direction": "asc",
+      "page": 2,
+      "status": 200,
+      "bytes": 41111,
+      "ids": [
+        10,
+        13,
+        17
+      ],
+      "ratings": []
+    },
+    {
+      "route": "post",
+      "direction": "desc",
+      "page": 1,
+      "status": 200,
+      "bytes": 39857,
+      "ids": [
+        1270267,
+        1270265,
+        1270253
+      ],
+      "ratings": []
+    },
+    {
+      "route": "post",
+      "direction": "desc",
+      "page": 2,
+      "status": 200,
+      "bytes": 41340,
+      "ids": [
+        1270252,
+        1270018,
+        1270064
+      ],
+      "ratings": []
+    }
+  ]
+}

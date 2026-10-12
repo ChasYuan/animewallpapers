@@ -1,0 +1,525 @@
+{
+  "officialHelp": {
+    "url": "https://yande.re/help/cheatsheet",
+    "status": 200
+  },
+  "method": "anonymous HTTPS GET; no redirects; Safe, limit=3, 2MiB cap, -flash; independent bounds checks; standalone JSON decode for HTML",
+  "results": [
+    {
+      "kind": "width-between",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270265,
+        1270257,
+        1270255
+      ],
+      "query": "width:2400..4000 height:1..",
+      "dimensions": [
+        [
+          3059,
+          4258
+        ],
+        [
+          2480,
+          3508
+        ],
+        [
+          2894,
+          3356
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "width-between",
+      "route": "post.json",
+      "page": 2,
+      "status": 200,
+      "ids": [
+        1270252,
+        1270247,
+        1270237
+      ],
+      "query": "width:2400..4000 height:1..",
+      "dimensions": [
+        [
+          4000,
+          2211
+        ],
+        [
+          2894,
+          4093
+        ],
+        [
+          4000,
+          2250
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "width-between",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270265,
+        1270252,
+        1270065
+      ],
+      "query": "width:2400..4000 height:1..",
+      "dimensions": [
+        [
+          3059,
+          4258
+        ],
+        [
+          4000,
+          2211
+        ],
+        [
+          2983,
+          4096
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "width-between",
+      "route": "post",
+      "page": 2,
+      "status": 200,
+      "ids": [
+        1270237,
+        1270233,
+        1270014
+      ],
+      "query": "width:2400..4000 height:1..",
+      "dimensions": [
+        [
+          4000,
+          2250
+        ],
+        [
+          2445,
+          3812
+        ],
+        [
+          2893,
+          4096
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "width-min",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270267,
+        1270252,
+        1270241
+      ],
+      "query": "width:4000.. height:1..",
+      "dimensions": [
+        [
+          4634,
+          7000
+        ],
+        [
+          4000,
+          2211
+        ],
+        [
+          4834,
+          3597
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "width-min",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270267,
+        1270252,
+        1270237
+      ],
+      "query": "width:4000.. height:1..",
+      "dimensions": [
+        [
+          4634,
+          7000
+        ],
+        [
+          4000,
+          2211
+        ],
+        [
+          4000,
+          2250
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "height-max",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270252,
+        1270237,
+        1270222
+      ],
+      "query": "height:..2250 width:1..",
+      "dimensions": [
+        [
+          4000,
+          2211
+        ],
+        [
+          4000,
+          2250
+        ],
+        [
+          3840,
+          2160
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "height-max",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270252,
+        1270018,
+        1270017
+      ],
+      "query": "height:..2250 width:1..",
+      "dimensions": [
+        [
+          4000,
+          2211
+        ],
+        [
+          1070,
+          2014
+        ],
+        [
+          1447,
+          2042
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "width-equal",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270252,
+        1270237,
+        1269414
+      ],
+      "query": "width:4000 height:1..",
+      "dimensions": [
+        [
+          4000,
+          2211
+        ],
+        [
+          4000,
+          2250
+        ],
+        [
+          4000,
+          2250
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "width-equal",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270252,
+        1270237,
+        1269414
+      ],
+      "query": "width:4000 height:1..",
+      "dimensions": [
+        [
+          4000,
+          2211
+        ],
+        [
+          4000,
+          2250
+        ],
+        [
+          4000,
+          2250
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "combined",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270257,
+        1270255,
+        1270252
+      ],
+      "query": "width:2400..4000 height:2000..4100",
+      "dimensions": [
+        [
+          2480,
+          3508
+        ],
+        [
+          2894,
+          3356
+        ],
+        [
+          4000,
+          2211
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "combined",
+      "route": "post.json",
+      "page": 2,
+      "status": 200,
+      "ids": [
+        1270247,
+        1270237,
+        1270235
+      ],
+      "query": "width:2400..4000 height:2000..4100",
+      "dimensions": [
+        [
+          2894,
+          4093
+        ],
+        [
+          4000,
+          2250
+        ],
+        [
+          2983,
+          4096
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "combined",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270252,
+        1270065,
+        1270237
+      ],
+      "query": "width:2400..4000 height:2000..4100",
+      "dimensions": [
+        [
+          4000,
+          2211
+        ],
+        [
+          2983,
+          4096
+        ],
+        [
+          4000,
+          2250
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "combined",
+      "route": "post",
+      "page": 2,
+      "status": 200,
+      "ids": [
+        1270233,
+        1270014,
+        1270093
+      ],
+      "query": "width:2400..4000 height:2000..4100",
+      "dimensions": [
+        [
+          2445,
+          3812
+        ],
+        [
+          2893,
+          4096
+        ],
+        [
+          2400,
+          3380
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "empty",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [],
+      "query": "width:100000 height:1..",
+      "dimensions": [],
+      "ratings": []
+    },
+    {
+      "kind": "empty",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [],
+      "query": "width:100000 height:1..",
+      "dimensions": [],
+      "ratings": []
+    },
+    {
+      "kind": "height-positive-max",
+      "route": "post.json",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270252,
+        1270237,
+        1270222
+      ],
+      "query": "width:1.. height:1..2250",
+      "dimensions": [
+        [
+          4000,
+          2211
+        ],
+        [
+          4000,
+          2250
+        ],
+        [
+          3840,
+          2160
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "kind": "height-positive-max",
+      "route": "post",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        1270252,
+        1270018,
+        1270017
+      ],
+      "query": "width:1.. height:1..2250",
+      "dimensions": [
+        [
+          4000,
+          2211
+        ],
+        [
+          1070,
+          2014
+        ],
+        [
+          1447,
+          2042
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    }
+  ]
+}

@@ -1,19 +1,25 @@
-# Git 开发进度记录
+# Git 与CI开发记录
 
-## 2026-10-10：上传 M0／M1 原型进度
+文档整理基准：2026-10-12。本节是本轮本地只读状态，不是新fetch后的远端事实；任务完成以[TODO](../TODO.md)和[验证索引](validation/README.md)为准。原首次上传全文保存在[历史快照](history/2026-10-12/docs__GIT_PROGRESS.md.txt)。
 
-- 仓库：[ChasYuan/animewallpaper](https://github.com/ChasYuan/animewallpaper)（私有）。
-- 开发分支：[codex/prototype-progress](https://github.com/ChasYuan/animewallpaper/tree/codex/prototype-progress)。
-- 提交：[60dbaa013b5b01c9547eba5ff5e28f21d2b6eb18](https://github.com/ChasYuan/animewallpaper/commit/60dbaa013b5b01c9547eba5ff5e28f21d2b6eb18)，`feat: add M0/M1 wallpaper prototype foundations`。
-- 该提交接续远端已有规划／参考资料历史；`main` 保持原提交，未合并 PR 或发布发行版。
-- 上传内容：70 个文件，包含 Tauri／Svelte 原型、API／已验证网页读取、受控预览、虚拟网格、SQLite 迁移与设置、结构化查询、账号模拟、锁文件、CI 和验证文档。工具链、缓存、运行数据、构建产物与凭据未纳入提交。
+## 本轮本地状态
 
-上传前已有验证：42 项 Rust 离线测试、3 项网格测试、类型检查、格式检查、严格 Clippy 和 Linux 原生 Release 构建通过；KDE WebView 验证边界见 [查询契约记录](validation/query-contract-2026-10-10.md)及相关验证文档。
+- 分支codex/prototype-progress，HEAD为1de0fa8；本地origin/codex/prototype-progress引用相对落后2个提交。未fetch／查询当前GitHub，不宣称远端实时状态。
+- HEAD之前两个本地功能提交：1d6aa80（M1预览／M2搜索）、1de0fa8（搜索／本地数据流程）。当前仍有大量已跟踪修改与未跟踪的代码／验证／试用资料，文档整理保留它们，不提交／暂存／推送。
+- 远端配置origin为https://github.com/ChasYuan/animewallpaper.git。2026-10-10上传时记录仓库为私有；本轮未核验当前可见性、保护规则／凭据或main。
+- 已存在GitHub Actions工作流：Linux ubuntu-24.04与macos-26矩阵，类型／前端测试／离线Rust／静态检查／原生no-bundle Release。这是配置，不能视为远端两平台构建已通过，不能替代实机验收。
+- 工作流最小contents:read，第三方action固定SHA；CI不访问真实账号、源站或写收藏。宿主系统安装只出现在临时Linux runner配置，本轮不改工作流。
 
-上传核验：远端提交的文件树 SHA 与本地暂存树均为 `2e6f80119e4efa214b2098421d234513647f3cae`；本地分支和 `origin/codex/prototype-progress` 指向同一提交。同步完成时工作区干净，`git diff --check` 通过，`git fsck --full` 未报告缺失或损坏对象（存在未引用的 tree 对象，未清理）。
+## 已确认的首次上传（2026-10-10历史事实）
 
-上传通过 GitHub 连接器完成。命令行 HTTPS Git 当时未配置可用凭据；连接器授权不等于命令行已登录，后续命令行 fetch／push 仍需可用的 Git 身份验证。
+仓库[ChasYuan/animewallpaper](https://github.com/ChasYuan/animewallpaper)，开发分支codex/prototype-progress；已上传[60dbaa013b5b01c9547eba5ff5e28f21d2b6eb18](https://github.com/ChasYuan/animewallpaper/commit/60dbaa013b5b01c9547eba5ff5e28f21d2b6eb18)，70文件的M0／M1原型与配置／锁／验证资料。上传时main未合并，未发布。
 
-[GitHub Actions 首次运行](https://github.com/ChasYuan/animewallpaper/actions/runs/38061688242)由此次上传触发。记录时 API 返回 `in_progress`、`conclusion: null`，Linux／macOS CI 结果尚未确认。此状态是记录时的快照，后续应核对实际结果；CI 构建也不能替代 Flatpak、GNOME、Mac 实机、双站账号和性能验收。
+上传通过GitHub连接器，命令行HTTPS Git当时未配置凭据；连接器授权不等于CLI已登录。上传后远端文件树与本地暂存树SHA均2e6f80119e4efa214b2098421d234513647f3cae，分支指向一致，工作区当时干净、diff检查和fsck通过；这些不是今天工作区状态。
 
-后续开发起点及未完成项继续以 [TODO](../TODO.md) 为准。本文记录上传事实，不改变里程碑的验收状态；本记录本身属于上传之后新增的文档。
+[首次Actions运行](https://github.com/ChasYuan/animewallpaper/actions/runs/38061688242)记录时in_progress、conclusion:null。本轮未查询最终结果，不重复宣称CI通过。
+
+## 后续记录方式
+
+每次Git操作核对当前分支／diff／提交／远端；更新本节时注明是否fetch或查GitHub及时间。明确记录提交SHA、授权操作、验证边界、同步结果和未提交内容；不要把本地测试自动写成CI成功。推送／合并／标签／发行依现有明确授权，created PR按客户端要求附加。
+
+阶段产物在.tools忽略目录，记录摘要与使用说明即可；不提交工具链／运行数据库／凭据／图片正文。当前开发内容与日期经过见[开发日志](DEVELOPMENT_LOG.md)。

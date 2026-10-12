@@ -48,8 +48,13 @@ jobs:
           npm run check
           npm run test:grid
           npm run test:search
+          npm run test:completion
+          npm run test:saved-search
+          npm run test:pagination
           npm run test:preview
+          npm run test:viewer
           npm run test:performance
+          npm run test:validation
           npm run build
       - name: Rust format, static checks and offline tests
         run: |

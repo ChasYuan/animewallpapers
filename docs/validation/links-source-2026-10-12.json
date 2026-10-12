@@ -1,0 +1,22 @@
+{
+  "date": "2026-10-12",
+  "method": "two anonymous metadata GETs, no browser opening or source fetch",
+  "results": [
+    {
+      "path": "api",
+      "status": 200,
+      "postId": 1270237,
+      "sourcePresent": true,
+      "source": "https://www.youtube.com/post/Ugkx5XwAb_ZU5pMKtEGX_oocplGJavoPb5hk",
+      "sourceOmittedForPrivacy": false
+    },
+    {
+      "path": "webpage",
+      "status": 200,
+      "postId": 1270237,
+      "sourcePresent": true,
+      "source": "https://www.youtube.com/post/Ugkx5XwAb_ZU5pMKtEGX_oocplGJavoPb5hk",
+      "sourceOmittedForPrivacy": false
+    }
+  ]
+}
