@@ -16,6 +16,10 @@ use scheduler::PreviewScheduler;
 pub enum Source {
     Remote(Url),
     Offline(Vec<u8>),
+    #[cfg(feature = "smoke-test")]
+    OfflineJpeg(Vec<u8>),
+    #[cfg(feature = "smoke-test")]
+    Failure(AppError),
 }
 pub struct Entry {
     pub generation: u64,
@@ -28,6 +32,27 @@ struct Lease {
     active: watch::Sender<bool>,
     priority: Arc<Mutex<PreviewPriority>>,
     priority_revision: Mutex<u64>,
+    failure: Mutex<Option<PreviewFailure>>,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PreviewFailure {
+    Network,
+    Response,
+    Busy,
+    ResourceDenied,
+    Unknown,
+}
+impl PreviewFailure {
+    fn from_error(error: &AppError) -> Self {
+        match error.code {
+            "network" => Self::Network,
+            "preview_failed" | "contract" | "response_too_large" => Self::Response,
+            "busy" => Self::Busy,
+            "resource_denied" | "cancelled" => Self::ResourceDenied,
+            _ => Self::Unknown,
+        }
+    }
 }
 struct LeaseRegistry {
     entries: HashMap<String, Arc<Lease>>,
@@ -36,13 +61,50 @@ struct LeaseRegistry {
 const MAX_PREVIEW_LEASES: usize = 256;
 // 只供离线测试和 smoke 构建采样，不记录 URL、图片标识或正文。
 #[cfg(any(test, feature = "smoke-test"))]
-#[derive(Default, Clone, serde::Serialize)]
+#[derive(Default, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PreviewReadStats {
     pub memory_hits: u64,
     pub disk_hits: u64,
     pub network_attempts: u64,
     pub network_bytes: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub active_leases: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub registered_resources: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory_cache_entries: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory_cache_bytes: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub read_slots_in_use: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shared_read_registrations: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shared_reads_active: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shared_read_members: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub network_waiting: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub network_active: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ipc_acquire_requests: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ipc_release_requests: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ipc_priority_requests: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offline_svg_reads: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offline_jpeg_reads: Option<u64>,
+}
+
+#[cfg(feature = "smoke-test")]
+pub enum PreviewCommand {
+    Acquire,
+    Release,
+    Priority,
 }
 pub struct Resources {
     pub entries: Mutex<HashMap<String, Arc<Entry>>>,
@@ -54,6 +116,8 @@ pub struct Resources {
     pub lookups: Semaphore,
     pub suggestions: providers::tags::Suggestions,
     pub parsers: Arc<Semaphore>,
+    pub(crate) samples: Mutex<HashMap<String, providers::sample::Sample>>,
+    pub(crate) jpegs: Mutex<HashMap<String, providers::sample::Sample>>,
     slots: Semaphore,
     network: PreviewScheduler,
     reads: reads::SharedReads,
@@ -78,6 +142,8 @@ impl Resources {
             lookups: Semaphore::new(1),
             suggestions: providers::tags::Suggestions::default(),
             parsers: Arc::new(Semaphore::new(2)),
+            samples: Mutex::new(HashMap::new()),
+            jpegs: Mutex::new(HashMap::new()),
             slots: Semaphore::new(32),
             network: PreviewScheduler::new(),
             reads: reads::SharedReads::default(),
@@ -91,7 +157,14 @@ impl Resources {
                 next: 1,
             }),
             #[cfg(any(test, feature = "smoke-test"))]
-            read_stats: Mutex::new(PreviewReadStats::default()),
+            read_stats: Mutex::new(PreviewReadStats {
+                ipc_acquire_requests: Some(0),
+                ipc_release_requests: Some(0),
+                ipc_priority_requests: Some(0),
+                offline_svg_reads: Some(0),
+                offline_jpeg_reads: Some(0),
+                ..Default::default()
+            }),
         })
     }
     pub fn enable_disk_cache(&self, directory: std::path::PathBuf) -> Result<(), AppError> {
@@ -110,7 +183,34 @@ impl Resources {
 
     #[cfg(any(test, feature = "smoke-test"))]
     pub fn preview_read_stats(&self) -> PreviewReadStats {
-        self.read_stats.lock().expect("预览采样锁").clone()
+        let mut stats = self.read_stats.lock().expect("预览采样锁").clone();
+        stats.active_leases = Some(self.leases.lock().expect("预览租约锁").entries.len() as u64);
+        stats.registered_resources = Some(self.entries.lock().expect("资源表锁").len() as u64);
+        let (entries, bytes) = self.cache.lock().expect("预览缓存锁").usage();
+        stats.memory_cache_entries = Some(entries as u64);
+        stats.memory_cache_bytes = Some(bytes as u64);
+        stats.read_slots_in_use = Some((32 - self.slots.available_permits()) as u64);
+        let (registered, active, members) = self.reads.usage();
+        stats.shared_read_registrations = Some(registered as u64);
+        stats.shared_reads_active = Some(active as u64);
+        stats.shared_read_members = Some(members as u64);
+        let (waiting, active) = self.network.usage();
+        stats.network_waiting = Some(waiting as u64);
+        stats.network_active = Some(active as u64);
+        stats
+    }
+
+    #[cfg(feature = "smoke-test")]
+    pub fn record_preview_command(&self, command: PreviewCommand) {
+        let mut stats = self.read_stats.lock().expect("预览采样锁");
+        let counter = match command {
+            PreviewCommand::Acquire => &mut stats.ipc_acquire_requests,
+            PreviewCommand::Release => &mut stats.ipc_release_requests,
+            PreviewCommand::Priority => &mut stats.ipc_priority_requests,
+        };
+        if let Some(count) = counter {
+            *count = count.saturating_add(1);
+        }
     }
 
     pub async fn clear_preview_cache(&self) -> Result<(), AppError> {
@@ -141,6 +241,8 @@ impl Resources {
             return Err(AppError::cancelled());
         }
         entries.clear();
+        self.samples.lock().expect("高清预览元数据锁").clear();
+        self.jpegs.lock().expect("JPEG元数据锁").clear();
         self.posts.lock().expect("图片元数据锁").clear();
         self.leases.lock().expect("预览租约锁").entries.clear();
         Ok(())
@@ -153,6 +255,14 @@ impl Resources {
             .send_modify(|value| *value = value.wrapping_add(1));
         let mut entries = self.entries.lock().expect("资源表锁");
         entries.retain(|token, _| !token.starts_with("lookup-"));
+        self.samples
+            .lock()
+            .expect("高清预览元数据锁")
+            .retain(|token, _| !token.starts_with("lookup-"));
+        self.jpegs
+            .lock()
+            .expect("JPEG元数据锁")
+            .retain(|token, _| !token.starts_with("lookup-"));
         self.posts
             .lock()
             .expect("图片元数据锁")
@@ -183,6 +293,14 @@ impl Resources {
         }
         // 单个额外图片槽；不替换当前列表，也不接受本地存档提供的URL。
         entries.retain(|token, _| !token.starts_with("lookup-"));
+        self.samples
+            .lock()
+            .expect("高清预览元数据锁")
+            .retain(|token, _| !token.starts_with("lookup-"));
+        self.jpegs
+            .lock()
+            .expect("JPEG元数据锁")
+            .retain(|token, _| !token.starts_with("lookup-"));
         self.posts
             .lock()
             .expect("图片元数据锁")
@@ -197,6 +315,24 @@ impl Resources {
         } else {
             Source::Remote(item.preview_url)
         };
+        if !offline {
+            if let Some(jpeg) = item.jpeg.take() {
+                self.jpegs
+                    .lock()
+                    .expect("JPEG元数据锁")
+                    .insert(token.clone(), jpeg);
+            }
+            if let Some(sample) = item.sample.take() {
+                self.samples
+                    .lock()
+                    .expect("高清预览元数据锁")
+                    .insert(token.clone(), sample);
+            }
+        } else {
+            for variant in &mut item.post.image_variants {
+                variant.download_available = false;
+            }
+        }
         entries.insert(
             token.clone(),
             Arc::new(Entry {
@@ -217,6 +353,7 @@ impl Resources {
         self.generation
             .send_modify(|current| *current = current.saturating_add(1));
         entries.clear();
+        self.samples.lock().expect("高清预览元数据锁").clear();
         self.posts.lock().expect("图片元数据锁").clear();
         self.leases.lock().expect("预览租约锁").entries.clear();
     }
@@ -235,6 +372,77 @@ impl Resources {
             ));
         }
         Ok(post)
+    }
+    pub fn trusted_sample(&self, token: &str) -> Result<providers::sample::Sample, AppError> {
+        self.trusted_download_image(token, false)
+    }
+    pub fn trusted_jpeg(&self, token: &str) -> Result<providers::sample::Sample, AppError> {
+        self.trusted_download_image(token, true)
+    }
+    fn trusted_download_image(
+        &self,
+        token: &str,
+        jpeg: bool,
+    ) -> Result<providers::sample::Sample, AppError> {
+        let post = self.trusted_live_post(token)?;
+        (if jpeg { &self.jpegs } else { &self.samples })
+            .lock()
+            .expect("高清预览元数据锁")
+            .get(token)
+            .filter(|sample| {
+                post.site == crate::core::Site::Yandere && sample.post_id == post.post_id
+            })
+            .cloned()
+            .ok_or_else(|| {
+                AppError::new(
+                    if jpeg {
+                        "jpeg_unavailable"
+                    } else {
+                        "sample_unavailable"
+                    },
+                    "当前图片没有已验证的对应JPEG下载入口",
+                )
+            })
+    }
+    #[cfg(feature = "smoke-test")]
+    pub(crate) fn smoke_download_tokens(&self, ids: &[u64]) -> Result<Vec<String>, AppError> {
+        if ids.len() != 2 || ids[0] == ids[1] {
+            return Err(AppError::cancelled());
+        }
+        let entries = self.entries.lock().expect("资源表锁");
+        let posts = self.posts.lock().expect("图片元数据锁");
+        ids.iter()
+            .map(|id| {
+                posts
+                    .iter()
+                    .find(|(token, post)| {
+                        post.post_id == *id
+                            && post.site == crate::core::Site::Yandere
+                            && entries.get(*token).is_some_and(|entry| {
+                                self.current(entry.generation)
+                                    && matches!(&entry.source, Source::Remote(_))
+                            })
+                    })
+                    .map(|(token, _)| token.clone())
+                    .ok_or_else(AppError::cancelled)
+            })
+            .collect()
+    }
+    pub async fn read_sample(
+        &self,
+        sample: &providers::sample::Sample,
+    ) -> Result<Vec<u8>, AppError> {
+        self.read_sample_with_progress(sample, |_| {}).await
+    }
+    pub async fn read_sample_with_progress(
+        &self,
+        sample: &providers::sample::Sample,
+        progress: impl FnMut(usize),
+    ) -> Result<Vec<u8>, AppError> {
+        // 与预览共用四个网络槽及后台优先级，不把大图正文放进预览缓存。
+        let priority = Arc::new(Mutex::new(PreviewPriority::Prefetch));
+        let _permit = self.network.acquire(sample.request_key(), priority).await?;
+        sample.read_with_progress(&self.client, progress).await
     }
     pub fn trusted_post(&self, token: &str) -> Result<crate::core::Post, AppError> {
         let entries = self.entries.lock().expect("资源表锁");
@@ -282,6 +490,7 @@ impl Resources {
                 active,
                 priority: Arc::new(Mutex::new(priority)),
                 priority_revision: Mutex::new(0),
+                failure: Mutex::new(None),
             }),
         );
         Ok(resource)
@@ -310,6 +519,18 @@ impl Resources {
             self.reads.refresh(url.as_str(), &self.network);
         }
         Ok(())
+    }
+
+    pub fn preview_failure(&self, resource: &str) -> Result<Option<PreviewFailure>, AppError> {
+        let _entries = self.entries.lock().expect("资源表锁");
+        let leases = self.leases.lock().expect("预览租约锁");
+        let lease = leases
+            .entries
+            .get(resource)
+            .filter(|lease| self.current(lease.entry.generation) && *lease.active.borrow())
+            .ok_or_else(AppError::cancelled)?;
+        let failure = *lease.failure.lock().expect("预览失败状态锁");
+        Ok(failure)
     }
 
     pub fn release_preview(&self, resource: &str) {
@@ -349,6 +570,39 @@ impl Resources {
             .await
     }
 
+    // 测量专用：稳定URI仍须有同一代次、同一离线正文的活动租约，不允许远端资源。
+    #[cfg(any(test, feature = "smoke-test"))]
+    pub async fn read_stable_offline_preview(
+        &self,
+        token: &str,
+    ) -> Result<(Vec<u8>, &'static str), AppError> {
+        let resource = {
+            let entries = self.entries.lock().expect("资源表锁");
+            let entry = entries
+                .get(token)
+                .filter(|entry| self.current(entry.generation))
+                .ok_or_else(|| AppError::new("resource_denied", "离线测量资源不可用"))?;
+            let offline = match &entry.source {
+                Source::Offline(_) => true,
+                #[cfg(feature = "smoke-test")]
+                Source::OfflineJpeg(_) => true,
+                _ => false,
+            };
+            if !offline {
+                return Err(AppError::new("resource_denied", "仅供离线测量资源"));
+            }
+            self.leases
+                .lock()
+                .expect("预览租约锁")
+                .entries
+                .iter()
+                .find(|(_, lease)| Arc::ptr_eq(entry, &lease.entry) && *lease.active.borrow())
+                .map(|(resource, _)| resource.clone())
+                .ok_or_else(|| AppError::new("resource_denied", "离线测量资源没有活动租约"))?
+        };
+        self.read(&resource).await
+    }
+
     async fn read_with<F, Fut>(
         &self,
         token: &str,
@@ -358,10 +612,6 @@ impl Resources {
         F: FnOnce(Url) -> Fut,
         Fut: std::future::Future<Output = Result<Vec<u8>, AppError>>,
     {
-        let _slot = self
-            .slots
-            .try_acquire()
-            .map_err(|_| AppError::new("busy", "预览队列已满"))?;
         let lease = self
             .leases
             .lock()
@@ -376,6 +626,10 @@ impl Resources {
         if !self.current(entry.generation) || !*released.borrow() {
             return Err(AppError::cancelled());
         }
+        let _slot = self.slots.try_acquire().map_err(|_| {
+            *lease.failure.lock().expect("预览失败状态锁") = Some(PreviewFailure::Busy);
+            AppError::new("busy", "预览队列已满")
+        })?;
         let result = tokio::select! {
             _ = changed.changed() => Err(AppError::cancelled()),
             _ = released.changed() => Err(AppError::cancelled()),
@@ -384,11 +638,34 @@ impl Resources {
                 let shared = match &entry.source {
                     Source::Remote(url) => Some(self.reads.join(url.as_str(), lease.priority.clone(), &self.network)?),
                     Source::Offline(_) => None,
+                    #[cfg(feature = "smoke-test")]
+                    Source::OfflineJpeg(_) => None,
+                    #[cfg(feature = "smoke-test")]
+                    Source::Failure(_) => None,
                 };
                 let _guard = entry.read_lock.lock().await;
-                let mime = match &entry.source { Source::Remote(_) => "image/jpeg", Source::Offline(_) => "image/svg+xml" };
+                let mime = match &entry.source {
+                    Source::Remote(_) => "image/jpeg", Source::Offline(_) => "image/svg+xml",
+                    #[cfg(feature = "smoke-test")]
+                    Source::OfflineJpeg(_) => "image/jpeg",
+                    #[cfg(feature = "smoke-test")]
+                    Source::Failure(_) => "text/plain",
+                };
                 let body = match &entry.source {
-                    Source::Offline(body) => body.clone(),
+                    Source::Offline(body) => {
+                        #[cfg(any(test, feature = "smoke-test"))]
+                        { let mut stats = self.read_stats.lock().expect("预览采样锁");
+                          if let Some(count) = &mut stats.offline_svg_reads { *count = count.saturating_add(1); } }
+                        body.clone()
+                    },
+                    #[cfg(feature = "smoke-test")]
+                    Source::OfflineJpeg(body) => {
+                        let mut stats = self.read_stats.lock().expect("预览采样锁");
+                        if let Some(count) = &mut stats.offline_jpeg_reads { *count = count.saturating_add(1); }
+                        body.clone()
+                    },
+                    #[cfg(feature = "smoke-test")]
+                    Source::Failure(error) => return Err(error.clone()),
                     Source::Remote(url) => {
                         let shared = shared.as_ref().expect("远端共享读取");
                         let _read = shared.shared.lock.lock().await;
@@ -431,6 +708,9 @@ impl Resources {
         if !self.current(entry.generation) || !*lease.active.borrow() {
             return Err(AppError::cancelled());
         }
+        // 只保留当前租约的固定分类，不存正文、URL、账号或任意错误信息。
+        *lease.failure.lock().expect("预览失败状态锁") =
+            result.as_ref().err().map(PreviewFailure::from_error);
         result
     }
 
@@ -453,9 +733,234 @@ pub fn placeholder(id: u64) -> Vec<u8> {
     format!(r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><rect width="320" height="180" fill="#d4e8f6"/><circle cx="240" cy="50" r="22" fill="#9cc7e7"/><path d="M0 180L100 65L180 145L235 105L320 180" fill="#7ba9c8"/><text x="14" y="26" font-family="sans-serif" font-size="14" fill="#32546b">OFFLINE · #{id}</text></svg>"##).into_bytes()
 }
 
+// 仅测量构建的自生成光栅对照；不读取本机图片或源站正文。
+#[cfg(any(test, feature = "smoke-test"))]
+pub fn raster_placeholder(id: u64) -> Result<Vec<u8>, AppError> {
+    let pixels = image::RgbImage::from_fn(320, 180, |x, y| {
+        let seed = id % 127;
+        image::Rgb([
+            120 + ((u64::from(x) + seed) % 100) as u8,
+            140 + ((u64::from(y) + seed) % 90) as u8,
+            210,
+        ])
+    });
+    let mut body = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut body, 80)
+        .encode_image(&pixels)
+        .map_err(|_| AppError::new("fixture_unavailable", "测量光栅生成失败"))?;
+    Ok(body)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn jpeg_tokens_require_live_registration_and_lookup_cleanup_revokes_metadata() {
+        let mut body: serde_json::Value =
+            serde_json::from_slice(include_bytes!("../fixtures/yandere-api-v2.json")).unwrap();
+        let id = body["posts"][0]["id"].as_u64().unwrap();
+        let p = &mut body["posts"][0];
+        p["jpeg_url"] = serde_json::json!(format!(
+            "https://files.yande.re/jpeg/0123456789abcdef0123456789abcdef/yande.re%20{id}%20tag.jpg"
+        ));
+        p["jpeg_width"] = serde_json::json!(4000);
+        p["jpeg_height"] = serde_json::json!(2250);
+        p["jpeg_file_size"] = serde_json::json!(2128553);
+        let spec = crate::core::SearchSpec::new(
+            crate::core::Site::Yandere,
+            crate::core::Rating::Safe,
+            1,
+            3,
+        );
+        let parsed = || {
+            providers::parse_api_list(&serde_json::to_vec(&body).unwrap(), &spec)
+                .unwrap()
+                .remove(0)
+        };
+        let r = Resources::new().unwrap();
+        r.begin(1).unwrap();
+        let post = r.register_lookup(1, 0, parsed(), false).unwrap();
+        assert_eq!(r.trusted_jpeg(&post.preview_token).unwrap().post_id, id);
+        r.cancel_lookup();
+        assert!(r.trusted_jpeg(&post.preview_token).is_err());
+        assert!(r.jpegs.lock().unwrap().is_empty());
+        let revision = *r.lookup.borrow();
+        let offline = r.register_lookup(1, revision, parsed(), true).unwrap();
+        assert!(offline.image_variants.iter().all(|v| !v.download_available));
+        assert!(r.trusted_jpeg(&offline.preview_token).is_err());
+        r.begin(2).unwrap();
+        assert!(r.jpegs.lock().unwrap().is_empty());
+    }
+
+    #[cfg(feature = "smoke-test")]
+    #[test]
+    fn burst_tokens_are_current_yandere_remote_posts_and_never_cross_generation() {
+        let r = Resources::new().unwrap();
+        r.begin(1).unwrap();
+        let items = providers::parse_list(
+            include_bytes!("../fixtures/yandere-safe.json"),
+            &crate::core::SearchSpec::new(
+                crate::core::Site::Yandere,
+                crate::core::Rating::Safe,
+                1,
+                3,
+            ),
+        )
+        .unwrap();
+        let mut ids = Vec::new();
+        for item in items.into_iter().take(2) {
+            ids.push(item.post.post_id);
+            let token = format!("burst-test-{}", item.post.post_id);
+            r.posts.lock().unwrap().insert(token.clone(), item.post);
+            r.entries.lock().unwrap().insert(
+                token,
+                Arc::new(Entry {
+                    generation: 1,
+                    source: Source::Remote(item.preview_url),
+                    read_lock: AsyncMutex::new(()),
+                }),
+            );
+        }
+        assert_eq!(r.smoke_download_tokens(&ids).unwrap().len(), 2);
+        assert!(r.smoke_download_tokens(&[ids[0], ids[0]]).is_err());
+        assert!(r.smoke_download_tokens(&[ids[0], 0]).is_err());
+        r.begin(2).unwrap();
+        assert!(r.smoke_download_tokens(&ids).is_err());
+    }
+
+    #[tokio::test]
+    async fn stable_offline_alias_requires_active_current_lease_and_never_reads_remote() {
+        let r = Resources::new().unwrap();
+        r.begin(1).unwrap();
+        r.entries.lock().unwrap().insert(
+            "offline".into(),
+            Arc::new(Entry {
+                generation: 1,
+                source: Source::Offline(placeholder(1)),
+                read_lock: AsyncMutex::new(()),
+            }),
+        );
+        assert!(r.read_stable_offline_preview("offline").await.is_err());
+        let first = r.acquire_preview("offline").unwrap();
+        let second = r.acquire_preview("offline").unwrap();
+        assert_eq!(
+            r.read_stable_offline_preview("offline").await.unwrap().0,
+            placeholder(1)
+        );
+        r.release_preview(&first);
+        assert!(r.read(&first).await.is_err()); // 原独立租约仍已失效。
+        assert!(r.read_stable_offline_preview("offline").await.is_ok());
+        r.release_preview(&second);
+        assert!(r.read_stable_offline_preview("offline").await.is_err());
+        let third = r.acquire_preview("offline").unwrap();
+        r.begin(2).unwrap();
+        assert!(r.read(&third).await.is_err());
+        assert!(r.read_stable_offline_preview("offline").await.is_err());
+        register_remote(&r, 2, "remote", preview_url());
+        r.acquire_preview("remote").unwrap();
+        assert!(r.read_stable_offline_preview("remote").await.is_err());
+        assert_eq!(r.preview_read_stats().network_attempts, 0);
+    }
+
+    #[test]
+    fn raster_fixture_is_bounded_decodable_jpeg_with_distinct_pixels() {
+        let first = raster_placeholder(1).unwrap();
+        let second = raster_placeholder(2).unwrap();
+        assert!(first.len() < 32 * 1024);
+        assert_ne!(first, second);
+        assert_eq!(
+            image::guess_format(&first).unwrap(),
+            image::ImageFormat::Jpeg
+        );
+        let decoded = image::load_from_memory(&first).unwrap();
+        assert_eq!((decoded.width(), decoded.height()), (320, 180));
+    }
+    #[tokio::test]
+    async fn preview_usage_counts_release_and_clear_without_reporting_old_unknown_as_zero() {
+        let r = Resources::new().unwrap();
+        r.begin(1).unwrap();
+        register_remote(&r, 1, "preview", preview_url());
+        let resource = r.acquire_preview("preview").unwrap();
+        r.read_with(&resource, |_| async { Ok(vec![1, 2, 3]) })
+            .await
+            .unwrap();
+        let stats = r.preview_read_stats();
+        assert_eq!(stats.active_leases, Some(1));
+        assert_eq!(stats.registered_resources, Some(1));
+        assert_eq!(stats.memory_cache_entries, Some(1));
+        assert_eq!(stats.memory_cache_bytes, Some(3));
+        assert_eq!(stats.read_slots_in_use, Some(0));
+        assert_eq!(stats.shared_read_registrations, Some(1));
+        assert_eq!(stats.shared_reads_active, Some(0));
+        assert_eq!(stats.shared_read_members, Some(0));
+        assert_eq!(stats.network_waiting, Some(0));
+        assert_eq!(stats.network_active, Some(0));
+        r.release_preview(&resource);
+        assert_eq!(r.preview_read_stats().active_leases, Some(0));
+        r.clear_preview_cache().await.unwrap();
+        let stats = r.preview_read_stats();
+        assert_eq!(stats.registered_resources, Some(0));
+        assert_eq!(stats.memory_cache_bytes, Some(0));
+        let old: PreviewReadStats = serde_json::from_str(
+            r#"{"memoryHits":0,"diskHits":0,"networkAttempts":0,"networkBytes":0}"#,
+        )
+        .unwrap();
+        assert!(old.active_leases.is_none());
+        assert!(old.memory_cache_bytes.is_none());
+        assert!(old.read_slots_in_use.is_none());
+        assert!(old.shared_reads_active.is_none());
+    }
+
+    #[tokio::test]
+    async fn preview_failure_is_per_lease_cleared_by_success_and_revoked_on_release() {
+        let r = Resources::new().unwrap();
+        r.begin(1).unwrap();
+        register_remote(&r, 1, "preview", preview_url());
+        let first = r.acquire_preview("preview").unwrap();
+        let second = r.acquire_preview("preview").unwrap();
+        assert!(r.preview_failure(&first).unwrap().is_none());
+        assert!(
+            r.read_with(&first, |_| async { Err(AppError::network()) })
+                .await
+                .is_err()
+        );
+        assert_eq!(
+            r.preview_failure(&first).unwrap(),
+            Some(PreviewFailure::Network)
+        );
+        assert!(r.preview_failure(&second).unwrap().is_none());
+        r.read_with(&first, |_| async { Ok(vec![1, 2, 3]) })
+            .await
+            .unwrap();
+        assert!(r.preview_failure(&first).unwrap().is_none());
+        r.release_preview(&first);
+        assert!(r.preview_failure(&first).is_err());
+        assert!(r.preview_failure(&second).unwrap().is_none());
+        r.begin(2).unwrap();
+        assert!(r.preview_failure(&second).is_err());
+        assert!(r.preview_failure("https://example.com/secret").is_err());
+    }
+
+    #[test]
+    fn preview_failures_only_serialize_fixed_categories() {
+        for (code, expected) in [
+            ("network", "network"),
+            ("preview_failed", "response"),
+            ("contract", "response"),
+            ("response_too_large", "response"),
+            ("busy", "busy"),
+            ("cancelled", "resource_denied"),
+            ("resource_denied", "resource_denied"),
+            ("unrecognized", "unknown"),
+        ] {
+            let error = AppError::new(code, "sensitive-response-body")
+                .with_api_error("sensitive-api-detail");
+            let value = serde_json::to_string(&PreviewFailure::from_error(&error)).unwrap();
+            assert_eq!(value, format!("\"{expected}\""));
+            assert!(!value.contains("sensitive"));
+        }
+    }
+
     fn lookup_post() -> providers::ParsedPost {
         providers::lookup::parse(
             include_bytes!("../fixtures/yandere-by-id.json"),
@@ -585,6 +1090,7 @@ mod tests {
         let resource = r.acquire_preview("1/yandere/1").unwrap();
         let task = tokio::spawn(async move { reader.read(&resource).await });
         tokio::task::yield_now().await;
+        assert_eq!(r.preview_read_stats().read_slots_in_use, Some(1));
         r.begin(2).unwrap();
         let result = tokio::time::timeout(std::time::Duration::from_secs(1), task)
             .await
@@ -592,6 +1098,7 @@ mod tests {
             .unwrap();
         assert_eq!(result.unwrap_err().code, "cancelled");
         assert_eq!(r.slots.available_permits(), 32);
+        assert_eq!(r.preview_read_stats().read_slots_in_use, Some(0));
         drop(cache_guard);
     }
     fn preview_url() -> Url {
@@ -734,8 +1241,15 @@ mod tests {
     #[tokio::test]
     async fn preview_backpressure_rejects_unbounded_queue() {
         let r = Resources::new().unwrap();
+        r.begin(1).unwrap();
+        register_remote(&r, 1, "preview", preview_url());
+        let resource = r.acquire_preview("preview").unwrap();
         let permits = r.slots.acquire_many(32).await.unwrap();
-        assert_eq!(r.read("anything").await.unwrap_err().code, "busy");
+        assert_eq!(r.read(&resource).await.unwrap_err().code, "busy");
+        assert_eq!(
+            r.preview_failure(&resource).unwrap(),
+            Some(PreviewFailure::Busy)
+        );
         drop(permits);
         assert_eq!(r.slots.available_permits(), 32);
     }

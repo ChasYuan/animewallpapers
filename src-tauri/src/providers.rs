@@ -1,4 +1,9 @@
+pub mod account_read;
+pub mod collection_check;
+pub mod identity;
 pub mod lookup;
+pub mod popular;
+pub mod sample;
 mod tag_types;
 pub mod tags;
 mod tags_webpage;
@@ -25,6 +30,9 @@ pub fn client() -> Result<Client, reqwest::Error> {
 
 pub fn list_url(spec: &SearchSpec) -> Result<Url, AppError> {
     spec.validate_list_capability()?;
+    if spec.is_popular() {
+        return Err(AppError::new("query_unverified", "热门使用独立读取接口"));
+    }
     let mut url = Url::parse(&format!("{}/post.json", spec.site.origin())).expect("固定源站 URL");
     url.query_pairs_mut()
         .append_pair("page", &spec.page.to_string())
@@ -226,6 +234,9 @@ where
     HF: Future<Output = Result<ProviderPage, AppError>>,
 {
     spec.validate_list_capability()?;
+    if spec.is_popular() {
+        return Err(AppError::new("query_unverified", "热门网页回退尚未验证"));
+    }
     if preference == ConnectionPreference::Webpage {
         if !webpage::verified(spec.site) {
             return Err(AppError::new(
@@ -270,6 +281,15 @@ pub async fn parse_body(
     // 把额度移入阻塞任务，调用方取消后也保持限额，直到解析确实完成。
     tauri::async_runtime::spawn_blocking(move || {
         let _permit = permit;
+        if spec.is_popular() {
+            if connection != ConnectionPath::Api {
+                return Err(AppError::new(
+                    "discovery_unavailable",
+                    "热门仅开放源站 API 实时读取，离线样本不模拟热门",
+                ));
+            }
+            return popular::parse(&body, &spec);
+        }
         if connection == ConnectionPath::Webpage {
             let result = webpage::parse_list_html(&body, &spec)?;
             Ok(ProviderPage {
@@ -358,6 +378,33 @@ pub async fn fetch_list(
     preference: ConnectionPreference,
     parsers: Arc<Semaphore>,
 ) -> Result<ProviderPage, AppError> {
+    if spec.is_popular() {
+        spec.validate_list_capability()?;
+        if preference == ConnectionPreference::Webpage {
+            return Err(AppError::new(
+                "webpage_unverified",
+                "热门网页读取尚未验证，请选择自动或 API 连接",
+            ));
+        }
+        let response = client
+            .get(popular::url(spec)?)
+            .send()
+            .await
+            .map_err(|_| AppError::network())?;
+        let mime = response
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("");
+        check_status(response.status(), mime)?;
+        return parse_body(
+            bounded_body(response, MAX_METADATA_BYTES).await?,
+            spec.clone(),
+            ConnectionPath::Api,
+            parsers,
+        )
+        .await;
+    }
     route_list(
         spec,
         preference,
@@ -383,9 +430,13 @@ pub async fn fetch_list(
     .await
 }
 
-pub async fn bounded_body(
+pub async fn bounded_body(response: reqwest::Response, max: usize) -> Result<Vec<u8>, AppError> {
+    bounded_body_with_progress(response, max, |_| {}).await
+}
+pub(crate) async fn bounded_body_with_progress(
     mut response: reqwest::Response,
     max: usize,
+    mut progress: impl FnMut(usize),
 ) -> Result<Vec<u8>, AppError> {
     if response
         .content_length()
@@ -399,6 +450,7 @@ pub async fn bounded_body(
             return Err(AppError::new("response_too_large", "响应超过原型资源上限"));
         }
         body.extend_from_slice(&chunk);
+        progress(body.len());
     }
     Ok(body)
 }
@@ -422,6 +474,9 @@ struct RawApiPage {
 
 pub fn parse_api_list(body: &[u8], spec: &SearchSpec) -> Result<Vec<ParsedPost>, AppError> {
     spec.validate_list_capability()?;
+    if spec.is_popular() {
+        return Err(AppError::new("query_unverified", "热门使用独立响应契约"));
+    }
     if body.len() > MAX_METADATA_BYTES {
         return Err(AppError::contract());
     }
@@ -465,6 +520,10 @@ struct RawPost {
     preview_url: String,
     #[serde(default)]
     source: Option<String>,
+    #[serde(default)]
+    sample_url: Option<String>,
+    #[serde(default)]
+    jpeg_url: Option<String>,
     #[serde(flatten)]
     image: crate::core::image::RawImageMetadata,
 }
@@ -472,6 +531,8 @@ struct RawPost {
 pub struct ParsedPost {
     pub post: Post,
     pub preview_url: Url,
+    pub sample: Option<sample::Sample>,
+    pub jpeg: Option<sample::Sample>,
 }
 
 fn pixel_area(item: &ParsedPost) -> u64 {
@@ -608,11 +669,23 @@ pub fn validate_order(posts: &[ParsedPost], spec: &SearchSpec) -> Result<(), App
 
 pub fn parse_list(body: &[u8], spec: &SearchSpec) -> Result<Vec<ParsedPost>, AppError> {
     spec.validate_list_capability()?;
+    if spec.is_popular() {
+        return Err(AppError::new("query_unverified", "普通列表不模拟热门"));
+    }
     if body.len() > MAX_METADATA_BYTES {
         return Err(AppError::contract());
     }
     let raw: Vec<RawPost> = serde_json::from_slice(body).map_err(|_| AppError::contract())?;
-    parse_posts(raw, spec)
+    let mut posts = parse_posts(raw, spec)?;
+    // 网页／离线读取尚未独立核验Sample声明；只开放已验证API的候选。
+    for item in &mut posts {
+        item.sample = None;
+        item.jpeg = None;
+        for variant in &mut item.post.image_variants {
+            variant.download_available = false;
+        }
+    }
+    Ok(posts)
 }
 
 fn parse_posts(raw: Vec<RawPost>, spec: &SearchSpec) -> Result<Vec<ParsedPost>, AppError> {
@@ -640,6 +713,36 @@ fn parse_posts(raw: Vec<RawPost>, spec: &SearchSpec) -> Result<Vec<ParsedPost>, 
         if !spec.rating.allows(rating) || !seen.insert(p.id) {
             continue;
         }
+        let mut image_variants = p.image.variants(p.width, p.height)?;
+        let sample = image_variants
+            .iter_mut()
+            .find(|variant| variant.kind == crate::core::image::VariantKind::Sample)
+            .and_then(|variant| {
+                let sample = sample::Sample::from_metadata(
+                    spec.site,
+                    p.id,
+                    p.sample_url.as_deref(),
+                    variant,
+                );
+                variant.download_available = sample.is_some();
+                if sample.is_some() {
+                    variant.format = Some("jpeg".into());
+                }
+                sample
+            });
+        let jpeg = image_variants
+            .iter_mut()
+            .find(|variant| variant.kind == crate::core::image::VariantKind::Jpeg)
+            .and_then(|variant| {
+                let image = sample::Sample::jpeg_from_metadata(
+                    spec.site,
+                    p.id,
+                    p.jpeg_url.as_deref(),
+                    variant,
+                );
+                variant.download_available = image.is_some();
+                image
+            });
         result.push(ParsedPost {
             post: Post {
                 site: spec.site,
@@ -656,9 +759,11 @@ fn parse_posts(raw: Vec<RawPost>, spec: &SearchSpec) -> Result<Vec<ParsedPost>, 
                     .source
                     .as_deref()
                     .and_then(crate::core::links::external_url),
-                image_variants: p.image.variants(p.width, p.height)?,
+                image_variants,
             },
             preview_url,
+            sample,
+            jpeg,
         });
     }
     Ok(result)
@@ -719,6 +824,98 @@ mod tests {
                 .any(|(k, _)| k == "include_votes" || k == "include_pools")
         );
         assert_eq!(webpage::list_url(&spec()).unwrap().query(), base.query());
+    }
+    #[test]
+    fn sample_capability_is_api_only_identity_bound_and_absent_for_untrusted_urls() {
+        let mut value: serde_json::Value =
+            serde_json::from_slice(include_bytes!("../fixtures/yandere-api-v2.json")).unwrap();
+        let id = value["posts"][0]["id"].as_u64().unwrap();
+        let post = &mut value["posts"][0];
+        post["sample_url"] = serde_json::json!(format!(
+            "https://files.yande.re/sample/0123456789abcdef0123456789abcdef/yande.re%20{id}%20sample%20tag.jpg"
+        ));
+        post["sample_width"] = serde_json::json!(1500);
+        post["sample_height"] = serde_json::json!(844);
+        post["sample_file_size"] = serde_json::json!(366779);
+        let api = parse_api_list(&serde_json::to_vec(&value).unwrap(), &spec()).unwrap();
+        assert!(api[0].sample.is_some());
+        assert!(
+            api[0]
+                .post
+                .image_variants
+                .iter()
+                .any(|variant| variant.download_available)
+        );
+        let plain = parse_list(&serde_json::to_vec(&value["posts"]).unwrap(), &spec()).unwrap();
+        assert!(plain[0].sample.is_none());
+        assert!(
+            !plain[0]
+                .post
+                .image_variants
+                .iter()
+                .any(|variant| variant.download_available)
+        );
+        value["posts"][0]["sample_url"] = serde_json::json!("https://other.invalid/private.jpg");
+        let denied = parse_api_list(&serde_json::to_vec(&value).unwrap(), &spec()).unwrap();
+        assert!(denied[0].sample.is_none());
+        assert!(
+            !denied[0]
+                .post
+                .image_variants
+                .iter()
+                .any(|variant| variant.download_available)
+        );
+    }
+    #[test]
+    fn jpeg_capability_requires_api_complete_metadata_and_dedicated_identity_path() {
+        let mut value: serde_json::Value =
+            serde_json::from_slice(include_bytes!("../fixtures/yandere-api-v2.json")).unwrap();
+        let id = value["posts"][0]["id"].as_u64().unwrap();
+        let url = format!(
+            "https://files.yande.re/jpeg/0123456789abcdef0123456789abcdef/yande.re%20{id}%20tag.jpg"
+        );
+        let p = &mut value["posts"][0];
+        p["jpeg_url"] = serde_json::json!(url);
+        p["jpeg_width"] = serde_json::json!(4000);
+        p["jpeg_height"] = serde_json::json!(2250);
+        p["jpeg_file_size"] = serde_json::json!(2128553);
+        let api = parse_api_list(&serde_json::to_vec(&value).unwrap(), &spec()).unwrap();
+        assert!(api[0].jpeg.is_some());
+        assert!(
+            api[0]
+                .post
+                .image_variants
+                .iter()
+                .any(|v| v.kind == crate::core::image::VariantKind::Jpeg && v.download_available)
+        );
+        let web = parse_list(&serde_json::to_vec(&value["posts"]).unwrap(), &spec()).unwrap();
+        assert!(web[0].jpeg.is_none());
+        assert!(
+            web[0]
+                .post
+                .image_variants
+                .iter()
+                .all(|v| !v.download_available)
+        );
+        for invalid in [
+            url.replace("/jpeg/", "/image/"),
+            url.replace("files.yande.re", "other.invalid"),
+            url.replace(&format!("%20{id}%20"), "%200%20"),
+        ] {
+            value["posts"][0]["jpeg_url"] = serde_json::json!(invalid);
+            assert!(
+                parse_api_list(&serde_json::to_vec(&value).unwrap(), &spec()).unwrap()[0]
+                    .jpeg
+                    .is_none()
+            );
+        }
+        value["posts"][0]["jpeg_url"] = serde_json::json!(url);
+        value["posts"][0]["jpeg_file_size"] = serde_json::json!(8 * 1024 * 1024 + 1);
+        assert!(
+            parse_api_list(&serde_json::to_vec(&value).unwrap(), &spec()).unwrap()[0]
+                .jpeg
+                .is_none()
+        );
     }
     #[test]
     fn real_api_v2_matches_webpage_types_and_keeps_pagination_bounded() {

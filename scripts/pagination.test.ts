@@ -18,6 +18,19 @@ function read(pagination: Pagination, generation: number, page: number, ids: num
   return pagination.accept(generation, result(page, ids, hasNext))!;
 }
 
+test('有限热门停止翻页，换周期／分级只接受最新代次，越界或缺结束标志是错误', () => {
+  const pagination = new Pagination();
+  const request = {generation:1,page:1,site:'yandere' as const,mode:'live' as const,path:'api' as const,finite:true};
+  pagination.begin(request);
+  assert.equal(pagination.accept(1,result(1,[1,2],false))?.canNext,false);
+  pagination.reset(); pagination.begin({...request,generation:2}); pagination.begin({...request,generation:3});
+  assert.equal(pagination.accept(2,result(1,[1,2],false)),null);
+  assert.equal(pagination.accept(3,result(1,[],false))?.canNext,false);
+  for (const response of [result(1,[1],null),result(1,[1],true),result(1,Array.from({length:41},(_,i)=>i+1),false)]) {
+    pagination.begin(request); assert.throws(()=>pagination.accept(1,response),/pagination_contract/);
+  }
+});
+
 test('页内与跨页按身份去重，保持源站顺序及新资源标识', () => {
   const pagination = new Pagination();
   assert.deepEqual(read(pagination, 1, 1, [8, 7, 7, 6]).posts.map((p) => p.postId), [8, 7, 6]);

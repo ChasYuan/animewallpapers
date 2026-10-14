@@ -1,11 +1,12 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import Preview from './Preview.svelte';
+  import type { PreviewFailure } from './preview';
   import type { Density, Post } from './contracts';
   import { text } from './text';
   import { CARD_HEIGHT, GRID_GAP, columnsFor, densityGeometry, gridWindow, resizedScrollTop, keyboardIndex, scrollToIndex } from './grid';
 
-  let { posts, loading, showInfo = true, density = 'standard', onselect }: { posts: Post[]; loading: boolean; showInfo?: boolean; density?: Density; onselect: (post: Post) => void } = $props();
+  let { posts, loading, showInfo = true, density = 'standard', renderPreviews = true, leaseOnly = false, onselect, onpreviewready, onpreviewfailure }: { posts: Post[]; loading: boolean; showInfo?: boolean; density?: Density; renderPreviews?: boolean; leaseOnly?: boolean; onselect: (post: Post) => void; onpreviewready?: (post: Post, size: {width: number; height: number}, token: string) => void; onpreviewfailure?: (post: Post, kind: PreviewFailure, token: string) => void } = $props();
   let viewport: HTMLElement;
   let columns = $state(1);
   let height = $state(0);
@@ -16,8 +17,10 @@
   let focusRevision = 0;
   let disposed = false;
   const geometry = $derived(densityGeometry[density]);
-  const window = $derived(gridWindow(posts.length, columns, height, scrollTop, geometry.height));
-  const visible = $derived(posts.slice(window.start, window.end));
+  // 只在整数边界变化时重建切片／行数组；可见行仍独立更新预览优先级。
+  const { start, end, offset, totalHeight, visibleStart, visibleEnd } = $derived(gridWindow(posts.length, columns, height, scrollTop, geometry.height));
+  const window = $derived({ start, end, offset, totalHeight, visibleStart, visibleEnd });
+  const visible = $derived(posts.slice(start, end));
   const rows = $derived(Array.from({ length: Math.ceil(visible.length / columns) }, (_, row) => visible.slice(row * columns, (row + 1) * columns)));
   const tabIndex = $derived(activeIndex >= window.start && activeIndex < window.end ? activeIndex : window.visibleStart);
 
@@ -109,10 +112,18 @@
         <div role="row" aria-rowindex={window.start / columns + rowIndex + 1} class="grid-row" style:grid-template-columns={`repeat(${columns}, minmax(0, 1fr))`}>
         {#each row as post, column (post.previewToken)}
         {@const index = window.start + rowIndex * columns + column}
-        <div class="post-card" role="gridcell" aria-colindex={column + 1} style:height={`${geometry.height}px`} data-post-id={post.postId}>
+        <div class="post-card" role="gridcell" aria-colindex={column + 1} style:height={`${geometry.height}px`} data-post-id={post.postId} data-sample-download={post.imageVariants.some(variant=>variant.kind==='sample' && variant.downloadAvailable===true)} data-jpeg-download={post.imageVariants.some(variant=>variant.kind==='jpeg' && variant.downloadAvailable===true)}>
           <button class="preview" data-grid-index={index} tabindex={index === tabIndex ? 0 : -1} onfocus={() => { activeIndex = index; }} aria-label={`${text.imageView}：${post.site} #${post.postId}，${post.width} × ${post.height}`} onclick={() => onselect(post)}>
-            <Preview token={post.previewToken} alt={`${post.site} #${post.postId}`}
+            {#if !renderPreviews}<span data-preview-placeholder aria-hidden="true"></span>
+            {:else if leaseOnly}<Preview token={post.previewToken} alt={`${post.site} #${post.postId}`} leaseOnly
+              onready={onpreviewready ? (size, token) => onpreviewready?.(post, size, token) : undefined}
+              onfailure={onpreviewfailure ? (kind, token) => onpreviewfailure?.(post, kind, token) : undefined}
               priority={index >= window.visibleStart && index < window.visibleEnd ? 'visible' : 'prefetch'} />
+            {:else}<Preview token={post.previewToken} alt={`${post.site} #${post.postId}`}
+              onready={onpreviewready ? (size, token) => onpreviewready?.(post, size, token) : undefined}
+              onfailure={onpreviewfailure ? (kind, token) => onpreviewfailure?.(post, kind, token) : undefined}
+              priority={index >= window.visibleStart && index < window.visibleEnd ? 'visible' : 'prefetch'} />
+            {/if}
           </button>
           {#if showInfo}<div class="info"><strong>{post.width} × {post.height}</strong><span title={post.uploader}>{text.uploader}：{post.uploader || text.unknown}</span><span class="secondary-info">#{post.postId} · {text[post.contentRating]} · {text.score} {post.aggregateScore}</span></div>{/if}
         </div>

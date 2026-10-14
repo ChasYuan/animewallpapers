@@ -1,4 +1,4 @@
-//! 下载文件事务；尚未接入源站传输、IPC、任务数据库或目录选择。
+//! 下载文件事务与受控预览保存；高清传输和自选目录仍待契约验收。
 //! 文件系统操作只在专属线程执行，调用者只能提供 Rust 已批准的目录和元数据。
 use crate::core::{AppError, Site};
 use serde::Serialize;
@@ -14,6 +14,8 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 use tokio::sync::{Semaphore, mpsc, oneshot};
+mod directory;
+pub mod manager;
 
 // 原型传输预算，不能当作已测得的内存／下载竞争预算。
 pub const MAX_FILE_BYTES: u64 = 256 * 1024 * 1024;
@@ -22,17 +24,20 @@ const QUEUE_CHUNKS: usize = 4;
 static WORKERS: LazyLock<Arc<Semaphore>> = LazyLock::new(|| Arc::new(Semaphore::new(2)));
 static NEXT: AtomicU64 = AtomicU64::new(1);
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub enum FileFormat {
     Jpeg,
     Png,
 }
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub enum FileVariant {
+    Preview,
+    Sample,
     Jpeg,
     Original,
 }
 
+#[derive(Debug)]
 pub struct FileSpec {
     pub site: Site,
     pub post_id: u64,
@@ -40,16 +45,26 @@ pub struct FileSpec {
     pub format: FileFormat,
     pub expected_bytes: u64,
     pub expected_sha256: Option<String>,
+    pub expected_dimensions: Option<(u32, u32)>,
+    pub task_id: Option<i64>,
 }
 impl FileSpec {
-    fn filename(&self) -> Result<String, AppError> {
+    pub(crate) fn filename(&self) -> Result<String, AppError> {
         if self.post_id == 0
             || self.post_id > 9_007_199_254_740_991
             || self.expected_bytes == 0
             || self.expected_bytes > MAX_FILE_BYTES
+            || self.task_id.is_some_and(|id| id <= 0)
+            || self.expected_dimensions.is_some_and(|(w, h)| {
+                w == 0
+                    || h == 0
+                    || w > 16384
+                    || h > 16384
+                    || u64::from(w) * u64::from(h) > 64 * 1024 * 1024
+            })
             || matches!(
                 (self.variant, self.format),
-                (FileVariant::Jpeg, FileFormat::Png)
+                (FileVariant::Jpeg | FileVariant::Sample, FileFormat::Png)
             )
             || self.expected_sha256.as_ref().is_some_and(|value| {
                 value.len() != 64
@@ -68,6 +83,8 @@ impl FileSpec {
             self.site.name(),
             self.post_id,
             match self.variant {
+                FileVariant::Preview => "preview",
+                FileVariant::Sample => "sample",
                 FileVariant::Jpeg => "jpeg",
                 FileVariant::Original => "original",
             },
@@ -98,10 +115,26 @@ pub struct FileTransaction {
     completed: Option<oneshot::Receiver<Result<FileReceipt, AppError>>>,
     queued_bytes: u64,
     expected_bytes: u64,
+    written_bytes: Arc<AtomicU64>,
 }
 
 impl FileTransaction {
     pub async fn start(directory: PathBuf, spec: FileSpec) -> Result<Self, AppError> {
+        Self::start_inner(directory, None, spec).await
+    }
+
+    pub(crate) async fn start_approved(
+        grant: Arc<directory::DirectoryGrant>,
+        spec: FileSpec,
+    ) -> Result<Self, AppError> {
+        Self::start_inner(grant.path().to_owned(), Some(grant), spec).await
+    }
+
+    async fn start_inner(
+        directory: PathBuf,
+        grant: Option<Arc<directory::DirectoryGrant>>,
+        spec: FileSpec,
+    ) -> Result<Self, AppError> {
         let filename = spec.filename()?;
         let expected_bytes = spec.expected_bytes;
         let permit = WORKERS
@@ -112,6 +145,8 @@ impl FileTransaction {
         let (ready_tx, ready_rx) = oneshot::channel();
         let (completed_tx, completed_rx) = oneshot::channel();
         let cancelled = Arc::new(AtomicBool::new(false));
+        let written_bytes = Arc::new(AtomicU64::new(0));
+        let worker_written = written_bytes.clone();
         let worker_cancelled = cancelled.clone();
         std::thread::Builder::new()
             .name("download-file".into())
@@ -120,11 +155,15 @@ impl FileTransaction {
                 let _permit = permit;
                 let result = worker(
                     directory,
+                    grant,
                     filename,
                     spec,
                     receiver,
-                    worker_cancelled,
-                    ready_tx,
+                    WorkerSignals {
+                        cancelled: worker_cancelled,
+                        written: worker_written,
+                        ready: ready_tx,
+                    },
                 );
                 let _ = completed_tx.send(result);
             })
@@ -136,9 +175,13 @@ impl FileTransaction {
             completed: Some(completed_rx),
             queued_bytes: 0,
             expected_bytes,
+            written_bytes,
         };
         ready_rx.await.map_err(|_| io_error())??;
         Ok(transaction)
+    }
+    pub(crate) fn written_counter(&self) -> Arc<AtomicU64> {
+        self.written_bytes.clone()
     }
 
     pub async fn write(&mut self, chunk: &[u8]) -> Result<(), AppError> {
@@ -231,21 +274,35 @@ impl Drop for Partial {
     }
 }
 
+struct WorkerSignals {
+    cancelled: Arc<AtomicBool>,
+    written: Arc<AtomicU64>,
+    ready: oneshot::Sender<Result<(), AppError>>,
+}
 fn worker(
     directory: PathBuf,
+    grant: Option<Arc<directory::DirectoryGrant>>,
     filename: String,
     spec: FileSpec,
     mut receiver: mpsc::Receiver<Message>,
-    cancelled: Arc<AtomicBool>,
-    ready: oneshot::Sender<Result<(), AppError>>,
+    signals: WorkerSignals,
 ) -> Result<FileReceipt, AppError> {
+    let WorkerSignals {
+        cancelled,
+        written,
+        ready,
+    } = signals;
+    let logical_directory = directory.clone();
     let initialize = || -> Result<(Partial, PathBuf, File), AppError> {
         // 不接受符号链接目录，不创建任意父目录；后续目录选择由平台层授权。
         let metadata = fs::symlink_metadata(&directory).map_err(|_| io_error())?;
         if !metadata.is_dir() || metadata.file_type().is_symlink() {
             return Err(io_error());
         }
-        let directory = fs::canonicalize(&directory).map_err(|_| io_error())?;
+        let directory = match &grant {
+            Some(grant) => grant.access()?,
+            None => fs::canonicalize(&directory).map_err(|_| io_error())?,
+        };
         let target = directory.join(filename);
         target.to_str().ok_or_else(io_error)?;
         match fs::symlink_metadata(&target) {
@@ -262,13 +319,16 @@ fn worker(
             .duration_since(UNIX_EPOCH)
             .map_err(|_| io_error())?
             .as_nanos();
-        let path = directory.join(format!(
-            ".download-{}-{nonce}-{}.part",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
+        let path = directory.join(match spec.task_id {
+            Some(id) => format!(".download-task-{id}.part"),
+            None => format!(
+                ".download-{}-{nonce}-{}.part",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ),
+        });
         let mut options = OpenOptions::new();
-        options.write(true).create_new(true);
+        options.read(true).write(true).create_new(true);
         #[cfg(unix)]
         {
             use std::os::unix::fs::OpenOptionsExt;
@@ -296,8 +356,30 @@ fn worker(
             return Err(error);
         }
     };
-    let result = stage(&mut partial, &target, &spec, &mut receiver, &cancelled);
-    finish(result, &mut partial, &directory_file)
+    let result = stage(
+        &mut partial,
+        &target,
+        &spec,
+        &mut receiver,
+        &cancelled,
+        &written,
+    )
+    .map(|mut receipt| {
+        // 内部描述符路径不进入持久记录或UI。
+        receipt.path = logical_directory
+            .join(target.file_name().expect("受控文件名"))
+            .to_string_lossy()
+            .into_owned();
+        receipt
+    });
+    let result = finish(result, &mut partial, &directory_file);
+    if result.is_ok() && grant.as_ref().is_some_and(|grant| grant.access().is_err()) {
+        return Err(AppError::new(
+            "download_commit_unknown",
+            "文件已提交但保存目录已变化，请重新选择并核验；未重试",
+        ));
+    }
+    result
 }
 
 fn finish(
@@ -332,6 +414,7 @@ fn stage(
     spec: &FileSpec,
     receiver: &mut mpsc::Receiver<Message>,
     cancelled: &AtomicBool,
+    written: &AtomicU64,
 ) -> Result<FileReceipt, AppError> {
     let mut bytes = 0u64;
     let mut hash = Sha256::new();
@@ -374,6 +457,7 @@ fn stage(
                     .map_err(|_| io_error())?;
                 hash.update(&chunk);
                 bytes += chunk.len() as u64;
+                written.store(bytes, Ordering::Release);
             }
             Message::Commit => {
                 let checksum = format!("{:x}", hash.finalize());
@@ -397,6 +481,18 @@ fn stage(
                         "download_integrity",
                         "下载大小、格式边界或摘要不符，未提交文件",
                     ));
+                }
+                if let Some(dimensions) = spec.expected_dimensions {
+                    validate_image(
+                        partial
+                            .file
+                            .as_ref()
+                            .ok_or_else(io_error)?
+                            .try_clone()
+                            .map_err(|_| io_error())?,
+                        spec.format,
+                        dimensions,
+                    )?;
                 }
                 partial
                     .file
@@ -428,3 +524,49 @@ fn stage(
 
 #[cfg(test)]
 mod tests;
+
+pub(crate) fn validate_image(
+    file: File,
+    format: FileFormat,
+    expected: (u32, u32),
+) -> Result<(), AppError> {
+    validate_image_reader(std::io::BufReader::new(file), format, expected)
+}
+pub(crate) fn validate_image_bytes(
+    bytes: &[u8],
+    format: FileFormat,
+    expected: (u32, u32),
+) -> Result<(), AppError> {
+    validate_image_reader(std::io::Cursor::new(bytes), format, expected)
+}
+fn validate_image_reader(
+    mut source: impl std::io::BufRead + std::io::Seek,
+    format: FileFormat,
+    expected: (u32, u32),
+) -> Result<(), AppError> {
+    source
+        .seek(std::io::SeekFrom::Start(0))
+        .map_err(|_| io_error())?;
+    let mut reader = image::ImageReader::with_format(
+        source,
+        match format {
+            FileFormat::Jpeg => image::ImageFormat::Jpeg,
+            FileFormat::Png => image::ImageFormat::Png,
+        },
+    );
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(16384);
+    limits.max_image_height = Some(16384);
+    limits.max_alloc = Some(256 * 1024 * 1024);
+    reader.limits(limits);
+    let decoded = reader
+        .decode()
+        .map_err(|_| AppError::new("download_integrity", "图片正文无法完整解码，未确认文件"))?;
+    if (decoded.width(), decoded.height()) != expected {
+        return Err(AppError::new(
+            "download_integrity",
+            "图片正文尺寸与声明不符",
+        ));
+    }
+    Ok(())
+}

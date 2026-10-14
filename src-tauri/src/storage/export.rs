@@ -154,7 +154,7 @@ mod tests {
             .unwrap();
         db.record_view(post(Site::Yandere, 99, ContentRating::Safe))
             .unwrap();
-        db.connection.execute_batch("INSERT INTO account_mirror VALUES ('yandere',999,42,3,1); INSERT INTO downloads(site,post_id,destination,state) VALUES ('yandere',42,'private-file','completed');").unwrap();
+        db.connection.execute_batch("INSERT INTO account_mirror(site,remote_user_id,post_id,my_vote,favorite) VALUES ('yandere',999,42,3,1); INSERT INTO downloads(site,post_id,destination,state) VALUES ('yandere',42,'private-file','completed');").unwrap();
         let settings = serde_json::to_string(&db.settings().unwrap()).unwrap();
         let archive = db.favorite_archive().unwrap();
         assert_eq!(archive.count, 3);

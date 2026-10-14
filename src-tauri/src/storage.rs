@@ -3,19 +3,23 @@ use rusqlite::{Connection, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
 use std::{path::PathBuf, sync::mpsc, time::Duration};
 use tokio::sync::oneshot;
+pub mod download_tasks;
 mod export;
 mod export_file;
 mod favorites;
 mod history;
 mod import;
+pub mod mirror;
 mod searches;
+pub mod snapshots;
+pub mod sync_queue;
 mod viewed;
 pub use export_file::ExportReceipt;
 pub use favorites::{FavoriteBatch, FavoriteKey, FavoritePage, FavoriteQuery};
 pub use history::{HistoryPage, HistoryQuery};
 pub use import::ImportReview;
 pub use searches::{SavedSearch, SavedSearchAction};
-pub use viewed::{ViewPage, ViewQuery};
+pub use viewed::{ViewPage, ViewQuery, ViewedPost};
 
 const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/001-local.sql"),
@@ -27,6 +31,12 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/007-local-favorite-tags.sql"),
     include_str!("../migrations/008-search-history.sql"),
     include_str!("../migrations/009-view-history.sql"),
+    include_str!("../migrations/010-account-scans.sql"),
+    include_str!("../migrations/011-mirror-revisions.sql"),
+    include_str!("../migrations/012-sync-revisions.sql"),
+    include_str!("../migrations/013-download-lifecycle.sql"),
+    include_str!("../migrations/014-download-variants.sql"),
+    include_str!("../migrations/015-download-jpeg.sql"),
 ];
 
 fn storage_error(_: rusqlite::Error) -> AppError {
@@ -134,6 +144,9 @@ impl Database {
         connection
             .execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;")
             .map_err(storage_error)?;
+        mirror::recover(&mut connection)?;
+        sync_queue::recover(&connection, None)?;
+        download_tasks::recover(&connection)?;
         Ok(Self { connection })
     }
 
@@ -338,6 +351,13 @@ fn migrate(connection: &mut Connection, migrations: &[&str]) -> Result<(), AppEr
 }
 
 enum Action {
+    SnapshotCreate(PathBuf, tokio::sync::OwnedSemaphorePermit),
+    SnapshotList(PathBuf),
+    SnapshotVerify(PathBuf, String, tokio::sync::OwnedSemaphorePermit),
+    SnapshotRehearse(PathBuf, String, tokio::sync::OwnedSemaphorePermit),
+    Download(download_tasks::Action),
+    Sync(sync_queue::Action),
+    Mirror(mirror::Action),
     ReadSettings,
     SaveRating(Rating),
     SaveDisplay(DisplayPreferences),
@@ -360,6 +380,12 @@ enum Action {
 }
 #[derive(Debug)]
 enum Response {
+    Snapshot(snapshots::SnapshotReceipt),
+    Snapshots(snapshots::SnapshotList),
+    Rehearsal(snapshots::SnapshotRehearsal),
+    Download(download_tasks::Response),
+    Sync(sync_queue::Response),
+    Mirror(mirror::Response),
     Settings(Box<Settings>),
     SavedSearches(Vec<SavedSearch>),
     Favorite(bool),
@@ -379,8 +405,10 @@ struct Request {
 }
 
 /// 单连接专用线程及有界队列，不在 UI 或异步执行器上运行 SQLite。
+#[derive(Clone)]
 pub struct Storage {
     sender: mpsc::SyncSender<Request>,
+    snapshots: std::sync::Arc<tokio::sync::Semaphore>,
 }
 
 impl Storage {
@@ -395,6 +423,27 @@ impl Storage {
                 while let Ok(request) = receiver.recv() {
                     let result = match &mut database {
                         Ok(database) => match request.action {
+                            Action::SnapshotCreate(root, _permit) => {
+                                database.create_snapshot(&root).map(Response::Snapshot)
+                            }
+                            Action::SnapshotList(root) => {
+                                snapshots::list(&root).map(Response::Snapshots)
+                            }
+                            Action::SnapshotVerify(root, id, _permit) => {
+                                snapshots::verify(&root, &id).map(Response::Snapshot)
+                            }
+                            Action::SnapshotRehearse(root, id, _permit) => {
+                                snapshots::rehearse(&root, &id).map(Response::Rehearsal)
+                            }
+                            Action::Download(action) => {
+                                database.download_action(action).map(Response::Download)
+                            }
+                            Action::Sync(action) => {
+                                database.sync_action(action).map(Response::Sync)
+                            }
+                            Action::Mirror(action) => {
+                                database.mirror_action(action).map(Response::Mirror)
+                            }
                             Action::PreviewImport(json) => {
                                 database.preview_import(&json).map(Response::ImportReviewed)
                             }
@@ -460,7 +509,10 @@ impl Storage {
                 }
             })
             .map_err(|_| AppError::new("storage", "无法启动本地数据线程"))?;
-        Ok(Self { sender })
+        Ok(Self {
+            sender,
+            snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
+        })
     }
 
     async fn request(&self, action: Action) -> Result<Response, AppError> {
@@ -696,6 +748,45 @@ mod tests {
     }
 
     #[test]
+    fn popular_home_and_last_query_survive_restart_with_global_rating_and_calendar_date() {
+        use crate::core::query::{CalendarDate, CalendarPeriod, Discovery};
+        let directory = TestDirectory::new();
+        let mut database = Database::open(&directory.database()).unwrap();
+        let mut spec = SearchSpec::new(Site::Yandere, Rating::Explicit, 1, 40);
+        spec.discovery = Discovery::Calendar {
+            period: CalendarPeriod::Week,
+            date: CalendarDate {
+                year: 2026,
+                month: 10,
+                day: 10,
+            },
+        };
+        database.save_search(spec.clone()).unwrap();
+        let saved = database
+            .change_saved_search(searches::SavedSearchAction::Create {
+                name: "周热门".into(),
+                spec: spec.clone(),
+            })
+            .unwrap();
+        database
+            .change_saved_search(searches::SavedSearchAction::SetHome {
+                id: Some(saved[0].id),
+            })
+            .unwrap();
+        database.save_rating(Rating::Safe).unwrap();
+        drop(database);
+        let database = Database::open(&directory.database()).unwrap();
+        let settings = database.settings().unwrap();
+        for restored in [settings.home_search.unwrap(), settings.last_search.unwrap()] {
+            assert_eq!(restored.discovery, spec.discovery);
+            assert_eq!(restored.rating, Rating::Safe);
+            assert_eq!(restored.limit, 40);
+            assert_eq!(restored.page, 1);
+        }
+        assert_eq!(database.saved_searches().unwrap()[0].spec, spec);
+    }
+
+    #[test]
     fn version_three_search_migration_preserves_business_and_display_data() {
         let mut connection = Connection::open_in_memory().unwrap();
         migrate(&mut connection, &MIGRATIONS[..3]).unwrap();
@@ -824,7 +915,7 @@ mod tests {
         add_post(&connection, Site::Yandere, 42, "safe");
         connection
             .execute(
-                "INSERT INTO account_mirror VALUES ('yandere', 1, 42, 3, NULL)",
+                "INSERT INTO account_mirror(site,remote_user_id,post_id,my_vote,favorite) VALUES ('yandere', 1, 42, 3, NULL)",
                 [],
             )
             .unwrap();
@@ -896,7 +987,7 @@ mod tests {
             .connection
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .unwrap();
-        assert_eq!(version, 9);
+        assert_eq!(version, MIGRATIONS.len() as i64);
     }
 
     #[test]
@@ -972,7 +1063,7 @@ mod tests {
             database
                 .connection
                 .execute(
-                    "INSERT INTO account_mirror VALUES (?1, ?2, 42, ?3, NULL)",
+                    "INSERT INTO account_mirror(site,remote_user_id,post_id,my_vote,favorite) VALUES (?1, ?2, 42, ?3, NULL)",
                     params![site, account, score],
                 )
                 .unwrap();
@@ -1000,7 +1091,7 @@ mod tests {
             database
                 .connection
                 .execute(
-                    "INSERT INTO account_mirror VALUES ('yandere', 0, 42, 3, 1)",
+                    "INSERT INTO account_mirror(site,remote_user_id,post_id,my_vote,favorite) VALUES ('yandere', 0, 42, 3, 1)",
                     []
                 )
                 .is_err()
@@ -1275,7 +1366,7 @@ mod tests {
         database
             .connection
             .execute(
-                "INSERT INTO account_mirror VALUES ('yandere', 1, 42, 3, 1)",
+                "INSERT INTO account_mirror(site,remote_user_id,post_id,my_vote,favorite) VALUES ('yandere', 1, 42, 3, 1)",
                 [],
             )
             .unwrap();
@@ -1572,7 +1663,10 @@ mod tests {
                 })
                 .unwrap();
         }
-        let storage = Storage { sender };
+        let storage = Storage {
+            sender,
+            snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
+        };
         assert_eq!(storage.settings().await.unwrap_err().code, "busy");
     }
 }

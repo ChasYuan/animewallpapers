@@ -1,5 +1,5 @@
 //! 账号验证核心：只接收 provider 的规范化证据，不接收 IPC 提供的登录声明。
-//! 真实站点认证适配器尚未接入；此模块不保存凭据，也不发起写入。
+//! 有界只读Provider提供认证证据；此模块不保存凭据，也不发起写入。
 
 use crate::core::{AppError, Site};
 
@@ -22,6 +22,18 @@ pub struct LoginAttempt {
     site: Site,
     epoch: u64,
     expected_user_id: Option<u64>,
+}
+
+/// 仅由已确认会话生成，不接受IPC反序列化的账号声明。
+#[derive(Clone)]
+pub struct AccountRead {
+    account: AccountIdentity,
+    epoch: u64,
+}
+impl AccountRead {
+    pub fn account(&self) -> &AccountIdentity {
+        &self.account
+    }
 }
 
 #[derive(Default)]
@@ -56,6 +68,26 @@ impl SiteSession {
 }
 
 impl AuthSessions {
+    pub fn account_read(&self, site: Site) -> Result<AccountRead, AppError> {
+        let session = &self.sites[index(site)];
+        let account = session
+            .identity
+            .clone()
+            .ok_or_else(|| AppError::new("login_required", "请先确认源站账号身份"))?;
+        Ok(AccountRead {
+            account,
+            epoch: session.epoch,
+        })
+    }
+
+    pub fn validate_account_read(&self, read: &AccountRead) -> Result<(), AppError> {
+        let session = &self.sites[index(read.account.site)];
+        if session.epoch != read.epoch || session.identity.as_ref() != Some(&read.account) {
+            return Err(AppError::cancelled());
+        }
+        Ok(())
+    }
+
     pub fn identity(&self, site: Site) -> Option<&AccountIdentity> {
         self.sites[index(site)].identity.as_ref()
     }
@@ -214,6 +246,9 @@ pub struct VoteSemantics {
 }
 
 impl VoteSemantics {
+    pub fn site(&self) -> Site {
+        self.site
+    }
     pub fn new(
         site: Site,
         scores: Vec<i32>,

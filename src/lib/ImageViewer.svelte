@@ -20,6 +20,21 @@
   const ready = $derived(fitted.width > 0 && fitted.height > 0);
   const post = $derived(posts[index]);
   let linkBusy = $state(false);
+  let saveBusy = $state(false);
+  let saveMessage = $state('');
+  async function saveImage(kind:'preview'|'sample'|'jpeg') {
+    if (saveBusy) return;
+    const token = post.previewToken;
+    saveBusy = true; saveMessage = '';
+    try { await invoke(kind==='jpeg'?'save_post_jpeg':kind==='sample'?'save_post_sample':'save_post_preview', { token }); if (post.previewToken === token) saveMessage = kind==='jpeg'?text.saveJpegQueued:kind==='sample'?text.saveSampleQueued:text.savePreviewQueued; }
+    catch (cause) { if (post.previewToken === token) saveMessage = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : text.downloadFailed; }
+    finally { saveBusy = false; }
+  }
+  function savePreview() {return saveImage('preview');}
+  function saveSample() {return saveImage('sample');}
+  function saveJpeg() {return saveImage('jpeg');}
+  const sampleAvailable=$derived(post.imageVariants.some(variant=>variant.kind==='sample' && variant.downloadAvailable===true));
+  $effect(() => { void post.previewToken; saveMessage = ''; });
   let linkMessage = $state('');
   async function openLink(target: 'post' | 'source') {
     if (linkBusy) return;
@@ -203,6 +218,10 @@
     {#each post.tags as tag}<button class="tag-chip" disabled={closeRequested || !tagAllowed(tag)} onclick={() => searchImageTag(tag)} aria-label={`${text.searchTag}：${tag}`}>{tag}<small>{tagLabel(post.tagTypes[tag])}</small></button>{:else}<span>{text.noTags}</span>{/each}
   </div>
   <div class="viewer-links" aria-label={text.webLinks}>
+    <button data-action="save-preview" disabled={saveBusy || closeRequested || connection === null || connection === 'offline'} onclick={savePreview}>{saveBusy ? text.savePreviewBusy : text.savePreview}</button>
+    <button data-action="save-sample" disabled={saveBusy || closeRequested || connection === null || connection === 'offline' || !sampleAvailable} onclick={saveSample}>{text.saveSample}</button>
+    <button data-action="save-jpeg" disabled={saveBusy || closeRequested || connection === null || connection === 'offline' || !post.imageVariants.some(variant=>variant.kind==='jpeg' && variant.downloadAvailable===true)} onclick={saveJpeg}>{text.saveJpeg}</button>
+    <span role="status" data-save-status>{saveMessage}</span>
     <button data-action="open-post-link" disabled={linkBusy || closeRequested || connection === null || connection === 'offline'} onclick={() => openLink('post')}>{text.postLink}</button>
     <button data-action="open-source-link" disabled={linkBusy || closeRequested || !post.sourceUrl || connection === null || connection === 'offline'} onclick={() => openLink('source')}>{text.sourceLink}</button>
     <span class="notice" data-source-url>{post.sourceUrl ?? text.sourceUnavailable}</span>
@@ -211,6 +230,7 @@
   {#key post.previewToken}<details class="viewer-variants" data-file-variants>
     <summary>{text.fileVariants}</summary>
     <p class="notice">{text.variantHint}</p>
+    <p class="notice">{text.previewSaveHint}</p>
     <div class="variant-table"><table>
       <thead><tr><th>{text.variantKind}</th><th>{text.variantDimensions}</th><th>{text.variantFormat}</th><th>{text.variantBytes}</th></tr></thead>
       <tbody>{#each post.imageVariants as variant}<tr data-variant-kind={variant.kind}>

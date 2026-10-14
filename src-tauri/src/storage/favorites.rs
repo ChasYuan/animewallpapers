@@ -343,7 +343,7 @@ mod tests {
         assert_eq!(page.items[0].tags, ["landscape"]);
         assert_eq!(page.items[0].aggregate_score, 99);
         db.connection
-            .execute_batch("INSERT INTO account_mirror VALUES ('yandere',1,42,3,1);")
+            .execute_batch("INSERT INTO account_mirror(site,remote_user_id,post_id,my_vote,favorite) VALUES ('yandere',1,42,3,1);")
             .unwrap();
         let key = FavoriteKey {
             site: Site::Yandere,
@@ -543,7 +543,7 @@ mod tests {
                 db.add_favorite(post(site, id)).unwrap();
             }
         }
-        db.connection.execute_batch("INSERT INTO account_mirror VALUES ('yandere',1,2,3,1); INSERT INTO downloads(site,post_id,destination,state) VALUES ('yandere',2,'test-file','completed');").unwrap();
+        db.connection.execute_batch("INSERT INTO account_mirror(site,remote_user_id,post_id,my_vote,favorite) VALUES ('yandere',1,2,3,1); INSERT INTO downloads(site,post_id,destination,state) VALUES ('yandere',2,'test-file','completed');").unwrap();
         assert_eq!(
             db.remove_favorites(FavoriteBatch {
                 site: Site::Yandere,

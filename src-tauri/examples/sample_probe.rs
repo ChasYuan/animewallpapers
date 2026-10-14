@@ -1,0 +1,227 @@
+//! 有界匿名Sample／JPEG正文复验；不修改应用能力，不跟随重定向或携带凭据。
+use anime_wallpaper::{core::Rating, core::Site, providers, storage::FavoriteKey};
+use reqwest::Url;
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::{
+    fs,
+    io::{Cursor, Write},
+    path::{Path, PathBuf},
+    time::{Instant, SystemTime, UNIX_EPOCH},
+};
+
+const MAX_SAMPLE_BYTES: usize = providers::sample::MAX_SAMPLE_BYTES;
+
+fn sample_url(raw: &str, post_id: i64) -> Result<Url, &'static str> {
+    let id = u64::try_from(post_id).map_err(|_| "sample_url_invalid")?;
+    providers::sample::validate_url(raw, id).map_err(|_| "sample_url_scope")
+}
+fn jpeg_url(raw: &str, post_id: i64) -> Result<Url, &'static str> {
+    let id = u64::try_from(post_id).map_err(|_| "jpeg_url_scope")?;
+    providers::sample::validate_jpeg_url(raw, id).map_err(|_| "jpeg_url_scope")
+}
+
+fn positive(value: &Value, field: &str, limit: u64) -> Result<u64, &'static str> {
+    value[field]
+        .as_u64()
+        .filter(|number| *number > 0 && *number <= limit)
+        .ok_or("sample_metadata_invalid")
+}
+
+async fn probe(client: &reqwest::Client, post_id: i64, output: &Path, variant: &str) -> Value {
+    let started = Instant::now();
+    let mut receipt = json!({"postId":post_id,"bodyVerified":false});
+    let result = async {
+        let key = FavoriteKey {site:Site::Yandere, post_id};
+        let endpoint = providers::typed_api_url(providers::lookup::url(key,Rating::Safe).map_err(|_| "metadata_url_invalid")?);
+        let response = client.get(endpoint).send().await.map_err(|_| "metadata_network")?;
+        let status = response.status();
+        let mime = response.headers().get(reqwest::header::CONTENT_TYPE).and_then(|value| value.to_str().ok()).unwrap_or("").to_owned();
+        receipt["metadataHttpStatus"] = json!(status.as_u16());
+        providers::check_status(status,&mime).map_err(|_| "metadata_response")?;
+        let body = providers::bounded_body(response,providers::MAX_METADATA_BYTES).await.map_err(|_| "metadata_body")?;
+        providers::lookup::parse_api(&body,key,Rating::Safe).map_err(|_| "metadata_identity_or_rating")?;
+        receipt["metadataSha256"] = json!(format!("{:x}",Sha256::digest(&body)));
+        let metadata: Value = serde_json::from_slice(&body).map_err(|_| "metadata_json")?;
+        let posts = metadata["posts"].as_array().filter(|posts| posts.len()==1).ok_or("metadata_shape")?;
+        let post = &posts[0];
+        let raw = post[format!("{variant}_url")].as_str().ok_or("variant_url_missing")?;
+        let route=Url::parse(raw).ok().and_then(|url|url.path_segments().and_then(|mut p|p.next()).map(str::to_owned));
+        receipt["observedVariantRoute"]=json!(match route.as_deref(){Some("jpeg")=>"jpeg",Some("image")=>"image",Some("sample")=>"sample",_=>"other"});
+        let url = if variant=="sample" {sample_url(raw,post_id)?} else {jpeg_url(raw,post_id)?};
+        let expected_bytes = positive(post,&format!("{variant}_file_size"),MAX_SAMPLE_BYTES as u64)?;
+        let width = positive(post,&format!("{variant}_width"),16384)? as u32;
+        let height = positive(post,&format!("{variant}_height"),16384)? as u32;
+        if u64::from(width)*u64::from(height)>64*1024*1024 {return Err("sample_dimensions_too_large");}
+        receipt[variant] = json!({"url":url.as_str(),"width":width,"height":height,"declaredBytes":expected_bytes});
+        let body_started = Instant::now();
+        let response = client.get(url).send().await.map_err(|error| {
+            receipt["bodyRequestElapsedMs"] = json!(body_started.elapsed().as_millis());
+            if error.is_timeout() {"sample_timeout"} else if error.is_connect() {"sample_connect"} else {"sample_network"}
+        })?;
+        let status = response.status();
+        let mime = response.headers().get(reqwest::header::CONTENT_TYPE).and_then(|value| value.to_str().ok()).unwrap_or("").split(';').next().unwrap_or("").trim();
+        receipt["bodyHttpStatus"] = json!(status.as_u16());
+        if status!=reqwest::StatusCode::OK || !mime.eq_ignore_ascii_case("image/jpeg") {return Err("jpeg_response");}
+        let bytes = providers::bounded_body(response,MAX_SAMPLE_BYTES).await.map_err(|_| "sample_body")?;
+        receipt["receivedBytes"] = json!(bytes.len());
+        if bytes.len() as u64 != expected_bytes || !bytes.starts_with(&[0xff,0xd8,0xff]) {return Err("sample_size_or_magic");}
+        let path = output.join(format!("{variant}-{post_id}.jpg"));
+        let verified = tokio::task::spawn_blocking(move || {
+            let mut reader = image::ImageReader::with_format(Cursor::new(&bytes),image::ImageFormat::Jpeg);
+            let mut limits = image::Limits::default();
+            limits.max_image_width=Some(16384);limits.max_image_height=Some(16384);limits.max_alloc=Some(256*1024*1024);
+            reader.limits(limits);
+            let decoded = reader.decode().map_err(|_| "sample_decode")?;
+            if (decoded.width(),decoded.height()) != (width,height) {return Err("sample_dimensions");}
+            let digest = format!("{:x}",Sha256::digest(&bytes));
+            let mut file = fs::OpenOptions::new().write(true).create_new(true).open(path).map_err(|_| "evidence_file")?;
+            file.write_all(&bytes).and_then(|()| file.sync_all()).map_err(|_| "evidence_file")?;
+            Ok(json!({"sha256":digest,"width":decoded.width(),"height":decoded.height(),"bytes":bytes.len()}))
+        }).await.map_err(|_| "decode_worker")??;
+        receipt["decoded"] = verified;
+        receipt["bodyVerified"] = json!(true);
+        Ok::<_, &'static str>(())
+    }.await;
+    if let Err(error) = result {
+        receipt["error"] = json!(error);
+    }
+    receipt["elapsedMs"] = json!(started.elapsed().as_millis());
+    receipt
+}
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let variant = std::env::args().nth(2).unwrap_or_else(|| "sample".into());
+    if !matches!(variant.as_str(), "sample" | "jpeg") {
+        return Err("只支持sample／jpeg正文复验".into());
+    }
+    let client = providers::client()?;
+    let ids = match std::env::args().nth(3) {
+        None => vec![1270237, 1262252],
+        Some(raw) if raw == "latest" && variant == "jpeg" => {
+            let spec = anime_wallpaper::core::SearchSpec::new(Site::Yandere, Rating::Safe, 1, 24);
+            let body = providers::list_body(&client, &spec)
+                .await
+                .map_err(|_| "candidate_metadata_read")?;
+            providers::parse_api_list(&body, &spec).map_err(|_| "candidate_metadata_contract")?;
+            let data: Value = serde_json::from_slice(&body)?;
+            let posts = data["posts"].as_array().ok_or("metadata_shape")?;
+            let ids: Vec<i64> = posts
+                .iter()
+                .filter_map(|post| {
+                    let id = post["id"].as_i64()?;
+                    jpeg_url(post["jpeg_url"].as_str()?, id).ok()?;
+                    positive(post, "jpeg_file_size", MAX_SAMPLE_BYTES as u64).ok()?;
+                    Some(id)
+                })
+                .take(2)
+                .collect();
+            if ids.len() != 2 {
+                return Err("当前Safe一页中不足两张专用JPEG候选，不扩大读取".into());
+            }
+            ids
+        }
+        Some(raw) => {
+            let ids = raw
+                .split(',')
+                .map(str::parse::<i64>)
+                .collect::<Result<Vec<_>, _>>()?;
+            if ids.len() != 2
+                || ids[0] == ids[1]
+                || ids
+                    .iter()
+                    .any(|id| !(1..=9_007_199_254_740_991).contains(id))
+            {
+                return Err("只接受两个不同且有效的图片ID".into());
+            }
+            ids
+        }
+    };
+    let output = PathBuf::from(
+        std::env::args()
+            .nth(1)
+            .ok_or("需要全新项目.tools/runtime批次目录")?,
+    );
+    let allowed = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .ok_or("项目目录不可用")?
+        .join(".tools/runtime")
+        .canonicalize()?;
+    if output.parent().ok_or("目录无效")?.canonicalize()? != allowed {
+        return Err("输出只允许本项目.tools/runtime下的全新目录".into());
+    }
+    fs::create_dir(&output)?;
+    let mut results = Vec::new();
+    for post_id in ids {
+        results.push(probe(&client, post_id, &output, &variant).await);
+    }
+    let report = json!({"capturedAtUnixSeconds":SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs(),
+        "method":"Rust anonymous HTTPS GET; no redirects/credentials/remote writes; fresh ID+Safe API v2 then validated files.yande.re variant URL; 8s connect/20s request; 2MiB metadata/8MiB body; bounded full JPEG decode",
+        "variant":variant,
+        "applicationChanged":false,"results":results});
+    let text = serde_json::to_string_pretty(&report)?;
+    fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(output.join("report.json"))?
+        .write_all(text.as_bytes())?;
+    println!("{text}");
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn jpeg_probe_only_accepts_the_declared_identity_on_the_dedicated_jpeg_route() {
+        let valid = "https://files.yande.re/jpeg/0123456789abcdef0123456789abcdef/yande.re%201270237%20tag.jpg";
+        assert!(jpeg_url(valid, 1270237).is_ok());
+        assert!(jpeg_url(valid, 1262252).is_err());
+        for invalid in [
+            valid.replace("https:", "http:"),
+            valid.replace("files.yande.re", "other.invalid"),
+            valid.replace("files.yande.re", "user:secret@files.yande.re"),
+            format!("{valid}?key=x"),
+            format!("{valid}#x"),
+            valid.replace("/jpeg/", "/image/"),
+            valid.replace("tag.jpg", "%2f.jpg"),
+            valid.replace("tag.jpg", "tag.png"),
+        ] {
+            assert!(jpeg_url(&invalid, 1270237).is_err());
+        }
+    }
+    #[test]
+    fn sample_endpoint_is_fixed_to_identity_without_credentials_redirects_or_path_injection() {
+        let valid = "https://files.yande.re/sample/0123456789abcdef0123456789abcdef/yande.re%201270237%20sample%20tag.jpg";
+        assert!(sample_url(valid, 1270237).is_ok());
+        assert!(sample_url(valid, 1262252).is_err());
+        for invalid in [
+            valid.replace("https:", "http:"),
+            valid.replace("files.yande.re", "other.invalid"),
+            valid.replace("files.yande.re", "user:secret@files.yande.re"),
+            format!("{valid}?token=secret"),
+            format!("{valid}#fragment"),
+            valid.replace("tag.jpg", "%2Ffile.jpg"),
+            valid.replace("/sample/", "/image/"),
+        ] {
+            assert!(sample_url(&invalid, 1270237).is_err());
+        }
+    }
+    #[test]
+    fn missing_zero_negative_and_out_of_budget_metadata_are_not_sample_contracts() {
+        for value in [
+            json!({}),
+            json!({"bytes":0}),
+            json!({"bytes":-1}),
+            json!({"bytes":MAX_SAMPLE_BYTES+1}),
+            json!({"bytes":"1"}),
+        ] {
+            assert!(positive(&value, "bytes", MAX_SAMPLE_BYTES as u64).is_err());
+        }
+        assert_eq!(
+            positive(&json!({"bytes":1}), "bytes", MAX_SAMPLE_BYTES as u64).unwrap(),
+            1
+        );
+    }
+}
