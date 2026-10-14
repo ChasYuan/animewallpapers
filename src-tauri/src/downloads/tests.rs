@@ -40,6 +40,8 @@ fn spec(post_id: u64) -> FileSpec {
         format: FileFormat::Jpeg,
         expected_bytes: body().len() as u64,
         expected_sha256: None,
+        expected_dimensions: None,
+        task_id: None,
     }
 }
 async fn settled() {
@@ -50,6 +52,76 @@ async fn settled() {
         tokio::time::sleep(std::time::Duration::from_millis(5)).await;
     }
     panic!("写盘线程未实际退出或许可提前／错误释放");
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn approved_directory_pins_writes_and_cleanup_when_selected_path_is_replaced() {
+    let _gate = TEST_GATE.lock().await;
+    let root = Directory::new();
+    let selected = root.0.join("selected");
+    let moved = root.0.join("moved");
+    let outside = root.0.join("outside");
+    fs::create_dir(&selected).unwrap();
+    fs::create_dir(&outside).unwrap();
+    let grant = directory::DirectoryGrant::open(&selected).unwrap();
+    let mut file = FileTransaction::start_approved(grant.clone(), spec(42))
+        .await
+        .unwrap();
+    fs::rename(&selected, &moved).unwrap();
+    std::os::unix::fs::symlink(&outside, &selected).unwrap();
+    file.write(&body()).await.unwrap();
+    // 已打开的事务只能触及最初选择的目录；替换路径不能把写入引到outside。
+    assert_eq!(
+        file.commit().await.unwrap_err().code,
+        "download_commit_unknown"
+    );
+    assert!(fs::read_dir(&outside).unwrap().next().is_none());
+    assert_eq!(
+        fs::read(moved.join("yandere-42-original.jpg")).unwrap(),
+        body()
+    );
+    assert_eq!(fs::read_dir(&moved).unwrap().count(), 1);
+    assert_eq!(
+        grant.access().unwrap_err().code,
+        "download_directory_denied"
+    );
+    assert!(
+        matches!(FileTransaction::start_approved(grant, spec(43)).await,
+        Err(e) if e.code == "download_directory_denied" || e.code == "download_file")
+    );
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn approved_directory_receipt_no_clobber_and_cancel_keep_original_files() {
+    let _gate = TEST_GATE.lock().await;
+    let root = Directory::new();
+    let grant = directory::DirectoryGrant::open(&root.0).unwrap();
+    let mut file = FileTransaction::start_approved(grant.clone(), spec(44))
+        .await
+        .unwrap();
+    file.write(&body()).await.unwrap();
+    let path = root.0.join("yandere-44-original.jpg");
+    fs::write(&path, b"existing-user-file").unwrap();
+    assert_eq!(file.commit().await.unwrap_err().code, "download_exists");
+    assert_eq!(fs::read(&path).unwrap(), b"existing-user-file");
+    let mut file = FileTransaction::start_approved(grant.clone(), spec(45))
+        .await
+        .unwrap();
+    file.write(&body()).await.unwrap();
+    file.cancel().await.unwrap();
+    assert_eq!(root.files(), 1);
+    let mut file = FileTransaction::start_approved(grant, spec(46))
+        .await
+        .unwrap();
+    file.write(&body()).await.unwrap();
+    let receipt = file.commit().await.unwrap();
+    assert_eq!(
+        receipt.path,
+        root.0.join("yandere-46-original.jpg").to_str().unwrap()
+    );
+    assert_eq!(fs::read(&receipt.path).unwrap(), body());
 }
 
 #[tokio::test]
@@ -63,11 +135,14 @@ async fn complete_file_receipt_matches_bytes_digest_and_permissions() {
     let mut task = FileTransaction::start(directory.0.clone(), metadata)
         .await
         .unwrap();
+    let written = task.written_counter();
+    assert_eq!(written.load(Ordering::Acquire), 0);
     assert_eq!(directory.files(), 1); // 只有临时文件，尚无成功记录。
     for chunk in bytes.chunks(2) {
         task.write(chunk).await.unwrap();
     }
     let receipt = task.commit().await.unwrap();
+    assert_eq!(written.load(Ordering::Acquire), bytes.len() as u64);
     assert_eq!(
         Path::new(&receipt.path).file_name().unwrap(),
         "yandere-1270237-original.jpg"
@@ -324,6 +399,7 @@ fn actual_write_error_aborts_before_commit_and_preserves_existing_data() {
         &spec(1),
         &mut receiver,
         &AtomicBool::new(false),
+        &AtomicU64::new(0),
     )
     .unwrap_err();
     assert_eq!(error.code, "download_file");
@@ -358,11 +434,45 @@ fn directory_sync_failure_reports_unknown_after_preserving_complete_file() {
         &spec(1),
         &mut receiver,
         &AtomicBool::new(false),
+        &AtomicU64::new(0),
     )
     .unwrap();
     // 只读设备描述符的fsync会失败；不填满磁盘，不写设备或修改宿主配置。
     let result = finish(Ok(receipt), &mut partial, &File::open("/dev/null").unwrap());
     assert_eq!(result.unwrap_err().code, "download_commit_unknown");
     assert_eq!(fs::read(target).unwrap(), body());
+    assert_eq!(directory.files(), 1);
+}
+
+#[tokio::test]
+async fn full_decode_rejects_signature_only_bytes_and_wrong_dimensions_before_commit() {
+    let _gate = TEST_GATE.lock().await;
+    let directory = Directory::new();
+    let mut fake = spec(1);
+    fake.expected_dimensions = Some((32, 24));
+    let mut file = FileTransaction::start(directory.0.clone(), fake)
+        .await
+        .unwrap();
+    file.write(&body()).await.unwrap();
+    assert_eq!(file.commit().await.unwrap_err().code, "download_integrity");
+    assert_eq!(directory.files(), 0);
+    let mut cursor = std::io::Cursor::new(Vec::new());
+    image::DynamicImage::ImageRgb8(image::RgbImage::new(32, 24))
+        .write_to(&mut cursor, image::ImageFormat::Jpeg)
+        .unwrap();
+    let body = cursor.into_inner();
+    for (id, dimensions, success) in [(2, (33, 24), false), (3, (32, 24), true)] {
+        let mut valid = spec(id);
+        valid.variant = FileVariant::Preview;
+        valid.expected_bytes = body.len() as u64;
+        valid.expected_dimensions = Some(dimensions);
+        let mut file = FileTransaction::start(directory.0.clone(), valid)
+            .await
+            .unwrap();
+        file.write(&body).await.unwrap();
+        let result = file.commit().await;
+        assert_eq!(result.is_ok(), success);
+    }
+    assert!(directory.0.join("yandere-3-preview.jpg").exists());
     assert_eq!(directory.files(), 1);
 }

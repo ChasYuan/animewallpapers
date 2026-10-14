@@ -1,8 +1,147 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
-import { createPreviewLoader } from '../src/lib/preview.ts';
+import { createPreviewLoader, previewFailure, previewReadFailure, PreviewLoadError, PreviewPriorityDispatch } from '../src/lib/preview.ts';
 import { PreviewQueue } from '../src/lib/preview-queue.ts';
+import { ipcCallbackCount, installPreviewDiagnostics, DecodedGridObservation, DetachedGridObservation, measurementResourceUri } from '../src/lib/performance-diagnostics.ts';
+
+test('测量桥卸载不删除后挂载拥有的入口，清理后不保留App闭包', () => {
+  const prior = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const surface = {};
+  Object.defineProperty(globalThis, 'window', {value:surface, configurable:true});
+  const old = async () => ({posts:300,pagesRead:13,connection:'api' as const,postIds:[]});
+  const current = async () => ({posts:300,pagesRead:13,connection:'api' as const,postIds:[]});
+  try {
+    const first=installPreviewDiagnostics(old,()=>[]), second=installPreviewDiagnostics(current,()=>[]);
+    assert.deepEqual(Object.keys(surface),[]);
+    first();
+    assert.equal(Reflect.get(surface,'__ANIMEWALLPAPER_PREPARE_LIVE_GRID__'),current);
+    assert.equal(typeof Reflect.get(surface,'__ANIMEWALLPAPER_PREVIEW_QUEUE__'),'function');
+    second();
+    assert.equal(Reflect.has(surface,'__ANIMEWALLPAPER_PREPARE_LIVE_GRID__'),false);
+    assert.equal(Reflect.has(surface,'__ANIMEWALLPAPER_PREVIEW_QUEUE__'),false);
+    assert.equal(Reflect.has(surface,'__ANIMEWALLPAPER_DECODED_GRID__'),false);
+    assert.equal(Reflect.has(surface,'__ANIMEWALLPAPER_SET_PREVIEW_MODE__'),false);
+    assert.equal(Reflect.has(surface,'__ANIMEWALLPAPER_DOM_COHORT__'),false);
+  } finally {
+    if (prior) Object.defineProperty(globalThis,'window',prior);
+    else Reflect.deleteProperty(globalThis,'window');
+  }
+});
+
+test('卸载DOM观察去重、有界，区分回收和重新接入；缺WeakRef时保持未知', () => {
+  const retained: {value: {isConnected:boolean} | undefined}[]=[];
+  const observation=new DetachedGridObservation(node => {
+    const ref: {value: typeof node | undefined}={value:node};retained.push(ref);
+    return {deref:()=>ref.value};
+  });
+  const first={isConnected:false};observation.observe(first);observation.observe(first);
+  observation.observe({isConnected:true});
+  for(let index=0;index<300;index++) observation.observe({isConnected:false});
+  assert.equal(retained.length,256);
+  assert.deepEqual(observation.snapshot(),{supported:true,observed:256,alive:256,connected:0});
+  first.isConnected=true;
+  retained[1].value=undefined;
+  assert.deepEqual(observation.snapshot(),{supported:true,observed:256,alive:255,connected:1});
+  observation.clear();assert.equal(observation.snapshot().observed,0);
+  const unsupported=new DetachedGridObservation(null);
+  unsupported.observe(first);
+  assert.deepEqual(unsupported.snapshot(),{supported:false,observed:0,alive:null,connected:null});
+});
+
+test('关闭预览的测量入口校验固定模式并在卸载时释放', async () => {
+  const prior=Object.getOwnPropertyDescriptor(globalThis,'window'), surface={};
+  Object.defineProperty(globalThis,'window',{value:surface,configurable:true});
+  const requested: string[]=[];
+  try {
+    const cleanup=installPreviewDiagnostics(async()=>({posts:300,pagesRead:13,connection:'api',postIds:[]}),()=>[],
+      async mode=>{requested.push(mode);return mode;});
+    const configure=Reflect.get(surface,'__ANIMEWALLPAPER_SET_PREVIEW_MODE__');
+    await assert.rejects(configure('unrecognized'),/模式无效/);
+    assert.equal(await configure('placeholder'),'placeholder');
+    assert.equal(await configure('normal'),'normal');
+    assert.equal(await configure('lease-only'),'lease-only');
+    assert.deepEqual(requested,['placeholder','normal','lease-only']);
+    cleanup();assert.equal(Reflect.has(surface,'__ANIMEWALLPAPER_SET_PREVIEW_MODE__'),false);
+  } finally {
+    if(prior) Object.defineProperty(globalThis,'window',prior);else Reflect.deleteProperty(globalThis,'window');
+  }
+});
+
+test('稳定资源地址只折叠同一离线资源的租约序号，保留代次并撤销桥', () => {
+  assert.equal(measurementResourceUri('post-1-yandere-9~1','unique'),'post-1-yandere-9~1');
+  assert.equal(measurementResourceUri('post-1-yandere-9~1','stable-offline'),
+    measurementResourceUri('post-1-yandere-9~2','stable-offline'));
+  assert.notEqual(measurementResourceUri('post-1-yandere-9~1','stable-offline'),
+    measurementResourceUri('post-2-yandere-9~1','stable-offline'));
+  for(const value of ['post/1~1','post-1~0','post-1~1?url=remote','post-1','x'.repeat(257)+'~1'])
+    assert.throws(()=>measurementResourceUri(value,'stable-offline'),/租约无效/);
+  const prior=Object.getOwnPropertyDescriptor(globalThis,'window'),surface={};
+  Object.defineProperty(globalThis,'window',{value:surface,configurable:true});
+  try {
+    const cleanup=installPreviewDiagnostics();
+    const configure=Reflect.get(surface,'__ANIMEWALLPAPER_SET_RESOURCE_URI_MODE__');
+    const uri=Reflect.get(surface,'__ANIMEWALLPAPER_RESOURCE_URI__');
+    assert.equal(uri('post-1~1'),'post-1~1');
+    assert.equal(configure('stable-offline'),'stable-offline');
+    assert.equal(uri('post-1~1'),'diagnostic-stable-post-1');
+    assert.throws(()=>configure('remote'),/模式无效/);
+    cleanup();assert.equal(Reflect.has(surface,'__ANIMEWALLPAPER_RESOURCE_URI__'),false);
+  } finally {if(prior)Object.defineProperty(globalThis,'window',prior);else Reflect.deleteProperty(globalThis,'window');}
+});
+
+test('解码观察仅接受当前数据集和代次，取消/错误尺寸/迟到身份不填补覆盖', () => {
+  const observer=new DecodedGridObservation();
+  const posts=Array.from({length:300},(_,index)=>({site:'yandere' as const,postId:index+1,previewToken:`first-${index}`}));
+  observer.begin(posts);
+  observer.observe(posts[0],{width:320,height:180},posts[0].previewToken);
+  observer.observe(posts[0],{width:320,height:180},'old');
+  observer.observe({site:'yandere',postId:301},{width:320,height:180},'first-0');
+  observer.observe(posts[1],{width:0,height:180},posts[1].previewToken);
+  observer.observe(posts[1],{width:1.5,height:180},posts[1].previewToken);
+  assert.deepEqual(observer.snapshot(),[1]);
+  const copy=observer.snapshot();copy.push(2);assert.deepEqual(observer.snapshot(),[1]);
+  observer.begin(posts.map(post=>({...post,previewToken:`new-${post.postId}`})));
+  observer.observe(posts[0],{width:320,height:180},posts[0].previewToken);
+  assert.deepEqual(observer.snapshot(),[]);
+  observer.failed(posts[0],'network',posts[0].previewToken);
+  assert.deepEqual(observer.snapshot(),[]); // 上个代次的失败不能影响当前数据集。
+  observer.failed(posts[0],'response','new-1');
+  assert.throws(()=>observer.snapshot(),/preview-response/);
+  observer.clear();assert.deepEqual(observer.snapshot(),[]);
+  assert.throws(()=>observer.begin(posts.slice(1)),/身份无效/);
+});
+
+test('IPC诊断只取锁定框架调试Map数量，缺支持保持未知且不调用回调', () => {
+  const callbacks = new Map([[123, () => assert.fail('不能读取或调用回调')]]);
+  assert.equal(ipcCallbackCount({callbacks}),1);
+  for (const value of [null,undefined,'private-body',{}, {callbacks:[]},{callbacks:{size:0}}])
+    assert.equal(ipcCallbackCount(value),null);
+  callbacks.clear();
+  assert.equal(ipcCallbackCount({callbacks}),0);
+});
+
+test('优先级在申请返回前改变时按实际申请目标记账，再补一次当前目标', () => {
+  const dispatch = new PreviewPriorityDispatch();
+  assert.equal(dispatch.next('visible'),null);
+  // 原申请是prefetch；当前已经变为visible，不能按当前值假定远端已更新。
+  dispatch.acquired('prefetch');
+  assert.equal(dispatch.next('visible'),1);
+  assert.equal(dispatch.next('visible'),null);
+  assert.equal(dispatch.next('prefetch'),2);
+  assert.equal(dispatch.next('visible'),3);
+  assert.equal(dispatch.next('visible'),null);
+});
+
+test('同目标不重复发送，不同挂载的优先级版本隔离且不能重绑', () => {
+  const old = new PreviewPriorityDispatch(), current = new PreviewPriorityDispatch();
+  old.acquired('visible'); current.acquired('prefetch');
+  assert.equal(old.next('visible'),null);
+  assert.equal(old.next('prefetch'),1);
+  assert.equal(current.next('visible'),1);
+  assert.throws(() => current.acquired('visible'),/已绑定/);
+  assert.equal(current.next('prefetch'),2);
+});
 
 function harness() {
   const request = Promise.withResolvers<string>();
@@ -19,6 +158,34 @@ function harness() {
   const dispose = () => { controller.abort(); loader.dispose(); };
   return { request, released, shown, dispose, errors: () => errors };
 }
+
+test('预览失败只暴露固定分类，未知错误与正文不进入文案或诊断', () => {
+  for (const cause of [null,undefined,'https://example.com/secret',new Error('sensitive-body'),
+    {code:'sensitive-code',message:'sensitive-body'},{message:'network'}]) assert.equal(previewFailure(cause),'unknown');
+  assert.equal(previewFailure({code:'network',message:'sensitive-body'}),'network');
+  assert.equal(previewFailure({code:'preview_failed'}),'response');
+  assert.equal(previewFailure({code:'busy'}),'busy');
+  assert.equal(previewFailure({code:'cancelled'}),'resource_denied');
+  assert.equal(previewFailure(new PreviewLoadError('display')),'display');
+  assert.equal(previewReadFailure(null),'display');
+  assert.equal(previewReadFailure('network'),'network');
+  assert.equal(previewReadFailure({code:'network'}),'unknown');
+  assert.equal(previewReadFailure('https://example.com/secret'),'unknown');
+});
+
+test('队列失败保留原因给当前卡片，取消后的失败不发布', async () => {
+  const queue=new PreviewQueue();
+  const active=Promise.withResolvers<void>(),cancelled=Promise.withResolvers<void>();
+  const failures:unknown[]=[];
+  queue.enqueue('visible',() => active.promise,() => assert.fail('不应显示成功'),cause => failures.push(cause));
+  const job=queue.enqueue('visible',() => cancelled.promise,() => assert.fail('不应显示取消结果'),cause => failures.push(cause));
+  await setImmediate();
+  job.cancel();
+  const cause={code:'network'};
+  active.reject(cause);cancelled.reject({code:'cancelled'});
+  await setImmediate();
+  assert.deepEqual(failures,[cause]);
+});
 
 test('挂载完成后卸载只释放一次自己的租约', async () => {
   const h = harness();
@@ -128,6 +295,7 @@ test('取消活动解码不会提前归还额度或发布迟到结果', async ()
   const waiting = h.add('waiting');
   await setImmediate();
   active[0].job.cancel();
+  assert.deepEqual(h.queue.snapshot(), {tasks:5,waiting:1,running:4,ready:0,cancelledRunning:1,frameScheduled:false});
   await setImmediate();
   assert.equal(h.started.length, 4);
   active[0].result.resolve();
@@ -138,6 +306,7 @@ test('取消活动解码不会提前归还额度或发布迟到结果', async ()
   active.forEach((task) => task.result.resolve()); waiting.result.resolve();
   await setImmediate();
   assert.deepEqual(h.published, []);
+  assert.deepEqual(h.queue.snapshot(), {tasks:0,waiting:0,running:0,ready:0,cancelledRunning:0,frameScheduled:false});
 });
 
 test('取消已解码结果会撤销待处理 frame，失败任务不阻塞队列', async () => {
@@ -148,10 +317,12 @@ test('取消已解码结果会撤销待处理 frame，失败任务不阻塞队�
   done.result.resolve(); failed.result.reject(new Error('decode'));
   await setImmediate();
   assert.deepEqual(h.failed, ['failed']);
+  assert.deepEqual(h.queue.snapshot(), {tasks:1,waiting:0,running:0,ready:1,cancelledRunning:0,frameScheduled:true});
   assert.equal(h.frames.size, 1);
   done.job.cancel();
   assert.equal(h.frames.size, 0);
   assert.deepEqual(h.published, []);
+  assert.equal(h.queue.snapshot().tasks,0);
 });
 
 test('有界任务总数包含解码完成但尚未显示的结果，取消后可恢复', async () => {

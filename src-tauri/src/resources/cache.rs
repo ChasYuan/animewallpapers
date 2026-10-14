@@ -12,6 +12,11 @@ pub struct PreviewCache {
 }
 
 impl PreviewCache {
+    #[cfg(any(test, feature = "smoke-test"))]
+    pub fn usage(&self) -> (usize, usize) {
+        (self.entries.len(), self.bytes)
+    }
+
     pub fn new(max_bytes: usize, max_entries: usize) -> Self {
         Self {
             entries: VecDeque::new(),

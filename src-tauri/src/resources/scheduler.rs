@@ -83,6 +83,12 @@ impl Drop for NetworkPermit<'_> {
 }
 
 impl PreviewScheduler {
+    #[cfg(any(test, feature = "smoke-test"))]
+    pub fn usage(&self) -> (usize, usize) {
+        let state = self.state.lock().expect("预览调度锁");
+        (state.waiting.len(), state.active.len())
+    }
+
     pub fn new() -> Self {
         Self {
             state: Mutex::new(State {
@@ -192,11 +198,15 @@ mod tests {
         let mut visible = Box::pin(s.acquire("visible", priority(PreviewPriority::Visible)));
         assert!(poll(background.as_mut()).is_pending());
         assert!(poll(visible.as_mut()).is_pending());
+        assert_eq!(s.usage(), (2, 4));
         drop(held.pop());
         let permit = ready(visible.as_mut()).unwrap();
         assert!(poll(background.as_mut()).is_pending());
         drop(permit);
         drop(ready(background.as_mut()).unwrap());
+        assert_eq!(s.usage(), (0, 3));
+        drop(held);
+        assert_eq!(s.usage(), (0, 0));
     }
 
     #[test]

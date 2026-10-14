@@ -5,12 +5,21 @@ interface Task {
   controller: AbortController;
   run: (signal: AbortSignal) => Promise<void>;
   publish: () => void;
-  failed: () => void;
+  failed: (cause: unknown) => void;
 }
 
 export interface PreviewJob {
   setPriority(priority: PreviewPriority): void;
   cancel(): void;
+}
+
+export interface PreviewQueueSnapshot {
+  tasks: number;
+  waiting: number;
+  running: number;
+  ready: number;
+  cancelledRunning: number;
+  frameScheduled: boolean;
 }
 
 export class PreviewQueue {
@@ -28,6 +37,15 @@ export class PreviewQueue {
   ) {
     this.requestFrame = requestFrame;
     this.cancelFrame = cancelFrame;
+  }
+
+  snapshot(): PreviewQueueSnapshot {
+    return {
+      tasks: this.tasks.size, waiting: this.waiting.length, running: this.running.size,
+      ready: this.ready.length,
+      cancelledRunning: [...this.running].filter(task => task.controller.signal.aborted).length,
+      frameScheduled: this.frame !== null,
+    };
   }
 
   enqueue(priority: PreviewPriority, run: Task['run'], publish: Task['publish'], failed: Task['failed']): PreviewJob {
@@ -63,11 +81,11 @@ export class PreviewQueue {
       this.running.add(task);
       void Promise.resolve().then(() => {
         if (!task.controller.signal.aborted) return task.run(task.controller.signal);
-      }).then(() => this.finish(task, true), () => this.finish(task, false));
+      }).then(() => this.finish(task, true), cause => this.finish(task, false, cause));
     }
   }
 
-  private finish(task: Task, succeeded: boolean) {
+  private finish(task: Task, succeeded: boolean, cause?: unknown) {
     this.running.delete(task);
     if (task.controller.signal.aborted) this.tasks.delete(task);
     else if (succeeded) {
@@ -75,7 +93,7 @@ export class PreviewQueue {
       this.scheduleFrame();
     } else {
       this.tasks.delete(task);
-      task.failed();
+      task.failed(cause);
     }
     this.pump();
   }

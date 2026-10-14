@@ -61,6 +61,19 @@ impl Drop for ReadGuard<'_> {
 }
 
 impl SharedReads {
+    #[cfg(any(test, feature = "smoke-test"))]
+    pub fn usage(&self) -> (usize, usize, usize) {
+        let state = self.state.lock().expect("共享预览注册锁");
+        let mut active = 0;
+        let mut members = 0;
+        for read in state.reads.values().filter_map(Weak::upgrade) {
+            active += 1;
+            members += read.members.lock().expect("共享预览成员锁").len();
+        }
+        // 弱引用注册数与仍存活的读取分开，不为测量清理或延长其生命周期。
+        (state.reads.len(), active, members)
+    }
+
     pub fn join<'a>(
         &self,
         key: &str,
@@ -135,12 +148,14 @@ mod tests {
         let second = reads
             .join("same", priority(PreviewPriority::Visible), &scheduler)
             .unwrap();
+        assert_eq!(reads.usage(), (1, 1, 2));
         assert!(Arc::ptr_eq(&first.shared, &second.shared));
         assert_eq!(
             *first.shared.priority.lock().unwrap(),
             PreviewPriority::Visible
         );
         drop(second);
+        assert_eq!(reads.usage(), (1, 1, 1));
         assert_eq!(
             *first.shared.priority.lock().unwrap(),
             PreviewPriority::Prefetch
@@ -169,6 +184,7 @@ mod tests {
         let weak = Arc::downgrade(&member.shared);
         drop(member);
         assert!(weak.upgrade().is_none());
+        assert_eq!(reads.usage(), (1, 0, 0));
         for i in 0..1000 {
             drop(
                 reads

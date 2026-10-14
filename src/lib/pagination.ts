@@ -8,6 +8,7 @@ interface Request {
   site: Site;
   mode: Mode;
   path: ConnectionPath | null;
+  finite?: boolean;
 }
 export interface AcceptedPage {
   posts: Post[];
@@ -36,6 +37,7 @@ export class Pagination {
       || (request.mode === 'offline') !== (result.connection === 'offline')
       // 离线性能夹具最多千条；真实列表沿用 Rust 的 48 条上限。
       || result.posts.length > (request.mode === 'offline' ? 1000 : 48)
+      || (request.finite && (result.posts.length > 40 || result.hasNext !== false))
       || result.posts.some((post) => post.site !== request.site || !Number.isSafeInteger(post.postId) || post.postId <= 0)) {
       throw new Error('pagination_contract');
     }
@@ -57,7 +59,7 @@ export class Pagination {
     return {
       posts, received: result.posts.length, duplicates: result.posts.length - posts.length,
       // 重复页不等于末页，API 未提供末页标志时允许用户继续。
-      canNext: request.mode === 'live' && request.page < MAX_PAGE
+      canNext: !request.finite && request.mode === 'live' && request.page < MAX_PAGE
         && result.hasNext !== false && (result.hasNext === true || result.posts.length > 0),
     };
   }

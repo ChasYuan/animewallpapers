@@ -9,8 +9,12 @@
     "npm": "12.2.0"
   },
   "scripts": {
+    "test:account-check": "node scripts/account-check.test.ts",
+    "test:downloads": "node scripts/downloads.test.ts",
+    "test:snapshots": "node scripts/snapshots.test.ts",
     "test:grid": "node scripts/grid.test.ts",
     "test:search": "node scripts/search.test.ts",
+    "test:discovery": "node scripts/discovery.test.ts",
     "test:completion": "node scripts/completion.test.ts",
     "test:saved-search": "node scripts/saved-search.test.ts",
     "test:pagination": "node scripts/pagination.test.ts",

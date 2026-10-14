@@ -19,6 +19,7 @@ pub struct ImageVariant {
     pub height: Option<u32>,
     pub size_bytes: Option<u64>,
     pub format: Option<String>,
+    pub download_available: bool,
 }
 
 #[derive(Default, Deserialize)]
@@ -60,6 +61,7 @@ impl RawImageMetadata {
                 height: positive(self.actual_preview_height),
                 size_bytes: None,
                 format: Some("jpeg".into()),
+                download_available: false,
             },
             ImageVariant {
                 kind: VariantKind::Sample,
@@ -67,6 +69,7 @@ impl RawImageMetadata {
                 height: positive(self.sample_height),
                 size_bytes: bytes(self.sample_file_size)?,
                 format: None,
+                download_available: false,
             },
             ImageVariant {
                 kind: VariantKind::Jpeg,
@@ -74,6 +77,7 @@ impl RawImageMetadata {
                 height: positive(self.jpeg_height),
                 size_bytes: bytes(self.jpeg_file_size)?,
                 format: Some("jpeg".into()),
+                download_available: false,
             },
             ImageVariant {
                 kind: VariantKind::Original,
@@ -81,6 +85,7 @@ impl RawImageMetadata {
                 height: Some(height),
                 size_bytes: bytes(self.file_size)?,
                 format,
+                download_available: false,
             },
         ])
     }

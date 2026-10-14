@@ -8,6 +8,7 @@
   import { scoreRangeLabel } from './score-range';
   import { dimensionsLabel } from './dimensions';
   import { aspectRangeLabel } from './aspect-range';
+  import { discoveryLabel } from './discovery';
   let { onclose, onapply }: { onclose: () => void; onapply: (spec: SearchSpec) => void } = $props();
   let dialog: HTMLDialogElement;
   let items = $state<SearchHistory[]>([]);
@@ -57,7 +58,7 @@
   {#if busy}<p role="status">{text.loading}</p>{:else if ready && items.length === 0}<p>{text.noHistory}</p>{/if}
   <ol class="favorites-list" aria-busy={busy}>
     {#each items as item (item.id)}<li data-history-id={item.id}>
-      <span>{item.spec.site === 'yandere' ? 'yande.re' : 'Konachan'} · {formatTagSearch({ tags: item.spec.tags ?? [], excludedTags: item.spec.excludedTags ?? [] }) || text.latest} · {text[item.spec.rating]} · {item.spec.limit} · {orderLabel(item.spec)}{item.spec.aggregateScore ? ` · ${scoreRangeLabel(item.spec.aggregateScore)}` : ''}{dimensionsLabel(item.spec) ? ` · ${dimensionsLabel(item.spec)}` : ''}{item.spec.aspectRatio ? ` · ${aspectRangeLabel(item.spec.aspectRatio)}` : ''}</span>
+      <span>{item.spec.site === 'yandere' ? 'yande.re' : 'Konachan'} · {formatTagSearch({ tags: item.spec.tags ?? [], excludedTags: item.spec.excludedTags ?? [] }) || discoveryLabel(item.spec)} · {text[item.spec.rating]} · {item.spec.limit} · {item.spec.discovery?.kind === 'recent' || item.spec.discovery?.kind === 'calendar' ? text.scoreDescending : orderLabel(item.spec)}{item.spec.aggregateScore ? ` · ${scoreRangeLabel(item.spec.aggregateScore)}` : ''}{dimensionsLabel(item.spec) ? ` · ${dimensionsLabel(item.spec)}` : ''}{item.spec.aspectRatio ? ` · ${aspectRangeLabel(item.spec.aspectRatio)}` : ''}</span>
       <button data-action="apply-history" disabled={busy} onclick={() => onapply(item.spec)}>{text.applySearch}</button>
     </li>{/each}
   </ol>

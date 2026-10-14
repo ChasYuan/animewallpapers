@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 const MAX_HISTORY: usize = 200;
 
 // 只保存公开元数据快照，不能持久化会话标识、远端URL或凭据。
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ViewedPost {
     pub site: Site,
@@ -328,7 +328,7 @@ mod tests {
             serde_json::from_value(serde_json::json!({"kind":"setHome","id":1})).unwrap(),
         )
         .unwrap();
-        db.connection.execute_batch("INSERT INTO account_mirror VALUES ('yandere',1,42,3,1); INSERT INTO downloads(site,post_id,destination,state) VALUES ('yandere',42,'test-file','completed');").unwrap();
+        db.connection.execute_batch("INSERT INTO account_mirror(site,remote_user_id,post_id,my_vote,favorite) VALUES ('yandere',1,42,3,1); INSERT INTO downloads(site,post_id,destination,state) VALUES ('yandere',42,'test-file','completed');").unwrap();
         let settings = serde_json::to_string(&db.settings().unwrap()).unwrap();
         db.record_view(post(Site::Yandere, 42, ContentRating::Safe))
             .unwrap();
