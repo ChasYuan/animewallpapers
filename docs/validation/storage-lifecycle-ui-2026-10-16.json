@@ -1,0 +1,101 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "09f75f7ecbb00ec82aad5fe3523ae3b03d7814bfd6766e6f9d3cc50692fb42f3",
+  "fixture_sha256": "e8b15a3658dd19371e99c8452e5a4c7645a84df4769bc0c830a12ece3cdba902",
+  "phases": [
+    {
+      "phase": "startup-plain-valid",
+      "passed": true,
+      "elapsed_ms": 314.28986500031897,
+      "preflight_temporary_removed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "startup-plain-valid-complete",
+        "alert": "",
+        "connection": "validated-plain-database-normal-startup"
+      },
+      "source_files_preserved": null,
+      "source_replay_valid": true,
+      "source_check_kind": "logical-plain-startup",
+      "snapshots_preserved": true,
+      "recovery_copy_valid": true,
+      "source_sha256": {
+        "wallpaper.sqlite3": "e8b15a3658dd19371e99c8452e5a4c7645a84df4769bc0c830a12ece3cdba902"
+      },
+      "journal_fixture": null
+    },
+    {
+      "phase": "startup-recovery-plain-settings",
+      "passed": true,
+      "elapsed_ms": 1065.4751609999948,
+      "preflight_temporary_removed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "startup-recovery-plain-settings-complete",
+        "alert": "",
+        "connection": "failed-storage-offline-recovery"
+      },
+      "source_files_preserved": true,
+      "source_replay_valid": null,
+      "source_check_kind": "all-original-file-sha256-and-sidecar-presence",
+      "snapshots_preserved": true,
+      "recovery_copy_valid": true,
+      "source_sha256": {
+        "wallpaper.sqlite3": "3e507d440df932c52bc78938942e998213d922051e191fb4e4e3e71ae7f482ff"
+      },
+      "journal_fixture": null
+    },
+    {
+      "phase": "startup-recovery-plain-btree",
+      "passed": true,
+      "elapsed_ms": 1115.6929529988702,
+      "preflight_temporary_removed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "startup-recovery-plain-btree-complete",
+        "alert": "",
+        "connection": "failed-storage-offline-recovery"
+      },
+      "source_files_preserved": true,
+      "source_replay_valid": null,
+      "source_check_kind": "all-original-file-sha256-and-sidecar-presence",
+      "snapshots_preserved": true,
+      "recovery_copy_valid": true,
+      "source_sha256": {
+        "wallpaper.sqlite3": "4ec9a9897506351cdba479976277bb1205625a9655718789260f56538d8e3eb7"
+      },
+      "journal_fixture": null
+    }
+  ],
+  "passed": true,
+  "limits": [
+    "复用上一批公开Sample备份，不访问源站。",
+    "仅KDE可见DOM自动操作，不替代实体输入、掉电、大库、深层损坏或跨平台验收。",
+    "只读目录没有可写发布目标时明确拒绝，不自动改权限或覆盖原库。"
+  ],
+  "database_only": false,
+  "sidecar_preflight": false,
+  "journal_preflight": false,
+  "plain_preflight": true,
+  "fixture_preserved": true,
+  "raw_directory": ".tools/runtime/storage-lifecycle-ui-2026-10-16",
+  "raw_report_sha256": "e30da3b4d0abbe66573b4da6e9207c3d4a499b05734bbc1ee717e58f0e22d38d"
+}

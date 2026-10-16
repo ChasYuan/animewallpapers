@@ -1,0 +1,52 @@
+{
+  "applicationChanged": false,
+  "capturedAtUnixSeconds": 1791968564,
+  "method": "Rust anonymous HTTPS GET; no redirects/credentials/remote writes; fresh ID+Safe API v2 then validated files.yande.re variant URL; 8s connect/20s request; 2MiB metadata/8MiB body; bounded full JPEG decode",
+  "results": [
+    {
+      "bodyHttpStatus": 200,
+      "bodyVerified": true,
+      "decoded": {
+        "bytes": 446721,
+        "height": 1384,
+        "sha256": "80b20de7164a81672ad9e5634e1869f53777dea397fc83191a13b82bc7b9323a",
+        "width": 2200
+      },
+      "elapsedMs": 2469,
+      "jpeg": {
+        "declaredBytes": 446721,
+        "height": 1384,
+        "url": "https://files.yande.re/jpeg/a89a0575ceba54068629d8b35af2f832/yande.re%201270411%20dress%20kimihara_yua%20mikagami_mamizu%20pieces_wataridori_no_somnium%20pieces_yurikago_no_canaria%20whirlpool.jpg",
+        "width": 2200
+      },
+      "metadataHttpStatus": 200,
+      "metadataSha256": "60ecae88609fad4b476624fb0ad47a613f9d6c9e6a08b8f82cb1e13c84f8dff1",
+      "observedVariantRoute": "jpeg",
+      "postId": 1270411,
+      "receivedBytes": 446721
+    },
+    {
+      "bodyHttpStatus": 200,
+      "bodyVerified": true,
+      "decoded": {
+        "bytes": 636894,
+        "height": 1080,
+        "sha256": "24f25c0fc1a0010ea4e7a1cc7ad7bdb40da16663d30069c921275223bff497a6",
+        "width": 1920
+      },
+      "elapsedMs": 1419,
+      "jpeg": {
+        "declaredBytes": 636894,
+        "height": 1080,
+        "url": "https://files.yande.re/jpeg/92dd107a8432154252a7eb5d18861d4e/yande.re%201270347%20dress%20makai_no_juumin%20skirt_lift%20wallpaper.jpg",
+        "width": 1920
+      },
+      "metadataHttpStatus": 200,
+      "metadataSha256": "9185c5fb0deee7d58d3ce724c3c34b6cc78280f69ab0135084546051545b2625",
+      "observedVariantRoute": "jpeg",
+      "postId": 1270347,
+      "receivedBytes": 636894
+    }
+  ],
+  "variant": "jpeg"
+}

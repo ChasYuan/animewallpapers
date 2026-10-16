@@ -431,11 +431,18 @@
       if(document.querySelector('.post-card img').src!==firstPreview) throw new Error('返回破坏原网格');
     }
     if (requestedMode==='variants') {
+      stage='variants-help-scope';
+      document.querySelector('.app-header button[aria-label="帮助"]').click();
+      await waitFor(()=>document.querySelector('.help-panel[open]'));
+      const help=document.querySelector('.help-panel');
+      if(!help.textContent.includes('JPEG／PNG原文件')||help.textContent.includes('下载与壁纸尚未开放'))throw new Error('帮助未反映已开放保存范围');
+      help.querySelector('button').click();await waitFor(()=>!document.querySelector('.help-panel[open]'));
       stage='variants-offline';
       const viewer=()=>document.querySelector('.image-viewer');
       const opener=document.querySelector('.post-card .preview');opener.focus();opener.click();
       await waitFor(()=>viewer()?.querySelector('img') && isDecoded(viewer().querySelector('img')));
       const image=viewer().querySelector('img');const resource=image.src;
+      if(viewer().querySelector('.output-actions').querySelectorAll('button').length!==1 || !viewer().querySelector('[data-action="save-preview"]'))throw new Error('详情仍有废弃的禁用保存占位');
       const details=viewer().querySelector('[data-file-variants]');details.querySelector('summary').click();
       if(!viewer().querySelector('[data-action="open-post-link"]').disabled || !viewer().querySelector('[data-action="open-source-link"]').disabled)throw new Error('离线网页链接未禁用');
       if(!viewer().querySelector('[data-artist-tags]').textContent.includes('尚无已确认的画师标签') || [...viewer().querySelectorAll('.viewer-tags small')].some(node=>node.textContent!=='类型未确认'))throw new Error('离线标签类型被推断');

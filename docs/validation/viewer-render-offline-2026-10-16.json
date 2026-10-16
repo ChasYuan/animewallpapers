@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "4e93daf527f83c84ffaa691c827594adaefae7bf756543d31a04aec56abc7fe1",
+  "sampler_sources": {
+    "measure_render_validation.py": "19e6f283cfadfa46f9eea5e28e89710d9b52d6b634a716c04d4aa1132530db60",
+    "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+    "webview-render-validation.js": "1495e2526cdcbdbdf0ef31c4b06d20b5aa082b2245b3a32f4958d85c4695ecfc"
+  },
+  "pillow_version": "12.3.0",
+  "comparison_method": "fixed SVG flat colors; 3x3 median; minimum4; maximum channel error6; hidden must fail",
+  "scope": "offline SVG; WebKit visible-region composited pixels, not compositor/display presentation or physical input",
+  "captures": [
+    {
+      "receipt": {
+        "capture": "grid",
+        "width": 1100,
+        "height": 760,
+        "bytes": 166858,
+        "sha256": "14d516099a76d009e387088b977861b38e247ccfa83db6170229bad3e53d9855",
+        "geometry": {
+          "x": 28.666667938232425,
+          "y": 296.85888339164563,
+          "width": 217.77084350585935,
+          "height": 122.80310724014626,
+          "viewportWidth": 733.0,
+          "viewportHeight": 506.0,
+          "clipX": 28.0,
+          "clipY": 269.59375,
+          "clipWidth": 677.3333740234375,
+          "clipHeight": 153.0,
+          "dpr": 1.5
+        }
+      },
+      "comparison": {
+        "passed": true,
+        "sample_count": 8
+      }
+    },
+    {
+      "receipt": {
+        "capture": "viewer",
+        "width": 1100,
+        "height": 760,
+        "bytes": 145172,
+        "sha256": "af6a98b0c2fa578f1f4c7fccd6bac184961f49b42a009675d9cebc0517d38206",
+        "geometry": {
+          "x": 260.26666793823244,
+          "y": 84.0,
+          "width": 212.8,
+          "height": 120.0,
+          "viewportWidth": 733.0,
+          "viewportHeight": 506.0,
+          "clipX": 16.666667938232422,
+          "clipY": 84.0,
+          "clipWidth": 700.0,
+          "clipHeight": 120.0,
+          "dpr": 1.5
+        }
+      },
+      "comparison": {
+        "passed": true,
+        "sample_count": 8
+      }
+    },
+    {
+      "receipt": {
+        "capture": "zoom",
+        "width": 1100,
+        "height": 760,
+        "bytes": 145891,
+        "sha256": "c0ba11091994588528b523fa5e658c67ff6fff5cfb0418964dda6a1ff3f42e12",
+        "geometry": {
+          "x": 233.66666412353516,
+          "y": 69.0,
+          "width": 266.0,
+          "height": 150.0,
+          "viewportWidth": 733.0,
+          "viewportHeight": 506.0,
+          "clipX": 16.666667938232422,
+          "clipY": 84.0,
+          "clipWidth": 700.0,
+          "clipHeight": 120.0,
+          "dpr": 1.5
+        }
+      },
+      "comparison": {
+        "passed": true,
+        "sample_count": 6
+      }
+    },
+    {
+      "receipt": {
+        "capture": "hidden",
+        "width": 1100,
+        "height": 760,
+        "bytes": 138933,
+        "sha256": "7bae6821bb1a2079c779f3fbaf86dc4375b86b58490fd85450ea10eb56695d33",
+        "geometry": {
+          "x": 233.66666412353516,
+          "y": 69.0,
+          "width": 266.0,
+          "height": 150.0,
+          "viewportWidth": 733.0,
+          "viewportHeight": 506.0,
+          "clipX": 16.666667938232422,
+          "clipY": 84.0,
+          "clipWidth": 700.0,
+          "clipHeight": 120.0,
+          "dpr": 1.5
+        }
+      },
+      "comparison": {
+        "passed": false,
+        "sample_count": 6
+      }
+    },
+    {
+      "receipt": {
+        "capture": "returned",
+        "width": 1100,
+        "height": 760,
+        "bytes": 145172,
+        "sha256": "af6a98b0c2fa578f1f4c7fccd6bac184961f49b42a009675d9cebc0517d38206",
+        "geometry": {
+          "x": 260.26666793823244,
+          "y": 84.0,
+          "width": 212.8,
+          "height": 120.0,
+          "viewportWidth": 733.0,
+          "viewportHeight": 506.0,
+          "clipX": 16.666667938232422,
+          "clipY": 84.0,
+          "clipWidth": 700.0,
+          "clipHeight": 120.0,
+          "dpr": 1.5
+        }
+      },
+      "comparison": {
+        "passed": true,
+        "sample_count": 8
+      }
+    }
+  ],
+  "workflow": {
+    "passed": true,
+    "mode": "offline",
+    "posts": 3,
+    "decoded": 3,
+    "stage": "render-complete",
+    "alert": "",
+    "connection": "native-webkit-composited-offline-fixture"
+  },
+  "duplicate_capture_refused": true,
+  "database_integrity": "ok",
+  "business_counts": {
+    "downloads": 0,
+    "local_favorites": 0,
+    "sync_operations": 0
+  },
+  "raw_evidence_directory": ".tools/runtime/render-validation-2026-10-16-c"
+}

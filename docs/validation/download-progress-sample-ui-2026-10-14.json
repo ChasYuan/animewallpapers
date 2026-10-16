@@ -1,0 +1,41 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "e08cd9da5eadf39dc5829c21f8852fe988be63ba93b7651344dab57cbdae53bf",
+  "phases": [
+    {
+      "phase": "downloads-sample-live",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 1,
+        "stage": "downloads-sample-live-complete",
+        "alert": "",
+        "connection": "sample-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-sample-restore",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-sample-restore-complete",
+        "alert": "",
+        "connection": "sample-save-visible-dom"
+      }
+    }
+  ],
+  "passed": true,
+  "variant": "sample"
+}

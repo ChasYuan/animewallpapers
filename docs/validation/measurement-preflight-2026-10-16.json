@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "display_and_bus_removed": true,
+  "no_xdg_created": true,
+  "executed_via_open_descriptor": true,
+  "artifacts": [
+    {
+      "name": "ordinary-before",
+      "accepted": false,
+      "reason": "产物缺少测量回执入口，请使用smoke-test构建",
+      "sha256": "95020b858a0b355540eabcc29c4e92edc5f2f6173f7ba7b8bd2695ecf8bfae45"
+    },
+    {
+      "name": "smoke-without-frontend",
+      "accepted": false,
+      "reason": "产物缺少前端测量桥，请设置VITE_ANIMEWALLPAPER_PERFORMANCE=1重新构建",
+      "sha256": "650e36f029392310511e766fdf249d9946e89b89957ce60b4dc94e6dceca5480"
+    },
+    {
+      "name": "smoke-with-frontend",
+      "accepted": true,
+      "reason": null,
+      "sha256": "6ac1cd37c94bddca1336ceb4cc4ea581a99faaed7004ecb921c4971c711362fe"
+    }
+  ]
+}

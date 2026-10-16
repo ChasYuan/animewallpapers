@@ -1,0 +1,125 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "9c173b5d3857e82466a99faa886fa348f79222f32c0fcbc679f6864830613fe6",
+  "fixture_sha256": "e8b15a3658dd19371e99c8452e5a4c7645a84df4769bc0c830a12ece3cdba902",
+  "phases": [
+    {
+      "phase": "startup-recovery-truncated",
+      "passed": true,
+      "elapsed_ms": 1265.8684650086798,
+      "preflight_temporary_removed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "startup-recovery-truncated-complete",
+        "alert": "",
+        "connection": "failed-storage-offline-recovery"
+      },
+      "source_files_preserved": true,
+      "source_replay_valid": null,
+      "source_check_kind": "all-original-file-sha256",
+      "snapshots_preserved": true,
+      "recovery_copy_valid": true,
+      "source_sha256": {
+        "wallpaper.sqlite3": "ea2739b6ef675b5c9219cdfe3bdcce1aeee6e93ee3953f1b4ca1591dc108bcee",
+        "wallpaper.sqlite3-journal": "e4dfeabb582c41a7f7c547eb5f90ac4a941ed744b494fd33e87398df7aa535c9"
+      }
+    },
+    {
+      "phase": "startup-recovery-btree",
+      "passed": true,
+      "elapsed_ms": 1115.7241099863313,
+      "preflight_temporary_removed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "startup-recovery-btree-complete",
+        "alert": "",
+        "connection": "failed-storage-offline-recovery"
+      },
+      "source_files_preserved": true,
+      "source_replay_valid": null,
+      "source_check_kind": "all-original-file-sha256",
+      "snapshots_preserved": true,
+      "recovery_copy_valid": true,
+      "source_sha256": {
+        "wallpaper.sqlite3": "09fd2cb8f79abbcad9019fabde50d47a7800d9db59272240ed628a6755b8eb69",
+        "wallpaper.sqlite3-journal": "e4dfeabb582c41a7f7c547eb5f90ac4a941ed744b494fd33e87398df7aa535c9"
+      }
+    },
+    {
+      "phase": "startup-recovery-wal-future",
+      "passed": true,
+      "elapsed_ms": 1115.5817170219962,
+      "preflight_temporary_removed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "startup-recovery-wal-future-complete",
+        "alert": "",
+        "connection": "failed-storage-offline-recovery"
+      },
+      "source_files_preserved": true,
+      "source_replay_valid": null,
+      "source_check_kind": "all-original-file-sha256",
+      "snapshots_preserved": true,
+      "recovery_copy_valid": true,
+      "source_sha256": {
+        "wallpaper.sqlite3": "1f75fdefbebe06c17ddfe8c07fa6052f28e19f8f031f8d63cd7f293833319fc1",
+        "wallpaper.sqlite3-wal": "b9f6240025d1a95df81fedb8c092818f262fe6ab752846bfbe83b838fb183839",
+        "wallpaper.sqlite3-shm": "801b8794d4a96f6e9997c411ea3335b9116a168375e853b528de69bfe4adbf9e"
+      }
+    },
+    {
+      "phase": "startup-wal-valid",
+      "passed": true,
+      "elapsed_ms": 264.2215460073203,
+      "preflight_temporary_removed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "startup-wal-valid-complete",
+        "alert": "",
+        "connection": "validated-crashed-wal-normal-startup"
+      },
+      "source_files_preserved": null,
+      "source_replay_valid": true,
+      "source_check_kind": "logical-wal-replay",
+      "snapshots_preserved": true,
+      "recovery_copy_valid": true,
+      "source_sha256": {
+        "wallpaper.sqlite3": "1f75fdefbebe06c17ddfe8c07fa6052f28e19f8f031f8d63cd7f293833319fc1",
+        "wallpaper.sqlite3-wal": "2c7160f61bc50582d70d5855abafccb3a7bfc5f754fcd33d84b5eadeabeb0cd0",
+        "wallpaper.sqlite3-shm": "82f2a65b54c8810c4a1a3388034c4b2721a4133045b07b1bc5b2ff83f485aea6"
+      }
+    }
+  ],
+  "passed": true,
+  "limits": [
+    "复用上一批公开Sample备份，不访问源站。",
+    "仅KDE可见DOM自动操作，不替代实体输入、掉电、大库、深层损坏或跨平台验收。",
+    "只读目录没有可写发布目标时明确拒绝，不自动改权限或覆盖原库。"
+  ],
+  "database_only": false,
+  "sidecar_preflight": true,
+  "fixture_preserved": true
+}

@@ -1,0 +1,385 @@
+{
+  "date": "2026-10-14",
+  "environment": "CachyOS KDE Wayland x86_64; Xwayland; independent XDG per batch",
+  "method": "Six isolated process phases; WebView DOM clicks; synthetic damage/missing only in batch-owned files; fixed Safe API JPEG setup is not initial detail-button evidence",
+  "reports": [
+    {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "f04c4a33034dcc281e1260f6da16c0539350c89708e7a299ae83bee6f3a0b086",
+      "phases": [
+        {
+          "phase": "downloads-live",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 1,
+            "decoded": 1,
+            "stage": "downloads-live-complete",
+            "alert": "",
+            "connection": "preview-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-restore",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 1,
+            "decoded": 0,
+            "stage": "downloads-restore-complete",
+            "alert": "",
+            "connection": "preview-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-damaged",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 1,
+            "decoded": 0,
+            "stage": "downloads-damaged-complete",
+            "alert": "",
+            "connection": "preview-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-missing",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 1,
+            "decoded": 0,
+            "stage": "downloads-missing-complete",
+            "alert": "",
+            "connection": "preview-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-retry",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 2,
+            "decoded": 0,
+            "stage": "downloads-retry-complete",
+            "alert": "",
+            "connection": "preview-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-retry-restore",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 2,
+            "decoded": 0,
+            "stage": "downloads-retry-restore-complete",
+            "alert": "",
+            "connection": "preview-save-visible-dom"
+          }
+        }
+      ],
+      "passed": true,
+      "variant": "preview",
+      "file_audit": {
+        "passed": true,
+        "database_integrity": "ok",
+        "task_count": 2,
+        "variant": "preview",
+        "bytes": 26886,
+        "sha256": "3e2d3efa3ee1e5dc4f2072de672f67d9c1042f7b55a9e7886f00efca4b910e9e",
+        "original_record_preserved": true,
+        "original_destination_preserved": true,
+        "repeated_request_created_no_third_task": true,
+        "temporary_files_remaining": 0
+      },
+      "raw_directory": ".tools/runtime/download-retry-preview-2026-10-14"
+    },
+    {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "f04c4a33034dcc281e1260f6da16c0539350c89708e7a299ae83bee6f3a0b086",
+      "phases": [
+        {
+          "phase": "downloads-sample-live",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 1,
+            "decoded": 1,
+            "stage": "downloads-sample-live-complete",
+            "alert": "",
+            "connection": "sample-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-sample-restore",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 1,
+            "decoded": 0,
+            "stage": "downloads-sample-restore-complete",
+            "alert": "",
+            "connection": "sample-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-sample-damaged",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 1,
+            "decoded": 0,
+            "stage": "downloads-sample-damaged-complete",
+            "alert": "",
+            "connection": "sample-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-sample-missing",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 1,
+            "decoded": 0,
+            "stage": "downloads-sample-missing-complete",
+            "alert": "",
+            "connection": "sample-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-sample-retry",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 2,
+            "decoded": 0,
+            "stage": "downloads-sample-retry-complete",
+            "alert": "",
+            "connection": "sample-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-sample-retry-restore",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 2,
+            "decoded": 0,
+            "stage": "downloads-sample-retry-restore-complete",
+            "alert": "",
+            "connection": "sample-save-visible-dom"
+          }
+        }
+      ],
+      "passed": true,
+      "variant": "sample",
+      "file_audit": {
+        "passed": true,
+        "database_integrity": "ok",
+        "task_count": 2,
+        "variant": "sample",
+        "bytes": 501832,
+        "sha256": "c47731c21fe637a3840cf2b2d15ce97ffaf6b8cffc074ed34a33b9cea516f1ba",
+        "original_record_preserved": true,
+        "original_destination_preserved": true,
+        "repeated_request_created_no_third_task": true,
+        "temporary_files_remaining": 0
+      },
+      "raw_directory": ".tools/runtime/download-retry-sample-2026-10-14"
+    },
+    {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "f04c4a33034dcc281e1260f6da16c0539350c89708e7a299ae83bee6f3a0b086",
+      "phases": [
+        {
+          "phase": "downloads-jpeg-live",
+          "passed": false,
+          "exit_code": 1,
+          "timed_out": false,
+          "receipt": {
+            "passed": false,
+            "mode": "live",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "downloads-jpeg-live-downloads_timeout",
+            "alert": "",
+            "connection": "jpeg-save-visible-dom"
+          }
+        }
+      ],
+      "passed": false,
+      "variant": "jpeg",
+      "raw_directory": ".tools/runtime/download-retry-jpeg-2026-10-14"
+    },
+    {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "55ad53044f2b0c998ecb4816106b604c0afa80e7addd3ad5e8e0b073c4ab44f1",
+      "phases": [
+        {
+          "phase": "downloads-jpeg-live",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 1,
+            "decoded": 0,
+            "stage": "downloads-jpeg-live-complete",
+            "alert": "",
+            "connection": "jpeg-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-jpeg-restore",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 1,
+            "decoded": 0,
+            "stage": "downloads-jpeg-restore-complete",
+            "alert": "",
+            "connection": "jpeg-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-jpeg-damaged",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 1,
+            "decoded": 0,
+            "stage": "downloads-jpeg-damaged-complete",
+            "alert": "",
+            "connection": "jpeg-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-jpeg-missing",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 1,
+            "decoded": 0,
+            "stage": "downloads-jpeg-missing-complete",
+            "alert": "",
+            "connection": "jpeg-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-jpeg-retry",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 2,
+            "decoded": 0,
+            "stage": "downloads-jpeg-retry-complete",
+            "alert": "",
+            "connection": "jpeg-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-jpeg-retry-restore",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 2,
+            "decoded": 0,
+            "stage": "downloads-jpeg-retry-restore-complete",
+            "alert": "",
+            "connection": "jpeg-save-visible-dom"
+          }
+        }
+      ],
+      "passed": true,
+      "variant": "jpeg",
+      "initial_setup": {
+        "post_id": 1270237,
+        "method": "fresh Safe API lookup + save command; retry uses visible UI; initial detail save button not exercised"
+      },
+      "file_audit": {
+        "passed": true,
+        "database_integrity": "ok",
+        "task_count": 2,
+        "variant": "jpeg",
+        "bytes": 2128553,
+        "sha256": "c546f9d12741c249e13813df239b959d860982f6849e90dd1902cfd813111ef2",
+        "original_record_preserved": true,
+        "original_destination_preserved": true,
+        "repeated_request_created_no_third_task": true,
+        "temporary_files_remaining": 0
+      },
+      "raw_directory": ".tools/runtime/download-retry-jpeg-fixed-2026-10-14"
+    }
+  ],
+  "limitations": [
+    "No physical-input evidence",
+    "No Range resume, original variant, persistent directory grants, actual power-loss or sustained competition",
+    "Latest-page JPEG batch timed out before first save and is retained as failed; fixed-ID evidence is scoped separately"
+  ]
+}

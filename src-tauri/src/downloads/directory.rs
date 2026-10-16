@@ -1,4 +1,4 @@
-//! 原生选择器签发的进程内目录许可；路径从不由IPC参数授予。
+//! 原生选择器签发的目录许可；重启按路径及Linux设备／inode重新核验。
 use crate::core::AppError;
 use std::{
     fs::{self, File},
@@ -41,6 +41,34 @@ impl DirectoryGrant {
     }
     pub(crate) fn path(&self) -> &Path {
         &self.path
+    }
+
+    pub(crate) fn identity(
+        &self,
+    ) -> Result<crate::storage::download_directory::DirectoryIdentity, AppError> {
+        self.access()?;
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::unix::fs::MetadataExt;
+            let metadata = self.handle.metadata().map_err(|_| denied())?;
+            Ok(crate::storage::download_directory::DirectoryIdentity {
+                path: self.path.to_str().ok_or_else(denied)?.to_owned(),
+                device: metadata.dev(),
+                inode: metadata.ino(),
+            })
+        }
+        #[cfg(not(target_os = "linux"))]
+        Err(denied())
+    }
+
+    pub(crate) fn restore(
+        identity: &crate::storage::download_directory::DirectoryIdentity,
+    ) -> Result<Arc<Self>, AppError> {
+        let grant = Self::open(Path::new(&identity.path))?;
+        if grant.identity()? != *identity {
+            return Err(denied());
+        }
+        Ok(grant)
     }
 
     pub(crate) fn access(&self) -> Result<PathBuf, AppError> {

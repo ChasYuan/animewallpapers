@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 pub mod image;
 pub mod links;
 pub mod query;
+pub mod recovery;
 pub use query::SearchSpec;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]

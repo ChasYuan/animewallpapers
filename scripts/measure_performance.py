@@ -1,6 +1,7 @@
 """Linux Release 离线基线：专属运行目录、rAF 轨迹与 /proc 进程树采样。"""
 
 import argparse
+from contextlib import closing
 import hashlib
 import json
 import math
@@ -16,6 +17,7 @@ import time
 from collect_environment import collect
 from check_desktop import require_unlocked_desktop
 from jsc_gc import summarize_jsc_gc
+from measurement_preflight import inspect_frontend, PROTOCOL as PREFLIGHT_PROTOCOL
 
 
 def percentile(values, fraction):
@@ -382,8 +384,8 @@ def preview_mode_summary(checkpoints, requested):
             'scope':'同一虚拟网格关闭预览组件；起点前可能加载启动预览，不证明正常图片链路稳定'}
 
 
-def dom_cohort_summary(checkpoints, requested=False):
-    rows = [item['report'].get('domCohort') for item in checkpoints]
+def dom_cohort_summary(checkpoints, requested=False, field="domCohort"):
+    rows = [item['report'].get(field) for item in checkpoints]
     if not requested and all(row is None for row in rows): return None
     if not requested or not rows or any(not isinstance(row,dict) or set(row) != {'supported','observed','alive','connected'} for row in rows):
         raise ValueError('DOM弱引用回执缺失或范围无效')
@@ -400,7 +402,7 @@ def dom_cohort_summary(checkpoints, requested=False):
             raise ValueError('DOM固定样本发生重置或复活')
         previous = row
     return {'supported':supported,'first':rows[0],'last':rows[-1],
-            'scope':'首批最多256个已移除卡片的弱引用，每段末观察；不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末'}
+            'scope':'首批最多256个已移除对象的弱引用，每段末观察；对象类别由回执字段区分，不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末'}
 
 
 def native_frame_summary(checkpoints, requested=False):
@@ -494,6 +496,43 @@ def resource_uri_mode_summary(checkpoints, requested='unique'):
     if legacy and legacy != len(checkpoints): raise ValueError('资源地址模式回执代次混用')
     return {'actual':requested,'verified':not legacy,
             'scope':'仅离线同一代次／图像正文及租约队列对照；稳定别名必须有本图片活动租约，远端资源禁止。旧唯一地址报告保持未测，不能替代生产隔离或真实浏览验收'}
+
+
+def image_ready_summary(checkpoints, requested='default'):
+    """就绪生命周期定位；load计数不构成显式解码或呈现证据。"""
+    if requested not in ('default', 'decode', 'load') or not checkpoints:
+        raise ValueError('图片就绪测量模式无效')
+    reports = [item['report'] for item in checkpoints]
+    if requested == 'default':
+        if any(item.get('imageReady') is not None for item in reports):
+            raise ValueError('未请求图片就绪诊断')
+        return None
+    fields = ('decodeCalls', 'loadCalls', 'completed', 'failed', 'cancelled', 'active')
+    def valid_stats(stats):
+        return isinstance(stats, dict) and set(stats) == {'mode', *fields} and stats['mode'] == requested \
+            and all(type(stats.get(key)) is int and 0 <= stats[key] <= 1_000_000 for key in fields) \
+            and stats['active'] <= 4 and stats['decodeCalls'] + stats['loadCalls'] == sum(stats[key] for key in fields[2:])
+    baseline = None
+    prior = None
+    for report in reports:
+        ready = report.get('imageReady')
+        if not isinstance(ready, dict) or set(ready) != {'baseline', 'current'} or not all(valid_stats(ready.get(key)) for key in ('baseline', 'current')):
+            raise ValueError('图片就绪计数缺失或无效')
+        base, current = ready['baseline'], ready['current']
+        if baseline is None: baseline = base
+        if base != baseline or base['active'] != 0 or current['active'] != 0 \
+                or current['completed'] <= base['completed'] or current['failed'] != base['failed'] \
+                or any(current[key] < (prior or base)[key] for key in fields[:-1]):
+            raise ValueError('图片就绪计数非同一起点／非单调／未结束')
+        other = 'loadCalls' if requested == 'decode' else 'decodeCalls'
+        if current[other] != base[other] or report.get('previewMode') != 'normal' \
+                or report.get('resourceUriMode') != 'unique' or report.get('live') is not None \
+                or report.get('liveGrid') is not None or report.get('coverage') is not None \
+                or report.get('webCacheProbe') is not None or report.get('interactions'):
+            raise ValueError('图片就绪诊断方法或范围不一致')
+        prior = current
+    return {'mode': requested, 'delta': {key: prior[key] - baseline[key] for key in fields[:-1]},
+            'scope': '仅离线图片就绪生命周期对照；load事件及旧decoded标记不证明完整解码／实际呈现，不改变生产策略。'}
 
 
 def summarize_stability(checkpoints, samples, duration_seconds, refresh_hz, workflow=False, preview_goal=0, cache_model="default", instrumentation="full", offline_preview_format="svg", live_grid=False, preview_mode="normal", dom_cohort=False, native_frames=False):
@@ -681,7 +720,7 @@ def summarize_stability(checkpoints, samples, duration_seconds, refresh_hz, work
 def inspect_workflow_database(runtime, query_expected, view_expected=True):
     """仅核对本次专属数据库的计数，不读取账号／图片ID／正文。"""
     path = runtime / "data/io.github.ChasYuan.animewallpaper/wallpaper.sqlite3"
-    with sqlite3.connect(path.resolve(strict=True).as_uri() + "?mode=ro", uri=True) as connection:
+    with closing(sqlite3.connect(path.resolve(strict=True).as_uri() + "?mode=ro", uri=True)) as connection:
         integrity = connection.execute("PRAGMA quick_check").fetchall() == [("ok",)]
         foreign_keys = not connection.execute("PRAGMA foreign_key_check").fetchall()
         favorites = connection.execute("SELECT count(*) FROM local_favorites").fetchone()[0]
@@ -695,7 +734,7 @@ def inspect_workflow_database(runtime, query_expected, view_expected=True):
 
 
 def summarize_download_probe(probe, expected_variant):
-    if expected_variant not in ('preview','sample','jpeg') or not isinstance(probe, dict) or probe.get('variant') != expected_variant:
+    if expected_variant not in ('preview','sample','jpeg','original') or not isinstance(probe, dict) or probe.get('variant') != expected_variant:
         raise ValueError('下载观测变体缺失或不匹配')
     ids = probe.get('postIds')
     if not isinstance(ids,list) or len(ids)!=2 or any(type(n) is not int or not 1<=n<=9007199254740991 for n in ids) or len(set(ids))!=2:
@@ -739,17 +778,20 @@ def inspect_download_files(runtime, variant, ids):
     root=runtime/'data/io.github.ChasYuan.animewallpaper'
     path=root/'wallpaper.sqlite3'
     if path.is_symlink() or (root/'saved-previews').is_symlink(): raise ValueError('下载测试目录无效')
-    with sqlite3.connect(path.resolve(strict=True).as_uri()+'?mode=ro',uri=True) as connection:
+    with closing(sqlite3.connect(path.resolve(strict=True).as_uri()+'?mode=ro',uri=True)) as connection:
         integrity=connection.execute('PRAGMA quick_check').fetchone()==('ok',) and not connection.execute('PRAGMA foreign_key_check').fetchall()
-        tasks=connection.execute('SELECT site,post_id,variant,destination,state,expected_bytes,committed_bytes,sha256,needs_verification FROM downloads').fetchall()
+        format_column='format' if any(row[1]=='format' for row in connection.execute('PRAGMA table_info(downloads)')) else "'jpeg'"
+        tasks=connection.execute(f'SELECT site,post_id,variant,destination,state,expected_bytes,committed_bytes,sha256,needs_verification,{format_column} FROM downloads').fetchall()
     if not integrity or len(tasks)!=2 or sorted(row[1] for row in tasks)!=sorted(ids): raise ValueError('下载任务与观测不一致')
     receipts=[]
-    for site,post,kind,destination,state,expected,committed,digest,pending in tasks:
-        candidate=root/'saved-previews'/f'yandere-{post}-{variant}.jpg'
+    for site,post,kind,destination,state,expected,committed,digest,pending,image_format in tasks:
+        if image_format not in ('jpeg','png') or image_format=='png' and variant!='original': raise ValueError('下载记录格式未验证')
+        extension='png' if image_format=='png' else 'jpg'
+        candidate=root/'saved-previews'/f'yandere-{post}-{variant}.{extension}'
         if site!='yandere' or kind!=variant or state!='completed' or pending or expected!=committed or not 0<expected<=(8*1024*1024 if variant!='preview' else 512*1024) or destination!=str(candidate.resolve()) or candidate.is_symlink() or candidate.stat().st_size!=expected:
             raise ValueError('下载文件未按受控目录完成')
         if hashlib.sha256(candidate.read_bytes()).hexdigest()!=digest: raise ValueError('下载文件摘要不一致')
-        receipts.append({'post_id':post,'bytes':expected,'sha256':digest})
+        receipts.append({'post_id':post,'bytes':expected,'sha256':digest,'format':image_format})
     return {'passed':True,'database_integrity':'ok','verified_files':receipts}
 
 
@@ -814,12 +856,12 @@ def web_cache_probe_summary(webview, samples, requested=False, idle_control=Fals
                     +'；缺样本或进程变化保持未知；单次下降不证明具体缓存或泄漏根因，不修改生产策略'}
 
 
-def require_measurement_binary(binary, stability, dom_cohort=False, native_frames=False, web_cache_probe=False, resource_uri_mode='unique'):
+def require_measurement_binary(binary, stability, dom_cohort=False, native_frames=False, web_cache_probe=False, resource_uri_mode='unique', image_ready_mode='default', image_cohort=False):
     """普通Release不会注入脚本；启动前拒绝，避免空等到超时。"""
-    markers = [b"M1_PERFORMANCE "]
+    markers = [b"M1_PERFORMANCE ", PREFLIGHT_PROTOCOL.encode()]
     if stability:
         markers.append(b"M1_STABILITY ")
-    if dom_cohort: markers.append(b'__ANIMEWALLPAPER_DOM_COHORT__')
+    if image_cohort: markers.append(b'ANIMEWALLPAPER_IMAGE_COHORT_V1')
     if native_frames: markers.extend((b'read_native_frame_history',b'measurement_native_frame_trace'))
     if web_cache_probe: markers.append(b'clear_measurement_web_cache')
     if resource_uri_mode == 'stable-offline': markers.append(b'diagnostic-stable-')
@@ -829,6 +871,10 @@ def require_measurement_binary(binary, stability, dom_cohort=False, native_frame
         with mmap.mmap(source.fileno(), 0, access=mmap.ACCESS_READ) as data:
             if any(data.find(marker) < 0 for marker in markers):
                 raise ValueError("产物缺少测量回执入口，请使用smoke-test构建")
+        frontend = inspect_frontend(binary, descriptor=source.fileno())
+    if not frontend['bridge'] or dom_cohort and not frontend['domCohort'] \
+            or image_ready_mode != 'default' and not frontend['imageReady']:
+        raise ValueError('产物缺少前端测量桥，请设置VITE_ANIMEWALLPAPER_PERFORMANCE=1重新构建')
 
 
 def parse_measurement_receipts(lines):
@@ -861,9 +907,15 @@ def parse_measurement_receipts(lines):
     return reports, checkpoints, invalid
 
 
-def run(binary, output, refresh_hz, scenario="offline", duration_seconds=1800, workflow=False, preview_goal=0, cache_model="default", instrumentation="full", offline_preview_format="svg", preview_mode="normal", dom_cohort=False, native_frames=False, web_cache_probe=False, gdk_backend="x11", web_cache_idle_control=False, resource_uri_mode='unique', download_variant='preview'):
-    if download_variant not in ('preview','sample','jpeg') or download_variant!='preview' and scenario!='live':
+def run(binary, output, refresh_hz, scenario="offline", duration_seconds=1800, workflow=False, preview_goal=0, cache_model="default", instrumentation="full", offline_preview_format="svg", preview_mode="normal", dom_cohort=False, native_frames=False, web_cache_probe=False, gdk_backend="x11", web_cache_idle_control=False, resource_uri_mode='unique', download_variant='preview', original_file_selection='largest', original_format='all', image_ready_mode='default', image_cohort=False):
+    if download_variant not in ('preview','sample','jpeg','original') or download_variant!='preview' and scenario!='live':
         raise ValueError('大图竞争只用于live短程场景')
+    if image_ready_mode not in ('default','decode','load') or image_ready_mode != 'default' and (scenario != 'stability' or workflow or preview_goal or preview_mode != 'normal' or resource_uri_mode != 'unique' or web_cache_probe):
+        raise ValueError('图片就绪对照仅用于离线正常预览无交互／无其他干预')
+    if original_file_selection not in ('largest','smallest') or original_file_selection!='largest' and (download_variant!='original' or scenario!='live'):
+        raise ValueError('原文件任务对照只支持live／original的largest或smallest')
+    if original_format not in ('all','jpeg','png') or original_format!='all' and (download_variant!='original' or scenario!='live'):
+        raise ValueError('原文件格式仅用于live／original有界测量')
     if resource_uri_mode not in ('unique','stable-offline') or resource_uri_mode != 'unique' and (scenario != 'stability' or workflow or preview_goal or preview_mode != 'normal' or web_cache_probe):
         raise ValueError('稳定资源地址仅用于离线正常预览无交互／无缓存干预对照')
     if type(web_cache_idle_control) is not bool or web_cache_idle_control and not web_cache_probe:
@@ -874,6 +926,8 @@ def run(binary, output, refresh_hz, scenario="offline", duration_seconds=1800, w
         raise ValueError('原生缓存诊断仅用于离线正常预览滚动')
     if type(native_frames) is not bool or native_frames and not scenario.startswith('stability'):
         raise ValueError('原生帧历史仅用于稳定性诊断')
+    if type(image_cohort) is not bool or image_cohort and (not dom_cohort or scenario != 'stability' or workflow or preview_mode != 'normal' or web_cache_probe):
+        raise ValueError('图片弱引用观察需要离线正常预览与卡片观察，不叠加交互或缓存干预')
     if type(dom_cohort) is not bool or dom_cohort and not scenario.startswith('stability'):
         raise ValueError('DOM弱引用观察仅用于稳定性诊断')
     if preview_mode not in ('normal','placeholder','lease-only') or preview_mode != 'normal' and (scenario != 'stability' or workflow or preview_goal):
@@ -893,18 +947,20 @@ def run(binary, output, refresh_hz, scenario="offline", duration_seconds=1800, w
         raise RuntimeError("本采样器仅支持 Linux /proc")
     binary = binary.resolve(strict=True)
     stability = scenario.startswith("stability")
-    require_measurement_binary(binary, stability, dom_cohort, native_frames, web_cache_probe, resource_uri_mode)
+    require_measurement_binary(binary, stability, dom_cohort, native_frames, web_cache_probe, resource_uri_mode, image_ready_mode, image_cohort)
     require_unlocked_desktop()
     output.mkdir(parents=True, exist_ok=False)  # 不覆盖已有测量或用户数据。
     # 长程期间外部构建可能替换target产物；始终执行并摘要本批次固定副本。
     measured_binary = output.resolve() / "measured-release"
     shutil.copy2(binary, measured_binary)
     binary = measured_binary
+    # 源路径可能在首轮预检后被并行构建替换；GUI只执行本批已复核副本。
+    require_measurement_binary(binary, stability, dom_cohort, native_frames, web_cache_probe, resource_uri_mode, image_ready_mode, image_cohort)
     # 保存本批启动时的工具源码，后续项目编辑不覆盖复验依据。
     sampler_directory = output / 'sampler'
     sampler_directory.mkdir()
     sampler_sources = {}
-    for name in ('measure_performance.py','collect_environment.py','check_desktop.py','jsc_gc.py'):
+    for name in ('measure_performance.py','measurement_preflight.py','collect_environment.py','check_desktop.py','jsc_gc.py'):
         target = sampler_directory / name
         shutil.copy2(Path(__file__).resolve().parent / name,target)
         sampler_sources[name] = hashlib.sha256(target.read_bytes()).hexdigest()
@@ -917,13 +973,17 @@ def run(binary, output, refresh_hz, scenario="offline", duration_seconds=1800, w
     mode = {"offline":"performance", "live":"performance-live",
             "stability":"performance-stability", "stability-live":"performance-stability-live", "stability-live-grid":"performance-stability-live-grid"}[scenario]
     child_env.update(ANIMEWALLPAPER_SMOKE=mode, ANIMEWALLPAPER_DOWNLOAD_VARIANT=download_variant, ANIMEWALLPAPER_STABILITY_SECONDS=str(duration_seconds),
+                     ANIMEWALLPAPER_ORIGINAL_FILE_SELECTION=original_file_selection,
+                     ANIMEWALLPAPER_ORIGINAL_FORMAT=original_format,
                      ANIMEWALLPAPER_STABILITY_INTERACTIONS="1" if workflow else "0",
                      ANIMEWALLPAPER_STABILITY_COVERAGE_GOAL=str(preview_goal),
                      ANIMEWALLPAPER_STABILITY_CACHE_MODEL=cache_model,
                      ANIMEWALLPAPER_STABILITY_INSTRUMENTATION=instrumentation,
                      ANIMEWALLPAPER_STABILITY_PREVIEW_MODE=preview_mode,
                      ANIMEWALLPAPER_STABILITY_RESOURCE_URI_MODE=resource_uri_mode,
+                     ANIMEWALLPAPER_STABILITY_IMAGE_READY_MODE=image_ready_mode,
                      ANIMEWALLPAPER_STABILITY_DOM_COHORT='1' if dom_cohort else '0',
+                     ANIMEWALLPAPER_STABILITY_IMAGE_COHORT='1' if image_cohort else '0',
                      ANIMEWALLPAPER_STABILITY_NATIVE_FRAMES='1' if native_frames else '0',
                      ANIMEWALLPAPER_STABILITY_WEB_CACHE_PROBE='1' if web_cache_probe else '0',
                      ANIMEWALLPAPER_STABILITY_WEB_CACHE_IDLE_CONTROL='1' if web_cache_idle_control else '0',
@@ -1002,8 +1062,12 @@ def run(binary, output, refresh_hz, scenario="offline", duration_seconds=1800, w
         "requested_instrumentation": instrumentation,
         "requested_preview_mode": preview_mode,
         "requested_resource_uri_mode": resource_uri_mode,
+        "requested_image_ready_mode": image_ready_mode,
         "requested_download_variant": download_variant,
+        "requested_original_file_selection": original_file_selection if download_variant=='original' else None,
+        "requested_original_format": original_format if download_variant=='original' else None,
         "requested_dom_cohort": dom_cohort,
+        "requested_image_cohort": image_cohort,
         "requested_native_frames": native_frames,
         "requested_web_cache_probe": web_cache_probe,
         "requested_web_cache_idle_control": web_cache_idle_control,
@@ -1029,6 +1093,8 @@ def run(binary, output, refresh_hz, scenario="offline", duration_seconds=1800, w
     }
     if stability:
         report["limits"].append("队列每秒及动作边界采样，Rust仅段末且非事务快照；light每秒及段尾检查DOM，可能遗漏瞬态异常/峰值")
+    if image_ready_mode != 'default':
+        report['limits'].append('图片就绪诊断仅比较decode Promise与load事件生命周期；load模式的decoded字段只是就绪标记，不代表完整解码／呈现或生产验收')
     if preview_mode != 'normal':
         report['limits'].append('保留同网格滚动但关闭图片读取/解码；placeholder不挂载预览，lease-only仍运行队列与IPC。启动可能加载少量预览，不算普通浏览验收')
     report["frame_summary"] = {phase["name"]: summarize_frames(phase["timestampsMs"], refresh_hz)
@@ -1057,6 +1123,9 @@ def run(binary, output, refresh_hz, scenario="offline", duration_seconds=1800, w
     if stability:
         try:
             report["stability_summary"] = summarize_stability(checkpoints, samples, duration_seconds, refresh_hz, workflow, preview_goal, cache_model, instrumentation, offline_preview_format if scenario == "stability" else None, scenario == "stability-live-grid", preview_mode, dom_cohort, native_frames)
+            report['stability_summary']['image_cohort'] = dom_cohort_summary(checkpoints, image_cohort, 'imageCohort')
+            if image_cohort and webview.get('imageCohort') != checkpoints[-1]['report'].get('imageCohort'):
+                raise ValueError('终态图片弱引用样本与分段不一致')
             if scenario == "stability-live-grid" and live_grid_summary([{'report':webview}],True) != report["stability_summary"]["live_grid"]:
                 raise ValueError("真实长网格终态不一致")
             if instrumentation_receipt(webview.get("instrumentation") if webview else None,instrumentation) != report["stability_summary"]["instrumentation"]:
@@ -1074,6 +1143,9 @@ def run(binary, output, refresh_hz, scenario="offline", duration_seconds=1800, w
             report['resource_uri_mode_summary'] = resource_uri_mode_summary(checkpoints,resource_uri_mode)
             if resource_uri_mode_summary([{'report':webview}],resource_uri_mode) != report['resource_uri_mode_summary']:
                 raise ValueError('资源地址模式终态与分段不一致')
+            report['image_ready_summary'] = image_ready_summary(checkpoints,image_ready_mode)
+            if image_ready_summary([{'report':webview}],image_ready_mode) != report['image_ready_summary']:
+                raise ValueError('图片就绪终态与分段不一致')
             report['web_cache_probe_summary'] = web_cache_probe_summary(webview,samples,web_cache_probe,web_cache_idle_control)
         except (ValueError, KeyError, TypeError):
             report["stability_summary"] = {"valid": False, "reason": "incomplete_or_invalid_trace"}
@@ -1102,6 +1174,8 @@ def run(binary, output, refresh_hz, scenario="offline", duration_seconds=1800, w
         try:
             report['download_probe_summary']=summarize_download_probe(webview['live'].get('downloadProbe'),download_variant)
             report['download_files']=inspect_download_files(output/'runtime',download_variant,report['download_probe_summary']['post_ids'])
+            if original_format!='all' and any(item['format']!=original_format for item in report['download_files']['verified_files']):
+                raise ValueError('实际原文件格式与测量请求不符')
         except (OSError,ValueError,KeyError,TypeError,sqlite3.Error):
             report['download_probe_summary']={'valid':False,'reason':'incomplete_or_invalid_download_evidence'}
             passed=False
@@ -1114,7 +1188,9 @@ def run(binary, output, refresh_hz, scenario="offline", duration_seconds=1800, w
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenario", choices=("offline", "live", "stability", "stability-live", "stability-live-grid"), default="offline")
-    parser.add_argument('--download-variant',choices=('preview','sample','jpeg'),default='preview',help='仅live短程：同一有界双任务启动器比较preview与Sample，单独记录实际重叠覆盖')
+    parser.add_argument('--download-variant',choices=('preview','sample','jpeg','original'),default='preview',help='仅live短程：同一有界双任务启动器比较已开放JPEG变体，单独记录实际重叠覆盖')
+    parser.add_argument('--original-file-selection',choices=('largest','smallest'),default='largest',help='仅live／original：固定网格中按声明字节选择最大或最小两条，变量为任务工作包，不隔离字节与尺寸因果')
+    parser.add_argument('--original-format',choices=('all','jpeg','png'),default='all',help='仅live／original：限定已登记的原文件格式，字节／文件按实际持久格式核验')
     parser.add_argument("--duration-seconds", type=int, default=1800, help="稳定性测量60..1800秒，30秒倍数；正式长期场景使用1800")
     parser.add_argument("--workflow", action="store_true", help="稳定性场景每段查看/本地收藏往返，首段及每5分钟切换查询；仅操作专属空数据目录")
     parser.add_argument("--preview-goal", type=int, choices=(0,48,300), default=0, help="真实稳定性交互每段至多翻页一次，按站点/图片ID去重解码计数；48仅短验证，正式目标300")
@@ -1122,8 +1198,10 @@ if __name__ == "__main__":
     parser.add_argument("--offline-preview-format", choices=("svg","jpeg"), default="svg", help="仅离线稳定性：自生成SVG/JPEG格式定位，不能代替真实JPEG验收")
     parser.add_argument("--instrumentation", choices=("full","light"), default="full", help="full每帧检查DOM，light每秒及段尾检查；两者同滚动/交互与帧轨迹，light可能遗漏瞬态异常/峰值")
     parser.add_argument("--preview-mode", choices=("normal","placeholder","lease-only"), default="normal", help="仅离线无交互滚动：placeholder关闭预览组件，lease-only保留队列与IPC但无读取/解码；不能代替图片链路验收")
+    parser.add_argument("--image-ready-mode", choices=("default","decode","load"), default="default", help="仅离线正常预览：显式decode与load事件就绪对照；load不作为完整解码／呈现验收，不修改生产策略")
     parser.add_argument("--resource-uri-mode", choices=("unique","stable-offline"), default="unique", help="仅离线正常预览：比较原独立租约地址与同图片稳定地址；保留活动租约与正文，不修改生产策略")
     parser.add_argument("--dom-cohort", action="store_true", help="仅诊断：首批256个已卸载卡片弱引用，每段末计数，不强制GC，未回收不作泄漏结论")
+    parser.add_argument("--image-cohort", action="store_true", help="仅离线正常预览：配合dom-cohort，独立观察首批256个卸载img对象；不强制GC")
     parser.add_argument("--native-frames", action="store_true", help="仅Linux诊断：每段采集本窗口GDK after-paint及补读历史，最多8192条／120秒；不驱动帧时钟，不代替正文呈现／实体输入验收")
     parser.add_argument("--web-cache-probe", action="store_true", help="仅离线正常预览：滚动后等待本测试上下文内存／磁盘缓存异步清除完成，再空闲观察60秒；超时不报成功，不修改生产策略")
     parser.add_argument("--web-cache-idle-control", action="store_true", help="配合web-cache-probe，仅同样空闲60秒而不调用清缓存；须同副本与参数单独对照")
@@ -1142,4 +1220,11 @@ if __name__ == "__main__":
         parser.error("--preview-goal需要stability-live及--workflow")
     if args.cache_model != "default" and not args.scenario.startswith("stability"):
         parser.error("--cache-model仅支持稳定性场景")
-    raise SystemExit(run(args.binary, args.output, args.refresh_hz, args.scenario, args.duration_seconds, args.workflow, args.preview_goal, args.cache_model, args.instrumentation, args.offline_preview_format, args.preview_mode, args.dom_cohort, args.native_frames, args.web_cache_probe, args.gdk_backend, args.web_cache_idle_control, args.resource_uri_mode,args.download_variant))
+    raise SystemExit(run(binary=args.binary, output=args.output, refresh_hz=args.refresh_hz,
+        scenario=args.scenario, duration_seconds=args.duration_seconds, workflow=args.workflow,
+        preview_goal=args.preview_goal, cache_model=args.cache_model, instrumentation=args.instrumentation,
+        offline_preview_format=args.offline_preview_format, preview_mode=args.preview_mode,
+        dom_cohort=args.dom_cohort, image_cohort=args.image_cohort, native_frames=args.native_frames, web_cache_probe=args.web_cache_probe,
+        gdk_backend=args.gdk_backend, web_cache_idle_control=args.web_cache_idle_control,
+        resource_uri_mode=args.resource_uri_mode, download_variant=args.download_variant,
+        original_file_selection=args.original_file_selection, original_format=args.original_format, image_ready_mode=args.image_ready_mode))

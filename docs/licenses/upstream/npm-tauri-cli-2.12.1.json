@@ -1,0 +1,46 @@
+{
+  "name": "@tauri-apps/cli",
+  "version": "2.12.1",
+  "license": "Apache-2.0 OR MIT",
+  "repository": {
+    "url": "git+https://github.com/tauri-apps/tauri.git",
+    "type": "git"
+  },
+  "dist": {
+    "shasum": "a24aeabc30673c90e915e8b4bac7dbc458212d12",
+    "tarball": "https://registry.npmjs.org/@tauri-apps/cli/-/cli-2.12.1.tgz",
+    "fileCount": 12,
+    "integrity": "sha512-kEDEiGzG+yAc5FeLxtXpES/VN+F2C8H0r4gDVtfRLKxT9np9101d9REG/Kgo2lr0hKi0IpDsODiHnU3+naOmLg==",
+    "signatures": [
+      {
+        "sig": "MEUCIClW8ccvdMqWYL2ZzNfPUUkoiyfqo/ZAgkLmJcUHWfb0AiEA6F4Sm1G1THtvLjY70qIyVG4dBdz9fX5bkHnklCuIzno=",
+        "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+      },
+      {
+        "sig": "MEUCIQDmjTxUhsfAUOGWPumcqhJXr5v1jgbZNYvzv7BtXSjRbwIgCC/2sGOjB0MuwgRLWmclPIH8nsHtt5dCXtY6XXqrlPs=",
+        "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+      }
+    ],
+    "attestations": {
+      "url": "https://registry.npmjs.org/-/npm/v1/attestations/@tauri-apps%2fcli@2.12.1",
+      "provenance": {
+        "predicateType": "https://slsa.dev/provenance/v1"
+      }
+    },
+    "unpackedSize": 429371
+  },
+  "gitHead": "30da1fd6e17de6107ecc850c95dfb16b5729f2dd",
+  "optionalDependencies": {
+    "@tauri-apps/cli-darwin-x64": "2.12.1",
+    "@tauri-apps/cli-darwin-arm64": "2.12.1",
+    "@tauri-apps/cli-linux-x64-gnu": "2.12.1",
+    "@tauri-apps/cli-linux-x64-musl": "2.12.1",
+    "@tauri-apps/cli-win32-x64-msvc": "2.12.1",
+    "@tauri-apps/cli-linux-arm64-gnu": "2.12.1",
+    "@tauri-apps/cli-win32-ia32-msvc": "2.12.1",
+    "@tauri-apps/cli-linux-arm64-musl": "2.12.1",
+    "@tauri-apps/cli-win32-arm64-msvc": "2.12.1",
+    "@tauri-apps/cli-linux-riscv64-gnu": "2.12.1",
+    "@tauri-apps/cli-linux-arm-gnueabihf": "2.12.1"
+  }
+}

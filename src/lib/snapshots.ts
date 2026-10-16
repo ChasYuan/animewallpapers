@@ -1,4 +1,4 @@
-import type { DatabaseSnapshot, DatabaseSnapshots, SnapshotSummary, SnapshotRehearsal, SnapshotPreviewBackup, SnapshotPreviewRestore } from './contracts';
+import type { DatabaseSnapshot, DatabaseSnapshots, SnapshotSummary, SnapshotRehearsal, SnapshotPreviewBackup, SnapshotPreviewRestore, RecoveryProfile, RecoveryProfiles } from './contracts';
 import { text } from './text.ts';
 
 export function validSnapshot(item: DatabaseSnapshot): boolean {
@@ -14,6 +14,30 @@ export function validSummary(summary:SnapshotSummary):boolean {
   return typeof summary==='object'&&summary!==null&&['localFavorites','searchHistory','viewHistory','savedSearches','mirrorRecords','syncRecords','downloadRecords'].every(key=>{
     const value=summary[key as keyof SnapshotSummary];return Number.isSafeInteger(value)&&value>=0;
   });
+}
+export function validRecoveryProfile(profile:RecoveryProfile):boolean {
+  return typeof profile==='object'&&profile!==null&&[1,2].includes(profile.formatVersion)
+    && (profile.formatVersion===2?profile.includeImages===false:profile.includeImages!==false)
+    && typeof profile.id==='string'&&/^recovered-\d{1,16}-\d{1,20}$/.test(profile.id)
+    && typeof profile.sourceId==='string'&&/^snapshot-\d{1,16}-\d{1,20}$/.test(profile.sourceId)
+    && [profile.sourceSha256,profile.databaseSha256].every(value=>typeof value==='string'&&/^[0-9a-f]{64}$/.test(value))
+    && Number.isSafeInteger(profile.createdAt)&&profile.createdAt>0&&profile.createdAt<=8_640_000_000_000_000
+    && typeof profile.appIdentifier==='string'&&/^[A-Za-z0-9_.-]{1,128}$/.test(profile.appIdentifier)&&!['.','..'].includes(profile.appIdentifier)
+    && Number.isSafeInteger(profile.schemaVersion)&&profile.schemaVersion>0&&profile.schemaVersion<=1000
+    && Number.isSafeInteger(profile.databaseBytes)&&profile.databaseBytes>0&&profile.databaseBytes<=64*1024*1024
+    && [profile.restoredCount,profile.omittedCount].every(value=>Number.isSafeInteger(value)&&value>=0&&value<=1000)
+    && profile.restoredCount+profile.omittedCount<=1000&&validSummary(profile.summary)&&profile.restoredCount+profile.omittedCount===profile.summary.downloadRecords
+    && Number.isSafeInteger(profile.imageBytes)&&profile.imageBytes>=0&&profile.imageBytes<=128*1024*1024&&(profile.restoredCount===0?profile.imageBytes===0:profile.imageBytes>0)
+    && profile.sessionsRevoked===true&&profile.workPaused===true
+    && (profile.includeImages===undefined||typeof profile.includeImages==='boolean')
+    && (profile.includeImages!==false||(profile.restoredCount===0&&profile.imageBytes===0))
+    && typeof profile.path==='string'&&profile.path.length>0&&profile.path.length<=4096&&!profile.path.includes('\0');
+}
+export function validateRecoveryProfiles(result:RecoveryProfiles):void {
+  if(typeof result!=='object'||result===null||!Array.isArray(result.items)||result.items.length>16||!result.items.every(validRecoveryProfile)
+    ||new Set(result.items.map(item=>item.id)).size!==result.items.length
+    ||![result.incompleteCount,result.unreadableCount].every(value=>Number.isSafeInteger(value)&&value>=0&&value<=16)
+    ||result.items.length+result.incompleteCount+result.unreadableCount>16) throw new Error('recovery_profile_contract');
 }
 export function validRehearsal(result:SnapshotRehearsal,item:DatabaseSnapshot):boolean {
   return result.id===item.id && result.sha256===item.sha256 && result.sourceSchemaVersion===item.schemaVersion
@@ -53,11 +77,31 @@ export function snapshotError(cause: unknown): string {
     case 'snapshot_backup_exists':return text.snapshotBackupExists;
     case 'snapshot_backup_limit':return text.snapshotBackupLimit;
     case 'snapshot_backup_legacy':return text.snapshotBackupLegacy;
+    case 'snapshot_backup_directory_denied':return text.snapshotBackupDirectoryDenied;
     case 'snapshot_backup_missing':return text.snapshotBackupMissing;
     case 'snapshot_backup_corrupt':return text.snapshotBackupCorrupt;
     case 'snapshot_backup_cleanup':return text.snapshotBackupCleanup;
     case 'snapshot_backup_file':return text.snapshotBackupFailed;
+    case 'recovery_profile_limit':return text.recoveryCapacity;
+    case 'recovery_profile_busy':return text.recoveryBusy;
+    case 'recovery_profile_platform':return text.recoveryPlatform;
+    case 'recovery_profile_launch':return text.recoveryLaunchFailed;
+    case 'recovery_profile_path':case 'recovery_profile_file':case 'recovery_profile_changed':return text.recoveryFailed;
     case 'download_open_failed':return text.snapshotOpenFailed;
     default:return text.snapshotFailed;
+  }
+}
+
+export function startupRecoveryError(cause:unknown):string {
+  const code=typeof cause==='object'&&cause!==null&&'code' in cause?cause.code:'';
+  switch(code) {
+    case 'recovery_selection_file':case 'recovery_selection_path':case 'recovery_selection_changed':case 'recovery_selection_busy':case 'snapshot_file':case 'snapshot_path':case 'recovery_profile_busy':case 'recovery_profile_file':case 'recovery_profile_path':case 'recovery_profile_changed':return text.selectionStartup;
+    case 'database_newer':return text.startupRecoveryNewer;
+    case 'storage_busy':return text.startupRecoveryBusy;
+    case 'storage_preflight_limit':return text.startupRecoveryLimit;
+    case 'storage_preflight_changed':return text.startupRecoveryChanged;
+    case 'storage_preflight_cleanup':return text.startupRecoveryCleanup;
+    case 'storage_preflight_journal_scope':return text.startupRecoveryJournalScope;
+    default:return text.startupRecoveryUnavailable;
   }
 }

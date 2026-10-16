@@ -18,6 +18,7 @@ tauri = { version = "=2.12.2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "=0.10.9"
+md-5 = "=0.10.6"
 image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png"] }
 zeroize = "=1.9.1"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
@@ -26,8 +27,21 @@ tokio = { version = "1", features = ["sync", "time", "macros"] }
 [features]
 custom-protocol = ["tauri/custom-protocol"]
 smoke-test = ["dep:webkit2gtk"]
+resume-probe = ["dep:libc"]
+
+[[example]]
+name = "resume_probe"
+required-features = ["resume-probe"]
 
 # Linux原生目录选择与测试帧诊断复用既有GTK；不新增系统库。
 [target.'cfg(target_os = "linux")'.dependencies]
 webkit2gtk = { version = "=2.0.2", optional = true }
 gtk = { version = "=0.18.2" }
+libc = { version = "=0.2.190", optional = true }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+libc = "=0.2.190"
+
+# GTK3 绑定保持 0.18 API，仅回移上游 RUSTSEC-2024-0429 两行修复。
+[patch.crates-io]
+glib = { path = "vendor/glib" }

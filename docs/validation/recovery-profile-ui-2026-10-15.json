@@ -1,0 +1,126 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "bf6533490609fb4ada9b65fff03e68e25275e85d6e1b7bef30a43c73126f4968",
+  "phases": [
+    {
+      "phase": "recovery-profile-live",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 1,
+        "stage": "recovery-profile-live-complete",
+        "alert": "",
+        "connection": "persistent-copy-visible-ui-rust-image-validation"
+      }
+    },
+    {
+      "phase": "recovery-profile-restore",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "recovery-profile-restore-complete",
+        "alert": "",
+        "connection": "persistent-copy-visible-ui-rust-image-validation"
+      }
+    },
+    {
+      "phase": "recovery-profile-launch",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "recovery-profile-launch-complete",
+        "alert": "",
+        "connection": "persistent-copy-visible-ui-rust-image-validation"
+      }
+    },
+    {
+      "phase": "recovery-profile-relaunch",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "recovery-profile-relaunch-complete",
+        "alert": "",
+        "connection": "persistent-copy-visible-ui-rust-image-validation"
+      }
+    }
+  ],
+  "passed": true,
+  "variant": "sample",
+  "format": "jpeg",
+  "purpose": "real Sample backup, persistent recovered profile creation and restart discovery/verification; original data preserved",
+  "file_audit": {
+    "passed": true,
+    "source_snapshot_sha256": "e8b15a3658dd19371e99c8452e5a4c7645a84df4769bc0c830a12ece3cdba902",
+    "creation_database_sha256": "a0e568bc7a3cb8a4ef98d45798e131281abc91ca7b555a8a117923877c1383f7",
+    "current_sqlite_files": {
+      "wallpaper.sqlite3": {
+        "bytes": 151552,
+        "sha256": "5389efc410f733c273dfa9841a3f9a433379a53caa6fa3d0c0579157d1037274"
+      },
+      "wallpaper.sqlite3-wal": {
+        "bytes": 45352,
+        "sha256": "610f862ee0e1ec527618a76e2f9ec9cf37845ecc69e53b520be82a404aa1d908"
+      },
+      "wallpaper.sqlite3-shm": {
+        "bytes": 32768,
+        "sha256": "03cbdb8083ad22c77c225801fab7f4c88b9a7d93e3a9dde5a64fdf92f5ee9d81"
+      }
+    },
+    "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+    "image_bytes": 507354,
+    "summary": {
+      "localFavorites": 0,
+      "searchHistory": 2,
+      "viewHistory": 1,
+      "savedSearches": 0,
+      "mirrorRecords": 0,
+      "syncRecords": 0,
+      "downloadRecords": 1
+    },
+    "original_image_preserved": true,
+    "independent_image_copy": true,
+    "source_snapshot_preserved": true,
+    "sessions_and_permissions_revoked": true,
+    "no_unfinished_active_downloads": true,
+    "private_permissions": true,
+    "temporary_residue": 0,
+    "application_opened_twice": true,
+    "sqlite_wal_preserved": true,
+    "sqlite_file_hash_scope": "Individual file hashes after logical SQLite integrity checks; after application use WAL/SHM remain database state and are not deleted or presented as a single-file backup."
+  },
+  "limitations": [
+    "Linux KDE/Wayland via existing X11 compatibility, synthetic visible WebView actions; not physical input or other platforms.",
+    "One bounded real Sample and full ordinary storage startup in two smoke-feature application child processes; no max-scale/performance acceptance.",
+    "No current-data overwrite, original-corrupt-database recovery entry, or full application file restore acceptance.",
+    "GUI fixed build predates only final older-receipt schema acceptance and test-fixture uniqueness correction; final code separately undergoes complete offline regression and ordinary Release build."
+  ],
+  "prior_audit_failure": {
+    "raw_directory": ".tools/runtime/recovery-profile-launch-2026-10-15",
+    "gui_phases_passed": true,
+    "initial_audit_passed": false,
+    "reason": "Normal runtime WAL/SHM were misclassified as temporary residue; corrected audit preserves and validates logical SQLite state.",
+    "corrected_after_the_fact_audit": ".tools/runtime/recovery-profile-launch-2026-10-15/corrected-file-audit.json"
+  }
+}

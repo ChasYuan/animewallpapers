@@ -1,0 +1,85 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "abd6706738fea60bd9642b0a8925a0bebdb87caece6c7ebe7a18e0bf821f3537",
+  "phases": [
+    {
+      "phase": "downloads-jpeg-live",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 1,
+        "stage": "downloads-jpeg-live-complete",
+        "alert": "",
+        "connection": "jpeg-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-jpeg-restore",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-jpeg-restore-complete",
+        "alert": "",
+        "connection": "jpeg-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-jpeg-damaged",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-jpeg-damaged-complete",
+        "alert": "",
+        "connection": "jpeg-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-jpeg-missing",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-jpeg-missing-complete",
+        "alert": "",
+        "connection": "jpeg-save-visible-dom"
+      }
+    }
+  ],
+  "passed": true,
+  "variant": "jpeg",
+  "file_audit": {
+    "schema_version": 15,
+    "database_integrity": "ok",
+    "post_id": 1270411,
+    "variant": "jpeg",
+    "bytes": 446721,
+    "width": 2200,
+    "height": 1384,
+    "sha256": "80b20de7164a81672ad9e5634e1869f53777dea397fc83191a13b82bc7b9323a",
+    "preserved_original_matches": true,
+    "final_state": "paused",
+    "needs_verification": false,
+    "error_code": "file_missing"
+  }
+}

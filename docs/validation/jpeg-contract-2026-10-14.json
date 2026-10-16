@@ -1,0 +1,37 @@
+{
+  "applicationChanged": false,
+  "capturedAtUnixSeconds": 1791968257,
+  "method": "Rust anonymous HTTPS GET; no redirects/credentials/remote writes; fresh ID+Safe API v2 then validated files.yande.re variant URL; 8s connect/20s request; 2MiB metadata/8MiB body; bounded full JPEG decode",
+  "results": [
+    {
+      "bodyHttpStatus": 200,
+      "bodyVerified": true,
+      "decoded": {
+        "bytes": 2128553,
+        "height": 2250,
+        "sha256": "c546f9d12741c249e13813df239b959d860982f6849e90dd1902cfd813111ef2",
+        "width": 4000
+      },
+      "elapsedMs": 5260,
+      "jpeg": {
+        "declaredBytes": 2128553,
+        "height": 2250,
+        "url": "https://files.yande.re/jpeg/d5d819909679bd91f251356f09e6bd94/yande.re%201270237%20animal_ears%20asian_clothes%20bandages%20halloween%20heterochromia%20jingran%20kitsune%20rover_%28male%29%20suoming%20tagme%20tattoo%20witch%20wuthering_waves.jpg",
+        "width": 4000
+      },
+      "metadataHttpStatus": 200,
+      "metadataSha256": "626e2ebcc24cf4649ca2d5ba998347974637ed684a44dbeb0a5b6fc5b1fe0e91",
+      "postId": 1270237,
+      "receivedBytes": 2128553
+    },
+    {
+      "bodyVerified": false,
+      "elapsedMs": 228,
+      "error": "jpeg_url_scope",
+      "metadataHttpStatus": 200,
+      "metadataSha256": "4ba0cd761c556f06c6ca7aaf30b1aaaa2037071ff293466b870ff0a93ffa1175",
+      "postId": 1262252
+    }
+  ],
+  "variant": "jpeg"
+}

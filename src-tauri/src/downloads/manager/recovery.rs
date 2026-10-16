@@ -1,6 +1,6 @@
 //! 启动时只检查已登记的本地预览；不发网络、不覆盖／重下损坏文件。
 use super::{Downloads, verify_and_cleanup};
-use crate::core::AppError;
+use crate::{core::AppError, storage::download_tasks::DownloadTask};
 use serde::Serialize;
 use std::{sync::Arc, sync::atomic::Ordering, time::Duration};
 
@@ -46,46 +46,51 @@ impl Downloads {
                 if visited > 1000 {
                     return Err(AppError::cancelled());
                 }
-                if !task.needs_verification || task.state == "transferring" {
-                    continue;
-                }
-                // 旧库／目录契约不明的记录只展示待核验，不能访问旧任意路径。
-                if task.sha256.is_none() || self.task_path(&task).is_err() {
-                    self.recovery.lock().expect("下载恢复状态锁").skipped += 1;
-                    continue;
-                }
-                tokio::time::sleep(delay).await;
-                let permit = self
-                    .checks
-                    .clone()
-                    .acquire_owned()
-                    .await
-                    .map_err(|_| AppError::cancelled())?;
-                // 等待期间可能已由用户完成核验，重新读取修订／状态。
-                let current = self.storage.download_task(task.task_id).await?;
-                if !current.needs_verification || current.state == "transferring" {
-                    continue;
-                }
-                let result = self
-                    .verify_permit(task.task_id, verify_and_cleanup, permit)
-                    .await;
-                let mut status = self.recovery.lock().expect("下载恢复状态锁");
-                status.checked += 1;
-                match result {
-                    Ok(found) if found.state == "completed" && !found.needs_verification => {
-                        status.verified += 1
-                    }
-                    Ok(found) if found.error_code.as_deref() == Some("file_missing") => {
-                        status.missing += 1
-                    }
-                    _ => status.failed += 1,
-                }
+                self.recover_task(task, delay).await?;
             }
             before = page.next_before;
             if before.is_none() {
                 return Ok(());
             }
         }
+    }
+    async fn recover_task(&self, task: DownloadTask, delay: Duration) -> Result<(), AppError> {
+        if !task.needs_verification || task.state == "transferring" {
+            return Ok(());
+        }
+        // 旧库／目录契约不明的记录只展示待核验，不能访问旧任意路径。
+        if task.sha256.is_none() || self.task_path(&task).is_err() {
+            self.recovery.lock().expect("下载恢复状态锁").skipped += 1;
+            return Ok(());
+        }
+        tokio::time::sleep(delay).await;
+        let permit = self
+            .checks
+            .clone()
+            .acquire_owned()
+            .await
+            .map_err(|_| AppError::cancelled())?;
+        // 等待期间可能已由用户完成核验，重新读取修订／状态。
+        let Some(current) = self.storage.download_task_if_present(task.task_id).await? else {
+            // 明确清理只移除历史行，不能中断其余页或重建已清理记录。
+            return Ok(());
+        };
+        if !current.needs_verification || current.state == "transferring" {
+            return Ok(());
+        }
+        let result = self
+            .verify_permit(task.task_id, verify_and_cleanup, permit)
+            .await;
+        let mut status = self.recovery.lock().expect("下载恢复状态锁");
+        status.checked += 1;
+        match result {
+            Ok(found) if found.state == "completed" && !found.needs_verification => {
+                status.verified += 1
+            }
+            Ok(found) if found.error_code.as_deref() == Some("file_missing") => status.missing += 1,
+            _ => status.failed += 1,
+        }
+        Ok(())
     }
 }
 
@@ -193,6 +198,122 @@ mod tests {
         }
         assert_eq!(manager.page(None).await.unwrap().items.len(), 24);
         assert_eq!(manager.page(Some(5)).await.unwrap().items.len(), 4);
+    }
+    #[tokio::test]
+    async fn history_cleared_after_page_snapshot_does_not_abort_remaining_recovery() {
+        let (dir, manager, body) = fixture(3, false).await;
+        let page = manager.page(None).await.unwrap();
+        assert_eq!(page.items[0].task_id, 3);
+        // 确定性地重现：后台页快照已取出，用户先核验并明确清理其中一行。
+        manager.verify(3).await.unwrap();
+        let review = manager.review_history(None).await.unwrap();
+        assert_eq!(review.items.len(), 1);
+        assert_eq!(
+            manager
+                .clear_history(review.review_id.as_deref().unwrap())
+                .await
+                .unwrap(),
+            1
+        );
+        for task in page.items {
+            manager
+                .recover_task(task, Duration::ZERO)
+                .await
+                .expect("已明确清理的行不能中断剩余恢复");
+        }
+        let status = manager.recovery_status();
+        assert_eq!((status.checked, status.verified, status.failed), (2, 2, 0));
+        assert_eq!(manager.page(None).await.unwrap().items.len(), 2);
+        assert!(manager.storage.download_task(3).await.is_err());
+        for id in 1..=3 {
+            assert_eq!(
+                fs::read(
+                    dir.0
+                        .join(format!("saved-previews/yandere-{id}-preview.jpg"))
+                )
+                .unwrap(),
+                body
+            );
+        }
+        assert!(manager.checks.clone().try_acquire_owned().is_ok());
+    }
+    #[tokio::test]
+    async fn clearing_the_snapshot_page_cursor_preserves_later_page_recovery_and_all_images() {
+        let (dir, manager, body) = fixture(28, false).await;
+        let first = manager.page(None).await.unwrap();
+        assert_eq!(first.items.len(), 24);
+        let cursor = first.next_before.unwrap();
+        assert_eq!(cursor, 5);
+        manager.verify(cursor).await.unwrap();
+        let review = manager.review_history(None).await.unwrap();
+        assert_eq!(review.items.len(), 1);
+        assert_eq!(
+            manager
+                .clear_history(review.review_id.as_deref().unwrap())
+                .await
+                .unwrap(),
+            1
+        );
+        for task in first.items {
+            manager.recover_task(task, Duration::ZERO).await.unwrap();
+        }
+        // 游标行已不存在，下一页仍必须按原数值取到剩下四条，而非提前结束。
+        let last = manager.page(Some(cursor)).await.unwrap();
+        assert_eq!(last.items.len(), 4);
+        assert!(last.next_before.is_none());
+        for task in last.items {
+            manager.recover_task(task, Duration::ZERO).await.unwrap();
+        }
+        let status = manager.recovery_status();
+        assert_eq!(
+            (status.checked, status.verified, status.failed),
+            (27, 27, 0)
+        );
+        assert!(
+            manager
+                .storage
+                .download_task_if_present(cursor)
+                .await
+                .unwrap()
+                .is_none()
+        );
+        for id in 1..=28 {
+            assert_eq!(
+                fs::read(
+                    dir.0
+                        .join(format!("saved-previews/yandere-{id}-preview.jpg"))
+                )
+                .unwrap(),
+                body
+            );
+        }
+        assert!(manager.checks.clone().try_acquire_owned().is_ok());
+    }
+    #[tokio::test]
+    async fn snapshot_recovery_does_not_treat_unavailable_storage_as_a_removed_history_row() {
+        let (dir, manager, body) = fixture(1, false).await;
+        let task = manager.page(None).await.unwrap().items.remove(0);
+        let blocked = Downloads::new(
+            Storage::start_unavailable(AppError::new(
+                "storage_test_unavailable",
+                "本次测试存储不可用",
+            ))
+            .unwrap(),
+            manager.directory.clone(),
+        );
+        assert_eq!(
+            blocked
+                .recover_task(task, Duration::ZERO)
+                .await
+                .unwrap_err()
+                .code,
+            "storage_test_unavailable"
+        );
+        assert_eq!(blocked.recovery_status().checked, 0);
+        assert_eq!(
+            fs::read(dir.0.join("saved-previews/yandere-1-preview.jpg")).unwrap(),
+            body
+        );
     }
     #[tokio::test]
     async fn background_waits_for_manual_worker_and_does_not_repeat_a_completed_verification() {

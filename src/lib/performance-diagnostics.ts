@@ -1,6 +1,7 @@
 import { previewQueue, type PreviewQueueSnapshot } from './preview-queue.ts';
 import type { ConnectionPath, Post } from './contracts';
 import type { PreviewFailure } from './preview';
+import { ImageLoadingDiagnostic, type ImageReadyMode, type ImageReadyStats } from './image-loading-diagnostics.ts';
 
 // 仅保留固定数据集的身份／代次标识；逐秒DOM扫描可能漏掉短暂解码结果。
 export class DecodedGridObservation {
@@ -45,8 +46,12 @@ declare global {
     __ANIMEWALLPAPER_DECODED_GRID__?: () => number[];
     __ANIMEWALLPAPER_SET_PREVIEW_MODE__?: (mode: MeasurementPreviewMode) => Promise<MeasurementPreviewMode>;
     __ANIMEWALLPAPER_DOM_COHORT__?: (operation: 'begin' | 'read') => DetachedGridSnapshot;
+    __ANIMEWALLPAPER_IMAGE_COHORT__?: (operation: 'begin' | 'read') => DetachedGridSnapshot;
     __ANIMEWALLPAPER_SET_RESOURCE_URI_MODE__?: (mode: MeasurementResourceUriMode) => MeasurementResourceUriMode;
     __ANIMEWALLPAPER_RESOURCE_URI__?: (resource: string) => string;
+    __ANIMEWALLPAPER_SET_IMAGE_READY_MODE__?: (mode: ImageReadyMode) => ImageReadyStats;
+    __ANIMEWALLPAPER_IMAGE_READY_STATS__?: () => ImageReadyStats;
+    __ANIMEWALLPAPER_LOAD_IMAGE__?: (image: HTMLImageElement, source: string, signal: AbortSignal) => Promise<void>;
   }
 }
 
@@ -97,13 +102,13 @@ export class DetachedGridObservation {
   clear(): void { this.refs = []; this.seen = new WeakSet(); }
 }
 
-export function observeDetachedGrid(viewport: HTMLElement): { snapshot(): DetachedGridSnapshot; dispose(): void } {
+export function observeDetachedGrid(viewport: HTMLElement, selector: '.post-card'|'img' = '.post-card'): { snapshot(): DetachedGridSnapshot; dispose(): void } {
   const cohort = new DetachedGridObservation();
   const observer = new MutationObserver(records => {
     for (const record of records) for (const node of record.removedNodes) {
       if (!(node instanceof HTMLElement)) continue;
-      if (node.matches('.post-card')) cohort.observe(node);
-      for (const card of node.querySelectorAll<HTMLElement>('.post-card')) cohort.observe(card);
+      if (node.matches(selector)) cohort.observe(node);
+      for (const card of node.querySelectorAll<HTMLElement>(selector)) cohort.observe(card);
     }
     if (cohort.observedCount === 256) observer.disconnect();
   });
@@ -119,6 +124,14 @@ export function ipcCallbackCount(internals: unknown): number | null {
 
 // 仅由显式测量前端构建安装；返回固定计数，不暴露任务、资源、URL或账号。
 export function installPreviewDiagnostics(prepareLiveGrid: () => Promise<PerformanceGridReceipt>, decodedGrid: () => number[], setPreviewMode?: (mode: MeasurementPreviewMode) => Promise<MeasurementPreviewMode>): () => void {
+  Object.defineProperty(window, '__ANIMEWALLPAPER_MEASUREMENT_BRIDGE_V1__', {value:true,configurable:true});
+  const imageLoading = new ImageLoadingDiagnostic();
+  const configureImageReady = (mode: ImageReadyMode) => imageLoading.configure(mode);
+  const imageReadyStats = () => imageLoading.snapshot();
+  const loadImage = (image: HTMLImageElement, source: string, signal: AbortSignal) => imageLoading.run(image, source, signal);
+  Object.defineProperty(window, '__ANIMEWALLPAPER_SET_IMAGE_READY_MODE__', {value:configureImageReady,configurable:true});
+  Object.defineProperty(window, '__ANIMEWALLPAPER_IMAGE_READY_STATS__', {value:imageReadyStats,configurable:true});
+  Object.defineProperty(window, '__ANIMEWALLPAPER_LOAD_IMAGE__', {value:loadImage,configurable:true});
   const snapshot = () => ({...previewQueue.snapshot(),
     ipcCallbacks: ipcCallbackCount('__TAURI_INTERNALS__' in window ? window.__TAURI_INTERNALS__ : null),
   });
@@ -153,7 +166,22 @@ export function installPreviewDiagnostics(prepareLiveGrid: () => Promise<Perform
     return detached.snapshot();
   };
   Object.defineProperty(window, '__ANIMEWALLPAPER_DOM_COHORT__', {value:domCohort,configurable:true});
+  let detachedImages: ReturnType<typeof observeDetachedGrid> | undefined;
+  const imageCohort = (operation: 'begin' | 'read') => {
+    if (operation === 'begin') {
+      const viewport = document.querySelector('.grid-viewport');
+      if (!(viewport instanceof HTMLElement)) throw new Error('测量网格未就绪');
+      detachedImages?.dispose(); detachedImages = observeDetachedGrid(viewport, 'img');
+    } else if (operation !== 'read') throw new Error('测量图片DOM操作无效');
+    if (!detachedImages) throw new Error('测量图片DOM观察未开始');
+    return detachedImages.snapshot();
+  };
+  Object.defineProperty(window, '__ANIMEWALLPAPER_IMAGE_COHORT__', {value:imageCohort,configurable:true});
   return () => {
+    Reflect.deleteProperty(window, '__ANIMEWALLPAPER_MEASUREMENT_BRIDGE_V1__');
+    if (window.__ANIMEWALLPAPER_SET_IMAGE_READY_MODE__ === configureImageReady) delete window.__ANIMEWALLPAPER_SET_IMAGE_READY_MODE__;
+    if (window.__ANIMEWALLPAPER_IMAGE_READY_STATS__ === imageReadyStats) delete window.__ANIMEWALLPAPER_IMAGE_READY_STATS__;
+    if (window.__ANIMEWALLPAPER_LOAD_IMAGE__ === loadImage) delete window.__ANIMEWALLPAPER_LOAD_IMAGE__;
     if (window.__ANIMEWALLPAPER_PREVIEW_QUEUE__ === snapshot)
       delete window.__ANIMEWALLPAPER_PREVIEW_QUEUE__;
     if (window.__ANIMEWALLPAPER_PREPARE_LIVE_GRID__ === prepareLiveGrid)
@@ -164,5 +192,7 @@ export function installPreviewDiagnostics(prepareLiveGrid: () => Promise<Perform
     if (window.__ANIMEWALLPAPER_RESOURCE_URI__ === resourceUri) delete window.__ANIMEWALLPAPER_RESOURCE_URI__;
     detached?.dispose(); detached = undefined;
     if (window.__ANIMEWALLPAPER_DOM_COHORT__ === domCohort) delete window.__ANIMEWALLPAPER_DOM_COHORT__;
+    detachedImages?.dispose(); detachedImages = undefined;
+    if (window.__ANIMEWALLPAPER_IMAGE_COHORT__ === imageCohort) delete window.__ANIMEWALLPAPER_IMAGE_COHORT__;
   };
 }

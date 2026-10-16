@@ -3,15 +3,18 @@ use rusqlite::{Connection, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
 use std::{path::PathBuf, sync::mpsc, time::Duration};
 use tokio::sync::oneshot;
+pub(crate) mod download_directory;
 pub mod download_tasks;
 mod export;
 mod export_file;
 mod favorites;
 mod history;
 mod import;
+mod lifecycle;
 pub mod mirror;
 mod searches;
 pub mod snapshots;
+mod startup;
 pub mod sync_queue;
 mod viewed;
 pub use export_file::ExportReceipt;
@@ -37,11 +40,47 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/013-download-lifecycle.sql"),
     include_str!("../migrations/014-download-variants.sql"),
     include_str!("../migrations/015-download-jpeg.sql"),
+    include_str!("../migrations/016-download-original-jpeg.sql"),
+    include_str!("../migrations/017-download-format.sql"),
+    include_str!("../migrations/018-download-directory.sql"),
 ];
 
 fn storage_error(_: rusqlite::Error) -> AppError {
     // 数据库错误可能携带路径或数据，不进入 IPC／日志。
     AppError::new("storage", "本地数据库不可用，原数据已保留")
+}
+
+fn preflight_database(path: &std::path::Path) -> Result<(), AppError> {
+    use std::io::Read;
+    let metadata = match std::fs::symlink_metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(_) => return Err(AppError::new("storage", "本地数据库不可读，原数据已保留")),
+    };
+    let invalid = || AppError::new("storage", "本地数据库文件头无效，原数据与旁文件已保留");
+    if !metadata.file_type().is_file() {
+        return Err(invalid());
+    }
+    // 先读主文件，避免SQLite在发现明显损坏／未来版本之前处理原journal或WAL。
+    // WAL中尚未checkpoint的版本仍由正常迁移再次校验，此处不猜测或清理旁文件。
+    let mut header = [0; 100];
+    std::fs::File::open(path)
+        .and_then(|mut file| file.read_exact(&mut header))
+        .map_err(|_| invalid())?;
+    if &header[..16] != b"SQLite format 3\0"
+        || !matches!(header[18], 1 | 2)
+        || !matches!(header[19], 1 | 2)
+    {
+        return Err(invalid());
+    }
+    let version = u32::from_be_bytes(header[60..64].try_into().map_err(|_| invalid())?);
+    if version as usize > MIGRATIONS.len() {
+        return Err(AppError::new(
+            "database_newer",
+            "数据库来自较新版本，请使用对应版本打开",
+        ));
+    }
+    Ok(())
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
@@ -133,6 +172,12 @@ impl Database {
             .map_err(storage_error)
     }
     pub fn open(path: &std::path::Path) -> Result<Self, AppError> {
+        preflight_database(path)?;
+        startup::preflight_sidecars(path)?;
+        Self::open_validated(path)
+    }
+
+    fn open_validated(path: &std::path::Path) -> Result<Self, AppError> {
         let mut connection = Connection::open(path).map_err(storage_error)?;
         connection
             .busy_timeout(Duration::from_millis(250))
@@ -351,6 +396,10 @@ fn migrate(connection: &mut Connection, migrations: &[&str]) -> Result<(), AppEr
 }
 
 enum Action {
+    #[cfg(test)]
+    HoldWorker(mpsc::Sender<()>, mpsc::Receiver<()>),
+    ReadDownloadDirectory,
+    SaveDownloadDirectory(Option<download_directory::DirectoryIdentity>),
     SnapshotCreate(PathBuf, tokio::sync::OwnedSemaphorePermit),
     SnapshotList(PathBuf),
     SnapshotVerify(PathBuf, String, tokio::sync::OwnedSemaphorePermit),
@@ -380,6 +429,9 @@ enum Action {
 }
 #[derive(Debug)]
 enum Response {
+    #[cfg(test)]
+    WorkerReleased,
+    DownloadDirectory(Option<download_directory::DirectoryIdentity>),
     Snapshot(snapshots::SnapshotReceipt),
     Snapshots(snapshots::SnapshotList),
     Rehearsal(snapshots::SnapshotRehearsal),
@@ -409,109 +461,165 @@ struct Request {
 pub struct Storage {
     sender: mpsc::SyncSender<Request>,
     snapshots: std::sync::Arc<tokio::sync::Semaphore>,
+    identity: std::sync::Arc<()>,
 }
 
 impl Storage {
+    #[cfg(test)]
+    pub(crate) fn hold_requests_for_test(&self) -> (mpsc::Receiver<()>, mpsc::Sender<()>) {
+        let (entered, waiting) = mpsc::channel();
+        let (release, held) = mpsc::channel();
+        let (reply, _) = oneshot::channel();
+        assert!(
+            self.sender
+                .try_send(Request {
+                    action: Action::HoldWorker(entered, held),
+                    reply
+                })
+                .is_ok()
+        );
+        (waiting, release)
+    }
+
     pub fn start(directory: PathBuf) -> Result<Self, AppError> {
+        Self::start_with(Ok(directory))
+    }
+
+    /// 恢复选择失效时不打开任何业务数据库，仍允许读取已发布快照。
+    pub fn start_unavailable(error: AppError) -> Result<Self, AppError> {
+        Self::start_with(Err(error))
+    }
+
+    fn start_with(directory: Result<PathBuf, AppError>) -> Result<Self, AppError> {
         let (sender, receiver) = mpsc::sync_channel::<Request>(32);
         std::thread::Builder::new()
             .name("wallpaper-storage".into())
             .spawn(move || {
-                let mut database = std::fs::create_dir_all(&directory)
-                    .map_err(|_| AppError::new("storage", "无法创建应用数据目录"))
-                    .and_then(|()| Database::open(&directory.join("wallpaper.sqlite3")));
+                let lease = directory.and_then(|directory| {
+                    std::fs::create_dir_all(&directory)
+                        .map_err(|_| AppError::new("storage", "无法创建应用数据目录"))
+                        .and_then(|()| lifecycle::Lease::acquire(&directory))
+                });
+                let mut database = lease
+                    .as_ref()
+                    .map_err(Clone::clone)
+                    .and_then(|lease| Database::open(&lease.directory().join("wallpaper.sqlite3")));
                 while let Ok(request) = receiver.recv() {
-                    let result = match &mut database {
-                        Ok(database) => match request.action {
-                            Action::SnapshotCreate(root, _permit) => {
-                                database.create_snapshot(&root).map(Response::Snapshot)
-                            }
-                            Action::SnapshotList(root) => {
-                                snapshots::list(&root).map(Response::Snapshots)
-                            }
-                            Action::SnapshotVerify(root, id, _permit) => {
-                                snapshots::verify(&root, &id).map(Response::Snapshot)
-                            }
-                            Action::SnapshotRehearse(root, id, _permit) => {
-                                snapshots::rehearse(&root, &id).map(Response::Rehearsal)
-                            }
-                            Action::Download(action) => {
-                                database.download_action(action).map(Response::Download)
-                            }
-                            Action::Sync(action) => {
-                                database.sync_action(action).map(Response::Sync)
-                            }
-                            Action::Mirror(action) => {
-                                database.mirror_action(action).map(Response::Mirror)
-                            }
-                            Action::PreviewImport(json) => {
-                                database.preview_import(&json).map(Response::ImportReviewed)
-                            }
-                            Action::ImportFavorites(json, expected) => database
-                                .import_favorites(&json, expected)
-                                .map(Response::ImportReviewed),
-                            Action::ExportFavorites(directory) => database
-                                .favorite_archive()
-                                .and_then(|archive| export_file::save(&directory, archive))
-                                .map(Response::Exported),
-                            Action::RecordView(post) => {
-                                database.record_view(post).map(|()| Response::ViewRecorded)
-                            }
-                            Action::ViewHistory(query) => {
-                                database.view_history(query).map(Response::Views)
-                            }
-                            Action::ClearViewHistory => database
-                                .clear_view_history()
-                                .map(|()| Response::ViewsCleared),
-                            Action::SearchHistory(query) => {
-                                database.search_history(query).map(Response::History)
-                            }
-                            Action::ClearSearchHistory => database
-                                .clear_search_history()
-                                .map(|()| Response::HistoryCleared),
-                            Action::RemoveFavorites(batch) => database
-                                .remove_favorites(batch)
-                                .map(Response::RemovedFavorites),
-                            Action::IsFavorite(key) => {
-                                database.is_favorite(key).map(Response::Favorite)
-                            }
-                            Action::AddFavorite(post) => {
-                                database.add_favorite(post).map(Response::Favorite)
-                            }
-                            Action::RemoveFavorite(key) => {
-                                database.remove_favorite(key).map(Response::Favorite)
-                            }
-                            Action::LocalFavorites(query) => {
-                                database.local_favorites(query).map(Response::Favorites)
-                            }
-                            Action::ReadSettings => database
-                                .settings()
-                                .map(|value| Response::Settings(Box::new(value))),
-                            Action::SaveRating(rating) => database
-                                .save_rating(rating)
-                                .map(|value| Response::Settings(Box::new(value))),
-                            Action::SaveDisplay(display) => database
-                                .save_display(display)
-                                .map(|value| Response::Settings(Box::new(value))),
-                            Action::SaveSearch(spec) => database
-                                .save_search(spec)
-                                .map(|value| Response::Settings(Box::new(value))),
-                            Action::ReadSavedSearches => {
-                                database.saved_searches().map(Response::SavedSearches)
-                            }
-                            Action::ChangeSavedSearch(action) => database
-                                .change_saved_search(action)
-                                .map(Response::SavedSearches),
+                    // 已发布快照的读取／演练不依赖当前数据库，坏库时仍保留恢复入口。
+                    let result = match request.action {
+                        #[cfg(test)]
+                        Action::HoldWorker(entered, release) => {
+                            let _ = entered.send(());
+                            let _ = release.recv_timeout(Duration::from_secs(2));
+                            Ok(Response::WorkerReleased)
+                        }
+                        Action::SnapshotList(root) => {
+                            snapshots::list(&root).map(Response::Snapshots)
+                        }
+                        Action::SnapshotVerify(root, id, _permit) => {
+                            snapshots::verify(&root, &id).map(Response::Snapshot)
+                        }
+                        Action::SnapshotRehearse(root, id, _permit) => {
+                            snapshots::rehearse(&root, &id).map(Response::Rehearsal)
+                        }
+                        action => match &mut database {
+                            Ok(database) => match action {
+                                #[cfg(test)]
+                                Action::HoldWorker(..) => unreachable!(),
+                                Action::ReadDownloadDirectory => database
+                                    .download_directory_permission()
+                                    .map(Response::DownloadDirectory),
+                                Action::SaveDownloadDirectory(identity) => database
+                                    .save_download_directory_permission(identity)
+                                    .map(Response::DownloadDirectory),
+                                Action::SnapshotCreate(root, _permit) => {
+                                    database.create_snapshot(&root).map(Response::Snapshot)
+                                }
+                                Action::SnapshotList(_)
+                                | Action::SnapshotVerify(..)
+                                | Action::SnapshotRehearse(..) => unreachable!(),
+                                Action::Download(action) => {
+                                    database.download_action(action).map(Response::Download)
+                                }
+                                Action::Sync(action) => {
+                                    database.sync_action(action).map(Response::Sync)
+                                }
+                                Action::Mirror(action) => {
+                                    database.mirror_action(action).map(Response::Mirror)
+                                }
+                                Action::PreviewImport(json) => {
+                                    database.preview_import(&json).map(Response::ImportReviewed)
+                                }
+                                Action::ImportFavorites(json, expected) => database
+                                    .import_favorites(&json, expected)
+                                    .map(Response::ImportReviewed),
+                                Action::ExportFavorites(directory) => database
+                                    .favorite_archive()
+                                    .and_then(|archive| export_file::save(&directory, archive))
+                                    .map(Response::Exported),
+                                Action::RecordView(post) => {
+                                    database.record_view(post).map(|()| Response::ViewRecorded)
+                                }
+                                Action::ViewHistory(query) => {
+                                    database.view_history(query).map(Response::Views)
+                                }
+                                Action::ClearViewHistory => database
+                                    .clear_view_history()
+                                    .map(|()| Response::ViewsCleared),
+                                Action::SearchHistory(query) => {
+                                    database.search_history(query).map(Response::History)
+                                }
+                                Action::ClearSearchHistory => database
+                                    .clear_search_history()
+                                    .map(|()| Response::HistoryCleared),
+                                Action::RemoveFavorites(batch) => database
+                                    .remove_favorites(batch)
+                                    .map(Response::RemovedFavorites),
+                                Action::IsFavorite(key) => {
+                                    database.is_favorite(key).map(Response::Favorite)
+                                }
+                                Action::AddFavorite(post) => {
+                                    database.add_favorite(post).map(Response::Favorite)
+                                }
+                                Action::RemoveFavorite(key) => {
+                                    database.remove_favorite(key).map(Response::Favorite)
+                                }
+                                Action::LocalFavorites(query) => {
+                                    database.local_favorites(query).map(Response::Favorites)
+                                }
+                                Action::ReadSettings => database
+                                    .settings()
+                                    .map(|value| Response::Settings(Box::new(value))),
+                                Action::SaveRating(rating) => database
+                                    .save_rating(rating)
+                                    .map(|value| Response::Settings(Box::new(value))),
+                                Action::SaveDisplay(display) => database
+                                    .save_display(display)
+                                    .map(|value| Response::Settings(Box::new(value))),
+                                Action::SaveSearch(spec) => database
+                                    .save_search(spec)
+                                    .map(|value| Response::Settings(Box::new(value))),
+                                Action::ReadSavedSearches => {
+                                    database.saved_searches().map(Response::SavedSearches)
+                                }
+                                Action::ChangeSavedSearch(action) => database
+                                    .change_saved_search(action)
+                                    .map(Response::SavedSearches),
+                            },
+                            Err(error) => Err(error.clone()),
                         },
-                        Err(error) => Err(error.clone()),
                     };
                     let _ = request.reply.send(result);
                 }
+                // 最后一个Sender消失不等于SQLite已经关闭；先完成checkpoint／析构，再允许下次预检。
+                drop(database);
+                drop(lease);
             })
             .map_err(|_| AppError::new("storage", "无法启动本地数据线程"))?;
         Ok(Self {
             sender,
             snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
+            identity: std::sync::Arc::new(()),
         })
     }
 
@@ -705,6 +813,63 @@ mod tests {
             .unwrap();
     }
 
+    #[tokio::test]
+    async fn unavailable_worker_never_opens_business_data_but_can_verify_published_snapshots() {
+        let directory = TestDirectory::new();
+        let mut database = Database::open(&directory.database()).unwrap();
+        database.save_rating(Rating::Safe).unwrap();
+        let snapshots = directory.0.join("snapshots");
+        let receipt = database.create_snapshot(&snapshots).unwrap();
+        drop(database);
+        let source = std::fs::read(directory.database()).unwrap();
+        let storage =
+            Storage::start_unavailable(AppError::new("recovery_selection_file", "test blocked"))
+                .unwrap();
+        let clone = storage.clone();
+        assert_eq!(
+            storage.settings().await.unwrap_err().code,
+            "recovery_selection_file"
+        );
+        assert_eq!(
+            clone.save_rating(Rating::Explicit).await.unwrap_err().code,
+            "recovery_selection_file"
+        );
+        let forbidden = directory.0.join("must-not-create");
+        assert_eq!(
+            storage
+                .create_snapshot(forbidden.clone())
+                .await
+                .unwrap_err()
+                .code,
+            "recovery_selection_file"
+        );
+        assert_eq!(
+            storage
+                .export_favorites(forbidden.clone())
+                .await
+                .unwrap_err()
+                .code,
+            "recovery_selection_file"
+        );
+        assert!(!forbidden.exists());
+        assert_eq!(
+            storage
+                .snapshots(snapshots.clone())
+                .await
+                .unwrap()
+                .items
+                .len(),
+            1
+        );
+        let verified = storage
+            .verify_snapshot(snapshots, receipt.manifest.id.clone())
+            .await
+            .unwrap();
+        assert_eq!(verified.manifest.sha256, receipt.manifest.sha256);
+        assert_eq!(std::fs::read(directory.database()).unwrap(), source);
+        assert!(!directory.0.join("wallpaper.sqlite3").exists());
+    }
+
     #[test]
     fn last_search_reopens_normalized_at_first_page_with_global_rating() {
         let directory = TestDirectory::new();
@@ -819,14 +984,6 @@ mod tests {
             .execute("UPDATE settings SET last_search='broken'", [])
             .unwrap();
         assert_eq!(database.settings().unwrap_err().code, "storage_contract");
-        drop(database);
-        let database = Database::open(&directory.database()).unwrap();
-        assert_eq!(database.settings().unwrap_err().code, "storage_contract");
-        let raw: String = database
-            .connection
-            .query_row("SELECT last_search FROM settings", [], |row| row.get(0))
-            .unwrap();
-        assert_eq!(raw, "broken");
         assert!(
             database
                 .connection
@@ -836,6 +993,23 @@ mod tests {
                 )
                 .is_err()
         );
+        drop(database);
+        let before = std::fs::read(directory.database()).unwrap();
+        let error = match Database::open(&directory.database()) {
+            Ok(_) => panic!("坏查询不得越过启动预检"),
+            Err(error) => error,
+        };
+        assert_eq!(error.code, "storage_contract");
+        assert_eq!(std::fs::read(directory.database()).unwrap(), before);
+        let readonly = Connection::open_with_flags(
+            directory.database(),
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )
+        .unwrap();
+        let raw: String = readonly
+            .query_row("SELECT last_search FROM settings", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(raw, "broken");
     }
 
     #[tokio::test]
@@ -1535,6 +1709,47 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn next_actor_waits_for_old_connection_close_without_blocking_other_directories() {
+        let directory = TestDirectory::new();
+        let path = directory.0.join("serialized-worker");
+        let first = Storage::start(path.clone()).unwrap();
+        first.save_rating(Rating::Safe).await.unwrap();
+        let (entered, waiting) = mpsc::channel();
+        let (release, held) = mpsc::channel();
+        let (reply, finished) = oneshot::channel();
+        first
+            .sender
+            .send(Request {
+                action: Action::HoldWorker(entered, held),
+                reply,
+            })
+            .unwrap();
+        waiting.recv_timeout(Duration::from_secs(1)).unwrap();
+        drop(first);
+        let second = Storage::start(path).unwrap();
+        assert!(
+            tokio::time::timeout(Duration::from_millis(50), second.settings())
+                .await
+                .is_err()
+        );
+        let independent = Storage::start(directory.0.join("independent-worker")).unwrap();
+        assert_eq!(
+            tokio::time::timeout(Duration::from_millis(500), independent.settings())
+                .await
+                .unwrap()
+                .unwrap()
+                .rating,
+            Rating::All
+        );
+        release.send(()).unwrap();
+        assert!(matches!(
+            finished.await.unwrap().unwrap(),
+            Response::WorkerReleased
+        ));
+        assert_eq!(second.settings().await.unwrap().rating, Rating::Safe);
+    }
+
+    #[tokio::test]
     async fn local_favorites_worker_reopens_without_credentials_or_resource_tokens() {
         let directory = TestDirectory::new();
         let path = directory.0.join("favorite-worker");
@@ -1666,6 +1881,7 @@ mod tests {
         let storage = Storage {
             sender,
             snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
+            identity: std::sync::Arc::new(()),
         };
         assert_eq!(storage.settings().await.unwrap_err().code, "busy");
     }

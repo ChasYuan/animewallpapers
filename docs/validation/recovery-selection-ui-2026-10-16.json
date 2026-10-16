@@ -1,0 +1,179 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "36f540a81c30cecd026a97e11227f7ef774f2a9a6adbcf40d9f183a2a5f2e97a",
+  "source_sha256": {
+    "scripts/measure_recovery_selection.py": "f314b85683f56d27c07fc0bed6bae925a2323e36b8682c2c428c43ac4c581207",
+    "scripts/webview-recovery-selection-smoke.js": "9fe328dfe42e5ab1916741cb5ad6f97ca3671bb7e04bc2d93349af9912236cd7",
+    "src-tauri/src/lib.rs": "7d0eb71ce8dfc8505b36ef92ced6078d45a5fdf4f41c1c60bdc2ef2456c09ef5",
+    "src-tauri/src/storage/snapshots/profiles/selection.rs": "d4577d5cb18b3064c69633c524a890128d8b9458b8f6a8e76040bbb6394d2407"
+  },
+  "phases": [
+    {
+      "mode": "recovery-selection-create",
+      "case": "recovery-selection-create",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "recovery-selection-create-complete",
+        "alert": "",
+        "connection": "isolated-persistent-selection-startup"
+      }
+    },
+    {
+      "mode": "recovery-selection-open",
+      "case": "recovery-selection-open",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "recovery-selection-open-complete",
+        "alert": "",
+        "connection": "isolated-persistent-selection-startup"
+      }
+    },
+    {
+      "mode": "recovery-selection-reopen",
+      "case": "recovery-selection-reopen",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "recovery-selection-reopen-complete",
+        "alert": "",
+        "connection": "isolated-persistent-selection-startup"
+      }
+    },
+    {
+      "mode": "recovery-selection-original",
+      "case": "recovery-selection-original",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "recovery-selection-original-complete",
+        "alert": "",
+        "connection": "isolated-persistent-selection-startup"
+      }
+    },
+    {
+      "mode": "recovery-selection-reject",
+      "case": "corrupt-selection",
+      "passed": true,
+      "exit_code": 1,
+      "timed_out": false,
+      "receipt": null,
+      "databases_preserved": true,
+      "selection_preserved": true
+    },
+    {
+      "mode": "recovery-selection-reject",
+      "case": "missing-profile",
+      "passed": true,
+      "exit_code": 1,
+      "timed_out": false,
+      "receipt": null,
+      "databases_preserved": true,
+      "selection_preserved": true
+    },
+    {
+      "mode": "recovery-selection-reject",
+      "case": "replaced-directory",
+      "passed": true,
+      "exit_code": 1,
+      "timed_out": false,
+      "receipt": null,
+      "databases_preserved": true,
+      "selection_preserved": true
+    }
+  ],
+  "audits": [
+    {
+      "mode": "recovery-selection-create",
+      "original": {
+        "database_integrity": "ok",
+        "rating": "safe",
+        "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+        "directory_permission_revoked": true
+      },
+      "copy": {
+        "database_integrity": "ok",
+        "rating": "safe",
+        "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+        "directory_permission_revoked": true
+      },
+      "paths_consistent": true
+    },
+    {
+      "mode": "recovery-selection-open",
+      "original": {
+        "database_integrity": "ok",
+        "rating": "safe",
+        "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+        "directory_permission_revoked": true
+      },
+      "copy": {
+        "database_integrity": "ok",
+        "rating": "explicit",
+        "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+        "directory_permission_revoked": true
+      },
+      "paths_consistent": true
+    },
+    {
+      "mode": "recovery-selection-reopen",
+      "original": {
+        "database_integrity": "ok",
+        "rating": "safe",
+        "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+        "directory_permission_revoked": true
+      },
+      "copy": {
+        "database_integrity": "ok",
+        "rating": "explicit",
+        "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+        "directory_permission_revoked": true
+      },
+      "paths_consistent": true
+    },
+    {
+      "mode": "recovery-selection-original",
+      "original": {
+        "database_integrity": "ok",
+        "rating": "safe",
+        "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+        "directory_permission_revoked": true
+      },
+      "copy": {
+        "database_integrity": "ok",
+        "rating": "explicit",
+        "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+        "directory_permission_revoked": true
+      },
+      "paths_consistent": true
+    }
+  ],
+  "fixture_preserved": true,
+  "scope": "isolated KDE visible DOM and explicit smoke-only selector; no production switching, daily data, network, physical input, power loss or other platform validation"
+}

@@ -12,6 +12,9 @@
   report.live.downloadProbe = {variant:downloadVariant,postIds:[],gridPostIds:[],acceptedTasks:0,completedTasks:0,samples:[]};
   const seenGrid=new Set();
   const seenJpeg=new Set();
+  const seenOriginal=new Map();
+  const originalFileSelection='__ORIGINAL_FILE_SELECTION__';
+  const originalFormat='__ORIGINAL_FORMAT__';
   let activityTimer=null, activityInFlight=false, activityFailed=false;
   const decoded = (image) => image.dataset.decoded === 'true' && image.complete && image.naturalWidth > 0;
   const waitFor = async (condition) => {
@@ -84,6 +87,13 @@
         for(const card of document.querySelectorAll('.post-card')) {
           seenGrid.add(Number(card.dataset.postId));
           if(card.dataset.jpegDownload==='true') seenJpeg.add(Number(card.dataset.postId));
+          if(card.dataset.originalDownload==='true') {
+            const bytes=Number(card.dataset.originalBytes);
+            if(!Number.isSafeInteger(bytes) || bytes<=0 || bytes>8*1024*1024) throw new Error('image-unavailable');
+            const format=card.dataset.originalFormat==='png'?'png':['jpg','jpeg'].includes(card.dataset.originalFormat)?'jpeg':null;
+            if(!format) throw new Error('image-unavailable');
+            if(originalFormat==='all' || originalFormat===format) seenOriginal.set(Number(card.dataset.postId),bytes);
+          }
         }
         report.maxMounted = Math.max(report.maxMounted, mounted);
         report.maxDecoded = Math.max(report.maxDecoded, [...document.querySelectorAll('.post-card img')].filter(decoded).length);
@@ -109,7 +119,7 @@
     report.live.cacheSamples.push(await invoke('preview_read_stats'));
     // 同一启动方式／观察器对照preview和Sample；不把两次成功当作持续重叠。
     report.stage = 'downloads-up';
-    const candidates=downloadVariant==='jpeg' ? [...seenJpeg].sort((a,b)=>a-b).slice(0,2) : [...document.querySelectorAll('.post-card[data-sample-download="true"]')].slice(0,2).map(card=>Number(card.dataset.postId));
+    const candidates=downloadVariant==='original' ? [...seenOriginal].sort((a,b)=>(originalFileSelection==='smallest'?a[1]-b[1]:b[1]-a[1]) || a[0]-b[0]).slice(0,2).map(item=>item[0]) : downloadVariant==='jpeg' ? [...seenJpeg].sort((a,b)=>a-b).slice(0,2) : [...document.querySelectorAll('.post-card[data-sample-download="true"]')].slice(0,2).map(card=>Number(card.dataset.postId));
     if(candidates.length!==2) throw new Error('image-unavailable');
     report.live.downloadProbe.postIds=candidates;
     report.live.downloadProbe.gridPostIds=[...seenGrid].sort((a,b)=>a-b);

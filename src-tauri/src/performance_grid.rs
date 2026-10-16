@@ -132,6 +132,7 @@ mod tests {
                     preview_url: reqwest::Url::parse("https://files.yande.re/test.jpg").unwrap(),
                     sample: None,
                     jpeg: None,
+                    original: None,
                 })
                 .collect(),
             connection: ConnectionPath::Api,

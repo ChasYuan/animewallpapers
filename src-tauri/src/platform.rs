@@ -1,4 +1,4 @@
-use crate::core::{AppError, Post, links::external_url};
+use crate::core::{AppError, Post, image::FileFormat, links::external_url};
 use serde::Deserialize;
 use std::{
     ffi::OsStr,
@@ -79,7 +79,13 @@ fn directory_smoke_selection() -> Option<(PathBuf, bool)> {
     let mode = std::env::var("ANIMEWALLPAPER_SMOKE").ok()?;
     if !matches!(
         mode.as_str(),
-        "downloads-directory-save" | "downloads-directory-restore" | "downloads-directory-cancel"
+        "downloads-directory-save"
+            | "downloads-permission-fail"
+            | "downloads-directory-restore"
+            | "downloads-directory-cancel"
+            | "downloads-directory-remember-save"
+            | "downloads-directory-remember-cancel"
+            | "downloads-directory-remember-revoked"
     ) {
         return None;
     }
@@ -136,7 +142,7 @@ pub fn open_browser(url: &str) -> Result<(), AppError> {
 
 #[derive(Clone, Copy)]
 pub enum LocalTarget {
-    File,
+    File(FileFormat),
     Directory,
 }
 
@@ -157,7 +163,9 @@ pub(crate) fn local_path(path: &Path, target: LocalTarget) -> Result<PathBuf, Ap
     let metadata = std::fs::symlink_metadata(path).map_err(|_| denied())?;
     if metadata.file_type().is_symlink()
         || match target {
-            LocalTarget::File => !metadata.is_file() || path.extension() != Some(OsStr::new("jpg")),
+            LocalTarget::File(format) => {
+                !metadata.is_file() || path.extension() != Some(OsStr::new(format.extension()))
+            }
             LocalTarget::Directory => !metadata.is_dir(),
         }
     {
@@ -248,15 +256,20 @@ mod tests {
         std::fs::write(&jpg, b"synthetic").unwrap();
         let png = path.join("preview.png");
         std::fs::write(&png, b"synthetic").unwrap();
-        assert_eq!(local_path(&jpg, LocalTarget::File).unwrap(), jpg);
+        let jpeg = LocalTarget::File(FileFormat::Jpeg);
+        let png_target = LocalTarget::File(FileFormat::Png);
+        assert_eq!(local_path(&jpg, jpeg).unwrap(), jpg);
+        assert_eq!(local_path(&png, png_target).unwrap(), png);
         assert_eq!(local_path(&path, LocalTarget::Directory).unwrap(), path);
         for (candidate, target) in [
-            (PathBuf::from("relative.jpg"), LocalTarget::File),
-            (path.join("missing.jpg"), LocalTarget::File),
-            (png, LocalTarget::File),
-            (path.clone(), LocalTarget::File),
+            (PathBuf::from("relative.jpg"), jpeg),
+            (path.join("missing.jpg"), jpeg),
+            (png, jpeg),
+            (jpg.clone(), png_target),
+            (path.join("picture.svg"), png_target),
+            (path.clone(), jpeg),
             (jpg.clone(), LocalTarget::Directory),
-            (PathBuf::from("file:///tmp/file.jpg"), LocalTarget::File),
+            (PathBuf::from("file:///tmp/file.jpg"), jpeg),
         ] {
             assert_eq!(
                 local_path(&candidate, target).unwrap_err().code,
@@ -268,7 +281,7 @@ mod tests {
             let link = path.join("linked.jpg");
             std::os::unix::fs::symlink(&jpg, &link).unwrap();
             assert_eq!(
-                local_path(&link, LocalTarget::File).unwrap_err().code,
+                local_path(&link, jpeg).unwrap_err().code,
                 "download_open_denied"
             );
             let directory_link = path.join("linked-directory");
@@ -280,12 +293,9 @@ mod tests {
                 "download_open_denied"
             );
             assert_eq!(
-                local_path(
-                    &directory_link.join(jpg.file_name().unwrap()),
-                    LocalTarget::File
-                )
-                .unwrap_err()
-                .code,
+                local_path(&directory_link.join(jpg.file_name().unwrap()), jpeg)
+                    .unwrap_err()
+                    .code,
                 "download_open_denied"
             );
         }

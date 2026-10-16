@@ -1,4 +1,5 @@
 //! 仅已核验的yande.re API Sample与专用JPEG；地址留在Rust，正文不经过IPC。
+use crate::core::image::{FileFormat, VariantKind};
 use crate::core::{AppError, Site, image::ImageVariant};
 use reqwest::{Client, Url};
 
@@ -13,25 +14,52 @@ pub struct Sample {
     pub(crate) width: u32,
     pub(crate) height: u32,
     pub(crate) bytes: u64,
+    pub(crate) md5: Option<String>,
+    pub(crate) format: FileFormat,
 }
 
 pub fn validate_url(raw: &str, post_id: u64) -> Result<Url, AppError> {
-    validate_variant_url(raw, post_id, false)
+    validate_variant_url(raw, post_id, VariantKind::Sample, FileFormat::Jpeg)
 }
 pub fn validate_jpeg_url(raw: &str, post_id: u64) -> Result<Url, AppError> {
-    validate_variant_url(raw, post_id, true)
+    validate_variant_url(raw, post_id, VariantKind::Jpeg, FileFormat::Jpeg)
 }
-fn validate_variant_url(raw: &str, post_id: u64, jpeg: bool) -> Result<Url, AppError> {
-    let denied = || {
-        AppError::new(
-            if jpeg {
-                "jpeg_unavailable"
-            } else {
-                "sample_unavailable"
-            },
-            "JPEG地址尚未验证或不受支持",
-        )
+pub fn validate_original_jpeg_url(raw: &str, post_id: u64, md5: &str) -> Result<Url, AppError> {
+    validate_original_url(raw, post_id, md5, FileFormat::Jpeg)
+}
+pub fn validate_original_url(
+    raw: &str,
+    post_id: u64,
+    md5: &str,
+    format: FileFormat,
+) -> Result<Url, AppError> {
+    let url = validate_variant_url(raw, post_id, VariantKind::Original, format)?;
+    if md5.len() != 32
+        || !md5
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        || url.path().split('/').nth(2) != Some(md5)
+    {
+        return Err(AppError::new(
+            "original_unavailable",
+            "原文件地址与源站摘要声明不符",
+        ));
+    }
+    Ok(url)
+}
+fn validate_variant_url(
+    raw: &str,
+    post_id: u64,
+    kind: VariantKind,
+    format: FileFormat,
+) -> Result<Url, AppError> {
+    let (route, code) = match kind {
+        VariantKind::Sample => ("sample", "sample_unavailable"),
+        VariantKind::Jpeg => ("jpeg", "jpeg_unavailable"),
+        VariantKind::Original => ("image", "original_unavailable"),
+        VariantKind::Preview => return Err(AppError::cancelled()),
     };
+    let denied = || AppError::new(code, "JPEG地址尚未验证或不受支持");
     if raw.len() > 4096 || post_id == 0 || post_id > 9_007_199_254_740_991 {
         return Err(denied());
     }
@@ -45,15 +73,16 @@ fn validate_variant_url(raw: &str, post_id: u64, jpeg: bool) -> Result<Url, AppE
         || url.query().is_some()
         || url.fragment().is_some()
         || path.len() != 4
-        || path[1] != if jpeg { "jpeg" } else { "sample" }
+        || path[1] != route
         || path[2].len() != 32
         || !path[2].bytes().all(|byte| byte.is_ascii_hexdigit())
-        || !path[3].starts_with(&if jpeg {
-            format!("yande.re%20{post_id}%20")
-        } else {
+        || !path[3].starts_with(&if kind == VariantKind::Sample {
             format!("yande.re%20{post_id}%20sample%20")
+        } else {
+            format!("yande.re%20{post_id}%20")
         })
-        || !path[3].ends_with(".jpg")
+        || !path[3].ends_with(&format!(".{}", format.extension()))
+        || kind != VariantKind::Original && format != FileFormat::Jpeg
         || ["%2f", "%5c", "%00", "%0d", "%0a"]
             .iter()
             .any(|part| path[3].to_ascii_lowercase().contains(part))
@@ -70,7 +99,14 @@ impl Sample {
         raw: Option<&str>,
         metadata: &ImageVariant,
     ) -> Option<Self> {
-        Self::from_variant(site, post_id, raw, metadata, false)
+        Self::from_variant(
+            site,
+            post_id,
+            raw,
+            metadata,
+            VariantKind::Sample,
+            FileFormat::Jpeg,
+        )
     }
     pub fn jpeg_from_metadata(
         site: Site,
@@ -78,23 +114,54 @@ impl Sample {
         raw: Option<&str>,
         metadata: &ImageVariant,
     ) -> Option<Self> {
-        Self::from_variant(site, post_id, raw, metadata, true)
+        Self::from_variant(
+            site,
+            post_id,
+            raw,
+            metadata,
+            VariantKind::Jpeg,
+            FileFormat::Jpeg,
+        )
+    }
+    pub fn original_jpeg_from_metadata(
+        site: Site,
+        post_id: u64,
+        raw: Option<&str>,
+        md5: Option<&str>,
+        metadata: &ImageVariant,
+    ) -> Option<Self> {
+        if !matches!(metadata.format.as_deref(), Some("jpg" | "jpeg")) {
+            return None;
+        }
+        Self::original_from_metadata(site, post_id, raw, md5, metadata)
+    }
+    pub fn original_from_metadata(
+        site: Site,
+        post_id: u64,
+        raw: Option<&str>,
+        md5: Option<&str>,
+        metadata: &ImageVariant,
+    ) -> Option<Self> {
+        let format = match metadata.format.as_deref()? {
+            "jpg" | "jpeg" => FileFormat::Jpeg,
+            "png" => FileFormat::Png,
+            _ => return None,
+        };
+        let mut image =
+            Self::from_variant(site, post_id, raw, metadata, VariantKind::Original, format)?;
+        validate_original_url(raw?, post_id, md5?, format).ok()?;
+        image.md5 = Some(md5?.to_owned());
+        Some(image)
     }
     fn from_variant(
         site: Site,
         post_id: u64,
         raw: Option<&str>,
         metadata: &ImageVariant,
-        jpeg: bool,
+        kind: VariantKind,
+        format: FileFormat,
     ) -> Option<Self> {
-        if site != Site::Yandere
-            || metadata.kind
-                != if jpeg {
-                    crate::core::image::VariantKind::Jpeg
-                } else {
-                    crate::core::image::VariantKind::Sample
-                }
-        {
+        if site != Site::Yandere || metadata.kind != kind {
             return None;
         }
         let (width, height, bytes) = (metadata.width?, metadata.height?, metadata.size_bytes?);
@@ -109,15 +176,28 @@ impl Sample {
             return None;
         }
         Some(Self {
-            url: validate_variant_url(raw?, post_id, jpeg).ok()?,
+            url: validate_variant_url(raw?, post_id, kind, format).ok()?,
             post_id,
             width,
             height,
             bytes,
+            md5: None,
+            format,
         })
     }
     pub fn request_key(&self) -> &str {
         self.url.as_str()
+    }
+    #[cfg(test)]
+    pub(crate) fn loopback_for_transport_test(mut self, url: Url) -> Self {
+        assert_eq!(url.scheme(), "http");
+        assert_eq!(url.host_str(), Some("127.0.0.1"));
+        assert!(url.port().is_some_and(|port| port > 0));
+        assert_eq!(url.path(), "/body");
+        assert!(url.query().is_none() && url.fragment().is_none());
+        assert!(url.username().is_empty() && url.password().is_none());
+        self.url = url;
+        self
     }
     pub async fn read(&self, client: &Client) -> Result<Vec<u8>, AppError> {
         self.read_with_progress(client, |_| {}).await
@@ -142,19 +222,20 @@ impl Sample {
             .next()
             .unwrap_or("")
             .trim();
-        if response.status() != reqwest::StatusCode::OK || !mime.eq_ignore_ascii_case("image/jpeg")
+        if response.status() != reqwest::StatusCode::OK
+            || !mime.eq_ignore_ascii_case(self.format.mime())
         {
             return Err(AppError::new(
                 "download_integrity",
-                "图片未返回完整JPEG正文",
+                "图片未返回声明格式的完整正文",
             ));
         }
         let body =
             super::bounded_body_with_progress(response, self.bytes as usize, progress).await?;
-        if body.len() as u64 != self.bytes || !body.starts_with(&[0xff, 0xd8, 0xff]) {
+        if body.len() as u64 != self.bytes || !body.starts_with(self.format.magic()) {
             return Err(AppError::new(
                 "download_integrity",
-                "JPEG长度或格式与源站声明不符",
+                "图片长度或格式与源站声明不符",
             ));
         }
         Ok(body)
@@ -164,6 +245,119 @@ impl Sample {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn original_png_requires_matching_extension_and_cannot_enter_sample_or_jpeg_routes() {
+        let md5 = "0123456789abcdef0123456789abcdef";
+        let url = format!("https://files.yande.re/image/{md5}/yande.re%201%20tag.png");
+        let metadata = ImageVariant {
+            kind: VariantKind::Original,
+            width: Some(32),
+            height: Some(24),
+            size_bytes: Some(100),
+            format: Some("png".into()),
+            download_available: false,
+        };
+        let png =
+            Sample::original_from_metadata(Site::Yandere, 1, Some(&url), Some(md5), &metadata)
+                .unwrap();
+        assert_eq!(png.format, FileFormat::Png);
+        assert_eq!(png.md5.as_deref(), Some(md5));
+        assert!(
+            Sample::original_jpeg_from_metadata(Site::Yandere, 1, Some(&url), Some(md5), &metadata)
+                .is_none()
+        );
+        assert!(validate_url(&url, 1).is_err());
+        assert!(validate_jpeg_url(&url, 1).is_err());
+        assert!(
+            validate_original_url(&url.replace(".png", ".jpg"), 1, md5, FileFormat::Png).is_err()
+        );
+    }
+    #[test]
+    fn original_jpeg_requires_image_route_identity_digest_and_complete_jpeg_metadata() {
+        let md5 = "0123456789abcdef0123456789abcdef";
+        let valid = format!("https://files.yande.re/image/{md5}/yande.re%201%20tag.jpg");
+        assert!(validate_original_jpeg_url(&valid, 1, md5).is_ok());
+        for invalid in [
+            valid.replace("/image/", "/jpeg/"),
+            valid.replace("tag.jpg", "tag.png"),
+            valid.replace("files.yande.re", "other.invalid"),
+            valid.replace("https:", "http:"),
+            format!("{valid}?token=private"),
+            format!("{valid}#fragment"),
+            valid.replace("tag.jpg", "%2f.jpg"),
+        ] {
+            assert!(validate_original_jpeg_url(&invalid, 1, md5).is_err());
+        }
+        assert!(validate_original_jpeg_url(&valid, 2, md5).is_err());
+        assert!(validate_original_jpeg_url(&valid, 1, &"f".repeat(32)).is_err());
+        let mut metadata = ImageVariant {
+            kind: VariantKind::Original,
+            width: Some(32),
+            height: Some(24),
+            size_bytes: Some(100),
+            format: Some("jpg".into()),
+            download_available: false,
+        };
+        assert!(
+            Sample::original_jpeg_from_metadata(
+                Site::Yandere,
+                1,
+                Some(&valid),
+                Some(md5),
+                &metadata
+            )
+            .is_some()
+        );
+        assert!(
+            Sample::original_jpeg_from_metadata(
+                Site::Konachan,
+                1,
+                Some(&valid),
+                Some(md5),
+                &metadata
+            )
+            .is_none()
+        );
+        assert!(
+            Sample::original_jpeg_from_metadata(Site::Yandere, 1, Some(&valid), None, &metadata)
+                .is_none()
+        );
+        metadata.format = Some("png".into());
+        assert!(
+            Sample::original_jpeg_from_metadata(
+                Site::Yandere,
+                1,
+                Some(&valid),
+                Some(md5),
+                &metadata
+            )
+            .is_none()
+        );
+        metadata.format = Some("jpeg".into());
+        metadata.size_bytes = Some(MAX_SAMPLE_BYTES as u64 + 1);
+        assert!(
+            Sample::original_jpeg_from_metadata(
+                Site::Yandere,
+                1,
+                Some(&valid),
+                Some(md5),
+                &metadata
+            )
+            .is_none()
+        );
+        metadata.size_bytes = Some(100);
+        metadata.width = Some(MAX_SAMPLE_DIMENSION + 1);
+        assert!(
+            Sample::original_jpeg_from_metadata(
+                Site::Yandere,
+                1,
+                Some(&valid),
+                Some(md5),
+                &metadata
+            )
+            .is_none()
+        );
+    }
     #[tokio::test]
     #[ignore = "专项进度模拟需临时回环监听；普通离线组不申请监听权限"]
     async fn transport_reports_only_received_bounded_chunks_and_stops_after_declared_size() {
@@ -199,6 +393,8 @@ mod tests {
             width: 1,
             height: 1,
             bytes: 6,
+            md5: None,
+            format: FileFormat::Jpeg,
         };
         let mut observations = Vec::new();
         let body = sample
@@ -274,6 +470,8 @@ mod tests {
                 width: 1,
                 height: 1,
                 bytes: 4,
+                md5: None,
+                format: FileFormat::Jpeg,
             };
             let result = sample.read(&client).await;
             assert_eq!(result.is_ok(), valid, "HTTP {status}, {mime}");

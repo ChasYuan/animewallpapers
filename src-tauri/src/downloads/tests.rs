@@ -2,7 +2,91 @@ use super::*;
 use tokio::sync::Mutex;
 
 // 限额是进程级契约，各测试不互相占用其两个写盘槽。
-static TEST_GATE: Mutex<()> = Mutex::const_new(());
+pub(super) static TEST_GATE: Mutex<()> = Mutex::const_new(());
+
+#[test]
+fn storage_full_quota_and_permissions_are_classified_without_os_message_or_path() {
+    use std::io::ErrorKind;
+    for (kind, code) in [
+        (ErrorKind::StorageFull, "download_space"),
+        (ErrorKind::QuotaExceeded, "download_space"),
+        (ErrorKind::PermissionDenied, "download_permission"),
+        (ErrorKind::ReadOnlyFilesystem, "download_permission"),
+        (ErrorKind::Other, "download_file"),
+    ] {
+        let error = file_io_error(std::io::Error::new(kind, "/private/raw/filesystem-error"));
+        assert_eq!(error.code, code);
+        assert!(!error.message.contains("/private") && !error.message.contains("filesystem-error"));
+    }
+}
+
+#[tokio::test]
+async fn closed_writer_channel_preserves_terminal_error_through_repeated_write_cancel_and_commit() {
+    for cancel in [true, false] {
+        let (sender, receiver) = mpsc::channel(QUEUE_CHUNKS);
+        drop(receiver);
+        let (completed, result) = oneshot::channel();
+        completed
+            .send(Err(file_io_error(std::io::Error::from(
+                std::io::ErrorKind::StorageFull,
+            ))))
+            .unwrap();
+        let mut file = FileTransaction {
+            sender: Some(sender),
+            completed: Some(result),
+            cancelled: Arc::new(AtomicBool::new(false)),
+            queued_bytes: 0,
+            expected_bytes: 10,
+            written_bytes: Arc::new(AtomicU64::new(0)),
+            terminal_error: None,
+        };
+        assert_eq!(
+            file.write(&body()).await.unwrap_err().code,
+            "download_space"
+        );
+        assert_eq!(
+            file.write(&body()).await.unwrap_err().code,
+            "download_space"
+        );
+        assert_eq!(file.written_counter().load(Ordering::Acquire), 0);
+        let error = if cancel {
+            file.cancel().await.unwrap_err()
+        } else {
+            file.commit().await.unwrap_err()
+        };
+        assert_eq!(error.code, "download_space");
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+#[ignore = "需非root用户的真实Linux目录权限，仅修改测试专属目录"]
+async fn actual_directory_permission_failure_preserves_files_and_allows_explicit_new_transaction() {
+    use std::os::unix::fs::PermissionsExt;
+    let _gate = TEST_GATE.lock().await;
+    let root = Directory::new();
+    let grant = directory::DirectoryGrant::open(&root.0).unwrap();
+    let user_file = root.0.join("user-file");
+    fs::write(&user_file, b"keep").unwrap();
+    let permissions = fs::metadata(&root.0).unwrap().permissions();
+    fs::set_permissions(&root.0, fs::Permissions::from_mode(0o555)).unwrap();
+    let failed = FileTransaction::start_approved(grant.clone(), spec(77)).await;
+    // 先恢复本批目录权限，再检查断言；失败也不遗留只读测试目录。
+    fs::set_permissions(&root.0, permissions).unwrap();
+    assert!(matches!(failed, Err(error) if error.code == "download_permission"));
+    settled().await;
+    assert_eq!(fs::read(&user_file).unwrap(), b"keep");
+    assert_eq!(root.files(), 1);
+    let mut retried = FileTransaction::start_approved(grant, spec(77))
+        .await
+        .unwrap();
+    retried.write(&body()).await.unwrap();
+    let receipt = retried.commit().await.unwrap();
+    assert_eq!(fs::read(receipt.path).unwrap(), body());
+    assert_eq!(fs::read(user_file).unwrap(), b"keep");
+    assert_eq!(root.files(), 2);
+    settled().await;
+}
 struct Directory(PathBuf);
 impl Directory {
     fn new() -> Self {

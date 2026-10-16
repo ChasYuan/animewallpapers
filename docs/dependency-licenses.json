@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_on": "2026-10-14",
+  "generated_on": "2026-10-16",
   "scope": {
     "cargo": "x86_64-unknown-linux-gnu all-features resolved dependency closure including build/test dependencies",
     "npm": "all lock entries; installed manifests and uninstalled optional packages distinguished",
@@ -12,10 +12,10 @@
     ]
   },
   "inputs": {
-    "cargo_lock_sha256": "4f110df8a7d305378ae8cc41d2c272184cc603299e8fbd31003e0106bc72d750",
+    "cargo_lock_sha256": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
     "package_lock_sha256": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
-    "cargo_metadata_sha256": "d52a6b05e0f8c9cba86d342f4ecf60804efc95321fa4bf2f04b0f2d8d5940ff8",
-    "cargo_metadata_filename": "license-metadata-directory-2026-10-14.json"
+    "cargo_metadata_sha256": "807ed78a1ed46a541f8575e3807acaf894c66528dde023a6011050f41b114cfa",
+    "cargo_metadata_filename": "license-metadata-security-vendor-2026-10-16.json"
   },
   "application_declared_license": null,
   "cargo": [
@@ -841,7 +841,19 @@
       "declared_license": "MIT",
       "license_file_present": false,
       "license_file_sha256": null,
-      "manifest_sha256": "bcd52d812b4c111864ae8e88ba6c0a8311eb0cf781b5e81634950b4619592132"
+      "manifest_sha256": "bcd52d812b4c111864ae8e88ba6c0a8311eb0cf781b5e81634950b4619592132",
+      "local_patch": {
+        "name": "glib",
+        "version": "0.18.5",
+        "origin": "crates.io",
+        "crate_sha256": "233daaf6e83ae6a12a52055f568f9d7cf4671dabb78ff9560ab6da230ce00ee5",
+        "upstream_fix": "https://github.com/gtk-rs/gtk-rs-core/commit/b5a4071e439bef2b5eea76c3aa25e5ae84839e34",
+        "advisory": "RUSTSEC-2024-0429",
+        "local_fix_verified": true,
+        "provenance_sha256": "79103a478052c090be0f814dff9f6ee85e3714463fdd2d2591d1eefd05cc86bd",
+        "files": 121,
+        "manifest_sha256": "bcd52d812b4c111864ae8e88ba6c0a8311eb0cf781b5e81634950b4619592132"
+      }
     },
     {
       "name": "glib-macros",
@@ -1290,6 +1302,14 @@
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "df5bfe616acd0adeb69ad210eb63bfb9125cb025574c7dcdc7714dc1eff228a9"
+    },
+    {
+      "name": "md-5",
+      "version": "0.10.6",
+      "declared_license": "MIT OR Apache-2.0",
+      "license_file_present": false,
+      "license_file_sha256": null,
+      "manifest_sha256": "d6889f7a35144bad6b21ef85f3a6c19dc39a06dac08d0714a7465e0783e74fb7"
     },
     {
       "name": "memchr",
@@ -1741,11 +1761,11 @@
     },
     {
       "name": "rustls",
-      "version": "0.23.45",
+      "version": "0.23.46",
       "declared_license": "Apache-2.0 OR ISC OR MIT",
       "license_file_present": false,
       "license_file_sha256": null,
-      "manifest_sha256": "9f101ca003e89fff8231fe6da21e67a866b5c1139c8af2a5bc6015b72f4fe383"
+      "manifest_sha256": "ef983ace35d7ad699e22682ee0ee45211f805b074fc9e84190b62f200259070f"
     },
     {
       "name": "rustls-pki-types",

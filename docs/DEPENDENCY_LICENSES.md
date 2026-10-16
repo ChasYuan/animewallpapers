@@ -1,14 +1,14 @@
 # 依赖许可证声明清单
 
-证据日期：2026-10-14。原始结构化记录见 [dependency-licenses.json](dependency-licenses.json)。
+证据日期：2026-10-16。原始结构化记录见 [dependency-licenses.json](dependency-licenses.json)。
 
 Rust范围为Linux x86_64、全部特性的已解析依赖闭包（含构建／测试依赖）；npm列出锁文件全部条目，区分已安装包清单与仅锁文件声明。按原文记录，未替项目选择双重许可，不表示所有依赖都会进入运行产物。
 
 不包含系统WebKitGTK／GTK／驱动、其他目标Rust增量、完整许可全文与声明、发行许可选择或法律审视。应用Cargo清单当前未声明许可证；图标ISC只覆盖图标。完整发行审视仍待完成。
 
-复现：先运行README中的离线元数据命令，再执行 `python3 scripts/collect_licenses.py --cargo-metadata .tools/runtime/license-metadata-directory-2026-10-14.json`；输入锁摘要和包清单摘要保留。
+复现：先运行README中的离线元数据命令，再执行 `python3 scripts/collect_licenses.py --cargo-metadata .tools/runtime/license-metadata-security-vendor-2026-10-16.json`；输入锁摘要和包清单摘要保留。
 
-## Rust（338条）
+## Rust（339条）
 
 | 包 | 版本 | 原声明 | 证据 |
 | --- | --- | --- | --- |
@@ -114,7 +114,7 @@ Rust范围为Linux x86_64、全部特性的已解析依赖闭包（含构建／�
 | getrandom | 0.4.3 | MIT OR Apache-2.0 | 本地包清单 |
 | gio | 0.18.4 | MIT | 本地包清单 |
 | gio-sys | 0.18.1 | MIT | 本地包清单 |
-| glib | 0.18.5 | MIT | 本地包清单 |
+| glib | 0.18.5 | MIT | 本地包清单／项目内上游安全回移（来源已核对） |
 | glib-macros | 0.18.5 | MIT | 本地包清单 |
 | glib-sys | 0.18.1 | MIT | 本地包清单 |
 | glob | 0.3.4 | MIT OR Apache-2.0 | 本地包清单 |
@@ -171,6 +171,7 @@ Rust范围为Linux x86_64、全部特性的已解析依赖闭包（含构建／�
 | log | 0.4.34 | MIT OR Apache-2.0 | 本地包清单 |
 | lru-slab | 0.1.3 | MIT OR Apache-2.0 OR Zlib | 本地包清单 |
 | markup5ever | 0.39.0 | MIT OR Apache-2.0 | 本地包清单 |
+| md-5 | 0.10.6 | MIT OR Apache-2.0 | 本地包清单 |
 | memchr | 2.8.3 | Unlicense OR MIT | 本地包清单 |
 | memoffset | 0.9.1 | MIT | 本地包清单 |
 | mime | 0.3.17 | MIT OR Apache-2.0 | 本地包清单 |
@@ -227,7 +228,7 @@ Rust范围为Linux x86_64、全部特性的已解析依赖闭包（含构建／�
 | rusqlite | 0.40.2 | MIT | 本地包清单 |
 | rustc-hash | 2.1.3 | Apache-2.0 OR MIT | 本地包清单 |
 | rustc_version | 0.4.1 | MIT OR Apache-2.0 | 本地包清单 |
-| rustls | 0.23.45 | Apache-2.0 OR ISC OR MIT | 本地包清单 |
+| rustls | 0.23.46 | Apache-2.0 OR ISC OR MIT | 本地包清单 |
 | rustls-pki-types | 1.15.1 | MIT OR Apache-2.0 | 本地包清单 |
 | rustls-webpki | 0.103.15 | ISC | 本地包清单 |
 | ryu | 1.0.23 | Apache-2.0 OR BSL-1.0 | 本地包清单 |
@@ -441,3 +442,5 @@ Rust范围为Linux x86_64、全部特性的已解析依赖闭包（含构建／�
 | vite | 8.3.4 | MIT | installed-package-manifest |
 | vitefu | 1.1.3 | MIT | installed-package-manifest |
 | zimmerframe | 1.1.5 | MIT | installed-package-manifest |
+
+许可与声明原文另见[归档范围与缺项](DEPENDENCY_LICENSE_TEXTS.md)、[按包机器索引](dependency-license-texts.json)及[原文合集](THIRD_PARTY_LICENSE_TEXTS.txt)。本声明清单的排除项不替代独立原文归档范围。
