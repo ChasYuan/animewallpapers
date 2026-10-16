@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "iterations": 32,
+  "scenario": "last sender dropped then immediate same-directory actor restart; committed favorite retained and secret/token-free DTO",
+  "test_binary_sha256": "f40f974221523b2173ec36e5f7ce3e3fbfce2b65c9590cf3ce2180b17e9df5d1",
+  "initial_failure_log": ".tools/runtime/render-validation-live-2026-10-16-b/rust-smoke-tests.log",
+  "original_failure": "storage_preflight; exact copy/validation substage not recorded",
+  "controlled_test": "old worker held after last sender drop; next same-directory settings waits, independent directory succeeds; release then persisted Safe settings recovered",
+  "lock_scope": "canonical directory within this process; old connection dropped before lease release; 1s bounded worker wait; does not replace cross-process InstanceGuard or private preflight",
+  "source_sha256": {
+    "src-tauri/src/storage.rs": "6ed637a00754de038fef69cfb06ea6b660475bc5ac9ddfe1378becc18e974494",
+    "src-tauri/src/storage/lifecycle.rs": "456bb6a59b47f6515b32a5430dd2c514d79d3b79022e20c05acd90158c4c3eaf",
+    "src-tauri/src/storage/startup.rs": "cb9acfc94962341e9fe3749b5738f1d0a3f6c7137caaa36275e429d7de35d84c"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "c03b1db6fa45ff33a9103a0742e62c05442e3231e493c2389ddf9a5066834288",
+  "phases": [
+    {
+      "phase": "popular-live",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 2,
+        "stage": "popular-live-complete",
+        "alert": "",
+        "connection": "api-visible-dom"
+      }
+    },
+    {
+      "phase": "popular-restore",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 1,
+        "stage": "popular-restore-complete",
+        "alert": "",
+        "connection": "api-visible-dom"
+      }
+    }
+  ],
+  "passed": true
+}

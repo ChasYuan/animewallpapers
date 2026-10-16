@@ -1,0 +1,156 @@
+{
+  "date": "2026-10-12",
+  "method": "four anonymous API v2 metadata GETs, no login/votes/pools/images",
+  "results": [
+    {
+      "case": "artist",
+      "status": 200,
+      "shape": "dict",
+      "keys": [
+        "posts",
+        "tags"
+      ],
+      "postIds": [
+        1262252
+      ],
+      "tags": {
+        "asuka_minato": "character",
+        "bloomers": "general",
+        "otome_domain": "copyright",
+        "palette_qualia": "circle",
+        "pantyhose": "general",
+        "seifuku": "general",
+        "skirt_lift": "general",
+        "tatekawa_mako": "artist",
+        "trap": "general"
+      }
+    },
+    {
+      "case": "general",
+      "status": 200,
+      "shape": "dict",
+      "keys": [
+        "posts",
+        "tags"
+      ],
+      "postIds": [
+        1270237
+      ],
+      "tags": {
+        "abby_(wuthering_waves)": "character",
+        "animal_ears": "general",
+        "asian_clothes": "general",
+        "bandages": "general",
+        "halloween": "general",
+        "heterochromia": "general",
+        "hsin_(wuthering_waves)": "character",
+        "jingran": "character",
+        "kitsune": "general",
+        "rover_(male)": "character",
+        "suoming": "character",
+        "tagme": "general",
+        "tattoo": "general",
+        "witch": "general",
+        "wuthering_waves": "copyright"
+      }
+    },
+    {
+      "case": "hidden",
+      "status": 200,
+      "shape": "dict",
+      "keys": [
+        "posts",
+        "tags"
+      ],
+      "postIds": [],
+      "tags": {}
+    },
+    {
+      "case": "missing",
+      "status": 200,
+      "shape": "dict",
+      "keys": [
+        "posts",
+        "tags"
+      ],
+      "postIds": [],
+      "tags": {}
+    },
+    {
+      "case": "safe-page1",
+      "status": 200,
+      "postIds": [
+        1270288,
+        1270287,
+        1270282,
+        1270279,
+        1270277,
+        1270271,
+        1270269,
+        1270267,
+        1270265,
+        1270257,
+        1270255,
+        1270253,
+        1270252,
+        1270248,
+        1270247,
+        1270242,
+        1270241,
+        1270237,
+        1270235,
+        1270233,
+        1270222,
+        1270221,
+        1270220,
+        1270218
+      ],
+      "tagCount": 124,
+      "typeNames": [
+        "artist",
+        "character",
+        "circle",
+        "copyright",
+        "general"
+      ]
+    },
+    {
+      "case": "safe-page2",
+      "status": 200,
+      "postIds": [
+        1270217,
+        1270214,
+        1270211,
+        1270210,
+        1270205,
+        1270197,
+        1270196,
+        1270195,
+        1270194,
+        1270180,
+        1270178,
+        1270161,
+        1270160,
+        1270155,
+        1270154,
+        1270153,
+        1270152,
+        1270148,
+        1270144,
+        1270139,
+        1270131,
+        1270130,
+        1270128,
+        1270125
+      ],
+      "tagCount": 117,
+      "typeNames": [
+        "artist",
+        "character",
+        "circle",
+        "copyright",
+        "general"
+      ]
+    }
+  ]
+}

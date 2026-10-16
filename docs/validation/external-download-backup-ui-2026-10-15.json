@@ -1,0 +1,88 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "5aaa09a6e68163db7c2660cfefd8289cc5a88709511e3bc16cb8aa5e5efb3e14",
+  "phases": [
+    {
+      "phase": "downloads-directory-remember-save",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 1,
+        "stage": "downloads-directory-remember-save-complete",
+        "alert": "",
+        "connection": "native-directory-synthetic-response"
+      }
+    },
+    {
+      "phase": "snapshots-external-create",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "snapshots-external-create-complete",
+        "alert": "",
+        "connection": "authorized-external-sample-backup-visible-dom"
+      }
+    },
+    {
+      "phase": "snapshots-external-restore",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "snapshots-external-restore-complete",
+        "alert": "",
+        "connection": "authorized-external-sample-backup-visible-dom"
+      }
+    },
+    {
+      "phase": "snapshots-external-denied",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "snapshots-external-denied-complete",
+        "alert": "",
+        "connection": "authorized-external-sample-backup-visible-dom"
+      }
+    }
+  ],
+  "passed": true,
+  "variant": "sample",
+  "format": "jpeg",
+  "directory_input": "GTK FileChooserNative programmatic response; not physical user input",
+  "external_backup": "fresh real Sample; approved descriptor; temporary source absence restored in finally; subsequent ungranted backup rejected",
+  "file_audit": {
+    "passed": true,
+    "snapshot_count": 2,
+    "backup_count": 1,
+    "included_count": 1,
+    "bytes": 507354,
+    "sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+    "original_source_restored": true,
+    "source_snapshot_permissions_preserved": true,
+    "current_permission_revoked": true,
+    "ungranted_backup_not_published": true,
+    "rehearsal_temporary_copies_removed": true,
+    "no_default_directory_images": true
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "9703c623e040800aba04a03d7d41807b6b0ce82a4943a75396b447b254ee0a97",
+  "phases": [
+    {
+      "phase": "downloads-permission-fail",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 1,
+        "stage": "downloads-permission-fail-complete",
+        "alert": "",
+        "connection": "isolated-linux-directory-mode-0555"
+      }
+    },
+    {
+      "phase": "downloads-permission-restore",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-permission-restore-complete",
+        "alert": "",
+        "connection": "isolated-linux-directory-mode-0555"
+      }
+    },
+    {
+      "phase": "downloads-sample-retry",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "downloads-sample-retry-complete",
+        "alert": "",
+        "connection": "sample-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-sample-retry-restore",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "downloads-sample-retry-restore-complete",
+        "alert": "",
+        "connection": "sample-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-permission-revoke",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "downloads-permission-revoke-complete",
+        "alert": "",
+        "connection": "isolated-linux-directory-mode-0555"
+      }
+    }
+  ],
+  "passed": true,
+  "variant": "sample",
+  "format": "jpeg",
+  "directory_input": "GTK FileChooserNative programmatic response; not physical user input",
+  "directory_permissions": "only this new fixture chmod 0555; restored in finally before restart; not actual ENOSPC/quota/read-only mount",
+  "failure_audit": {
+    "passed": true,
+    "error_code": "download_permission",
+    "state": "paused",
+    "needs_verification": true,
+    "committed_bytes": 0,
+    "no_image_or_partial": true,
+    "user_file_preserved": true,
+    "original_mode": "0o755",
+    "permissions_restored": true
+  },
+  "file_audit": {
+    "passed": true,
+    "database_integrity": "ok",
+    "task_count": 2,
+    "variant": "sample",
+    "format": "jpeg",
+    "bytes": 507354,
+    "sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+    "original_record_preserved": true,
+    "original_destination_preserved": true,
+    "repeated_request_created_no_third_task": true,
+    "temporary_files_remaining": 0,
+    "user_file_preserved": true,
+    "original_permissions_restored": true,
+    "permission_revoked": true,
+    "default_directory_untouched": true
+  }
+}

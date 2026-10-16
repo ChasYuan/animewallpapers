@@ -1,3 +1,4 @@
+use super::tag_types::TagTypes;
 use super::{MAX_METADATA_BYTES, ParsedPost, bounded_body, parse_list};
 use crate::core::{AppError, SearchSpec, Site};
 use dom_query::Document;
@@ -22,8 +23,12 @@ pub async fn list_body(client: &Client, spec: &SearchSpec) -> Result<Vec<u8>, Ap
             "该站网页读取契约尚未验证，暂不可启用",
         ));
     }
+    body_for_url(client, list_url(spec)?).await
+}
+
+pub(super) async fn body_for_url(client: &Client, url: Url) -> Result<Vec<u8>, AppError> {
     let response = client
-        .get(list_url(spec)?)
+        .get(url)
         .send()
         .await
         .map_err(|_| AppError::network())?;
@@ -130,9 +135,26 @@ pub fn parse_list_html(body: &[u8], spec: &SearchSpec) -> Result<WebpageList, Ap
     let wanted: HashSet<u64> = ids.iter().copied().collect();
     let mut raw = Vec::new();
     let mut seen = HashSet::new();
+    let mut tag_types = None;
     // 只解码独立注册语句中的 JSON 参数，不解释 JavaScript 表达式或执行脚本。
     for script in document.select("script:not([src])").iter() {
         for line in script.text().lines() {
+            if let Some(argument) = line.trim().strip_prefix("Post.register_tags(") {
+                if tag_types.is_some() {
+                    return Err(AppError::contract());
+                }
+                let mut stream =
+                    serde_json::Deserializer::from_str(argument).into_iter::<TagTypes>();
+                let types = stream
+                    .next()
+                    .ok_or_else(AppError::contract)?
+                    .map_err(|_| AppError::contract())?;
+                if !matches!(argument[stream.byte_offset()..].trim(), ")" | ");") {
+                    return Err(AppError::contract());
+                }
+                tag_types = Some(types.0);
+                continue;
+            }
             let Some(argument) = line.trim().strip_prefix("Post.register(") else {
                 continue;
             };
@@ -166,10 +188,21 @@ pub fn parse_list_html(body: &[u8], spec: &SearchSpec) -> Result<WebpageList, Ap
         ids.iter()
             .position(|id| Some(*id) == post.get("id").and_then(Value::as_u64))
     });
-    let posts = parse_list(
+    let mut posts = parse_list(
         &serde_json::to_vec(&raw).map_err(|_| AppError::contract())?,
         spec,
     )?;
+    if let Some(types) = tag_types {
+        for item in &mut posts {
+            item.post.tag_types = item
+                .post
+                .tags
+                .iter()
+                .filter_map(|tag| types.get(tag).map(|kind| (tag.clone(), kind.clone())))
+                .collect();
+        }
+    }
+    super::validate_order(&posts, spec)?;
     let next = document.select(".pagination a.next_page[rel=next]");
     if next.length() > 1 {
         return Err(AppError::contract());
@@ -220,6 +253,79 @@ pub fn parse_list_html(body: &[u8], spec: &SearchSpec) -> Result<WebpageList, Ap
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+    #[test]
+    fn real_tag_types_keep_artist_separate_from_uploader() {
+        let spec = crate::core::SearchSpec::new(Site::Yandere, crate::core::Rating::Safe, 1, 1);
+        let page = parse_list_html(
+            include_bytes!("../../fixtures/yandere-tag-types.html"),
+            &spec,
+        )
+        .unwrap();
+        let post = &page.posts[0].post;
+        assert_eq!(post.post_id, 1262252);
+        assert_eq!(post.uploader, "moonian");
+        assert_eq!(
+            post.tag_types.get("tatekawa_mako").map(String::as_str),
+            Some("artist")
+        );
+        assert_eq!(
+            post.tag_types.get("palette_qualia").map(String::as_str),
+            Some("circle")
+        );
+        assert_eq!(post.tag_types.len(), post.tags.len());
+        assert!(!post.tag_types.contains_key(&post.uploader));
+    }
+    #[test]
+    fn tag_types_are_optional_and_only_apply_to_current_post_tags() {
+        let spec = crate::core::SearchSpec::new(Site::Yandere, crate::core::Rating::All, 1, 1);
+        let html = include_str!("../../fixtures/yandere-variants.html");
+        assert!(
+            parse_list_html(html.as_bytes(), &spec).unwrap().posts[0]
+                .post
+                .tag_types
+                .is_empty()
+        );
+        let html = html.replace("</script>", "Post.register_tags({\"tattoo\":\"general\",\"charunetra\":\"artist\",\"unrelated\":\"artist\"});\n</script>");
+        let post = &parse_list_html(html.as_bytes(), &spec).unwrap().posts[0].post;
+        assert_eq!(post.tag_types.len(), 1);
+        assert_eq!(
+            post.tag_types.get("tattoo").map(String::as_str),
+            Some("general")
+        );
+    }
+    #[test]
+    fn malformed_type_maps_are_contract_errors_not_unknown_or_empty() {
+        let spec = crate::core::SearchSpec::new(Site::Yandere, crate::core::Rating::All, 1, 1);
+        let base = include_str!("../../fixtures/yandere-variants.html");
+        for statement in [
+            "Post.register_tags({\"tattoo\":1});",
+            "Post.register_tags({\"tattoo\":null});",
+            "Post.register_tags({\"tattoo\":\"general\",\"tattoo\":\"artist\"});",
+            "Post.register_tags({\"tattoo\":\"\"});",
+            "Post.register_tags({\"bad name\":\"general\"});",
+            "Post.register_tags({\"tattoo\":\"general\"});alert(1);",
+            "Post.register_tags(buildTypes());",
+            "Post.register_tags({});\nPost.register_tags({});",
+        ] {
+            let html = base.replace("</script>", &format!("{statement}\n</script>"));
+            assert!(
+                parse_list_html(html.as_bytes(), &spec).is_err(),
+                "{statement}"
+            );
+        }
+        let oversized = (0..4097)
+            .map(|i| (format!("tag_{i}"), "general"))
+            .collect::<BTreeMap<_, _>>();
+        let html = base.replace(
+            "</script>",
+            &format!(
+                "Post.register_tags({});\n</script>",
+                serde_json::to_string(&oversized).unwrap()
+            ),
+        );
+        assert!(parse_list_html(html.as_bytes(), &spec).is_err());
+    }
     use super::*;
     use crate::core::Rating;
     fn spec() -> SearchSpec {

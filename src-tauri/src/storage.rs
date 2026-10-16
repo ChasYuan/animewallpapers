@@ -1,18 +1,86 @@
-use crate::core::{AppError, Rating, Site};
+use crate::core::{AppError, Rating, SearchSpec, Site};
 use rusqlite::{Connection, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
 use std::{path::PathBuf, sync::mpsc, time::Duration};
 use tokio::sync::oneshot;
+pub(crate) mod download_directory;
+pub mod download_tasks;
+mod export;
+mod export_file;
+mod favorites;
+mod history;
+mod import;
+mod lifecycle;
+pub mod mirror;
+mod searches;
+pub mod snapshots;
+mod startup;
+pub mod sync_queue;
+mod viewed;
+pub use export_file::ExportReceipt;
+pub use favorites::{FavoriteBatch, FavoriteKey, FavoritePage, FavoriteQuery};
+pub use history::{HistoryPage, HistoryQuery};
+pub use import::ImportReview;
+pub use searches::{SavedSearch, SavedSearchAction};
+pub use viewed::{ViewPage, ViewQuery, ViewedPost};
 
 const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/001-local.sql"),
     include_str!("../migrations/002-private-tasks.sql"),
     include_str!("../migrations/003-display.sql"),
+    include_str!("../migrations/004-last-search.sql"),
+    include_str!("../migrations/005-saved-searches.sql"),
+    include_str!("../migrations/006-home-search.sql"),
+    include_str!("../migrations/007-local-favorite-tags.sql"),
+    include_str!("../migrations/008-search-history.sql"),
+    include_str!("../migrations/009-view-history.sql"),
+    include_str!("../migrations/010-account-scans.sql"),
+    include_str!("../migrations/011-mirror-revisions.sql"),
+    include_str!("../migrations/012-sync-revisions.sql"),
+    include_str!("../migrations/013-download-lifecycle.sql"),
+    include_str!("../migrations/014-download-variants.sql"),
+    include_str!("../migrations/015-download-jpeg.sql"),
+    include_str!("../migrations/016-download-original-jpeg.sql"),
+    include_str!("../migrations/017-download-format.sql"),
+    include_str!("../migrations/018-download-directory.sql"),
 ];
 
 fn storage_error(_: rusqlite::Error) -> AppError {
     // 数据库错误可能携带路径或数据，不进入 IPC／日志。
     AppError::new("storage", "本地数据库不可用，原数据已保留")
+}
+
+fn preflight_database(path: &std::path::Path) -> Result<(), AppError> {
+    use std::io::Read;
+    let metadata = match std::fs::symlink_metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(_) => return Err(AppError::new("storage", "本地数据库不可读，原数据已保留")),
+    };
+    let invalid = || AppError::new("storage", "本地数据库文件头无效，原数据与旁文件已保留");
+    if !metadata.file_type().is_file() {
+        return Err(invalid());
+    }
+    // 先读主文件，避免SQLite在发现明显损坏／未来版本之前处理原journal或WAL。
+    // WAL中尚未checkpoint的版本仍由正常迁移再次校验，此处不猜测或清理旁文件。
+    let mut header = [0; 100];
+    std::fs::File::open(path)
+        .and_then(|mut file| file.read_exact(&mut header))
+        .map_err(|_| invalid())?;
+    if &header[..16] != b"SQLite format 3\0"
+        || !matches!(header[18], 1 | 2)
+        || !matches!(header[19], 1 | 2)
+    {
+        return Err(invalid());
+    }
+    let version = u32::from_be_bytes(header[60..64].try_into().map_err(|_| invalid())?);
+    if version as usize > MIGRATIONS.len() {
+        return Err(AppError::new(
+            "database_newer",
+            "数据库来自较新版本，请使用对应版本打开",
+        ));
+    }
+    Ok(())
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
@@ -44,6 +112,8 @@ pub struct DisplayPreferences {
 pub struct Settings {
     pub rating: Rating,
     pub display: DisplayPreferences,
+    pub last_search: Option<SearchSpec>,
+    pub home_search: Option<SearchSpec>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -102,6 +172,12 @@ impl Database {
             .map_err(storage_error)
     }
     pub fn open(path: &std::path::Path) -> Result<Self, AppError> {
+        preflight_database(path)?;
+        startup::preflight_sidecars(path)?;
+        Self::open_validated(path)
+    }
+
+    fn open_validated(path: &std::path::Path) -> Result<Self, AppError> {
         let mut connection = Connection::open(path).map_err(storage_error)?;
         connection
             .busy_timeout(Duration::from_millis(250))
@@ -113,6 +189,9 @@ impl Database {
         connection
             .execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;")
             .map_err(storage_error)?;
+        mirror::recover(&mut connection)?;
+        sync_queue::recover(&connection, None)?;
+        download_tasks::recover(&connection)?;
         Ok(Self { connection })
     }
 
@@ -150,14 +229,92 @@ impl Database {
             "spacious" => Density::Spacious,
             _ => return Err(invalid()),
         };
+        let saved: Option<String> = self
+            .connection
+            .query_row(
+                "SELECT last_search FROM settings WHERE singleton=1",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(storage_error)?;
+        let last_search = saved
+            .map(|json| {
+                let invalid =
+                    || AppError::new("storage_contract", "本地查询结构无效，原数据已保留");
+                let mut spec: SearchSpec = serde_json::from_str(&json).map_err(|_| invalid())?;
+                spec = spec.normalized().map_err(|_| invalid())?;
+                spec.validate_list_capability().map_err(|_| invalid())?;
+                // 恢复查询从第一页开始，分级始终服从独立的全局设置。
+                spec.page = 1;
+                spec.rating = rating;
+                Ok(spec)
+            })
+            .transpose()?;
+        let home_id: Option<i64> = self
+            .connection
+            .query_row(
+                "SELECT home_search_id FROM settings WHERE singleton=1",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(storage_error)?;
+        let home_search = home_id
+            .map(|id| {
+                let mut spec = self
+                    .saved_searches()?
+                    .into_iter()
+                    .find(|item| item.id == id)
+                    .ok_or_else(|| {
+                        AppError::new("storage_contract", "首页搜索记录缺失，原数据已保留")
+                    })?
+                    .spec;
+                spec.page = 1;
+                spec.rating = rating;
+                Ok(spec)
+            })
+            .transpose()?;
         Ok(Settings {
             rating,
+            last_search,
+            home_search,
             display: DisplayPreferences {
                 show_info,
                 theme,
                 density,
             },
         })
+    }
+
+    pub fn save_search(&mut self, spec: SearchSpec) -> Result<Settings, AppError> {
+        let mut spec = spec.normalized()?;
+        spec.validate_list_capability()?;
+        spec.page = 1;
+        let json = serde_json::to_string(&spec)
+            .map_err(|_| AppError::new("invalid_input", "无法保存查询条件"))?;
+        let tx = self.connection.transaction().map_err(storage_error)?;
+        history::read(&tx)?;
+        let changed = tx
+            .execute(
+                "UPDATE settings SET last_search=?1 WHERE singleton=1",
+                params![json],
+            )
+            .map_err(storage_error)?;
+        if changed != 1 {
+            return Err(AppError::new(
+                "storage_contract",
+                "本地设置记录缺失，原数据已保留",
+            ));
+        }
+        tx.execute("DELETE FROM search_history WHERE spec=?1", params![json])
+            .map_err(storage_error)?;
+        tx.execute(
+            "INSERT INTO search_history(spec) VALUES (?1)",
+            params![json],
+        )
+        .map_err(storage_error)?;
+        tx.execute("DELETE FROM search_history WHERE history_id NOT IN (SELECT history_id FROM search_history ORDER BY history_id DESC LIMIT 100)", []).map_err(storage_error)?;
+        tx.commit().map_err(storage_error)?;
+        self.settings()
     }
 
     pub fn save_rating(&mut self, rating: Rating) -> Result<Settings, AppError> {
@@ -239,46 +396,234 @@ fn migrate(connection: &mut Connection, migrations: &[&str]) -> Result<(), AppEr
 }
 
 enum Action {
+    #[cfg(test)]
+    HoldWorker(mpsc::Sender<()>, mpsc::Receiver<()>),
+    ReadDownloadDirectory,
+    SaveDownloadDirectory(Option<download_directory::DirectoryIdentity>),
+    SnapshotCreate(PathBuf, tokio::sync::OwnedSemaphorePermit),
+    SnapshotList(PathBuf),
+    SnapshotVerify(PathBuf, String, tokio::sync::OwnedSemaphorePermit),
+    SnapshotRehearse(PathBuf, String, tokio::sync::OwnedSemaphorePermit),
+    Download(download_tasks::Action),
+    Sync(sync_queue::Action),
+    Mirror(mirror::Action),
     ReadSettings,
     SaveRating(Rating),
     SaveDisplay(DisplayPreferences),
+    SaveSearch(SearchSpec),
+    ReadSavedSearches,
+    ChangeSavedSearch(SavedSearchAction),
+    IsFavorite(FavoriteKey),
+    AddFavorite(crate::core::Post),
+    RemoveFavorite(FavoriteKey),
+    LocalFavorites(FavoriteQuery),
+    RemoveFavorites(FavoriteBatch),
+    SearchHistory(HistoryQuery),
+    ClearSearchHistory,
+    RecordView(crate::core::Post),
+    ViewHistory(ViewQuery),
+    ClearViewHistory,
+    ExportFavorites(PathBuf),
+    PreviewImport(String),
+    ImportFavorites(String, ImportReview),
+}
+#[derive(Debug)]
+enum Response {
+    #[cfg(test)]
+    WorkerReleased,
+    DownloadDirectory(Option<download_directory::DirectoryIdentity>),
+    Snapshot(snapshots::SnapshotReceipt),
+    Snapshots(snapshots::SnapshotList),
+    Rehearsal(snapshots::SnapshotRehearsal),
+    Download(download_tasks::Response),
+    Sync(sync_queue::Response),
+    Mirror(mirror::Response),
+    Settings(Box<Settings>),
+    SavedSearches(Vec<SavedSearch>),
+    Favorite(bool),
+    Favorites(FavoritePage),
+    RemovedFavorites(usize),
+    History(HistoryPage),
+    HistoryCleared,
+    ViewRecorded,
+    Views(ViewPage),
+    ViewsCleared,
+    Exported(ExportReceipt),
+    ImportReviewed(ImportReview),
 }
 struct Request {
     action: Action,
-    reply: oneshot::Sender<Result<Settings, AppError>>,
+    reply: oneshot::Sender<Result<Response, AppError>>,
 }
 
 /// 单连接专用线程及有界队列，不在 UI 或异步执行器上运行 SQLite。
+#[derive(Clone)]
 pub struct Storage {
     sender: mpsc::SyncSender<Request>,
+    snapshots: std::sync::Arc<tokio::sync::Semaphore>,
+    identity: std::sync::Arc<()>,
 }
 
 impl Storage {
+    #[cfg(test)]
+    pub(crate) fn hold_requests_for_test(&self) -> (mpsc::Receiver<()>, mpsc::Sender<()>) {
+        let (entered, waiting) = mpsc::channel();
+        let (release, held) = mpsc::channel();
+        let (reply, _) = oneshot::channel();
+        assert!(
+            self.sender
+                .try_send(Request {
+                    action: Action::HoldWorker(entered, held),
+                    reply
+                })
+                .is_ok()
+        );
+        (waiting, release)
+    }
+
     pub fn start(directory: PathBuf) -> Result<Self, AppError> {
+        Self::start_with(Ok(directory))
+    }
+
+    /// 恢复选择失效时不打开任何业务数据库，仍允许读取已发布快照。
+    pub fn start_unavailable(error: AppError) -> Result<Self, AppError> {
+        Self::start_with(Err(error))
+    }
+
+    fn start_with(directory: Result<PathBuf, AppError>) -> Result<Self, AppError> {
         let (sender, receiver) = mpsc::sync_channel::<Request>(32);
         std::thread::Builder::new()
             .name("wallpaper-storage".into())
             .spawn(move || {
-                let mut database = std::fs::create_dir_all(&directory)
-                    .map_err(|_| AppError::new("storage", "无法创建应用数据目录"))
-                    .and_then(|()| Database::open(&directory.join("wallpaper.sqlite3")));
+                let lease = directory.and_then(|directory| {
+                    std::fs::create_dir_all(&directory)
+                        .map_err(|_| AppError::new("storage", "无法创建应用数据目录"))
+                        .and_then(|()| lifecycle::Lease::acquire(&directory))
+                });
+                let mut database = lease
+                    .as_ref()
+                    .map_err(Clone::clone)
+                    .and_then(|lease| Database::open(&lease.directory().join("wallpaper.sqlite3")));
                 while let Ok(request) = receiver.recv() {
-                    let result = match &mut database {
-                        Ok(database) => match request.action {
-                            Action::ReadSettings => database.settings(),
-                            Action::SaveRating(rating) => database.save_rating(rating),
-                            Action::SaveDisplay(display) => database.save_display(display),
+                    // 已发布快照的读取／演练不依赖当前数据库，坏库时仍保留恢复入口。
+                    let result = match request.action {
+                        #[cfg(test)]
+                        Action::HoldWorker(entered, release) => {
+                            let _ = entered.send(());
+                            let _ = release.recv_timeout(Duration::from_secs(2));
+                            Ok(Response::WorkerReleased)
+                        }
+                        Action::SnapshotList(root) => {
+                            snapshots::list(&root).map(Response::Snapshots)
+                        }
+                        Action::SnapshotVerify(root, id, _permit) => {
+                            snapshots::verify(&root, &id).map(Response::Snapshot)
+                        }
+                        Action::SnapshotRehearse(root, id, _permit) => {
+                            snapshots::rehearse(&root, &id).map(Response::Rehearsal)
+                        }
+                        action => match &mut database {
+                            Ok(database) => match action {
+                                #[cfg(test)]
+                                Action::HoldWorker(..) => unreachable!(),
+                                Action::ReadDownloadDirectory => database
+                                    .download_directory_permission()
+                                    .map(Response::DownloadDirectory),
+                                Action::SaveDownloadDirectory(identity) => database
+                                    .save_download_directory_permission(identity)
+                                    .map(Response::DownloadDirectory),
+                                Action::SnapshotCreate(root, _permit) => {
+                                    database.create_snapshot(&root).map(Response::Snapshot)
+                                }
+                                Action::SnapshotList(_)
+                                | Action::SnapshotVerify(..)
+                                | Action::SnapshotRehearse(..) => unreachable!(),
+                                Action::Download(action) => {
+                                    database.download_action(action).map(Response::Download)
+                                }
+                                Action::Sync(action) => {
+                                    database.sync_action(action).map(Response::Sync)
+                                }
+                                Action::Mirror(action) => {
+                                    database.mirror_action(action).map(Response::Mirror)
+                                }
+                                Action::PreviewImport(json) => {
+                                    database.preview_import(&json).map(Response::ImportReviewed)
+                                }
+                                Action::ImportFavorites(json, expected) => database
+                                    .import_favorites(&json, expected)
+                                    .map(Response::ImportReviewed),
+                                Action::ExportFavorites(directory) => database
+                                    .favorite_archive()
+                                    .and_then(|archive| export_file::save(&directory, archive))
+                                    .map(Response::Exported),
+                                Action::RecordView(post) => {
+                                    database.record_view(post).map(|()| Response::ViewRecorded)
+                                }
+                                Action::ViewHistory(query) => {
+                                    database.view_history(query).map(Response::Views)
+                                }
+                                Action::ClearViewHistory => database
+                                    .clear_view_history()
+                                    .map(|()| Response::ViewsCleared),
+                                Action::SearchHistory(query) => {
+                                    database.search_history(query).map(Response::History)
+                                }
+                                Action::ClearSearchHistory => database
+                                    .clear_search_history()
+                                    .map(|()| Response::HistoryCleared),
+                                Action::RemoveFavorites(batch) => database
+                                    .remove_favorites(batch)
+                                    .map(Response::RemovedFavorites),
+                                Action::IsFavorite(key) => {
+                                    database.is_favorite(key).map(Response::Favorite)
+                                }
+                                Action::AddFavorite(post) => {
+                                    database.add_favorite(post).map(Response::Favorite)
+                                }
+                                Action::RemoveFavorite(key) => {
+                                    database.remove_favorite(key).map(Response::Favorite)
+                                }
+                                Action::LocalFavorites(query) => {
+                                    database.local_favorites(query).map(Response::Favorites)
+                                }
+                                Action::ReadSettings => database
+                                    .settings()
+                                    .map(|value| Response::Settings(Box::new(value))),
+                                Action::SaveRating(rating) => database
+                                    .save_rating(rating)
+                                    .map(|value| Response::Settings(Box::new(value))),
+                                Action::SaveDisplay(display) => database
+                                    .save_display(display)
+                                    .map(|value| Response::Settings(Box::new(value))),
+                                Action::SaveSearch(spec) => database
+                                    .save_search(spec)
+                                    .map(|value| Response::Settings(Box::new(value))),
+                                Action::ReadSavedSearches => {
+                                    database.saved_searches().map(Response::SavedSearches)
+                                }
+                                Action::ChangeSavedSearch(action) => database
+                                    .change_saved_search(action)
+                                    .map(Response::SavedSearches),
+                            },
+                            Err(error) => Err(error.clone()),
                         },
-                        Err(error) => Err(error.clone()),
                     };
                     let _ = request.reply.send(result);
                 }
+                // 最后一个Sender消失不等于SQLite已经关闭；先完成checkpoint／析构，再允许下次预检。
+                drop(database);
+                drop(lease);
             })
             .map_err(|_| AppError::new("storage", "无法启动本地数据线程"))?;
-        Ok(Self { sender })
+        Ok(Self {
+            sender,
+            snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
+            identity: std::sync::Arc::new(()),
+        })
     }
 
-    async fn request(&self, action: Action) -> Result<Settings, AppError> {
+    async fn request(&self, action: Action) -> Result<Response, AppError> {
         let (reply, result) = oneshot::channel();
         self.sender
             .try_send(Request { action, reply })
@@ -296,13 +641,133 @@ impl Storage {
     }
 
     pub async fn settings(&self) -> Result<Settings, AppError> {
-        self.request(Action::ReadSettings).await
+        self.request_settings(Action::ReadSettings).await
     }
     pub async fn save_rating(&self, rating: Rating) -> Result<Settings, AppError> {
-        self.request(Action::SaveRating(rating)).await
+        self.request_settings(Action::SaveRating(rating)).await
     }
     pub async fn save_display(&self, display: DisplayPreferences) -> Result<Settings, AppError> {
-        self.request(Action::SaveDisplay(display)).await
+        self.request_settings(Action::SaveDisplay(display)).await
+    }
+    pub async fn save_search(&self, spec: SearchSpec) -> Result<Settings, AppError> {
+        self.request_settings(Action::SaveSearch(spec)).await
+    }
+    async fn request_settings(&self, action: Action) -> Result<Settings, AppError> {
+        match self.request(action).await? {
+            Response::Settings(settings) => Ok(*settings),
+            _ => Err(AppError::new("storage_contract", "本地设置响应无效")),
+        }
+    }
+    async fn request_searches(&self, action: Action) -> Result<Vec<SavedSearch>, AppError> {
+        match self.request(action).await? {
+            Response::SavedSearches(searches) => Ok(searches),
+            _ => Err(AppError::new("storage_contract", "保存搜索响应无效")),
+        }
+    }
+    pub async fn saved_searches(&self) -> Result<Vec<SavedSearch>, AppError> {
+        self.request_searches(Action::ReadSavedSearches).await
+    }
+    async fn request_favorite(&self, action: Action) -> Result<bool, AppError> {
+        match self.request(action).await? {
+            Response::Favorite(value) => Ok(value),
+            _ => Err(AppError::new("storage_contract", "本地收藏响应无效")),
+        }
+    }
+    pub async fn is_favorite(&self, key: FavoriteKey) -> Result<bool, AppError> {
+        key.validate()?;
+        self.request_favorite(Action::IsFavorite(key)).await
+    }
+    pub async fn add_favorite(&self, post: crate::core::Post) -> Result<bool, AppError> {
+        self.request_favorite(Action::AddFavorite(post)).await
+    }
+    pub async fn remove_favorite(&self, key: FavoriteKey) -> Result<bool, AppError> {
+        key.validate()?;
+        self.request_favorite(Action::RemoveFavorite(key)).await
+    }
+    pub async fn local_favorites(&self, query: FavoriteQuery) -> Result<FavoritePage, AppError> {
+        query.validate()?;
+        match self.request(Action::LocalFavorites(query)).await? {
+            Response::Favorites(value) => Ok(value),
+            _ => Err(AppError::new("storage_contract", "本地收藏响应无效")),
+        }
+    }
+    pub async fn remove_favorites(&self, batch: FavoriteBatch) -> Result<usize, AppError> {
+        batch.validate()?;
+        match self.request(Action::RemoveFavorites(batch)).await? {
+            Response::RemovedFavorites(count) => Ok(count),
+            _ => Err(AppError::new("storage_contract", "批量取消响应无效")),
+        }
+    }
+    pub async fn search_history(&self, query: HistoryQuery) -> Result<HistoryPage, AppError> {
+        query.validate()?;
+        match self.request(Action::SearchHistory(query)).await? {
+            Response::History(page) => Ok(page),
+            _ => Err(AppError::new("storage_contract", "查询历史响应无效")),
+        }
+    }
+    pub async fn clear_search_history(&self) -> Result<(), AppError> {
+        match self.request(Action::ClearSearchHistory).await? {
+            Response::HistoryCleared => Ok(()),
+            _ => Err(AppError::new("storage_contract", "清空查询历史响应无效")),
+        }
+    }
+    pub async fn record_view(&self, post: crate::core::Post) -> Result<(), AppError> {
+        match self.request(Action::RecordView(post)).await? {
+            Response::ViewRecorded => Ok(()),
+            _ => Err(AppError::new("storage_contract", "保存查看历史响应无效")),
+        }
+    }
+    pub async fn view_history(&self, query: ViewQuery) -> Result<ViewPage, AppError> {
+        query.validate()?;
+        match self.request(Action::ViewHistory(query)).await? {
+            Response::Views(page) => Ok(page),
+            _ => Err(AppError::new("storage_contract", "查看历史响应无效")),
+        }
+    }
+    pub async fn clear_view_history(&self) -> Result<(), AppError> {
+        match self.request(Action::ClearViewHistory).await? {
+            Response::ViewsCleared => Ok(()),
+            _ => Err(AppError::new("storage_contract", "清空查看历史响应无效")),
+        }
+    }
+    pub async fn export_favorites(&self, directory: PathBuf) -> Result<ExportReceipt, AppError> {
+        match self.request(Action::ExportFavorites(directory)).await? {
+            Response::Exported(receipt) => Ok(receipt),
+            _ => Err(AppError::new("storage_contract", "收藏导出响应无效")),
+        }
+    }
+    pub async fn preview_import(&self, json: String) -> Result<ImportReview, AppError> {
+        if json.len() > export::MAX_BYTES {
+            return Err(AppError::new("import_limit", "收藏文件超过16MiB"));
+        }
+        match self.request(Action::PreviewImport(json)).await? {
+            Response::ImportReviewed(review) => Ok(review),
+            _ => Err(AppError::new("storage_contract", "收藏导入响应无效")),
+        }
+    }
+    pub async fn import_favorites(
+        &self,
+        json: String,
+        expected: ImportReview,
+    ) -> Result<ImportReview, AppError> {
+        if json.len() > export::MAX_BYTES {
+            return Err(AppError::new("import_limit", "收藏文件超过16MiB"));
+        }
+        match self
+            .request(Action::ImportFavorites(json, expected))
+            .await?
+        {
+            Response::ImportReviewed(review) => Ok(review),
+            _ => Err(AppError::new("storage_contract", "收藏导入响应无效")),
+        }
+    }
+    pub async fn change_saved_search(
+        &self,
+        action: SavedSearchAction,
+    ) -> Result<Vec<SavedSearch>, AppError> {
+        action.validate()?;
+        self.request_searches(Action::ChangeSavedSearch(action))
+            .await
     }
 }
 
@@ -346,6 +811,221 @@ mod tests {
                 params![site.name(), id],
             )
             .unwrap();
+    }
+
+    #[tokio::test]
+    async fn unavailable_worker_never_opens_business_data_but_can_verify_published_snapshots() {
+        let directory = TestDirectory::new();
+        let mut database = Database::open(&directory.database()).unwrap();
+        database.save_rating(Rating::Safe).unwrap();
+        let snapshots = directory.0.join("snapshots");
+        let receipt = database.create_snapshot(&snapshots).unwrap();
+        drop(database);
+        let source = std::fs::read(directory.database()).unwrap();
+        let storage =
+            Storage::start_unavailable(AppError::new("recovery_selection_file", "test blocked"))
+                .unwrap();
+        let clone = storage.clone();
+        assert_eq!(
+            storage.settings().await.unwrap_err().code,
+            "recovery_selection_file"
+        );
+        assert_eq!(
+            clone.save_rating(Rating::Explicit).await.unwrap_err().code,
+            "recovery_selection_file"
+        );
+        let forbidden = directory.0.join("must-not-create");
+        assert_eq!(
+            storage
+                .create_snapshot(forbidden.clone())
+                .await
+                .unwrap_err()
+                .code,
+            "recovery_selection_file"
+        );
+        assert_eq!(
+            storage
+                .export_favorites(forbidden.clone())
+                .await
+                .unwrap_err()
+                .code,
+            "recovery_selection_file"
+        );
+        assert!(!forbidden.exists());
+        assert_eq!(
+            storage
+                .snapshots(snapshots.clone())
+                .await
+                .unwrap()
+                .items
+                .len(),
+            1
+        );
+        let verified = storage
+            .verify_snapshot(snapshots, receipt.manifest.id.clone())
+            .await
+            .unwrap();
+        assert_eq!(verified.manifest.sha256, receipt.manifest.sha256);
+        assert_eq!(std::fs::read(directory.database()).unwrap(), source);
+        assert!(!directory.0.join("wallpaper.sqlite3").exists());
+    }
+
+    #[test]
+    fn last_search_reopens_normalized_at_first_page_with_global_rating() {
+        let directory = TestDirectory::new();
+        let mut database = Database::open(&directory.database()).unwrap();
+        assert!(database.settings().unwrap().last_search.is_none());
+        let mut spec = SearchSpec::new(Site::Yandere, Rating::All, 9, 24);
+        spec.tags = vec!["landscape".into(), "landscape".into()];
+        database.save_search(spec).unwrap();
+        database.save_rating(Rating::Safe).unwrap();
+        drop(database);
+        let mut database = Database::open(&directory.database()).unwrap();
+        let saved = database.settings().unwrap().last_search.unwrap();
+        assert_eq!(saved.page, 1);
+        assert_eq!(saved.rating, Rating::Safe);
+        assert_eq!(saved.tags, vec!["landscape"]);
+        let mut invalid = saved.clone();
+        invalid.tags = vec!["rating:e".into()];
+        assert_eq!(
+            database.save_search(invalid).unwrap_err().code,
+            "invalid_input"
+        );
+        let mut unverified = saved.clone();
+        unverified.site = Site::Konachan;
+        assert_eq!(
+            database.save_search(unverified).unwrap_err().code,
+            "query_unverified"
+        );
+        assert_eq!(database.settings().unwrap().last_search.unwrap(), saved);
+        let empty = SearchSpec::new(Site::Yandere, Rating::All, 1, 24);
+        database.save_search(empty).unwrap();
+        assert!(
+            database
+                .settings()
+                .unwrap()
+                .last_search
+                .unwrap()
+                .tags
+                .is_empty()
+        );
+        assert_eq!(database.settings().unwrap().rating, Rating::Safe);
+    }
+
+    #[test]
+    fn popular_home_and_last_query_survive_restart_with_global_rating_and_calendar_date() {
+        use crate::core::query::{CalendarDate, CalendarPeriod, Discovery};
+        let directory = TestDirectory::new();
+        let mut database = Database::open(&directory.database()).unwrap();
+        let mut spec = SearchSpec::new(Site::Yandere, Rating::Explicit, 1, 40);
+        spec.discovery = Discovery::Calendar {
+            period: CalendarPeriod::Week,
+            date: CalendarDate {
+                year: 2026,
+                month: 10,
+                day: 10,
+            },
+        };
+        database.save_search(spec.clone()).unwrap();
+        let saved = database
+            .change_saved_search(searches::SavedSearchAction::Create {
+                name: "周热门".into(),
+                spec: spec.clone(),
+            })
+            .unwrap();
+        database
+            .change_saved_search(searches::SavedSearchAction::SetHome {
+                id: Some(saved[0].id),
+            })
+            .unwrap();
+        database.save_rating(Rating::Safe).unwrap();
+        drop(database);
+        let database = Database::open(&directory.database()).unwrap();
+        let settings = database.settings().unwrap();
+        for restored in [settings.home_search.unwrap(), settings.last_search.unwrap()] {
+            assert_eq!(restored.discovery, spec.discovery);
+            assert_eq!(restored.rating, Rating::Safe);
+            assert_eq!(restored.limit, 40);
+            assert_eq!(restored.page, 1);
+        }
+        assert_eq!(database.saved_searches().unwrap()[0].spec, spec);
+    }
+
+    #[test]
+    fn version_three_search_migration_preserves_business_and_display_data() {
+        let mut connection = Connection::open_in_memory().unwrap();
+        migrate(&mut connection, &MIGRATIONS[..3]).unwrap();
+        connection
+            .execute("UPDATE settings SET rating='safe', theme='dark'", [])
+            .unwrap();
+        add_post(&connection, Site::Yandere, 42, "safe");
+        migrate(&mut connection, MIGRATIONS).unwrap();
+        migrate(&mut connection, MIGRATIONS).unwrap();
+        let database = Database { connection };
+        let settings = database.settings().unwrap();
+        assert!(settings.last_search.is_none());
+        assert_eq!(settings.rating, Rating::Safe);
+        assert_eq!(settings.display.theme, Theme::Dark);
+        assert_eq!(
+            database
+                .favorite_page(Site::Yandere, Rating::All, None, 24)
+                .unwrap()
+                .len(),
+            1
+        );
+    }
+
+    #[test]
+    fn corrupt_search_is_reported_and_not_deleted() {
+        let directory = TestDirectory::new();
+        let database = Database::open(&directory.database()).unwrap();
+        database
+            .connection
+            .execute("UPDATE settings SET last_search='broken'", [])
+            .unwrap();
+        assert_eq!(database.settings().unwrap_err().code, "storage_contract");
+        assert!(
+            database
+                .connection
+                .execute(
+                    "UPDATE settings SET last_search=?1",
+                    params!["x".repeat(8193)]
+                )
+                .is_err()
+        );
+        drop(database);
+        let before = std::fs::read(directory.database()).unwrap();
+        let error = match Database::open(&directory.database()) {
+            Ok(_) => panic!("坏查询不得越过启动预检"),
+            Err(error) => error,
+        };
+        assert_eq!(error.code, "storage_contract");
+        assert_eq!(std::fs::read(directory.database()).unwrap(), before);
+        let readonly = Connection::open_with_flags(
+            directory.database(),
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )
+        .unwrap();
+        let raw: String = readonly
+            .query_row("SELECT last_search FROM settings", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(raw, "broken");
+    }
+
+    #[tokio::test]
+    async fn storage_thread_search_and_rating_remain_independent() {
+        let directory = TestDirectory::new();
+        let storage = Storage::start(directory.0.join("worker")).unwrap();
+        let mut spec = SearchSpec::new(Site::Yandere, Rating::Explicit, 2, 24);
+        spec.excluded_tags = vec!["landscape".into()];
+        storage.save_search(spec).await.unwrap();
+        storage.save_rating(Rating::Safe).await.unwrap();
+        let settings = storage.settings().await.unwrap();
+        assert_eq!(settings.rating, Rating::Safe);
+        let saved = settings.last_search.unwrap();
+        assert_eq!(saved.page, 1);
+        assert_eq!(saved.rating, Rating::Safe);
+        assert_eq!(saved.excluded_tags, vec!["landscape"]);
     }
 
     #[test]
@@ -409,7 +1089,7 @@ mod tests {
         add_post(&connection, Site::Yandere, 42, "safe");
         connection
             .execute(
-                "INSERT INTO account_mirror VALUES ('yandere', 1, 42, 3, NULL)",
+                "INSERT INTO account_mirror(site,remote_user_id,post_id,my_vote,favorite) VALUES ('yandere', 1, 42, 3, NULL)",
                 [],
             )
             .unwrap();
@@ -481,7 +1161,7 @@ mod tests {
             .connection
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .unwrap();
-        assert_eq!(version, 3);
+        assert_eq!(version, MIGRATIONS.len() as i64);
     }
 
     #[test]
@@ -557,7 +1237,7 @@ mod tests {
             database
                 .connection
                 .execute(
-                    "INSERT INTO account_mirror VALUES (?1, ?2, 42, ?3, NULL)",
+                    "INSERT INTO account_mirror(site,remote_user_id,post_id,my_vote,favorite) VALUES (?1, ?2, 42, ?3, NULL)",
                     params![site, account, score],
                 )
                 .unwrap();
@@ -585,7 +1265,7 @@ mod tests {
             database
                 .connection
                 .execute(
-                    "INSERT INTO account_mirror VALUES ('yandere', 0, 42, 3, 1)",
+                    "INSERT INTO account_mirror(site,remote_user_id,post_id,my_vote,favorite) VALUES ('yandere', 0, 42, 3, 1)",
                     []
                 )
                 .is_err()
@@ -651,6 +1331,542 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn saved_search_worker_rejects_invalid_actions_and_keeps_settings_independent() {
+        let directory = TestDirectory::new();
+        let storage = Storage::start(directory.0.join("search-worker")).unwrap();
+        assert!(storage.saved_searches().await.unwrap().is_empty());
+        storage.save_rating(Rating::Safe).await.unwrap();
+        let spec = SearchSpec::new(Site::Yandere, Rating::Explicit, 9, 48);
+        let result = storage
+            .change_saved_search(SavedSearchAction::Create {
+                name: "全部".into(),
+                spec,
+            })
+            .await
+            .unwrap();
+        assert_eq!(result[0].spec.page, 1);
+        assert_eq!(result[0].spec.rating, Rating::Explicit);
+        assert_eq!(storage.settings().await.unwrap().rating, Rating::Safe);
+        assert_eq!(
+            storage
+                .change_saved_search(SavedSearchAction::Delete { id: 0 })
+                .await
+                .unwrap_err()
+                .code,
+            "invalid_input"
+        );
+        assert_eq!(storage.saved_searches().await.unwrap(), result);
+    }
+
+    #[test]
+    fn saved_search_crud_order_and_reopen_preserve_identity_and_query() {
+        use searches::MoveDirection;
+        let directory = TestDirectory::new();
+        let mut database = Database::open(&directory.database()).unwrap();
+        for name in [" A ", "B", "C"] {
+            database
+                .change_saved_search(SavedSearchAction::Create {
+                    name: name.into(),
+                    spec: SearchSpec::new(Site::Yandere, Rating::Safe, 4, 24),
+                })
+                .unwrap();
+        }
+        let original = database.saved_searches().unwrap();
+        let b = original[1].id;
+        database
+            .change_saved_search(SavedSearchAction::Rename {
+                id: b,
+                name: "新名称".into(),
+            })
+            .unwrap();
+        let mut changed = SearchSpec::new(Site::Yandere, Rating::All, 9, 48);
+        changed.tags = vec!["tattoo".into()];
+        changed.aspect_ratio = Some(crate::core::query::Range {
+            min: Some(0.5),
+            max: Some(2.0),
+        });
+        changed.width = Some(crate::core::query::Range {
+            min: Some(2400),
+            max: Some(4000),
+        });
+        changed.height = Some(crate::core::query::Range {
+            min: Some(2000),
+            max: Some(4100),
+        });
+        changed.aggregate_score = Some(crate::core::query::Range {
+            min: Some(3),
+            max: Some(11),
+        });
+        changed.excluded_tags = vec!["genshin_impact".into()];
+        database
+            .change_saved_search(SavedSearchAction::Replace {
+                id: b,
+                spec: changed.clone(),
+            })
+            .unwrap();
+        let reordered = database
+            .change_saved_search(SavedSearchAction::Move {
+                id: b,
+                direction: MoveDirection::Up,
+            })
+            .unwrap();
+        changed.page = 1;
+        assert_eq!(reordered[0].spec, changed);
+        assert_eq!(reordered[0].id, b);
+        assert_eq!(reordered[0].name, "新名称");
+        assert_eq!(
+            database
+                .change_saved_search(SavedSearchAction::Move {
+                    id: b,
+                    direction: MoveDirection::Up
+                })
+                .unwrap(),
+            reordered
+        );
+        drop(database);
+        let mut database = Database::open(&directory.database()).unwrap();
+        assert_eq!(database.saved_searches().unwrap(), reordered);
+        database
+            .change_saved_search(SavedSearchAction::Delete { id: original[0].id })
+            .unwrap();
+        let last = database
+            .change_saved_search(SavedSearchAction::Move {
+                id: b,
+                direction: MoveDirection::Down,
+            })
+            .unwrap();
+        assert_eq!(
+            last.iter().map(|item| item.id).collect::<Vec<_>>(),
+            vec![original[2].id, b]
+        );
+        assert_eq!(
+            database
+                .change_saved_search(SavedSearchAction::Delete { id: original[0].id })
+                .unwrap_err()
+                .code,
+            "saved_search_missing"
+        );
+        assert_eq!(database.saved_searches().unwrap(), last);
+    }
+
+    #[test]
+    fn saved_search_limits_names_and_unverified_specs_leave_records_unchanged() {
+        let directory = TestDirectory::new();
+        let mut database = Database::open(&directory.database()).unwrap();
+        let spec = SearchSpec::new(Site::Yandere, Rating::All, 1, 24);
+        let first = database
+            .change_saved_search(SavedSearchAction::Create {
+                name: "已有".into(),
+                spec: spec.clone(),
+            })
+            .unwrap();
+        for name in [
+            "已有".to_owned(),
+            " ".to_owned(),
+            "x\n".to_owned(),
+            "图".repeat(61),
+        ] {
+            assert!(
+                database
+                    .change_saved_search(SavedSearchAction::Create {
+                        name,
+                        spec: spec.clone()
+                    })
+                    .is_err()
+            );
+        }
+        let mut unverified = spec.clone();
+        unverified.discovery = crate::core::query::Discovery::Random {};
+        assert_eq!(
+            database
+                .change_saved_search(SavedSearchAction::Replace {
+                    id: first[0].id,
+                    spec: unverified
+                })
+                .unwrap_err()
+                .code,
+            "query_unverified"
+        );
+        assert_eq!(database.saved_searches().unwrap(), first);
+        for index in 1..20 {
+            database
+                .change_saved_search(SavedSearchAction::Create {
+                    name: format!("查询{index}"),
+                    spec: spec.clone(),
+                })
+                .unwrap();
+        }
+        let full = database.saved_searches().unwrap();
+        assert_eq!(
+            database
+                .change_saved_search(SavedSearchAction::Create {
+                    name: "第21条".into(),
+                    spec: spec.clone()
+                })
+                .unwrap_err()
+                .code,
+            "saved_search_limit"
+        );
+        assert_eq!(database.saved_searches().unwrap(), full);
+        database
+            .change_saved_search(SavedSearchAction::Delete { id: full[10].id })
+            .unwrap();
+        assert_eq!(
+            database
+                .change_saved_search(SavedSearchAction::Create {
+                    name: "释放后新增".into(),
+                    spec
+                })
+                .unwrap()
+                .len(),
+            20
+        );
+    }
+
+    #[test]
+    fn saved_search_migration_preserves_recent_query_and_business_data() {
+        let mut connection = Connection::open_in_memory().unwrap();
+        migrate(&mut connection, &MIGRATIONS[..4]).unwrap();
+        let mut database = Database { connection };
+        let spec = SearchSpec::new(Site::Yandere, Rating::Safe, 1, 24);
+        database
+            .connection
+            .execute(
+                "UPDATE settings SET rating='safe', last_search=?1",
+                params![serde_json::to_string(&spec).unwrap()],
+            )
+            .unwrap();
+        add_post(&database.connection, Site::Yandere, 42, "safe");
+        database
+            .connection
+            .execute(
+                "INSERT INTO account_mirror(site,remote_user_id,post_id,my_vote,favorite) VALUES ('yandere', 1, 42, 3, 1)",
+                [],
+            )
+            .unwrap();
+        migrate(&mut database.connection, MIGRATIONS).unwrap();
+        migrate(&mut database.connection, MIGRATIONS).unwrap();
+        assert!(database.saved_searches().unwrap().is_empty());
+        assert_eq!(database.settings().unwrap().last_search.unwrap(), spec);
+        assert_eq!(
+            database
+                .favorite_page(Site::Yandere, Rating::Safe, None, 24)
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(
+            database
+                .connection
+                .query_row("SELECT my_vote FROM account_mirror", [], |row| row
+                    .get::<_, i64>(0))
+                .unwrap(),
+            3
+        );
+    }
+
+    #[test]
+    fn saved_search_corruption_and_sql_failure_roll_back_without_reset() {
+        use searches::MoveDirection;
+        let directory = TestDirectory::new();
+        let mut database = Database::open(&directory.database()).unwrap();
+        for name in ["A", "B"] {
+            database
+                .change_saved_search(SavedSearchAction::Create {
+                    name: name.into(),
+                    spec: SearchSpec::new(Site::Yandere, Rating::All, 1, 24),
+                })
+                .unwrap();
+        }
+        let before = database.saved_searches().unwrap();
+        database.connection.execute_batch("CREATE TRIGGER fail_second BEFORE UPDATE OF position ON saved_searches WHEN OLD.name='A' BEGIN SELECT RAISE(ABORT, 'test failure'); END;").unwrap();
+        assert!(
+            database
+                .change_saved_search(SavedSearchAction::Move {
+                    id: before[0].id,
+                    direction: MoveDirection::Down
+                })
+                .is_err()
+        );
+        assert_eq!(database.saved_searches().unwrap(), before);
+        database
+            .connection
+            .execute_batch(
+                "DROP TRIGGER fail_second; UPDATE saved_searches SET spec='broken' WHERE name='A';",
+            )
+            .unwrap();
+        assert_eq!(
+            database.saved_searches().unwrap_err().code,
+            "storage_contract"
+        );
+        assert_eq!(
+            database
+                .change_saved_search(SavedSearchAction::Delete { id: before[0].id })
+                .unwrap_err()
+                .code,
+            "storage_contract"
+        );
+        let raw: String = database
+            .connection
+            .query_row(
+                "SELECT spec FROM saved_searches WHERE name='A'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(raw, "broken");
+    }
+
+    #[test]
+    fn saved_search_ipc_rejects_unknown_fields_actions_and_invalid_ids() {
+        for raw in [
+            r#"{"kind":"delete","id":1,"path":"other"}"#,
+            r#"{"kind":"move","id":1,"direction":"other"}"#,
+            r#"{"kind":"unknown"}"#,
+            r#"{"kind":"setHome","id":1,"extra":true}"#,
+            r#"{"kind":"create","name":"A","spec":{"site":"yandere","rating":"all","page":1,"limit":24,"url":"https://other"}}"#,
+        ] {
+            assert!(serde_json::from_str::<SavedSearchAction>(raw).is_err());
+        }
+        assert!(
+            serde_json::from_str::<SavedSearchAction>(r#"{"kind":"delete","id":-1}"#)
+                .unwrap()
+                .validate()
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn home_search_tracks_identity_updates_and_reopens_with_global_rating() {
+        use searches::MoveDirection;
+        let directory = TestDirectory::new();
+        let mut database = Database::open(&directory.database()).unwrap();
+        let mut home = saved_spec();
+        home.tags = vec!["tattoo".into()];
+        for (name, spec) in [("首页", home.clone()), ("最近", saved_spec())] {
+            database
+                .change_saved_search(SavedSearchAction::Create {
+                    name: name.into(),
+                    spec,
+                })
+                .unwrap();
+        }
+        let id = database.saved_searches().unwrap()[0].id;
+        database
+            .change_saved_search(SavedSearchAction::SetHome { id: Some(id) })
+            .unwrap();
+        database
+            .change_saved_search(SavedSearchAction::Rename {
+                id,
+                name: "新首页".into(),
+            })
+            .unwrap();
+        database
+            .change_saved_search(SavedSearchAction::Move {
+                id,
+                direction: MoveDirection::Down,
+            })
+            .unwrap();
+        home.excluded_tags = vec!["genshin_impact".into()];
+        database
+            .change_saved_search(SavedSearchAction::Replace {
+                id,
+                spec: home.clone(),
+            })
+            .unwrap();
+        database.save_search(saved_spec()).unwrap();
+        database.save_rating(Rating::Safe).unwrap();
+        drop(database);
+        let mut database = Database::open(&directory.database()).unwrap();
+        home.rating = Rating::Safe;
+        assert_eq!(database.settings().unwrap().home_search, Some(home));
+        let entries = database.saved_searches().unwrap();
+        assert!(!entries[0].is_home);
+        assert!(entries[1].is_home);
+        assert_eq!(entries[1].spec.rating, Rating::All);
+        database
+            .change_saved_search(SavedSearchAction::SetHome {
+                id: Some(entries[0].id),
+            })
+            .unwrap();
+        assert!(database.saved_searches().unwrap()[0].is_home);
+        database
+            .change_saved_search(SavedSearchAction::SetHome { id: None })
+            .unwrap();
+        assert!(database.settings().unwrap().home_search.is_none());
+        database
+            .change_saved_search(SavedSearchAction::SetHome { id: Some(id) })
+            .unwrap();
+        database
+            .change_saved_search(SavedSearchAction::Delete { id })
+            .unwrap();
+        assert!(database.settings().unwrap().home_search.is_none());
+        assert!(database.settings().unwrap().last_search.is_some());
+    }
+
+    fn saved_spec() -> SearchSpec {
+        SearchSpec::new(Site::Yandere, Rating::All, 1, 24)
+    }
+
+    #[tokio::test]
+    async fn next_actor_waits_for_old_connection_close_without_blocking_other_directories() {
+        let directory = TestDirectory::new();
+        let path = directory.0.join("serialized-worker");
+        let first = Storage::start(path.clone()).unwrap();
+        first.save_rating(Rating::Safe).await.unwrap();
+        let (entered, waiting) = mpsc::channel();
+        let (release, held) = mpsc::channel();
+        let (reply, finished) = oneshot::channel();
+        first
+            .sender
+            .send(Request {
+                action: Action::HoldWorker(entered, held),
+                reply,
+            })
+            .unwrap();
+        waiting.recv_timeout(Duration::from_secs(1)).unwrap();
+        drop(first);
+        let second = Storage::start(path).unwrap();
+        assert!(
+            tokio::time::timeout(Duration::from_millis(50), second.settings())
+                .await
+                .is_err()
+        );
+        let independent = Storage::start(directory.0.join("independent-worker")).unwrap();
+        assert_eq!(
+            tokio::time::timeout(Duration::from_millis(500), independent.settings())
+                .await
+                .unwrap()
+                .unwrap()
+                .rating,
+            Rating::All
+        );
+        release.send(()).unwrap();
+        assert!(matches!(
+            finished.await.unwrap().unwrap(),
+            Response::WorkerReleased
+        ));
+        assert_eq!(second.settings().await.unwrap().rating, Rating::Safe);
+    }
+
+    #[tokio::test]
+    async fn local_favorites_worker_reopens_without_credentials_or_resource_tokens() {
+        let directory = TestDirectory::new();
+        let path = directory.0.join("favorite-worker");
+        let storage = Storage::start(path.clone()).unwrap();
+        let post = crate::core::Post {
+            site: Site::Yandere,
+            post_id: 42,
+            width: 1920,
+            height: 1080,
+            uploader: "作者".into(),
+            content_rating: crate::core::ContentRating::Safe,
+            aggregate_score: 1,
+            tags: vec!["tattoo".into()],
+            preview_token: "temporary".into(),
+            source_url: None,
+            tag_types: Default::default(),
+            image_variants: Vec::new(),
+        };
+        assert!(storage.add_favorite(post).await.unwrap());
+        drop(storage);
+        let storage = Storage::start(path).unwrap();
+        let query = FavoriteQuery {
+            site: Site::Yandere,
+            rating: Rating::Safe,
+            tag: Some("tattoo".into()),
+            before: None,
+            limit: 24,
+        };
+        let page = storage.local_favorites(query).await.unwrap();
+        assert_eq!(page.items.len(), 1);
+        assert_eq!(page.items[0].post_id, 42);
+        let json = serde_json::to_string(&page).unwrap();
+        assert!(!json.contains("temporary"));
+        assert!(!json.contains("previewToken"));
+    }
+
+    #[test]
+    fn home_search_missing_invalid_and_failed_delete_preserve_selection() {
+        let directory = TestDirectory::new();
+        let mut database = Database::open(&directory.database()).unwrap();
+        let entries = database
+            .change_saved_search(SavedSearchAction::Create {
+                name: "首页".into(),
+                spec: saved_spec(),
+            })
+            .unwrap();
+        let id = entries[0].id;
+        database
+            .change_saved_search(SavedSearchAction::SetHome { id: Some(id) })
+            .unwrap();
+        for (invalid, code) in [(0, "invalid_input"), (id + 1, "saved_search_missing")] {
+            assert_eq!(
+                database
+                    .change_saved_search(SavedSearchAction::SetHome { id: Some(invalid) })
+                    .unwrap_err()
+                    .code,
+                code
+            );
+            assert!(database.saved_searches().unwrap()[0].is_home);
+        }
+        database.connection.execute_batch("CREATE TRIGGER fail_delete BEFORE DELETE ON saved_searches BEGIN SELECT RAISE(ABORT, 'test failure'); END;").unwrap();
+        assert!(
+            database
+                .change_saved_search(SavedSearchAction::Delete { id })
+                .is_err()
+        );
+        assert!(database.settings().unwrap().home_search.is_some());
+        database
+            .connection
+            .execute_batch("UPDATE saved_searches SET spec='broken';")
+            .unwrap();
+        assert_eq!(database.settings().unwrap_err().code, "storage_contract");
+        assert!(
+            database
+                .change_saved_search(SavedSearchAction::SetHome { id: None })
+                .is_err()
+        );
+        assert_eq!(
+            database
+                .connection
+                .query_row("SELECT home_search_id FROM settings", [], |row| row
+                    .get::<_, i64>(0))
+                .unwrap(),
+            id
+        );
+    }
+
+    #[test]
+    fn home_search_migration_keeps_saved_searches_and_defaults_to_recent() {
+        let directory = TestDirectory::new();
+        let mut connection = Connection::open(directory.database()).unwrap();
+        migrate(&mut connection, &MIGRATIONS[..5]).unwrap();
+        let json = serde_json::to_string(&saved_spec()).unwrap();
+        connection
+            .execute(
+                "INSERT INTO saved_searches(name,spec,position) VALUES ('保留',?1,0)",
+                params![json],
+            )
+            .unwrap();
+        connection
+            .execute("UPDATE settings SET last_search=?1", params![json])
+            .unwrap();
+        drop(connection);
+        let mut database = Database::open(&directory.database()).unwrap();
+        assert!(database.settings().unwrap().home_search.is_none());
+        assert_eq!(database.settings().unwrap().last_search, Some(saved_spec()));
+        assert_eq!(database.saved_searches().unwrap()[0].name, "保留");
+        migrate(&mut database.connection, MIGRATIONS).unwrap();
+        assert!(
+            database
+                .connection
+                .execute("UPDATE settings SET home_search_id=999", [])
+                .is_err()
+        );
+    }
+
+    #[tokio::test]
     async fn full_worker_queue_rejects_instead_of_growing() {
         let (sender, _receiver) = mpsc::sync_channel(32);
         for _ in 0..32 {
@@ -662,7 +1878,11 @@ mod tests {
                 })
                 .unwrap();
         }
-        let storage = Storage { sender };
+        let storage = Storage {
+            sender,
+            snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
+            identity: std::sync::Arc::new(()),
+        };
         assert_eq!(storage.settings().await.unwrap_err().code, "busy");
     }
 }

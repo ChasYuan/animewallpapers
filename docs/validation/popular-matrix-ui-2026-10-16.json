@@ -1,0 +1,197 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "379e1ddd77c8d90e81804be6e88469f0b6d965aaaa9300c4808552897172b398",
+  "matrix": true,
+  "source_sha256": {
+    "scripts/measure_popular.py": "b441b9d7ccb732c6c945d23b82768487e3f94bf6ec754bad9b5a06a7840740fc",
+    "scripts/webview-popular-smoke.js": "f135e49b3b9e284d9c956f4893955954be5f07d110493b9bd9392e7a11076722",
+    "src-tauri/src/popular_validation.rs": "9d7ed2976a1f472b0e1512611c917e2887fc8e131594b8ad6a1f78c1de2cdfa2",
+    "src-tauri/src/lib.rs": "ef7baab28056583f612410f3c5080ac19cdf783b76f234d03f9fa676845a2a25",
+    "src-tauri/src/providers/popular.rs": "15b1e747ef26044cd4c2cdc8b6b917a0156e7ab5e887ebe40112e03a9f6dc6f5",
+    "src/App.svelte": "9f9e9661508a2cf590c66a9272c80b8af468dd944a3d223b667b76c89307112a",
+    "src/lib/text.ts": "8a9663e74706130ffc4cf7f70643c41c09c21a3d00e3aeb779a5ffc746658fa6"
+  },
+  "phases": [
+    {
+      "phase": "popular-matrix",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 12,
+        "decoded": 2,
+        "stage": "popular-matrix-complete",
+        "alert": "",
+        "connection": "api-visible-dom",
+        "popularCases": [
+          {
+            "period": "recent",
+            "rating": "all",
+            "posts": 40,
+            "visited": 40,
+            "width": 266,
+            "dpr": 1.5,
+            "horizontalOverflow": false
+          },
+          {
+            "period": "recent",
+            "rating": "questionable",
+            "posts": 30,
+            "visited": 30,
+            "width": 266,
+            "dpr": 1.5,
+            "horizontalOverflow": false
+          },
+          {
+            "period": "recent",
+            "rating": "explicit",
+            "posts": 8,
+            "visited": 8,
+            "width": 266,
+            "dpr": 1.5,
+            "horizontalOverflow": false
+          },
+          {
+            "period": "recent",
+            "rating": "safe",
+            "posts": 2,
+            "visited": 2,
+            "width": 266,
+            "dpr": 1.5,
+            "horizontalOverflow": false
+          },
+          {
+            "period": "day",
+            "rating": "all",
+            "posts": 38,
+            "visited": 38,
+            "width": 266,
+            "dpr": 1.5,
+            "horizontalOverflow": false
+          },
+          {
+            "period": "day",
+            "rating": "questionable",
+            "posts": 26,
+            "visited": 26,
+            "width": 266,
+            "dpr": 1.5,
+            "horizontalOverflow": false
+          },
+          {
+            "period": "day",
+            "rating": "explicit",
+            "posts": 0,
+            "visited": 0,
+            "width": 266,
+            "dpr": 1.5,
+            "horizontalOverflow": false
+          },
+          {
+            "period": "day",
+            "rating": "safe",
+            "posts": 12,
+            "visited": 12,
+            "width": 266,
+            "dpr": 1.5,
+            "horizontalOverflow": false
+          },
+          {
+            "period": "month",
+            "rating": "all",
+            "posts": 40,
+            "visited": 40,
+            "width": 266,
+            "dpr": 1.5,
+            "horizontalOverflow": false
+          },
+          {
+            "period": "month",
+            "rating": "questionable",
+            "posts": 21,
+            "visited": 21,
+            "width": 266,
+            "dpr": 1.5,
+            "horizontalOverflow": false
+          },
+          {
+            "period": "month",
+            "rating": "explicit",
+            "posts": 19,
+            "visited": 19,
+            "width": 266,
+            "dpr": 1.5,
+            "horizontalOverflow": false
+          },
+          {
+            "period": "month",
+            "rating": "safe",
+            "posts": 0,
+            "visited": 0,
+            "width": 266,
+            "dpr": 1.5,
+            "horizontalOverflow": false
+          },
+          {
+            "period": "week",
+            "rating": "all",
+            "posts": 40,
+            "visited": 40,
+            "width": 266,
+            "dpr": 1.5,
+            "horizontalOverflow": false
+          },
+          {
+            "period": "week",
+            "rating": "questionable",
+            "posts": 23,
+            "visited": 23,
+            "width": 266,
+            "dpr": 1.5,
+            "horizontalOverflow": false
+          },
+          {
+            "period": "week",
+            "rating": "explicit",
+            "posts": 17,
+            "visited": 17,
+            "width": 266,
+            "dpr": 1.5,
+            "horizontalOverflow": false
+          },
+          {
+            "period": "week",
+            "rating": "safe",
+            "posts": 0,
+            "visited": 0,
+            "width": 266,
+            "dpr": 1.5,
+            "horizontalOverflow": false
+          }
+        ]
+      }
+    },
+    {
+      "phase": "popular-matrix-restore",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 12,
+        "decoded": 1,
+        "stage": "popular-matrix-restore-complete",
+        "alert": "",
+        "connection": "api-visible-dom"
+      }
+    }
+  ],
+  "passed": true,
+  "sources_unchanged": true
+}

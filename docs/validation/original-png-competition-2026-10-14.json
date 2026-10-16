@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "binary_sha256": "76272aeba5091bd4ed292ef743e1884f3bb597d2ca6cd61336c76a20f1c8fd15",
+  "sampler_sources": {
+    "measure_performance.py": "5666af9880eb3c3c2864b33f1d2c747a0fe4d0beacfa7f5efb187188df2c9f91",
+    "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+    "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+    "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+  },
+  "requested_original_format": "png",
+  "execution_passed": false,
+  "exit_code": 1,
+  "timed_out": false,
+  "invalid_receipts": 0,
+  "frame_summary": {},
+  "resource_summary": {
+    "max_processes": 3,
+    "peak_rss_sum_bytes": 434343936,
+    "peak_pss_sum_bytes": 288272384,
+    "p95_cpu_percent_one_core": 13.626168661052725
+  },
+  "raw_directory": ".tools/runtime/original-png-competition-2026-10-14",
+  "failure_stage": "first-preview-ready-timeout",
+  "download_probe": {
+    "variant": "original",
+    "postIds": [],
+    "gridPostIds": [],
+    "acceptedTasks": 0,
+    "completedTasks": 0,
+    "samples": []
+  },
+  "limitations": [
+    "First preview never became ready; no PNG download workload exercised",
+    "HTTP/cause classification unavailable; do not infer challenge or PNG performance failure",
+    "No budget frozen"
+  ]
+}

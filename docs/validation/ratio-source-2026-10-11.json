@@ -1,0 +1,332 @@
+{
+  "officialHelp": {
+    "url": "https://yande.re/help/cheatsheet",
+    "status": 200
+  },
+  "method": "anonymous HTTPS GET, redirects disabled, Safe, limit=3, 2MiB cap, standalone JSON decode for HTML; exact integer cross-product ordering check",
+  "results": [
+    {
+      "route": "post.json",
+      "direction": "desc",
+      "page": 1,
+      "constraint": "width:1.. height:1.. -flash",
+      "status": 200,
+      "ids": [
+        452551,
+        448519,
+        123872
+      ],
+      "dimensions": [
+        [
+          27600,
+          720
+        ],
+        [
+          17875,
+          500
+        ],
+        [
+          21100,
+          600
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post.json",
+      "direction": "desc",
+      "page": 2,
+      "constraint": "width:1.. height:1.. -flash",
+      "status": 200,
+      "ids": [
+        435511,
+        87558,
+        104824
+      ],
+      "dimensions": [
+        [
+          19220,
+          567
+        ],
+        [
+          16693,
+          662
+        ],
+        [
+          9539,
+          384
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post",
+      "direction": "desc",
+      "page": 1,
+      "constraint": "width:1.. height:1.. -flash",
+      "status": 200,
+      "ids": [
+        452551,
+        448519,
+        123872
+      ],
+      "dimensions": [
+        [
+          27600,
+          720
+        ],
+        [
+          17875,
+          500
+        ],
+        [
+          21100,
+          600
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post",
+      "direction": "desc",
+      "page": 2,
+      "constraint": "width:1.. height:1.. -flash",
+      "status": 200,
+      "ids": [
+        435511,
+        87558,
+        104824
+      ],
+      "dimensions": [
+        [
+          19220,
+          567
+        ],
+        [
+          16693,
+          662
+        ],
+        [
+          9539,
+          384
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post.json",
+      "direction": "asc",
+      "page": 1,
+      "constraint": "width:1.. height:1.. -flash",
+      "status": 200,
+      "ids": [
+        211669,
+        111326,
+        164550
+      ],
+      "dimensions": [
+        [
+          56,
+          3015
+        ],
+        [
+          400,
+          17280
+        ],
+        [
+          590,
+          25417
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post.json",
+      "direction": "asc",
+      "page": 2,
+      "constraint": "width:1.. height:1.. -flash",
+      "status": 200,
+      "ids": [
+        134014,
+        18958,
+        30739
+      ],
+      "dimensions": [
+        [
+          319,
+          12507
+        ],
+        [
+          101,
+          3498
+        ],
+        [
+          105,
+          3504
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post",
+      "direction": "asc",
+      "page": 1,
+      "constraint": "width:1.. height:1.. -flash",
+      "status": 200,
+      "ids": [
+        211669,
+        111326,
+        164550
+      ],
+      "dimensions": [
+        [
+          56,
+          3015
+        ],
+        [
+          400,
+          17280
+        ],
+        [
+          590,
+          25417
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post",
+      "direction": "asc",
+      "page": 2,
+      "constraint": "width:1.. height:1.. -flash",
+      "status": 200,
+      "ids": [
+        134014,
+        18958,
+        30739
+      ],
+      "dimensions": [
+        [
+          319,
+          12507
+        ],
+        [
+          101,
+          3498
+        ],
+        [
+          105,
+          3504
+        ]
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    }
+  ],
+  "domSupplement": {
+    "status": 200,
+    "domIds": [
+      211669,
+      164550,
+      111326
+    ],
+    "registrationIds": [
+      211669,
+      164550,
+      111326
+    ],
+    "domDimensions": [
+      [
+        56,
+        3015
+      ],
+      [
+        590,
+        25417
+      ],
+      [
+        400,
+        17280
+      ]
+    ],
+    "domTags": [
+      [],
+      [],
+      []
+    ]
+  },
+  "apiSupplement": {
+    "status": 200,
+    "ids": [
+      211669,
+      164550,
+      111326
+    ],
+    "dimensions": [
+      [
+        56,
+        3015
+      ],
+      [
+        590,
+        25417
+      ],
+      [
+        400,
+        17280
+      ]
+    ],
+    "flashTags": [
+      [],
+      [],
+      []
+    ]
+  },
+  "finalCapability": {
+    "descending": "Safe first two pages verified through Rust API and HTML; exact integer ratio guard retained",
+    "ascending": "disabled: independent API and DOM supplement contain exact ratio inversion; root cause unknown"
+  },
+  "desktopFailures": [
+    {
+      "mode": "ratio-webpage",
+      "stage": "ratio-webpage",
+      "passed": false
+    },
+    {
+      "mode": "ratio-webpage",
+      "stage": "ratio-webpage-asc-1-list-order_contract",
+      "passed": false
+    }
+  ]
+}

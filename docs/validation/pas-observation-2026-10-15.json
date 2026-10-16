@@ -1,0 +1,292 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-15",
+  "runs": {
+    "pas-observe-short-2026-10-15": {
+      "passed": false,
+      "coverage": false,
+      "raw_report_sha256": "98c15a937aff46ce43e08d3ca19ec9a048e335bb04115d2d5cfb91e9f622a59e",
+      "performance_report_sha256": "a01f5008cb2943691a15987da9a12632bb2cebde7b0b9942ec711fdd54bd3f61",
+      "binary_sha256": "1543646db4b28df9c60a294a6e8e0e2b2bff501db459f1419bb8b397746ac705",
+      "sampler_sources": {
+        "measure_performance.py": "3aa8e255dea33c2315d6911307987da84a9213a6db913362a4b3752948a887b1",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "pas_sampler_sources": {
+        "pas_probe.py": "809c0b862ec9c2533a7e43387f39e2011e5926e744a2731426411bf8d3790316",
+        "measure_pas.py": "0e6a7fbc94bfe25db0a33a08882233479c992044eedc4d831e98888b75c79caa"
+      },
+      "resource_summary": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 445870080,
+        "peak_pss_sum_bytes": 326154240,
+        "p95_cpu_percent_one_core": 9.059858361612624
+      },
+      "business_audit": {
+        "passed": false
+      },
+      "invalid_blocks": 0,
+      "unbound_blocks": 0,
+      "groups": []
+    },
+    "pas-observe-short-2026-10-15-r2": {
+      "passed": true,
+      "coverage": true,
+      "raw_report_sha256": "c7685e56710f39b067c49bc5f3a3796dff40da84597f540233cf6a5fc37f39b3",
+      "performance_report_sha256": "a8b50bfcf839769cf643fc220502e750113007865bbf16dff1909454d1edfbf8",
+      "binary_sha256": "c12fd76eb430b5204022747756504828a4776783ce1d1830750719f2f5eeb6ed",
+      "sampler_sources": {
+        "measure_performance.py": "3aa8e255dea33c2315d6911307987da84a9213a6db913362a4b3752948a887b1",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "pas_sampler_sources": {
+        "pas_probe.py": "ae90cea74e39c3eeea04676e4627be1a314e5567f1f1fca249a62507401e97ac",
+        "measure_pas.py": "86f3fac160e57e90b172878ef7f97f618b88dbbd65015946c71bcc54a01ad112"
+      },
+      "resource_summary": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 609521664,
+        "peak_pss_sum_bytes": 447285248,
+        "p95_cpu_percent_one_core": 71.66277016066509
+      },
+      "business_audit": {
+        "passed": true,
+        "quick_check_ok": true,
+        "foreign_keys_ok": true,
+        "favorites_remaining": 0,
+        "view_records": 0,
+        "query_records": 1,
+        "sync_operations": 0,
+        "account_mirror": 0,
+        "downloads": 0,
+        "active_sessions": 0
+      },
+      "invalid_blocks": 0,
+      "unbound_blocks": 0,
+      "groups": [
+        {
+          "role": "app",
+          "samples": 6,
+          "coverage": true,
+          "missing_pss": 0,
+          "duration_ms": 49875.95556640625,
+          "max_gap_ms": 10047.68359375,
+          "early": {
+            "allocated_bytes": 28000.0,
+            "committed_objects_bytes": 120560.0,
+            "committed_bytes": 122880.0,
+            "reserved_bytes": 9551872.0,
+            "fragmentation_bytes": 94880.0,
+            "cached_bytes": 0.0,
+            "committed_minus_allocated_bytes": 94880.0,
+            "pss_bytes": 164132864.0
+          },
+          "late": {
+            "allocated_bytes": 28144.0,
+            "committed_objects_bytes": 120560.0,
+            "committed_bytes": 122880.0,
+            "reserved_bytes": 9551872.0,
+            "fragmentation_bytes": 94736.0,
+            "cached_bytes": 0.0,
+            "committed_minus_allocated_bytes": 94736.0,
+            "pss_bytes": 164214784.0
+          }
+        },
+        {
+          "role": "network",
+          "samples": 6,
+          "coverage": true,
+          "missing_pss": 0,
+          "duration_ms": 49875.95556640625,
+          "max_gap_ms": 10050.09912109375,
+          "early": {
+            "allocated_bytes": 69120.0,
+            "committed_objects_bytes": 620272.0,
+            "committed_bytes": 622592.0,
+            "reserved_bytes": 622592.0,
+            "fragmentation_bytes": 94720.0,
+            "cached_bytes": 0.0,
+            "committed_minus_allocated_bytes": 553472.0,
+            "pss_bytes": 35715584.0
+          },
+          "late": {
+            "allocated_bytes": 69120.0,
+            "committed_objects_bytes": 620272.0,
+            "committed_bytes": 622592.0,
+            "reserved_bytes": 622592.0,
+            "fragmentation_bytes": 94720.0,
+            "cached_bytes": 0.0,
+            "committed_minus_allocated_bytes": 553472.0,
+            "pss_bytes": 35716096.0
+          }
+        },
+        {
+          "role": "webview",
+          "samples": 6,
+          "coverage": true,
+          "missing_pss": 0,
+          "duration_ms": 49875.95556640625,
+          "max_gap_ms": 10050.09912109375,
+          "early": {
+            "allocated_bytes": 31590840.0,
+            "committed_objects_bytes": 36768840.0,
+            "committed_bytes": 36772376.0,
+            "reserved_bytes": 43628384.0,
+            "fragmentation_bytes": 176224.0,
+            "cached_bytes": 0.0,
+            "committed_minus_allocated_bytes": 5181536.0,
+            "pss_bytes": 204691968.0
+          },
+          "late": {
+            "allocated_bytes": 52989992.0,
+            "committed_objects_bytes": 58130032.0,
+            "committed_bytes": 58134528.0,
+            "reserved_bytes": 68290112.0,
+            "fragmentation_bytes": 231384.0,
+            "cached_bytes": 0.0,
+            "committed_minus_allocated_bytes": 5144536.0,
+            "pss_bytes": 238863360.0
+          }
+        }
+      ]
+    },
+    "pas-observe-long-2026-10-15": {
+      "passed": true,
+      "coverage": true,
+      "raw_report_sha256": "6430e6ec4fe33e506301dee6a41324aa8a5ab397d05269e88d88268186a448ba",
+      "performance_report_sha256": "99da9c258d4ea29508e076b83edf509b9bc4b59f59da9c4e3f662ea0c377ccf4",
+      "binary_sha256": "c12fd76eb430b5204022747756504828a4776783ce1d1830750719f2f5eeb6ed",
+      "sampler_sources": {
+        "measure_performance.py": "3aa8e255dea33c2315d6911307987da84a9213a6db913362a4b3752948a887b1",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "pas_sampler_sources": {
+        "pas_probe.py": "ae90cea74e39c3eeea04676e4627be1a314e5567f1f1fca249a62507401e97ac",
+        "measure_pas.py": "86f3fac160e57e90b172878ef7f97f618b88dbbd65015946c71bcc54a01ad112"
+      },
+      "resource_summary": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 644816896,
+        "peak_pss_sum_bytes": 475302912,
+        "p95_cpu_percent_one_core": 75.74500053313284
+      },
+      "business_audit": {
+        "passed": true,
+        "quick_check_ok": true,
+        "foreign_keys_ok": true,
+        "favorites_remaining": 0,
+        "view_records": 0,
+        "query_records": 1,
+        "sync_operations": 0,
+        "account_mirror": 0,
+        "downloads": 0,
+        "active_sessions": 0
+      },
+      "invalid_blocks": 0,
+      "unbound_blocks": 0,
+      "groups": [
+        {
+          "role": "app",
+          "samples": 60,
+          "coverage": true,
+          "missing_pss": 0,
+          "duration_ms": 589990.7097167969,
+          "max_gap_ms": 10122.782470703125,
+          "early": {
+            "allocated_bytes": 28432,
+            "committed_objects_bytes": 120560,
+            "committed_bytes": 122880,
+            "reserved_bytes": 9551872,
+            "fragmentation_bytes": 94448,
+            "cached_bytes": 0,
+            "committed_minus_allocated_bytes": 94448,
+            "pss_bytes": 171783168
+          },
+          "late": {
+            "allocated_bytes": 28432,
+            "committed_objects_bytes": 120560,
+            "committed_bytes": 122880,
+            "reserved_bytes": 9551872,
+            "fragmentation_bytes": 94448,
+            "cached_bytes": 0,
+            "committed_minus_allocated_bytes": 94448,
+            "pss_bytes": 172172288
+          }
+        },
+        {
+          "role": "network",
+          "samples": 60,
+          "coverage": true,
+          "missing_pss": 0,
+          "duration_ms": 589990.7097167969,
+          "max_gap_ms": 10116.184814453125,
+          "early": {
+            "allocated_bytes": 69072,
+            "committed_objects_bytes": 620272,
+            "committed_bytes": 622592,
+            "reserved_bytes": 622592,
+            "fragmentation_bytes": 94768,
+            "cached_bytes": 0,
+            "committed_minus_allocated_bytes": 553520,
+            "pss_bytes": 35879936
+          },
+          "late": {
+            "allocated_bytes": 69072,
+            "committed_objects_bytes": 620272,
+            "committed_bytes": 622592,
+            "reserved_bytes": 622592,
+            "fragmentation_bytes": 94768,
+            "cached_bytes": 0,
+            "committed_minus_allocated_bytes": 553520,
+            "pss_bytes": 35879936
+          }
+        },
+        {
+          "role": "webview",
+          "samples": 60,
+          "coverage": true,
+          "missing_pss": 0,
+          "duration_ms": 590213.6547851562,
+          "max_gap_ms": 10120.72607421875,
+          "early": {
+            "allocated_bytes": 49960096,
+            "committed_objects_bytes": 51539584,
+            "committed_bytes": 51544080,
+            "reserved_bytes": 64909264,
+            "fragmentation_bytes": 241216,
+            "cached_bytes": 0,
+            "committed_minus_allocated_bytes": 1554480,
+            "pss_bytes": 238063616
+          },
+          "late": {
+            "allocated_bytes": 62703904,
+            "committed_objects_bytes": 64171024,
+            "committed_bytes": 64175520,
+            "reserved_bytes": 88335776,
+            "fragmentation_bytes": 241408,
+            "cached_bytes": 0,
+            "committed_minus_allocated_bytes": 1471488,
+            "pss_bytes": 257537024
+          }
+        }
+      ]
+    }
+  },
+  "matched_webview_window_delta": {
+    "pss_bytes": 19473408,
+    "allocated_bytes": 12743808,
+    "committed_minus_allocated_bytes": -82992,
+    "committed_bytes": 12631440
+  },
+  "allocated_fraction_of_pss_delta": 0.6544210443287585,
+  "continuation_threshold_met": false,
+  "intervention_applied": false,
+  "production_change": false,
+  "scope": "Exact reported three libpas All Heaps Non-Utility summaries, not complete engine allocation totals or PSS. Allocated is allocator accounting, not JS object liveness; committed-minus-allocated is not reclaimable pages. No causal allocator comparison."
+}

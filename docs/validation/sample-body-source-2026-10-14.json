@@ -1,0 +1,52 @@
+{
+  "capturedAtUnixSeconds": 1791940713,
+  "method": "Rust anonymous HTTPS GET; no redirects/credentials/remote writes; fresh ID+Safe API v2 then validated files.yande.re/sample; 8s connect/20s request; 2MiB metadata/8MiB body; bounded full JPEG decode",
+  "results": [
+    {
+      "bodyHttpStatus": 200,
+      "bodyVerified": true,
+      "decoded": {
+        "bytes": 366779,
+        "height": 844,
+        "sha256": "663c2b5743721b20e0cb22b0f015e396e1d20c07173e87895df31d439225a1dd",
+        "width": 1500
+      },
+      "elapsedMs": 2552,
+      "metadataHttpStatus": 200,
+      "metadataSha256": "626e2ebcc24cf4649ca2d5ba998347974637ed684a44dbeb0a5b6fc5b1fe0e91",
+      "postId": 1270237,
+      "receivedBytes": 366779,
+      "sample": {
+        "declaredBytes": 366779,
+        "height": 844,
+        "url": "https://files.yande.re/sample/d5d819909679bd91f251356f09e6bd94/yande.re%201270237%20sample%20animal_ears%20asian_clothes%20bandages%20halloween%20heterochromia%20jingran%20kitsune%20rover_%28male%29%20suoming%20tagme%20tattoo%20witch%20wuthering_waves.jpg",
+        "width": 1500
+      }
+    },
+    {
+      "bodyHttpStatus": 200,
+      "bodyVerified": true,
+      "decoded": {
+        "bytes": 347805,
+        "height": 1429,
+        "sha256": "c2a27248c855f0ee31637d1f8851b0b1ce76c05e18819c910e0b201c1b02363d",
+        "width": 1200
+      },
+      "elapsedMs": 1237,
+      "metadataHttpStatus": 200,
+      "metadataSha256": "4ba0cd761c556f06c6ca7aaf30b1aaaa2037071ff293466b870ff0a93ffa1175",
+      "postId": 1262252,
+      "receivedBytes": 347805,
+      "sample": {
+        "declaredBytes": 347805,
+        "height": 1429,
+        "url": "https://files.yande.re/sample/164f89cf965aa313076c1c5448a76d9a/yande.re%201262252%20sample%20asuka_minato%20bloomers%20otome_domain%20palette_qualia%20pantyhose%20seifuku%20skirt_lift%20tatekawa_mako%20trap.jpg",
+        "width": 1200
+      }
+    }
+  ],
+  "sampleEnabled": false,
+  "evidence_date": "2026-10-14",
+  "raw_directory": ".tools/runtime/sample-contract-2026-10-14",
+  "scope": "两张Safe图片当前API身份／Sample JPEG正文与完整解码；尚不代表应用持久任务、高清查看、其他变体／站点或平台验收"
+}

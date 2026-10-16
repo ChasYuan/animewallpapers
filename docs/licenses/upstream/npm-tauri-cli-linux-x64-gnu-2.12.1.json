@@ -1,0 +1,32 @@
+{
+  "name": "@tauri-apps/cli-linux-x64-gnu",
+  "version": "2.12.1",
+  "license": "Apache-2.0 OR MIT",
+  "repository": {
+    "url": "git+https://github.com/tauri-apps/tauri.git",
+    "type": "git"
+  },
+  "dist": {
+    "shasum": "e5794e9f49bfb7ffdb83cd881695a28d5c4d5647",
+    "tarball": "https://registry.npmjs.org/@tauri-apps/cli-linux-x64-gnu/-/cli-linux-x64-gnu-2.12.1.tgz",
+    "fileCount": 3,
+    "integrity": "sha512-Z1QGPr49HJZMktu+Spu6Q1b/f9ANadXvqZZZt2645ua1x1ev6prOgp85eiGv2jRzohFEMLo6aJyaLjLUX5KIvA==",
+    "signatures": [
+      {
+        "sig": "MEYCIQCLnoZnNSNzSvuUZv2Amy2G7cPZRFEUseCMxS2KHsnBsAIhAOeUK7cWQo58GtR+IUe1JJUDLACrn7fY5krYAY+sK0Ij",
+        "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+      },
+      {
+        "sig": "MEUCIQD1wDXb6r56jQfHou/t3s5/nAyNGL5KCzlrO4DBSBqwawIgOdNVcIs267FwFlo5yg6LfOKcDzxvRKxGZTKw+EGcX5s=",
+        "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+      }
+    ],
+    "attestations": {
+      "url": "https://registry.npmjs.org/-/npm/v1/attestations/@tauri-apps%2fcli-linux-x64-gnu@2.12.1",
+      "provenance": {
+        "predicateType": "https://slsa.dev/provenance/v1"
+      }
+    },
+    "unpackedSize": 19188158
+  }
+}

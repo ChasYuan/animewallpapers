@@ -1,0 +1,50 @@
+[
+  {
+    "original": "README.md",
+    "snapshot": "README.md.txt",
+    "sha256": "60536d59efa2328cd3471344fb42ec154da9f0eebe23b225e644c6447534f5cf",
+    "bytes": 29501
+  },
+  {
+    "original": "TODO.md",
+    "snapshot": "TODO.md.txt",
+    "sha256": "ccbac644fa56ea45ffbb1be127c2ec1f961e5ad06c5137732c51e1f6be3bcfb2",
+    "bytes": 93317
+  },
+  {
+    "original": "REFERENCE_REQUIREMENTS.md",
+    "snapshot": "REFERENCE_REQUIREMENTS.md.txt",
+    "sha256": "3c937ff34a81f432cee57d72f7f3f4125f993ff01d21a11dd1f5121df7fc10c0",
+    "bytes": 23105
+  },
+  {
+    "original": "SOURCE_ADAPTER_REVIEW.md",
+    "snapshot": "SOURCE_ADAPTER_REVIEW.md.txt",
+    "sha256": "624f24be09fd9d71d31c4ed5aac51540f10ea73d9e9323ad117aa41d78621100",
+    "bytes": 44573
+  },
+  {
+    "original": "docs/ARCHITECTURE.md",
+    "snapshot": "docs__ARCHITECTURE.md.txt",
+    "sha256": "d0a2ef880e6019597fb61a72ebb4ba98d62d0e65f3b5b18bb5957658979c160f",
+    "bytes": 5572
+  },
+  {
+    "original": "docs/DEVELOPMENT_BASELINE.md",
+    "snapshot": "docs__DEVELOPMENT_BASELINE.md.txt",
+    "sha256": "374005a163f02cca002c53999695f9ff47477e881b690496f4a737bf5738bb0d",
+    "bytes": 19262
+  },
+  {
+    "original": "docs/UI_ALIGNMENT.md",
+    "snapshot": "docs__UI_ALIGNMENT.md.txt",
+    "sha256": "d94381a6f32da35aef8773b8b368810f86cdca7a5627a4969fb74483732e04a3",
+    "bytes": 11736
+  },
+  {
+    "original": "docs/GIT_PROGRESS.md",
+    "snapshot": "docs__GIT_PROGRESS.md.txt",
+    "sha256": "64a03867b303422d4c588c73a441b4edf7f1721ac83fa03af4512504ab94e27f",
+    "bytes": 2270
+  }
+]

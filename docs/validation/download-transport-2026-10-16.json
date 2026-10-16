@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "binary_sha256": "1e28f3674da924c97cf3f69ddd74cf13dd8fc045fc5e6d6002dedf09d1a38511",
+  "source_sha256": {
+    "scripts/measure_download_transport.py": "42f12daf911bc956e966dada6873bb176837eb7c278147b53ca6237db391330b",
+    "src-tauri/src/downloads/manager/transport_tests.rs": "5041a27c0a4a997c1aced577eaee3ba10bf7037a58e10d8a1894d7585bfff1c2",
+    "src-tauri/src/downloads/manager.rs": "4d1d8a8d172d324fe504af09bcd29a672f92845a11d3258cf075a0a579d15c2b",
+    "src-tauri/src/providers/sample.rs": "262b885166867ea1098b3d813f0790f0dc485217f0c6bd65247c91b98d0b1626",
+    "src-tauri/src/resources.rs": "963737b8ca85dacecb46f4020e1810454f1555d66deff802ad347ce4202c99a2",
+    "src-tauri/Cargo.toml": "8db0973017850cb802bc4fd1be7c6cc138524e17fc9cf0cfc1e1fe496450d806",
+    "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f"
+  },
+  "exit_code": 0,
+  "cases": [
+    {
+      "case": "Disconnect",
+      "expectedBytes": 648,
+      "networkReleased": true,
+      "newTaskId": 2,
+      "noPrematureFile": true,
+      "oldTaskId": 1,
+      "passed": true,
+      "prefixBytes": 324,
+      "requests": 2,
+      "restartVerified": true,
+      "sentinelPreserved": true,
+      "sourceFailure": "network"
+    },
+    {
+      "case": "Timeout",
+      "expectedBytes": 648,
+      "networkReleased": true,
+      "newTaskId": 2,
+      "noPrematureFile": true,
+      "oldTaskId": 1,
+      "passed": true,
+      "prefixBytes": 324,
+      "requests": 2,
+      "restartVerified": true,
+      "sentinelPreserved": true,
+      "sourceFailure": "network"
+    },
+    {
+      "case": "Cancel",
+      "expectedBytes": 648,
+      "networkReleased": true,
+      "newTaskId": 2,
+      "noPrematureFile": true,
+      "oldTaskId": 1,
+      "passed": true,
+      "prefixBytes": 324,
+      "requests": 2,
+      "restartVerified": true,
+      "sentinelPreserved": true,
+      "sourceFailure": "cancelled"
+    },
+    {
+      "case": "QueuedCancel",
+      "expectedBytes": 648,
+      "maxActive": 2,
+      "networkReleased": true,
+      "newTaskId": 3,
+      "noPrematureFile": true,
+      "oldTaskId": 2,
+      "passed": true,
+      "prefixBytes": 324,
+      "queuedRequestNotSent": true,
+      "queuedSlotReleased": true,
+      "requests": 2,
+      "sentinelPreserved": true,
+      "thirdRejected": true
+    }
+  ],
+  "scope": "actual loopback HTTP JPEG prefixes and production manager/storage/file paths under cfg(test); synthetic metadata/body, no external CDN, GUI, account, daily data, production URL bypass, power loss or sustained performance acceptance"
+}

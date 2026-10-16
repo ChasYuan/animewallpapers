@@ -1,0 +1,21 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "9e3c3c0b3a83b60a000f9c1e2e6e0ac6974964384d43f3b7f95e119b6eab1f26",
+  "passed": true,
+  "timed_out": false,
+  "exit_code": 0,
+  "receipt": {
+    "passed": true,
+    "mode": "offline",
+    "posts": 0,
+    "decoded": 0,
+    "stage": "account-verification-complete",
+    "alert": "",
+    "connection": "account-verification-visible-synthetic-ipc"
+  },
+  "method": "native Release smoke-test, synthetic Rust account IPC, automated DOM events; no account authentication or source requests",
+  "scope": "visible WebView interaction only; not real account, physical input, performance or other platform acceptance"
+}

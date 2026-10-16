@@ -1,0 +1,156 @@
+{
+  "cases": [
+    {
+      "exactPartial": true,
+      "expectedSemanticsObserved": true,
+      "fullReplay": false,
+      "headers": {
+        "accept-ranges": [],
+        "age": [],
+        "cache-control": [
+          "max-age=315360000"
+        ],
+        "content-encoding": [],
+        "content-length": [
+          "1024"
+        ],
+        "content-range": [
+          "bytes 0-1023/366779"
+        ],
+        "content-type": [
+          "image/jpeg"
+        ],
+        "etag": [
+          "\"6aca1cac-598bb\""
+        ],
+        "last-modified": [
+          "Sat, 10 Oct 2026 11:08:28 GMT"
+        ],
+        "vary": []
+      },
+      "httpStatus": 206,
+      "ifRange": null,
+      "name": "prefix",
+      "rangeEnd": 1023,
+      "rangeStart": 0,
+      "receivedBytes": 1024,
+      "sha256": "3b0511f26106803e2ee583148c7c66b3b14f130dd121040bc62de5bab699211f"
+    },
+    {
+      "exactPartial": true,
+      "expectedSemanticsObserved": true,
+      "fullReplay": false,
+      "headers": {
+        "accept-ranges": [],
+        "age": [],
+        "cache-control": [
+          "max-age=315360000"
+        ],
+        "content-encoding": [],
+        "content-length": [
+          "1024"
+        ],
+        "content-range": [
+          "bytes 1024-2047/366779"
+        ],
+        "content-type": [
+          "image/jpeg"
+        ],
+        "etag": [
+          "\"6aca1cac-598bb\""
+        ],
+        "last-modified": [
+          "Sat, 10 Oct 2026 11:08:28 GMT"
+        ],
+        "vary": []
+      },
+      "httpStatus": 206,
+      "ifRange": "\"6aca1cac-598bb\"",
+      "name": "matching-if-range",
+      "rangeEnd": 2047,
+      "rangeStart": 1024,
+      "receivedBytes": 1024,
+      "sha256": "8d7f1cec0462a085a03844837e4e0f1cbf78886fbef994111b1a9001655d828f"
+    },
+    {
+      "exactPartial": false,
+      "expectedSemanticsObserved": true,
+      "fullReplay": true,
+      "headers": {
+        "accept-ranges": [
+          "bytes"
+        ],
+        "age": [],
+        "cache-control": [
+          "max-age=315360000"
+        ],
+        "content-encoding": [],
+        "content-length": [
+          "366779"
+        ],
+        "content-range": [],
+        "content-type": [
+          "image/jpeg"
+        ],
+        "etag": [
+          "\"6aca1cac-598bb\""
+        ],
+        "last-modified": [
+          "Sat, 10 Oct 2026 11:08:28 GMT"
+        ],
+        "vary": []
+      },
+      "httpStatus": 200,
+      "ifRange": "\"animewallpaper-deliberately-different-validator\"",
+      "name": "mismatching-if-range",
+      "rangeEnd": 2047,
+      "rangeStart": 1024,
+      "receivedBytes": 366779,
+      "sha256": "663c2b5743721b20e0cb22b0f015e396e1d20c07173e87895df31d439225a1dd"
+    }
+  ],
+  "fullBodyVerified": true,
+  "fullBytes": 366779,
+  "fullHeaders": {
+    "accept-ranges": [
+      "bytes"
+    ],
+    "age": [],
+    "cache-control": [
+      "max-age=315360000"
+    ],
+    "content-encoding": [],
+    "content-length": [
+      "366779"
+    ],
+    "content-range": [],
+    "content-type": [
+      "image/jpeg"
+    ],
+    "etag": [
+      "\"6aca1cac-598bb\""
+    ],
+    "last-modified": [
+      "Sat, 10 Oct 2026 11:08:28 GMT"
+    ],
+    "vary": []
+  },
+  "fullHttpStatus": 200,
+  "fullSha256": "663c2b5743721b20e0cb22b0f015e396e1d20c07173e87895df31d439225a1dd",
+  "metadataHttpStatus": 200,
+  "metadataSha256": "626e2ebcc24cf4649ca2d5ba998347974637ed684a44dbeb0a5b6fc5b1fe0e91",
+  "noCredentials": true,
+  "origin": "https://files.yande.re",
+  "postId": 1270237,
+  "productionResumeEnabled": false,
+  "schemaVersion": 1,
+  "strongEtag": "\"6aca1cac-598bb\"",
+  "probeSourceSha256": "03396d338c2a0a3c435c797a8136dd93e672ebcd113a1d719039b40c58914c4b",
+  "probeBinarySha256": "37b88231e924d33cb5d80066086704bdf1df191d2fb1bb87c824259243f0b22b",
+  "rawReportSha256": "a7f7ae9c078cfeec5444a833266f538e9b828191bb45ac7df650e806eb56c8b4",
+  "limits": [
+    "单张Safe公开Sample／当前files.yande.re地址与部署，不代表专用JPEG／原文件／其他CDN或双站。",
+    "未验416／suffix／多区间、正文变化、弱校验器／HTTP-date、动态重定向、断流、未知长度或持久部分文件恢复。",
+    "客户端未携带凭据或跟随重定向，生产续传保持关闭；不匹配If-Range的200必须作为整份响应，不能追加旧部分文件。"
+  ]
+}

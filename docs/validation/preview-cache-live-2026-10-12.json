@@ -1,0 +1,153 @@
+{
+  "binary_sha256": "8f6f5d48ec1b3e1fcf993fafc6117c14e956cba46d6456190dce526fae5f5520",
+  "desktop": {
+    "state": "locked",
+    "reason": "visible_validation_blocked"
+  },
+  "scope": "jpeg-cache-only",
+  "passed": true,
+  "cold": {
+    "passed": true,
+    "exit_code": 0,
+    "timed_out": false,
+    "receipt": {
+      "passed": true,
+      "mode": "live",
+      "posts": 4,
+      "decoded": 4,
+      "stage": "cache-cold-complete",
+      "alert": "",
+      "connection": "cache-only",
+      "cache": {
+        "samples": [
+          {
+            "phase": "cold",
+            "decodeMs": 1025.0,
+            "width": 300,
+            "height": 169,
+            "memoryHits": 0,
+            "diskHits": 0,
+            "networkAttempts": 1,
+            "networkBytes": 17816
+          },
+          {
+            "phase": "cold",
+            "decodeMs": 416.0,
+            "width": 252,
+            "height": 300,
+            "memoryHits": 0,
+            "diskHits": 0,
+            "networkAttempts": 1,
+            "networkBytes": 22205
+          },
+          {
+            "phase": "memory",
+            "decodeMs": 1.0,
+            "width": 300,
+            "height": 169,
+            "memoryHits": 1,
+            "diskHits": 0,
+            "networkAttempts": 0,
+            "networkBytes": 0
+          },
+          {
+            "phase": "memory",
+            "decodeMs": 2.0,
+            "width": 252,
+            "height": 300,
+            "memoryHits": 1,
+            "diskHits": 0,
+            "networkAttempts": 0,
+            "networkBytes": 0
+          }
+        ]
+      }
+    }
+  },
+  "cold_cache": {
+    "entries": 2,
+    "bytes": 40021,
+    "bodies": [
+      [
+        "22abb4cfbc4143c4693bf36db46c903582a368ffcbd2014fa75cd48f494ce633",
+        22205
+      ],
+      [
+        "9b8fc34efe4a384f9907d7a4129412d6fcd7492fdc9326a6b68a8e2ed6c4b5f1",
+        17816
+      ]
+    ]
+  },
+  "warm": {
+    "passed": true,
+    "exit_code": 0,
+    "timed_out": false,
+    "receipt": {
+      "passed": true,
+      "mode": "live",
+      "posts": 4,
+      "decoded": 4,
+      "stage": "cache-warm-complete",
+      "alert": "",
+      "connection": "cache-only",
+      "cache": {
+        "samples": [
+          {
+            "phase": "disk",
+            "decodeMs": 5.0,
+            "width": 300,
+            "height": 169,
+            "memoryHits": 0,
+            "diskHits": 1,
+            "networkAttempts": 0,
+            "networkBytes": 0
+          },
+          {
+            "phase": "disk",
+            "decodeMs": 4.0,
+            "width": 252,
+            "height": 300,
+            "memoryHits": 0,
+            "diskHits": 1,
+            "networkAttempts": 0,
+            "networkBytes": 0
+          },
+          {
+            "phase": "memory",
+            "decodeMs": 1.0,
+            "width": 300,
+            "height": 169,
+            "memoryHits": 1,
+            "diskHits": 0,
+            "networkAttempts": 0,
+            "networkBytes": 0
+          },
+          {
+            "phase": "memory",
+            "decodeMs": 1.0,
+            "width": 252,
+            "height": 300,
+            "memoryHits": 1,
+            "diskHits": 0,
+            "networkAttempts": 0,
+            "networkBytes": 0
+          }
+        ]
+      }
+    }
+  },
+  "warm_cache": {
+    "entries": 2,
+    "bytes": 40021,
+    "bodies": [
+      [
+        "22abb4cfbc4143c4693bf36db46c903582a368ffcbd2014fa75cd48f494ce633",
+        22205
+      ],
+      [
+        "9b8fc34efe4a384f9907d7a4129412d6fcd7492fdc9326a6b68a8e2ed6c4b5f1",
+        17816
+      ]
+    ]
+  }
+}

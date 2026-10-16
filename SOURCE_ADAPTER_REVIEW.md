@@ -1,179 +1,122 @@
-# 源站适配与账号同步审视记录
+# 源站能力与契约审视
 
-核对日期：2026-10-10。第 1–7 节保留原研究证据，首轮 Rust／桌面原型见第 8 节；后续 API／网页双路径实测见第 9 节。账号与完整双站能力尚未通过。
+整理基线：2026-10-14；最近正文／查看增量：2026-10-16。此文件是**当前实现采用的能力／语义与证据边界**，不是接口可用性的实时保证；矩阵内日期是各能力实际取证日期。任务清单见[TODO](TODO.md)，逐轮报告／JSON见[验证索引](docs/validation/README.md)，原研究全文见[历史快照](docs/history/README.md)。
 
-## 1. 本轮范围
+接入能力时先定位下表已验证的站点／路径，再读对应部署样本与错误边界；未验证路径保持关闭。账号权威读取先于写回、正文与目录提交先于完整下载UI；具体生产开放前置只维护在[TODO任务卡](TODO.md#主交付任务卡)。网络条件未变时不重复探测，离线替身与上游文档不能升级为目标部署证据。
 
-- Tauri 2 + Rust；Linux KDE／GNOME + Wayland + x86_64／Flatpak，macOS 26+／Apple Silicon。
-- 应用配置、历史、下载记录、本地收藏只在本机保存。
-- 登录 Konachan／yande.re 后读取已有收藏／个人评分，应用内明确操作写回对应源站账号；不需要自建服务。
-- 匿名使用本地收藏；登录后主收藏操作针对源站，同时保留独立本地收藏入口。历史本地收藏不自动上传。
-- 网页抓取属于 API 受限时的候选读取回退；实际访问、字段与写入能力分别验收。
-- 不新增移动端、评论、上传、编辑标签或站点管理功能。
+## 当前能力矩阵
 
-## 2. Konachan 本轮匿名实测
+| 能力／路径 | yande.re 当前实现与最近证据 | Konachan |
+| --- | --- | --- |
+| 匿名列表／基础搜索 API | 2026-10-12采用post.json v2＋include_tags，读取posts与tags；Safe前两页等专项通过 | 最近应用实测2026-10-10为403，未启用正常读取 |
+| 列表／搜索网页 | DOM图片ID与独立注册JSON、分页链接校验；已有真实读取／KDE证据，不执行抓取脚本 | 正常HTML未取得，不套用yande.re结构 |
+| 按ID重开 API／网页 | 精确身份／当前分级校验，正常缺图与隐藏返回空结果；收藏／历史已有应用入口 | 未验证，保留本地记录，不虚构站点样本 |
+| 标签前缀 API／网页 | 两路径已独立验证，自动有限回退已接入；2026-10-12元数据IPC复验通过 | 未验证／未开放 |
+| 标签类型 API／网页 | 同次响应映射一般／画师／作品／角色，未知类型保留 | 未验证 |
+| 投稿者／原始来源／变体声明 | 已接入公开元数据及链接校验；来源不等于画师，字段声明不证明正文 | 未验证 |
+| 预览CDN | assets.yande.re受控JPEG路径，真实读取／解码及两进程冷热缓存有证据；2026-10-12追加真实预览保存／核验／清缓存保护与重启恢复，见[下载批次](docs/validation/download-writer-2026-10-12.md#持久任务与真实预览保存追加批次)，不证明高清CDN可用 | 资源白名单未开放，未验证 |
+| Sample／JPEG高清／原文件正文 | 2026-10-14两张Safe图片的当前API及files.yande.re/sample JPEG均HTTP200，字节／完整解码／尺寸通过，见[新正文证据](docs/validation/sample-body-source-2026-10-14.json)；Sample JPEG限定保存已通过本机可见WebView四阶段（保存／重启核验／隔离损坏／缺失），见[应用证据](docs/validation/sample-download-ui-2026-10-14.json)。仅API匹配候选、8MiB、16k／64MP，下载共用预览网络预算，原图／实体输入／竞争仍未验；Linux进程内目录已补KDE合成选择响应三阶段，源站正文契约不因此扩大。2026-10-14专用JPEG已补3张Safe正文／完整解码及应用四阶段；新增JPEG／PNG原文件正样本、MD5正文核验与六阶段应用恢复；只接image路径的8MiB有界JPEG／PNG，更大原文件及持续竞争仍未验，不沿用旧超时为当前状态 | 未验证 |
+| 自动API→网页故障恢复 | 列表／单图／补全逻辑有模拟；真实复验自动走API，不能说真实故障恢复已过 | 两路历史均受限，未解决 |
+| 明确高清查看 | 2026-10-16现有Safe ID两张PNG、两张专用JPEG及一张原JPEG正文／解码／原MD5复验通过；Sample／专用JPEG／原JPEG／静态PNG原文件的可见查看／WebKit合成像素／返回取消通过，见[查看证据](docs/validation/viewer-variants-2026-10-16.json)。仅当前API token、8MiB／4096／16Mi像素、单高清租约，实际头部先约束尺寸；APNG拒绝，透明／16位PNG仅离线解码，更大图片／持续竞争／实体输入／最终显示未验 | 未验证 |
+| 总分／尺寸／站点比例与部分排序 | 2026-10-11分别有目标部署专项；多数仅Safe、无用户标签短分页 | 未验证 |
+| 热门24h／日／周／月 | 2026-10-12四种API及Rust读取通过；单批≤40、分级在Rust过滤，+09:00日历周期。入口／保存恢复及可见WebView自动冒烟通过；网页／实体输入等未验 | 未验证 |
+| 随机／独立标签页 | 有上游／旧资料线索，无完整部署／应用验收 | 未验证 |
+| 登录／稳定账号／安全存储 | 身份检查及真实拒绝／用户成功反馈已有；内存只读连接须身份／评分3样本／锚点通过。用户确认关闭重开、退出及当前Linux带会话进程重启后无会话、原账号重新认证恢复旧镜像；真实失效／双账号与平台安全存储未验，见镜像恢复批次 | 身份检查在请求前拒绝，通行候选不等于认证 |
+| 既有收藏／个人评分读取 | 有界真实Provider／IPC／UI已接入，每次两页×24条评分3、Filtered／Limited、每页锚点复核；用户反馈48条／分页通过。前轮评分2、结束复核及6条网站包含对照保留；单图实验Provider／IPC／UI已有，仅评分3确认旧状态，其余保留；评分1／全量对应／完整分页／隐藏／删除、真实账号单图及后台验收仍缺，见镜像追加批次 | 同一离线基础不证明此站契约，生产未验证 |
+| 写回／撤销／冲突恢复 | 未实现／未获真实操作验收；收藏评分耦合待部署确认 | 未验证 |
 
-使用少量普通 HTTPS GET，未提交凭据、未登录、未执行写操作、未下载图片本体。
+证据入口：[双路径](docs/validation/dual-path-2026-10-10.md)、[API v2](docs/validation/api-v2-2026-10-12.md)、[按ID网页](docs/validation/lookup-webpage-2026-10-12.md)、[标签网页](docs/validation/tag-webpage-2026-10-12.md)、[有限回退](docs/validation/tag-fallback-2026-10-12.md)、[真实IPC](docs/validation/desktop-metadata-2026-10-12.md)、[真实缓存](docs/validation/preview-cache-live-2026-10-12.md)、[Sample阻碍／写盘](docs/validation/download-writer-2026-10-12.md)。
 
-| 请求 | 本环境结果 |
+## 已验证的查询语义
+
+以下仅适用于记录所述yande.re部署、范围和日期。真实API／网页集合与顺序存在差异；不能推断逐页等价、完整稳定快照或全部分级组合可用。
+
+| 项 | 当前语义与保护 | 证据 |
+| --- | --- | --- |
+| 搜索／分级／分页 | 最多2项字面包含／负号排除；分级独立生成，不接受标签框元语法注入；同查询固定读取路径，切换重开第一页 | [搜索](docs/validation/tag-search-2026-10-11.md) |
+| 发布顺序 | 旧到新用order:id，候选id_asc被部署忽略；默认新到旧沿用站点，网页页内ID不保证降序；ID不等于精确发布时间 | [发布顺序](docs/validation/order-2026-10-11.md) |
+| 总分排序 | order:score／score_asc，允许同分，逆序报错；同分跨页重复／漏项不由客户端去重消除 | [总分](docs/validation/score-2026-10-11.md) |
+| 面积排序 | mpixels／mpixels_asc；正宽高、排除flash标签，u64宽×高校验，不重新排序掩盖契约错误 | [面积](docs/validation/area-2026-10-11.md) |
+| 宽高比排序 | landscape降序按精确交叉乘积校验；portrait升序补读有逆序反例，两路径升序请求前拒绝 | [比例反例](docs/validation/ratio-2026-10-11.md) |
+| 总分范围 | 单边／闭区间／相等，±1000000000整数；真实超界报契约错误；负范围有空结果证据，不宣称发现负分图 | [范围](docs/validation/score-range-2026-10-11.md) |
+| 宽高范围 | 单边／闭区间／相等，1–100000整数；另一轴保正尺寸、排除flash，几何条件合成避免覆盖；越界报错 | [宽高](docs/validation/dimensions-2026-10-11.md) |
+| 站点比例范围 | 0.01–100、最多3位小数；以宽÷高四舍五入到千分单位匹配，不是精确比例区间；输入超精度拒绝 | [比例范围](docs/validation/aspect-range-2026-10-11.md) |
+| 标签前缀 | name=字面前缀*；name_pattern部署被忽略，name字面值为包含匹配，不可称精确；300ms防抖、8项、至少2字符 | [API补全](docs/validation/tag-completion-2026-10-11.md)、[网页补全](docs/validation/tag-webpage-2026-10-12.md) |
+| 标签类型 | 一般0／artist1／copyright3／character4；API v2字符串映射／网页register_tags校验，circle等未知保留；count为全站总数 | [网页类型](docs/validation/tag-types-2026-10-12.md)、[API类型](docs/validation/api-v2-2026-10-12.md) |
+| 文件变体／来源 | Preview正文尺寸与列表显示尺寸分开；Sample／JPEG／原文件只声明尺寸格式字节，未知不补猜；source不是画师身份 | [变体](docs/validation/variants-2026-10-12.md)、[链接](docs/validation/links-2026-10-12.md) |
+
+默认API优先；仅对已验证能力允许一次网页回退。列表路由允许access_restricted／endpoint_unavailable／unexpected_response／contract，补全另允许tag_contract；有效空结果、network／超时、限流、取消／繁忙等不借换路径重试。补全两路共用8秒总预算。错误码以源码为准，身份／登录失败不当匿名空结果。详见providers.rs、providers/tags.rs及对应记录。
+
+HTML仅解析校验过的DOM／独立JSON；挑战／登录／布局变化／解析失败是错误。预览固定HTTPS域名／路径、禁重定向和任意URL／本地文件；凭据不送CDN。unknown分级不误归Safe，热门或混合结果也需执行全局分级。
+
+## 已接入：热门契约
+
+关联M0-03／M1-01／M2-06。2026-10-12匿名GET四种接口、过滤／分页反例及真实Rust管线复验，见[报告](docs/validation/popular-contract-2026-10-12.md)和[JSON](docs/validation/popular-contract-2026-10-12.json)。旧40条记录仅历史线索，本轮使用新样本。
+
+| 周期 | 已采用契约 |
 | --- | --- |
-| https://konachan.com/post.json?limit=1&tags=rating%3Asafe | HTTP 403，text/html，含挑战页特征 |
-| https://konachan.com/post?tags=rating%3Asafe | HTTP 403，text/html，含挑战页特征 |
-| https://konachan.com/robots.txt | HTTP 403，text/html |
+| 最近24h | GET /post/popular_recent.json?period=1d，按站点入列窗口选图并按当前总分降序；样本含更早上传图片，不按created_at校验24h，也不称新增投票排行。index_timestamp窗口依据固定上游，响应不暴露该字段，精确窗口不能独立验算 |
+| 日／周／月 | GET /post/popular_by_day／week／month.json，加year／month／day；上传时间落入站点+09:00日历窗口，周一至周日、完整日历月；Rust逐项校验半开区间及总分降序 |
+| 过滤与结束 | 所测tags=rating:safe、不存在标签、page=2＆limit=3均不改变原集合；无可靠分页。固定limit=40、page=1，Rust先验全批后应用分级，unknown只在All显示，不补足隐藏项。hasNext=false表示该有限批结束，不代表全周期图片总量≤40 |
+| 不支持／错误 | 不合并标签／尺寸／比例／总分范围或排序方向；显式网页偏好在请求前报错，自动只走热门API，不回退为普通搜索；离线不模拟热门。400HTML／非JSON／坏结构／缺字段／超量／日期或顺序越界均是错误 |
 
-结论：本环境并不是“只有 JSON 被拒、正常网页可读”。更换为 HTML 解析尚不能解决访问问题。网页工具可显示历史页面，不能作为 Rust 客户端连通成功的证据。当前无法读取 robots.txt，也不据此推断站点允许或禁止全部抓取。
+已接入同一SearchSpec／全局分级／代次／受控预览和保存搜索／首页／历史，点热门图标签明确转普通搜索。可见WebView自动热门交互／解码／重启恢复已验；实体交互、热门网页及Konachan仍未验；随机与Vote排序另行核验。
 
-实施前在用户实际网络重测正常 HTML、登录路径和图片 CDN，核对可读取的站点访问规则。遇到挑战页应识别并停止无效解析／重试；不将代理轮换、浏览器指纹伪装或自动验证码处理纳入常规方案。
+## Konachan验证与账号边界
 
-## 3. Moebooru 参考版本与发现
+用户2026-10-12报告正常浏览器手动Cloudflare验证后可用；本应用未复验。通行Cookie有期限，不代表已登录，也不保证Rust复用；按[会话候选方案](docs/KONACHAN_SESSION_PLAN.md)实验，不读日常浏览器凭据、不伪装指纹／代理轮换／自动解题，不引入常驻自动化浏览器。
 
-仓库：[moebooru/moebooru](https://github.com/moebooru/moebooru)。
+账号必须确认稳定远端ID。部署评分范围、最高分与收藏耦合、集合完整性、网页CSRF／方法／回执逐站验证；旧帮助的+1／-1与上游0–3不能混用。操作持久化后同图串行／合并，超时先读回核验；账号切换暂停旧队列，远端缺项待核验，不删本地收藏／文件。真实写回须专门授权、记录并恢复原状态，当前仅[模拟](docs/validation/auth-simulation-2026-10-10.md)。
 
-本轮通过 GitHub tree API 得到快照，并按固定提交读取模型、前端、模板与许可证源码：
-`9b008e51df05449e5fbacc003b5a48c353f2d02e`。
+2026-10-12账号镜像轮次匿名读取官方帮助和固定版本user／post控制器，均HTTP200；官方旧帮助仍描述+1／-1，固定上游普通个人评分为0–3。上游user/check在密码失败时也返回公开id／name／exists，不能据此生成Authenticated；成功响应含凭据相关字段，未来只规范化身份与业务证据，原始响应不得入库／日志。此次没有认证请求或集合数据读取。来源摘要／哈希、21项新增离线扫描／取消／恢复测试与仍缺的部署证据见[镜像报告](docs/validation/account-mirror-2026-10-12.md)。
 
-此提交只代表上游快照，不能代表 Konachan 或 yande.re 的实际部署版本。
+## 官方与上游来源的证据层级
 
-控制器与路由本轮通过网页读取 master 分支内容；补充固定提交复核的联网操作未获批准，不能宣称这些文件也已完成固定版本核验。下表区分相应引用来源。
+2026-10-12初批[身份检查实验](docs/validation/identity-check-2026-10-12.md)：目标GET user/check.json负例404，POST不存在账号负例HTTP200，`success=true`而`response=unknown-user`／`exists=false`；实际Rust管线及可见WebView拒绝／清空／取消／重试通过，成功分支当时仅合成验证。
 
-| 参考文件 | 已核对发现 | 对客户端的影响 |
-| --- | --- | --- |
-| [post_controller.rb](https://github.com/moebooru/moebooru/blob/master/app/controllers/post_controller.rb) | vote 动作：不带 score 分支读取当前用户该图评分；写分支校验 score 后返回更新数据 | 可作为读取／设置接口线索；路由方法、权限、部署响应与 CSRF 必须核对 |
-| [vote.js](https://github.com/moebooru/moebooru/blob/9b008e51df05449e5fbacc003b5a48c353f2d02e/app/javascript/src/classes/vote.js) | 前端定义 REMOVE=0、GOOD=1、GREAT=2、FAVORITE=3，并通过 post/vote.json 设置 | 收藏属于个人评分状态；不能只看旧帮助文档的 +1／-1 |
-| [vote_methods.rb](https://github.com/moebooru/moebooru/blob/9b008e51df05449e5fbacc003b5a48c353f2d02e/app/models/post/vote_methods.rb) | 正值创建／更新用户投票；0 删除投票；实际范围受配置约束 | 表达为设置目标状态，取消收藏的评分影响需明确；重复提交语义待部署验证 |
-| [api_methods.rb](https://github.com/moebooru/moebooru/blob/9b008e51df05449e5fbacc003b5a48c353f2d02e/app/models/post/api_methods.rb) | 图片 score 是总分；batch_api_data 的 votes 另外保存当前用户各图个人评分 | aggregate_score 与 my_vote 分开；公共元数据缓存与账号状态镜像分开 |
-| [sql_methods.rb](https://github.com/moebooru/moebooru/blob/9b008e51df05449e5fbacc003b5a48c353f2d02e/app/models/post/sql_methods.rb) | 查询构建有收藏与个人投票条件，分别关联用户与投票记录 | 收藏／评分历史的分页读取存在上游线索；具体标签语法与完整性仍需核验 |
-| [user_controller.rb](https://github.com/moebooru/moebooru/blob/master/app/controllers/user_controller.rb) | check 区分未知用户、密码错误、成功，并在成功路径保存 Cookie／返回派生凭据 | 不能把公开用户搜索或 HTTP 200 当作身份验证；响应可能含秘密，必须脱敏 |
-| [application_controller.rb](https://github.com/moebooru/moebooru/blob/master/app/controllers/application_controller.rb) | 包含 API key、session、login/password_hash 等认证路径，并启用 Rails 防伪保护 | 不假定站点支持全部路径；网页写入需保持会话和核对 CSRF |
-| [routes.rb](https://github.com/moebooru/moebooru/blob/master/config/routes.rb) | vote 写路由接受 POST／PUT；user/check 为 POST | 控制器存在读取分支不意味着 GET 一定可调用；测试按真实路由，不猜方法 |
-| [post/show.html.erb](https://github.com/moebooru/moebooru/blob/9b008e51df05449e5fbacc003b5a48c353f2d02e/app/views/post/show.html.erb) | 可显示详情中内嵌 Post.register_resp(JSON) | HTML 回退可提取结构化数据；禁止执行页面脚本，实际站点结构需样本确认 |
-| [post/index.html.erb](https://github.com/moebooru/moebooru/blob/9b008e51df05449e5fbacc003b5a48c353f2d02e/app/views/post/index.html.erb) | 列表通过其他渲染部分组织数据，另有预加载图片 JSON | 不能把详情的结构化数据位置套到所有列表；预加载 JSON 不一定是完整图片元数据 |
-| [LICENSE](https://github.com/moebooru/moebooru/blob/9b008e51df05449e5fbacc003b5a48c353f2d02e/LICENSE) | ISC 许可要求复制时保留版权和许可声明 | 借鉴契约无需运行上游；直接复用代码／素材先核对具体来源与许可 |
+同日[追加有限只读检查](docs/validation/identity-check-2026-10-12.md#本地成功身份与有限收藏只读检查追加批次)：用户本地反馈成功身份；Cookie候选未获范围合格会话，读取前停止，未采集头值、未放宽范围。匿名GET /post.json的form正文带不存在标签／v2参数返回HTTP200、33字节posts／tags／votes空结构，确认部署解析GET正文。最终仅在单次检查内保留成功响应的派生认证材料，以form正文login／password_hash访问固定GET列表，URL只含公开参数、无Cookie／CDN／重定向；用户反馈两页3／3、6条最高个人评分3及跨页ID递减通过。来源为本地界面反馈，没有私人原始响应／机器回执；不将有限样本提升为完整集合、网站收藏耦合／其他评分／失效证据。applicationLogin仍false，不生成生产登录或镜像许可；身份单独模式仍立即丢弃材料。两站生产会话、安全存储及完整集合／单图契约仍待验。
 
-上游帮助模板仍有匿名投票等旧描述，与当前控制器不同；上游的文档、前端、模型也要交叉核对。
+同日[评分与集合追加批次](docs/validation/identity-check-2026-10-12.md#评分与集合语义追加批次)：固定上游user/show的收藏入口为vote:3:name order:vote，user模型的近期收藏／收藏计数也读取个人评分3；fav查询另连接favorites表，不能据旧fav结果断言网站收藏。新增最多7次列表请求的本地实验与结束锚点复核；匿名不存在账号的fav／评分1／评分2／ID＋评分查询均HTTP200、33字节空v2结构。用户本地反馈评分3两页6条、旧fav第一页0条、评分1／2为0／3条、结束评分3锚点通过；随后用户确认6个最高评分样本均属于网站收藏，增加有限网站对照、评分2及结束复核正向证据；评分1／全量双向对应／完整集合／真实失效仍缺，不升级为生产契约。
 
-建议借鉴：图片变体模型、标签类型、公共数据／个人投票分离、评分与收藏关系、错误回执与分页查询。保留当前客户端栈；不运行上游 Rails、PostgreSQL、ImageMagick 或遗留 jQuery 界面。
+同日[内存会话与有界镜像接入](docs/validation/account-mirror-2026-10-12.md#内存会话与有界镜像接入追加批次)：复用已核验固定正文认证与评分3读取结构，新连接须样本及同图同分锚点通过，每页提交前再次复核；每次两页×24条固定Filtered覆盖。用户在隔离普通Release反馈48条／上限、镜像第二页、关闭重开列表保留及退出恢复输入框通过。证据仅本地界面反馈，无私人原始响应；没有源站写入。受限窗口不提升为全量契约，实际双账号、重启、失效、完整分页与平台安全存储继续单列待验。
 
-## 4. Provider 能力与契约验收
+同日[镜像恢复批次](docs/validation/account-mirror-2026-10-12.md#重启恢复入口与登录准备失败追加批次)：HTTP契约／窗口未变，新增认证后仅连接旧镜像。用户确认未刷新而恢复旧48条／第二页；带会话进程结束／重启后无身份或私有列表、原账号重新认证仍恢复旧镜像。限定当前Linux单账号用户反馈，实际双账号无第二账号，真实失效／完整集合与其他平台继续待验。
 
-每站点维护独立能力：列表、详情、标签、认证、收藏读取、个人评分读取、设置／清除个人评分，以及对应 API／HTML 路径。认证通过不代表全部读写可用。
+同日[单图实验批次](docs/validation/account-verification-2026-10-12.md#有界单图读取实验追加批次)：匿名精确单图GET／v2／include_votes／limit=1返回公开Safe图片及空votes，缺项负例返回正常空结构，两次均HTTP200。新增仅核验已有镜像的固定单图读取与结束锚点复核，评分3可确认旧状态，较低分／缺映射／缺图保留并待核验；空映射不推断零分，缺图不推断删除。离线与原生WebView合成IPC通过，真实账号单图／失效和较低分取消收藏语义仍待验；没有源站写入或扩大集合窗口。
 
-按 TODO 的 M0／M2／M4 分阶段取得以下契约；M0 先验证核心链路与认证线索，正常 HTML 仅在需要读取回退时验证，完整账号读写在 M4 验收。不能把全部增强接口／HTML 解析变成建工程前置条件：
+- 目标官方线索：[yande.re API](https://yande.re/help/api)、[v2 wiki](https://yande.re/wiki/show?title=api_v2)、[搜索帮助](https://yande.re/help/cheatsheet)、[Konachan API](https://konachan.com/help/api)、[搜索帮助](https://konachan.com/help/cheatsheet)。既有网页工具失败与本机HTTPS成功分别记录，官方描述不替代部署样本。
+- Moebooru固定研究提交为9b008e51df05449e5fbacc003b5a48c353f2d02e，模型／前端／模板／ISC已核对；早期控制器／路由读取master，未宣称同次固定版本核验。后续固定／master旁证各见 dated 报告与[整理前全文](docs/history/2026-10-12/SOURCE_ADAPTER_REVIEW.md.txt)。
+- 上游是字段／路由线索，不代表两站部署版本。直接复制代码／素材须保留具体来源许可；当前favicon与固定版本字节一致，见[图标说明](src-tauri/icons/README.md)。
+- 热门轮次只有匿名热门读取／有限可见WebView自动事件；账号镜像轮次仅匿名文档／上游复核与离线业务验证。均无真实认证、账号秘密或源站写入；旧报告的缺项不自动成为当前实现状态。
 
-- JSON 列表与详情形状、图片 URL／变体、分级、分页结束／空结果／缺失字段语义。
-- 正常 HTML 的结构化数据／DOM 位置、字段完整性、下一页链接；挑战／登录／错误页的拒绝样本。
-- 当前账号可靠标识；错误密码／失效凭据的业务响应，不仅检查 HTTP 状态。
-- 收藏与评分全量枚举方式、各评分档位、当前单图个人状态、移除／重新评分的含义。
-- 写入方法、参数、认证／CSRF、业务失败、成功返回与读回确认；确认真实部署是否沿用 0–3 模型。
-- 总分变化与个人评分变化的区别；缺图／删除图／权限隐藏与取消收藏的区别。
-- 限速、重试与响应版本信息；没有增量游标／ETag 时不用虚构的乐观并发接口。
+2026-10-13 21:05接续：性能专用匿名读取补验从既有yande.re Safe API／24条页取得13页样本，去重并固定300个条目交给同一当前网格；120秒及30分钟完整解码观察、60个长程检查点及专属库检查通过（资源PSS仍+63.1MiB，未冻结预算），见[记录](docs/validation/live-grid-2026-10-13.json)。前两次60秒294/299覆盖不足均未通过。该实验不改变生产分页契约，不证明集合完整性或账号身份，未读Cookie／浏览器凭据，未做评分／收藏写回；账号权威单图3／低分／零分／缺项／失效前置仍缺。
 
-契约样本脱敏保存，不提交 Cookie、密码哈希、API key 或包含它们的 URL。正常 HTML 样本目前尚未通过本环境获取，解析能力不能提前标记完成。
 
-## 5. 同步一致性与恢复
+## 专用JPEG正文与有限应用入口（2026-10-14）
 
-源站账号记录作为远端权威，本地镜像供展示与离线读取。偏好／历史／下载文件不上传源站。
+先读取Moebooru上游[API字段](https://github.com/moebooru/moebooru/blob/master/app/models/post/api_methods.rb)和[JPEG生成／回退](https://github.com/moebooru/moebooru/blob/master/app/models/post/file_methods.rb)作为线索；本轮文档工具未能读取目标help/api，不据此证明目标部署状态。目标契约另用当前Rust匿名Safe按ID API v2与专用files.yande.re/jpeg、固定主机／ID／路径／大小／尺寸、HTTP200与JPEG完整解码独立验证；上游代码不代替部署证据。
 
-- 操作绑定站点、稳定账号 ID、图片 ID、目标状态、本地序列与基准远端状态；同图串行，合并尚未提交的连续目标。
-- 流程：保存待提交操作 → 写源站 → 读取权威状态／核对返回 → 提交本地镜像与完成状态。
-- 超时：结果未知 → 先读远端 → 已达目标则完成，否则检查冲突再重试；不盲目重复累加评分。
-- 网页端修改：前台／集合页刷新读取最新状态；旧队列重放前核对基准。没有源站条件写入则保留竞态说明。
-- 全量对账：扫描完整、未被分级截断且成功是最低条件；源站普通分页若不保证一致快照，缺项先标待核验，检查单项状态后才清理。失败、半页、分级隐藏、删图／权限变化不会清空收藏。
-- 换账号：取消旧账号请求、暂停其操作、隔离私有状态；不向新账号重放。退出不删本地下载与收藏。
-- 本地收藏与源站收藏有清晰标识；没有登录或源站只读时不能显示“已同步”。
-- 初始化同步不得覆盖网站；禁止自动将历史本地收藏批量推送源站。
+#1270237为2128553字节／4000×2250；一页24条候选中#1270411为446721／2200×1384，#1270347为636894／1920×1080，均与声明一致。#1262252、#1270339、#1270338的候选不属于专用jpeg路径而拒绝，不猜替代域或把原文件回退当已验JPEG；未保存原始API全文。证据：[首批](docs/validation/jpeg-contract-2026-10-14.json)、[拒绝批次](docs/validation/jpeg-current-contract-2026-10-14.json)、[当前正样本](docs/validation/jpeg-latest-contract-2026-10-14.json)。
 
-## 6. 测试与工程边界
+生产仅API当前资源token／完整JPEG声明／专用jpeg路径，8MiB、16k／64MP，沿用Sample匿名客户端、共享网络额度与完整文件提交；网页／离线／其他站点／原文件保持关闭。015明确jpeg变体，取消／重启核验与现有受控图片备份复用。KDE四阶段及原件摘要／SQLite核验见[应用回执](docs/validation/jpeg-download-ui-2026-10-14.json)，不代表实体输入、持续竞争、完整原文件、其他平台或全部JPEG回退路径通过。研究程序API v2候选解析曾误用旧数组入口，改为生产parse_api_list后复验，不把工具错误记为源站契约失败。
 
-- 单元／契约测试：解析字段、挑战页／布局变更、评分映射、分页完整性、账号隔离、队列合并、乱序／未知结果／冲突、重启恢复。
-- 模拟服务验证写回与故障；真实站点验证使用专门测试记录，操作后恢复原状态。当前研究未使用任何真实账号凭据或写入。
-- Linux Flatpak／Mac 分别验证安全存储、会话、资源协议、壁纸与 Release 浏览性能。
-- HTML 解析和账户同步不得拖慢滚动：有界 CPU／网络队列、低优先级集合刷新；主界面只收到有限结构化数据。
-- 应用规范以 [TODO](TODO.md) 的工程与交付要求为准；权限参考 [Tauri Security](https://v2.tauri.app/security/)，可选 Mac 更新参考 [Updater](https://v2.tauri.app/plugin/updater/)。
+## 有界JPEG原文件与正文摘要（2026-10-14，21:09接续批次）
 
-当前完成的是源码审视、读取探测和规划；不是网页抓取／认证／同步实现。
+上游[API字段](https://github.com/moebooru/moebooru/blob/master/app/models/post/api_methods.rb)和[文件地址生成](https://github.com/moebooru/moebooru/blob/master/app/models/post/image_store/local2.rb)只作为线索；目标help/api本轮读取404，不证明目标接口不存在。目标部署另以Rust匿名Safe按ID API v2、image路由／ID／32位小写MD5匹配、HTTP200、JPEG完整解码／尺寸与原始字节验证。#1270467为5160496B、#1270466为5232693B、#1262252为1562391B；#1270237当前为PNG，拒绝原JPEG入口。真实正文MD5与声明一致，证据见[契约批次](docs/validation/original-jpeg-contract-2026-10-14.json)。
 
-## 7. 历史 API 核对结果（2026-10-08／10-10）
+生产仅当前API可信token；JPEG格式、8MiB／16k／64MP、image路径与声明MD5，原始字节在保存线程再次核对MD5并完整解码后提交。新增md-5 0.10.6仅作源站文件摘要核对，持久回执仍SHA-256；不用于认证。016原文件变体保留旧记录及任务ID高水位；继承原目录授权、进度、取消、明确重试和受控备份演练。KDE保存／重启／隔离损坏／缺失／明确重试／再重启六阶段、PNG拒绝及原件SHA审计通过，见[应用证据](docs/validation/original-jpeg-download-ui-2026-10-14.json)。网页／离线／其他站点、PNG及更大正文仍关闭，高清显示、持久授权、实体输入、真实故障与完整性能预算未验。
 
-### 历史文档与实测证据
+## 有界PNG原文件与格式持久化（2026-10-14接续批次）
 
-核对日期为 2026-10-08；实测为少量匿名只读请求，仅检查元数据，没有执行登录、投票或其他远端写入，也没有下载图片文件。
+沿用上述原文件路由与MD5身份约束，先研究后开放PNG。最新Safe页候选读取曾失败，原日志只保留candidate_metadata_read，不能归因为挑战或整站故障；固定已知公开Safe ID1270411／1270347当前API各HTTP200，PNG正文1767407／2882693B、MIME／签名／IEND边界／完整解码／尺寸／原始MD5均通过，见[PNG契约](docs/validation/original-png-contract-2026-10-14.json)。旧研究方法文字仍写JPEG，结构化附注已明确实际PNG解码，不改历史原始日志。
 
-| 能力 | Konachan | yande.re | 开发结论 |
-| --- | --- | --- | --- |
-| 图片列表 `/post.json`，`tags/limit/page` | 官方文档确认；本环境一次实测返回 HTTP 403 | 实测 HTTP 200，默认返回数组 | 共用业务模型，各自独立适配；Konachan 运行接入待核验 |
-| v2：`api_version=2&include_tags=1` | 未实测成功，不预设支持情况 | 官方 wiki 确认；实测对象包含 `posts` 和 `tags` | 按站点选择版本，避免把对象当数组解析 |
-| 标签 `/tag.json` | 文档区分 `name` 精确匹配与 `name_pattern` 搜索 | `name_pattern=landscape*&order=count&limit=2` 实测返回两条 | 自动补全不能直接照搬旧报告的 `name` 模板 |
-| 评分、尺寸、比例、时间等查询 | 官方搜索速查表有说明 | API 文档说明支持网站的标签与元标签；具体组合仍需测试 | 用结构化筛选器生成查询，另保留原始标签输入 |
-| 最近热门 `/post/popular_recent.json?period=1d` | 旧报告／上游源码线索，站点实测待做 | 实测返回 40 条，含 `s/q/e` 三种分级 | 热门结果不能假定已经按用户分级筛选 |
-| 日／周／月热门、随机查询 | 待核验 | 待核验；上游存在热门动作，不能替代部署站点验证 | 支持矩阵确认后再开放入口 |
-| 图片实际加载／下载 | 未验证 | 列表包含预览、sample、JPEG、原文件 URL；文件请求未验证 | API 成功与 CDN 下载成功必须分别验收 |
-| 源站登录 | 官方文档描述 login／password_hash；认证未实测 | 2026-10-10 重读官方文档，描述 login／password_hash；认证未实测 | 首版分别适配，建立可靠的只读身份验证；公共请求成功不代表登录成功 |
-| 源站收藏／个人评分 | 部署契约与认证操作未实测 | 部署契约与认证操作未实测 | 纳入首版读写同步；参考 Moebooru 后逐站验证，评论不纳入 |
-| 网页抓取回退 | 2026-10-10 本环境 API、列表 HTML、robots.txt 均返回 403，列表／API 为挑战页 | 暂无必要切换 | 网页可访问且契约通过后才启用；不能把抓取当作已经解决 403 |
-| 请求路径 | 客户端连通性待验证 | 本次浏览器 CORS 条件未完整验证 | 应用统一由 Rust 发起 HTTP；不依赖浏览器 CORS，但仍需处理源站拒绝／限流 |
+当前API允许有界JPEG／PNG原文件；Sample与专用JPEG仍只接受JPEG。017新增独立format，旧记录默认JPEG且路径／修订／序号不改；文件扩展名、Native MIME／解码／提交、重启核验与受控备份使用持久格式，13–16源快照只读补默认JPEG。远端格式变化不沿旧记录重放，也不把PNG写成jpg。PNG六阶段、格式／SHA与旧记录审计通过；JPEG在17格式链路复验通过，见[PNG应用](docs/validation/original-png-download-ui-2026-10-14.json)与[JPEG回归](docs/validation/original-jpeg-format17-ui-2026-10-14.json)。PNG竞争批次首张预览前超时0任务，不作PNG竞争失败或通过，见[失败边界](docs/validation/original-png-competition-2026-10-14.json)。更大正文、Range、高清显示／持续预算／实体输入／持久授权与其他平台仍未验。
 
-来源：[Konachan API](https://konachan.com/help/api)、[Konachan 搜索速查表](https://konachan.com/help/cheatsheet)、[yande.re API](https://yande.re/help/api)、[yande.re v2 wiki](https://yande.re/wiki/show?title=api_v2)。yande.re 页面在网页读取工具中失败，但通过已批准的直接 HTTPS 请求读取成功。
 
-重要实现约束：
+## 2026-10-15单Sample的Range／If-Range调查
 
-- 两站 API 文档均写单次图片列表上限 100；首版建议每页 24–48 条，不依赖更大上限。上游代码可能与站点文档不同，以目标站点契约验证为准。
-- 2026-10-10 使用相同匿名读取路径重新请求 Konachan 列表 API、列表网页与 robots.txt，均 HTTP 403；API／网页包含挑战页特征，没有有效图片列表。网页读取工具能显示历史页面，不等同于本机 Rust HTTP 可读取。仍需目标客户端网络验证，不能只改解析方式就承诺成功。
-- 候选查询：`rating:safe order:score`、`width:1920.. height:1080.. ratio:16:9`。Konachan 文档可支持这些语法；两站及组合结果仍需分别验收。
-- 热门接口对 `tags` 等过滤参数是否生效要实测；若需客户端过滤，可能少于 40 条，不能把被过滤掉的条目当作可继续分页的证据。
-- 随机查询若没有稳定分页，不套用普通无限滚动；设计为换一批，并去重。
-- 内容分级是本地应用业务规则：支持 All／Safe／Questionable／Explicit，首次默认 All 并持久化选择。查询、热门、混合结果、收藏展示和缓存展示统一应用。用户选择 Safe 时，原始查询不能意外覆盖该限制；All 允许全部分级，但不绕过源站账号或服务权限。
-- `author` 是列表中的投稿者字段，不能直接标成画师；画师身份应依据 artist 类型标签或明确的站点数据。
-- 两站登录文档的密码哈希盐不同；不能设计成只换域名的同一认证实现。密码哈希也按凭据保护，日志不得记录。
-- 官方文档的投票说明与当前 [Moebooru 上游控制器](https://github.com/moebooru/moebooru/blob/master/app/controllers/post_controller.rb) 存在差异。上游只能用于排查，不能代表两站当前部署行为。
+方法：独立Rust range_probe复用匿名client／Safe按ID／Sample地址校验，单图5请求、无重定向或凭据、identity编码、有界完整JPEG解码与范围字节对照。yande.re #1270237当前files.yande.re Sample366779B，普通前1024与匹配强ETag后1024均精确206，不同If-Range返回与基线相同整份200；206的Accept-Ranges缺失不影响已观察范围。见[领域方法](docs/validation/download-writer-2026-10-12.md#单张sample的range只读契约2026-10-15)与[脱敏机器回执](docs/validation/range-contract-2026-10-15.json)。仅该地址／日期的读取证据，不是全部CDN／专用JPEG／原文件／Konachan或续传生产验收；416／正文变化／弱或日期校验器、断流与持久部分文件恢复未验，生产续传保持关闭。
 
-## 8. M0-03／M0-04 实施证据（2026-10-10）
+19:40自然恢复后追加两进程隔离Sample原型：完整参考解码／SHA通过，第二次完整请求在应用读取81453B后停止，持久前65536B；新进程重取Safe元数据、核验绑定和片段，以强If-Range请求65536–366778，收到精确206／301243B，经现有FileTransaction合成为366779B，与参考逐字节／SHA一致。见[原型证据](docs/validation/resume-prototype-2026-10-15.json)及[恢复协议](docs/validation/download-writer-2026-10-12.md#隔离部分文件恢复协议原型2026-10-15)。这是单Sample／已取得完整参考摘要的诊断原型，生产入口／旧.part清理不变，无数据库迁移；真实416／正文变化／异常断流／掉电、其他变体和生产任务恢复仍未验。
 
-本机 Rust reqwest 0.12.28、rustls，匿名 GET，无 Cookie／认证／自动重定向。先以 curl 获取 3 条 Safe 列表与官方 API 文档，再使用实际 Rust provider 验证；未运行账号登录或写入。记录：[Rust 探测 JSON](docs/validation/source-probe-2026-10-10.json)、[脱敏夹具](src-tauri/fixtures/yandere-safe.json)、[WebView 验证](docs/validation/m0-prototype-2026-10-10.md)。
-
-| 能力 | yande.re 本次结果 | Konachan 本次结果 |
-| --- | --- | --- |
-| 匿名列表 `/post.json` | Safe、page=1、limit=3：200，JSON 数组且解析 3 条；桌面 Safe、limit=24：24 条进入 UI | Safe、page=1、limit=3：403、text/html，返回 access_restricted；不作为空列表 |
-| 预览 CDN | `assets.yande.re/data/preview/…jpg` 首图 GET 17,816 字节，image/jpeg＋JPEG 签名通过；桌面首批预览解码通过 | 未获列表，未验证，CDN 域名白名单尚未开放 |
-| 详情／标签 | 本轮未测；第 7 节历史结果不能替代当前部署验证 | 未测 |
-| HTML 回退 | 未实现，无需替代已通列表 API | 本轮仅重测 Rust API；历史 HTML 403 仍是独立阻碍，未实现回退 |
-| 认证／稳定账号身份 | 未测、未实现 | 未测、未实现 |
-| 收藏／个人评分读取 | 未测、未实现 | 未测、未实现 |
-| 写入／撤销／恢复 | 未测、未实现 | 未测、未实现 |
-
-原型只接收结构化分页／分级输入，不接受 UI 提供任意 URL。预览 URL 必须为已验证的 HTTPS 域名和 JPEG 预览路径；拒绝用户名、密码、非标准端口、query、fragment 和重定向。Rust 侧限额读取与验证响应，UI 仅收到代次资源标识；同代次预览去重，换查询旧请求取消、旧标识失效。离线 SVG 为项目自绘占位图，不保存源站图片素材。
-
-当前只实现列表与低分辨率预览，未实现 sample／原图／下载；不能将预览成功当作所有图片变体通过。All／Questionable／Explicit 的本次真实请求尚未验证，分级未知值和过滤仅有离线测试证据。评分是 aggregate_score，未推断个人评分或画师身份。
-
-## 9. API／网页双路径实施与实测（2026-10-10）
-
-方法：少量匿名 curl 读取正常列表网页，随后使用实际 Rust `connection_probe` 分别请求两站 API 和网页，统一 Safe／page=1／limit=3；无认证、无远端写入、禁用重定向。只保存白名单元数据、裁剪结构夹具及脱敏结果，原始临时页面／响应头清理。证据：[Rust 双路径结果](docs/validation/dual-path-source-2026-10-10.json)、[网页夹具](src-tauri/fixtures/yandere-list.html)、[验证记录](docs/validation/dual-path-2026-10-10.md)。
-
-| 能力／路径 | yande.re 本轮结果 | Konachan 本轮结果 |
-| --- | --- | --- |
-| 列表 API | HTTP 200，解析 3 条；KDE WebView 24 条＋首批预览解码通过 | HTTP 403，access_restricted |
-| 列表网页 `/post` | HTTP 200，解析 3 条及下一页链接；KDE WebView 24 条＋首批预览解码通过 | HTTP 403，挑战页特征；网页适配保持未启用 |
-| 网页数据结构 | `#post-list #post-list-posts` 图片 ID，与独立 `Post.register(JSON)` 注册语句匹配；不执行网页 JS | 未取得正常结构，不套用 yande.re 契约 |
-| 网页分页 | 下一页 `.pagination a.next_page[rel=next]` 的源站／路径／page／limit／tags 校验通过；缺分页容器时结束状态未知 | 未验证 |
-| 自动 API→网页回退 | 逻辑通过模拟测试；实际 API 当前可用，未用真实 API 受限场景证明恢复 | 两路均受限，不能声称回退解决访问 |
-| 详情／标签／账号／写入 | 本轮未实现或新增部署验证 | 本轮未验证 |
-
-两条 yande.re 路径在相同 Safe／limit=3／page=1 请求下返回集合不同：API 为 1270237／1270235／1270233，网页为 1270237／1270233／1268663。差异原因尚未核定，不能假定逐页等价。原型固定同查询后续分页路径；切换连接方式重开第一页；路由自动回退若发生于后续页要求重启查询，不混合分页结果。完整搜索／排序等价性留待 M2-10。
-
-默认 API 优先；仅 yande.re 已验证的网页列表允许一次回退，保留回退原因。有效空结果、网络错误、限流、登录要求、资源范围错误不触发回退。网页失败保留 API 错误代码和网页错误；挑战／登录／布局变化／元数据缺失不作为空列表。所有 HTML 解析复用有界阻塞任务，图片仍走原受控预览协议。
-
-## 10. M0-06 账号模拟边界（2026-10-10）
-
-新增 Rust 身份确认／会话代次及账号绑定个人评分核心，进程内服务替身的 9 项测试通过；加上原有测试共 27 项通过。证据与真实测试／恢复方案见 [账号模拟记录](docs/validation/auth-simulation-2026-10-10.md)。本轮无网络认证探测、真实凭据或远端写入，源站能力矩阵不升级。
-
-模拟区分认证身份与公开成功，拒绝错误账号／站点、过期会话、跨图片个人评分；缺失评分保留未知。候选 0–3／3 分收藏仅用于模拟测试，实际站点评分范围及收藏耦合仍待部署验证。API／网页认证适配、登录界面、安全存储、持久镜像与写回队列尚未实现；不能据此声明已支持源站登录或同步。
-
-## 11. yande.re 基础标签搜索（2026-10-11）
-
-匿名curl读取官方API文档／搜索速查表均200，核对列表page／limit／tags、包含组合和负号排除；网页工具404不作为本机契约证据。随后Rust客户端顺序GET、禁用重定向、Safe／limit=3，无凭据／账号写入／图片正文，最终结果见[脱敏探测JSON](docs/validation/tag-search-source-2026-10-11.json)和[完整验证记录](docs/validation/tag-search-2026-10-11.md)。
-
-yande.re API／网页分别通过landscape、landscape＋genshin_impact、landscape排除genshin_impact、排除查询第二页及专用不存在标签；前四类各3条，标签／Safe核对通过，两路径各自第一页与第二页样本无交集。网页下一页链接保持完整标签／分级／页数；两路径排序／集合仍不同，不宣称逐页等价。
-
-正常空网页缺图片列表容器，含`#post-list > .content`、明确空结果文案及空`#paginator`；也包含公共登录弹窗。已修复误报login_required，只接受明确空结构，其他布局变化、挑战和真实登录表单仍拒绝。保存裁剪[空网页夹具](src-tauri/fixtures/yandere-search-empty.html)，原始临时官方页面／空页已清理，不执行脚本或保留表单令牌。
-
-能力仅提升yande.re最多两项包含／排除标签的API／网页读取；新增搜索框与查看页标签检索。离线仅三条夹具精确匹配，不模拟别名。真实WebView的两条搜索／预览链路通过；Konachan本轮未重测，标签补全／详情／高级筛选／账号和真实写回状态不变。API受限→网页的真实自动回退仍未由本轮制造／验收。
+2026-10-16追加[热门分级／窄窗复验](docs/validation/popular-contract-2026-10-12.md#四周期四分级窄窗与恢复追加复验2026-10-16)：同一生产API／批内过滤，四周期×四分级16组完整虚拟窗口覆盖和Safe日热门查看／首页重启通过。当前固定周／月批次Safe为0，旧周Safe1不当今日保证；不补足、不把空分级当空周期。近期入列字段仍缺，UI已明确精确起止不可独立核验；没有新接口、真实账号或写入、非Safe图片正文／实体输入／跨平台证据。
