@@ -1,0 +1,158 @@
+{
+  "date": "2026-10-14",
+  "scope": "Anonymous Safe; fixed files.yande.re/image identity and declared MD5; JPEG only, 8MiB / 16k / 64MP; no redirects or credentials",
+  "reports": [
+    {
+      "applicationChanged": false,
+      "capturedAtUnixSeconds": 1791984856,
+      "method": "Rust anonymous HTTPS GET; no redirects/credentials/remote writes; fresh ID+Safe API v2 then validated files.yande.re variant URL; 8s connect/20s request; 2MiB metadata/8MiB body; bounded full JPEG decode",
+      "results": [
+        {
+          "bodyHttpStatus": 200,
+          "bodyVerified": true,
+          "decoded": {
+            "bytes": 5160496,
+            "height": 6736,
+            "sha256": "9dcfb8dd1416bee07c3101af664703f4f83eab125b520d1c6ba674d799a9e5cb",
+            "width": 4962
+          },
+          "elapsedMs": 10466,
+          "metadataHttpStatus": 200,
+          "metadataSha256": "42e97238259bf7f34e101b73aa082ded7109dafd2a696273eec34545e4740f2d",
+          "observedVariantRoute": "image",
+          "original": {
+            "declaredBytes": 5160496,
+            "height": 6736,
+            "url": "https://files.yande.re/image/bdb698664a6224a301bc243669ce11a8/yande.re%201270467%20calendar%20meitantei_precure%21%20precure%20tagme.jpg",
+            "width": 4962
+          },
+          "postId": 1270467,
+          "receivedBytes": 5160496,
+          "independent_body_md5_matches_declared_path": true
+        },
+        {
+          "bodyHttpStatus": 200,
+          "bodyVerified": true,
+          "decoded": {
+            "bytes": 5232693,
+            "height": 6738,
+            "sha256": "0745301c29d876938bb9a7ac4339d2e8f4f01719a8aa4b2322831ff798ce008c",
+            "width": 4965
+          },
+          "elapsedMs": 10124,
+          "metadataHttpStatus": 200,
+          "metadataSha256": "b7acb4270c90e92d5d4be1e3f770df2286e15e315a618865b6054a0fed8f8438",
+          "observedVariantRoute": "image",
+          "original": {
+            "declaredBytes": 5232693,
+            "height": 6738,
+            "url": "https://files.yande.re/image/2df1b5ac5ec643974d5ee542002b8bf5/yande.re%201270466%20calendar%20meitantei_precure%21%20precure%20tagme.jpg",
+            "width": 4965
+          },
+          "postId": 1270466,
+          "receivedBytes": 5232693,
+          "independent_body_md5_matches_declared_path": true
+        }
+      ],
+      "variant": "original",
+      "raw_directory": ".tools/runtime/original-jpeg-contract-2026-10-14"
+    },
+    {
+      "applicationChanged": false,
+      "capturedAtUnixSeconds": 1791984927,
+      "method": "Rust anonymous HTTPS GET; no redirects/credentials/remote writes; fresh ID+Safe API v2 then validated files.yande.re variant URL; 8s connect/20s request; 2MiB metadata/8MiB body; bounded full JPEG decode",
+      "results": [
+        {
+          "bodyVerified": false,
+          "elapsedMs": 870,
+          "error": "original_format_unverified",
+          "metadataHttpStatus": 200,
+          "metadataSha256": "626e2ebcc24cf4649ca2d5ba998347974637ed684a44dbeb0a5b6fc5b1fe0e91",
+          "postId": 1270237
+        },
+        {
+          "bodyHttpStatus": 200,
+          "bodyVerified": true,
+          "decoded": {
+            "bytes": 1562391,
+            "height": 2000,
+            "sha256": "8d4acd75225acababf9f7c7168df1deebf934d8fabffa68207bd38cb878ecb8f",
+            "width": 1680
+          },
+          "elapsedMs": 9582,
+          "metadataHttpStatus": 200,
+          "metadataSha256": "4ba0cd761c556f06c6ca7aaf30b1aaaa2037071ff293466b870ff0a93ffa1175",
+          "observedVariantRoute": "image",
+          "original": {
+            "declaredBytes": 1562391,
+            "height": 2000,
+            "url": "https://files.yande.re/image/164f89cf965aa313076c1c5448a76d9a/yande.re%201262252%20asuka_minato%20bloomers%20otome_domain%20palette_qualia%20pantyhose%20seifuku%20skirt_lift%20tatekawa_mako%20trap.jpg",
+            "width": 1680
+          },
+          "postId": 1262252,
+          "receivedBytes": 1562391,
+          "independent_body_md5_matches_declared_path": true
+        }
+      ],
+      "variant": "original",
+      "raw_directory": ".tools/runtime/original-jpeg-rejections-2026-10-14"
+    },
+    {
+      "applicationChanged": false,
+      "capturedAtUnixSeconds": 1791986595,
+      "method": "Rust anonymous HTTPS GET; no redirects/credentials/remote writes; fresh ID+Safe API v2 then validated files.yande.re variant URL; 8s connect/20s request; 2MiB metadata/8MiB body; bounded full JPEG decode",
+      "results": [
+        {
+          "bodyHttpStatus": 200,
+          "bodyVerified": true,
+          "decoded": {
+            "bytes": 5160496,
+            "height": 6736,
+            "md5Verified": true,
+            "sha256": "9dcfb8dd1416bee07c3101af664703f4f83eab125b520d1c6ba674d799a9e5cb",
+            "width": 4962
+          },
+          "elapsedMs": 9693,
+          "metadataHttpStatus": 200,
+          "metadataSha256": "42e97238259bf7f34e101b73aa082ded7109dafd2a696273eec34545e4740f2d",
+          "observedVariantRoute": "image",
+          "original": {
+            "declaredBytes": 5160496,
+            "height": 6736,
+            "url": "https://files.yande.re/image/bdb698664a6224a301bc243669ce11a8/yande.re%201270467%20calendar%20meitantei_precure%21%20precure%20tagme.jpg",
+            "width": 4962
+          },
+          "postId": 1270467,
+          "receivedBytes": 5160496,
+          "independent_body_md5_matches_declared_path": true
+        },
+        {
+          "bodyHttpStatus": 200,
+          "bodyVerified": true,
+          "decoded": {
+            "bytes": 5232693,
+            "height": 6738,
+            "md5Verified": true,
+            "sha256": "0745301c29d876938bb9a7ac4339d2e8f4f01719a8aa4b2322831ff798ce008c",
+            "width": 4965
+          },
+          "elapsedMs": 9777,
+          "metadataHttpStatus": 200,
+          "metadataSha256": "b7acb4270c90e92d5d4be1e3f770df2286e15e315a618865b6054a0fed8f8438",
+          "observedVariantRoute": "image",
+          "original": {
+            "declaredBytes": 5232693,
+            "height": 6738,
+            "url": "https://files.yande.re/image/2df1b5ac5ec643974d5ee542002b8bf5/yande.re%201270466%20calendar%20meitantei_precure%21%20precure%20tagme.jpg",
+            "width": 4965
+          },
+          "postId": 1270466,
+          "receivedBytes": 5232693,
+          "independent_body_md5_matches_declared_path": true
+        }
+      ],
+      "variant": "original",
+      "raw_directory": ".tools/runtime/original-jpeg-md5-contract-2026-10-14"
+    }
+  ]
+}

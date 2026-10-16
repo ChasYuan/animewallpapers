@@ -1,0 +1,70 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "d7d8f22844a4c8093db8881c437bd45f9487b1f9048fdae985e4a463db039b05",
+  "phases": [
+    {
+      "phase": "downloads-live",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 1,
+        "stage": "downloads-live-complete",
+        "alert": "",
+        "connection": "preview-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-restore",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-restore-complete",
+        "alert": "",
+        "connection": "preview-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-damaged",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-damaged-complete",
+        "alert": "",
+        "connection": "preview-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-missing",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-missing-complete",
+        "alert": "",
+        "connection": "preview-save-visible-dom"
+      }
+    }
+  ],
+  "passed": true
+}

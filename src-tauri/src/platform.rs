@@ -1,0 +1,352 @@
+use crate::core::{AppError, Post, image::FileFormat, links::external_url};
+use serde::Deserialize;
+use std::{
+    ffi::OsStr,
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+    time::{Duration, Instant},
+};
+
+/// 选择器返回本地路径只交给Rust；前端不能以字符串冒充一次用户选择。
+pub async fn choose_download_directory(
+    window: tauri::WebviewWindow,
+) -> Result<Option<PathBuf>, AppError> {
+    #[cfg(target_os = "linux")]
+    {
+        use gtk::prelude::*;
+        use std::sync::{Arc, LazyLock};
+        static SLOT: LazyLock<Arc<tokio::sync::Semaphore>> =
+            LazyLock::new(|| Arc::new(tokio::sync::Semaphore::new(1)));
+        let permit = SLOT
+            .clone()
+            .try_acquire_owned()
+            .map_err(|_| AppError::new("download_busy", "已有目录选择尚未结束"))?;
+        let (mut sender, receiver) = tokio::sync::oneshot::channel();
+        let parent = window.clone();
+        window.run_on_main_thread(move || {
+            gtk::glib::MainContext::default().spawn_local(async move {
+                let _permit = permit;
+                let Ok(parent) = parent.gtk_window() else {
+                    let _ = sender.send(Err(AppError::new("download_directory_failed", "无法打开目录选择器")));
+                    return;
+                };
+                let dialog = gtk::FileChooserNative::new(
+                    Some("选择图片保存目录（本次运行有效）"), Some(&parent),
+                    gtk::FileChooserAction::SelectFolder, Some("选择目录"), Some("取消"),
+                );
+                dialog.set_modal(true);
+                dialog.set_local_only(true);
+                dialog.set_create_folders(false);
+                #[cfg(feature = "smoke-test")]
+                if let Some((path, cancel)) = directory_smoke_selection() {
+                    dialog.set_filename(&path);
+                    let automated = dialog.clone();
+                    gtk::glib::timeout_add_local_once(Duration::from_millis(750), move || {
+                        // 只在显式smoke模式合成原生response；不将其称为实体输入验收。
+                        let response = if cancel { gtk::ResponseType::Cancel }
+                            else if automated.filename().as_ref() == Some(&path) { gtk::ResponseType::Accept }
+                            else { gtk::ResponseType::Cancel };
+                        use gtk::glib::translate::IntoGlib;
+                        automated.emit_by_name::<()>("response", &[&response.into_glib()]);
+                    });
+                }
+                let result = tokio::select! {
+                    response = dialog.run_future() => {
+                        if response == gtk::ResponseType::Accept {
+                            dialog.filename().map(Some).ok_or_else(|| AppError::new("download_directory_failed", "未取得本地目录"))
+                        } else { Ok(None) }
+                    }
+                    _ = sender.closed() => { dialog.destroy(); return; }
+                };
+                dialog.destroy();
+                let _ = sender.send(result);
+            });
+        }).map_err(|_| AppError::new("download_directory_failed", "无法打开目录选择器"))?;
+        receiver.await.map_err(|_| AppError::cancelled())?
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = window;
+        Err(AppError::new(
+            "platform_unavailable",
+            "此平台尚未验证自选下载目录",
+        ))
+    }
+}
+
+#[cfg(all(target_os = "linux", feature = "smoke-test"))]
+fn directory_smoke_selection() -> Option<(PathBuf, bool)> {
+    let mode = std::env::var("ANIMEWALLPAPER_SMOKE").ok()?;
+    if !matches!(
+        mode.as_str(),
+        "downloads-directory-save"
+            | "downloads-permission-fail"
+            | "downloads-directory-restore"
+            | "downloads-directory-cancel"
+            | "downloads-directory-remember-save"
+            | "downloads-directory-remember-cancel"
+            | "downloads-directory-remember-revoked"
+    ) {
+        return None;
+    }
+    // 只能选择本批XDG下的固定测试目录，不接受IPC或任意环境路径。
+    let root = std::env::var_os("XDG_DATA_HOME")?;
+    let path = PathBuf::from(root).join("directory-selection-smoke");
+    std::fs::create_dir_all(&path).ok()?;
+    Some((path, mode.ends_with("-cancel")))
+}
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LinkTarget {
+    Post,
+    Source,
+}
+
+pub fn post_link(post: &Post, target: LinkTarget) -> Result<String, AppError> {
+    match target {
+        LinkTarget::Post if post.post_id > 0 && post.post_id <= 9_007_199_254_740_991 => {
+            Ok(format!("{}/post/show/{}", post.site.origin(), post.post_id))
+        }
+        LinkTarget::Source => post
+            .source_url
+            .as_deref()
+            .and_then(external_url)
+            .ok_or_else(|| AppError::new("link_unavailable", "源站未提供可打开的网页来源")),
+        _ => Err(AppError::new("link_unavailable", "帖子地址不可用")),
+    }
+}
+
+pub fn open_browser(url: &str) -> Result<(), AppError> {
+    let url =
+        external_url(url).ok_or_else(|| AppError::new("resource_denied", "链接地址不可用"))?;
+    #[cfg(target_os = "linux")]
+    let command = Command::new("xdg-open");
+    #[cfg(target_os = "macos")]
+    let command = Command::new("/usr/bin/open");
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    return Err(AppError::new(
+        "platform_unavailable",
+        "此平台尚未支持打开网页",
+    ));
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    {
+        launch(
+            command,
+            OsStr::new(&url),
+            "browser_open_failed",
+            "未能交给系统浏览器，请检查默认浏览器设置",
+        )
+    }
+}
+
+#[derive(Clone, Copy)]
+pub enum LocalTarget {
+    File(FileFormat),
+    Directory,
+}
+
+pub(crate) fn local_path(path: &Path, target: LocalTarget) -> Result<PathBuf, AppError> {
+    let denied = || {
+        AppError::new(
+            "download_open_denied",
+            "文件或保存目录不可用，未打开外部程序",
+        )
+    };
+    if !path.is_absolute()
+        || path
+            .to_str()
+            .is_none_or(|value| value.len() > 4096 || value.contains('\0'))
+    {
+        return Err(denied());
+    }
+    let metadata = std::fs::symlink_metadata(path).map_err(|_| denied())?;
+    if metadata.file_type().is_symlink()
+        || match target {
+            LocalTarget::File(format) => {
+                !metadata.is_file() || path.extension() != Some(OsStr::new(format.extension()))
+            }
+            LocalTarget::Directory => !metadata.is_dir(),
+        }
+    {
+        return Err(denied());
+    }
+    if path.parent().is_some_and(|parent| {
+        std::fs::symlink_metadata(parent).is_ok_and(|m| m.file_type().is_symlink())
+    }) {
+        return Err(denied());
+    }
+    std::fs::canonicalize(path).map_err(|_| denied())
+}
+
+/// 仅供Rust下载协调器传入已核验任务路径，IPC不接收自由路径或URL。
+pub fn open_local(path: &Path, target: LocalTarget) -> Result<(), AppError> {
+    let path = local_path(path, target)?;
+    #[cfg(target_os = "linux")]
+    let command = Command::new("xdg-open");
+    #[cfg(target_os = "macos")]
+    let command = Command::new("/usr/bin/open");
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    return Err(AppError::new(
+        "platform_unavailable",
+        "此平台尚未支持打开本地图片",
+    ));
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    launch(
+        command,
+        path.as_os_str(),
+        "download_open_failed",
+        "未能交给系统默认应用，请检查文件关联",
+    )
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn launch(
+    mut command: Command,
+    argument: &OsStr,
+    code: &'static str,
+    message: &'static str,
+) -> Result<(), AppError> {
+    // 使用独立参数，不经shell，不向日志输出路径／地址。
+    let failed = || AppError::new(code, message);
+    let mut child = command
+        .arg(argument)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|_| failed())?;
+    let start = Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                return if status.success() {
+                    Ok(())
+                } else {
+                    Err(failed())
+                };
+            }
+            Ok(None) if start.elapsed() < Duration::from_secs(5) => {
+                std::thread::sleep(Duration::from_millis(50))
+            }
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(failed());
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn local_open_rejects_relative_missing_wrong_type_and_symlinks_without_launching() {
+        let path = std::env::temp_dir().join(format!(
+            "animewallpaper-local-open-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir(&path).unwrap();
+        let jpg = path.join("preview $(literal).jpg");
+        std::fs::write(&jpg, b"synthetic").unwrap();
+        let png = path.join("preview.png");
+        std::fs::write(&png, b"synthetic").unwrap();
+        let jpeg = LocalTarget::File(FileFormat::Jpeg);
+        let png_target = LocalTarget::File(FileFormat::Png);
+        assert_eq!(local_path(&jpg, jpeg).unwrap(), jpg);
+        assert_eq!(local_path(&png, png_target).unwrap(), png);
+        assert_eq!(local_path(&path, LocalTarget::Directory).unwrap(), path);
+        for (candidate, target) in [
+            (PathBuf::from("relative.jpg"), jpeg),
+            (path.join("missing.jpg"), jpeg),
+            (png, jpeg),
+            (jpg.clone(), png_target),
+            (path.join("picture.svg"), png_target),
+            (path.clone(), jpeg),
+            (jpg.clone(), LocalTarget::Directory),
+            (PathBuf::from("file:///tmp/file.jpg"), jpeg),
+        ] {
+            assert_eq!(
+                local_path(&candidate, target).unwrap_err().code,
+                "download_open_denied"
+            );
+        }
+        #[cfg(unix)]
+        {
+            let link = path.join("linked.jpg");
+            std::os::unix::fs::symlink(&jpg, &link).unwrap();
+            assert_eq!(
+                local_path(&link, jpeg).unwrap_err().code,
+                "download_open_denied"
+            );
+            let directory_link = path.join("linked-directory");
+            std::os::unix::fs::symlink(&path, &directory_link).unwrap();
+            assert_eq!(
+                local_path(&directory_link, LocalTarget::Directory)
+                    .unwrap_err()
+                    .code,
+                "download_open_denied"
+            );
+            assert_eq!(
+                local_path(&directory_link.join(jpg.file_name().unwrap()), jpeg)
+                    .unwrap_err()
+                    .code,
+                "download_open_denied"
+            );
+        }
+        std::fs::remove_dir_all(path).unwrap();
+    }
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[test]
+    fn launcher_spawn_failure_is_redacted_and_never_invokes_shell() {
+        let error = launch(
+            Command::new("/nonexistent-animewallpaper-launcher"),
+            OsStr::new("private local path"),
+            "download_open_failed",
+            "系统应用不可用",
+        )
+        .unwrap_err();
+        assert_eq!(error.code, "download_open_failed");
+        assert!(!error.message.contains("private"));
+    }
+    #[test]
+    fn links_use_trusted_identity_and_revalidate_source() {
+        let mut post = Post {
+            site: crate::core::Site::Yandere,
+            post_id: 1270237,
+            width: 1,
+            height: 1,
+            uploader: String::new(),
+            content_rating: crate::core::ContentRating::Safe,
+            aggregate_score: 0,
+            tags: vec![],
+            preview_token: String::new(),
+            source_url: None,
+            tag_types: Default::default(),
+            image_variants: vec![],
+        };
+        assert_eq!(
+            post_link(&post, LinkTarget::Post).unwrap(),
+            "https://yande.re/post/show/1270237"
+        );
+        assert!(post_link(&post, LinkTarget::Source).is_err());
+        post.source_url = Some("file:///tmp/a".into());
+        assert!(post_link(&post, LinkTarget::Source).is_err());
+        post.source_url = Some("https://www.pixiv.net/artworks/123".into());
+        assert_eq!(
+            post_link(&post, LinkTarget::Source).unwrap(),
+            post.source_url.as_deref().unwrap()
+        );
+        post.post_id = 0;
+        assert!(post_link(&post, LinkTarget::Post).is_err());
+        assert!(serde_json::from_str::<LinkTarget>("\"shell\"").is_err());
+        // 拒绝发生在创建子进程之前，测试不会打开浏览器。
+        assert!(open_browser("file:///tmp/a").is_err());
+        assert!(open_browser("javascript:alert(1)").is_err());
+    }
+}

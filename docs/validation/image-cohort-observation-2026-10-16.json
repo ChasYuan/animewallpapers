@@ -1,0 +1,359 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "hypothesis": "detached image JS objects independently retained after card collection",
+  "decision": "sampled image and card JS targets all collected; stop this hypothesis without production intervention; native allocations remain unresolved",
+  "build": {
+    "binary_sha256": "755784a17513d90bd1091cb18df59f9731fc9147b9719367eeacf458deda071d",
+    "source_sha256": {
+      "src/lib/performance-diagnostics.ts": "63e9264e867ef29e68b9b68f6c61c0f07b351110c6916c65ff44a4329fcfba1b",
+      "scripts/webview-stability.js": "77a702d001de714dd4135657c3d995dadd80a74a30a84d9395f6ae6bc665e98e",
+      "scripts/measure_performance.py": "4676bf5fcf7ac8a02382f0cf019035d0d63c3ee06bbf447fdc3b123f6f5f5a2b",
+      "scripts/performance_test.py": "67574e811097d147f21eb692f21b245f5f502918d4be8a90ff8d40419c9a7db3",
+      "src-tauri/src/lib.rs": "512107cab56bce11c473d2d30664153032c7194ce6b97d87abdbeb2f6fce487f",
+      "scripts/preview.test.ts": "db9c1b2bb2ea1ec0cf3238afdfda4b2bf6bd962734cffc713950b0b3688c1531",
+      "src-tauri/Cargo.toml": "8db0973017850cb802bc4fd1be7c6cc138524e17fc9cf0cfc1e1fe496450d806",
+      "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f"
+    }
+  },
+  "runs": [
+    {
+      "case": "short",
+      "report_sha256": "aee5306479501ced2bcf6cb63d32f10ceb905d6ec14de79eb048a41e86ffce54",
+      "binary_sha256": "755784a17513d90bd1091cb18df59f9731fc9147b9719367eeacf458deda071d",
+      "sampler_sources": {
+        "measure_performance.py": "4676bf5fcf7ac8a02382f0cf019035d0d63c3ee06bbf447fdc3b123f6f5f5a2b",
+        "measurement_preflight.py": "fced42867912ed4e83e822c4f75eecf3776f61dd59636d35b5c15c73025cdc3e",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "execution_passed": true,
+      "checkpoint_count": 2,
+      "dom_cohort": {
+        "supported": true,
+        "first": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "last": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "scope": "首批最多256个已移除对象的弱引用，每段末观察；对象类别由回执字段区分，不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+      },
+      "image_cohort": {
+        "supported": true,
+        "first": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "last": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "scope": "首批最多256个已移除对象的弱引用，每段末观察；对象类别由回执字段区分，不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+      },
+      "pss_trend": {
+        "window_ms": 15000.0,
+        "first_samples": 67,
+        "last_samples": 67,
+        "first_median_bytes": 412255232,
+        "last_median_bytes": 451926016,
+        "delta_bytes": 39670784,
+        "linear_fit": {
+          "points": 2,
+          "slope_bytes_per_minute": null,
+          "r_squared": null
+        },
+        "missing_samples": 1
+      },
+      "resources": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 623710208,
+        "peak_pss_sum_bytes": 459761664,
+        "p95_cpu_percent_one_core": 67.5489246717187
+      },
+      "processes": {
+        "processes": [
+          {
+            "pid": 364708,
+            "start_ticks": 7726586,
+            "role": "app",
+            "samples": 275,
+            "observed_duration_ms": 60739.41845703125,
+            "peak_rss_bytes": 255496192,
+            "peak_pss_bytes": 181449728,
+            "missing_pss_samples": 1,
+            "window_ms": 15184.854614257812,
+            "first_pss_median_bytes": 175458304,
+            "last_pss_median_bytes": 175494144,
+            "pss_delta_bytes": 35840,
+            "cpu_p95_one_core": 18.085517568986607
+          },
+          {
+            "pid": 364719,
+            "start_ticks": 7726592,
+            "role": "network",
+            "samples": 273,
+            "observed_duration_ms": 60299.925048828125,
+            "peak_rss_bytes": 66306048,
+            "peak_pss_bytes": 36961280,
+            "missing_pss_samples": 0,
+            "window_ms": 15074.981262207031,
+            "first_pss_median_bytes": 36729856,
+            "last_pss_median_bytes": 36730880,
+            "pss_delta_bytes": 1024,
+            "cpu_p95_one_core": 0.0
+          },
+          {
+            "pid": 364722,
+            "start_ticks": 7726592,
+            "role": "webview",
+            "samples": 274,
+            "observed_duration_ms": 60518.909912109375,
+            "peak_rss_bytes": 307834880,
+            "peak_pss_bytes": 247446528,
+            "missing_pss_samples": 1,
+            "window_ms": 15129.727478027344,
+            "first_pss_median_bytes": 199383040,
+            "last_pss_median_bytes": 239766528,
+            "pss_delta_bytes": 40383488,
+            "cpu_p95_one_core": 49.63082337567367
+          }
+        ],
+        "missing_detail_samples": 0,
+        "scope": "按PID与启动时钟隔离；各进程自身观察期首尾窗口，包含启动与退出边界，不与滚动整树窗口直接相加"
+      },
+      "queue": {
+        "sample_count": 62,
+        "unmeasured_checkpoints": 0,
+        "non_idle_samples": 35,
+        "settled_checkpoints": 2,
+        "sampled_queue_peaks": {
+          "tasks": 7,
+          "waiting": 0,
+          "running": 0,
+          "ready": 7,
+          "cancelledRunning": 0
+        },
+        "checkpoint_read_peaks": {
+          "readSlotsInUse": 0,
+          "sharedReadRegistrations": 0,
+          "sharedReadsActive": 0,
+          "sharedReadMembers": 0,
+          "networkWaiting": 0,
+          "networkActive": 0
+        },
+        "ipc_callbacks": {
+          "measured_samples": 62,
+          "sampled_peak": 0,
+          "measured_settled_checkpoints": 2,
+          "settled_peak": 0
+        },
+        "scope": "队列每秒及动作边界采样，Rust仅段末且逐锁近似；不是瞬态全量峰值或原生解码内存证明"
+      },
+      "offline_format": {
+        "requested": "svg",
+        "actual": "svg",
+        "measured_checkpoints": 2,
+        "last_reads": [
+          3918,
+          0
+        ],
+        "scope": "自生成格式对照；JPEG图案与SVG不同，不代表真实源站性能"
+      },
+      "database": {
+        "passed": true,
+        "quick_check_ok": true,
+        "foreign_keys_ok": true,
+        "favorites_remaining": 0,
+        "view_records": 0,
+        "query_records": 1,
+        "sync_operations": 0,
+        "downloads": 0,
+        "account_mirror": 0
+      },
+      "frame_p99_max_ms": 18.0,
+      "frame_max_ms": 22.0
+    },
+    {
+      "case": "long",
+      "report_sha256": "c38d8b28db46c014a7cce87dfc9a88fb26e8e3a481583ca0a4199528862d7066",
+      "binary_sha256": "755784a17513d90bd1091cb18df59f9731fc9147b9719367eeacf458deda071d",
+      "sampler_sources": {
+        "measure_performance.py": "4676bf5fcf7ac8a02382f0cf019035d0d63c3ee06bbf447fdc3b123f6f5f5a2b",
+        "measurement_preflight.py": "fced42867912ed4e83e822c4f75eecf3776f61dd59636d35b5c15c73025cdc3e",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "execution_passed": true,
+      "checkpoint_count": 20,
+      "dom_cohort": {
+        "supported": true,
+        "first": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "last": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "scope": "首批最多256个已移除对象的弱引用，每段末观察；对象类别由回执字段区分，不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+      },
+      "image_cohort": {
+        "supported": true,
+        "first": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "last": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "scope": "首批最多256个已移除对象的弱引用，每段末观察；对象类别由回执字段区分，不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+      },
+      "pss_trend": {
+        "window_ms": 150000.0,
+        "first_samples": 677,
+        "last_samples": 678,
+        "first_median_bytes": 435951616,
+        "last_median_bytes": 455600128,
+        "delta_bytes": 19648512,
+        "linear_fit": {
+          "points": 20,
+          "slope_bytes_per_minute": 3133492.6741959383,
+          "r_squared": 0.7390870761967467
+        },
+        "missing_samples": 1
+      },
+      "resources": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 619384832,
+        "peak_pss_sum_bytes": 462198784,
+        "p95_cpu_percent_one_core": 72.39862148911887
+      },
+      "processes": {
+        "processes": [
+          {
+            "pid": 365172,
+            "start_ticks": 7735635,
+            "role": "app",
+            "samples": 2717,
+            "observed_duration_ms": 601152.572265625,
+            "peak_rss_bytes": 240164864,
+            "peak_pss_bytes": 173579264,
+            "missing_pss_samples": 1,
+            "window_ms": 150288.14306640625,
+            "first_pss_median_bytes": 167759872,
+            "last_pss_median_bytes": 168128512,
+            "pss_delta_bytes": 368640,
+            "cpu_p95_one_core": 18.124800771741747
+          },
+          {
+            "pid": 365183,
+            "start_ticks": 7735641,
+            "role": "network",
+            "samples": 2715,
+            "observed_duration_ms": 600713.53125,
+            "peak_rss_bytes": 66654208,
+            "peak_pss_bytes": 36777984,
+            "missing_pss_samples": 0,
+            "window_ms": 150178.3828125,
+            "first_pss_median_bytes": 36554752,
+            "last_pss_median_bytes": 36554752,
+            "pss_delta_bytes": 0,
+            "cpu_p95_one_core": 0.0
+          },
+          {
+            "pid": 365186,
+            "start_ticks": 7735641,
+            "role": "webview",
+            "samples": 2716,
+            "observed_duration_ms": 600930.6105957031,
+            "peak_rss_bytes": 317775872,
+            "peak_pss_bytes": 257511424,
+            "missing_pss_samples": 1,
+            "window_ms": 150232.65264892578,
+            "first_pss_median_bytes": 231370752,
+            "last_pss_median_bytes": 251043840,
+            "pss_delta_bytes": 19673088,
+            "cpu_p95_one_core": 54.42703146936497
+          }
+        ],
+        "missing_detail_samples": 0,
+        "scope": "按PID与启动时钟隔离；各进程自身观察期首尾窗口，包含启动与退出边界，不与滚动整树窗口直接相加"
+      },
+      "queue": {
+        "sample_count": 620,
+        "unmeasured_checkpoints": 0,
+        "non_idle_samples": 343,
+        "settled_checkpoints": 20,
+        "sampled_queue_peaks": {
+          "tasks": 7,
+          "waiting": 0,
+          "running": 1,
+          "ready": 7,
+          "cancelledRunning": 0
+        },
+        "checkpoint_read_peaks": {
+          "readSlotsInUse": 0,
+          "sharedReadRegistrations": 0,
+          "sharedReadsActive": 0,
+          "sharedReadMembers": 0,
+          "networkWaiting": 0,
+          "networkActive": 0
+        },
+        "ipc_callbacks": {
+          "measured_samples": 620,
+          "sampled_peak": 2,
+          "measured_settled_checkpoints": 20,
+          "settled_peak": 0
+        },
+        "scope": "队列每秒及动作边界采样，Rust仅段末且逐锁近似；不是瞬态全量峰值或原生解码内存证明"
+      },
+      "offline_format": {
+        "requested": "svg",
+        "actual": "svg",
+        "measured_checkpoints": 20,
+        "last_reads": [
+          38929,
+          0
+        ],
+        "scope": "自生成格式对照；JPEG图案与SVG不同，不代表真实源站性能"
+      },
+      "database": {
+        "passed": true,
+        "quick_check_ok": true,
+        "foreign_keys_ok": true,
+        "favorites_remaining": 0,
+        "view_records": 0,
+        "query_records": 1,
+        "sync_operations": 0,
+        "downloads": 0,
+        "account_mirror": 0
+      },
+      "frame_p99_max_ms": 18.0,
+      "frame_max_ms": 21.0
+    }
+  ],
+  "sources_unchanged": true,
+  "scope": "one fixed KDE X11-compatible instrumented offline SVG build; no forced GC, allocator/caching intervention, network, physical input, GPU/native object reclamation proof or production resource budget"
+}

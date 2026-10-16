@@ -18,6 +18,15 @@
       && document.querySelectorAll('.post-card img').length >= 3
       && [...document.querySelectorAll('.post-card img')].every(decoded));
     const viewport = document.querySelector('.grid-viewport');
+    viewport.scrollIntoView({block:'end'});
+    await new Promise(resolve => setTimeout(resolve, 100));
+    report.viewportWidth = viewport.clientWidth;
+    report.viewportHeight = viewport.clientHeight;
+    report.stage = 'viewport';
+    const rect = viewport.getBoundingClientRect();
+    report.stage = `viewport-${Math.round(rect.top)}-${Math.round(rect.bottom)}-${innerHeight}`;
+    // DOMRect保留小数、innerHeight为整数；最多容许1 CSS像素的舍入差。
+    if (viewport.clientHeight < 100 || rect.top < -1 || rect.bottom > innerHeight + 1) throw new Error('viewport-not-visible');
     report.readyMs = performance.now();
     report.viewportWidth = viewport.clientWidth;
     report.viewportHeight = viewport.clientHeight;
@@ -27,7 +36,7 @@
       report.phases.push(phase);
       let start;
       const tick = (timestamp) => {
-        if (document.visibilityState !== 'visible') { reject(new Error('hidden')); return; }
+        if (document.visibilityState !== 'visible' || viewport.clientHeight < 100) { reject(new Error('hidden')); return; }
         start ??= timestamp;
         phase.timestampsMs.push(timestamp);
         const mounted = document.querySelectorAll('.post-card').length;
@@ -55,6 +64,8 @@
     report.passed = bounded && viewport.scrollTop === 0 && viewport.dataset.total === '1000'
       && !document.querySelector('[role="alert"]');
     report.stage = 'complete';
-  } catch { /* 仅记录阶段，不输出页面或远端数据。 */ }
+  } catch (error) {
+    if (['viewport-not-visible', 'filters-state', 'filters-layout', 'ready-timeout', 'settings-timeout', 'download-timeout', 'download-start-timeout', 'image-unavailable', 'hidden', 'frame-limit'].includes(error?.message)) report.stage += '-' + error.message;
+  }
   await window.__TAURI_INTERNALS__.invoke('finish_performance', { report });
 })();

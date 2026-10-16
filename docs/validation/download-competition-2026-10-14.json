@@ -1,0 +1,249 @@
+{
+  "evidence_date": "2026-10-14",
+  "scope": "M3-05/M1-05 live short preview versus Sample; not sustained budget acceptance",
+  "matched": {
+    "binary": true,
+    "sampler_sources": true,
+    "grid_ids": true,
+    "download_ids": true,
+    "viewport": true
+  },
+  "binary_sha256": "6b6b604406bae5e43b988167a786b6b24ad2b100f6535ad941924b86d898a14a",
+  "declared_display_hz": 160,
+  "runs": [
+    {
+      "variant": "preview",
+      "raw_directory": ".tools/runtime/download-competition-preview-pair-2026-10-14",
+      "report_sha256": "95a11bdeacfdc4883af5f9390134c18312edd2371d5f345ef3822154f2c36270",
+      "execution_passed": true,
+      "download_probe": {
+        "valid": true,
+        "variant": "preview",
+        "post_ids": [
+          1270339,
+          1270338
+        ],
+        "grid_post_ids": [
+          1270329,
+          1270335,
+          1270336,
+          1270337,
+          1270338,
+          1270339,
+          1270340,
+          1270342,
+          1270343,
+          1270344,
+          1270345,
+          1270346,
+          1270347,
+          1270351,
+          1270352,
+          1270353,
+          1270354,
+          1270355,
+          1270356,
+          1270359,
+          1270395,
+          1270411,
+          1270450,
+          1270453
+        ],
+        "accepted_tasks": 2,
+        "completed_tasks": 2,
+        "sample_count": 61,
+        "max_active_tasks": 2,
+        "two_task_samples": 1,
+        "two_task_observed_interval_ms": 0,
+        "max_sample_gap_ms": 106.0,
+        "sampling_target_ms": 100,
+        "sustained_competition_verified": false
+      },
+      "files": {
+        "passed": true,
+        "database_integrity": "ok",
+        "verified_files": [
+          {
+            "post_id": 1270339,
+            "bytes": 24925,
+            "sha256": "5ba4f012ebc3790fdde5ea323bd817c5e7e4b7ed8ad308457dc17a70f3467057"
+          },
+          {
+            "post_id": 1270338,
+            "bytes": 23978,
+            "sha256": "207c8cf0fe25b43c48d1464ddbcfefc473af6576107c41f79b481f5151895b0c"
+          }
+        ]
+      },
+      "frames": {
+        "cold-down": {
+          "interval_count": 360,
+          "p50_ms": 17.0,
+          "p95_ms": 18.0,
+          "p99_ms": 18.0,
+          "max_ms": 19.0,
+          "over_50_ms": 0,
+          "over_1_5_budget": 360,
+          "estimated_missed_callbacks": 719
+        },
+        "cold-up": {
+          "interval_count": 361,
+          "p50_ms": 17.0,
+          "p95_ms": 18.0,
+          "p99_ms": 18.0,
+          "max_ms": 18.0,
+          "over_50_ms": 0,
+          "over_1_5_budget": 361,
+          "estimated_missed_callbacks": 721
+        },
+        "warm-down": {
+          "interval_count": 361,
+          "p50_ms": 17.0,
+          "p95_ms": 18.0,
+          "p99_ms": 18.0,
+          "max_ms": 18.0,
+          "over_50_ms": 0,
+          "over_1_5_budget": 360,
+          "estimated_missed_callbacks": 720
+        },
+        "downloads-up": {
+          "interval_count": 361,
+          "p50_ms": 17.0,
+          "p95_ms": 18.0,
+          "p99_ms": 18.0,
+          "max_ms": 18.0,
+          "over_50_ms": 0,
+          "over_1_5_budget": 361,
+          "estimated_missed_callbacks": 721
+        }
+      },
+      "resources": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 456155136,
+        "peak_pss_sum_bytes": 288219136,
+        "p95_cpu_percent_one_core": 40.92183694659262
+      }
+    },
+    {
+      "variant": "sample",
+      "raw_directory": ".tools/runtime/download-competition-sample-pair-2026-10-14",
+      "report_sha256": "15aa18e5ab313ddec5e584d849edc219fbb924758372a806c58329656e863fa0",
+      "execution_passed": true,
+      "download_probe": {
+        "valid": true,
+        "variant": "sample",
+        "post_ids": [
+          1270339,
+          1270338
+        ],
+        "grid_post_ids": [
+          1270329,
+          1270335,
+          1270336,
+          1270337,
+          1270338,
+          1270339,
+          1270340,
+          1270342,
+          1270343,
+          1270344,
+          1270345,
+          1270346,
+          1270347,
+          1270351,
+          1270352,
+          1270353,
+          1270354,
+          1270355,
+          1270356,
+          1270359,
+          1270395,
+          1270411,
+          1270450,
+          1270453
+        ],
+        "accepted_tasks": 2,
+        "completed_tasks": 2,
+        "sample_count": 61,
+        "max_active_tasks": 2,
+        "two_task_samples": 15,
+        "two_task_observed_interval_ms": 1428.0,
+        "max_sample_gap_ms": 106.0,
+        "sampling_target_ms": 100,
+        "sustained_competition_verified": false
+      },
+      "files": {
+        "passed": true,
+        "database_integrity": "ok",
+        "verified_files": [
+          {
+            "post_id": 1270339,
+            "bytes": 434384,
+            "sha256": "688bd24fa713edec8db8c4a0c87344d0c4c30adfbbbf5687c78e78bfed721027"
+          },
+          {
+            "post_id": 1270338,
+            "bytes": 406782,
+            "sha256": "036da65d9a6ae655992124290518be107849273f70f48a2a882b1aa6d11d79f5"
+          }
+        ]
+      },
+      "frames": {
+        "cold-down": {
+          "interval_count": 360,
+          "p50_ms": 17.0,
+          "p95_ms": 18.0,
+          "p99_ms": 18.0,
+          "max_ms": 20.0,
+          "over_50_ms": 0,
+          "over_1_5_budget": 360,
+          "estimated_missed_callbacks": 719
+        },
+        "cold-up": {
+          "interval_count": 361,
+          "p50_ms": 17.0,
+          "p95_ms": 18.0,
+          "p99_ms": 18.0,
+          "max_ms": 18.0,
+          "over_50_ms": 0,
+          "over_1_5_budget": 360,
+          "estimated_missed_callbacks": 720
+        },
+        "warm-down": {
+          "interval_count": 361,
+          "p50_ms": 17.0,
+          "p95_ms": 18.0,
+          "p99_ms": 18.0,
+          "max_ms": 18.0,
+          "over_50_ms": 0,
+          "over_1_5_budget": 361,
+          "estimated_missed_callbacks": 721
+        },
+        "downloads-up": {
+          "interval_count": 361,
+          "p50_ms": 17.0,
+          "p95_ms": 18.0,
+          "p99_ms": 18.0,
+          "max_ms": 18.0,
+          "over_50_ms": 0,
+          "over_1_5_budget": 360,
+          "estimated_missed_callbacks": 720
+        }
+      },
+      "resources": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 464240640,
+        "peak_pss_sum_bytes": 296493056,
+        "p95_cpu_percent_one_core": 40.911647700661916
+      }
+    }
+  ],
+  "limitations": [
+    "Single sequential pair; uncontrolled external CDN latency",
+    "100ms JS receipt observations can miss short lifetimes",
+    "Two active task observations do not prove two simultaneous HTTP connections",
+    "rAF is not actual presentation or physical input",
+    "Preflight overlapped an offline test run and is excluded from the comparison",
+    "No long run because sustained overlap coverage is insufficient"
+  ]
+}

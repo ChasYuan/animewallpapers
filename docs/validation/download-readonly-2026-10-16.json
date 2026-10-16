@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "exit_code": 0,
+  "timed_out": false,
+  "private_user_mount_network_namespaces": true,
+  "host_namespaces_unchanged": true,
+  "host_target_identity_and_empty_contents_preserved": true,
+  "test_binary_sha256": "de45524921a46d19450ca72c281199b2fd2065bfdb3e56e9b0230d5e6f1dea45",
+  "sampler_sha256": "19dc1a6a86140fe720cda5edf04f9bc34e8005b02033c3437d1573a6d6685d7e",
+  "source_sha256": {
+    "src-tauri/src/downloads/manager/space_tests.rs": "a3f90874e5d5c2f643385f576d618df7d96266c15e69330e464b58aa5207a4fe",
+    "src-tauri/src/downloads/manager.rs": "4d1d8a8d172d324fe504af09bcd29a672f92845a11d3258cf075a0a579d15c2b",
+    "src-tauri/src/downloads.rs": "5feb53269cf5bf592ee2cc8f95b55ac1544d81d7a137a0d84fbc5d3805e5c1bd",
+    "src-tauri/src/downloads/directory.rs": "0f9363fd1ac286b8a67cb0ce44d56da05d570e446cb6c163fcc07dd70972695a",
+    "src-tauri/src/resources.rs": "963737b8ca85dacecb46f4020e1810454f1555d66deff802ad347ce4202c99a2",
+    "src-tauri/src/storage/download_tasks.rs": "4ffea3031590c9ee6bda50a6f91442c4cb3890a6ce6826780f4660c6cf058dd5",
+    "src-tauri/src/storage.rs": "0fa81a866c282b0d8068e3463a9701a7f441290c7d7a24b4b41bfa0a728394c2",
+    "src-tauri/src/storage/lifecycle.rs": "456bb6a59b47f6515b32a5430dd2c514d79d3b79022e20c05acd90158c4c3eaf"
+  },
+  "pressure": "readonly",
+  "receipt": {
+    "available_bytes_at_failure": 258048,
+    "body_bytes": 648,
+    "cache_clear_preserved_file": true,
+    "database_integrity": "ok",
+    "errno": 30,
+    "failed_task_id": 1,
+    "failure_paused_as_permission": true,
+    "failure_paused_as_space": false,
+    "filesystem": "private-tmpfs",
+    "filesystem_bytes": 262144,
+    "filled_bytes": 0,
+    "filler_count": 0,
+    "free_inodes_at_failure": 126,
+    "midwrite": null,
+    "missing_checked_before_explicit_retry": true,
+    "no_automatic_retry": true,
+    "partial_files_removed": true,
+    "passed": true,
+    "pressure": "readonly",
+    "readonly": {
+      "available_bytes_at_failure": 258048,
+      "errno": 30,
+      "filesystem_bytes": 262144,
+      "free_inodes_at_failure": 126,
+      "protocol": "ANIMEWALLPAPER_TMPFS_READONLY_V1",
+      "read_only_probe_failed": true,
+      "read_write_restored": true,
+      "target_identity_preserved": true
+    },
+    "restart_verified": true,
+    "retry_task_id": 2,
+    "scope": "initial real read-only filesystem after directory authorization; not mid-write remount, fsync failure, network, GUI or power failure",
+    "sha256": "26d99a696cc422328feea570eabb034507f5b1dc73cf1887377028dfa9aaddfa",
+    "source": "synthetic JPEG cached through registered resource; no real provider network",
+    "task_count": 2,
+    "user_file_preserved": true
+  },
+  "scope": "real kernel ENOSPC or initial EROFS on 256KiB private tmpfs; synthetic cached JPEG and same-process actor restart; no GUI, network streaming, quota, mid-write read-only remount, fsync failure, physical full disk or power failure",
+  "prior_pressure_regression": [
+    {
+      "pressure": "bytes",
+      "passed": true,
+      "summary_sha256": "106835f73f30d76cc92b95e5875adae9a702bf5c9f9593d41bca2f650a478dd6"
+    },
+    {
+      "pressure": "inodes",
+      "passed": true,
+      "summary_sha256": "48154b7ee52723e354b935cf4acbce26c841ba2f582984b48e7f18155de80435"
+    },
+    {
+      "pressure": "midwrite",
+      "passed": true,
+      "summary_sha256": "a507f0b20816b1b9e4e1d172af2c88989b088fff73413c83df85e0429bd78ab9"
+    }
+  ],
+  "failed_method_attempt": {
+    "summary_sha256": "acef9120f8e69a2be066230416e76f2fc2a2ff95d5b8a49d442cffe2e6db3853",
+    "reason": "userspace remount reloaded unmapped tmpfs uid option; replaced by flag-only system call in private namespace"
+  }
+}

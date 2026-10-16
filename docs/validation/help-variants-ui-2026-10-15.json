@@ -1,0 +1,22 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "passed": true,
+  "exit_code": 0,
+  "timed_out": false,
+  "receipt": {
+    "passed": true,
+    "mode": "offline",
+    "posts": 3,
+    "decoded": 3,
+    "stage": "complete",
+    "alert": "",
+    "connection": "offline"
+  },
+  "binary_sha256": "88ede5bb42338fc9cddc0ddf494a364485b91223b9ddae5b7ecd847087ae0dd5",
+  "scope": "KDE visible automated DOM help / offline viewer variants / narrow layout / return focus; not physical input or actual external display",
+  "raw_directory": ".tools/runtime/help-variants-2026-10-15",
+  "raw_report_sha256": "0d8bb6b25c3a563e9111f30a7cfef3062ba4861ae0a278704b287ac3051df979"
+}

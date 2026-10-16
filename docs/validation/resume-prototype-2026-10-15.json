@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-15",
+  "scope": "Linux isolated Sample checkpoint prototype; no production resume or IPC",
+  "prepare": {
+    "applicationReceivedBytes": 81453,
+    "checkpointPublished": true,
+    "noCredentials": true,
+    "offset": 65536,
+    "phase": "prepare",
+    "pid": 777177,
+    "postId": 1270237,
+    "productionResumeEnabled": false,
+    "referenceSha256": "663c2b5743721b20e0cb22b0f015e396e1d20c07173e87895df31d439225a1dd",
+    "responseDroppedWithoutReadingEof": true,
+    "schemaVersion": 1,
+    "total": 366779
+  },
+  "finish": {
+    "checkpointPreserved": true,
+    "contentRange": "bytes 65536-366778/366779",
+    "exactSuffix": true,
+    "httpStatus": 206,
+    "ifRange": "\"6aca1cac-598bb\"",
+    "noCredentials": true,
+    "offset": 65536,
+    "phase": "finish",
+    "pid": 777321,
+    "postId": 1270237,
+    "previousPid": 777177,
+    "productionResumeEnabled": false,
+    "range": "bytes=65536-366778",
+    "receivedBytes": 301243,
+    "responseKind": "suffix",
+    "savedBytes": 366779,
+    "savedSha256": "663c2b5743721b20e0cb22b0f015e396e1d20c07173e87895df31d439225a1dd",
+    "schemaVersion": 1,
+    "transactionPartialRemoved": true,
+    "verified": true
+  },
+  "audit": {
+    "reference_equals_saved": true,
+    "checkpoint_preserved": true,
+    "transaction_partial_removed": true
+  },
+  "source_sha256": {
+    "src-tauri/src/downloads/resume.rs": "686253527f58510a0c7b7bc7629e43f08f3f9af4f69f73d8fdacca75b52e5506",
+    "src-tauri/src/downloads/resume/tests.rs": "83306a5b3722a4b2144b778c86bd9af82cb6d385594b3d54323a4ff5ce8cc450",
+    "src-tauri/examples/resume_probe.rs": "647257e32c2cb941b29755cc976edaad0a1290456f93e690532cb2f0c645d649"
+  },
+  "probe_binary_sha256": "0361e9253f2c2acd259d3a0795eaacff14b40428969f7776b090f6066c043ead",
+  "raw_directory": ".tools/runtime/resume-2026-10-15-b",
+  "limits": [
+    "One current Safe Sample; complete reference required before resume",
+    "Stream discarded before application EOF; not remote connection fault or power loss",
+    "Production .part ownership and cleanup unchanged; checkpoints outside production download directory",
+    "No GUI, other variants, other sites, schema migration or production task resumption"
+  ]
+}

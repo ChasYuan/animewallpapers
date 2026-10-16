@@ -1,5 +1,8 @@
 use serde::{Deserialize, Serialize};
+pub mod image;
+pub mod links;
 pub mod query;
+pub mod recovery;
 pub use query::SearchSpec;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -97,7 +100,10 @@ pub struct Post {
     pub content_rating: ContentRating,
     pub aggregate_score: i64,
     pub tags: Vec<String>,
+    pub tag_types: std::collections::BTreeMap<String, String>,
     pub preview_token: String,
+    pub source_url: Option<String>,
+    pub image_variants: Vec<image::ImageVariant>,
 }
 
 #[derive(Serialize)]

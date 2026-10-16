@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "f58d0166908a5fda76bd69f393aa428cd595a87803401b08e03c7b0559a09d61",
+  "source_sha256": {
+    "scripts/measure_download_history.py": "f3991603aed264a376d9bbd2b516430837f5a5ad939229b547a95200c7863778",
+    "scripts/webview-download-history-smoke.js": "7d27d00252a4b6f883f0d2b7ef59cdee58ca99f66d042827f482f82482a77835",
+    "src/lib/Downloads.svelte": "ee212d03e108a374ce68e1517e64c6be7943bedaa8f8dcd44197a410722294f8",
+    "src/lib/download-state.ts": "1bd3b60dab8747e177b13abebf88e4ebbbf7376a32d47a4f989fe070b64083b7",
+    "src-tauri/src/downloads/manager/history.rs": "2e5ba35655d558097613f5f4889c8d7a3d16fe0afd8a4d8d8e649d9d03223c60",
+    "src-tauri/src/downloads/manager/history_smoke.rs": "c0da4652d882993fa1ac5f9f350a189395c0bc69a57f2ed6e63ccf810a036574",
+    "src-tauri/src/downloads/manager/recovery.rs": "9ebf970ff4157783eed8aeb9f0b0ee9feb66a44e6832c09a0d929bd8a1c7da9c",
+    "src-tauri/src/storage/download_tasks/history.rs": "63ec68d906daf4bc6939e539179e690657ff30085c66cbec95101f781138d43f",
+    "src-tauri/src/storage/download_tasks.rs": "4edb99a0e2a7479459778b9717900d0487107ef98553ae8aaa2c54b7ce9716d6",
+    "src-tauri/src/storage.rs": "0fa81a866c282b0d8068e3463a9701a7f441290c7d7a24b4b41bfa0a728394c2",
+    "src-tauri/src/lib.rs": "ef7baab28056583f612410f3c5080ac19cdf783b76f234d03f9fa676845a2a25"
+  },
+  "phases": [
+    {
+      "mode": "download-history",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "download-history-complete",
+        "alert": "",
+        "connection": "isolated-download-history-ui"
+      }
+    },
+    {
+      "mode": "download-history-restart",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "download-history-restart-complete",
+        "alert": "",
+        "connection": "isolated-download-history-ui"
+      }
+    }
+  ],
+  "audits": [
+    {
+      "passed": true,
+      "task_ids": [
+        3
+      ],
+      "image_count": 4,
+      "file_sha256": {
+        "yandere-1-preview.jpg": "dad9cd53f82359e6f53c8fec796d2ca9757acbc3e421c2cfd6d90342dad5994f",
+        "yandere-2-preview.jpg": "b3645e3bef00b01c1ef0a1007595dd0206176360daba5398843e5d9707087733",
+        "yandere-3-preview.jpg": "1e466ca620da3d53e996cb1652dd78a6dc8a91775c72a4e369995f17f7cc79b8",
+        "yandere-4-preview.jpg": "e6c379d47616ab395a2248d9a80f9db93a4be97bb636bce21bd3cc5fa5bb7de9"
+      },
+      "database_integrity": "ok",
+      "task_id_high_watermark": 4,
+      "unresolved_record_and_file_preserved": true,
+      "images_preserved": true,
+      "no_partial_files": true
+    },
+    {
+      "passed": true,
+      "task_ids": [
+        3,
+        5
+      ],
+      "image_count": 5,
+      "file_sha256": {
+        "yandere-1-preview.jpg": "dad9cd53f82359e6f53c8fec796d2ca9757acbc3e421c2cfd6d90342dad5994f",
+        "yandere-2-preview.jpg": "b3645e3bef00b01c1ef0a1007595dd0206176360daba5398843e5d9707087733",
+        "yandere-3-preview.jpg": "1e466ca620da3d53e996cb1652dd78a6dc8a91775c72a4e369995f17f7cc79b8",
+        "yandere-4-preview.jpg": "e6c379d47616ab395a2248d9a80f9db93a4be97bb636bce21bd3cc5fa5bb7de9",
+        "yandere-5-preview.jpg": "77ac4aad80d478ac4492c4e397f718d130c9de9e903db185b518051d3c630596"
+      },
+      "database_integrity": "ok",
+      "task_id_high_watermark": 5,
+      "unresolved_record_and_file_preserved": true,
+      "images_preserved": true,
+      "no_partial_files": true
+    }
+  ],
+  "scope": "isolated synthetic download records and actual JPEG/sentinel files; visible KDE WebView programmatic events; no network, daily data, physical input or other platforms"
+}

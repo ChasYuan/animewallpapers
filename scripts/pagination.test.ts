@@ -1,0 +1,124 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { MAX_PAGE, Pagination } from '../src/lib/pagination.ts';
+import type { Page, Post, Site } from '../src/lib/contracts.ts';
+
+function post(id: number, site: Site = 'yandere', token = `fresh-${id}`): Post {
+  return { site, postId: id, previewToken: token, width: 300, height: 200,
+    uploader: '', contentRating: 'safe', aggregateScore: 0, tags: [], tagTypes: {}, sourceUrl: null, imageVariants: [] };
+}
+function result(page: number, ids: number[], hasNext: boolean | null = null): Page {
+  return { page, posts: ids.map((id) => post(id)), mode: 'live', connection: 'api', fallbackReason: null, hasNext };
+}
+function begin(pagination: Pagination, generation: number, page: number, site: Site = 'yandere') {
+  pagination.begin({ generation, page, site, mode: 'live', path: 'api' });
+}
+function read(pagination: Pagination, generation: number, page: number, ids: number[], hasNext: boolean | null = null) {
+  begin(pagination, generation, page);
+  return pagination.accept(generation, result(page, ids, hasNext))!;
+}
+
+test('有限热门停止翻页，换周期／分级只接受最新代次，越界或缺结束标志是错误', () => {
+  const pagination = new Pagination();
+  const request = {generation:1,page:1,site:'yandere' as const,mode:'live' as const,path:'api' as const,finite:true};
+  pagination.begin(request);
+  assert.equal(pagination.accept(1,result(1,[1,2],false))?.canNext,false);
+  pagination.reset(); pagination.begin({...request,generation:2}); pagination.begin({...request,generation:3});
+  assert.equal(pagination.accept(2,result(1,[1,2],false)),null);
+  assert.equal(pagination.accept(3,result(1,[],false))?.canNext,false);
+  for (const response of [result(1,[1],null),result(1,[1],true),result(1,Array.from({length:41},(_,i)=>i+1),false)]) {
+    pagination.begin(request); assert.throws(()=>pagination.accept(1,response),/pagination_contract/);
+  }
+});
+
+test('页内与跨页按身份去重，保持源站顺序及新资源标识', () => {
+  const pagination = new Pagination();
+  assert.deepEqual(read(pagination, 1, 1, [8, 7, 7, 6]).posts.map((p) => p.postId), [8, 7, 6]);
+  const page = read(pagination, 2, 2, [7, 6, 5, 4, 5]);
+  assert.deepEqual(page.posts.map((p) => p.postId), [5, 4]);
+  assert.equal(page.duplicates, 3);
+  assert.equal(page.received, 5);
+  assert.equal(page.posts[0].previewToken, 'fresh-5');
+});
+test('全重复页允许继续，真正空页与明确末页停止', () => {
+  const pagination = new Pagination();
+  read(pagination, 1, 1, [3, 2, 1]);
+  const repeated = read(pagination, 2, 2, [2, 1, 1]);
+  assert.equal(repeated.posts.length, 0);
+  assert.equal(repeated.duplicates, 3);
+  assert.equal(repeated.canNext, true);
+  assert.equal(read(pagination, 3, 3, []).canNext, false);
+  assert.equal(read(pagination, 4, 3, [], true).canNext, true);
+  assert.equal(read(pagination, 5, 3, [4], false).canNext, false);
+});
+test('返回前页重新显示该页，刷新更新身份并使后页旧快照失效', () => {
+  const pagination = new Pagination();
+  read(pagination, 1, 1, [8, 7]);
+  read(pagination, 2, 2, [7, 6]);
+  read(pagination, 3, 3, [6, 5]);
+  assert.deepEqual(read(pagination, 4, 2, [7, 6]).posts.map((p) => p.postId), [6]);
+  assert.deepEqual(read(pagination, 5, 3, [5, 4]).posts.map((p) => p.postId), [5, 4]);
+  assert.deepEqual(read(pagination, 6, 1, [9, 8]).posts.map((p) => p.postId), [9, 8]);
+  assert.deepEqual(read(pagination, 7, 2, [7, 6]).posts.map((p) => p.postId), [7, 6]);
+});
+test('新查询／分级／路径／站点重置身份，站点不共享图片 ID', () => {
+  const pagination = new Pagination();
+  read(pagination, 1, 1, [42]);
+  pagination.reset();
+  begin(pagination, 2, 1, 'konachan');
+  const other = result(1, [42]); other.posts[0].site = 'konachan';
+  assert.equal(pagination.accept(2, other)?.posts.length, 1);
+  pagination.reset();
+  assert.equal(read(pagination, 3, 1, [42]).posts.length, 1);
+});
+test('乱序、重复完成与查询重置后的迟到响应不能污染历史', async () => {
+  const pagination = new Pagination();
+  let resolveOld!: (page: Page) => void;
+  const old = new Promise<Page>((resolve) => { resolveOld = resolve; });
+  begin(pagination, 1, 1);
+  const late = old.then((page) => pagination.accept(1, page));
+  pagination.reset();
+  read(pagination, 2, 1, [9]);
+  resolveOld(result(1, [8]));
+  assert.equal(await late, null);
+  assert.equal(pagination.accept(2, result(1, [8])), null);
+  assert.deepEqual(read(pagination, 3, 2, [9, 8]).posts.map((p) => p.postId), [8]);
+  begin(pagination, 4, 3);
+  begin(pagination, 5, 2);
+  assert.equal(pagination.accept(4, result(3, [7])), null);
+  assert.deepEqual(pagination.accept(5, result(2, [7]))?.posts.map((p) => p.postId), [7]);
+});
+test('失败后同页重试保留前页历史，拒绝错误分页／路径／身份且不提交', () => {
+  const pagination = new Pagination();
+  read(pagination, 1, 1, [8]);
+  begin(pagination, 2, 2); // 模拟网络拒绝：未调用 accept，不提交该页。
+  assert.deepEqual(read(pagination, 3, 2, [8, 7]).posts.map((p) => p.postId), [7]);
+  for (const invalid of [
+    result(4, [6]), { ...result(3, [6]), connection: 'webpage' as const },
+    { ...result(3, [6]), mode: 'offline' as const },
+    { ...result(3, [6]), posts: [post(6, 'konachan')] }, result(3, [0]), result(3, [2 ** 53]),
+    result(3, Array.from({ length: 49 }, (_, i) => i + 1)),
+  ]) {
+    begin(pagination, 4, 3);
+    assert.throws(() => pagination.accept(4, invalid), /pagination_contract/);
+  }
+  assert.deepEqual(read(pagination, 5, 3, [8, 7, 6]).posts.map((p) => p.postId), [6]);
+});
+test('页数上限与整段历史有界，遍历后仍记得第一页身份', () => {
+  const pagination = new Pagination();
+  for (let page = 1; page <= MAX_PAGE; page++) {
+    const accepted = read(pagination, page, page, Array.from({ length: 48 }, (_, i) => (page - 1) * 48 + i + 1));
+    assert.equal(accepted.posts.length, 48);
+    assert.equal(accepted.canNext, page < MAX_PAGE);
+  }
+  assert.equal(read(pagination, MAX_PAGE + 1, MAX_PAGE, [1, 2, 3]).duplicates, 3);
+  for (const page of [0, MAX_PAGE + 1, 1.5]) assert.throws(() => begin(pagination, 2000, page));
+});
+test('离线千条原型只去重当前页，不能翻页', () => {
+  const pagination = new Pagination();
+  pagination.begin({ generation: 1, page: 1, site: 'yandere', mode: 'offline', path: 'offline' });
+  const offline: Page = { ...result(1, Array.from({ length: 1000 }, (_, i) => i + 1)), mode: 'offline', connection: 'offline' };
+  assert.equal(pagination.accept(1, offline)?.posts.length, 1000);
+  pagination.begin({ generation: 2, page: 1, site: 'yandere', mode: 'offline', path: 'offline' });
+  assert.equal(pagination.accept(2, { ...offline, posts: [post(1), post(1)] })?.duplicates, 1);
+});

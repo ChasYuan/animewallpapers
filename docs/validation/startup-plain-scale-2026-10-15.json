@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "businessBytesPreserved": true,
+      "openMs": [
+        6.082834,
+        5.739381,
+        5.812812
+      ],
+      "payloadMiB": 1,
+      "samples": 3,
+      "sourceBytes": 1204224
+    },
+    {
+      "businessBytesPreserved": true,
+      "openMs": [
+        58.745422,
+        57.802412999999994,
+        58.864894
+      ],
+      "payloadMiB": 32,
+      "samples": 3,
+      "sourceBytes": 33755136
+    },
+    {
+      "businessBytesPreserved": true,
+      "openMs": [
+        103.804113,
+        101.927506,
+        102.194798
+      ],
+      "payloadMiB": 61,
+      "samples": 3,
+      "sourceBytes": 64204800
+    }
+  ],
+  "limits": [
+    "当前Linux、暖文件、每规模3次、独立合成数据库。",
+    "仅Database::open含私有副本校验与正常打开；不含GUI／全进程／冷磁盘，不冻结性能预算。",
+    "没有源站、账号、日常数据或宿主设置操作；原始库保留专属目录。"
+  ],
+  "passed": true,
+  "schemaVersion": 1,
+  "raw_directory": ".tools/runtime/startup-plain-scale-2026-10-15",
+  "raw_report_sha256": "c5d9cbadbc554b7564beca1efdf97555b1e06af266cdadabd3c44303877e6adc"
+}

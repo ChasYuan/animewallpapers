@@ -1,0 +1,117 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "f920ded63fc38d25038f19681adb09ccfee77218ef5e3e51b0c45ce525c15f9e",
+  "phases": [
+    {
+      "phase": "downloads-original-live",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 1,
+        "stage": "downloads-original-live-complete",
+        "alert": "",
+        "connection": "original-jpeg-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-original-restore",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-original-restore-complete",
+        "alert": "",
+        "connection": "original-jpeg-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-original-damaged",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-original-damaged-complete",
+        "alert": "",
+        "connection": "original-jpeg-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-original-missing",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-original-missing-complete",
+        "alert": "",
+        "connection": "original-jpeg-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-original-retry",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "downloads-original-retry-complete",
+        "alert": "",
+        "connection": "original-jpeg-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-original-retry-restore",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "downloads-original-retry-restore-complete",
+        "alert": "",
+        "connection": "original-jpeg-save-visible-dom"
+      }
+    }
+  ],
+  "passed": true,
+  "variant": "original",
+  "format": "jpeg",
+  "file_audit": {
+    "passed": true,
+    "database_integrity": "ok",
+    "task_count": 2,
+    "variant": "original",
+    "format": "jpeg",
+    "bytes": 5232693,
+    "sha256": "0745301c29d876938bb9a7ac4339d2e8f4f01719a8aa4b2322831ff798ce008c",
+    "original_record_preserved": true,
+    "original_destination_preserved": true,
+    "repeated_request_created_no_third_task": true,
+    "temporary_files_remaining": 0
+  },
+  "raw_directory": ".tools/runtime/original-jpeg-format17-ui-corrected-2026-10-14",
+  "note": "Initial format17 regression had two completed rows but an unrelated preview-network counter assertion failed. Corrected predicate checks exactly two records and the visible not-resaved branch; failed batch retained."
+}

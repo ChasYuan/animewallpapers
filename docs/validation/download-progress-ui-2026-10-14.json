@@ -1,0 +1,27 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "e08cd9da5eadf39dc5829c21f8852fe988be63ba93b7651344dab57cbdae53bf",
+  "passed": true,
+  "timed_out": false,
+  "exit_code": 0,
+  "receipt": {
+    "passed": true,
+    "mode": "offline",
+    "posts": 2,
+    "decoded": 0,
+    "stage": "download-progress-complete",
+    "alert": "",
+    "connection": "synthetic-progress-visible-dom"
+  },
+  "fixture_audit": {
+    "database_integrity": "ok",
+    "paused_synthetic_records": 2,
+    "expected_bytes": 0,
+    "committed_bytes": 0,
+    "image_files_created": 0,
+    "real_network_transfer": false
+  }
+}

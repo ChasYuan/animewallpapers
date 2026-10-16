@@ -1,0 +1,21 @@
+{
+  "date": "2026-10-12",
+  "method": "three anonymous tag-page GETs, no authentication/writes/images",
+  "results": [
+    {
+      "prefix": "tat",
+      "status": 200,
+      "rowCount": 8
+    },
+    {
+      "prefix": "fortune×",
+      "status": 200,
+      "rowCount": 1
+    },
+    {
+      "prefix": "zzzz_contract_no_tag",
+      "status": 200,
+      "rowCount": 0
+    }
+  ]
+}

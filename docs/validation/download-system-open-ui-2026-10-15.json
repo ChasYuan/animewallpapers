@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "a5f89a03578fb002b719feb63d209e8f55cde1b40e148262e91af1252f71c3fe",
+  "phases": [
+    {
+      "format": "png",
+      "passed": true,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "download-open-system-png-complete",
+        "alert": "",
+        "connection": "actual-system-default-image-application"
+      },
+      "exit_code": 0,
+      "timed_out": false,
+      "viewers": [
+        {
+          "pid": 782353,
+          "owned": true,
+          "exact_file_argument": true,
+          "start_ticks": "16355981"
+        }
+      ],
+      "owned_viewers_closed": true,
+      "audit": {
+        "task_count": 2,
+        "files_unchanged": true,
+        "database_integrity": "ok",
+        "revisions": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "format": "jpeg",
+      "passed": true,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "download-open-system-jpeg-complete",
+        "alert": "",
+        "connection": "actual-system-default-image-application"
+      },
+      "exit_code": 0,
+      "timed_out": false,
+      "viewers": [
+        {
+          "pid": 783030,
+          "owned": true,
+          "exact_file_argument": true,
+          "start_ticks": "16356200"
+        }
+      ],
+      "owned_viewers_closed": true,
+      "audit": {
+        "task_count": 2,
+        "files_unchanged": true,
+        "database_integrity": "ok",
+        "revisions": [
+          4,
+          4
+        ]
+      }
+    }
+  ],
+  "passed": true,
+  "limits": [
+    "真实默认应用进程与精确文件参数，非正文呈现／实体输入验收。",
+    "PNG为合成夹具；JPEG为本批已有Safe参考，不发源站请求。",
+    "仅当前Linux／KDE与Gwenview关联，不代表其他默认应用或平台。"
+  ],
+  "strengthened_final_audit": {
+    "task_count": 2,
+    "files_unchanged": true,
+    "database_integrity": "ok",
+    "revisions": [
+      4,
+      4
+    ]
+  },
+  "raw_directory": ".tools/runtime/download-open-system-2026-10-15-a",
+  "source_sha256": {
+    "src-tauri/src/platform.rs": "40cb86e6b434900727b0636698c7a8dec8496f71ef162959e29c25ae9ab80ea2",
+    "scripts/measure_download_open.py": "80ae85558b9b8d72cd752f63b4c28c6c52e3a269e27952a10e13ce7f824143db",
+    "scripts/webview-download-open-smoke.js": "0becf2332771c6e1aee222f62a21e37fb896fcecd901e702e6fbcc9d0f7ee4dc"
+  }
+}

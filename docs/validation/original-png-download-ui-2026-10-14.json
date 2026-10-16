@@ -1,0 +1,120 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "a15f70d7a906d9e5d2cdf886997792bcb0aa34d891e12655d82cd6f28ac76c3d",
+  "phases": [
+    {
+      "phase": "downloads-original-png-live",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 1,
+        "stage": "downloads-original-png-live-complete",
+        "alert": "",
+        "connection": "original-jpeg-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-original-png-restore",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-original-png-restore-complete",
+        "alert": "",
+        "connection": "original-jpeg-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-original-png-damaged",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-original-png-damaged-complete",
+        "alert": "",
+        "connection": "original-jpeg-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-original-png-missing",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-original-png-missing-complete",
+        "alert": "",
+        "connection": "original-jpeg-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-original-png-retry",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "downloads-original-png-retry-complete",
+        "alert": "",
+        "connection": "original-jpeg-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-original-png-retry-restore",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "downloads-original-png-retry-restore-complete",
+        "alert": "",
+        "connection": "original-jpeg-save-visible-dom"
+      }
+    }
+  ],
+  "passed": true,
+  "variant": "original",
+  "format": "png",
+  "file_audit": {
+    "passed": true,
+    "database_integrity": "ok",
+    "task_count": 2,
+    "variant": "original",
+    "format": "png",
+    "bytes": 1767407,
+    "sha256": "91d2a9457a035d473fcf5682180ca7ba38bce06ba6d22000bb0b1adf8b478a9e",
+    "original_record_preserved": true,
+    "original_destination_preserved": true,
+    "repeated_request_created_no_third_task": true,
+    "temporary_files_remaining": 0
+  },
+  "raw_directory": ".tools/runtime/original-png-download-ui-2026-10-14",
+  "limitations": [
+    "Programmatic WebView DOM clicks, not physical input",
+    "No large body, Range, persistent directory authorization, actual power loss or sustained competition"
+  ]
+}

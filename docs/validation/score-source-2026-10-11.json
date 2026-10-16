@@ -1,0 +1,201 @@
+{
+  "method": "anonymous HTTPS GET, redirects disabled, Safe, limit=3, 2MiB cap",
+  "results": [
+    {
+      "route": "post.json",
+      "direction": "desc",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        447155,
+        314582,
+        623216
+      ],
+      "scores": [
+        1037,
+        816,
+        785
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post.json",
+      "direction": "desc",
+      "page": 2,
+      "status": 200,
+      "ids": [
+        507843,
+        500233,
+        403492
+      ],
+      "scores": [
+        678,
+        660,
+        659
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post.json",
+      "direction": "asc",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        711742,
+        723701,
+        12809
+      ],
+      "scores": [
+        0,
+        0,
+        0
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post.json",
+      "direction": "asc",
+      "page": 2,
+      "status": 200,
+      "ids": [
+        723701,
+        155555,
+        450622
+      ],
+      "scores": [
+        0,
+        0,
+        0
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ]
+    },
+    {
+      "route": "post",
+      "direction": "desc",
+      "page": 1,
+      "error": "JSONDecodeError"
+    },
+    {
+      "route": "post",
+      "direction": "desc",
+      "page": 2,
+      "error": "JSONDecodeError"
+    },
+    {
+      "route": "post",
+      "direction": "asc",
+      "page": 1,
+      "error": "JSONDecodeError"
+    },
+    {
+      "route": "post",
+      "direction": "asc",
+      "page": 2,
+      "error": "JSONDecodeError"
+    },
+    {
+      "route": "post",
+      "direction": "desc",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        447155,
+        314582,
+        623216
+      ],
+      "scores": [
+        1037,
+        816,
+        785
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "method": "standalone JSON decoder supplement"
+    },
+    {
+      "route": "post",
+      "direction": "desc",
+      "page": 2,
+      "status": 200,
+      "ids": [
+        507843,
+        500233,
+        403492
+      ],
+      "scores": [
+        678,
+        660,
+        659
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "method": "standalone JSON decoder supplement"
+    },
+    {
+      "route": "post",
+      "direction": "asc",
+      "page": 1,
+      "status": 200,
+      "ids": [
+        12809,
+        171069,
+        711742
+      ],
+      "scores": [
+        0,
+        0,
+        0
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "method": "standalone JSON decoder supplement"
+    },
+    {
+      "route": "post",
+      "direction": "asc",
+      "page": 2,
+      "status": 200,
+      "ids": [
+        155555,
+        450622,
+        711487
+      ],
+      "scores": [
+        0,
+        0,
+        0
+      ],
+      "ratings": [
+        "s",
+        "s",
+        "s"
+      ],
+      "method": "standalone JSON decoder supplement"
+    }
+  ]
+}

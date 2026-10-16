@@ -1,0 +1,122 @@
+{
+  "evidence_date": "2026-10-14",
+  "scope": "M1-05/M3-05 JPEG body save during 24-preview browsing; short execution only",
+  "raw_directory": ".tools/runtime/jpeg-download-competition-corrected-2026-10-14",
+  "report_sha256": "f929c0477105cd114e3eb44eee4146d6d78d2074eaeecae74851c9324f55d13e",
+  "binary_sha256": "c8a1ef57bae5f27d9b410182a5b3c780b22c68a691f85b8d48d3df670adf3d3e",
+  "execution_passed": true,
+  "probe": {
+    "valid": true,
+    "variant": "jpeg",
+    "post_ids": [
+      1270329,
+      1270342
+    ],
+    "grid_post_ids": [
+      1270329,
+      1270335,
+      1270336,
+      1270337,
+      1270338,
+      1270339,
+      1270340,
+      1270342,
+      1270343,
+      1270344,
+      1270345,
+      1270346,
+      1270347,
+      1270351,
+      1270352,
+      1270353,
+      1270354,
+      1270355,
+      1270356,
+      1270359,
+      1270395,
+      1270411,
+      1270450,
+      1270453
+    ],
+    "accepted_tasks": 2,
+    "completed_tasks": 2,
+    "sample_count": 61,
+    "max_active_tasks": 2,
+    "two_task_samples": 16,
+    "two_task_observed_interval_ms": 1532.0,
+    "max_sample_gap_ms": 106.0,
+    "sampling_target_ms": 100,
+    "sustained_competition_verified": false
+  },
+  "files": {
+    "passed": true,
+    "database_integrity": "ok",
+    "verified_files": [
+      {
+        "post_id": 1270329,
+        "bytes": 770295,
+        "sha256": "c0841cd25147855a2f2b58ffc7f43755dcc486ac8789f6482c78b70bda72d1cc"
+      },
+      {
+        "post_id": 1270342,
+        "bytes": 421021,
+        "sha256": "9b8081b5fc469fb21a1c516fba7b30c2a0c5b60bdf9707c10614173b63b35340"
+      }
+    ]
+  },
+  "frames": {
+    "cold-down": {
+      "interval_count": 360,
+      "p50_ms": 17.0,
+      "p95_ms": 18.0,
+      "p99_ms": 18.0,
+      "max_ms": 18.0,
+      "over_50_ms": 0,
+      "over_1_5_budget": 360,
+      "estimated_missed_callbacks": 720
+    },
+    "cold-up": {
+      "interval_count": 361,
+      "p50_ms": 17.0,
+      "p95_ms": 18.0,
+      "p99_ms": 18.0,
+      "max_ms": 18.0,
+      "over_50_ms": 0,
+      "over_1_5_budget": 361,
+      "estimated_missed_callbacks": 721
+    },
+    "warm-down": {
+      "interval_count": 362,
+      "p50_ms": 16.0,
+      "p95_ms": 18.0,
+      "p99_ms": 18.0,
+      "max_ms": 18.0,
+      "over_50_ms": 0,
+      "over_1_5_budget": 361,
+      "estimated_missed_callbacks": 722
+    },
+    "downloads-up": {
+      "interval_count": 361,
+      "p50_ms": 17.0,
+      "p95_ms": 18.0,
+      "p99_ms": 18.0,
+      "max_ms": 18.0,
+      "over_50_ms": 0,
+      "over_1_5_budget": 360,
+      "estimated_missed_callbacks": 720
+    }
+  },
+  "resources": {
+    "max_processes": 3,
+    "peak_rss_sum_bytes": 478240768,
+    "peak_pss_sum_bytes": 310844416,
+    "p95_cpu_percent_one_core": 41.11394431161056
+  },
+  "limits": [
+    "Single short run, not paired with prior builds",
+    "No physical input or actual presentation evidence",
+    "Two active tasks do not imply two simultaneous HTTP connections",
+    "Insufficient sustained overlap; no long run or frozen budget",
+    "Initial attempt ran preview because test environment whitelist lagged; mode mismatch correctly rejected it"
+  ]
+}

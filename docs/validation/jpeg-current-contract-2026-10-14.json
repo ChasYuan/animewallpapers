@@ -1,0 +1,24 @@
+{
+  "applicationChanged": false,
+  "capturedAtUnixSeconds": 1791968396,
+  "method": "Rust anonymous HTTPS GET; no redirects/credentials/remote writes; fresh ID+Safe API v2 then validated files.yande.re variant URL; 8s connect/20s request; 2MiB metadata/8MiB body; bounded full JPEG decode",
+  "results": [
+    {
+      "bodyVerified": false,
+      "elapsedMs": 631,
+      "error": "jpeg_url_scope",
+      "metadataHttpStatus": 200,
+      "metadataSha256": "12882f0e88a022c0e59f4646c5291cacb6ecb11b4d1614bd9b39ef9a5d573b1e",
+      "postId": 1270339
+    },
+    {
+      "bodyVerified": false,
+      "elapsedMs": 243,
+      "error": "jpeg_url_scope",
+      "metadataHttpStatus": 200,
+      "metadataSha256": "d90e6c4e658c29b0ac069feb5d64e35a74b0ebc6e510aa277fb62ab10f9aa2a5",
+      "postId": 1270338
+    }
+  ],
+  "variant": "jpeg"
+}

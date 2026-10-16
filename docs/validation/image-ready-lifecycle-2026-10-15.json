@@ -1,0 +1,789 @@
+{
+  "date": "2026-10-15",
+  "task_ids": [
+    "M1-05",
+    "M5-04"
+  ],
+  "hypothesis": "Explicit decode readiness/cancellation lifecycle substantially contributes to growth in repeated image mounting.",
+  "matched_binary_sampler_viewport": true,
+  "method": "Single sequential SVG decode then load pair, each 60s method check then 600s; isolated empty XDG; light instrumentation; no compile/test overlap.",
+  "display_observed": {
+    "width": 3840,
+    "height": 2160,
+    "refresh_hz": 160,
+    "scale": 1.5,
+    "vrr": "Never",
+    "hdr": false
+  },
+  "runs": [
+    {
+      "mode": "decode",
+      "duration_seconds": 60,
+      "raw_directory": ".tools/runtime/image-ready-decode-short-2026-10-15",
+      "report_sha256": "6197ef4c302d3ed8e4f0462b9cf31d1510514f79533afcb4b2d1eb487c72822a",
+      "binary_sha256": "deb2a8d5bebbba25e9fc14d7ca9008c51ec17794efa8e1a4d1fdb4007151f189",
+      "sampler_sources": {
+        "measure_performance.py": "3aa8e255dea33c2315d6911307987da84a9213a6db913362a4b3752948a887b1",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "execution_passed": true,
+      "database_audit": {
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "counts": {
+          "local_favorites": 0,
+          "view_history": 0,
+          "search_history": 1,
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0
+        },
+        "read_only_audit": true
+      },
+      "image_ready": {
+        "mode": "decode",
+        "delta": {
+          "decodeCalls": 3918,
+          "loadCalls": 0,
+          "completed": 3918,
+          "failed": 0,
+          "cancelled": 0
+        },
+        "scope": "仅离线图片就绪生命周期对照；load事件及旧decoded标记不证明完整解码／实际呈现，不改变生产策略。"
+      },
+      "format": {
+        "requested": "svg",
+        "actual": "svg",
+        "measured_checkpoints": 2,
+        "last_reads": [
+          3918,
+          0
+        ],
+        "scope": "自生成格式对照；JPEG图案与SVG不同，不代表真实源站性能"
+      },
+      "pss_trend": {
+        "window_ms": 15000.0,
+        "first_samples": 67,
+        "last_samples": 68,
+        "first_median_bytes": 402075648,
+        "last_median_bytes": 441714688,
+        "delta_bytes": 39639040,
+        "linear_fit": {
+          "points": 2,
+          "slope_bytes_per_minute": null,
+          "r_squared": null
+        },
+        "missing_samples": 0
+      },
+      "resources": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 623800320,
+        "peak_pss_sum_bytes": 450189312,
+        "p95_cpu_percent_one_core": 67.55127371319196
+      },
+      "process_trends": [
+        {
+          "pid": 609610,
+          "start_ticks": 12715942,
+          "role": "app",
+          "pss_trends": {
+            "whole": {
+              "points": 2,
+              "slope_bytes_per_minute": null,
+              "r_squared": null
+            },
+            "last_10min": {
+              "points": 2,
+              "slope_bytes_per_minute": null,
+              "r_squared": null
+            },
+            "last_5min": {
+              "points": 2,
+              "slope_bytes_per_minute": null,
+              "r_squared": null
+            }
+          },
+          "absent_segments": 0
+        },
+        {
+          "pid": 609621,
+          "start_ticks": 12715956,
+          "role": "network",
+          "pss_trends": {
+            "whole": {
+              "points": 2,
+              "slope_bytes_per_minute": null,
+              "r_squared": null
+            },
+            "last_10min": {
+              "points": 2,
+              "slope_bytes_per_minute": null,
+              "r_squared": null
+            },
+            "last_5min": {
+              "points": 2,
+              "slope_bytes_per_minute": null,
+              "r_squared": null
+            }
+          },
+          "absent_segments": 0
+        },
+        {
+          "pid": 609624,
+          "start_ticks": 12715957,
+          "role": "webview",
+          "pss_trends": {
+            "whole": {
+              "points": 2,
+              "slope_bytes_per_minute": null,
+              "r_squared": null
+            },
+            "last_10min": {
+              "points": 2,
+              "slope_bytes_per_minute": null,
+              "r_squared": null
+            },
+            "last_5min": {
+              "points": 2,
+              "slope_bytes_per_minute": null,
+              "r_squared": null
+            }
+          },
+          "absent_segments": 0
+        }
+      ],
+      "max_segment_raf_p99_ms": 18.0,
+      "max_raf_interval_ms": 20.0,
+      "dom": {
+        "supported": true,
+        "first": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "last": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "scope": "首批最多256个已移除卡片的弱引用，每段末观察；不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+      },
+      "queues": {
+        "sample_count": 62,
+        "unmeasured_checkpoints": 0,
+        "non_idle_samples": 35,
+        "settled_checkpoints": 2,
+        "sampled_queue_peaks": {
+          "tasks": 7,
+          "waiting": 0,
+          "running": 1,
+          "ready": 7,
+          "cancelledRunning": 0
+        },
+        "checkpoint_read_peaks": {
+          "readSlotsInUse": 0,
+          "sharedReadRegistrations": 0,
+          "sharedReadsActive": 0,
+          "sharedReadMembers": 0,
+          "networkWaiting": 0,
+          "networkActive": 0
+        },
+        "ipc_callbacks": {
+          "measured_samples": 62,
+          "sampled_peak": 2,
+          "measured_settled_checkpoints": 2,
+          "settled_peak": 0
+        },
+        "scope": "队列每秒及动作边界采样，Rust仅段末且逐锁近似；不是瞬态全量峰值或原生解码内存证明"
+      },
+      "viewport": {
+        "viewportWidth": 1544,
+        "viewportHeight": 619,
+        "devicePixelRatio": 1.5
+      }
+    },
+    {
+      "mode": "load",
+      "duration_seconds": 60,
+      "raw_directory": ".tools/runtime/image-ready-load-short-2026-10-15",
+      "report_sha256": "bab95ab8767be8d2f0d76c1d904952f1294b245b4497b300a31a848800b30d2c",
+      "binary_sha256": "deb2a8d5bebbba25e9fc14d7ca9008c51ec17794efa8e1a4d1fdb4007151f189",
+      "sampler_sources": {
+        "measure_performance.py": "3aa8e255dea33c2315d6911307987da84a9213a6db913362a4b3752948a887b1",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "execution_passed": true,
+      "database_audit": {
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "counts": {
+          "local_favorites": 0,
+          "view_history": 0,
+          "search_history": 1,
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0
+        },
+        "read_only_audit": true
+      },
+      "image_ready": {
+        "mode": "load",
+        "delta": {
+          "decodeCalls": 0,
+          "loadCalls": 3918,
+          "completed": 3918,
+          "failed": 0,
+          "cancelled": 0
+        },
+        "scope": "仅离线图片就绪生命周期对照；load事件及旧decoded标记不证明完整解码／实际呈现，不改变生产策略。"
+      },
+      "format": {
+        "requested": "svg",
+        "actual": "svg",
+        "measured_checkpoints": 2,
+        "last_reads": [
+          3918,
+          0
+        ],
+        "scope": "自生成格式对照；JPEG图案与SVG不同，不代表真实源站性能"
+      },
+      "pss_trend": {
+        "window_ms": 15000.0,
+        "first_samples": 68,
+        "last_samples": 67,
+        "first_median_bytes": 396988416,
+        "last_median_bytes": 429520896,
+        "delta_bytes": 32532480,
+        "linear_fit": {
+          "points": 2,
+          "slope_bytes_per_minute": null,
+          "r_squared": null
+        },
+        "missing_samples": 1
+      },
+      "resources": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 604569600,
+        "peak_pss_sum_bytes": 431114240,
+        "p95_cpu_percent_one_core": 70.57195704258068
+      },
+      "process_trends": [
+        {
+          "pid": 610760,
+          "start_ticks": 12725998,
+          "role": "app",
+          "pss_trends": {
+            "whole": {
+              "points": 2,
+              "slope_bytes_per_minute": null,
+              "r_squared": null
+            },
+            "last_10min": {
+              "points": 2,
+              "slope_bytes_per_minute": null,
+              "r_squared": null
+            },
+            "last_5min": {
+              "points": 2,
+              "slope_bytes_per_minute": null,
+              "r_squared": null
+            }
+          },
+          "absent_segments": 0
+        },
+        {
+          "pid": 610771,
+          "start_ticks": 12726006,
+          "role": "network",
+          "pss_trends": {
+            "whole": {
+              "points": 2,
+              "slope_bytes_per_minute": null,
+              "r_squared": null
+            },
+            "last_10min": {
+              "points": 2,
+              "slope_bytes_per_minute": null,
+              "r_squared": null
+            },
+            "last_5min": {
+              "points": 2,
+              "slope_bytes_per_minute": null,
+              "r_squared": null
+            }
+          },
+          "absent_segments": 0
+        },
+        {
+          "pid": 610774,
+          "start_ticks": 12726006,
+          "role": "webview",
+          "pss_trends": {
+            "whole": {
+              "points": 2,
+              "slope_bytes_per_minute": null,
+              "r_squared": null
+            },
+            "last_10min": {
+              "points": 2,
+              "slope_bytes_per_minute": null,
+              "r_squared": null
+            },
+            "last_5min": {
+              "points": 2,
+              "slope_bytes_per_minute": null,
+              "r_squared": null
+            }
+          },
+          "absent_segments": 0
+        }
+      ],
+      "max_segment_raf_p99_ms": 18.0,
+      "max_raf_interval_ms": 20.0,
+      "dom": {
+        "supported": true,
+        "first": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "last": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "scope": "首批最多256个已移除卡片的弱引用，每段末观察；不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+      },
+      "queues": {
+        "sample_count": 62,
+        "unmeasured_checkpoints": 0,
+        "non_idle_samples": 34,
+        "settled_checkpoints": 2,
+        "sampled_queue_peaks": {
+          "tasks": 7,
+          "waiting": 0,
+          "running": 0,
+          "ready": 7,
+          "cancelledRunning": 0
+        },
+        "checkpoint_read_peaks": {
+          "readSlotsInUse": 0,
+          "sharedReadRegistrations": 0,
+          "sharedReadsActive": 0,
+          "sharedReadMembers": 0,
+          "networkWaiting": 0,
+          "networkActive": 0
+        },
+        "ipc_callbacks": {
+          "measured_samples": 62,
+          "sampled_peak": 0,
+          "measured_settled_checkpoints": 2,
+          "settled_peak": 0
+        },
+        "scope": "队列每秒及动作边界采样，Rust仅段末且逐锁近似；不是瞬态全量峰值或原生解码内存证明"
+      },
+      "viewport": {
+        "viewportWidth": 1544,
+        "viewportHeight": 619,
+        "devicePixelRatio": 1.5
+      }
+    },
+    {
+      "mode": "decode",
+      "duration_seconds": 600,
+      "raw_directory": ".tools/runtime/image-ready-decode-long-2026-10-15",
+      "report_sha256": "afd3ef8010453f5357192224cdb6abd48590e5e291a79485acc13849063a5c31",
+      "binary_sha256": "deb2a8d5bebbba25e9fc14d7ca9008c51ec17794efa8e1a4d1fdb4007151f189",
+      "sampler_sources": {
+        "measure_performance.py": "3aa8e255dea33c2315d6911307987da84a9213a6db913362a4b3752948a887b1",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "execution_passed": true,
+      "database_audit": {
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "counts": {
+          "local_favorites": 0,
+          "view_history": 0,
+          "search_history": 1,
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0
+        },
+        "read_only_audit": true
+      },
+      "image_ready": {
+        "mode": "decode",
+        "delta": {
+          "decodeCalls": 38929,
+          "loadCalls": 0,
+          "completed": 38928,
+          "failed": 0,
+          "cancelled": 1
+        },
+        "scope": "仅离线图片就绪生命周期对照；load事件及旧decoded标记不证明完整解码／实际呈现，不改变生产策略。"
+      },
+      "format": {
+        "requested": "svg",
+        "actual": "svg",
+        "measured_checkpoints": 20,
+        "last_reads": [
+          38929,
+          0
+        ],
+        "scope": "自生成格式对照；JPEG图案与SVG不同，不代表真实源站性能"
+      },
+      "pss_trend": {
+        "window_ms": 150000.0,
+        "first_samples": 672,
+        "last_samples": 671,
+        "first_median_bytes": 419336192,
+        "last_median_bytes": 449708032,
+        "delta_bytes": 30371840,
+        "linear_fit": {
+          "points": 20,
+          "slope_bytes_per_minute": 3742237.2751444546,
+          "r_squared": 0.7991908500874864
+        },
+        "missing_samples": 1
+      },
+      "resources": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 619003904,
+        "peak_pss_sum_bytes": 453483520,
+        "p95_cpu_percent_one_core": 75.8925742378958
+      },
+      "process_trends": [
+        {
+          "pid": 611143,
+          "start_ticks": 12734366,
+          "role": "app",
+          "pss_trends": {
+            "whole": {
+              "points": 20,
+              "slope_bytes_per_minute": 53836.50464925352,
+              "r_squared": 0.9687008308985218
+            },
+            "last_10min": {
+              "points": 19,
+              "slope_bytes_per_minute": 50454.21077475736,
+              "r_squared": 0.9886686975202238
+            },
+            "last_5min": {
+              "points": 9,
+              "slope_bytes_per_minute": 45741.61815526832,
+              "r_squared": 0.9301463244606927
+            }
+          },
+          "absent_segments": 0
+        },
+        {
+          "pid": 611154,
+          "start_ticks": 12734379,
+          "role": "network",
+          "pss_trends": {
+            "whole": {
+              "points": 20,
+              "slope_bytes_per_minute": -649.3740562063189,
+              "r_squared": 0.222569266682804
+            },
+            "last_10min": {
+              "points": 19,
+              "slope_bytes_per_minute": -707.3352431401684,
+              "r_squared": 0.2279126433479995
+            },
+            "last_5min": {
+              "points": 9,
+              "slope_bytes_per_minute": -2251.2598198760593,
+              "r_squared": 0.2813942694663963
+            }
+          },
+          "absent_segments": 0
+        },
+        {
+          "pid": 611157,
+          "start_ticks": 12734380,
+          "role": "webview",
+          "pss_trends": {
+            "whole": {
+              "points": 20,
+              "slope_bytes_per_minute": 3686195.6816258705,
+              "r_squared": 0.7938518651472815
+            },
+            "last_10min": {
+              "points": 19,
+              "slope_bytes_per_minute": 3094195.3970641997,
+              "r_squared": 0.8519781627690701
+            },
+            "last_5min": {
+              "points": 9,
+              "slope_bytes_per_minute": 4723968.842523148,
+              "r_squared": 0.7983974427250702
+            }
+          },
+          "absent_segments": 0
+        }
+      ],
+      "max_segment_raf_p99_ms": 18.0,
+      "max_raf_interval_ms": 22.0,
+      "dom": {
+        "supported": true,
+        "first": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "last": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "scope": "首批最多256个已移除卡片的弱引用，每段末观察；不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+      },
+      "queues": {
+        "sample_count": 620,
+        "unmeasured_checkpoints": 0,
+        "non_idle_samples": 342,
+        "settled_checkpoints": 20,
+        "sampled_queue_peaks": {
+          "tasks": 7,
+          "waiting": 2,
+          "running": 1,
+          "ready": 7,
+          "cancelledRunning": 0
+        },
+        "checkpoint_read_peaks": {
+          "readSlotsInUse": 0,
+          "sharedReadRegistrations": 0,
+          "sharedReadsActive": 0,
+          "sharedReadMembers": 0,
+          "networkWaiting": 0,
+          "networkActive": 0
+        },
+        "ipc_callbacks": {
+          "measured_samples": 620,
+          "sampled_peak": 2,
+          "measured_settled_checkpoints": 20,
+          "settled_peak": 0
+        },
+        "scope": "队列每秒及动作边界采样，Rust仅段末且逐锁近似；不是瞬态全量峰值或原生解码内存证明"
+      },
+      "viewport": {
+        "viewportWidth": 1544,
+        "viewportHeight": 619,
+        "devicePixelRatio": 1.5
+      }
+    },
+    {
+      "mode": "load",
+      "duration_seconds": 600,
+      "raw_directory": ".tools/runtime/image-ready-load-long-2026-10-15",
+      "report_sha256": "83c62deeec40de91c1583ffcf01623fb92244830954253b5e4de7dcfc0903a60",
+      "binary_sha256": "deb2a8d5bebbba25e9fc14d7ca9008c51ec17794efa8e1a4d1fdb4007151f189",
+      "sampler_sources": {
+        "measure_performance.py": "3aa8e255dea33c2315d6911307987da84a9213a6db913362a4b3752948a887b1",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "execution_passed": true,
+      "database_audit": {
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "counts": {
+          "local_favorites": 0,
+          "view_history": 0,
+          "search_history": 1,
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0
+        },
+        "read_only_audit": true
+      },
+      "image_ready": {
+        "mode": "load",
+        "delta": {
+          "decodeCalls": 0,
+          "loadCalls": 38929,
+          "completed": 38928,
+          "failed": 0,
+          "cancelled": 1
+        },
+        "scope": "仅离线图片就绪生命周期对照；load事件及旧decoded标记不证明完整解码／实际呈现，不改变生产策略。"
+      },
+      "format": {
+        "requested": "svg",
+        "actual": "svg",
+        "measured_checkpoints": 20,
+        "last_reads": [
+          38929,
+          0
+        ],
+        "scope": "自生成格式对照；JPEG图案与SVG不同，不代表真实源站性能"
+      },
+      "pss_trend": {
+        "window_ms": 150000.0,
+        "first_samples": 673,
+        "last_samples": 673,
+        "first_median_bytes": 424500224,
+        "last_median_bytes": 449645568,
+        "delta_bytes": 25145344,
+        "linear_fit": {
+          "points": 20,
+          "slope_bytes_per_minute": 3693527.3004562687,
+          "r_squared": 0.8257600213763994
+        },
+        "missing_samples": 0
+      },
+      "resources": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 620806144,
+        "peak_pss_sum_bytes": 456265728,
+        "p95_cpu_percent_one_core": 76.01199236718203
+      },
+      "process_trends": [
+        {
+          "pid": 613633,
+          "start_ticks": 12794540,
+          "role": "app",
+          "pss_trends": {
+            "whole": {
+              "points": 20,
+              "slope_bytes_per_minute": 51783.882355036774,
+              "r_squared": 0.9744683617834223
+            },
+            "last_10min": {
+              "points": 19,
+              "slope_bytes_per_minute": 48806.27868961521,
+              "r_squared": 0.9917129395494363
+            },
+            "last_5min": {
+              "points": 9,
+              "slope_bytes_per_minute": 51813.1831049032,
+              "r_squared": 0.9814213331327657
+            }
+          },
+          "absent_segments": 0
+        },
+        {
+          "pid": 613652,
+          "start_ticks": 12794548,
+          "role": "network",
+          "pss_trends": {
+            "whole": {
+              "points": 20,
+              "slope_bytes_per_minute": 101.56100105614651,
+              "r_squared": 0.19970591359464848
+            },
+            "last_10min": {
+              "points": 19,
+              "slope_bytes_per_minute": 57.44867057956272,
+              "r_squared": 0.0870746963543571
+            },
+            "last_5min": {
+              "points": 9,
+              "slope_bytes_per_minute": -34.110163687784876,
+              "r_squared": 0.01875011103512402
+            }
+          },
+          "absent_segments": 0
+        },
+        {
+          "pid": 613655,
+          "start_ticks": 12794548,
+          "role": "webview",
+          "pss_trends": {
+            "whole": {
+              "points": 20,
+              "slope_bytes_per_minute": 3630254.6915128287,
+              "r_squared": 0.8235399605585552
+            },
+            "last_10min": {
+              "points": 19,
+              "slope_bytes_per_minute": 2979653.310779042,
+              "r_squared": 0.9640108969214681
+            },
+            "last_5min": {
+              "points": 9,
+              "slope_bytes_per_minute": 3141437.2540157177,
+              "r_squared": 0.9141141891297252
+            }
+          },
+          "absent_segments": 0
+        }
+      ],
+      "max_segment_raf_p99_ms": 18.0,
+      "max_raf_interval_ms": 22.0,
+      "dom": {
+        "supported": true,
+        "first": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "last": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "scope": "首批最多256个已移除卡片的弱引用，每段末观察；不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+      },
+      "queues": {
+        "sample_count": 620,
+        "unmeasured_checkpoints": 0,
+        "non_idle_samples": 335,
+        "settled_checkpoints": 20,
+        "sampled_queue_peaks": {
+          "tasks": 7,
+          "waiting": 3,
+          "running": 1,
+          "ready": 7,
+          "cancelledRunning": 0
+        },
+        "checkpoint_read_peaks": {
+          "readSlotsInUse": 0,
+          "sharedReadRegistrations": 0,
+          "sharedReadsActive": 0,
+          "sharedReadMembers": 0,
+          "networkWaiting": 0,
+          "networkActive": 0
+        },
+        "ipc_callbacks": {
+          "measured_samples": 620,
+          "sampled_peak": 2,
+          "measured_settled_checkpoints": 20,
+          "settled_peak": 0
+        },
+        "scope": "队列每秒及动作边界采样，Rust仅段末且逐锁近似；不是瞬态全量峰值或原生解码内存证明"
+      },
+      "viewport": {
+        "viewportWidth": 1544,
+        "viewportHeight": 619,
+        "devicePixelRatio": 1.5
+      }
+    }
+  ],
+  "conclusion": "Both grow at a similar scale; ~5MiB difference is below the predefined 10MiB/50% investigation threshold. No production decode change or repeat long run on this hypothesis.",
+  "production_strategy_changed": false,
+  "budget_frozen": false,
+  "limitations": [
+    "Single sequential pair, offline SVG only; no isolated attribution to decoder or proof of leak.",
+    "Load-event decoded markers signify readiness only; not explicit decode or compositor presentation.",
+    "Decode long report includes one missing PSS sample; process roles use their own windows and cannot be added as tree medians.",
+    "No physical input, real JPEG/HD/download/account competition or cross-platform acceptance."
+  ]
+}

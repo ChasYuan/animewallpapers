@@ -1,0 +1,45 @@
+# 应用架构与交付设计
+
+2026-10-12范围调整：显示名称为 `animewallpapers`，优先本机CachyOS／KDE／Wayland原生Release试用；AppImage跨环境、GNOME和Mac打包／验收后移，直接设置壁纸暂缓。下文平台与打包设计保留作长期方案，不作为当前试用前置条件；见[试用说明](TRIAL.md)。
+
+更新：2026-10-11。Linux交付目标按用户要求由Flatpak改为AppImage；实现与验收状态以[TODO](../TODO.md)为准。本文区分现有模块与后续设计，不把设计描述当作已完成能力。
+
+## 技术与模块边界
+
+目标：Tauri 2 + Rust、Svelte 5 + TypeScript + Vite、Rust统一管理SQLite和HTTP；Linux KDE／GNOME、Wayland、x86_64 AppImage，macOS 26+／Apple Silicon .app／.dmg。
+
+| 层 | 现有位置与职责 | 后续边界 |
+| --- | --- | --- |
+| UI | `src/`：结构化标签查询、虚拟网格、预览队列、查看页、显示设置与分页状态 | 详情变体、本地收藏、下载与账号UI继续使用有界DTO；不直接访问源站／数据库 |
+| Commands／应用状态 | `src-tauri/src/lib.rs`：IPC参数、查询代次、受控预览协议及模块协调 | 平台功能通过Rust命令提供；远端页面不获取本地主界面IPC权限 |
+| Core | `core.rs`、`core/query.rs`：站点／分级／Post／SearchSpec／错误 | 图片变体、完整任务与事件模型按M1-01补齐 |
+| Providers | `providers.rs`、`providers/webpage.rs`：API／已验证网页契约及有限回退 | 逐站逐能力验证；打包格式不改变源站访问、认证或写回契约 |
+| Resources | `resources.rs`、`resources/`：租约、背压、调度、去重、内存／磁盘预览缓存 | 继续有界，原图／下载与可清理预览分开管理 |
+| Storage | `storage.rs`、`migrations/`：专用线程、版本化SQLite、设置及业务初始表 | 本地收藏、保存搜索、历史、下载与账号队列接口／恢复仍待补齐 |
+| Auth／Sync | `auth.rs`：身份确认、账号隔离与评分模拟核心 | 实际认证适配、安全存储和写回队列按M0-06／M4实现 |
+| Platform | 尚无完整平台实现；当前已有Linux原生窗口／资源验证 | KDE／GNOME文件选择与壁纸、平台安全存储及Mac实现独立适配，按M0-05／M3验收 |
+
+## Linux AppImage交付
+
+AppImage作为Linux首版单文件交付产物，普通原生二进制用于开发验证。首版手动下载并赋予执行权限后运行，手动替换版本；桌面菜单／图标集成为可选步骤，不默认注册全局文件关联或引入常驻安装服务。打包格式不承担应用沙箱职责，IPC、capabilities、CSP与受控路径／URL继续由应用校验。
+
+M0-02／M0-05选择满足Tauri 2依赖的最低支持构建基线，在隔离容器或专属构建机中锁定工具链、镜像与打包工具，记录glibc及WebKitGTK／GTK等捆绑和宿主依赖边界。最低支持发行版／版本须实测后冻结；当前滚动发行版原生产物不能承诺兼容更旧系统。此方向依据[Tauri官方AppImage说明](https://v2.tauri.app/distribute/appimage/)；打包工具及最终依赖清单尚未验证。
+
+实际打包运行时需分别验证FUSE启动和无FUSE时的解包运行路径，记录支持方式、临时目录与启动成本。缺少环境时不自动安装或改动宿主FUSE，也不为容器测试扩大设备／内核权限；参照[AppImage官方FUSE与解包说明](https://docs.appimage.org/user-guide/troubleshooting/fuse.html)，以本项目产物实测为准。
+
+KDE和GNOME实包分别验证Wayland／GPU、图片资源、文件选择／下载、安全存储、壁纸和普通浏览性能。文件选择采用实际验证的原生对话框／Portal；壁纸优先核验SetWallpaperFile Portal及后端回执，未支持时明确保留阻碍，后续桌面替代实现需单独验收。AppImage不捆绑完整桌面服务，不能因为包能启动就认定Portal或安全存储可用。
+
+## 数据与版本生命周期
+
+保留开发ID `io.github.ChasYuan.animewallpaper`。当前数据库与预览缓存由Tauri分别解析应用数据／缓存目录；AppImage实包需核对这些路径在包改名、移动与替换后稳定。不把数据库、下载、凭据或当前壁纸写到包内、临时挂载或解包目录；配置、预览、下载、本地收藏、账号镜像与队列保持原有隔离。
+
+首版更新退出旧进程后手动替换包，验证版本化数据库迁移与数据保留；回退受旧版本能否读取新数据库限制，按备份／恢复方案测试。移除AppImage文件默认保留用户数据，若启用桌面集成则单独说明清理方式。自动更新和公开分发仍需后续明确决定与授权。
+
+## 当前状态与任务对应
+
+- M0-02：新增隔离构建／兼容基线与打包工具核验；不再要求Flatpak SDK／runtime。
+- M0-05：生成最小AppImage，验证直接／解包启动、KDE／GNOME平台能力；Mac目标保持ARM64。
+- M3-02／M3-04：在实际AppImage中验目录访问、下载提交、持久壁纸与桌面服务。
+- M5-01／M5-02：AppImage可复现打包、许可证、图标、兼容矩阵、手动更新／移除／数据恢复及权限边界。
+
+当前`src-tauri/tauri.conf.json`的`bundle.active=false`，CI执行原生`--no-bundle`构建；尚无AppImage打包配置、产物或实包验收。本次调整是需求与架构更新，未启动打包、安装工具或修改CI。旧验证文档与环境JSON保留Flatpak历史事实，当前开发不再把这些旧阻碍作为前置要求。
