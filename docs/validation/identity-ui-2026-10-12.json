@@ -1,0 +1,19 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "1a69a9ee68fcb5b380d5595ed52c52bdeb52125187a2c00ede2b26a6db862bfe",
+  "passed": true,
+  "timed_out": false,
+  "exit_code": 0,
+  "receipt": {
+    "passed": true,
+    "mode": "live",
+    "posts": 0,
+    "decoded": 0,
+    "stage": "identity-complete",
+    "alert": "",
+    "connection": "identity-api-visible-dom"
+  }
+}

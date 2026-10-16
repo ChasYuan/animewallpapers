@@ -1,0 +1,19 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "78fc4ad79a1c35eb32671821e0a39905891a08cb732ea658d1008c9dca1769bd",
+  "readiness": "visible-dom-decoded-smoke",
+  "passed": true,
+  "duplicate_exit": 1,
+  "duplicate_refused": true,
+  "duplicate_page_started": false,
+  "first_survived": true,
+  "pending_unchanged": true,
+  "partial_preserved": true,
+  "lock_preserved": true,
+  "restart_ready": true,
+  "interrupted_paused": true,
+  "restart_partial_preserved": true
+}

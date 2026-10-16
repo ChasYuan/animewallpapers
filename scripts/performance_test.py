@@ -1,17 +1,48 @@
 """验证帧统计与 Linux stat 字段，避免基线报告误算。"""
 import tempfile
 import unittest
+from unittest.mock import patch
+import json
+import sys
+from contextlib import closing
 from pathlib import Path
 
 from measure_performance import percentile, read_stat, sample_tree, summarize_frames, summarize_stability, inspect_workflow_database, sample_runtime_disk, memory_trend, require_measurement_binary, parse_measurement_receipts, summarize_processes, cache_model_receipt, summarize_process_phases, queue_lifecycle_summary, instrumentation_receipt, preview_ipc_summary, offline_format_summary, live_grid_summary, preview_mode_summary, dom_cohort_summary, run as run_performance
 from measure_snapshots import summarize_snapshot_metrics
 from measure_performance import native_frame_summary, native_frame_trace_summary, web_cache_probe_summary, resource_uri_mode_summary
 from jsc_gc import summarize_jsc_gc
-from measure_performance import summarize_download_probe
+from measure_performance import summarize_download_probe, image_ready_summary
 from inspect_process_memory import parse_rollup, inspect as inspect_memory
+from measurement_preflight import inspect_frontend, PROTOCOL as PREFLIGHT_PROTOCOL
 
 
 class PerformanceTests(unittest.TestCase):
+    def test_image_ready_method_requires_monotonic_same_baseline_and_actual_completion(self):
+        import copy
+        baseline = {'mode':'load','decodeCalls':4,'loadCalls':0,'completed':4,'failed':0,'cancelled':0,'active':0}
+        trace = [{'report':{'previewMode':'normal','resourceUriMode':'unique','imageReady':{'baseline':baseline,'current':{**baseline,'loadCalls':n,'completed':4+n}}}} for n in (20,40)]
+        self.assertEqual(image_ready_summary(trace,'load')['delta']['loadCalls'],40)
+        self.assertIsNone(image_ready_summary([{'report':{}}]))
+        for key, value in [('mode','decode'),('active',1),('loadCalls',False),('completed',0),('failed',1),('cancelled',-1),('decodeCalls',5),('privateUrl','secret')]:
+            invalid = copy.deepcopy(trace);invalid[0]['report']['imageReady']['current'][key] = value
+            with self.assertRaises(ValueError): image_ready_summary(invalid,'load')
+        invalid=copy.deepcopy(trace);invalid[1]['report']['imageReady']['current']=invalid[0]['report']['imageReady']['baseline']
+        with self.assertRaises(ValueError): image_ready_summary(invalid,'load')
+        invalid=copy.deepcopy(trace);invalid[1]['report']['imageReady']['baseline']['decodeCalls'] = 5
+        with self.assertRaises(ValueError): image_ready_summary(invalid,'load')
+        with self.assertRaises(ValueError): image_ready_summary(trace)
+        with self.assertRaises(ValueError): image_ready_summary([{'report':{}}],'load')
+
+    def test_image_ready_scope_rejects_production_and_other_interventions_before_launch(self):
+        for changes in [{'scenario':'live'},{'scenario':'stability-live'},{'workflow':True},{'preview_mode':'lease-only'},{'web_cache_probe':True},{'resource_uri_mode':'stable-offline'}]:
+            options = {'scenario':'stability','image_ready_mode':'load',**changes}
+            with self.assertRaises(ValueError): run_performance(Path('/missing'),Path('/missing'),160,**options)
+        base={'mode':'decode','decodeCalls':0,'loadCalls':0,'completed':0,'failed':0,'cancelled':0,'active':0}
+        row={'previewMode':'normal','resourceUriMode':'unique','imageReady':{'baseline':base,'current':{**base,'decodeCalls':2,'completed':2}}}
+        self.assertEqual(image_ready_summary([{'report':row}],'decode')['delta']['decodeCalls'],2)
+        for key,value in [('previewMode','lease-only'),('resourceUriMode','stable-offline'),('live',{}),('interactions',[{}]),('webCacheProbe',{})]:
+            with self.assertRaises(ValueError): image_ready_summary([{'report':{**row,key:value}}],'decode')
+
     def test_download_probe_separates_success_from_observed_overlap_and_does_not_fill_sampling_gaps(self):
         import copy
         def row(t,active,reading=0,writing=0,received=0,written=0):
@@ -21,6 +52,10 @@ class PerformanceTests(unittest.TestCase):
         result=summarize_download_probe(probe,'sample')
         self.assertEqual((result['max_active_tasks'],result['two_task_observed_interval_ms']),(2,100))
         self.assertFalse(result['sustained_competition_verified'])
+        original = copy.deepcopy(probe); original['variant'] = 'original'
+        self.assertEqual(summarize_download_probe(original, 'original')['two_task_observed_interval_ms'], 100)
+        self.assertFalse(summarize_download_probe(original, 'original')['sustained_competition_verified'])
+        with self.assertRaises(ValueError): summarize_download_probe(original, 'sample')
         sparse=copy.deepcopy(probe);sparse['samples'][2]['elapsedMs']=900;sparse['samples'][3]['elapsedMs']=1000
         self.assertEqual(summarize_download_probe(sparse,'sample')['two_task_observed_interval_ms'],0)
         sequential=copy.deepcopy(probe)
@@ -33,6 +68,9 @@ class PerformanceTests(unittest.TestCase):
             with self.assertRaises(ValueError): summarize_download_probe(bad,'sample')
         with self.assertRaises(ValueError): summarize_download_probe(probe,'preview')
         with self.assertRaises(ValueError): run_performance(Path('/missing'),Path('/missing'),160,download_variant='sample')
+        with self.assertRaises(ValueError): run_performance(Path('/missing'),Path('/missing'),160,original_file_selection='smallest')
+        with self.assertRaises(ValueError): run_performance(Path('/missing'),Path('/missing'),160,scenario='live',download_variant='original',original_file_selection='unexpected')
+        with self.assertRaises(ValueError): run_performance(Path('/missing'),Path('/missing'),160,original_format='png')
 
     def test_invalid_backend_is_rejected_before_touching_binary_or_desktop(self):
         with self.assertRaises(ValueError):
@@ -193,6 +231,22 @@ class PerformanceTests(unittest.TestCase):
         trace[1]['report']['domCohort']['alive']=0
         with self.assertRaises(ValueError):dom_cohort_summary(trace,True)
         with self.assertRaises(ValueError):run_performance(Path('/missing'),Path('/missing'),160,scenario='offline',dom_cohort=True)
+
+    def test_image_cohort_requires_independent_receipts_and_safe_scope(self):
+        import copy
+        trace=self.checkpoints()
+        for item in trace:item['report']['domCohort']={'supported':True,'observed':256,'alive':0,'connected':0}
+        with self.assertRaises(ValueError):dom_cohort_summary(trace,True,'imageCohort')
+        for item in trace:item['report']['imageCohort']={'supported':True,'observed':256,'alive':200,'connected':0}
+        self.assertEqual(dom_cohort_summary(trace,True,'imageCohort')['last']['alive'],200)
+        self.assertEqual(dom_cohort_summary(trace,True)['last']['alive'],0)
+        with self.assertRaises(ValueError):dom_cohort_summary(trace,False,'imageCohort')
+        invalid=copy.deepcopy(trace);invalid[-1]['report']['imageCohort']['alive']=257
+        with self.assertRaises(ValueError):dom_cohort_summary(invalid,True,'imageCohort')
+        for kwargs in [{'dom_cohort':False},{'dom_cohort':True,'scenario':'stability-live'},
+                       {'dom_cohort':True,'workflow':True},{'dom_cohort':True,'preview_mode':'lease-only'},
+                       {'dom_cohort':True,'web_cache_probe':True}]:
+            with self.assertRaises(ValueError):run_performance(Path('/missing'),Path('/missing'),160,image_cohort=True,**{'scenario':'stability',**kwargs})
 
     def test_disabled_previews_require_same_baseline_zero_activity_and_explicit_scope(self):
         import copy
@@ -476,24 +530,104 @@ class PerformanceTests(unittest.TestCase):
             value={**report,"phases":[{"name":"segment-1","timestampsMs":frames}]}
             self.assertEqual(parse_measurement_receipts(['M1_PERFORMANCE '+json.dumps(value)])[2],1)
 
-    def test_ordinary_or_incomplete_measurement_binary_is_rejected_before_launch(self):
+    @patch('measure_performance.inspect_frontend', return_value={'bridge':True,'domCohort':True,'imageReady':True})
+    def test_ordinary_or_incomplete_measurement_binary_is_rejected_before_launch(self, inspect):
         with tempfile.TemporaryDirectory() as directory:
             binary=Path(directory)/'release'
             for content in (b'',b'ordinary-release',b'M1_STABILITY '):
                 binary.write_bytes(content)
                 with self.assertRaises(ValueError):require_measurement_binary(binary,False)
-            binary.write_bytes(b'M1_PERFORMANCE ')
+            inspect.assert_not_called()
+            binary.write_bytes(b'M1_PERFORMANCE '+PREFLIGHT_PROTOCOL.encode())
             require_measurement_binary(binary,False)
             with self.assertRaises(ValueError):require_measurement_binary(binary,True)
-            binary.write_bytes(b'M1_PERFORMANCE \0M1_STABILITY ')
+            binary.write_bytes(b'M1_PERFORMANCE \0M1_STABILITY '+PREFLIGHT_PROTOCOL.encode())
             require_measurement_binary(binary,True)
+            inspect.return_value['domCohort']=False
             with self.assertRaises(ValueError):require_measurement_binary(binary,True,dom_cohort=True)
+            inspect.return_value['domCohort']=True
             with self.assertRaises(ValueError):require_measurement_binary(binary,True,native_frames=True)
             with self.assertRaises(ValueError):require_measurement_binary(binary,True,web_cache_probe=True)
             binary.write_bytes(binary.read_bytes()+b'__ANIMEWALLPAPER_DOM_COHORT__ read_native_frame_history measurement_native_frame_trace')
             require_measurement_binary(binary,True,dom_cohort=True,native_frames=True)
+            with self.assertRaises(ValueError):require_measurement_binary(binary,True,dom_cohort=True,image_cohort=True)
+            binary.write_bytes(binary.read_bytes()+b' ANIMEWALLPAPER_IMAGE_COHORT_V1')
+            require_measurement_binary(binary,True,dom_cohort=True,image_cohort=True)
             binary.write_bytes(binary.read_bytes()+b' clear_measurement_web_cache')
             require_measurement_binary(binary,True,web_cache_probe=True)
+            inspect.return_value['bridge']=False
+            with self.assertRaises(ValueError):require_measurement_binary(binary,False)
+
+    def test_frontend_preflight_is_bounded_and_does_not_create_runtime(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);binary=root/'probe';sentinel=root/'runtime'
+            def fixture(body):
+                binary.write_text('#!'+sys.executable+'\n# '+PREFLIGHT_PROTOCOL+'\n'+body)
+                binary.chmod(0o700)
+            receipt={'protocol':PREFLIGHT_PROTOCOL,'frontend':{'bridge':True,'domCohort':True,'imageReady':True},'error':None}
+            fixture('print('+repr(json.dumps(receipt))+')')
+            self.assertTrue(inspect_frontend(binary)['bridge'])
+            cases=['not-json','{"protocol":"wrong","protocol":"'+PREFLIGHT_PROTOCOL+'"}',json.dumps({**receipt,'error':'asset_budget'}),json.dumps({**receipt,'frontend':{'bridge':1,'domCohort':True,'imageReady':True}}),json.dumps({**receipt,'extra':True})]
+            for content in cases:
+                fixture('print('+repr(content)+')')
+                with self.assertRaises(ValueError):inspect_frontend(binary)
+            for body in ["print('x'*9000)","import time; time.sleep(5)","import sys; sys.exit(2)","import sys; print('diagnostic',file=sys.stderr)"]:
+                fixture(body)
+                with self.assertRaises(ValueError):inspect_frontend(binary,timeout=0.2)
+            self.assertFalse(sentinel.exists())
+
+    def test_preflight_does_not_execute_unknown_or_replaced_path(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);binary=root/'probe';replacement=root/'replacement';sentinel=root/'executed'
+            binary.write_text('#!'+sys.executable+'\nopen('+repr(str(sentinel))+',"w").close()')
+            binary.chmod(0o700)
+            with patch('measurement_preflight.subprocess.Popen') as launch:
+                with self.assertRaises(ValueError):inspect_frontend(binary)
+                launch.assert_not_called()
+            receipt={'protocol':PREFLIGHT_PROTOCOL,'frontend':{'bridge':True,'domCohort':False,'imageReady':False},'error':None}
+            binary.write_text('#!'+sys.executable+'\nprint('+repr(json.dumps(receipt))+')')
+            replacement.write_text('#!'+sys.executable+'\nopen('+repr(str(sentinel))+',"w").close()')
+            replacement.chmod(0o700)
+            original_launch=subprocess.Popen
+            def swap_and_launch(*args,**kwargs):
+                replacement.replace(binary)
+                return original_launch(*args,**kwargs)
+            with patch('measurement_preflight.subprocess.Popen',side_effect=swap_and_launch):
+                self.assertTrue(inspect_frontend(binary)['bridge'])
+            self.assertFalse(sentinel.exists())
+
+    def test_preflight_dev_fd_fallback_keeps_open_file_execution(self):
+        import os
+        actual_isdir=os.path.isdir
+        with tempfile.TemporaryDirectory() as directory:
+            binary=Path(directory)/'probe'
+            receipt={'protocol':PREFLIGHT_PROTOCOL,'frontend':{'bridge':True,'domCohort':False,'imageReady':False},'error':None}
+            binary.write_text('#!'+sys.executable+'\nprint('+repr(json.dumps(receipt))+')');binary.chmod(0o700)
+            with patch('measurement_preflight.os.path.isdir',side_effect=lambda path:False if path=='/proc/self/fd' else actual_isdir(path)):
+                self.assertTrue(inspect_frontend(binary)['bridge'])
+
+    def test_missing_frontend_is_rejected_before_desktop_or_output_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);binary=root/'probe';output=root/'output'
+            binary.write_bytes(b'M1_PERFORMANCE '+PREFLIGHT_PROTOCOL.encode())
+            with patch('measure_performance.inspect_frontend', return_value={'bridge':False,'domCohort':False,'imageReady':False}), patch('measure_performance.require_unlocked_desktop') as desktop:
+                with self.assertRaisesRegex(ValueError,'前端测量桥'):
+                    run_performance(binary,output,160)
+                desktop.assert_not_called()
+                self.assertFalse(output.exists())
+
+    def test_binary_replaced_during_freeze_never_reaches_gui_or_runtime(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);binary=root/'probe';output=root/'output'
+            binary.write_bytes(b'M1_PERFORMANCE '+PREFLIGHT_PROTOCOL.encode())
+            def swapped_copy(source,target):Path(target).write_bytes(b'ordinary-release')
+            with patch('measure_performance.inspect_frontend',return_value={'bridge':True,'domCohort':True,'imageReady':True}), \
+                    patch('measure_performance.require_unlocked_desktop'),patch('measure_performance.shutil.copy2',side_effect=swapped_copy), \
+                    patch('measure_performance.collect') as environment,patch('measure_performance.subprocess.Popen') as launch:
+                with self.assertRaisesRegex(ValueError,'测量回执入口'):run_performance(binary,output,160)
+                environment.assert_not_called();launch.assert_not_called()
+                self.assertFalse((output/'data').exists())
 
     def test_memory_trend_units_constant_and_insufficient_samples(self):
         self.assertIsNone(memory_trend([(0,100)])['slope_bytes_per_minute'])
@@ -522,19 +656,19 @@ class PerformanceTests(unittest.TestCase):
             runtime=Path(directory)
             path=runtime/'data/io.github.ChasYuan.animewallpaper/wallpaper.sqlite3'
             path.parent.mkdir(parents=True)
-            with sqlite3.connect(path) as db:
+            with closing(sqlite3.connect(path)) as db, db:
                 db.executescript('CREATE TABLE local_favorites(id); CREATE TABLE view_history(id); CREATE TABLE search_history(id); CREATE TABLE sync_operations(id); INSERT INTO view_history VALUES(1); INSERT INTO search_history VALUES(1);')
             self.assertTrue(inspect_workflow_database(runtime,False)['passed'])
             self.assertFalse(inspect_workflow_database(runtime,True)['passed'])
-            with sqlite3.connect(path) as db:
+            with closing(sqlite3.connect(path)) as db, db:
                 db.execute('INSERT INTO search_history VALUES(2)')
                 db.execute('INSERT INTO local_favorites VALUES(1)')
             self.assertFalse(inspect_workflow_database(runtime,True)['passed'])
-            with sqlite3.connect(path) as db:
+            with closing(sqlite3.connect(path)) as db, db:
                 db.execute('DELETE FROM local_favorites')
                 db.execute('INSERT INTO sync_operations VALUES(1)')
             self.assertFalse(inspect_workflow_database(runtime,True)['passed'])
-            with sqlite3.connect(path) as db: db.execute('DELETE FROM sync_operations')
+            with closing(sqlite3.connect(path)) as db, db: db.execute('DELETE FROM sync_operations')
             self.assertTrue(inspect_workflow_database(runtime,True)['passed'])
 
     def test_missing_workflow_database_is_not_created_by_verification(self):

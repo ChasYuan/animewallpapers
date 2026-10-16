@@ -524,6 +524,10 @@ struct RawPost {
     sample_url: Option<String>,
     #[serde(default)]
     jpeg_url: Option<String>,
+    #[serde(default)]
+    file_url: Option<String>,
+    #[serde(default)]
+    md5: Option<String>,
     #[serde(flatten)]
     image: crate::core::image::RawImageMetadata,
 }
@@ -533,6 +537,7 @@ pub struct ParsedPost {
     pub preview_url: Url,
     pub sample: Option<sample::Sample>,
     pub jpeg: Option<sample::Sample>,
+    pub original: Option<sample::Sample>,
 }
 
 fn pixel_area(item: &ParsedPost) -> u64 {
@@ -681,6 +686,7 @@ pub fn parse_list(body: &[u8], spec: &SearchSpec) -> Result<Vec<ParsedPost>, App
     for item in &mut posts {
         item.sample = None;
         item.jpeg = None;
+        item.original = None;
         for variant in &mut item.post.image_variants {
             variant.download_available = false;
         }
@@ -743,6 +749,20 @@ fn parse_posts(raw: Vec<RawPost>, spec: &SearchSpec) -> Result<Vec<ParsedPost>, 
                 variant.download_available = image.is_some();
                 image
             });
+        let original = image_variants
+            .iter_mut()
+            .find(|variant| variant.kind == crate::core::image::VariantKind::Original)
+            .and_then(|variant| {
+                let image = sample::Sample::original_from_metadata(
+                    spec.site,
+                    p.id,
+                    p.file_url.as_deref(),
+                    p.md5.as_deref(),
+                    variant,
+                );
+                variant.download_available = image.is_some();
+                image
+            });
         result.push(ParsedPost {
             post: Post {
                 site: spec.site,
@@ -764,6 +784,7 @@ fn parse_posts(raw: Vec<RawPost>, spec: &SearchSpec) -> Result<Vec<ParsedPost>, 
             preview_url,
             sample,
             jpeg,
+            original,
         });
     }
     Ok(result)
@@ -865,6 +886,50 @@ mod tests {
                 .iter()
                 .any(|variant| variant.download_available)
         );
+    }
+    #[test]
+    fn original_jpeg_capability_requires_current_api_route_digest_and_supported_format() {
+        let mut value: serde_json::Value =
+            serde_json::from_slice(include_bytes!("../fixtures/yandere-api-v2.json")).unwrap();
+        let id = value["posts"][0]["id"].as_u64().unwrap();
+        let md5 = "0123456789abcdef0123456789abcdef";
+        value["posts"][0]["md5"] = serde_json::json!(md5);
+        value["posts"][0]["file_url"] = serde_json::json!(format!(
+            "https://files.yande.re/image/{md5}/yande.re%20{id}%20tag.jpg"
+        ));
+        value["posts"][0]["file_ext"] = serde_json::json!("jpg");
+        value["posts"][0]["file_size"] = serde_json::json!(100);
+        let parsed = parse_api_list(&serde_json::to_vec(&value).unwrap(), &spec()).unwrap();
+        assert_eq!(parsed[0].original.as_ref().unwrap().post_id, id);
+        assert!(parsed[0].post.image_variants.iter().any(|image| image.kind
+            == crate::core::image::VariantKind::Original
+            && image.download_available));
+        let plain = parse_list(&serde_json::to_vec(&value["posts"]).unwrap(), &spec()).unwrap();
+        assert!(plain[0].original.is_none());
+        assert!(
+            plain[0]
+                .post
+                .image_variants
+                .iter()
+                .all(|image| !image.download_available)
+        );
+        for (field, invalid) in [
+            ("md5", serde_json::json!("f".repeat(32))),
+            ("file_ext", serde_json::json!("png")),
+            ("file_size", serde_json::json!(sample::MAX_SAMPLE_BYTES + 1)),
+            (
+                "file_url",
+                serde_json::json!("https://other.invalid/private.jpg"),
+            ),
+        ] {
+            let mut rejected = value.clone();
+            rejected["posts"][0][field] = invalid;
+            assert!(
+                parse_api_list(&serde_json::to_vec(&rejected).unwrap(), &spec()).unwrap()[0]
+                    .original
+                    .is_none()
+            );
+        }
     }
     #[test]
     fn jpeg_capability_requires_api_complete_metadata_and_dedicated_identity_path() {

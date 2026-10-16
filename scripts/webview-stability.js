@@ -7,7 +7,9 @@
   const instrumentation = __STABILITY_INSTRUMENTATION__;
   const previewMode = __STABILITY_PREVIEW_MODE__;
   const resourceUriMode = __STABILITY_RESOURCE_URI_MODE__;
+  const imageReadyMode = __STABILITY_IMAGE_READY_MODE__;
   const domCohortEnabled = __STABILITY_DOM_COHORT__;
+  const imageCohortEnabled = __STABILITY_IMAGE_COHORT__;
   const nativeFramesEnabled = __STABILITY_NATIVE_FRAMES__;
   const webCacheProbeEnabled = __STABILITY_WEB_CACHE_PROBE__;
   const webCacheIdleControl = __STABILITY_WEB_CACHE_IDLE_CONTROL__;
@@ -58,6 +60,7 @@
     if (previewMode !== 'normal') return cards.length > 0 && images.length === 0
       && document.querySelectorAll('.post-card [data-preview-placeholder]').length === cards.length;
     const loaded = cards.length > 0 && images.length === cards.length && images.every(decoded);
+    if (loaded && imageReadyMode !== 'default' && !images.every(image => image.dataset.readyMethod === imageReadyMode)) throw new Error('image-ready-method');
     if (loaded && resourceUriMode === 'stable-offline') {
       if (!images.every(image => new URL(image.src).pathname.startsWith('/diagnostic-stable-'))) throw new Error('resource-uri-mismatch');
       report.stableUriImagesVerified = true;
@@ -113,6 +116,13 @@
     // 两种URI组都重新挂载起点预览，避免初始旧地址影响对照。
     if (previewMode === 'normal') {
       await window.__ANIMEWALLPAPER_SET_PREVIEW_MODE__('placeholder');
+      await wait(queueIdle, 'image-ready-setup');
+      if (imageReadyMode !== 'default') {
+        if (live || liveGrid || workflow || coverageGoal || resourceUriMode !== 'unique' || webCacheProbeEnabled) throw new Error('image-ready-scope');
+        if (typeof window.__ANIMEWALLPAPER_SET_IMAGE_READY_MODE__ !== 'function' || typeof window.__ANIMEWALLPAPER_IMAGE_READY_STATS__ !== 'function') throw new Error('image-ready-unavailable');
+        const baseline = window.__ANIMEWALLPAPER_SET_IMAGE_READY_MODE__(imageReadyMode);
+        report.imageReady = {baseline,current:baseline};
+      }
       await window.__ANIMEWALLPAPER_SET_PREVIEW_MODE__('normal');
     }
     let configuration;
@@ -170,6 +180,10 @@
     if (domCohortEnabled) {
       if (typeof window.__ANIMEWALLPAPER_DOM_COHORT__ !== 'function') throw new Error('dom-cohort-unavailable');
       window.__ANIMEWALLPAPER_DOM_COHORT__('begin');
+    }
+    if (imageCohortEnabled) {
+      if (!domCohortEnabled || typeof window.__ANIMEWALLPAPER_IMAGE_COHORT__ !== 'function') throw new Error('image-cohort-unavailable');
+      window.__ANIMEWALLPAPER_IMAGE_COHORT__('begin');
     }
     const viewport = document.querySelector('.grid-viewport');
     viewport.scrollIntoView({block:'end'}); await pause(100);
@@ -301,7 +315,9 @@
       await wait(queueIdle, 'segment-queue');
       sampleQueue('settled');
       report.resourceStats = await invoke('preview_read_stats');
+      if (report.imageReady) report.imageReady.current = window.__ANIMEWALLPAPER_IMAGE_READY_STATS__();
       if (domCohortEnabled) report.domCohort = window.__ANIMEWALLPAPER_DOM_COHORT__('read');
+      if (imageCohortEnabled) report.imageCohort = window.__ANIMEWALLPAPER_IMAGE_COHORT__('read');
       if (nativeFramesEnabled) {
         report.nativeFrameTrace = await invoke('measurement_native_frame_trace',{operation:'finish'});
         nativeTraceActive = false;
@@ -352,5 +368,6 @@
   if (nativeTraceActive) {
     try {await invoke('measurement_native_frame_trace',{operation:'finish'});} catch { /* 原失败状态保留。 */ }
   }
+  if (report.imageReady) report.imageReady.current = window.__ANIMEWALLPAPER_IMAGE_READY_STATS__();
   await invoke('finish_performance',{report});
 })();

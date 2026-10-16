@@ -1,5 +1,7 @@
 //! 有界匿名Sample／JPEG正文复验；不修改应用能力，不跟随重定向或携带凭据。
-use anime_wallpaper::{core::Rating, core::Site, providers, storage::FavoriteKey};
+use anime_wallpaper::{
+    core::Rating, core::Site, core::image::FileFormat, providers, storage::FavoriteKey,
+};
 use reqwest::Url;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -19,6 +21,15 @@ fn sample_url(raw: &str, post_id: i64) -> Result<Url, &'static str> {
 fn jpeg_url(raw: &str, post_id: i64) -> Result<Url, &'static str> {
     let id = u64::try_from(post_id).map_err(|_| "jpeg_url_scope")?;
     providers::sample::validate_jpeg_url(raw, id).map_err(|_| "jpeg_url_scope")
+}
+fn original_url(
+    raw: &str,
+    post_id: i64,
+    md5: &str,
+    format: FileFormat,
+) -> Result<Url, &'static str> {
+    let id = u64::try_from(post_id).map_err(|_| "original_url_scope")?;
+    providers::sample::validate_original_url(raw, id, md5, format).map_err(|_| "original_url_scope")
 }
 
 fn positive(value: &Value, field: &str, limit: u64) -> Result<u64, &'static str> {
@@ -45,13 +56,17 @@ async fn probe(client: &reqwest::Client, post_id: i64, output: &Path, variant: &
         let metadata: Value = serde_json::from_slice(&body).map_err(|_| "metadata_json")?;
         let posts = metadata["posts"].as_array().filter(|posts| posts.len()==1).ok_or("metadata_shape")?;
         let post = &posts[0];
-        let raw = post[format!("{variant}_url")].as_str().ok_or("variant_url_missing")?;
+        let original = matches!(variant, "original" | "original-png");
+        let format = if variant == "original-png" { FileFormat::Png } else { FileFormat::Jpeg };
+        if original && (format == FileFormat::Png && post["file_ext"].as_str() != Some("png")
+            || format == FileFormat::Jpeg && !matches!(post["file_ext"].as_str(), Some("jpg" | "jpeg"))) { return Err("original_format_unverified"); }
+        let raw = post[if original { "file_url".to_owned() } else { format!("{variant}_url") }].as_str().ok_or("variant_url_missing")?;
         let route=Url::parse(raw).ok().and_then(|url|url.path_segments().and_then(|mut p|p.next()).map(str::to_owned));
         receipt["observedVariantRoute"]=json!(match route.as_deref(){Some("jpeg")=>"jpeg",Some("image")=>"image",Some("sample")=>"sample",_=>"other"});
-        let url = if variant=="sample" {sample_url(raw,post_id)?} else {jpeg_url(raw,post_id)?};
-        let expected_bytes = positive(post,&format!("{variant}_file_size"),MAX_SAMPLE_BYTES as u64)?;
-        let width = positive(post,&format!("{variant}_width"),16384)? as u32;
-        let height = positive(post,&format!("{variant}_height"),16384)? as u32;
+        let url = match variant { "sample" => sample_url(raw,post_id)?, "jpeg" => jpeg_url(raw,post_id)?, _ => original_url(raw,post_id,post["md5"].as_str().ok_or("original_digest_missing")?, format)? };
+        let expected_bytes = positive(post,&if original { "file_size".into() } else { format!("{variant}_file_size") },MAX_SAMPLE_BYTES as u64)?;
+        let width = positive(post,&if original { "width".into() } else { format!("{variant}_width") },16384)? as u32;
+        let height = positive(post,&if original { "height".into() } else { format!("{variant}_height") },16384)? as u32;
         if u64::from(width)*u64::from(height)>64*1024*1024 {return Err("sample_dimensions_too_large");}
         receipt[variant] = json!({"url":url.as_str(),"width":width,"height":height,"declaredBytes":expected_bytes});
         let body_started = Instant::now();
@@ -62,13 +77,16 @@ async fn probe(client: &reqwest::Client, post_id: i64, output: &Path, variant: &
         let status = response.status();
         let mime = response.headers().get(reqwest::header::CONTENT_TYPE).and_then(|value| value.to_str().ok()).unwrap_or("").split(';').next().unwrap_or("").trim();
         receipt["bodyHttpStatus"] = json!(status.as_u16());
-        if status!=reqwest::StatusCode::OK || !mime.eq_ignore_ascii_case("image/jpeg") {return Err("jpeg_response");}
+        if status!=reqwest::StatusCode::OK || !mime.eq_ignore_ascii_case(format.mime()) {return Err("image_response");}
         let bytes = providers::bounded_body(response,MAX_SAMPLE_BYTES).await.map_err(|_| "sample_body")?;
         receipt["receivedBytes"] = json!(bytes.len());
-        if bytes.len() as u64 != expected_bytes || !bytes.starts_with(&[0xff,0xd8,0xff]) {return Err("sample_size_or_magic");}
-        let path = output.join(format!("{variant}-{post_id}.jpg"));
+        if bytes.len() as u64 != expected_bytes || !bytes.starts_with(format.magic()) {return Err("sample_size_or_magic");}
+        if format == FileFormat::Png && !bytes.ends_with(b"\x00\x00\x00\x00IEND\xae\x42\x60\x82") {return Err("png_framing");}
+        let path = output.join(format!("{variant}-{post_id}.{}", format.extension()));
+        let expected_md5 = if original { Some(post["md5"].as_str().ok_or("original_digest_missing")?.to_owned()) } else { None };
         let verified = tokio::task::spawn_blocking(move || {
-            let mut reader = image::ImageReader::with_format(Cursor::new(&bytes),image::ImageFormat::Jpeg);
+            if expected_md5.as_deref().is_some_and(|expected| format!("{:x}", md5::Md5::digest(&bytes)) != expected) { return Err("original_body_digest"); }
+            let mut reader = image::ImageReader::with_format(Cursor::new(&bytes),format.decoder_format());
             let mut limits = image::Limits::default();
             limits.max_image_width=Some(16384);limits.max_image_height=Some(16384);limits.max_alloc=Some(256*1024*1024);
             reader.limits(limits);
@@ -77,7 +95,7 @@ async fn probe(client: &reqwest::Client, post_id: i64, output: &Path, variant: &
             let digest = format!("{:x}",Sha256::digest(&bytes));
             let mut file = fs::OpenOptions::new().write(true).create_new(true).open(path).map_err(|_| "evidence_file")?;
             file.write_all(&bytes).and_then(|()| file.sync_all()).map_err(|_| "evidence_file")?;
-            Ok(json!({"sha256":digest,"width":decoded.width(),"height":decoded.height(),"bytes":bytes.len()}))
+            Ok(json!({"sha256":digest,"width":decoded.width(),"height":decoded.height(),"bytes":bytes.len(),"md5Verified":expected_md5.is_some()}))
         }).await.map_err(|_| "decode_worker")??;
         receipt["decoded"] = verified;
         receipt["bodyVerified"] = json!(true);
@@ -93,13 +111,19 @@ async fn probe(client: &reqwest::Client, post_id: i64, output: &Path, variant: &
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let variant = std::env::args().nth(2).unwrap_or_else(|| "sample".into());
-    if !matches!(variant.as_str(), "sample" | "jpeg") {
-        return Err("只支持sample／jpeg正文复验".into());
+    if !matches!(
+        variant.as_str(),
+        "sample" | "jpeg" | "original" | "original-png"
+    ) {
+        return Err("只支持sample／jpeg／有界JPEG或PNG原文件正文复验".into());
     }
     let client = providers::client()?;
     let ids = match std::env::args().nth(3) {
         None => vec![1270237, 1262252],
-        Some(raw) if raw == "latest" && variant == "jpeg" => {
+        Some(raw)
+            if raw == "latest"
+                && matches!(variant.as_str(), "jpeg" | "original" | "original-png") =>
+        {
             let spec = anime_wallpaper::core::SearchSpec::new(Site::Yandere, Rating::Safe, 1, 24);
             let body = providers::list_body(&client, &spec)
                 .await
@@ -111,14 +135,36 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .iter()
                 .filter_map(|post| {
                     let id = post["id"].as_i64()?;
-                    jpeg_url(post["jpeg_url"].as_str()?, id).ok()?;
-                    positive(post, "jpeg_file_size", MAX_SAMPLE_BYTES as u64).ok()?;
+                    if matches!(variant.as_str(), "original" | "original-png") {
+                        let format = if variant == "original-png" {
+                            FileFormat::Png
+                        } else {
+                            FileFormat::Jpeg
+                        };
+                        if format == FileFormat::Png && post["file_ext"].as_str() != Some("png")
+                            || format == FileFormat::Jpeg
+                                && !matches!(post["file_ext"].as_str(), Some("jpg" | "jpeg"))
+                        {
+                            return None;
+                        }
+                        original_url(
+                            post["file_url"].as_str()?,
+                            id,
+                            post["md5"].as_str()?,
+                            format,
+                        )
+                        .ok()?;
+                        positive(post, "file_size", MAX_SAMPLE_BYTES as u64).ok()?;
+                    } else {
+                        jpeg_url(post["jpeg_url"].as_str()?, id).ok()?;
+                        positive(post, "jpeg_file_size", MAX_SAMPLE_BYTES as u64).ok()?;
+                    }
                     Some(id)
                 })
                 .take(2)
                 .collect();
             if ids.len() != 2 {
-                return Err("当前Safe一页中不足两张专用JPEG候选，不扩大读取".into());
+                return Err("当前Safe一页中不足两张所选JPEG变体候选，不扩大读取".into());
             }
             ids
         }

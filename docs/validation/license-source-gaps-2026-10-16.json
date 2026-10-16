@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "evidence_date": "2026-10-16",
+  "scope": "仅所列固定版本与公开来源调查；当前覆盖见dependency-license-texts.json，不代表完整发行审视。",
+  "remaining_gaps": [
+    {
+      "ecosystem": "npm",
+      "name": "is-reference",
+      "version": "3.0.3",
+      "manifest_sha256": "5ab4c14eb3e5726b0704c624ee6649e8026dc8a14471e7cdc4c7d55699162ec7",
+      "metadata_source": "https://registry.npmjs.org/is-reference/3.0.3",
+      "raw_metadata_sha256": "807ba897a9dd361e2d8fd03fb6ccbd3238108a9135f3c35a522a3ceeed0c765e",
+      "lock_integrity_matches": true,
+      "published_git_head": "8bb053129bfabe2f6a7d7ed050159d67ebe82829",
+      "reason": "已核对发布gitHead；该提交根目录未列独立许可文件，已安装README只声明MIT，未取得匹配提交的完整原文。"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "locate-character",
+      "version": "3.0.0",
+      "manifest_sha256": "b6a378f56e34ba7323a3c7a9e7e265acb49dbd616b1219477ca90fc0fc21b16d",
+      "metadata_source": "https://registry.npmjs.org/locate-character/3.0.0",
+      "raw_metadata_sha256": "e0116ad8b87ee6ec2d53ee1db2659f26a099879c7d8c886d9ab9c182c5380545",
+      "lock_integrity_matches": true,
+      "published_git_head": "4f08a59ec248121f7002abd02ee7b94e8eda06bc",
+      "reason": "已核对发布gitHead；GitHub同SHA提交可读，根目录未列独立许可文件，已安装README只声明MIT，未取得匹配提交的完整原文。"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@rolldown/binding-linux-x64-gnu",
+      "version": "1.2.13",
+      "manifest_sha256": "1f9c52e025068eda7e6f46bb7918177998855591d8b3e6474c3d92a8fe881909",
+      "metadata_source": "https://registry.npmjs.org/%40rolldown%2Fbinding-linux-x64-gnu/1.2.13",
+      "raw_metadata_sha256": "3f47faa5eb5093ac2a5037f8455f98aad7c2432949c84c3909a0c7f83406fb62",
+      "lock_integrity_matches": true,
+      "published_git_head": null,
+      "reason": "原生包及同版rolldown主包的发布元数据均无gitHead；已验证精确可选依赖，但未以主包通用许可冒充该二进制包匹配提交的原文。"
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "selectors",
+      "version": "0.38.0",
+      "manifest_sha256": "83630f5e117638281303f757127dfffc3f621c8d2ff03f99ff7f7589748bacd8",
+      "commit": "572ecba2d1600e7c3d490586692a209faf703baa",
+      "repository": "servo/stylo",
+      "package_path": "selectors",
+      "source_file": "selectors/lib.rs",
+      "source_git_blob_sha1": "e60fe5be257f03091569b56a149e7c95ab186bfb",
+      "source_sha256": "d54c6e13e9e952dac17d209171df8657e3cae93beaddace4906150cdec8d02e9",
+      "explicit_license_reference": "https://mozilla.org/MPL/2.0/",
+      "official_reference_resolved": "https://www.mozilla.org/en-US/MPL/2.0/",
+      "reason": "匹配提交完整树未列selectors独立许可文件；已安装lib.rs明确引用官方MPL2.0。保留为缺独立原文，未把通用SPDX或其他子包许可证当作本包归档。"
+    }
+  ],
+  "successful_supplements": [
+    "cargo libappindicator-sys 0.9.0",
+    "npm @tauri-apps/cli-linux-x64-gnu 2.12.1"
+  ],
+  "raw_metadata_directory": ".tools/runtime/license-upstreams-2026-10-16"
+}

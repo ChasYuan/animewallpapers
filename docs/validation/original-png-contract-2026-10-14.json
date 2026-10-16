@@ -1,0 +1,57 @@
+{
+  "applicationChanged": false,
+  "capturedAtUnixSeconds": 1791990147,
+  "method": "Rust anonymous HTTPS GET; no redirects/credentials/remote writes; fresh ID+Safe API v2 then validated files.yande.re variant URL; 8s connect/20s request; 2MiB metadata/8MiB body; bounded full JPEG decode",
+  "results": [
+    {
+      "bodyHttpStatus": 200,
+      "bodyVerified": true,
+      "decoded": {
+        "bytes": 1767407,
+        "height": 1384,
+        "md5Verified": true,
+        "sha256": "91d2a9457a035d473fcf5682180ca7ba38bce06ba6d22000bb0b1adf8b478a9e",
+        "width": 2200
+      },
+      "elapsedMs": 3119,
+      "metadataHttpStatus": 200,
+      "metadataSha256": "dc9c4967b36648c6844b84d9a9bdb674d1a121855e4e4c40249f90076d96ebe3",
+      "observedVariantRoute": "image",
+      "original-png": {
+        "declaredBytes": 1767407,
+        "height": 1384,
+        "url": "https://files.yande.re/image/a89a0575ceba54068629d8b35af2f832/yande.re%201270411%20dress%20kimihara_yua%20mikagami_mamizu%20pieces_wataridori_no_somnium%20pieces_yurikago_no_canaria%20whirlpool.png",
+        "width": 2200
+      },
+      "postId": 1270411,
+      "receivedBytes": 1767407
+    },
+    {
+      "bodyHttpStatus": 200,
+      "bodyVerified": true,
+      "decoded": {
+        "bytes": 2882693,
+        "height": 1080,
+        "md5Verified": true,
+        "sha256": "96f86ef15b223218a97849253f8fcd28c71920549cee9e6dd8276d536e9fd4fe",
+        "width": 1920
+      },
+      "elapsedMs": 1141,
+      "metadataHttpStatus": 200,
+      "metadataSha256": "a6c52e93f6e43d1f0b6782dd5310d6aaefe4d84111fcf3352949273ab4a663ab",
+      "observedVariantRoute": "image",
+      "original-png": {
+        "declaredBytes": 2882693,
+        "height": 1080,
+        "url": "https://files.yande.re/image/92dd107a8432154252a7eb5d18861d4e/yande.re%201270347%20dress%20makai_no_juumin%20skirt_lift%20wallpaper.png",
+        "width": 1920
+      },
+      "postId": 1270347,
+      "receivedBytes": 2882693
+    }
+  ],
+  "variant": "original-png",
+  "raw_directory": ".tools/runtime/original-png-fixed-contract-2026-10-14",
+  "scope": "Fresh anonymous Safe ID API, image/ID/MD5, PNG MIME/magic/IEND/full decode; 8MiB/16k/64MP; MD5 body verified",
+  "method_note": "Original probe method text inherited JPEG wording; selected original-png code used PNG decoder and boundary checks. Latest-page candidate read failed without detailed HTTP classification; fixed two IDs succeeded."
+}

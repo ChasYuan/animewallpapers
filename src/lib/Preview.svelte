@@ -4,9 +4,9 @@
   import { text } from './text';
   import { createPreviewLoader, PreviewLoadError, PreviewPriorityDispatch, previewFailure, previewReadFailure, type PreviewFailure } from './preview';
   import { previewQueue, type PreviewJob } from './preview-queue';
-  import type { PreviewPriority } from './contracts';
+  import type { PreviewPriority, ViewerVariant } from './contracts';
 
-  let { token, alt, priority, leaseOnly = false, onready, onfailure }: { token: string; alt: string; priority: PreviewPriority; leaseOnly?: boolean; onready?: (size: { width: number; height: number }, token: string) => void; onfailure?: (kind: PreviewFailure, token: string) => void } = $props();
+  let { token, alt, priority, leaseOnly = false, sample = false, viewerVariant = null, onready, onfailure }: { token: string; alt: string; priority: PreviewPriority; leaseOnly?: boolean; sample?: boolean; viewerVariant?: ViewerVariant | null; onready?: (size: { width: number; height: number }, token: string) => void; onfailure?: (kind: PreviewFailure, token: string) => void } = $props();
   let image = $state<HTMLImageElement>();
   let decoded = $state(false);
   let failure = $state<PreviewFailure | null>(null);
@@ -30,15 +30,16 @@
     if (!isTauri()) return;
     const requestedToken = token;
     const requestedLeaseOnly = leaseOnly;
+    const requestedVariant = viewerVariant ?? (sample ? 'sample' : null);
     const loader = createPreviewLoader(
       async () => {
         const requestedPriority = priority;
-        const value = await invoke<string>('acquire_preview', { token: requestedToken, priority: requestedPriority });
+        const value = await invoke<string>(requestedVariant === 'sample' ? 'acquire_viewer_sample' : requestedVariant !== null ? 'acquire_viewer_image' : 'acquire_preview', { token: requestedToken, priority: requestedPriority, ...(requestedVariant !== null ? { variant: requestedVariant } : {}) });
         priorityDispatch.acquired(requestedPriority);
         return value;
       },
       (resource) => { void invoke('release_preview', { resource }).catch(() => {}); },
-      async (value) => {
+      async (value, signal) => {
         resource = value;
         if (requestedLeaseOnly) return;
         const target = image;
@@ -46,8 +47,12 @@
         // 同一个 DOM 图片负责加载、显式解码和展示，不另建重复图片。
         const displayedResource = import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1'
           ? window.__ANIMEWALLPAPER_RESOURCE_URI__?.(value) ?? value : value;
-        target.src = convertFileSrc(displayedResource, 'preview');
-        try { await target.decode(); }
+        const source = convertFileSrc(displayedResource, 'preview');
+        try {
+          if (import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' && window.__ANIMEWALLPAPER_LOAD_IMAGE__)
+            await window.__ANIMEWALLPAPER_LOAD_IMAGE__(target, source, signal);
+          else { target.src = source; await target.decode(); }
+        }
         catch {
           // decode异常也可能是Rust读取失败；租约释放前只取固定分类，不重复网络请求。
           let kind: PreviewFailure;
@@ -73,5 +78,5 @@
 
 {#if failure}<span class="failure" data-preview-error={failure}>{failureText}</span>
 {:else if leaseOnly}<span data-preview-placeholder aria-hidden="true"></span>
-{:else}<img bind:this={image} {alt} data-priority={priority} data-decoded={decoded}
+{:else}<img bind:this={image} {alt} data-priority={priority} data-decoded={decoded} data-quality={viewerVariant ?? (sample ? 'sample' : 'preview')}
   decoding="async" style:opacity={decoded ? 1 : 0} />{/if}

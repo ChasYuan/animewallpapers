@@ -9,12 +9,18 @@ mod cache;
 mod disk;
 mod reads;
 mod scheduler;
+mod viewer;
 use cache::{PREVIEW_CACHE_BYTES, PREVIEW_CACHE_ENTRIES, PreviewCache};
 pub use scheduler::PreviewPriority;
 use scheduler::PreviewScheduler;
+pub use viewer::ViewerVariant;
 
 pub enum Source {
     Remote(Url),
+    ViewerImage {
+        image: providers::sample::Sample,
+        kind: ViewerVariant,
+    },
     Offline(Vec<u8>),
     #[cfg(feature = "smoke-test")]
     OfflineJpeg(Vec<u8>),
@@ -47,7 +53,9 @@ impl PreviewFailure {
     fn from_error(error: &AppError) -> Self {
         match error.code {
             "network" => Self::Network,
-            "preview_failed" | "contract" | "response_too_large" => Self::Response,
+            "preview_failed" | "contract" | "response_too_large" | "download_integrity" => {
+                Self::Response
+            }
             "busy" => Self::Busy,
             "resource_denied" | "cancelled" => Self::ResourceDenied,
             _ => Self::Unknown,
@@ -64,6 +72,10 @@ const MAX_PREVIEW_LEASES: usize = 256;
 #[derive(Default, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PreviewReadStats {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub viewer_sample_leases: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub viewer_validation_active: Option<u64>,
     pub memory_hits: u64,
     pub disk_hits: u64,
     pub network_attempts: u64,
@@ -118,12 +130,14 @@ pub struct Resources {
     pub parsers: Arc<Semaphore>,
     pub(crate) samples: Mutex<HashMap<String, providers::sample::Sample>>,
     pub(crate) jpegs: Mutex<HashMap<String, providers::sample::Sample>>,
+    pub(crate) originals: Mutex<HashMap<String, providers::sample::Sample>>,
     slots: Semaphore,
     network: PreviewScheduler,
     reads: reads::SharedReads,
     cache: Mutex<PreviewCache>,
     disk: Mutex<Option<Arc<disk::DiskCache>>>,
     leases: Mutex<LeaseRegistry>,
+    viewer_validation: Arc<Semaphore>,
     #[cfg(any(test, feature = "smoke-test"))]
     read_stats: Mutex<PreviewReadStats>,
 }
@@ -144,6 +158,7 @@ impl Resources {
             parsers: Arc::new(Semaphore::new(2)),
             samples: Mutex::new(HashMap::new()),
             jpegs: Mutex::new(HashMap::new()),
+            originals: Mutex::new(HashMap::new()),
             slots: Semaphore::new(32),
             network: PreviewScheduler::new(),
             reads: reads::SharedReads::default(),
@@ -156,6 +171,7 @@ impl Resources {
                 entries: HashMap::new(),
                 next: 1,
             }),
+            viewer_validation: Arc::new(Semaphore::new(1)),
             #[cfg(any(test, feature = "smoke-test"))]
             read_stats: Mutex::new(PreviewReadStats {
                 ipc_acquire_requests: Some(0),
@@ -184,6 +200,17 @@ impl Resources {
     #[cfg(any(test, feature = "smoke-test"))]
     pub fn preview_read_stats(&self) -> PreviewReadStats {
         let mut stats = self.read_stats.lock().expect("预览采样锁").clone();
+        stats.viewer_sample_leases = Some(
+            self.leases
+                .lock()
+                .expect("预览租约锁")
+                .entries
+                .values()
+                .filter(|lease| matches!(lease.entry.source, Source::ViewerImage { .. }))
+                .count() as u64,
+        );
+        stats.viewer_validation_active =
+            Some((1 - self.viewer_validation.available_permits()) as u64);
         stats.active_leases = Some(self.leases.lock().expect("预览租约锁").entries.len() as u64);
         stats.registered_resources = Some(self.entries.lock().expect("资源表锁").len() as u64);
         let (entries, bytes) = self.cache.lock().expect("预览缓存锁").usage();
@@ -243,6 +270,7 @@ impl Resources {
         entries.clear();
         self.samples.lock().expect("高清预览元数据锁").clear();
         self.jpegs.lock().expect("JPEG元数据锁").clear();
+        self.originals.lock().expect("原文件元数据锁").clear();
         self.posts.lock().expect("图片元数据锁").clear();
         self.leases.lock().expect("预览租约锁").entries.clear();
         Ok(())
@@ -262,6 +290,10 @@ impl Resources {
         self.jpegs
             .lock()
             .expect("JPEG元数据锁")
+            .retain(|token, _| !token.starts_with("lookup-"));
+        self.originals
+            .lock()
+            .expect("原文件元数据锁")
             .retain(|token, _| !token.starts_with("lookup-"));
         self.posts
             .lock()
@@ -301,6 +333,10 @@ impl Resources {
             .lock()
             .expect("JPEG元数据锁")
             .retain(|token, _| !token.starts_with("lookup-"));
+        self.originals
+            .lock()
+            .expect("原文件元数据锁")
+            .retain(|token, _| !token.starts_with("lookup-"));
         self.posts
             .lock()
             .expect("图片元数据锁")
@@ -316,6 +352,12 @@ impl Resources {
             Source::Remote(item.preview_url)
         };
         if !offline {
+            if let Some(image) = item.original.take() {
+                self.originals
+                    .lock()
+                    .expect("原文件元数据锁")
+                    .insert(token.clone(), image);
+            }
             if let Some(jpeg) = item.jpeg.take() {
                 self.jpegs
                     .lock()
@@ -354,6 +396,8 @@ impl Resources {
             .send_modify(|current| *current = current.saturating_add(1));
         entries.clear();
         self.samples.lock().expect("高清预览元数据锁").clear();
+        self.jpegs.lock().expect("JPEG元数据锁").clear();
+        self.originals.lock().expect("原文件元数据锁").clear();
         self.posts.lock().expect("图片元数据锁").clear();
         self.leases.lock().expect("预览租约锁").entries.clear();
     }
@@ -374,35 +418,41 @@ impl Resources {
         Ok(post)
     }
     pub fn trusted_sample(&self, token: &str) -> Result<providers::sample::Sample, AppError> {
-        self.trusted_download_image(token, false)
+        self.trusted_download_image(token, crate::core::image::VariantKind::Sample)
     }
     pub fn trusted_jpeg(&self, token: &str) -> Result<providers::sample::Sample, AppError> {
-        self.trusted_download_image(token, true)
+        self.trusted_download_image(token, crate::core::image::VariantKind::Jpeg)
+    }
+    pub fn trusted_original(&self, token: &str) -> Result<providers::sample::Sample, AppError> {
+        self.trusted_download_image(token, crate::core::image::VariantKind::Original)
     }
     fn trusted_download_image(
         &self,
         token: &str,
-        jpeg: bool,
+        kind: crate::core::image::VariantKind,
     ) -> Result<providers::sample::Sample, AppError> {
         let post = self.trusted_live_post(token)?;
-        (if jpeg { &self.jpegs } else { &self.samples })
-            .lock()
-            .expect("高清预览元数据锁")
-            .get(token)
-            .filter(|sample| {
-                post.site == crate::core::Site::Yandere && sample.post_id == post.post_id
-            })
-            .cloned()
-            .ok_or_else(|| {
-                AppError::new(
-                    if jpeg {
-                        "jpeg_unavailable"
-                    } else {
-                        "sample_unavailable"
-                    },
-                    "当前图片没有已验证的对应JPEG下载入口",
-                )
-            })
+        (match kind {
+            crate::core::image::VariantKind::Sample => &self.samples,
+            crate::core::image::VariantKind::Jpeg => &self.jpegs,
+            crate::core::image::VariantKind::Original => &self.originals,
+            crate::core::image::VariantKind::Preview => return Err(AppError::cancelled()),
+        })
+        .lock()
+        .expect("高清预览元数据锁")
+        .get(token)
+        .filter(|sample| post.site == crate::core::Site::Yandere && sample.post_id == post.post_id)
+        .cloned()
+        .ok_or_else(|| {
+            AppError::new(
+                match kind {
+                    crate::core::image::VariantKind::Original => "original_unavailable",
+                    crate::core::image::VariantKind::Jpeg => "jpeg_unavailable",
+                    _ => "sample_unavailable",
+                },
+                "当前图片没有已验证的对应JPEG下载入口",
+            )
+        })
     }
     #[cfg(feature = "smoke-test")]
     pub(crate) fn smoke_download_tokens(&self, ids: &[u64]) -> Result<Vec<String>, AppError> {
@@ -518,6 +568,9 @@ impl Resources {
         if let Source::Remote(url) = &lease.entry.source {
             self.reads.refresh(url.as_str(), &self.network);
         }
+        if let Source::ViewerImage { image: sample, .. } = &lease.entry.source {
+            self.network.set_priority(sample.request_key(), priority);
+        }
         Ok(())
     }
 
@@ -570,6 +623,18 @@ impl Resources {
             .await
     }
 
+    #[cfg(all(test, target_os = "linux"))]
+    pub(crate) async fn prime_preview_fixture(
+        &self,
+        token: &str,
+        body: Vec<u8>,
+    ) -> Result<(), AppError> {
+        let resource = self.acquire_preview(token)?;
+        let result = self.read_with(&resource, |_| async move { Ok(body) }).await;
+        self.release_preview(&resource);
+        result.map(|_| ())
+    }
+
     // 测量专用：稳定URI仍须有同一代次、同一离线正文的活动租约，不允许远端资源。
     #[cfg(any(test, feature = "smoke-test"))]
     pub async fn read_stable_offline_preview(
@@ -612,6 +677,24 @@ impl Resources {
         F: FnOnce(Url) -> Fut,
         Fut: std::future::Future<Output = Result<Vec<u8>, AppError>>,
     {
+        self.read_with_fetch(token, fetch, |sample| async move {
+            sample.read(&self.client).await
+        })
+        .await
+    }
+
+    async fn read_with_fetch<F, Fut, G, GFuture>(
+        &self,
+        token: &str,
+        fetch: F,
+        fetch_sample: G,
+    ) -> Result<(Vec<u8>, &'static str), AppError>
+    where
+        F: FnOnce(Url) -> Fut,
+        Fut: std::future::Future<Output = Result<Vec<u8>, AppError>>,
+        G: FnOnce(providers::sample::Sample) -> GFuture,
+        GFuture: std::future::Future<Output = Result<Vec<u8>, AppError>>,
+    {
         let lease = self
             .leases
             .lock()
@@ -637,6 +720,7 @@ impl Resources {
                 // 先登记需求，再等待原标识的锁；同标识的可见挂载也能提升共享传输。
                 let shared = match &entry.source {
                     Source::Remote(url) => Some(self.reads.join(url.as_str(), lease.priority.clone(), &self.network)?),
+                    Source::ViewerImage { .. } => None,
                     Source::Offline(_) => None,
                     #[cfg(feature = "smoke-test")]
                     Source::OfflineJpeg(_) => None,
@@ -645,13 +729,44 @@ impl Resources {
                 };
                 let _guard = entry.read_lock.lock().await;
                 let mime = match &entry.source {
-                    Source::Remote(_) => "image/jpeg", Source::Offline(_) => "image/svg+xml",
+                    Source::Remote(_) => "image/jpeg", Source::ViewerImage { image, .. } => image.format.mime(), Source::Offline(_) => "image/svg+xml",
                     #[cfg(feature = "smoke-test")]
                     Source::OfflineJpeg(_) => "image/jpeg",
                     #[cfg(feature = "smoke-test")]
                     Source::Failure(_) => "text/plain",
                 };
                 let body = match &entry.source {
+                    Source::ViewerImage { image: sample, .. } => {
+                        // 许可随实际解码线程退出；取消Future不提前开放另一个高清解码。
+                        let validation = self.viewer_validation.clone().try_acquire_owned()
+                            .map_err(|_| AppError::new("busy", "高清图片仍在处理，请稍后再试"))?;
+                        let body = {
+                            let _network = self.network.acquire(sample.request_key(), lease.priority.clone()).await?;
+                            #[cfg(any(test, feature = "smoke-test"))]
+                            { self.read_stats.lock().expect("预览采样锁").network_attempts += 1; }
+                            fetch_sample(sample.clone()).await?
+                        };
+                        #[cfg(any(test, feature = "smoke-test"))]
+                        { self.read_stats.lock().expect("预览采样锁").network_bytes += body.len() as u64; }
+                        let expected = (sample.width, sample.height);
+                        let bytes = sample.bytes;
+                        let format = sample.format;
+                        let expected_md5 = sample.md5.clone();
+                        tauri::async_runtime::spawn_blocking(move || {
+                            let _validation = validation;
+                            if body.len() as u64 != bytes || body.len() > providers::sample::MAX_SAMPLE_BYTES {
+                                return Err(AppError::new("contract", "高清正文与大小声明不符"));
+                            }
+                            if expected_md5.as_deref().is_some_and(|expected| {
+                                use md5::Digest;
+                                format!("{:x}", md5::Md5::digest(&body)) != expected
+                            }) {
+                                return Err(AppError::new("download_integrity", "高清原文件摘要与声明不符"));
+                            }
+                            viewer::validate_body(&body, format, expected)?;
+                            Ok(body)
+                        }).await.map_err(|_| AppError::contract())??
+                    },
                     Source::Offline(body) => {
                         #[cfg(any(test, feature = "smoke-test"))]
                         { let mut stats = self.read_stats.lock().expect("预览采样锁");
@@ -754,6 +869,67 @@ pub fn raster_placeholder(id: u64) -> Result<Vec<u8>, AppError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn original_tokens_are_revoked_on_lookup_cancel_generation_and_application_cancel() {
+        let mut body: serde_json::Value =
+            serde_json::from_slice(include_bytes!("../fixtures/yandere-api-v2.json")).unwrap();
+        let id = body["posts"][0]["id"].as_u64().unwrap();
+        let md5 = "0123456789abcdef0123456789abcdef";
+        body["posts"][0]["md5"] = serde_json::json!(md5);
+        body["posts"][0]["file_url"] = serde_json::json!(format!(
+            "https://files.yande.re/image/{md5}/yande.re%20{id}%20tag.jpg"
+        ));
+        body["posts"][0]["file_ext"] = serde_json::json!("jpg");
+        body["posts"][0]["file_size"] = serde_json::json!(100);
+        let parsed = || {
+            providers::parse_api_list(
+                &serde_json::to_vec(&body).unwrap(),
+                &crate::core::SearchSpec::new(
+                    crate::core::Site::Yandere,
+                    crate::core::Rating::Safe,
+                    1,
+                    3,
+                ),
+            )
+            .unwrap()
+            .remove(0)
+        };
+        let resources = Resources::new().unwrap();
+        resources.begin(1).unwrap();
+        let post = resources.register_lookup(1, 0, parsed(), false).unwrap();
+        let image = resources.trusted_original(&post.preview_token).unwrap();
+        assert_eq!(image.post_id, id);
+        resources.cancel_lookup();
+        assert!(resources.trusted_original(&post.preview_token).is_err());
+        assert!(resources.originals.lock().unwrap().is_empty());
+        let revision = *resources.lookup.borrow();
+        let offline = resources
+            .register_lookup(1, revision, parsed(), true)
+            .unwrap();
+        assert!(resources.trusted_original(&offline.preview_token).is_err());
+        assert!(
+            offline
+                .image_variants
+                .iter()
+                .all(|image| !image.download_available)
+        );
+        resources
+            .register_lookup(1, revision, parsed(), false)
+            .unwrap();
+        resources.begin(2).unwrap();
+        assert!(resources.originals.lock().unwrap().is_empty());
+        resources
+            .register_lookup(2, revision, parsed(), false)
+            .unwrap();
+        resources
+            .jpegs
+            .lock()
+            .unwrap()
+            .insert("synthetic-jpeg".into(), image);
+        resources.cancel();
+        assert!(resources.originals.lock().unwrap().is_empty());
+        assert!(resources.jpegs.lock().unwrap().is_empty());
+    }
     #[test]
     fn jpeg_tokens_require_live_registration_and_lookup_cleanup_revokes_metadata() {
         let mut body: serde_json::Value =

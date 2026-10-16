@@ -1,6 +1,7 @@
 //! 数据库快照与隔离恢复演练；不包含图片文件，不提供覆盖恢复入口。
 use super::{Database, MIGRATIONS, Storage, storage_error};
 use crate::core::AppError;
+pub use crate::core::recovery::SnapshotSummary;
 use rusqlite::{Connection, OpenFlags};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -12,6 +13,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 pub mod files;
+pub mod profiles;
 const MAX_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_SNAPSHOTS: usize = 8;
 static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -35,17 +37,6 @@ pub struct SnapshotReceipt {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub summary: Option<SnapshotSummary>,
 }
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct SnapshotSummary {
-    pub local_favorites: u64,
-    pub search_history: u64,
-    pub view_history: u64,
-    pub saved_searches: u64,
-    pub mirror_records: u64,
-    pub sync_records: u64,
-    pub download_records: u64,
-}
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SnapshotRehearsal {
@@ -59,7 +50,7 @@ pub struct SnapshotRehearsal {
     pub temporary_copy_removed: bool,
 }
 
-fn summary(connection: &Connection) -> Result<SnapshotSummary, AppError> {
+pub(super) fn summary(connection: &Connection) -> Result<SnapshotSummary, AppError> {
     let transaction = connection
         .unchecked_transaction()
         .map_err(|_| error("snapshot_corrupt"))?;
@@ -362,6 +353,7 @@ pub(super) fn verify(root: &Path, id: &str) -> Result<SnapshotReceipt, AppError>
 // 仅清理本次 create_new 建立的目录及已知 SQLite 文件；不递归删除其他内容。
 struct RehearsalCopy {
     path: PathBuf,
+    database_name: &'static str,
     removed: bool,
 }
 impl RehearsalCopy {
@@ -370,10 +362,10 @@ impl RehearsalCopy {
             return Ok(());
         }
         for name in [
-            "database.sqlite3",
-            "database.sqlite3-wal",
-            "database.sqlite3-shm",
-            "database.sqlite3-journal",
+            self.database_name.to_string(),
+            format!("{}-wal", self.database_name),
+            format!("{}-shm", self.database_name),
+            format!("{}-journal", self.database_name),
         ] {
             match fs::remove_file(self.path.join(name)) {
                 Ok(()) => {}
@@ -421,6 +413,7 @@ pub(super) fn rehearse(root: &Path, id: &str) -> Result<SnapshotRehearsal, AppEr
         .map_err(|_| error("snapshot_file"))?;
     let mut temporary = RehearsalCopy {
         path: folder,
+        database_name: "database.sqlite3",
         removed: false,
     };
     let path = temporary.path.join("database.sqlite3");
@@ -439,6 +432,17 @@ pub(super) fn rehearse(root: &Path, id: &str) -> Result<SnapshotRehearsal, AppEr
         // 在副本上走真实启动迁移／中断恢复，不启动资源／网络／账号工作器。
         let database = Database::open(&path).map_err(|_| error("snapshot_rehearsal_failed"))?;
         let connection = &database.connection;
+        // 恢复演练副本不继承外部目录权限；原始快照与源数据库保持不变。
+        database
+            .save_download_directory_permission(None)
+            .map_err(|_| error("snapshot_rehearsal_failed"))?;
+        if database
+            .download_directory_permission()
+            .map_err(|_| error("snapshot_rehearsal_failed"))?
+            .is_some()
+        {
+            return Err(error("snapshot_rehearsal_failed"));
+        }
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .map_err(|_| error("snapshot_rehearsal_failed"))?;
@@ -683,6 +687,17 @@ mod tests {
                 .unwrap();
             connection.execute_batch("INSERT INTO posts VALUES ('yandere',1,32,24,'synthetic','safe',3); INSERT INTO local_favorites(favorite_id,site,post_id) VALUES (42,'yandere',1); UPDATE settings SET rating='safe';").unwrap();
             let mut database = Database { connection };
+            if version >= 18 {
+                database
+                    .save_download_directory_permission(Some(
+                        super::super::download_directory::DirectoryIdentity {
+                            path: "/never/access/directory".into(),
+                            device: 1,
+                            inode: 2,
+                        },
+                    ))
+                    .unwrap();
+            }
             let root = dir.0.join(format!("version-{version}"));
             let snapshot = database.create_snapshot(&root).unwrap();
             let bytes = fs::read(&snapshot.path).unwrap();
@@ -692,6 +707,9 @@ mod tests {
             assert_eq!(report.summary.local_favorites, 1);
             assert!(report.sessions_revoked && report.work_paused && report.temporary_copy_removed);
             assert_eq!(fs::read(&snapshot.path).unwrap(), bytes);
+            if version >= 18 {
+                assert!(database.download_directory_permission().unwrap().is_some());
+            }
             assert_eq!(fs::read_dir(&root).unwrap().count(), 1);
             let copied =
                 Connection::open_with_flags(&snapshot.path, OpenFlags::SQLITE_OPEN_READ_ONLY)
@@ -799,6 +817,7 @@ mod tests {
         fs::write(private.join("user-file"), b"preserve").unwrap();
         let mut copy = RehearsalCopy {
             path: private.clone(),
+            database_name: "database.sqlite3",
             removed: false,
         };
         assert_eq!(
@@ -1122,6 +1141,7 @@ mod tests {
         let storage = Storage {
             sender,
             snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
+            identity: std::sync::Arc::new(()),
         };
         let copy = storage.clone();
         let path = root.clone();
@@ -1169,6 +1189,7 @@ mod tests {
         let storage = Storage {
             sender,
             snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
+            identity: std::sync::Arc::new(()),
         };
         let copy = storage.clone();
         let path = root.clone();

@@ -1,0 +1,70 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "75122e08294f94da1f33ddf3f7b1e3cbf4e699224e1b4d53663c9f00a1b944de",
+  "phases": [
+    {
+      "phase": "downloads-directory-cancel",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "downloads-directory-cancel-complete",
+        "alert": "",
+        "connection": "native-directory-synthetic-cancel"
+      }
+    },
+    {
+      "phase": "downloads-directory-save",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 1,
+        "stage": "downloads-directory-save-complete",
+        "alert": "",
+        "connection": "native-directory-synthetic-response"
+      }
+    },
+    {
+      "phase": "downloads-directory-restore",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-directory-restore-complete",
+        "alert": "",
+        "connection": "native-directory-synthetic-response"
+      }
+    }
+  ],
+  "passed": true,
+  "variant": "sample",
+  "directory_input": "GTK FileChooserNative programmatic response; not physical user input",
+  "file_audit": {
+    "passed": true,
+    "database_integrity": "ok",
+    "task_count": 1,
+    "variant": "sample",
+    "bytes": 334936,
+    "sha256": "45f9527433afc4afc55b7db5f6907bb39834d56daeee37cc42f970eb852b39e5",
+    "state": "completed",
+    "needs_verification": false,
+    "external_destination_matches": true,
+    "default_directory_untouched": true,
+    "temporary_files_remaining": 0
+  }
+}

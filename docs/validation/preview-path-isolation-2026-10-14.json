@@ -1,0 +1,2663 @@
+{
+  "schema_version": 1,
+  "evidence_date": "2026-10-14",
+  "status": "三模式1800秒对照完成；诊断执行通过，资源稳定验收未通过",
+  "scope": "M1-05/M5-04预览路径隔离；生产路径和长期资源预算均未据此通过",
+  "fixed_binary_sha256": "54bddf2275f56b49bab446a80aadf5dffbe4ba3ed45d05b452b5b5c23383c27a",
+  "comparison_limitations": [
+    "单机KDE/XWayland兼容后端、固定合成千条元数据、各组独立空XDG",
+    "单次顺序对照；采样器在组间增加默认关闭的诊断字段，滚动与采样循环未变",
+    "无图对照不能替代普通浏览；不把rAF称为实际呈现",
+    "固定副本lease-only未接图片完成/失败回调，normal包含测量回调；差异覆盖加载后的回调路径，不能单归decode"
+  ],
+  "runs": [
+    {
+      "preview_mode": "placeholder",
+      "raw_directory": ".tools/runtime/preview-path-placeholder-long-2026-10-13",
+      "report_sha256": "1f582b1773f052a42f02e01155540a54d0c7d0d30b719a504f1a8224e928ad35",
+      "execution_passed": true,
+      "duration_seconds": 1800,
+      "checkpoint_count": 60,
+      "viewport": {
+        "viewportWidth": 1544,
+        "viewportHeight": 619,
+        "devicePixelRatio": 1.5,
+        "maxMounted": 42,
+        "maxDecoded": 0
+      },
+      "resource_summary": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 596951040,
+        "peak_pss_sum_bytes": 387478528,
+        "p95_cpu_percent_one_core": 31.783475996043197
+      },
+      "pss_trend": {
+        "window_ms": 300000,
+        "first_samples": 1357,
+        "last_samples": 1361,
+        "first_median_bytes": 355335168,
+        "last_median_bytes": 356046848,
+        "delta_bytes": 711680,
+        "linear_fit": {
+          "points": 60,
+          "slope_bytes_per_minute": 171652.04479087325,
+          "r_squared": 0.086991047177177
+        },
+        "missing_samples": 0
+      },
+      "preview_mode_receipt": {
+        "actual": "placeholder",
+        "post_disable_preview_requests": 0,
+        "startup_counts": {
+          "ipcAcquireRequests": 4,
+          "ipcReleaseRequests": 4,
+          "ipcPriorityRequests": 0,
+          "offlineSvgReads": 0,
+          "offlineJpegReads": 0
+        },
+        "scope": "同一虚拟网格关闭预览组件；起点前可能加载启动预览，不证明正常图片链路稳定"
+      },
+      "queue_lifecycle": {
+        "sample_count": 1860,
+        "unmeasured_checkpoints": 0,
+        "non_idle_samples": 0,
+        "settled_checkpoints": 60,
+        "sampled_queue_peaks": {
+          "tasks": 0,
+          "waiting": 0,
+          "running": 0,
+          "ready": 0,
+          "cancelledRunning": 0
+        },
+        "checkpoint_read_peaks": {
+          "readSlotsInUse": 0,
+          "sharedReadRegistrations": 0,
+          "sharedReadsActive": 0,
+          "sharedReadMembers": 0,
+          "networkWaiting": 0,
+          "networkActive": 0
+        },
+        "ipc_callbacks": {
+          "measured_samples": 1860,
+          "sampled_peak": 0,
+          "measured_settled_checkpoints": 60,
+          "settled_peak": 0
+        },
+        "scope": "队列每秒及动作边界采样，Rust仅段末且逐锁近似；不是瞬态全量峰值或原生解码内存证明"
+      },
+      "process_pss_trends": [
+        {
+          "role": "app",
+          "pss_trends": {
+            "whole": {
+              "points": 60,
+              "slope_bytes_per_minute": 50889.08185357297,
+              "r_squared": 0.9930526477738127
+            },
+            "last_10min": {
+              "points": 19,
+              "slope_bytes_per_minute": 48470.20176800729,
+              "r_squared": 0.9994880631819666
+            },
+            "last_5min": {
+              "points": 9,
+              "slope_bytes_per_minute": 48025.03867291381,
+              "r_squared": 0.9968683208083509
+            }
+          }
+        },
+        {
+          "role": "network",
+          "pss_trends": {
+            "whole": {
+              "points": 60,
+              "slope_bytes_per_minute": 276.70789958926207,
+              "r_squared": 0.03908714722921397
+            },
+            "last_10min": {
+              "points": 19,
+              "slope_bytes_per_minute": 0.0,
+              "r_squared": 0
+            },
+            "last_5min": {
+              "points": 9,
+              "slope_bytes_per_minute": 0.0,
+              "r_squared": 0
+            }
+          }
+        },
+        {
+          "role": "webview",
+          "pss_trends": {
+            "whole": {
+              "points": 60,
+              "slope_bytes_per_minute": 120500.5288480769,
+              "r_squared": 0.045320373606700166
+            },
+            "last_10min": {
+              "points": 19,
+              "slope_bytes_per_minute": -63952.94787930669,
+              "r_squared": 0.09498654263883632
+            },
+            "last_5min": {
+              "points": 9,
+              "slope_bytes_per_minute": -97142.47705202785,
+              "r_squared": 0.07586390531261517
+            }
+          }
+        }
+      ],
+      "frame_summary": {
+        "segment_p99_max_ms": 18.0,
+        "max_interval_ms": 20.0
+      },
+      "terminal_database": {
+        "passed": true,
+        "quick_check_ok": true,
+        "foreign_keys_ok": true,
+        "favorites_remaining": 0,
+        "view_records": 0,
+        "query_records": 1,
+        "sync_operations": 0
+      },
+      "memory_snapshots": [
+        {
+          "schema_version": 1,
+          "utc_epoch_ms": 1791905511968.474,
+          "root_pid": 36213,
+          "processes": [
+            {
+              "pid": 36224,
+              "start_ticks": 358367,
+              "role": "network",
+              "rollup_available": true,
+              "rss_bytes": 66707456,
+              "pss_bytes": 33913856,
+              "pss_anon_bytes": 23306240,
+              "pss_file_bytes": 10607616,
+              "pss_shmem_bytes": 0,
+              "private_clean_bytes": 2338816,
+              "private_dirty_bytes": 23306240,
+              "anonymous_bytes": 23306240,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            },
+            {
+              "pid": 36227,
+              "start_ticks": 358367,
+              "role": "webview",
+              "rollup_available": true,
+              "rss_bytes": 277147648,
+              "pss_bytes": 209347584,
+              "pss_anon_bytes": 112431104,
+              "pss_file_bytes": 73839616,
+              "pss_shmem_bytes": 23076864,
+              "private_clean_bytes": 60432384,
+              "private_dirty_bytes": 112467968,
+              "anonymous_bytes": 112431104,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            },
+            {
+              "pid": 36213,
+              "start_ticks": 358359,
+              "role": "app",
+              "rollup_available": true,
+              "rss_bytes": 234385408,
+              "pss_bytes": 122696704,
+              "pss_anon_bytes": 47992832,
+              "pss_file_bytes": 43979776,
+              "pss_shmem_bytes": 30724096,
+              "private_clean_bytes": 26042368,
+              "private_dirty_bytes": 47996928,
+              "anonymous_bytes": 47992832,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            }
+          ],
+          "scope": "单次进程树近似快照，固定内存分类；不识别JS堆、原生解码或分配器泄漏，缺项保持null"
+        },
+        {
+          "schema_version": 1,
+          "utc_epoch_ms": 1791906934594.048,
+          "root_pid": 36213,
+          "processes": [
+            {
+              "pid": 36224,
+              "start_ticks": 358367,
+              "role": "network",
+              "rollup_available": true,
+              "rss_bytes": 66707456,
+              "pss_bytes": 33916928,
+              "pss_anon_bytes": 23306240,
+              "pss_file_bytes": 10610688,
+              "pss_shmem_bytes": 0,
+              "private_clean_bytes": 2347008,
+              "private_dirty_bytes": 23306240,
+              "anonymous_bytes": 23306240,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            },
+            {
+              "pid": 36227,
+              "start_ticks": 358367,
+              "role": "webview",
+              "rollup_available": true,
+              "rss_bytes": 269307904,
+              "pss_bytes": 201394176,
+              "pss_anon_bytes": 104517632,
+              "pss_file_bytes": 73799680,
+              "pss_shmem_bytes": 23076864,
+              "private_clean_bytes": 60309504,
+              "private_dirty_bytes": 104554496,
+              "anonymous_bytes": 104517632,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            },
+            {
+              "pid": 36213,
+              "start_ticks": 358359,
+              "role": "app",
+              "rollup_available": true,
+              "rss_bytes": 235573248,
+              "pss_bytes": 123881472,
+              "pss_anon_bytes": 49180672,
+              "pss_file_bytes": 43976704,
+              "pss_shmem_bytes": 30724096,
+              "private_clean_bytes": 26038272,
+              "private_dirty_bytes": 49184768,
+              "anonymous_bytes": 49180672,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            }
+          ],
+          "scope": "单次进程树近似快照，固定内存分类；不识别JS堆、原生解码或分配器泄漏，缺项保持null"
+        },
+        {
+          "schema_version": 1,
+          "utc_epoch_ms": 1791906239839.731,
+          "root_pid": 36213,
+          "processes": [
+            {
+              "pid": 36224,
+              "start_ticks": 358367,
+              "role": "network",
+              "rollup_available": true,
+              "rss_bytes": 66707456,
+              "pss_bytes": 33891328,
+              "pss_anon_bytes": 23306240,
+              "pss_file_bytes": 10585088,
+              "pss_shmem_bytes": 0,
+              "private_clean_bytes": 2318336,
+              "private_dirty_bytes": 23306240,
+              "anonymous_bytes": 23306240,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            },
+            {
+              "pid": 36227,
+              "start_ticks": 358367,
+              "role": "webview",
+              "rollup_available": true,
+              "rss_bytes": 266534912,
+              "pss_bytes": 198606848,
+              "pss_anon_bytes": 101744640,
+              "pss_file_bytes": 73785344,
+              "pss_shmem_bytes": 23076864,
+              "private_clean_bytes": 60309504,
+              "private_dirty_bytes": 101781504,
+              "anonymous_bytes": 101744640,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            },
+            {
+              "pid": 36213,
+              "start_ticks": 358359,
+              "role": "app",
+              "rollup_available": true,
+              "rss_bytes": 235008000,
+              "pss_bytes": 123265024,
+              "pss_anon_bytes": 48615424,
+              "pss_file_bytes": 43925504,
+              "pss_shmem_bytes": 30724096,
+              "private_clean_bytes": 25985024,
+              "private_dirty_bytes": 48619520,
+              "anonymous_bytes": 48615424,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            }
+          ],
+          "scope": "单次进程树近似快照，固定内存分类；不识别JS堆、原生解码或分配器泄漏，缺项保持null"
+        }
+      ]
+    },
+    {
+      "preview_mode": "lease-only",
+      "raw_directory": ".tools/runtime/preview-path-lease-long-2026-10-14",
+      "report_sha256": "cf8efbfa8dac904f5ff808559af5cc0d235309023cbf8a180c2faf0592e2260b",
+      "execution_passed": true,
+      "duration_seconds": 1800,
+      "checkpoint_count": 60,
+      "viewport": {
+        "viewportWidth": 1544,
+        "viewportHeight": 619,
+        "devicePixelRatio": 1.5,
+        "maxMounted": 42,
+        "maxDecoded": 0
+      },
+      "resource_summary": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 598675456,
+        "peak_pss_sum_bytes": 388441088,
+        "p95_cpu_percent_one_core": 45.32903759103601
+      },
+      "pss_trend": {
+        "window_ms": 300000,
+        "first_samples": 1360,
+        "last_samples": 1360,
+        "first_median_bytes": 361358336,
+        "last_median_bytes": 367608832,
+        "delta_bytes": 6250496,
+        "linear_fit": {
+          "points": 60,
+          "slope_bytes_per_minute": 426737.50707795355,
+          "r_squared": 0.4309137551471099
+        },
+        "missing_samples": 0
+      },
+      "preview_mode_receipt": {
+        "actual": "lease-only",
+        "post_disable_image_reads": 0,
+        "observed_acquire_requests": 116700,
+        "observed_release_requests": 116700,
+        "scope": "同网格保留预览队列、租约与优先级IPC，跳过图片协议读取/解码；不能代替普通图片浏览验收"
+      },
+      "queue_lifecycle": {
+        "sample_count": 1860,
+        "unmeasured_checkpoints": 0,
+        "non_idle_samples": 1030,
+        "settled_checkpoints": 60,
+        "sampled_queue_peaks": {
+          "tasks": 7,
+          "waiting": 0,
+          "running": 0,
+          "ready": 7,
+          "cancelledRunning": 0
+        },
+        "checkpoint_read_peaks": {
+          "readSlotsInUse": 0,
+          "sharedReadRegistrations": 0,
+          "sharedReadsActive": 0,
+          "sharedReadMembers": 0,
+          "networkWaiting": 0,
+          "networkActive": 0
+        },
+        "ipc_callbacks": {
+          "measured_samples": 1860,
+          "sampled_peak": 0,
+          "measured_settled_checkpoints": 60,
+          "settled_peak": 0
+        },
+        "scope": "队列每秒及动作边界采样，Rust仅段末且逐锁近似；不是瞬态全量峰值或原生解码内存证明"
+      },
+      "preview_ipc": {
+        "ipcAcquireRequests": {
+          "first_checkpoint": 1975,
+          "last_checkpoint": 116730,
+          "observed_delta": 114755
+        },
+        "ipcReleaseRequests": {
+          "first_checkpoint": 1947,
+          "last_checkpoint": 116702,
+          "observed_delta": 114755
+        },
+        "ipcPriorityRequests": {
+          "first_checkpoint": 3918,
+          "last_checkpoint": 235080,
+          "observed_delta": 231162
+        }
+      },
+      "process_pss_trends": [
+        {
+          "role": "app",
+          "pss_trends": {
+            "whole": {
+              "points": 60,
+              "slope_bytes_per_minute": 49987.48962150217,
+              "r_squared": 0.9983642150715654
+            },
+            "last_10min": {
+              "points": 19,
+              "slope_bytes_per_minute": 51096.14682246559,
+              "r_squared": 0.9941117145711269
+            },
+            "last_5min": {
+              "points": 9,
+              "slope_bytes_per_minute": 50618.888667148465,
+              "r_squared": 0.9681882988516871
+            }
+          }
+        },
+        {
+          "role": "network",
+          "pss_trends": {
+            "whole": {
+              "points": 60,
+              "slope_bytes_per_minute": 9.837578347693405,
+              "r_squared": 0.027265411266929253
+            },
+            "last_10min": {
+              "points": 19,
+              "slope_bytes_per_minute": -28.7242503008858,
+              "r_squared": 0.04444567166434863
+            },
+            "last_5min": {
+              "points": 9,
+              "slope_bytes_per_minute": -136.44052848225573,
+              "r_squared": 0.3000062179380234
+            }
+          }
+        },
+        {
+          "role": "webview",
+          "pss_trends": {
+            "whole": {
+              "points": 60,
+              "slope_bytes_per_minute": 376380.79581571557,
+              "r_squared": 0.3716896343153881
+            },
+            "last_10min": {
+              "points": 19,
+              "slope_bytes_per_minute": 22160.741006704793,
+              "r_squared": 0.007014140493784296
+            },
+            "last_5min": {
+              "points": 9,
+              "slope_bytes_per_minute": -12143.832201814934,
+              "r_squared": 0.0009924788988262862
+            }
+          }
+        }
+      ],
+      "frame_summary": {
+        "segment_p99_max_ms": 18.0,
+        "max_interval_ms": 22.0
+      },
+      "terminal_database": {
+        "passed": true,
+        "quick_check_ok": true,
+        "foreign_keys_ok": true,
+        "favorites_remaining": 0,
+        "view_records": 0,
+        "query_records": 1,
+        "sync_operations": 0
+      },
+      "memory_snapshots": [
+        {
+          "schema_version": 1,
+          "utc_epoch_ms": 1791907520165.819,
+          "root_pid": 43018,
+          "processes": [
+            {
+              "pid": 43032,
+              "start_ticks": 544129,
+              "role": "webview",
+              "rollup_available": true,
+              "rss_bytes": 273027072,
+              "pss_bytes": 204892160,
+              "pss_anon_bytes": 107945984,
+              "pss_file_bytes": 73869312,
+              "pss_shmem_bytes": 23076864,
+              "private_clean_bytes": 60338176,
+              "private_dirty_bytes": 107982848,
+              "anonymous_bytes": 107945984,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            },
+            {
+              "pid": 43018,
+              "start_ticks": 544120,
+              "role": "app",
+              "rollup_available": true,
+              "rss_bytes": 234684416,
+              "pss_bytes": 122831872,
+              "pss_anon_bytes": 48762880,
+              "pss_file_bytes": 43344896,
+              "pss_shmem_bytes": 30724096,
+              "private_clean_bytes": 25358336,
+              "private_dirty_bytes": 48766976,
+              "anonymous_bytes": 48762880,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            },
+            {
+              "pid": 43029,
+              "start_ticks": 544129,
+              "role": "network",
+              "rollup_available": true,
+              "rss_bytes": 66994176,
+              "pss_bytes": 34003968,
+              "pss_anon_bytes": 23322624,
+              "pss_file_bytes": 10681344,
+              "pss_shmem_bytes": 0,
+              "private_clean_bytes": 2273280,
+              "private_dirty_bytes": 23322624,
+              "anonymous_bytes": 23322624,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            }
+          ],
+          "scope": "单次进程树近似快照，固定内存分类；不识别JS堆、原生解码或分配器泄漏，缺项保持null"
+        },
+        {
+          "schema_version": 1,
+          "utc_epoch_ms": 1791908977437.6667,
+          "root_pid": 43018,
+          "processes": [
+            {
+              "pid": 43032,
+              "start_ticks": 544129,
+              "role": "webview",
+              "rollup_available": true,
+              "rss_bytes": 277508096,
+              "pss_bytes": 209376256,
+              "pss_anon_bytes": 112427008,
+              "pss_file_bytes": 73872384,
+              "pss_shmem_bytes": 23076864,
+              "private_clean_bytes": 60342272,
+              "private_dirty_bytes": 112463872,
+              "anonymous_bytes": 112427008,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            },
+            {
+              "pid": 43018,
+              "start_ticks": 544120,
+              "role": "app",
+              "rollup_available": true,
+              "rss_bytes": 235806720,
+              "pss_bytes": 123954176,
+              "pss_anon_bytes": 49885184,
+              "pss_file_bytes": 43344896,
+              "pss_shmem_bytes": 30724096,
+              "private_clean_bytes": 25358336,
+              "private_dirty_bytes": 49889280,
+              "anonymous_bytes": 49885184,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            },
+            {
+              "pid": 43029,
+              "start_ticks": 544129,
+              "role": "network",
+              "rollup_available": true,
+              "rss_bytes": 66994176,
+              "pss_bytes": 34013184,
+              "pss_anon_bytes": 23322624,
+              "pss_file_bytes": 10690560,
+              "pss_shmem_bytes": 0,
+              "private_clean_bytes": 2293760,
+              "private_dirty_bytes": 23322624,
+              "anonymous_bytes": 23322624,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            }
+          ],
+          "scope": "单次进程树近似快照，固定内存分类；不识别JS堆、原生解码或分配器泄漏，缺项保持null"
+        },
+        {
+          "schema_version": 1,
+          "utc_epoch_ms": 1791908293795.8992,
+          "root_pid": 43018,
+          "processes": [
+            {
+              "pid": 43032,
+              "start_ticks": 544129,
+              "role": "webview",
+              "rollup_available": true,
+              "rss_bytes": 272531456,
+              "pss_bytes": 204397568,
+              "pss_anon_bytes": 107450368,
+              "pss_file_bytes": 73870336,
+              "pss_shmem_bytes": 23076864,
+              "private_clean_bytes": 60338176,
+              "private_dirty_bytes": 107487232,
+              "anonymous_bytes": 107450368,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            },
+            {
+              "pid": 43018,
+              "start_ticks": 544120,
+              "role": "app",
+              "rollup_available": true,
+              "rss_bytes": 235175936,
+              "pss_bytes": 123324416,
+              "pss_anon_bytes": 49254400,
+              "pss_file_bytes": 43345920,
+              "pss_shmem_bytes": 30724096,
+              "private_clean_bytes": 25358336,
+              "private_dirty_bytes": 49258496,
+              "anonymous_bytes": 49254400,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            },
+            {
+              "pid": 43029,
+              "start_ticks": 544129,
+              "role": "network",
+              "rollup_available": true,
+              "rss_bytes": 66994176,
+              "pss_bytes": 34006016,
+              "pss_anon_bytes": 23322624,
+              "pss_file_bytes": 10683392,
+              "pss_shmem_bytes": 0,
+              "private_clean_bytes": 2277376,
+              "private_dirty_bytes": 23322624,
+              "anonymous_bytes": 23322624,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            }
+          ],
+          "scope": "单次进程树近似快照，固定内存分类；不识别JS堆、原生解码或分配器泄漏，缺项保持null"
+        }
+      ]
+    },
+    {
+      "preview_mode": "normal",
+      "raw_directory": ".tools/runtime/preview-path-normal-long-2026-10-14",
+      "report_sha256": "d3ee0262031a57a24b2c07d7bbc9669bfde0511f9c6a2f33be9dc68507024796",
+      "sampler_sources": {
+        "measure_performance.py": "da1975965d5f857904f02e24fa928959ee1e7a69149717c6a1db0c491688d182",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f"
+      },
+      "execution_passed": true,
+      "duration_seconds": 1800,
+      "checkpoint_count": 60,
+      "viewport": {
+        "viewportWidth": 1544,
+        "viewportHeight": 619,
+        "devicePixelRatio": 1.5,
+        "maxMounted": 42,
+        "maxDecoded": 37
+      },
+      "resource_summary": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 650997760,
+        "peak_pss_sum_bytes": 433572864,
+        "p95_cpu_percent_one_core": 94.50259589190081
+      },
+      "pss_trend": {
+        "window_ms": 300000,
+        "first_samples": 1357,
+        "last_samples": 1353,
+        "first_median_bytes": 384373760,
+        "last_median_bytes": 428910592,
+        "delta_bytes": 44536832,
+        "linear_fit": {
+          "points": 60,
+          "slope_bytes_per_minute": 2095968.38556108,
+          "r_squared": 0.9144956665006263
+        },
+        "missing_samples": 0
+      },
+      "preview_mode_receipt": {
+        "actual": "normal"
+      },
+      "queue_lifecycle": {
+        "sample_count": 1860,
+        "unmeasured_checkpoints": 0,
+        "non_idle_samples": 1023,
+        "settled_checkpoints": 60,
+        "sampled_queue_peaks": {
+          "tasks": 7,
+          "waiting": 5,
+          "running": 1,
+          "ready": 7,
+          "cancelledRunning": 0
+        },
+        "checkpoint_read_peaks": {
+          "readSlotsInUse": 0,
+          "sharedReadRegistrations": 0,
+          "sharedReadsActive": 0,
+          "sharedReadMembers": 0,
+          "networkWaiting": 0,
+          "networkActive": 0
+        },
+        "ipc_callbacks": {
+          "measured_samples": 1860,
+          "sampled_peak": 2,
+          "measured_settled_checkpoints": 60,
+          "settled_peak": 0
+        },
+        "scope": "队列每秒及动作边界采样，Rust仅段末且逐锁近似；不是瞬态全量峰值或原生解码内存证明"
+      },
+      "preview_ipc": {
+        "ipcAcquireRequests": {
+          "first_checkpoint": 1974,
+          "last_checkpoint": 116729,
+          "observed_delta": 114755
+        },
+        "ipcReleaseRequests": {
+          "first_checkpoint": 1946,
+          "last_checkpoint": 116701,
+          "observed_delta": 114755
+        },
+        "ipcPriorityRequests": {
+          "first_checkpoint": 3918,
+          "last_checkpoint": 235059,
+          "observed_delta": 231141
+        }
+      },
+      "offline_format": {
+        "requested": "svg",
+        "actual": "svg",
+        "measured_checkpoints": 60,
+        "last_reads": [
+          116728,
+          0
+        ],
+        "scope": "自生成格式对照；JPEG图案与SVG不同，不代表真实源站性能"
+      },
+      "process_pss_trends": [
+        {
+          "role": "app",
+          "pss_trends": {
+            "whole": {
+              "points": 60,
+              "slope_bytes_per_minute": 48711.37871446576,
+              "r_squared": 0.9970520519339405
+            },
+            "last_10min": {
+              "points": 19,
+              "slope_bytes_per_minute": 48873.17931261288,
+              "r_squared": 0.988801120869886
+            },
+            "last_5min": {
+              "points": 9,
+              "slope_bytes_per_minute": 43420.85376601821,
+              "r_squared": 0.9329622859641274
+            }
+          }
+        },
+        {
+          "role": "network",
+          "pss_trends": {
+            "whole": {
+              "points": 60,
+              "slope_bytes_per_minute": -794.512491433125,
+              "r_squared": 0.3450329321075155
+            },
+            "last_10min": {
+              "points": 19,
+              "slope_bytes_per_minute": -5389.260354364052,
+              "r_squared": 0.7478735773514921
+            },
+            "last_5min": {
+              "points": 9,
+              "slope_bytes_per_minute": -5150.446500171727,
+              "r_squared": 0.3718331764146297
+            }
+          }
+        },
+        {
+          "role": "webview",
+          "pss_trends": {
+            "whole": {
+              "points": 60,
+              "slope_bytes_per_minute": 2047046.4952744278,
+              "r_squared": 0.9113950781574764
+            },
+            "last_10min": {
+              "points": 19,
+              "slope_bytes_per_minute": 614684.6294731235,
+              "r_squared": 0.9134057605585477
+            },
+            "last_5min": {
+              "points": 9,
+              "slope_bytes_per_minute": 726147.1866164485,
+              "r_squared": 0.7188892553353495
+            }
+          }
+        }
+      ],
+      "frame_summary": {
+        "segment_p99_max_ms": 18.0,
+        "max_interval_ms": 23.0
+      },
+      "terminal_database": {
+        "passed": true,
+        "quick_check_ok": true,
+        "foreign_keys_ok": true,
+        "favorites_remaining": 0,
+        "view_records": 0,
+        "query_records": 1,
+        "sync_operations": 0
+      },
+      "memory_snapshots": [
+        {
+          "schema_version": 1,
+          "utc_epoch_ms": 1791909270309.4841,
+          "root_pid": 49555,
+          "processes": [
+            {
+              "pid": 49569,
+              "start_ticks": 730028,
+              "role": "webview",
+              "rollup_available": true,
+              "rss_bytes": 289177600,
+              "pss_bytes": 220825600,
+              "pss_anon_bytes": 120225792,
+              "pss_file_bytes": 77522944,
+              "pss_shmem_bytes": 23076864,
+              "private_clean_bytes": 63782912,
+              "private_dirty_bytes": 120262656,
+              "anonymous_bytes": 120225792,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            },
+            {
+              "pid": 49555,
+              "start_ticks": 730020,
+              "role": "app",
+              "rollup_available": true,
+              "rss_bytes": 250224640,
+              "pss_bytes": 130752512,
+              "pss_anon_bytes": 48717824,
+              "pss_file_bytes": 43630592,
+              "pss_shmem_bytes": 38404096,
+              "private_clean_bytes": 25645056,
+              "private_dirty_bytes": 48721920,
+              "anonymous_bytes": 48717824,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            },
+            {
+              "pid": 49566,
+              "start_ticks": 730028,
+              "role": "network",
+              "rollup_available": true,
+              "rss_bytes": 66670592,
+              "pss_bytes": 33953792,
+              "pss_anon_bytes": 23318528,
+              "pss_file_bytes": 10635264,
+              "pss_shmem_bytes": 0,
+              "private_clean_bytes": 2359296,
+              "private_dirty_bytes": 23318528,
+              "anonymous_bytes": 23318528,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            }
+          ],
+          "scope": "单次进程树近似快照，固定内存分类；不识别JS堆、原生解码或分配器泄漏，缺项保持null"
+        },
+        {
+          "schema_version": 1,
+          "utc_epoch_ms": 1791910811652.2253,
+          "root_pid": 49555,
+          "processes": [
+            {
+              "pid": 49569,
+              "start_ticks": 730028,
+              "role": "webview",
+              "rollup_available": true,
+              "rss_bytes": 330534912,
+              "pss_bytes": 262095872,
+              "pss_anon_bytes": 161583104,
+              "pss_file_bytes": 77435904,
+              "pss_shmem_bytes": 23076864,
+              "private_clean_bytes": 63766528,
+              "private_dirty_bytes": 161619968,
+              "anonymous_bytes": 161583104,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            },
+            {
+              "pid": 49555,
+              "start_ticks": 730020,
+              "role": "app",
+              "rollup_available": true,
+              "rss_bytes": 251252736,
+              "pss_bytes": 131801088,
+              "pss_anon_bytes": 49745920,
+              "pss_file_bytes": 43651072,
+              "pss_shmem_bytes": 38404096,
+              "private_clean_bytes": 25681920,
+              "private_dirty_bytes": 49750016,
+              "anonymous_bytes": 49745920,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            },
+            {
+              "pid": 49566,
+              "start_ticks": 730028,
+              "role": "network",
+              "rollup_available": true,
+              "rss_bytes": 66670592,
+              "pss_bytes": 33915904,
+              "pss_anon_bytes": 23318528,
+              "pss_file_bytes": 10597376,
+              "pss_shmem_bytes": 0,
+              "private_clean_bytes": 2326528,
+              "private_dirty_bytes": 23318528,
+              "anonymous_bytes": 23318528,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            }
+          ],
+          "scope": "单次进程树近似快照，固定内存分类；不识别JS堆、原生解码或分配器泄漏，缺项保持null"
+        },
+        {
+          "schema_version": 1,
+          "utc_epoch_ms": 1791910029580.216,
+          "root_pid": 49555,
+          "processes": [
+            {
+              "pid": 49569,
+              "start_ticks": 730028,
+              "role": "webview",
+              "rollup_available": true,
+              "rss_bytes": 314322944,
+              "pss_bytes": 245967872,
+              "pss_anon_bytes": 145371136,
+              "pss_file_bytes": 77519872,
+              "pss_shmem_bytes": 23076864,
+              "private_clean_bytes": 63778816,
+              "private_dirty_bytes": 145408000,
+              "anonymous_bytes": 145371136,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            },
+            {
+              "pid": 49555,
+              "start_ticks": 730020,
+              "role": "app",
+              "rollup_available": true,
+              "rss_bytes": 250642432,
+              "pss_bytes": 131186688,
+              "pss_anon_bytes": 49135616,
+              "pss_file_bytes": 43646976,
+              "pss_shmem_bytes": 38404096,
+              "private_clean_bytes": 25669632,
+              "private_dirty_bytes": 49139712,
+              "anonymous_bytes": 49135616,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            },
+            {
+              "pid": 49566,
+              "start_ticks": 730028,
+              "role": "network",
+              "rollup_available": true,
+              "rss_bytes": 66670592,
+              "pss_bytes": 33936384,
+              "pss_anon_bytes": 23318528,
+              "pss_file_bytes": 10617856,
+              "pss_shmem_bytes": 0,
+              "private_clean_bytes": 2318336,
+              "private_dirty_bytes": 23318528,
+              "anonymous_bytes": 23318528,
+              "lazy_free_bytes": 0,
+              "swap_pss_bytes": 0
+            }
+          ],
+          "scope": "单次进程树近似快照，固定内存分类；不识别JS堆、原生解码或分配器泄漏，缺项保持null"
+        }
+      ]
+    }
+  ],
+  "conclusion": "本批过量增长与图片加载及后续回调路径关联；不单独归因decode、缓存或DOM泄漏，继续有界弱引用/原生观察与缓存干预",
+  "diagnostic_runs": [
+    {
+      "raw_directory": ".tools/runtime/preview-native-short-2026-10-14",
+      "report_sha256": "c0f946f27bbd97fd0cda77ed620e9c305c4ce8354427f077494641aa1b5ec993",
+      "binary_sha256": "2dc3c9d52b886526de2e9062c30a09a0e95e333864506feb6199ab4ab6c51e2f",
+      "sampler_sources": {
+        "measure_performance.py": "eedbfb568f496f1a7244e90401b043225b038e33da79f0651ddfd082c39e488e",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f"
+      },
+      "compatibility_env": {
+        "WEBKIT_DISABLE_DMABUF_RENDERER": "1",
+        "GDK_BACKEND": "x11"
+      },
+      "execution_passed": true,
+      "duration_seconds": 60,
+      "resource_summary": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 578285568,
+        "peak_pss_sum_bytes": 368836608,
+        "p95_cpu_percent_one_core": 67.80424684283375
+      },
+      "pss_trend": {
+        "window_ms": 15000.0,
+        "first_samples": 68,
+        "last_samples": 68,
+        "first_median_bytes": 343812096,
+        "last_median_bytes": 363829248,
+        "delta_bytes": 20017152,
+        "linear_fit": {
+          "points": 2,
+          "slope_bytes_per_minute": null,
+          "r_squared": null
+        },
+        "missing_samples": 0
+      },
+      "dom_cohort": {
+        "supported": true,
+        "first": {
+          "alive": 7,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "last": {
+          "alive": 7,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "scope": "首批最多256个已移除卡片的弱引用，每段末观察；不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+      },
+      "native_frames": {
+        "snapshot_count": 2,
+        "observed_records": 32,
+        "complete_records": 32,
+        "records_with_presentation_time": 0,
+        "presentation_available": false,
+        "scope": "每段末只读取GDK已有有界帧历史；非全程轨迹、非WebKit正文呈现确认，缺时间不记为0延迟或成功，不能替代实体输入/完整呈现验收"
+      },
+      "web_cache_probe": null,
+      "jsc_gc": null,
+      "terminal_database": {
+        "passed": true,
+        "quick_check_ok": true,
+        "foreign_keys_ok": true,
+        "favorites_remaining": 0,
+        "view_records": 0,
+        "query_records": 1,
+        "sync_operations": 0
+      },
+      "jsc_gc_posthoc": {
+        "observed_starts": 57,
+        "complete_records": 57,
+        "incomplete_records": 0,
+        "format_observed": true,
+        "complete": true,
+        "groups": [
+          {
+            "log_heap_index": 1,
+            "records": 57,
+            "full_collections": 9,
+            "eden_collections": 48,
+            "first_start_capacity_bytes": 8926208,
+            "last_start_capacity_bytes": 26995712,
+            "first_post_collection_estimate_bytes": 5248000,
+            "last_post_collection_estimate_bytes": 7616512,
+            "max_post_collection_estimate_bytes": 17464320,
+            "first_full_post_collection_estimate_bytes": 6260736,
+            "last_full_post_collection_estimate_bytes": 7309312,
+            "max_pause_ms": 3.037,
+            "max_cycle_ms": 4.319
+          }
+        ],
+        "scope": "本机JSC2.54.1已观察格式，跨行/截断保留缺项；容量与回收后分配估计按KiB取整，不是存活对象总量或PSS；日志标识未绑定PID，地址不输出；无日志不证明没有GC，日志不强制GC或证明泄漏根因"
+      },
+      "gc_revalidation": {
+        "parser_sha256": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba",
+        "posthoc_summary": {
+          "observed_starts": 57,
+          "complete_records": 57,
+          "incomplete_records": 0,
+          "format_observed": true,
+          "complete": true,
+          "groups": [
+            {
+              "log_heap_index": 1,
+              "records": 57,
+              "full_collections": 9,
+              "eden_collections": 48,
+              "first_start_capacity_bytes": 8926208,
+              "last_start_capacity_bytes": 26995712,
+              "first_post_collection_estimate_bytes": 5248000,
+              "last_post_collection_estimate_bytes": 7616512,
+              "max_post_collection_estimate_bytes": 17464320,
+              "first_full_post_collection_estimate_bytes": 6260736,
+              "last_full_post_collection_estimate_bytes": 7309312,
+              "max_pause_ms": 3.037,
+              "max_cycle_ms": 4.319
+            }
+          ],
+          "scope": "本机JSC2.54.1已观察格式，跨行/截断保留缺项；容量与回收后分配估计按KiB取整，不是存活对象总量或PSS；日志标识未绑定PID，地址不输出；无日志不证明没有GC，日志不强制GC或证明泄漏根因"
+        }
+      }
+    },
+    {
+      "raw_directory": ".tools/runtime/preview-cache-probe-2026-10-14",
+      "report_sha256": "bca61fc9bf08a82624bc8292fd3d9db66499ba3e83092c083938ea810ce6fa9e",
+      "binary_sha256": "2dc3c9d52b886526de2e9062c30a09a0e95e333864506feb6199ab4ab6c51e2f",
+      "sampler_sources": {
+        "measure_performance.py": "1602a4f1ee24d8d80836a323b49bd6d732deffa7fa43b981b21aee1a1d9aafea",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "16abb019f5c92a8daa4513846a859143fdd7afd347ef39aed15c3b3509aa01c2"
+      },
+      "compatibility_env": {
+        "WEBKIT_DISABLE_DMABUF_RENDERER": "1",
+        "GDK_BACKEND": "x11"
+      },
+      "execution_passed": true,
+      "duration_seconds": 600,
+      "resource_summary": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 625225728,
+        "peak_pss_sum_bytes": 407380992,
+        "p95_cpu_percent_one_core": 72.37083386970575
+      },
+      "pss_trend": {
+        "window_ms": 150000.0,
+        "first_samples": 678,
+        "last_samples": 677,
+        "first_median_bytes": 379964416,
+        "last_median_bytes": 401482752,
+        "delta_bytes": 21518336,
+        "linear_fit": {
+          "points": 20,
+          "slope_bytes_per_minute": 3146054.9742327393,
+          "r_squared": 0.6957753154132429
+        },
+        "missing_samples": 0
+      },
+      "dom_cohort": {
+        "supported": true,
+        "first": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "last": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "scope": "首批最多256个已移除卡片的弱引用，每段末观察；不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+      },
+      "native_frames": {
+        "snapshot_count": 20,
+        "observed_records": 320,
+        "complete_records": 320,
+        "records_with_presentation_time": 0,
+        "presentation_available": false,
+        "scope": "每段末只读取GDK已有有界帧历史；非全程轨迹、非WebKit正文呈现确认，缺时间不记为0延迟或成功，不能替代实体输入/完整呈现验收"
+      },
+      "web_cache_probe": {
+        "call_accepted": true,
+        "clear_completion_confirmed": false,
+        "pre_window_ms": 60000,
+        "post_window_ms": 30000,
+        "before_samples": 271,
+        "after_samples": 136,
+        "same_process_identities": true,
+        "complete_pss_comparison": true,
+        "before_median_pss_bytes": 403022848,
+        "after_median_pss_bytes": 379324416,
+        "delta_bytes": -23698432,
+        "dom_cohort_after": {
+          "supported": true,
+          "first": {
+            "supported": true,
+            "observed": 256,
+            "alive": 0,
+            "connected": 0
+          },
+          "last": {
+            "supported": true,
+            "observed": 256,
+            "alive": 0,
+            "connected": 0
+          },
+          "scope": "首批最多256个已移除卡片的弱引用，每段末观察；不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+        },
+        "scope": "本测试上下文调用缓存清除后空闲60秒；API调用不保证异步清除完成，缺样本或进程变化保持未知；单次下降不证明具体缓存或泄漏根因，不修改生产策略"
+      },
+      "jsc_gc": {
+        "observed_starts": 510,
+        "complete_records": 510,
+        "incomplete_records": 0,
+        "format_observed": true,
+        "complete": true,
+        "groups": [
+          {
+            "log_heap_index": 1,
+            "records": 510,
+            "full_collections": 88,
+            "eden_collections": 422,
+            "first_start_capacity_bytes": 8870912,
+            "last_start_capacity_bytes": 34332672,
+            "first_post_collection_estimate_bytes": 5204992,
+            "last_post_collection_estimate_bytes": 7386112,
+            "max_post_collection_estimate_bytes": 18871296,
+            "first_full_post_collection_estimate_bytes": 6249472,
+            "last_full_post_collection_estimate_bytes": 7386112,
+            "max_pause_ms": 3.592,
+            "max_cycle_ms": 8.816
+          }
+        ],
+        "scope": "本机JSC2.54.1已观察格式，跨行/截断保留缺项；容量与回收后分配估计按KiB取整，不是存活对象总量或PSS；日志标识未绑定PID，地址不输出；无日志不证明没有GC，日志不强制GC或证明泄漏根因"
+      },
+      "terminal_database": {
+        "passed": true,
+        "quick_check_ok": true,
+        "foreign_keys_ok": true,
+        "favorites_remaining": 0,
+        "view_records": 0,
+        "query_records": 1,
+        "sync_operations": 0
+      },
+      "gc_revalidation": {
+        "parser_sha256": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba",
+        "posthoc_summary": {
+          "observed_starts": 510,
+          "complete_records": 510,
+          "incomplete_records": 0,
+          "format_observed": true,
+          "complete": true,
+          "groups": [
+            {
+              "log_heap_index": 1,
+              "records": 510,
+              "full_collections": 88,
+              "eden_collections": 422,
+              "first_start_capacity_bytes": 8870912,
+              "last_start_capacity_bytes": 34332672,
+              "first_post_collection_estimate_bytes": 5204992,
+              "last_post_collection_estimate_bytes": 7386112,
+              "max_post_collection_estimate_bytes": 18871296,
+              "first_full_post_collection_estimate_bytes": 6249472,
+              "last_full_post_collection_estimate_bytes": 7386112,
+              "max_pause_ms": 3.592,
+              "max_cycle_ms": 8.816
+            }
+          ],
+          "scope": "本机JSC2.54.1已观察格式，跨行/截断保留缺项；容量与回收后分配估计按KiB取整，不是存活对象总量或PSS；日志标识未绑定PID，地址不输出；无日志不证明没有GC，日志不强制GC或证明泄漏根因"
+        }
+      }
+    },
+    {
+      "raw_directory": ".tools/runtime/preview-wayland-short-2026-10-14",
+      "report_sha256": "40473ee2b32ec0376608c05c7168497098b82869e5a2d0527f80619f5669eb86",
+      "binary_sha256": "2dc3c9d52b886526de2e9062c30a09a0e95e333864506feb6199ab4ab6c51e2f",
+      "sampler_sources": {
+        "measure_performance.py": "bb495fdf22c0bc48c70a1b1368891699f9023879b43f368e816dce8507316fcd",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "16abb019f5c92a8daa4513846a859143fdd7afd347ef39aed15c3b3509aa01c2"
+      },
+      "compatibility_env": {
+        "WEBKIT_DISABLE_DMABUF_RENDERER": "1",
+        "GDK_BACKEND": "wayland"
+      },
+      "execution_passed": true,
+      "duration_seconds": 60,
+      "resource_summary": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 997883904,
+        "peak_pss_sum_bytes": 617467904,
+        "p95_cpu_percent_one_core": 122.26769741165056
+      },
+      "pss_trend": {
+        "window_ms": 15000.0,
+        "first_samples": 67,
+        "last_samples": 66,
+        "first_median_bytes": 581091328,
+        "last_median_bytes": 572624896,
+        "delta_bytes": -8466432,
+        "linear_fit": {
+          "points": 2,
+          "slope_bytes_per_minute": null,
+          "r_squared": null
+        },
+        "missing_samples": 0
+      },
+      "dom_cohort": {
+        "supported": true,
+        "first": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "last": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "scope": "首批最多256个已移除卡片的弱引用，每段末观察；不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+      },
+      "native_frames": {
+        "snapshot_count": 2,
+        "observed_records": 32,
+        "complete_records": 32,
+        "records_with_presentation_time": 32,
+        "presentation_available": true,
+        "scope": "每段末只读取GDK已有有界帧历史；非全程轨迹、非WebKit正文呈现确认，缺时间不记为0延迟或成功，不能替代实体输入/完整呈现验收"
+      },
+      "web_cache_probe": null,
+      "jsc_gc": null,
+      "terminal_database": {
+        "passed": true,
+        "quick_check_ok": true,
+        "foreign_keys_ok": true,
+        "favorites_remaining": 0,
+        "view_records": 0,
+        "query_records": 1,
+        "sync_operations": 0
+      },
+      "gc_revalidation": {
+        "parser_sha256": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba",
+        "posthoc_summary": {
+          "observed_starts": 0,
+          "complete_records": 0,
+          "incomplete_records": 0,
+          "format_observed": null,
+          "complete": false,
+          "groups": [],
+          "scope": "本机JSC2.54.1已观察格式，跨行/截断保留缺项；容量与回收后分配估计按KiB取整，不是存活对象总量或PSS；日志标识未绑定PID，地址不输出；无日志不证明没有GC，日志不强制GC或证明泄漏根因"
+        }
+      }
+    }
+  ],
+  "diagnostic_limitations": [
+    "r4不可与r3混为同副本因果对照",
+    "首批256弱引用卡片回收不证明所有对象无持有",
+    "GC容量/分配估计不是存活对象或PSS，日志堆未绑定PID",
+    "缓存清理仅有调用回执，无异步完成回执；当前单次观察缺匹配空闲对照",
+    "Wayland短验有呈现时间，只是每段末既有GDK历史，不是全程或正文呈现/实体输入验收"
+  ],
+  "upstream_context": [
+    {
+      "ref": "webkitgtk-2.54.1",
+      "path": "Source/WebKit/UIProcess/API/glib/WebKitWebContext.cpp",
+      "blob_sha": "549ee896834aecc6eb4a6268b81800aa20805dc8",
+      "url": "https://github.com/WebKit/WebKit/blob/webkitgtk-2.54.1/Source/WebKit/UIProcess/API/glib/WebKitWebContext.cpp",
+      "fact": "clear_cache请求MemoryCache与DiskCache数据删除，完成回调为空，不提供调用者完成回执；没有据此修改生产策略"
+    },
+    {
+      "ref": "webkitgtk-2.54.1",
+      "path": "Source/WebCore/loader/cache/CachedResourceLoader.cpp",
+      "blob_sha": "79d05402a5dd676a52da8fd69800fb79b93e9b25",
+      "url": "https://github.com/WebKit/WebKit/blob/webkitgtk-2.54.1/Source/WebCore/loader/cache/CachedResourceLoader.cpp",
+      "fact": "no-store用于拒绝旧资源复用；文档资源GC依据外部引用/加载/预加载状态；SVG完成后登记URL集合。应用每次挂载使用新租约URI。仅候选解释，未测内部容器且不能解释全部JPEG/真实增长"
+    },
+    {
+      "ref": "webkitgtk-2.54.1",
+      "path": "Source/WebKit/WebProcess/WebProcess.cpp",
+      "blob_sha": "1a40da5d1c64527eae1f7fb9c31466976014da38",
+      "url": "https://github.com/WebKit/WebKit/blob/webkitgtk-2.54.1/Source/WebKit/WebProcess/WebProcess.cpp",
+      "fact": "MemoryCache数据删除分支裁剪后退缓存、移除会话MemoryCache资源并清跨源预检缓存，不是单独一个图片容器；当前离线场景无导航/跨源请求，仍不等同分配根因证明"
+    },
+    {
+      "ref": "webkitgtk-2.54.1",
+      "path": "Source/WebCore/loader/cache/MemoryCache.cpp",
+      "blob_sha": "599c46a2f1925c095e257da3e6bba60c20cf4eaa",
+      "url": "https://github.com/WebKit/WebKit/blob/webkitgtk-2.54.1/Source/WebCore/loader/cache/MemoryCache.cpp",
+      "fact": "指定session的evictResources逐资源remove，禁用缓存时返回；未采内部统计，不能把PSS差值当作缓存精确体积"
+    }
+  ],
+  "paired_cache_runs": [
+    {
+      "raw_directory": ".tools/runtime/preview-cache-idle-control-2026-10-14",
+      "report_sha256": "37aa01704f1d9beac60e51b2ea0e176fbc44ba7a19420076326a826333cffb3c",
+      "binary_sha256": "e81ccc7d16917003047e42e9b034f877a75cfe7b5d499b0420c27254f1a7a583",
+      "sampler_sources": {
+        "measure_performance.py": "59be49de80e76ef0c308467346acfd646877467fc9ddeaf4d25a342e04f5d4f4",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "16abb019f5c92a8daa4513846a859143fdd7afd347ef39aed15c3b3509aa01c2"
+      },
+      "duration_seconds": 600,
+      "checkpoint_count": 20,
+      "execution_passed": true,
+      "compatibility_env": {
+        "WEBKIT_DISABLE_DMABUF_RENDERER": "1",
+        "GDK_BACKEND": "x11"
+      },
+      "resource_summary": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 629248000,
+        "peak_pss_sum_bytes": 411769856,
+        "p95_cpu_percent_one_core": 72.2534187142035
+      },
+      "pss_trend": {
+        "window_ms": 150000.0,
+        "first_samples": 675,
+        "last_samples": 675,
+        "first_median_bytes": 382495744,
+        "last_median_bytes": 404995072,
+        "delta_bytes": 22499328,
+        "linear_fit": {
+          "points": 20,
+          "slope_bytes_per_minute": 3439052.918723819,
+          "r_squared": 0.7211679032048169
+        },
+        "missing_samples": 0
+      },
+      "dom_cohort": {
+        "supported": true,
+        "first": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "last": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "scope": "首批最多256个已移除卡片的弱引用，每段末观察；不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+      },
+      "native_frames": {
+        "snapshot_count": 20,
+        "observed_records": 320,
+        "complete_records": 320,
+        "records_with_presentation_time": 0,
+        "presentation_available": false,
+        "scope": "每段末只读取GDK已有有界帧历史；非全程轨迹、非WebKit正文呈现确认，缺时间不记为0延迟或成功，不能替代实体输入/完整呈现验收"
+      },
+      "queue_lifecycle": {
+        "sample_count": 620,
+        "unmeasured_checkpoints": 0,
+        "non_idle_samples": 342,
+        "settled_checkpoints": 20,
+        "sampled_queue_peaks": {
+          "tasks": 7,
+          "waiting": 1,
+          "running": 1,
+          "ready": 7,
+          "cancelledRunning": 0
+        },
+        "checkpoint_read_peaks": {
+          "readSlotsInUse": 0,
+          "sharedReadRegistrations": 0,
+          "sharedReadsActive": 0,
+          "sharedReadMembers": 0,
+          "networkWaiting": 0,
+          "networkActive": 0
+        },
+        "ipc_callbacks": {
+          "measured_samples": 620,
+          "sampled_peak": 2,
+          "measured_settled_checkpoints": 20,
+          "settled_peak": 0
+        },
+        "scope": "队列每秒及动作边界采样，Rust仅段末且逐锁近似；不是瞬态全量峰值或原生解码内存证明"
+      },
+      "offline_format": {
+        "requested": "svg",
+        "actual": "svg",
+        "measured_checkpoints": 20,
+        "last_reads": [
+          38928,
+          0
+        ],
+        "scope": "自生成格式对照；JPEG图案与SVG不同，不代表真实源站性能"
+      },
+      "web_cache_probe": {
+        "call_accepted": false,
+        "idle_control": true,
+        "clear_completion_confirmed": false,
+        "pre_window_ms": 60000,
+        "post_window_ms": 30000,
+        "before_samples": 270,
+        "after_samples": 136,
+        "same_process_identities": true,
+        "complete_pss_comparison": true,
+        "before_median_pss_bytes": 405883904,
+        "after_median_pss_bytes": 403589120,
+        "delta_bytes": -2294784,
+        "dom_cohort_after": {
+          "supported": true,
+          "first": {
+            "supported": true,
+            "observed": 256,
+            "alive": 0,
+            "connected": 0
+          },
+          "last": {
+            "supported": true,
+            "observed": 256,
+            "alive": 0,
+            "connected": 0
+          },
+          "scope": "首批最多256个已移除卡片的弱引用，每段末观察；不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+        },
+        "scope": "本测试上下文调用缓存清除后空闲60秒；API调用不保证异步清除完成，缺样本或进程变化保持未知；单次下降不证明具体缓存或泄漏根因，不修改生产策略"
+      },
+      "cache_probe_by_role_derived": {
+        "app": {
+          "before_median_bytes": 130571264,
+          "after_median_bytes": 130411520,
+          "delta_bytes": -159744
+        },
+        "webview": {
+          "before_median_bytes": 239199232,
+          "after_median_bytes": 237073408,
+          "delta_bytes": -2125824
+        },
+        "network": {
+          "before_median_bytes": 36105216,
+          "after_median_bytes": 36104192,
+          "delta_bytes": -1024
+        }
+      },
+      "jsc_gc": {
+        "observed_starts": 500,
+        "complete_records": 500,
+        "incomplete_records": 0,
+        "format_observed": true,
+        "complete": true,
+        "groups": [
+          {
+            "log_heap_index": 1,
+            "records": 500,
+            "full_collections": 85,
+            "eden_collections": 415,
+            "first_start_capacity_bytes": 8875008,
+            "last_start_capacity_bytes": 37591040,
+            "first_post_collection_estimate_bytes": 5186560,
+            "last_post_collection_estimate_bytes": 7495680,
+            "max_post_collection_estimate_bytes": 19137536,
+            "first_full_post_collection_estimate_bytes": 6258688,
+            "last_full_post_collection_estimate_bytes": 7234560,
+            "max_pause_ms": 3.978,
+            "max_cycle_ms": 9.076
+          }
+        ],
+        "scope": "本机JSC2.54.1已观察格式，跨行/截断保留缺项；容量与回收后分配估计按KiB取整，不是存活对象总量或PSS；日志标识未绑定PID，地址不输出；无日志不证明没有GC，日志不强制GC或证明泄漏根因"
+      },
+      "gc_revalidation": {
+        "parser_sha256": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba",
+        "posthoc_summary": {
+          "observed_starts": 500,
+          "complete_records": 500,
+          "incomplete_records": 0,
+          "format_observed": true,
+          "complete": true,
+          "groups": [
+            {
+              "log_heap_index": 1,
+              "records": 500,
+              "full_collections": 85,
+              "eden_collections": 415,
+              "first_start_capacity_bytes": 8875008,
+              "last_start_capacity_bytes": 37591040,
+              "first_post_collection_estimate_bytes": 5186560,
+              "last_post_collection_estimate_bytes": 7495680,
+              "max_post_collection_estimate_bytes": 19137536,
+              "first_full_post_collection_estimate_bytes": 6258688,
+              "last_full_post_collection_estimate_bytes": 7234560,
+              "max_pause_ms": 3.978,
+              "max_cycle_ms": 9.076
+            }
+          ],
+          "scope": "本机JSC2.54.1已观察格式，跨行/截断保留缺项；容量与回收后分配估计按KiB取整，不是存活对象总量或PSS；日志标识未绑定PID，地址不输出；无日志不证明没有GC，日志不强制GC或证明泄漏根因"
+        }
+      },
+      "terminal_database": {
+        "passed": true,
+        "quick_check_ok": true,
+        "foreign_keys_ok": true,
+        "favorites_remaining": 0,
+        "view_records": 0,
+        "query_records": 1,
+        "sync_operations": 0
+      },
+      "corrected_scope_derived": "本测试上下文仅空闲60秒，未调用清缓存；匹配干预组另行运行；缺样本或进程变化保持未知；单次下降不证明具体缓存或泄漏根因，不修改生产策略",
+      "raw_scope_wording_limitation": "原始汇总scope误写清缓存后空闲；结构化call_accepted=false/idle_control=true和冻结脚本均确认未调用清缓存。仅修正后续文案，不覆盖原报告。"
+    },
+    {
+      "raw_directory": ".tools/runtime/preview-cache-clear-paired-2026-10-14",
+      "report_sha256": "f1af57ee33c4f964b8e963f2bbed113d5b14b0dcd6ef1b714fdc0bc62dd55e38",
+      "binary_sha256": "e81ccc7d16917003047e42e9b034f877a75cfe7b5d499b0420c27254f1a7a583",
+      "sampler_sources": {
+        "measure_performance.py": "59be49de80e76ef0c308467346acfd646877467fc9ddeaf4d25a342e04f5d4f4",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "16abb019f5c92a8daa4513846a859143fdd7afd347ef39aed15c3b3509aa01c2"
+      },
+      "duration_seconds": 600,
+      "checkpoint_count": 20,
+      "execution_passed": true,
+      "compatibility_env": {
+        "WEBKIT_DISABLE_DMABUF_RENDERER": "1",
+        "GDK_BACKEND": "x11"
+      },
+      "resource_summary": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 621187072,
+        "peak_pss_sum_bytes": 403982336,
+        "p95_cpu_percent_one_core": 72.2418407233483
+      },
+      "pss_trend": {
+        "window_ms": 150000.0,
+        "first_samples": 677,
+        "last_samples": 677,
+        "first_median_bytes": 372520960,
+        "last_median_bytes": 397348864,
+        "delta_bytes": 24827904,
+        "linear_fit": {
+          "points": 20,
+          "slope_bytes_per_minute": 3271659.18390344,
+          "r_squared": 0.7626094468332929
+        },
+        "missing_samples": 0
+      },
+      "dom_cohort": {
+        "supported": true,
+        "first": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "last": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "scope": "首批最多256个已移除卡片的弱引用，每段末观察；不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+      },
+      "native_frames": {
+        "snapshot_count": 20,
+        "observed_records": 320,
+        "complete_records": 320,
+        "records_with_presentation_time": 0,
+        "presentation_available": false,
+        "scope": "每段末只读取GDK已有有界帧历史；非全程轨迹、非WebKit正文呈现确认，缺时间不记为0延迟或成功，不能替代实体输入/完整呈现验收"
+      },
+      "queue_lifecycle": {
+        "sample_count": 620,
+        "unmeasured_checkpoints": 0,
+        "non_idle_samples": 339,
+        "settled_checkpoints": 20,
+        "sampled_queue_peaks": {
+          "tasks": 7,
+          "waiting": 1,
+          "running": 1,
+          "ready": 7,
+          "cancelledRunning": 0
+        },
+        "checkpoint_read_peaks": {
+          "readSlotsInUse": 0,
+          "sharedReadRegistrations": 0,
+          "sharedReadsActive": 0,
+          "sharedReadMembers": 0,
+          "networkWaiting": 0,
+          "networkActive": 0
+        },
+        "ipc_callbacks": {
+          "measured_samples": 620,
+          "sampled_peak": 2,
+          "measured_settled_checkpoints": 20,
+          "settled_peak": 0
+        },
+        "scope": "队列每秒及动作边界采样，Rust仅段末且逐锁近似；不是瞬态全量峰值或原生解码内存证明"
+      },
+      "offline_format": {
+        "requested": "svg",
+        "actual": "svg",
+        "measured_checkpoints": 20,
+        "last_reads": [
+          38929,
+          0
+        ],
+        "scope": "自生成格式对照；JPEG图案与SVG不同，不代表真实源站性能"
+      },
+      "web_cache_probe": {
+        "call_accepted": true,
+        "idle_control": false,
+        "clear_completion_confirmed": false,
+        "pre_window_ms": 60000,
+        "post_window_ms": 30000,
+        "before_samples": 271,
+        "after_samples": 136,
+        "same_process_identities": true,
+        "complete_pss_comparison": true,
+        "before_median_pss_bytes": 398596096,
+        "after_median_pss_bytes": 398063616,
+        "delta_bytes": -532480,
+        "dom_cohort_after": {
+          "supported": true,
+          "first": {
+            "supported": true,
+            "observed": 256,
+            "alive": 0,
+            "connected": 0
+          },
+          "last": {
+            "supported": true,
+            "observed": 256,
+            "alive": 0,
+            "connected": 0
+          },
+          "scope": "首批最多256个已移除卡片的弱引用，每段末观察；不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+        },
+        "scope": "本测试上下文调用缓存清除后空闲60秒；API调用不保证异步清除完成，缺样本或进程变化保持未知；单次下降不证明具体缓存或泄漏根因，不修改生产策略"
+      },
+      "cache_probe_by_role_derived": {
+        "app": {
+          "before_median_bytes": 130855936,
+          "after_median_bytes": 130697216,
+          "delta_bytes": -158720
+        },
+        "webview": {
+          "before_median_bytes": 233853952,
+          "after_median_bytes": 233031680,
+          "delta_bytes": -822272
+        },
+        "network": {
+          "before_median_bytes": 34011136,
+          "after_median_bytes": 34334720,
+          "delta_bytes": 323584
+        }
+      },
+      "jsc_gc": {
+        "observed_starts": 508,
+        "complete_records": 508,
+        "incomplete_records": 0,
+        "format_observed": true,
+        "complete": true,
+        "groups": [
+          {
+            "log_heap_index": 1,
+            "records": 508,
+            "full_collections": 84,
+            "eden_collections": 424,
+            "first_start_capacity_bytes": 8877056,
+            "last_start_capacity_bytes": 33637376,
+            "first_post_collection_estimate_bytes": 5207040,
+            "last_post_collection_estimate_bytes": 7440384,
+            "max_post_collection_estimate_bytes": 19552256,
+            "first_full_post_collection_estimate_bytes": 6211584,
+            "last_full_post_collection_estimate_bytes": 7178240,
+            "max_pause_ms": 3.468,
+            "max_cycle_ms": 10.165
+          }
+        ],
+        "scope": "本机JSC2.54.1已观察格式，跨行/截断保留缺项；容量与回收后分配估计按KiB取整，不是存活对象总量或PSS；日志标识未绑定PID，地址不输出；无日志不证明没有GC，日志不强制GC或证明泄漏根因"
+      },
+      "gc_revalidation": {
+        "parser_sha256": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba",
+        "posthoc_summary": {
+          "observed_starts": 508,
+          "complete_records": 508,
+          "incomplete_records": 0,
+          "format_observed": true,
+          "complete": true,
+          "groups": [
+            {
+              "log_heap_index": 1,
+              "records": 508,
+              "full_collections": 84,
+              "eden_collections": 424,
+              "first_start_capacity_bytes": 8877056,
+              "last_start_capacity_bytes": 33637376,
+              "first_post_collection_estimate_bytes": 5207040,
+              "last_post_collection_estimate_bytes": 7440384,
+              "max_post_collection_estimate_bytes": 19552256,
+              "first_full_post_collection_estimate_bytes": 6211584,
+              "last_full_post_collection_estimate_bytes": 7178240,
+              "max_pause_ms": 3.468,
+              "max_cycle_ms": 10.165
+            }
+          ],
+          "scope": "本机JSC2.54.1已观察格式，跨行/截断保留缺项；容量与回收后分配估计按KiB取整，不是存活对象总量或PSS；日志标识未绑定PID，地址不输出；无日志不证明没有GC，日志不强制GC或证明泄漏根因"
+        }
+      },
+      "terminal_database": {
+        "passed": true,
+        "quick_check_ok": true,
+        "foreign_keys_ok": true,
+        "favorites_remaining": 0,
+        "view_records": 0,
+        "query_records": 1,
+        "sync_operations": 0
+      }
+    }
+  ],
+  "paired_cache_comparison": {
+    "same_binary": true,
+    "same_sampler_sources": true,
+    "same_duration_seconds": 600,
+    "same_instrumentation": "light",
+    "order": [
+      "idle-control",
+      "clear-cache"
+    ],
+    "idle_delta_bytes": -2294784,
+    "clear_delta_bytes": -532480,
+    "difference_of_changes_bytes": 1762304,
+    "conclusion": "匹配单次对照未重复r4大幅下降；不支持自动清缓存修复，不排除缓存/分配器或未知异步完成因素",
+    "limitations": [
+      "单次顺序对照，未随机化/重复；不同进程不能作同一分配时间线",
+      "清除仅调用回执，没有完成回执",
+      "r5与r4不同构建，不能把差异单归空闲或回调",
+      "首批256卡片回收不证明所有对象无持有；GC估计不是PSS",
+      "资源稳定预算仍未通过"
+    ]
+  },
+  "final_verification": {
+    "normal_release": {
+      "binary_sha256": "f708954d1752e12cfc45c29c08bcaf59f7574e62c031806600fd99a10f6615ba",
+      "diagnostic_binary_markers": [],
+      "diagnostic_frontend_assets": [],
+      "passed": true,
+      "scope": "普通Release编译与测量入口剔除核验；本轮不重复普通GUI/性能验收"
+    },
+    "normal_rust_passed": 418,
+    "smoke_rust_passed": 432,
+    "online_ignored_per_configuration": 3,
+    "strict_clippy": [
+      "normal-all-targets",
+      "smoke-all-targets-all-features"
+    ],
+    "format": "passed",
+    "statistics_tests_passed": 49,
+    "validation_tests_passed": 6,
+    "frontend_reused_unchanged_scope": {
+      "type_check_errors": 0,
+      "file_groups_passed": 11,
+      "preview_tests_passed": 21
+    },
+    "limitations": [
+      "普通Release本轮只核对构建与剔除测量入口，不重复GUI/资源预算验收",
+      "smoke检查在r5 Rust/脚本接线完成后执行；其后仅Python诊断歧义修复与记录",
+      "原生Linux单机证据，不替代GNOME/Mac或完整账号/下载竞争"
+    ]
+  },
+  "session_pause": {
+    "beijing_time": "2026-10-14 01:57:30",
+    "five_hour_remaining_percent": 10,
+    "weekly_remaining_percent": 56,
+    "effective_remaining_percent": 10,
+    "free_quota_reset_used": false,
+    "free_resets_available": 2,
+    "quota_settings_changed": false,
+    "heartbeat_id": "10",
+    "heartbeat_status": "deleted",
+    "development_status": "paused",
+    "next_entry": "本测试上下文异步清除完成/取消回执，重复匹配空闲资源定位；Wayland全程正文呈现与实体输入",
+    "progress_local_p0_percent": 60,
+    "progress_long_term_percent": 45,
+    "progress_change_percentage_points": 0
+  },
+  "async_cache_completion_batch": {
+    "evidence_date": "2026-10-14",
+    "runs": [
+      {
+        "mode": "idle",
+        "raw_directory": ".tools/runtime/cache-completion-idle-2026-10-14",
+        "report_sha256": "119f9091c4d805fce7a9cc48ed570ac16d1981a20af714329514ed5f50748aa7",
+        "binary_sha256": "bbcb4db7617a8326c9b71b45454b66734c0a10ee2dd189fc0873738b682073c0",
+        "sampler_sources": {
+          "measure_performance.py": "c4ba29bb830a4878ba6d029cf08c2e65706c3d7f228d5d1efb44c2d59278ebc7",
+          "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+          "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+          "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+        },
+        "execution_passed": true,
+        "checkpoint_count": 20,
+        "duration_seconds": 600,
+        "cache_probe": {
+          "call_accepted": false,
+          "idle_control": true,
+          "clear_completion_confirmed": false,
+          "clear_method": null,
+          "call_duration_ms": 0.0,
+          "pre_window_ms": 60000,
+          "post_window_ms": 30000,
+          "before_samples": 271,
+          "after_samples": 136,
+          "same_process_identities": true,
+          "complete_pss_comparison": true,
+          "before_median_pss_bytes": 394148864,
+          "after_median_pss_bytes": 369626112,
+          "delta_bytes": -24522752,
+          "dom_cohort_after": {
+            "supported": true,
+            "first": {
+              "supported": true,
+              "observed": 256,
+              "alive": 0,
+              "connected": 0
+            },
+            "last": {
+              "supported": true,
+              "observed": 256,
+              "alive": 0,
+              "connected": 0
+            },
+            "scope": "首批最多256个已移除卡片的弱引用，每段末观察；不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+          },
+          "scope": "本测试上下文仅空闲60秒，未调用清缓存；匹配干预组另行运行；缺样本或进程变化保持未知；单次下降不证明具体缓存或泄漏根因，不修改生产策略"
+        },
+        "resource_summary": {
+          "max_processes": 3,
+          "peak_rss_sum_bytes": 611483648,
+          "peak_pss_sum_bytes": 401056768,
+          "p95_cpu_percent_one_core": 72.20680737244454
+        },
+        "rss_window_comparison": {
+          "before_median_bytes": 604585984,
+          "after_median_bytes": 580366336.0,
+          "delta_bytes": -24219648.0,
+          "method": "同PSS的前60秒／观察末30秒窗口；原始报告已有rss_sum_bytes的事后派生，不覆盖原报告"
+        },
+        "pss_trend": {
+          "window_ms": 150000.0,
+          "first_samples": 677,
+          "last_samples": 677,
+          "first_median_bytes": 360881152,
+          "last_median_bytes": 393673728,
+          "delta_bytes": 32792576,
+          "linear_fit": {
+            "points": 20,
+            "slope_bytes_per_minute": 4441922.1596578695,
+            "r_squared": 0.926145992917489
+          },
+          "missing_samples": 1
+        },
+        "queue_lifecycle": {
+          "sample_count": 620,
+          "unmeasured_checkpoints": 0,
+          "non_idle_samples": 343,
+          "settled_checkpoints": 20,
+          "sampled_queue_peaks": {
+            "tasks": 7,
+            "waiting": 1,
+            "running": 1,
+            "ready": 7,
+            "cancelledRunning": 0
+          },
+          "checkpoint_read_peaks": {
+            "readSlotsInUse": 0,
+            "sharedReadRegistrations": 0,
+            "sharedReadsActive": 0,
+            "sharedReadMembers": 0,
+            "networkWaiting": 0,
+            "networkActive": 0
+          },
+          "ipc_callbacks": {
+            "measured_samples": 620,
+            "sampled_peak": 0,
+            "measured_settled_checkpoints": 20,
+            "settled_peak": 0
+          },
+          "scope": "队列每秒及动作边界采样，Rust仅段末且逐锁近似；不是瞬态全量峰值或原生解码内存证明"
+        },
+        "database_check": {
+          "passed": true,
+          "quick_check_ok": true,
+          "foreign_keys_ok": true,
+          "favorites_remaining": 0,
+          "view_records": 0,
+          "query_records": 1,
+          "sync_operations": 0
+        },
+        "database_check_method": "退出后另行只读核对quick_check、外键和业务计数；原报告无自动数据库字段"
+      },
+      {
+        "mode": "clear",
+        "raw_directory": ".tools/runtime/cache-completion-clear-2026-10-14",
+        "report_sha256": "a0af61c8eb187e5a4ebf073ce7e2ef11a22819cffe026b08b8b61e072b1a5743",
+        "binary_sha256": "bbcb4db7617a8326c9b71b45454b66734c0a10ee2dd189fc0873738b682073c0",
+        "sampler_sources": {
+          "measure_performance.py": "c4ba29bb830a4878ba6d029cf08c2e65706c3d7f228d5d1efb44c2d59278ebc7",
+          "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+          "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+          "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+        },
+        "execution_passed": true,
+        "checkpoint_count": 20,
+        "duration_seconds": 600,
+        "cache_probe": {
+          "call_accepted": true,
+          "idle_control": false,
+          "clear_completion_confirmed": true,
+          "clear_method": "website-data-manager-memory-disk",
+          "call_duration_ms": 9.0,
+          "pre_window_ms": 60000,
+          "post_window_ms": 30000,
+          "before_samples": 270,
+          "after_samples": 136,
+          "same_process_identities": true,
+          "complete_pss_comparison": true,
+          "before_median_pss_bytes": 400530432,
+          "after_median_pss_bytes": 397734912,
+          "delta_bytes": -2795520,
+          "dom_cohort_after": {
+            "supported": true,
+            "first": {
+              "supported": true,
+              "observed": 256,
+              "alive": 0,
+              "connected": 0
+            },
+            "last": {
+              "supported": true,
+              "observed": 256,
+              "alive": 0,
+              "connected": 0
+            },
+            "scope": "首批最多256个已移除卡片的弱引用，每段末观察；不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+          },
+          "scope": "本测试上下文内存／磁盘缓存异步清除完成后空闲60秒；不保证内存归还；缺样本或进程变化保持未知；单次下降不证明具体缓存或泄漏根因，不修改生产策略"
+        },
+        "resource_summary": {
+          "max_processes": 3,
+          "peak_rss_sum_bytes": 621522944,
+          "peak_pss_sum_bytes": 404425728,
+          "p95_cpu_percent_one_core": 72.10906857162915
+        },
+        "rss_window_comparison": {
+          "before_median_bytes": 617787392.0,
+          "after_median_bytes": 616685568.0,
+          "delta_bytes": -1101824.0,
+          "method": "同PSS的前60秒／观察末30秒窗口；原始报告已有rss_sum_bytes的事后派生，不覆盖原报告"
+        },
+        "pss_trend": {
+          "window_ms": 150000.0,
+          "first_samples": 675,
+          "last_samples": 676,
+          "first_median_bytes": 375352320,
+          "last_median_bytes": 398994432,
+          "delta_bytes": 23642112,
+          "linear_fit": {
+            "points": 20,
+            "slope_bytes_per_minute": 3162466.951521598,
+            "r_squared": 0.7734237829209248
+          },
+          "missing_samples": 0
+        },
+        "queue_lifecycle": {
+          "sample_count": 620,
+          "unmeasured_checkpoints": 0,
+          "non_idle_samples": 340,
+          "settled_checkpoints": 20,
+          "sampled_queue_peaks": {
+            "tasks": 7,
+            "waiting": 1,
+            "running": 1,
+            "ready": 7,
+            "cancelledRunning": 0
+          },
+          "checkpoint_read_peaks": {
+            "readSlotsInUse": 0,
+            "sharedReadRegistrations": 0,
+            "sharedReadsActive": 0,
+            "sharedReadMembers": 0,
+            "networkWaiting": 0,
+            "networkActive": 0
+          },
+          "ipc_callbacks": {
+            "measured_samples": 620,
+            "sampled_peak": 2,
+            "measured_settled_checkpoints": 20,
+            "settled_peak": 0
+          },
+          "scope": "队列每秒及动作边界采样，Rust仅段末且逐锁近似；不是瞬态全量峰值或原生解码内存证明"
+        },
+        "database_check": {
+          "passed": true,
+          "quick_check_ok": true,
+          "foreign_keys_ok": true,
+          "favorites_remaining": 0,
+          "view_records": 0,
+          "query_records": 1,
+          "sync_operations": 0
+        },
+        "database_check_method": "退出后另行只读核对quick_check、外键和业务计数；原报告无自动数据库字段"
+      }
+    ],
+    "comparison": {
+      "same_binary": true,
+      "same_sampler": true,
+      "order": "idle then clear",
+      "idle_pss_delta_bytes": -24522752,
+      "clear_pss_delta_bytes": -2795520,
+      "difference_bytes": 21727232
+    },
+    "method": "600秒／20段、light、千条合成SVG、DOM弱引用、独立空XDG、X11兼容后端；清除组等待WebsiteDataManager回调后空闲60秒，15秒超时取消；仅内存／磁盘缓存，未删除Cookie／存储／业务数据",
+    "conclusion": "完成回执与匹配对照通过，但未证实清除改善；空闲组下降更大，不能从单次顺序样本推断因果，不调整生产策略或冻结预算",
+    "sources": [
+      "https://webkitgtk.org/reference/webkit2gtk/stable/method.WebsiteDataManager.clear.html",
+      "本地锁定webkit2gtk 2.0.2 website_data_manager.rs手动扩展及gio取消接口；未修改依赖版本"
+    ]
+  },
+  "native_segment_trace_batch": {
+    "evidence_date": "2026-10-14",
+    "runs": [
+      {
+        "raw_directory": ".tools/runtime/native-trace-wayland-short-2026-10-14",
+        "report_sha256": "070006387065de421b5df2d1156647917220c99994afb668a169bf7f1ffff0c7",
+        "binary_sha256": "c4584f15c0367b96d372aacf65604581040241474ade4683aec4c1a1322be2d5",
+        "sampler_sources": {
+          "measure_performance.py": "73346d3c5cb940c26c31b28ae77b2db0d3181ac33a632a6acca92cf9547385d5",
+          "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+          "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+          "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+        },
+        "execution_passed": true,
+        "duration_seconds": 60,
+        "workflow": false,
+        "native_trace": {
+          "segment_count": 2,
+          "observed_records": 980,
+          "missing_records": 0,
+          "incomplete_records": 0,
+          "presented_records": 980,
+          "presentation_available": true,
+          "delay_p95_ms": 38.906,
+          "delay_p99_ms": 43.244,
+          "delay_max_ms": 49.212,
+          "consecutive_interval_count": 978,
+          "interval_p95_ms": 68.919,
+          "interval_p99_ms": 69.665,
+          "interval_max_ms": 656.176,
+          "segments": [
+            {
+              "expected_records": 489,
+              "observed_records": 489,
+              "missing_records": 0,
+              "presented_records": 489,
+              "invalid_time_order_records": 0
+            },
+            {
+              "expected_records": 491,
+              "observed_records": 491,
+              "missing_records": 0,
+              "presented_records": 491,
+              "invalid_time_order_records": 0
+            }
+          ],
+          "scope": "每段滚动及动作期间监听本窗口GDK after-paint并回读最近32帧，不驱动新帧；段间IPC不采集。仅GDK窗口时序，未关联WebKit正文或实体输入；缺帧／未完成／缺呈现时间保持未知，不能据此冻结完整预算"
+        },
+        "native_history": {
+          "snapshot_count": 2,
+          "observed_records": 32,
+          "complete_records": 32,
+          "records_with_presentation_time": 32,
+          "presentation_available": true,
+          "scope": "每段末只读取GDK已有有界帧历史；非全程轨迹、非WebKit正文呈现确认，缺时间不记为0延迟或成功，不能替代实体输入/完整呈现验收"
+        },
+        "database": {
+          "passed": true,
+          "quick_check_ok": true,
+          "foreign_keys_ok": true,
+          "favorites_remaining": 0,
+          "view_records": 0,
+          "query_records": 1,
+          "sync_operations": 0
+        },
+        "database_method": "workflow为原报告自动核验；short为退出后独立只读核验",
+        "queue_lifecycle": {
+          "sample_count": 62,
+          "unmeasured_checkpoints": 0,
+          "non_idle_samples": 41,
+          "settled_checkpoints": 2,
+          "sampled_queue_peaks": {
+            "tasks": 82,
+            "waiting": 51,
+            "running": 4,
+            "ready": 71,
+            "cancelledRunning": 0
+          },
+          "checkpoint_read_peaks": {
+            "readSlotsInUse": 0,
+            "sharedReadRegistrations": 0,
+            "sharedReadsActive": 0,
+            "sharedReadMembers": 0,
+            "networkWaiting": 0,
+            "networkActive": 0
+          },
+          "ipc_callbacks": {
+            "measured_samples": 62,
+            "sampled_peak": 8,
+            "measured_settled_checkpoints": 2,
+            "settled_peak": 0
+          },
+          "scope": "队列每秒及动作边界采样，Rust仅段末且逐锁近似；不是瞬态全量峰值或原生解码内存证明"
+        },
+        "resource_summary": {
+          "max_processes": 3,
+          "peak_rss_sum_bytes": 999743488,
+          "peak_pss_sum_bytes": 619118592,
+          "p95_cpu_percent_one_core": 120.97988644376822
+        }
+      },
+      {
+        "raw_directory": ".tools/runtime/native-trace-wayland-workflow-2026-10-14",
+        "report_sha256": "087addea942d8257aa6892933f7d4f69129cafc9147afb2dda4fa0dbb88c2225",
+        "binary_sha256": "c4584f15c0367b96d372aacf65604581040241474ade4683aec4c1a1322be2d5",
+        "sampler_sources": {
+          "measure_performance.py": "73346d3c5cb940c26c31b28ae77b2db0d3181ac33a632a6acca92cf9547385d5",
+          "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+          "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+          "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+        },
+        "execution_passed": true,
+        "duration_seconds": 300,
+        "workflow": true,
+        "native_trace": {
+          "segment_count": 10,
+          "observed_records": 4950,
+          "missing_records": 0,
+          "incomplete_records": 8,
+          "presented_records": 4942,
+          "presentation_available": true,
+          "delay_p95_ms": 39.254,
+          "delay_p99_ms": 43.174,
+          "delay_max_ms": 49.901,
+          "consecutive_interval_count": 4932,
+          "interval_p95_ms": 68.337,
+          "interval_p99_ms": 74.978,
+          "interval_max_ms": 5005.459,
+          "segments": [
+            {
+              "expected_records": 525,
+              "observed_records": 525,
+              "missing_records": 0,
+              "presented_records": 525,
+              "invalid_time_order_records": 0
+            },
+            {
+              "expected_records": 493,
+              "observed_records": 493,
+              "missing_records": 0,
+              "presented_records": 492,
+              "invalid_time_order_records": 0
+            },
+            {
+              "expected_records": 492,
+              "observed_records": 492,
+              "missing_records": 0,
+              "presented_records": 491,
+              "invalid_time_order_records": 0
+            },
+            {
+              "expected_records": 488,
+              "observed_records": 488,
+              "missing_records": 0,
+              "presented_records": 487,
+              "invalid_time_order_records": 0
+            },
+            {
+              "expected_records": 487,
+              "observed_records": 487,
+              "missing_records": 0,
+              "presented_records": 486,
+              "invalid_time_order_records": 0
+            },
+            {
+              "expected_records": 484,
+              "observed_records": 484,
+              "missing_records": 0,
+              "presented_records": 483,
+              "invalid_time_order_records": 0
+            },
+            {
+              "expected_records": 486,
+              "observed_records": 486,
+              "missing_records": 0,
+              "presented_records": 485,
+              "invalid_time_order_records": 0
+            },
+            {
+              "expected_records": 487,
+              "observed_records": 487,
+              "missing_records": 0,
+              "presented_records": 486,
+              "invalid_time_order_records": 0
+            },
+            {
+              "expected_records": 490,
+              "observed_records": 490,
+              "missing_records": 0,
+              "presented_records": 489,
+              "invalid_time_order_records": 0
+            },
+            {
+              "expected_records": 518,
+              "observed_records": 518,
+              "missing_records": 0,
+              "presented_records": 518,
+              "invalid_time_order_records": 0
+            }
+          ],
+          "scope": "每段滚动及动作期间监听本窗口GDK after-paint并回读最近32帧，不驱动新帧；段间IPC不采集。仅GDK窗口时序，未关联WebKit正文或实体输入；缺帧／未完成／缺呈现时间保持未知，不能据此冻结完整预算"
+        },
+        "native_history": {
+          "snapshot_count": 10,
+          "observed_records": 160,
+          "complete_records": 152,
+          "records_with_presentation_time": 152,
+          "presentation_available": true,
+          "scope": "每段末只读取GDK已有有界帧历史；非全程轨迹、非WebKit正文呈现确认，缺时间不记为0延迟或成功，不能替代实体输入/完整呈现验收"
+        },
+        "database": {
+          "passed": true,
+          "quick_check_ok": true,
+          "foreign_keys_ok": true,
+          "favorites_remaining": 0,
+          "view_records": 1,
+          "query_records": 2,
+          "sync_operations": 0
+        },
+        "database_method": "workflow为原报告自动核验；short为退出后独立只读核验",
+        "queue_lifecycle": {
+          "sample_count": 394,
+          "unmeasured_checkpoints": 0,
+          "non_idle_samples": 206,
+          "settled_checkpoints": 10,
+          "sampled_queue_peaks": {
+            "tasks": 83,
+            "waiting": 72,
+            "running": 4,
+            "ready": 68,
+            "cancelledRunning": 0
+          },
+          "checkpoint_read_peaks": {
+            "readSlotsInUse": 0,
+            "sharedReadRegistrations": 0,
+            "sharedReadsActive": 0,
+            "sharedReadMembers": 0,
+            "networkWaiting": 0,
+            "networkActive": 0
+          },
+          "ipc_callbacks": {
+            "measured_samples": 394,
+            "sampled_peak": 8,
+            "measured_settled_checkpoints": 10,
+            "settled_peak": 2
+          },
+          "scope": "队列每秒及动作边界采样，Rust仅段末且逐锁近似；不是瞬态全量峰值或原生解码内存证明"
+        },
+        "resource_summary": {
+          "max_processes": 3,
+          "peak_rss_sum_bytes": 1053249536,
+          "peak_pss_sum_bytes": 671621120,
+          "p95_cpu_percent_one_core": 121.10016698841439
+        }
+      }
+    ],
+    "method": "每段开始采集、监听本窗口GDK after-paint并回读最近32帧补延迟回执；最多8192条／120秒；停止后释放记录，段间IPC不采集；只读已有时钟，不请求帧",
+    "limits": [
+      "当前本机Wayland／显式smoke测量；不改变默认X11兼容路径或系统显示",
+      "不是WebKit正文提交／图片像素或实体输入证明，窗口空闲期间连续GDK计数间隔不能当作应用掉帧或FPS",
+      "300秒交互段8条尚未完成保持未知；缺呈现时间不补零；本批不冻结预算"
+    ],
+    "sources": [
+      "https://docs.gtk.org/gdk3/signal.FrameClock.after-paint.html",
+      "https://docs.gtk.org/gdk3/method.FrameClock.get_timings.html",
+      "https://docs.gtk.org/gdk3/method.FrameTimings.get_complete.html"
+    ]
+  },
+  "resource_uri_batch": {
+    "evidence_date": "2026-10-14",
+    "runs": [
+      {
+        "raw_directory": ".tools/runtime/resource-uri-unique-2026-10-14",
+        "report_sha256": "af3b7f53aac2ef8185a6458337a4ffffb9a8c7f0c6983540ead5916efd8f86d5",
+        "binary_sha256": "8d503893ce3d81411bf04039d4ca9ad7dfcdf9ffff8581f8d894956d3060d91b",
+        "sampler_sources": {
+          "measure_performance.py": "399a0e455151e8a05acc4b62cfece506c36b24ed5025937ac0341d47e81392d1",
+          "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+          "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+          "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+        },
+        "execution_passed": true,
+        "duration_seconds": 600,
+        "checkpoint_count": 20,
+        "uri_mode": {
+          "actual": "unique",
+          "verified": true,
+          "scope": "仅离线同一代次／图像正文及租约队列对照；稳定别名必须有本图片活动租约，远端资源禁止。旧唯一地址报告保持未测，不能替代生产隔离或真实浏览验收"
+        },
+        "pss_trend": {
+          "window_ms": 150000.0,
+          "first_samples": 676,
+          "last_samples": 676,
+          "first_median_bytes": 372200448,
+          "last_median_bytes": 391791616,
+          "delta_bytes": 19591168,
+          "linear_fit": {
+            "points": 20,
+            "slope_bytes_per_minute": 2966481.3154098354,
+            "r_squared": 0.8553924070631795
+          },
+          "missing_samples": 0
+        },
+        "resource_summary": {
+          "max_processes": 3,
+          "peak_rss_sum_bytes": 615780352,
+          "peak_pss_sum_bytes": 398799872,
+          "p95_cpu_percent_one_core": 72.26119981307289
+        },
+        "queue_lifecycle": {
+          "sample_count": 620,
+          "unmeasured_checkpoints": 0,
+          "non_idle_samples": 341,
+          "settled_checkpoints": 20,
+          "sampled_queue_peaks": {
+            "tasks": 7,
+            "waiting": 0,
+            "running": 1,
+            "ready": 7,
+            "cancelledRunning": 0
+          },
+          "checkpoint_read_peaks": {
+            "readSlotsInUse": 0,
+            "sharedReadRegistrations": 0,
+            "sharedReadsActive": 0,
+            "sharedReadMembers": 0,
+            "networkWaiting": 0,
+            "networkActive": 0
+          },
+          "ipc_callbacks": {
+            "measured_samples": 620,
+            "sampled_peak": 2,
+            "measured_settled_checkpoints": 20,
+            "settled_peak": 0
+          },
+          "scope": "队列每秒及动作边界采样，Rust仅段末且逐锁近似；不是瞬态全量峰值或原生解码内存证明"
+        },
+        "preview_ipc": {
+          "ipcAcquireRequests": {
+            "first_checkpoint": 1974,
+            "last_checkpoint": 38929,
+            "observed_delta": 36955
+          },
+          "ipcReleaseRequests": {
+            "first_checkpoint": 1946,
+            "last_checkpoint": 38901,
+            "observed_delta": 36955
+          },
+          "ipcPriorityRequests": {
+            "first_checkpoint": 3918,
+            "last_checkpoint": 78360,
+            "observed_delta": 74442
+          }
+        },
+        "offline_format": {
+          "requested": "svg",
+          "actual": "svg",
+          "measured_checkpoints": 20,
+          "last_reads": [
+            38929,
+            0
+          ],
+          "scope": "自生成格式对照；JPEG图案与SVG不同，不代表真实源站性能"
+        },
+        "dom_cohort": {
+          "supported": true,
+          "first": {
+            "alive": 0,
+            "connected": 0,
+            "observed": 256,
+            "supported": true
+          },
+          "last": {
+            "alive": 0,
+            "connected": 0,
+            "observed": 256,
+            "supported": true
+          },
+          "scope": "首批最多256个已移除卡片的弱引用，每段末观察；不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+        },
+        "database": {
+          "passed": true,
+          "quick_check_ok": true,
+          "foreign_keys_ok": true,
+          "favorites_remaining": 0,
+          "view_records": 0,
+          "query_records": 1,
+          "sync_operations": 0
+        }
+      },
+      {
+        "raw_directory": ".tools/runtime/resource-uri-stable-2026-10-14",
+        "report_sha256": "3317a7a5019318c35bcc8cb22ec0e385a5968273a6c1c42970ade02229b1e286",
+        "binary_sha256": "8d503893ce3d81411bf04039d4ca9ad7dfcdf9ffff8581f8d894956d3060d91b",
+        "sampler_sources": {
+          "measure_performance.py": "399a0e455151e8a05acc4b62cfece506c36b24ed5025937ac0341d47e81392d1",
+          "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+          "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+          "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+        },
+        "execution_passed": true,
+        "duration_seconds": 600,
+        "checkpoint_count": 20,
+        "uri_mode": {
+          "actual": "stable-offline",
+          "verified": true,
+          "scope": "仅离线同一代次／图像正文及租约队列对照；稳定别名必须有本图片活动租约，远端资源禁止。旧唯一地址报告保持未测，不能替代生产隔离或真实浏览验收"
+        },
+        "pss_trend": {
+          "window_ms": 150000.0,
+          "first_samples": 676,
+          "last_samples": 675,
+          "first_median_bytes": 363681792,
+          "last_median_bytes": 384931840,
+          "delta_bytes": 21250048,
+          "linear_fit": {
+            "points": 20,
+            "slope_bytes_per_minute": 2737774.6932962122,
+            "r_squared": 0.7685627729059175
+          },
+          "missing_samples": 0
+        },
+        "resource_summary": {
+          "max_processes": 3,
+          "peak_rss_sum_bytes": 602402816,
+          "peak_pss_sum_bytes": 392300544,
+          "p95_cpu_percent_one_core": 67.41383790016874
+        },
+        "queue_lifecycle": {
+          "sample_count": 620,
+          "unmeasured_checkpoints": 0,
+          "non_idle_samples": 341,
+          "settled_checkpoints": 20,
+          "sampled_queue_peaks": {
+            "tasks": 7,
+            "waiting": 2,
+            "running": 1,
+            "ready": 7,
+            "cancelledRunning": 0
+          },
+          "checkpoint_read_peaks": {
+            "readSlotsInUse": 0,
+            "sharedReadRegistrations": 0,
+            "sharedReadsActive": 0,
+            "sharedReadMembers": 0,
+            "networkWaiting": 0,
+            "networkActive": 0
+          },
+          "ipc_callbacks": {
+            "measured_samples": 620,
+            "sampled_peak": 2,
+            "measured_settled_checkpoints": 20,
+            "settled_peak": 0
+          },
+          "scope": "队列每秒及动作边界采样，Rust仅段末且逐锁近似；不是瞬态全量峰值或原生解码内存证明"
+        },
+        "preview_ipc": {
+          "ipcAcquireRequests": {
+            "first_checkpoint": 1982,
+            "last_checkpoint": 38937,
+            "observed_delta": 36955
+          },
+          "ipcReleaseRequests": {
+            "first_checkpoint": 1954,
+            "last_checkpoint": 38909,
+            "observed_delta": 36955
+          },
+          "ipcPriorityRequests": {
+            "first_checkpoint": 3918,
+            "last_checkpoint": 78360,
+            "observed_delta": 74442
+          }
+        },
+        "offline_format": {
+          "requested": "svg",
+          "actual": "svg",
+          "measured_checkpoints": 20,
+          "last_reads": [
+            38937,
+            0
+          ],
+          "scope": "自生成格式对照；JPEG图案与SVG不同，不代表真实源站性能"
+        },
+        "dom_cohort": {
+          "supported": true,
+          "first": {
+            "alive": 0,
+            "connected": 0,
+            "observed": 256,
+            "supported": true
+          },
+          "last": {
+            "alive": 0,
+            "connected": 0,
+            "observed": 256,
+            "supported": true
+          },
+          "scope": "首批最多256个已移除卡片的弱引用，每段末观察；不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+        },
+        "database": {
+          "passed": true,
+          "quick_check_ok": true,
+          "foreign_keys_ok": true,
+          "favorites_remaining": 0,
+          "view_records": 0,
+          "query_records": 1,
+          "sync_operations": 0
+        }
+      }
+    ],
+    "same_binary": true,
+    "same_sampler": true,
+    "method": "600秒／20段、light、千条同SVG、独立空XDG、X11兼容后端；两组统一重挂载起点，正常租约／队列／decode／正文不变；stable-offline别名须有当前同图片活动租约，拒绝远端资源",
+    "conclusion": "读取量38929／38937相近，PSS增量18.68／20.27MiB；未证实唯一资源URI是增长主因，不修改生产地址／租约隔离或记资源预算通过",
+    "limits": [
+      "单次顺序／离线SVG；真实JPEG及正文呈现不在本批",
+      "别名测试只限无交互；生产复用地址还需多消费者／取消与授权边界，不因本批通过开放"
+    ]
+  }
+}

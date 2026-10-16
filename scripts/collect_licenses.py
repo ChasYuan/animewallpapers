@@ -5,6 +5,7 @@ import json
 import tomllib
 from datetime import datetime
 from pathlib import Path
+from verify_vendor import verified_package
 
 
 def digest(path):
@@ -33,10 +34,11 @@ def collect(project, metadata_path):
         if not manifest.is_file():
             raise ValueError("依赖清单缺失；不生成完整性声明")
         actual = tomllib.loads(manifest.read_text())["package"]
+        vendor = verified_package(project, package) if package.get('source') is None else None
         if actual.get("name") != package["name"] or actual.get("version") != package["version"] or actual.get("license") != package.get("license"):
             raise ValueError("离线元数据与依赖清单已不一致")
         license_file = Path(package["license_file"]) if package.get("license_file") else None
-        rust.append({"name": package["name"], "version": package["version"], "declared_license": package.get("license"), "license_file_present": license_file.is_file() if license_file else False, "license_file_sha256": digest(license_file) if license_file and license_file.is_file() else None, "manifest_sha256": digest(manifest)})
+        rust.append({"name": package["name"], "version": package["version"], "declared_license": package.get("license"), "license_file_present": license_file.is_file() if license_file else False, "license_file_sha256": digest(license_file) if license_file and license_file.is_file() else None, "manifest_sha256": digest(manifest), **({'local_patch': vendor} if vendor else {})})
     rust.sort(key=lambda package: (package["name"], package["version"]))
     lock_path = project / "package-lock.json"
     lock = json.loads(lock_path.read_text())
@@ -63,6 +65,8 @@ def render(report):
         rows += [f"## {title}（{len(report[key])}条）", "", "| 包 | 版本 | 原声明 | 证据 |", "| --- | --- | --- | --- |"]
         for package in report[key]:
             evidence = package.get("evidence", "本地包清单")
+            if package.get('local_patch'):
+                evidence += "／项目内上游安全回移（来源已核对）"
             if package.get("license_file_present"):
                 evidence += "／license_file摘要"
             declaration = package["declared_license"] or "未提供"
@@ -71,6 +75,7 @@ def render(report):
             cells = [package["name"], package["version"], declaration, evidence]
             rows.append("| " + " | ".join(str(cell).replace("|", "\\|").replace("\n", " ") for cell in cells) + " |")
         rows.append("")
+    rows += ['许可与声明原文另见[归档范围与缺项](DEPENDENCY_LICENSE_TEXTS.md)、[按包机器索引](dependency-license-texts.json)及[原文合集](THIRD_PARTY_LICENSE_TEXTS.txt)。本声明清单的排除项不替代独立原文归档范围。', '']
     return "\n".join(rows)
 
 

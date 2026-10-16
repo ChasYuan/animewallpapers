@@ -1,5 +1,7 @@
 # M0 脱敏读取样本
 
+`viewer-animation.png`：2026-10-16用Python标准库struct／zlib自生成的2×2单帧APNG（132B、半透明红色），仅用于验证高清查看拒绝动画容器；无源站素材或第三方许可。静态RGBA8／RGBA16夹具由Rust测试现场生成。
+
 `yandere-popular-recent.json`／`yandere-popular-day.json`／`yandere-popular-week.json`／`yandere-popular-month.json`：2026-10-12匿名GET四种热门接口；日历日期2026-10-10。保留公开基础字段、受控preview URL和created_at，不含账号、高清URL或图片正文。真实批次为40／38／40／40张，所测标签／分级／分页参数被忽略，分级由Rust在有限批内执行；时区／错误／字段与证据边界见[热门报告](../../docs/validation/popular-contract-2026-10-12.md)。不将这些夹具当作生产离线热门。
 
 `yandere-safe.json`：2026-10-10 通过本机匿名 HTTPS GET

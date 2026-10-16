@@ -1,0 +1,562 @@
+{
+  "schema_version": 1,
+  "complete": true,
+  "queried_at_utc": "2026-10-15T18:03:11.989063+00:00",
+  "api": "https://api.osv.dev/v1/querybatch",
+  "documentation": "https://google.github.io/osv.dev/post-v1-querybatch/",
+  "sampler_sha256": "c0490772597dbb5c6e554351197a00d2fe0530c55046db0ab7a3ee3565d9f223",
+  "inventory_sha256": "c7b91fefc2fb586dae8591bf23142359530867c0dcdeffd41d14eb3dc2d5b055",
+  "inputs": {
+    "cargo_lock_sha256": "0deb8ce00beb54013d4c723e244d185f19521b2316cf902eb3d0798481a0c086",
+    "package_lock_sha256": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
+    "cargo_metadata_sha256": "ac0f299e8c1c6dd4d05fcfec29211301798672ecc1c78a0d1360076562008878",
+    "cargo_metadata_filename": "license-metadata-resume-2026-10-15.json"
+  },
+  "skipped_non_public_or_unbound": 0,
+  "records": 425,
+  "scope": "version query snapshot only; all-features/build/test and lock-only optional packages included; excludes system GTK/WebKit/SQLite native runtime, unpublished vulnerabilities, reachability and other-target Cargo packages",
+  "positive_controls": [
+    {
+      "package": {
+        "ecosystem": "crates.io",
+        "name": "time"
+      },
+      "version": "0.1.44",
+      "ids": [
+        "GHSA-wcg3-cvx6-7396",
+        "RUSTSEC-2020-0071"
+      ]
+    },
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "lodash"
+      },
+      "version": "4.17.11",
+      "ids": [
+        "GHSA-29mw-wpgm-hmr9",
+        "GHSA-35jh-r3h4-6jhm",
+        "GHSA-f23m-r3pf-42rh",
+        "GHSA-jf85-cpcp-j695",
+        "GHSA-p6mc-m468-83gw",
+        "GHSA-r5fr-rjxr-66jc",
+        "GHSA-xxjr-mmjv-4gpg"
+      ]
+    }
+  ],
+  "matched": [
+    {
+      "package": {
+        "ecosystem": "crates.io",
+        "name": "glib"
+      },
+      "version": "0.18.5",
+      "scope": "cargo-all-features-build-test-included",
+      "ids": [
+        "GHSA-wrw7-89jp-8q8g",
+        "RUSTSEC-2024-0429"
+      ]
+    },
+    {
+      "package": {
+        "ecosystem": "crates.io",
+        "name": "proc-macro-error"
+      },
+      "version": "1.0.4",
+      "scope": "cargo-all-features-build-test-included",
+      "ids": [
+        "RUSTSEC-2024-0370"
+      ]
+    },
+    {
+      "package": {
+        "ecosystem": "crates.io",
+        "name": "rustls"
+      },
+      "version": "0.23.45",
+      "scope": "cargo-all-features-build-test-included",
+      "ids": [
+        "RUSTSEC-2026-0346",
+        "RUSTSEC-2026-0347",
+        "RUSTSEC-2026-0348",
+        "RUSTSEC-2026-0349"
+      ]
+    }
+  ],
+  "matched_records": 3,
+  "no_match_records": 422,
+  "responses": [
+    {
+      "file": "response-0-0.json",
+      "sha256": "a3c240e426cc03568f4fa3ac7d02b10e785a70ada3bbb37ad12bf2b3fe9ea7fd",
+      "queries": 100
+    },
+    {
+      "file": "response-0-1.json",
+      "sha256": "da12e80e91986380bf0ef83530c4c4e72800696f0c8c0af8a0d528c13f0d163b",
+      "queries": 100
+    },
+    {
+      "file": "response-0-2.json",
+      "sha256": "88c61d253fafa756ff16d260b95089dd28cc641bdba1ac7b7259de02acd539d7",
+      "queries": 100
+    },
+    {
+      "file": "response-0-3.json",
+      "sha256": "944db654f4a1bde30f0266bfad6de1f77f99d4db288b2d45764262cb91b25686",
+      "queries": 100
+    },
+    {
+      "file": "response-0-4.json",
+      "sha256": "39c60b15a7023caa52ed57cce48ce674c29b244419832afd1ca6c8846b92dd4c",
+      "queries": 27
+    }
+  ],
+  "raw_directory": ".tools/runtime/dependency-advisories-2026-10-16",
+  "advisory_details": [
+    {
+      "id": "GHSA-wrw7-89jp-8q8g",
+      "sha256": "75abe21475245dff3a40dd9ea71ce41163aaae8debd37e391cfed933ae60f77e",
+      "source": "https://api.osv.dev/v1/vulns/GHSA-wrw7-89jp-8q8g",
+      "summary": "Unsoundness in `Iterator` and `DoubleEndedIterator` impls for `glib::VariantStrIter`",
+      "withdrawn": null,
+      "affected": [
+        {
+          "package": {
+            "name": "glib",
+            "ecosystem": "crates.io",
+            "purl": "pkg:cargo/glib"
+          },
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "0.15.0"
+                },
+                {
+                  "fixed": "0.20.0"
+                }
+              ]
+            }
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/12/GHSA-wrw7-89jp-8q8g/GHSA-wrw7-89jp-8q8g.json"
+          }
+        }
+      ],
+      "references": [
+        {
+          "type": "WEB",
+          "url": "https://github.com/gtk-rs/gtk-rs-core/pull/1343"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/gtk-rs/gtk-rs-core"
+        },
+        {
+          "type": "WEB",
+          "url": "https://rustsec.org/advisories/RUSTSEC-2024-0429.html"
+        }
+      ],
+      "database_specific": {
+        "cwe_ids": [],
+        "severity": "MODERATE",
+        "github_reviewed": true,
+        "github_reviewed_at": "2024-12-23T20:19:24Z",
+        "nvd_published_at": null
+      }
+    },
+    {
+      "id": "RUSTSEC-2024-0370",
+      "sha256": "9ec89f5e0f0258ad897ca88ed59a6f8155961303e1cb8457c20a62616a384a86",
+      "source": "https://api.osv.dev/v1/vulns/RUSTSEC-2024-0370",
+      "summary": "proc-macro-error is unmaintained",
+      "withdrawn": null,
+      "affected": [
+        {
+          "package": {
+            "name": "proc-macro-error",
+            "ecosystem": "crates.io",
+            "purl": "pkg:cargo/proc-macro-error"
+          },
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "0.0.0-0"
+                }
+              ]
+            }
+          ],
+          "ecosystem_specific": {
+            "affects": {
+              "os": [],
+              "functions": [],
+              "arch": []
+            },
+            "affected_functions": null
+          },
+          "database_specific": {
+            "cvss": null,
+            "informational": "unmaintained",
+            "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2024-0370.json",
+            "categories": []
+          }
+        }
+      ],
+      "references": [
+        {
+          "type": "PACKAGE",
+          "url": "https://crates.io/crates/proc-macro-error"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://rustsec.org/advisories/RUSTSEC-2024-0370.html"
+        },
+        {
+          "type": "REPORT",
+          "url": "https://gitlab.com/CreepySkeleton/proc-macro-error/-/issues/20"
+        }
+      ],
+      "database_specific": {
+        "license": "CC0-1.0"
+      }
+    },
+    {
+      "id": "RUSTSEC-2024-0429",
+      "sha256": "99082bd5786341769ac7ed89b953cc027f2feac0dc2462a451ea19be264d0ca8",
+      "source": "https://api.osv.dev/v1/vulns/RUSTSEC-2024-0429",
+      "summary": "Unsoundness in `Iterator` and `DoubleEndedIterator` impls for `glib::VariantStrIter`",
+      "withdrawn": null,
+      "affected": [
+        {
+          "package": {
+            "name": "glib",
+            "ecosystem": "crates.io",
+            "purl": "pkg:cargo/glib"
+          },
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "0.15.0"
+                },
+                {
+                  "fixed": "0.20.0"
+                }
+              ]
+            }
+          ],
+          "ecosystem_specific": {
+            "affected_functions": null,
+            "affects": {
+              "functions": [
+                "glib::VariantStrIter::last",
+                "glib::VariantStrIter::next",
+                "glib::VariantStrIter::next_back",
+                "glib::VariantStrIter::nth",
+                "glib::VariantStrIter::nth_back"
+              ],
+              "os": [],
+              "arch": []
+            }
+          },
+          "database_specific": {
+            "categories": [],
+            "cvss": null,
+            "informational": "unsound",
+            "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2024-0429.json"
+          }
+        }
+      ],
+      "references": [
+        {
+          "type": "PACKAGE",
+          "url": "https://crates.io/crates/glib"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://rustsec.org/advisories/RUSTSEC-2024-0429.html"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/gtk-rs/gtk-rs-core/pull/1343"
+        }
+      ],
+      "database_specific": {
+        "license": "CC0-1.0"
+      }
+    },
+    {
+      "id": "RUSTSEC-2026-0346",
+      "sha256": "67670224748e49a302e3d5344453679466c2c0b1dd808e325bff8af7558f8b82",
+      "source": "https://api.osv.dev/v1/vulns/RUSTSEC-2026-0346",
+      "summary": "`Debug` impls for client session values expose TLS secrets",
+      "withdrawn": null,
+      "affected": [
+        {
+          "package": {
+            "name": "rustls",
+            "ecosystem": "crates.io",
+            "purl": "pkg:cargo/rustls"
+          },
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "0.21.0"
+                },
+                {
+                  "fixed": "0.23.46"
+                }
+              ]
+            }
+          ],
+          "ecosystem_specific": {
+            "affects": {
+              "arch": [],
+              "os": [],
+              "functions": []
+            },
+            "affected_functions": null
+          },
+          "database_specific": {
+            "categories": [
+              "crypto-failure"
+            ],
+            "cvss": "CVSS:3.1/AV:L/AC:H/PR:H/UI:R/S:U/C:H/I:N/A:N",
+            "informational": null,
+            "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0346.json"
+          }
+        }
+      ],
+      "references": [
+        {
+          "type": "PACKAGE",
+          "url": "https://crates.io/crates/rustls"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://rustsec.org/advisories/RUSTSEC-2026-0346.html"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/rustls/rustls/pull/3299"
+        }
+      ],
+      "database_specific": {
+        "license": "CC0-1.0"
+      }
+    },
+    {
+      "id": "RUSTSEC-2026-0347",
+      "sha256": "7efc1277c5acd4aa959ab226f8f3237e622d98dd33e6305aee096a59a5fd439a",
+      "source": "https://api.osv.dev/v1/vulns/RUSTSEC-2026-0347",
+      "summary": "Buffered application data sent to outer server after ECH rejection",
+      "withdrawn": null,
+      "affected": [
+        {
+          "package": {
+            "name": "rustls",
+            "ecosystem": "crates.io",
+            "purl": "pkg:cargo/rustls"
+          },
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "0.23.44"
+                },
+                {
+                  "fixed": "0.23.46"
+                }
+              ]
+            }
+          ],
+          "ecosystem_specific": {
+            "affected_functions": null,
+            "affects": {
+              "os": [],
+              "functions": [],
+              "arch": []
+            }
+          },
+          "database_specific": {
+            "cvss": "CVSS:3.1/AV:L/AC:L/PR:H/UI:N/S:U/C:L/I:N/A:N",
+            "informational": null,
+            "categories": [
+              "crypto-failure"
+            ],
+            "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0347.json"
+          }
+        }
+      ],
+      "references": [
+        {
+          "type": "PACKAGE",
+          "url": "https://crates.io/crates/rustls"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://rustsec.org/advisories/RUSTSEC-2026-0347.html"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/rustls/rustls/pull/3300"
+        }
+      ],
+      "database_specific": {
+        "license": "CC0-1.0"
+      }
+    },
+    {
+      "id": "RUSTSEC-2026-0348",
+      "sha256": "d5170296bf8a1b25e78058b16c4111e791463603441d5814e2428b2b9d5b42da",
+      "source": "https://api.osv.dev/v1/vulns/RUSTSEC-2026-0348",
+      "summary": "Brotli certificate decompression can allocate up to 1 GiB before authentication",
+      "withdrawn": null,
+      "affected": [
+        {
+          "package": {
+            "name": "rustls",
+            "ecosystem": "crates.io",
+            "purl": "pkg:cargo/rustls"
+          },
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "0.23.9"
+                },
+                {
+                  "fixed": "0.23.46"
+                }
+              ]
+            }
+          ],
+          "ecosystem_specific": {
+            "affected_functions": null,
+            "affects": {
+              "functions": [],
+              "arch": [],
+              "os": []
+            }
+          },
+          "database_specific": {
+            "informational": null,
+            "categories": [
+              "denial-of-service"
+            ],
+            "cvss": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L",
+            "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0348.json"
+          }
+        }
+      ],
+      "references": [
+        {
+          "type": "PACKAGE",
+          "url": "https://crates.io/crates/rustls"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://rustsec.org/advisories/RUSTSEC-2026-0348.html"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/rustls/rustls/pull/3297"
+        }
+      ],
+      "database_specific": {
+        "license": "CC0-1.0"
+      }
+    },
+    {
+      "id": "RUSTSEC-2026-0349",
+      "sha256": "07815dcd55d1367f034bf9dca0e1c9b2604fb4a9437c281b8a9c70707fefbb40",
+      "source": "https://api.osv.dev/v1/vulns/RUSTSEC-2026-0349",
+      "summary": "Unauthenticated ServerHello can downgrade later connections to classical key exchange",
+      "withdrawn": null,
+      "affected": [
+        {
+          "package": {
+            "name": "rustls",
+            "ecosystem": "crates.io",
+            "purl": "pkg:cargo/rustls"
+          },
+          "ranges": [
+            {
+              "type": "SEMVER",
+              "events": [
+                {
+                  "introduced": "0.0.0-0"
+                },
+                {
+                  "fixed": "0.23.46"
+                }
+              ]
+            }
+          ],
+          "ecosystem_specific": {
+            "affects": {
+              "arch": [],
+              "os": [],
+              "functions": []
+            },
+            "affected_functions": null
+          },
+          "database_specific": {
+            "cvss": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N",
+            "informational": null,
+            "source": "https://github.com/rustsec/advisory-db/blob/osv/crates/RUSTSEC-2026-0349.json",
+            "categories": [
+              "crypto-failure"
+            ]
+          }
+        }
+      ],
+      "references": [
+        {
+          "type": "PACKAGE",
+          "url": "https://crates.io/crates/rustls"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://rustsec.org/advisories/RUSTSEC-2026-0349.html"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/rustls/rustls/pull/3355"
+        }
+      ],
+      "database_specific": {
+        "license": "CC0-1.0"
+      }
+    }
+  ],
+  "scope_notes": {
+    "rustls_features": [
+      "ring",
+      "std",
+      "tls12"
+    ],
+    "glib_features": [
+      "default",
+      "gio",
+      "gio_ffi",
+      "v2_58",
+      "v2_60",
+      "v2_62",
+      "v2_64",
+      "v2_66",
+      "v2_68",
+      "v2_70"
+    ],
+    "classification": "glib two aliases for one unsoundness; proc-macro-error is unmaintained; rustls four advisories fixed >=0.23.46; reachability incomplete, no dependency updates performed"
+  }
+}

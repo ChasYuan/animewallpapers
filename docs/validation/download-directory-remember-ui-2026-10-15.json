@@ -1,0 +1,103 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "b410c8a9b82caf9fc407c0c44c2740bd48f3526b8563bda43da6ea9cc1f8ee38",
+  "phases": [
+    {
+      "phase": "downloads-directory-remember-cancel",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "downloads-directory-remember-cancel-complete",
+        "alert": "",
+        "connection": "native-directory-synthetic-cancel"
+      }
+    },
+    {
+      "phase": "downloads-directory-remember-save",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 1,
+        "stage": "downloads-directory-remember-save-complete",
+        "alert": "",
+        "connection": "native-directory-synthetic-response"
+      }
+    },
+    {
+      "phase": "downloads-directory-remember-restore",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-directory-remember-restore-complete",
+        "alert": "",
+        "connection": "remembered-directory-restart-visible-ui"
+      }
+    },
+    {
+      "phase": "downloads-directory-remember-forget",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-directory-remember-forget-complete",
+        "alert": "",
+        "connection": "remembered-directory-restart-visible-ui"
+      }
+    },
+    {
+      "phase": "downloads-directory-remember-revoked",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-directory-remember-revoked-complete",
+        "alert": "",
+        "connection": "native-directory-synthetic-response"
+      }
+    }
+  ],
+  "passed": true,
+  "variant": "sample",
+  "format": "jpeg",
+  "directory_input": "GTK FileChooserNative programmatic response; not physical user input",
+  "remembered_directory": "explicit visible button; same Linux device/inode on restart; revoke before next restart",
+  "file_audit": {
+    "passed": true,
+    "database_integrity": "ok",
+    "task_count": 1,
+    "variant": "sample",
+    "bytes": 536171,
+    "sha256": "ec3a2bef5829443b7929b6630e8aadec45e945dd7e1281ffd2ff401a091dd7ef",
+    "state": "completed",
+    "needs_verification": false,
+    "external_destination_matches": true,
+    "default_directory_untouched": true,
+    "temporary_files_remaining": 0,
+    "remembered_permission_revoked": true
+  }
+}

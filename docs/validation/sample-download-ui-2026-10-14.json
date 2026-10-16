@@ -1,0 +1,97 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "33cf50dcd92a8eeceeed7bc07c42973e2e80086ff157c630ea2990aaf5794736",
+  "phases": [
+    {
+      "phase": "downloads-sample-live",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 1,
+        "stage": "downloads-sample-live-complete",
+        "alert": "",
+        "connection": "preview-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-sample-restore",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-sample-restore-complete",
+        "alert": "",
+        "connection": "preview-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-sample-damaged",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-sample-damaged-complete",
+        "alert": "",
+        "connection": "preview-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-sample-missing",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-sample-missing-complete",
+        "alert": "",
+        "connection": "preview-save-visible-dom"
+      }
+    }
+  ],
+  "passed": true,
+  "variant": "sample",
+  "final_database": {
+    "schema_version": 14,
+    "quick_check": "ok",
+    "foreign_keys_ok": true,
+    "tasks": [
+      {
+        "task_id": 1,
+        "site": "yandere",
+        "post_id": 1270359,
+        "variant": "sample",
+        "state": "paused",
+        "expected_bytes": 308525,
+        "sha256": "61748a00629ffff237354e9d48110fe63db0757288d5482d4de4984382b9c7e1",
+        "width": 1500,
+        "height": 844,
+        "needs_verification": 0,
+        "error_code": "file_missing"
+      }
+    ]
+  },
+  "limitations": [
+    "四阶段均为可见原生WebView自动事件；非实体输入／实际默认查看器启动",
+    "原始receipt.connection沿用preview-save-visible-dom，sample阶段名、variant和数据库明确验证Sample",
+    "模拟损坏／缺失仅本次独立目录，非真实掉电／权限或空间不足；SourceJPEG／原图、自选目录与性能竞争仍未验"
+  ],
+  "raw_directory": ".tools/runtime/sample-download-ui-2026-10-14"
+}

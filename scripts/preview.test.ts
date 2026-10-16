@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
+import { getEventListeners } from 'node:events';
+import { ImageLoadingDiagnostic } from '../src/lib/image-loading-diagnostics.ts';
 import { createPreviewLoader, previewFailure, previewReadFailure, PreviewLoadError, PreviewPriorityDispatch } from '../src/lib/preview.ts';
 import { PreviewQueue } from '../src/lib/preview-queue.ts';
 import { ipcCallbackCount, installPreviewDiagnostics, DecodedGridObservation, DetachedGridObservation, measurementResourceUri } from '../src/lib/performance-diagnostics.ts';
@@ -17,15 +19,66 @@ test('测量桥卸载不删除后挂载拥有的入口，清理后不保留App�
     first();
     assert.equal(Reflect.get(surface,'__ANIMEWALLPAPER_PREPARE_LIVE_GRID__'),current);
     assert.equal(typeof Reflect.get(surface,'__ANIMEWALLPAPER_PREVIEW_QUEUE__'),'function');
+    assert.equal(typeof Reflect.get(surface,'__ANIMEWALLPAPER_LOAD_IMAGE__'),'function');
+    assert.equal(typeof Reflect.get(surface,'__ANIMEWALLPAPER_IMAGE_COHORT__'),'function');
     second();
     assert.equal(Reflect.has(surface,'__ANIMEWALLPAPER_PREPARE_LIVE_GRID__'),false);
     assert.equal(Reflect.has(surface,'__ANIMEWALLPAPER_PREVIEW_QUEUE__'),false);
     assert.equal(Reflect.has(surface,'__ANIMEWALLPAPER_DECODED_GRID__'),false);
     assert.equal(Reflect.has(surface,'__ANIMEWALLPAPER_SET_PREVIEW_MODE__'),false);
     assert.equal(Reflect.has(surface,'__ANIMEWALLPAPER_DOM_COHORT__'),false);
+    assert.equal(Reflect.has(surface,'__ANIMEWALLPAPER_IMAGE_COHORT__'),false);
+    for (const key of ['__ANIMEWALLPAPER_LOAD_IMAGE__','__ANIMEWALLPAPER_IMAGE_READY_STATS__','__ANIMEWALLPAPER_SET_IMAGE_READY_MODE__']) assert.equal(Reflect.has(surface,key),false);
   } finally {
     if (prior) Object.defineProperty(globalThis,'window',prior);
     else Reflect.deleteProperty(globalThis,'window');
+  }
+});
+
+class DiagnosticImage extends EventTarget {
+  src = '';
+  complete = false;
+  naturalWidth = 0;
+  naturalHeight = 0;
+  dataset: Record<string, string | undefined> = {};
+  decodeCalls = 0;
+  resolveDecode: () => void = () => {};
+  decode(): Promise<void> { ++this.decodeCalls; return new Promise(resolve => { this.resolveDecode = resolve; }); }
+}
+test('图片就绪对照的decode取消仍等实际完成，活动中不能切换模式', async () => {
+  const diagnostic = new ImageLoadingDiagnostic(), image = new DiagnosticImage(), cancel = new AbortController();
+  const running = diagnostic.run(image,'controlled-resource',cancel.signal);
+  cancel.abort();
+  assert.equal(diagnostic.snapshot().active,1);
+  assert.throws(()=>diagnostic.configure('load'),/活动加载/);
+  image.resolveDecode(); await running;
+  assert.equal(image.decodeCalls,1);
+  assert.deepEqual(diagnostic.snapshot(),{mode:'decode',decodeCalls:1,loadCalls:0,completed:0,failed:0,cancelled:1,active:0});
+});
+test('load对照只以有效尺寸的load事件就绪，不调用decode并清除监听', async () => {
+  const diagnostic = new ImageLoadingDiagnostic(), image = new DiagnosticImage(), cancel = new AbortController();
+  diagnostic.configure('load');
+  const running = diagnostic.run(image,'controlled-resource',cancel.signal);
+  assert.equal(image.src,'controlled-resource');assert.equal(diagnostic.snapshot().active,1);
+  image.complete = true; image.naturalWidth = 32; image.naturalHeight = 24;
+  image.dispatchEvent(new Event('load')); await running;
+  assert.equal(image.decodeCalls,0);assert.equal(diagnostic.snapshot().completed,1);
+  for (const event of ['load','error']) assert.equal(getEventListeners(image,event).length,0);
+  assert.equal(getEventListeners(cancel.signal,'abort').length,0);
+});
+test('load失败／取消／无效尺寸均结束并移除监听，迟到事件不能记为成功', async () => {
+  for (const failure of ['error','cancel','invalid']) {
+    const diagnostic = new ImageLoadingDiagnostic(), image = new DiagnosticImage(), cancel = new AbortController();
+    diagnostic.configure('load');
+    const running = diagnostic.run(image,'controlled-resource',cancel.signal);
+    if (failure === 'cancel') cancel.abort(); else image.dispatchEvent(new Event(failure === 'error' ? 'error' : 'load'));
+    await assert.rejects(running);
+    image.complete = true;image.naturalWidth = 32;image.naturalHeight = 24;
+    image.dispatchEvent(new Event('load'));
+    assert.equal(diagnostic.snapshot().active,0);assert.equal(diagnostic.snapshot().completed,0);
+    assert.equal(diagnostic.snapshot().cancelled,failure === 'cancel' ? 1 : 0);
+    for (const event of ['load','error']) assert.equal(getEventListeners(image,event).length,0);
+    assert.equal(getEventListeners(cancel.signal,'abort').length,0);
   }
 });
 

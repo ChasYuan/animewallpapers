@@ -1,3 +1,17 @@
+import type { ImageVariant, ViewerVariant } from './contracts.ts';
+export function canViewSample(variants: readonly ImageVariant[]): boolean {
+  return canViewImage(variants, 'sample');
+}
+export function canViewImage(variants: readonly ImageVariant[], kind: ViewerVariant): boolean {
+  return variants.some(image => {
+    const {width,height,sizeBytes} = image;
+    return image.kind === kind && image.downloadAvailable === true
+      && (kind === 'original' ? ['jpg','jpeg','png'] : ['jpg','jpeg']).includes(image.format ?? '')
+      && typeof width === 'number' && typeof height === 'number' && typeof sizeBytes === 'number'
+      && [width,height,sizeBytes].every(Number.isSafeInteger) && width > 0 && height > 0 && width <= 4096 && height <= 4096
+      && width * height <= 16 * 1024 * 1024 && sizeBytes > 0 && sizeBytes <= 8 * 1024 * 1024;
+  });
+}
 export interface Size { width: number; height: number }
 export interface Point { x: number; y: number }
 export interface ViewTransform extends Point { zoom: number }

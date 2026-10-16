@@ -1,0 +1,462 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-16",
+  "task": "M5-05",
+  "scope": "CachyOS KDE x86_64; anonymous TLS and isolated programmatic GTK directory regression; not accounts, physical input, system native library audit, cross-platform or full release security acceptance",
+  "rustls": {
+    "version": "0.23.46",
+    "checksum": "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf"
+  },
+  "glib": {
+    "name": "glib",
+    "version": "0.18.5",
+    "origin": "crates.io",
+    "crate_sha256": "233daaf6e83ae6a12a52055f568f9d7cf4671dabb78ff9560ab6da230ce00ee5",
+    "upstream_fix": "https://github.com/gtk-rs/gtk-rs-core/commit/b5a4071e439bef2b5eea76c3aa25e5ae84839e34",
+    "advisory": "RUSTSEC-2024-0429",
+    "local_fix_verified": true,
+    "provenance_sha256": "79103a478052c090be0f814dff9f6ee85e3714463fdd2d2591d1eefd05cc86bd",
+    "files": 121,
+    "manifest_sha256": "bcd52d812b4c111864ae8e88ba6c0a8311eb0cf781b5e81634950b4619592132"
+  },
+  "evidence": {
+    "dependency-advisories-rustls-patch-2026-10-16/summary.json": {
+      "sha256": "c280bed30a0d139f6b5865660b52d91b0714c44bf0649690c5aa2a7075d58054",
+      "report": {
+        "schema_version": 1,
+        "complete": true,
+        "queried_at_utc": "2026-10-16T00:09:51.559186+00:00",
+        "api": "https://api.osv.dev/v1/querybatch",
+        "documentation": "https://google.github.io/osv.dev/post-v1-querybatch/",
+        "sampler_sha256": "e0d6e4e046bd9b5f408877bd7aadabf8f39cfaae632150bd4cf6cb1e34e6068e",
+        "inventory_sha256": "c7af7f562a29b8866786064632c39f40668d071a2bdcc5c1cb35d55740e92862",
+        "inputs": {
+          "cargo_lock_sha256": "6eaf40baf76d031d3a5012f114fd28ebd14da4aded0907f895472fe2ab6b0721",
+          "package_lock_sha256": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
+          "cargo_metadata_sha256": "5ca9c3f1fea28c774ef996a72426cab7f987963d01e73a2e7816ec29760ebd96",
+          "cargo_metadata_filename": "license-metadata-security-2026-10-16.json"
+        },
+        "skipped_non_public_or_unbound": 0,
+        "records": 425,
+        "scope": "version query snapshot only; all-features/build/test and lock-only optional packages included; excludes system GTK/WebKit/SQLite native runtime, unpublished vulnerabilities, reachability and other-target Cargo packages",
+        "positive_controls": [
+          {
+            "package": {
+              "ecosystem": "crates.io",
+              "name": "time"
+            },
+            "version": "0.1.44",
+            "ids": [
+              "GHSA-wcg3-cvx6-7396",
+              "RUSTSEC-2020-0071"
+            ]
+          },
+          {
+            "package": {
+              "ecosystem": "npm",
+              "name": "lodash"
+            },
+            "version": "4.17.11",
+            "ids": [
+              "GHSA-29mw-wpgm-hmr9",
+              "GHSA-35jh-r3h4-6jhm",
+              "GHSA-f23m-r3pf-42rh",
+              "GHSA-jf85-cpcp-j695",
+              "GHSA-p6mc-m468-83gw",
+              "GHSA-r5fr-rjxr-66jc",
+              "GHSA-xxjr-mmjv-4gpg"
+            ]
+          }
+        ],
+        "matched": [
+          {
+            "package": {
+              "ecosystem": "crates.io",
+              "name": "glib"
+            },
+            "version": "0.18.5",
+            "scope": "cargo-all-features-build-test-included",
+            "ids": [
+              "GHSA-wrw7-89jp-8q8g",
+              "RUSTSEC-2024-0429"
+            ]
+          },
+          {
+            "package": {
+              "ecosystem": "crates.io",
+              "name": "proc-macro-error"
+            },
+            "version": "1.0.4",
+            "scope": "cargo-all-features-build-test-included",
+            "ids": [
+              "RUSTSEC-2024-0370"
+            ]
+          }
+        ],
+        "matched_records": 2,
+        "no_match_records": 423,
+        "responses": [
+          {
+            "file": "response-0-0.json",
+            "sha256": "a3c240e426cc03568f4fa3ac7d02b10e785a70ada3bbb37ad12bf2b3fe9ea7fd",
+            "queries": 100
+          },
+          {
+            "file": "response-0-1.json",
+            "sha256": "da12e80e91986380bf0ef83530c4c4e72800696f0c8c0af8a0d528c13f0d163b",
+            "queries": 100
+          },
+          {
+            "file": "response-0-2.json",
+            "sha256": "944db654f4a1bde30f0266bfad6de1f77f99d4db288b2d45764262cb91b25686",
+            "queries": 100
+          },
+          {
+            "file": "response-0-3.json",
+            "sha256": "944db654f4a1bde30f0266bfad6de1f77f99d4db288b2d45764262cb91b25686",
+            "queries": 100
+          },
+          {
+            "file": "response-0-4.json",
+            "sha256": "39c60b15a7023caa52ed57cce48ce674c29b244419832afd1ca6c8846b92dd4c",
+            "queries": 27
+          }
+        ]
+      }
+    },
+    "dependency-advisories-vendor-2026-10-16/summary.json": {
+      "sha256": "f323c92129573bb14e185c1e47fb981235f4379b59bda15225ff78efd808dd8c",
+      "report": {
+        "schema_version": 1,
+        "complete": true,
+        "queried_at_utc": "2026-10-16T00:15:35.157651+00:00",
+        "api": "https://api.osv.dev/v1/querybatch",
+        "documentation": "https://google.github.io/osv.dev/post-v1-querybatch/",
+        "sampler_sha256": "2845f5551d113ff2e7f1e9b13edea72b78c103323b4168906b8dfa9175a4533a",
+        "inventory_sha256": "8774389915def50566fb9c359f43e48db648c555c785795b27244fbb44829bfc",
+        "inputs": {
+          "cargo_lock_sha256": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
+          "package_lock_sha256": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
+          "cargo_metadata_sha256": "807ed78a1ed46a541f8575e3807acaf894c66528dde023a6011050f41b114cfa",
+          "cargo_metadata_filename": "license-metadata-security-vendor-2026-10-16.json"
+        },
+        "skipped_non_public_or_unbound": 0,
+        "records": 425,
+        "scope": "version query snapshot only; all-features/build/test and lock-only optional packages included; excludes system GTK/WebKit/SQLite native runtime, unpublished vulnerabilities, reachability and other-target Cargo packages",
+        "positive_controls": [
+          {
+            "package": {
+              "ecosystem": "crates.io",
+              "name": "time"
+            },
+            "version": "0.1.44",
+            "ids": [
+              "GHSA-wcg3-cvx6-7396",
+              "RUSTSEC-2020-0071"
+            ]
+          },
+          {
+            "package": {
+              "ecosystem": "npm",
+              "name": "lodash"
+            },
+            "version": "4.17.11",
+            "ids": [
+              "GHSA-29mw-wpgm-hmr9",
+              "GHSA-35jh-r3h4-6jhm",
+              "GHSA-f23m-r3pf-42rh",
+              "GHSA-jf85-cpcp-j695",
+              "GHSA-p6mc-m468-83gw",
+              "GHSA-r5fr-rjxr-66jc",
+              "GHSA-xxjr-mmjv-4gpg"
+            ]
+          }
+        ],
+        "matched": [
+          {
+            "package": {
+              "ecosystem": "crates.io",
+              "name": "glib"
+            },
+            "version": "0.18.5",
+            "scope": "cargo-all-features-build-test-included",
+            "local_patch": {
+              "name": "glib",
+              "version": "0.18.5",
+              "origin": "crates.io",
+              "crate_sha256": "233daaf6e83ae6a12a52055f568f9d7cf4671dabb78ff9560ab6da230ce00ee5",
+              "upstream_fix": "https://github.com/gtk-rs/gtk-rs-core/commit/b5a4071e439bef2b5eea76c3aa25e5ae84839e34",
+              "advisory": "RUSTSEC-2024-0429",
+              "local_fix_verified": true,
+              "provenance_sha256": "79103a478052c090be0f814dff9f6ee85e3714463fdd2d2591d1eefd05cc86bd",
+              "files": 121,
+              "manifest_sha256": "bcd52d812b4c111864ae8e88ba6c0a8311eb0cf781b5e81634950b4619592132"
+            },
+            "ids": [
+              "GHSA-wrw7-89jp-8q8g",
+              "RUSTSEC-2024-0429"
+            ]
+          },
+          {
+            "package": {
+              "ecosystem": "crates.io",
+              "name": "proc-macro-error"
+            },
+            "version": "1.0.4",
+            "scope": "cargo-all-features-build-test-included",
+            "ids": [
+              "RUSTSEC-2024-0370"
+            ]
+          }
+        ],
+        "matched_records": 2,
+        "no_match_records": 423,
+        "responses": [
+          {
+            "file": "response-0-0.json",
+            "sha256": "a3c240e426cc03568f4fa3ac7d02b10e785a70ada3bbb37ad12bf2b3fe9ea7fd",
+            "queries": 100
+          },
+          {
+            "file": "response-0-1.json",
+            "sha256": "da12e80e91986380bf0ef83530c4c4e72800696f0c8c0af8a0d528c13f0d163b",
+            "queries": 100
+          },
+          {
+            "file": "response-0-2.json",
+            "sha256": "944db654f4a1bde30f0266bfad6de1f77f99d4db288b2d45764262cb91b25686",
+            "queries": 100
+          },
+          {
+            "file": "response-0-3.json",
+            "sha256": "944db654f4a1bde30f0266bfad6de1f77f99d4db288b2d45764262cb91b25686",
+            "queries": 100
+          },
+          {
+            "file": "response-0-4.json",
+            "sha256": "39c60b15a7023caa52ed57cce48ce674c29b244419832afd1ca6c8846b92dd4c",
+            "queries": 27
+          }
+        ]
+      }
+    },
+    "glib-optimized-control-2026-10-16/report.json": {
+      "sha256": "83dd18e3e3f8197b348e105f6f8fdddb57cf4660670f6f29aafb59f53be41dff",
+      "report": {
+        "source_sha256": "ac4d13f6918186acc3f02905ccc24b6c8da134cacda2f1ab35a4170be5356fba",
+        "optimization": "-O",
+        "scope": "same standalone source and Rust compiler; retained registry and local patched release rlibs; no GUI/network/account",
+        "results": [
+          {
+            "label": "original",
+            "rlib": "libglib-e578873ddc054a19.rlib",
+            "rlib_sha256": "bba763e0315100b02e6ddb8940739893cf9d7b34cc9847f6b1082ef7abb7fd42",
+            "executable_sha256": "ec3d29dd6ea5fc99aa38960f40d84b365e729c7d636e589fa11c326fa02bd545",
+            "returncode": -11,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "label": "patched",
+            "rlib": "libglib-13ececf6f7e6f701.rlib",
+            "rlib_sha256": "0107d7e7503833246da2ef9e49df8d4915fd29c81b085fba69e52625b4ddcc4f",
+            "executable_sha256": "82649b332554dd071a4e2db05000de283abe5b4457406bee6e6a49d784dcb592",
+            "returncode": 0,
+            "stdout": "all iterator entry points passed\n",
+            "stderr": ""
+          }
+        ]
+      }
+    },
+    "rustls-tls-2026-10-16/report.json": {
+      "sha256": "6a50a9686115664262a3128a7fe8f21edaf04696c018589dec7030f0e449172d",
+      "report": {
+        "applicationChanged": false,
+        "capturedAtUnixSeconds": 1792109452,
+        "method": "Rust anonymous HTTPS GET; no redirects/credentials/remote writes; fresh ID+Safe API v2 then validated files.yande.re variant URL; 8s connect/20s request; 2MiB metadata/8MiB body; bounded full JPEG decode",
+        "results": [
+          {
+            "bodyHttpStatus": 200,
+            "bodyVerified": true,
+            "decoded": {
+              "bytes": 366779,
+              "height": 844,
+              "md5Verified": false,
+              "sha256": "663c2b5743721b20e0cb22b0f015e396e1d20c07173e87895df31d439225a1dd",
+              "width": 1500
+            },
+            "elapsedMs": 2402,
+            "metadataHttpStatus": 200,
+            "metadataSha256": "626e2ebcc24cf4649ca2d5ba998347974637ed684a44dbeb0a5b6fc5b1fe0e91",
+            "observedVariantRoute": "sample",
+            "postId": 1270237,
+            "receivedBytes": 366779,
+            "sample": {
+              "declaredBytes": 366779,
+              "height": 844,
+              "url": "https://files.yande.re/sample/d5d819909679bd91f251356f09e6bd94/yande.re%201270237%20sample%20animal_ears%20asian_clothes%20bandages%20halloween%20heterochromia%20jingran%20kitsune%20rover_%28male%29%20suoming%20tagme%20tattoo%20witch%20wuthering_waves.jpg",
+              "width": 1500
+            }
+          },
+          {
+            "bodyHttpStatus": 200,
+            "bodyVerified": true,
+            "decoded": {
+              "bytes": 347805,
+              "height": 1429,
+              "md5Verified": false,
+              "sha256": "c2a27248c855f0ee31637d1f8851b0b1ce76c05e18819c910e0b201c1b02363d",
+              "width": 1200
+            },
+            "elapsedMs": 1191,
+            "metadataHttpStatus": 200,
+            "metadataSha256": "4ba0cd761c556f06c6ca7aaf30b1aaaa2037071ff293466b870ff0a93ffa1175",
+            "observedVariantRoute": "sample",
+            "postId": 1262252,
+            "receivedBytes": 347805,
+            "sample": {
+              "declaredBytes": 347805,
+              "height": 1429,
+              "url": "https://files.yande.re/sample/164f89cf965aa313076c1c5448a76d9a/yande.re%201262252%20sample%20asuka_minato%20bloomers%20otome_domain%20palette_qualia%20pantyhose%20seifuku%20skirt_lift%20tatekawa_mako%20trap.jpg",
+              "width": 1200
+            }
+          }
+        ],
+        "variant": "sample"
+      }
+    },
+    "security-vendor-directory-2026-10-16/report.json": {
+      "sha256": "655952841c9d4f6459e2572e5d0affca6e526faaa00bfda58dea5ef43205cc06",
+      "report": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "6fbb88044c6e3748489d4dd34488400e74cfc7a18af25f0e79ba3e01dfbc89a5",
+        "phases": [
+          {
+            "phase": "downloads-directory-remember-cancel",
+            "passed": true,
+            "exit_code": 0,
+            "timed_out": false,
+            "receipt": {
+              "passed": true,
+              "mode": "offline",
+              "posts": 0,
+              "decoded": 0,
+              "stage": "downloads-directory-remember-cancel-complete",
+              "alert": "",
+              "connection": "native-directory-synthetic-cancel"
+            }
+          },
+          {
+            "phase": "downloads-directory-remember-save",
+            "passed": true,
+            "exit_code": 0,
+            "timed_out": false,
+            "receipt": {
+              "passed": true,
+              "mode": "live",
+              "posts": 1,
+              "decoded": 1,
+              "stage": "downloads-directory-remember-save-complete",
+              "alert": "",
+              "connection": "native-directory-synthetic-response"
+            }
+          },
+          {
+            "phase": "downloads-directory-remember-restore",
+            "passed": true,
+            "exit_code": 0,
+            "timed_out": false,
+            "receipt": {
+              "passed": true,
+              "mode": "offline",
+              "posts": 1,
+              "decoded": 0,
+              "stage": "downloads-directory-remember-restore-complete",
+              "alert": "",
+              "connection": "remembered-directory-restart-visible-ui"
+            }
+          },
+          {
+            "phase": "downloads-directory-remember-forget",
+            "passed": true,
+            "exit_code": 0,
+            "timed_out": false,
+            "receipt": {
+              "passed": true,
+              "mode": "offline",
+              "posts": 1,
+              "decoded": 0,
+              "stage": "downloads-directory-remember-forget-complete",
+              "alert": "",
+              "connection": "remembered-directory-restart-visible-ui"
+            }
+          },
+          {
+            "phase": "downloads-directory-remember-revoked",
+            "passed": true,
+            "exit_code": 0,
+            "timed_out": false,
+            "receipt": {
+              "passed": true,
+              "mode": "live",
+              "posts": 1,
+              "decoded": 0,
+              "stage": "downloads-directory-remember-revoked-complete",
+              "alert": "",
+              "connection": "native-directory-synthetic-response"
+            }
+          }
+        ],
+        "passed": true,
+        "variant": "sample",
+        "format": "jpeg",
+        "directory_input": "GTK FileChooserNative programmatic response; not physical user input",
+        "remembered_directory": "explicit visible button; same Linux device/inode on restart; revoke before next restart",
+        "file_audit": {
+          "passed": true,
+          "database_integrity": "ok",
+          "task_count": 1,
+          "variant": "sample",
+          "bytes": 445829,
+          "sha256": "a5462a0f22ba54d0939158f75dcf0a9675d761c3171ee0e9d1477a07c822ead2",
+          "state": "completed",
+          "needs_verification": false,
+          "external_destination_matches": true,
+          "default_directory_untouched": true,
+          "temporary_files_remaining": 0,
+          "remembered_permission_revoked": true
+        }
+      }
+    }
+  },
+  "offline": {
+    "ordinary_rust_passed": 514,
+    "smoke_rust_passed": 543,
+    "ignored_each": 8,
+    "optimized_glib_tests_passed": 2,
+    "frontend_tests_passed": 101,
+    "frontend_check_errors": 0,
+    "frontend_check_warnings": 0,
+    "statistics_tests_passed": 72,
+    "validation_tests_passed": 46,
+    "fmt": true,
+    "clippy_all_targets_all_features_strict": true,
+    "upstream_glib_style_warnings": 34
+  },
+  "ordinary_release": {
+    "build_log": "security-vendor-release-2026-10-16.log",
+    "sha256": "85fc4018ce17c5aedfa7521cb90d48a7ec9380c3dcf705aa014b3f5f0c0c30cb",
+    "smoke_marker_absent": true,
+    "measurement_protocol_absent": true,
+    "production_markers_present": true
+  },
+  "remaining": [
+    "proc-macro-error maintenance warning via GTK3 macros",
+    "system-library and cross-platform security review",
+    "four installed license text gaps and 35 lock-only packages",
+    "complete app security acceptance"
+  ]
+}

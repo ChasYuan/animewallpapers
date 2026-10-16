@@ -1,0 +1,103 @@
+<script lang="ts">
+  import { onMount, onDestroy } from 'svelte';
+  import { invoke } from '@tauri-apps/api/core';
+  import type { RecoveryProfile, RecoverySelectionReview, RecoverySelectionStatus } from './contracts';
+  import { validSelectionStatus, validSelectionReview, validSelectionToken, selectionError, confirmSelection } from './recovery-selection';
+  import { text } from './text';
+
+  let { profiles, disabled=false }:{profiles:RecoveryProfile[];disabled?:boolean}=$props();
+  let status=$state<RecoverySelectionStatus|null>(null), review=$state<RecoverySelectionReview|null>(null);
+  let busy=$state(false), error=$state(''), message=$state('');
+  let needsReadback=$state(false);
+  let closed=false, revision=0;
+  const label=(id:string|null)=>id??text.selectionOriginal;
+  async function release(value:RecoverySelectionReview|null) {
+    if(value&&validSelectionToken(value.token)) await invoke('cancel_recovery_selection',{token:value.token});
+  }
+  async function readStatus() {
+    const value=await invoke<RecoverySelectionStatus>('get_recovery_selection');
+    if(!validSelectionStatus(value))throw new Error('selection_contract');
+    return value;
+  }
+  async function load() {
+    if(busy||closed)return;
+    const current=++revision;busy=true;error='';const old=review;review=null;
+    try {await release(old);const value=await readStatus();if(!closed&&current===revision){status=value;if(needsReadback)message=text.selectionReadBack;needsReadback=false;}}
+    catch(cause){if(!closed&&current===revision)error=selectionError(cause);}
+    finally{if(!closed&&current===revision)busy=false;}
+  }
+  async function prepare(id:string|null,discardPending=false) {
+    if(busy||disabled||closed||!status||needsReadback)return;
+    const context=status;
+    const current=++revision;busy=true;error='';message='';const old=review;review=null;
+    try {
+      await release(old);
+      const value=await invoke<RecoverySelectionReview>('review_recovery_selection',{profileId:id,discardPending});
+      if(!validSelectionReview(value,id,discardPending,context)){void release(value).catch(()=>{});throw new Error('selection_contract');}
+      if(closed||current!==revision){void release(value).catch(()=>{});return;}
+      review=value;
+    }catch(cause){if(!closed&&current===revision)error=selectionError(cause);}
+    finally{if(!closed&&current===revision)busy=false;}
+  }
+  async function confirm() {
+    if(busy||disabled||closed||!review)return;
+    const value=review,current=++revision;review=null;busy=true;error='';message='';
+    needsReadback=true;
+    if(status)status={...status,nextKnown:false,nextProfileId:null};
+    try {
+      const result=await confirmSelection(value,token=>invoke('confirm_recovery_selection',{token}),readStatus);
+      if(closed||current!==revision)return;
+      if(result.status){status=result.status;needsReadback=false;}
+      message=result.message;error=result.error;
+    }
+    finally{if(!closed&&current===revision)busy=false;}
+  }
+  async function cancel() {
+    if(busy||closed)return;
+    const value=review,current=++revision;review=null;busy=true;error='';
+    try{await release(value);}catch(cause){if(!closed&&current===revision)error=selectionError(cause);}
+    finally{if(!closed&&current===revision)busy=false;}
+  }
+  onMount(()=>{void load();});
+  onDestroy(()=>{closed=true;++revision;const value=review;review=null;void release(value).catch(()=>{});});
+</script>
+
+{#if status?.supported}
+  <section data-recovery-selection>
+    <h3>{text.selectionTitle}</h3><p class="notice">{text.selectionHint}</p>
+    <p data-status="selection-current">{text.selectionCurrent}：{status.blocked?text.selectionBlocked:label(status.currentProfileId)}</p>
+    <p data-status="selection-next">{text.selectionNext}：{status.nextKnown?label(status.nextProfileId):text.selectionUnknown}</p>
+    <button data-action="refresh-recovery-selection" disabled={busy||disabled} onclick={()=>{void load();}}>{text.refresh}</button>
+    {#if status.pending}<p class="notice">{text.selectionPending}</p><button data-action="review-pending-selection" disabled={busy||disabled||needsReadback} onclick={()=>{void prepare(null,true);}}>{text.selectionDiscard}</button>{/if}
+    <div class="selection-targets">
+      <button data-action="review-original-selection" disabled={busy||disabled||needsReadback||status.pending||(!status.blocked&&status.currentProfileId===null&&status.nextKnown&&status.nextProfileId===null)} onclick={()=>{void prepare(null);}}>{text.selectionReviewOriginal}</button>
+      {#each profiles as profile(profile.id)}
+        <div class="selection-target"><span>{profile.id}</span><button data-action="review-recovery-selection" data-selection-profile={profile.id} disabled={busy||disabled||needsReadback||status.pending||(!status.blocked&&status.currentProfileId===profile.id&&status.nextKnown&&status.nextProfileId===profile.id)} onclick={()=>{void prepare(profile.id);}}>{text.selectionReview}</button></div>
+      {/each}
+    </div>
+    {#if review}<div class="selection-review" data-status="selection-review" data-review-kind={review.target.kind}>
+      <p>{review.discardPending?text.selectionDiscardHint:text.selectionReviewHint}</p>
+      {#if !review.discardPending}<p>{text.selectionNext}：{label(review.profileId)}</p>{/if}
+      {#if review.target.kind==='existing'}
+        <p class="notice">{text.selectionSummaryHint}</p>
+        <dl data-status="selection-summary">
+          <dt>{text.localFavorite}</dt><dd data-selection-count="localFavorites">{review.target.summary.localFavorites}</dd>
+          <dt>{text.searchHistory}</dt><dd data-selection-count="searchHistory">{review.target.summary.searchHistory}</dd>
+          <dt>{text.viewHistory}</dt><dd data-selection-count="viewHistory">{review.target.summary.viewHistory}</dd>
+          <dt>{text.savedSearches}</dt><dd data-selection-count="savedSearches">{review.target.summary.savedSearches}</dd>
+          <dt>{text.snapshotMirrorCount}</dt><dd data-selection-count="mirrorRecords">{review.target.summary.mirrorRecords}</dd>
+          <dt>{text.snapshotSyncCount}</dt><dd data-selection-count="syncRecords">{review.target.summary.syncRecords}</dd>
+          <dt>{text.snapshotDownloadCount}</dt><dd data-selection-count="downloadRecords">{review.target.summary.downloadRecords}</dd>
+        </dl>
+      {:else if review.target.kind==='current'}<p data-status="selection-keep-current">{text.selectionKeepCurrent}</p>
+      {:else if review.target.kind==='empty'}<p data-status="selection-empty">{text.selectionEmpty}</p>{/if}
+      {#if review.preservesInvalidSelection}<p>{text.selectionPreserve}</p>{/if}
+      <button data-action="confirm-recovery-selection" disabled={busy||disabled} onclick={()=>{void confirm();}}>{review.discardPending?text.selectionDiscardConfirm:review.target.kind==='empty'?text.selectionEmptyConfirm:text.selectionConfirm}</button>
+      <button data-action="cancel-recovery-selection" disabled={busy||disabled} onclick={()=>{void cancel();}}>{text.selectionCancel}</button>
+    </div>{/if}
+    {#if busy}<p role="status">{text.snapshotWorking}</p>{/if}
+    {#if message}<p role="status" data-status="selection-result">{message}</p>{/if}
+  </section>
+{/if}
+{#if error}<p role="alert" class="error" data-status="selection-error">{error}</p>{/if}
+<style>.selection-targets{display:grid;gap:8px;margin-top:12px}.selection-target{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.selection-target span{overflow-wrap:anywhere}.selection-review{border:1px solid var(--border,#a9c8df);border-radius:8px;padding:10px;margin-top:12px}.selection-review button{margin:4px}dl{display:grid;grid-template-columns:1fr auto;gap:4px;font-size:13px}dd{margin:0}</style>

@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "df0adde24b6cedc76283a487034ea9970a1a5297080188ad9e871f600c6700d2",
+  "fixture_binary_sha256": "ada0a525dd6a7c334cad90a15a3ee529fb9dad5bcd3c6a43a1cb760e1cde79dd",
+  "passed": true,
+  "cases": [
+    {
+      "mode": "partial",
+      "fixture_exit_code": 0,
+      "fixture_receipt": {
+        "expectedBytes": 648,
+        "mode": "partial",
+        "sha256": "26d99a696cc422328feea570eabb034507f5b1dc73cf1887377028dfa9aaddfa",
+        "taskId": 1,
+        "writtenBytes": 324
+      },
+      "phases": [
+        {
+          "phase": "download-process-partial",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "download-process-partial-complete",
+            "alert": "",
+            "connection": "real-process-exit-synthetic-jpeg-file-recovery"
+          },
+          "state": "paused",
+          "revision": 4,
+          "originals_preserved": true,
+          "file_valid": true,
+          "owned_partial_removed": true
+        },
+        {
+          "phase": "download-process-partial-reopen",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "download-process-partial-reopen-complete",
+            "alert": "",
+            "connection": "real-process-exit-synthetic-jpeg-file-recovery"
+          },
+          "state": "paused",
+          "revision": 5,
+          "originals_preserved": true,
+          "file_valid": true,
+          "owned_partial_removed": true
+        }
+      ],
+      "passed": true,
+      "before_gui": {
+        "valid": true,
+        "state": "transferring",
+        "expected_bytes": 648,
+        "partial_bytes": 324,
+        "target_exists": false,
+        "target_links": null
+      }
+    },
+    {
+      "mode": "committed",
+      "fixture_exit_code": 0,
+      "fixture_receipt": {
+        "expectedBytes": 648,
+        "mode": "committed",
+        "sha256": "26d99a696cc422328feea570eabb034507f5b1dc73cf1887377028dfa9aaddfa",
+        "taskId": 1,
+        "writtenBytes": 648
+      },
+      "phases": [
+        {
+          "phase": "download-process-committed",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "download-process-committed-complete",
+            "alert": "",
+            "connection": "real-process-exit-synthetic-jpeg-file-recovery"
+          },
+          "state": "completed",
+          "revision": 4,
+          "originals_preserved": true,
+          "file_valid": true,
+          "owned_partial_removed": true
+        },
+        {
+          "phase": "download-process-committed-reopen",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "download-process-committed-reopen-complete",
+            "alert": "",
+            "connection": "real-process-exit-synthetic-jpeg-file-recovery"
+          },
+          "state": "completed",
+          "revision": 7,
+          "originals_preserved": true,
+          "file_valid": true,
+          "owned_partial_removed": true
+        }
+      ],
+      "passed": true,
+      "before_gui": {
+        "valid": true,
+        "state": "transferring",
+        "expected_bytes": 648,
+        "partial_bytes": null,
+        "target_exists": true,
+        "target_links": 1
+      }
+    },
+    {
+      "mode": "published",
+      "fixture_exit_code": 86,
+      "fixture_receipt": {
+        "expectedBytes": 648,
+        "mode": "published",
+        "sha256": "26d99a696cc422328feea570eabb034507f5b1dc73cf1887377028dfa9aaddfa",
+        "taskId": 1,
+        "writtenBytes": 648
+      },
+      "phases": [
+        {
+          "phase": "download-process-published",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "download-process-published-complete",
+            "alert": "",
+            "connection": "real-process-exit-synthetic-jpeg-file-recovery"
+          },
+          "state": "completed",
+          "revision": 4,
+          "originals_preserved": true,
+          "file_valid": true,
+          "owned_partial_removed": true
+        },
+        {
+          "phase": "download-process-published-reopen",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "download-process-published-reopen-complete",
+            "alert": "",
+            "connection": "real-process-exit-synthetic-jpeg-file-recovery"
+          },
+          "state": "completed",
+          "revision": 7,
+          "originals_preserved": true,
+          "file_valid": true,
+          "owned_partial_removed": true
+        }
+      ],
+      "passed": true,
+      "before_gui": {
+        "valid": true,
+        "state": "transferring",
+        "expected_bytes": 648,
+        "partial_bytes": 648,
+        "target_exists": true,
+        "target_links": 2
+      }
+    }
+  ],
+  "limits": [
+    "本批32×24合成JPEG，经过真正FileTransaction专用写盘线程；没有源站传输、账号或日常数据。",
+    "子进程std::process::exit绕过Rust析构，published点为cfg(test)专属钩子；不是断电、SIGKILL或所有平台验收。",
+    "可见DOM自动操作，不替代实体输入或图片呈现／性能预算。"
+  ]
+}

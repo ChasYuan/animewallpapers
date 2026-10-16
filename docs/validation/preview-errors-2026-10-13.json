@@ -1,0 +1,25 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "aa296f1239999320aef08d58a4e49345bccb325914ba5652de8a349145dcd2bd",
+  "passed": true,
+  "timed_out": false,
+  "exit_code": 0,
+  "receipt": {
+    "passed": true,
+    "mode": "offline",
+    "posts": 3,
+    "decoded": 0,
+    "stage": "preview-errors-complete",
+    "alert": "",
+    "connection": "offline",
+    "previewFailures": [
+      "network",
+      "response",
+      "display"
+    ]
+  },
+  "scope": "测试构建固定三种故障，原生资源协议/IPC/界面分类；零HTTP请求，不是源站真实故障验收"
+}

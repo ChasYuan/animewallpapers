@@ -94,6 +94,7 @@ h2 { margin: 0; font-size: 20px; font-weight: 500; }
 .viewer-surface.dragging { cursor: grabbing; }
 .viewer-image { pointer-events: none; transform-origin: center; }
 .viewer-image img { position: absolute; inset: 0; }
+.viewer-layer { position: absolute; inset: 0; }
 .viewer-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; flex-shrink: 0; font-size: 12px; }
 .image-previous, .image-next { position: absolute; top: 50%; transform: translateY(-50%); background: #182532b8; color: white; z-index: 1; }
 .image-previous { left: 14px; }

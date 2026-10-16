@@ -11,6 +11,7 @@
   import AccountRead from './lib/AccountRead.svelte';
   import Downloads from './lib/Downloads.svelte';
   import DatabaseSnapshots from './lib/DatabaseSnapshots.svelte';
+  import { startupRecoveryError } from './lib/snapshots';
   import { siteProfiles } from './lib/site-profiles';
   import type { PreviewFailure } from './lib/preview';
   import type { ConnectionPath, ConnectionPreference, DisplayPreferences, Mode, Page, Post, Rating, SavedSearch, SavedSearchAction, SearchSpec, Settings, Site } from './lib/contracts';
@@ -47,6 +48,8 @@
   let settingsRestored = false;
   let savingRating = $state(false);
   let settingsError = $state('');
+  let startupRecovery = $state(false);
+  let startupReason = $state('');
   let clearingPreviews = $state(false);
   let cacheError = $state('');
   let display = $state<DisplayPreferences>({ showInfo: true, theme: 'system', density: 'standard' });
@@ -122,9 +125,9 @@
   let savedSearchesError = $state('');
   let savedName = $state('');
   let savedDrafts = $state<Record<number, string>>({});
-  let savedDialog: HTMLDialogElement;
-  let settingsDialog: HTMLDialogElement;
-  let helpDialog: HTMLDialogElement;
+  let savedDialog = $state<HTMLDialogElement>();
+  let settingsDialog = $state<HTMLDialogElement>();
+  let helpDialog = $state<HTMLDialogElement>();
   const profile = $derived(siteProfiles[site]);
   let disposed = false;
   let performancePreviewFailure = $state<((post: Post, kind: PreviewFailure, token: string) => void) | undefined>();
@@ -199,10 +202,14 @@
           restoreAspect(initialSearch.aspectRatio);
           searchInput = formatTagSearch(query);
         }
-      } catch { if (!disposed) settingsError = text.settingsReadFailed; }
+      } catch(cause) {
+        if (!disposed) {startupReason=startupRecoveryError(cause);startupRecovery = true;}
+        return;
+      }
     }
     if (disposed) return;
     settingsReady = true;
+    if (isTauri()) void readSavedSearches();
     await load();
   }
   async function ratingChanged() {
@@ -299,7 +306,7 @@
   }
   function applySaved(item: SavedSearch) {
     if (clearingPreviews || savedSearchesBusy || !settingsReady) return;
-    savedDialog.close();
+    savedDialog?.close();
     applySearch(item.spec);
   }
   function applySearch(original: SearchSpec) {
@@ -319,7 +326,7 @@
   }
   $effect(() => { document.documentElement.dataset.theme = display.theme; });
   onMount(() => {
-    void initialize(); void readSavedSearches();
+    void initialize();
     if (import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1') {
       let active = true;
       let cleanup: (() => void) | undefined;
@@ -362,12 +369,21 @@
   onDestroy(() => { disposed = true; ++generation; if (isTauri()) void invoke('cancel_requests').catch(() => {}); });
 </script>
 
+{#if startupRecovery}
+  <main class="startup-recovery" data-status="startup-recovery">
+    <h1>{text.startupRecoveryTitle}</h1>
+    <p role="alert">{startupReason}</p>
+    {#if startupReason !== text.startupRecoveryBusy}<p>{text.startupRecoveryHint}</p>{/if}
+    <button data-action="startup-recovery" onclick={()=>{snapshotsOpen=true;}}>{text.snapshots}</button>
+  </main>
+  {#if snapshotsOpen}<DatabaseSnapshots recoveryOnly onclose={()=>{snapshotsOpen=false;}} />{/if}
+{:else}
 <header class="app-header">
   <div class="brand"><h1>{profile.name}</h1><p>{profile.title}</p></div>
   <div class="header-tools">
     <TagSearch bind:value={searchInput} {site} {mode} {connection} disabled={!settingsReady || clearingPreviews || popular || site !== 'yandere' || !isTauri()} onsearch={search} />
-    <button class="circle-button" aria-label={text.help} onclick={() => helpDialog.showModal()}>?</button>
-    <button class="circle-button" data-action="settings" aria-label={text.settings} onclick={() => settingsDialog.showModal()}>⚙</button>
+    <button class="circle-button" aria-label={text.help} onclick={() => helpDialog?.showModal()}>?</button>
+    <button class="circle-button" data-action="settings" aria-label={text.settings} onclick={() => settingsDialog?.showModal()}>⚙</button>
     <button class="circle-button account-button" data-action="account" aria-label={text.accountCheck} title={text.accountCheck} disabled={!isTauri()} onclick={() => { accountOpen = true; }}>♙</button>
     <button data-action="account-collections" disabled={!isTauri()} onclick={() => { accountReadOpen = true; }}>{text.accountReadTitle}</button>
     <button data-action="downloads" disabled={!isTauri()} onclick={() => { downloadsOpen = true; }}>{text.downloads}</button>
@@ -392,7 +408,7 @@
     <label>{text.sortDirection}<select data-setting="direction" bind:value={direction} disabled={!settingsReady || clearingPreviews || popular || site !== 'yandere'} onchange={() => load(true)}><option value="desc">{orderLabel({sort, direction:'desc'})}</option><option value="asc" disabled={sort === 'ratio'}>{orderLabel({sort, direction:'asc'})}</option></select></label>
     <label>{text.contentRating}<select data-setting="rating" bind:value={rating} disabled={!settingsReady || savingRating || clearingPreviews} onchange={ratingChanged}>{#each ratingOptions as value}<option value={value}>{text[value]}</option>{/each}</select></label>
     <button onclick={() => load()} disabled={loading || !settingsReady || clearingPreviews}>{loading ? text.loading : text.refresh}</button>
-    <button data-action="saved-searches" onclick={() => savedDialog.showModal()} disabled={!isTauri()}>{text.savedSearches}</button>
+    <button data-action="saved-searches" onclick={() => savedDialog?.showModal()} disabled={!isTauri()}>{text.savedSearches}</button>
     <button data-action="search-history" onclick={() => { historyOpen = true; }} disabled={!isTauri() || !settingsReady || clearingPreviews}>{text.searchHistory}</button>
     <button data-action="view-history" onclick={() => { viewHistoryOpen = true; }} disabled={!isTauri() || !settingsReady || clearingPreviews}>{text.viewHistory}</button>
     <button data-action="local-favorites" onclick={() => { favoritesOpen = true; }} disabled={!isTauri()}>{text.localFavorite}</button>
@@ -457,7 +473,7 @@
 </main>
 
 <dialog bind:this={settingsDialog} class="settings-panel" aria-labelledby="settings-title">
-  <div class="panel-heading"><h2 id="settings-title">{text.settings}</h2><button class="circle-button" aria-label={text.close} onclick={() => settingsDialog.close()}>×</button></div>
+  <div class="panel-heading"><h2 id="settings-title">{text.settings}</h2><button class="circle-button" aria-label={text.close} onclick={() => settingsDialog?.close()}>×</button></div>
   <p class="notice">{text.settingsHint}</p>
   <label>{text.data}<select data-setting="mode" bind:value={mode} disabled={!settingsReady || clearingPreviews} onchange={() => load(true)}><option value="offline">{text.offline}</option><option value="live">{text.live}</option></select></label>
   <label>{text.connection}<select data-setting="connection" bind:value={connection} disabled={mode === 'offline' || clearingPreviews} onchange={() => load(true)}><option value="auto">{text.auto}</option><option value="api">{text.api}</option><option value="webpage">{text.webpage}</option></select></label>
@@ -469,14 +485,14 @@
   <button data-action="clear-previews" onclick={clearPreviews} disabled={loading || !settingsReady || clearingPreviews || !isTauri()}>{clearingPreviews ? text.clearingPreviews : text.clearPreviews}</button>
   {#if cacheError}<p class="error">{cacheError}</p>{/if}
   <p class="notice">{text.themeHint}</p>
-  <button data-action="database-snapshots" disabled={!isTauri()} onclick={()=>{settingsDialog.close();snapshotsOpen=true;}}>{text.snapshots}</button>
+  <button data-action="database-snapshots" disabled={!isTauri()} onclick={()=>{settingsDialog?.close();snapshotsOpen=true;}}>{text.snapshots}</button>
 </dialog>
 <dialog bind:this={helpDialog} class="help-panel" aria-labelledby="help-title">
-  <div class="panel-heading"><h2 id="help-title">{text.help}</h2><button class="circle-button" aria-label={text.close} onclick={() => helpDialog.close()}>×</button></div>
+  <div class="panel-heading"><h2 id="help-title">{text.help}</h2><button class="circle-button" aria-label={text.close} onclick={() => helpDialog?.close()}>×</button></div>
   <p>{text.helpBody}</p><p>{text.gridKeyboardHint}</p><p class="notice">{text.helpLimit}</p>
 </dialog>
 <dialog bind:this={savedDialog} class="saved-panel" aria-labelledby="saved-title">
-  <div class="panel-heading"><h2 id="saved-title">{text.savedSearches}</h2><button class="circle-button" data-action="close-saved" aria-label={text.close} onclick={() => savedDialog.close()}>×</button></div>
+  <div class="panel-heading"><h2 id="saved-title">{text.savedSearches}</h2><button class="circle-button" data-action="close-saved" aria-label={text.close} onclick={() => savedDialog?.close()}>×</button></div>
   <p class="notice">{text.savedHint}</p>
   <form onsubmit={(event) => { event.preventDefault(); void changeSaved({ kind: 'create', name: savedName, spec: currentSearch() }); }}>
     <label>{text.searchName}<input data-setting="saved-name" bind:value={savedName} maxlength="120" disabled={!savedSearchesReady || savedSearchesBusy} /></label>
@@ -504,8 +520,9 @@
 {#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={site === 'yandere'} onsearch={(tag) => applyImageTag(site, tag)} onclose={() => { selectedIndex = null; }} />{/if}
 {#if accountOpen}<AccountCheck initialSite={site} onclose={() => { accountOpen = false; }} />{/if}
 {#if accountReadOpen}<AccountRead initialSite={site} {rating} onsearch={applyImageTag} onclose={() => { accountReadOpen = false; }} />{/if}
-{#if downloadsOpen}<Downloads onclose={() => { downloadsOpen = false; }} />{/if}
+{#if downloadsOpen}<Downloads {mode} {connection} onclose={() => { downloadsOpen = false; }} />{/if}
 {#if snapshotsOpen}<DatabaseSnapshots onclose={()=>{snapshotsOpen=false;}} />{/if}
 {#if favoritesOpen}<LocalFavorites initialSite={site} {rating} {mode} {connection} onsearch={applyImageTag} onclose={() => { favoritesOpen = false; }} />{/if}
 {#if historyOpen}<SearchHistory onclose={() => { historyOpen = false; }} onapply={applySearch} />{/if}
 {#if viewHistoryOpen}<ViewHistory initialSite={site} {rating} {mode} {connection} onsearch={applyImageTag} onclose={() => { viewHistoryOpen = false; }} />{/if}
+{/if}

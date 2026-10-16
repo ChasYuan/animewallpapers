@@ -14,8 +14,11 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 use tokio::sync::{Semaphore, mpsc, oneshot};
-mod directory;
+pub(crate) mod directory;
 pub mod manager;
+// 隔离恢复协议原型只供Linux离线测试／独立探针；生产下载入口不链接。
+#[cfg(all(target_os = "linux", any(test, feature = "resume-probe")))]
+pub mod resume;
 
 // 原型传输预算，不能当作已测得的内存／下载竞争预算。
 pub const MAX_FILE_BYTES: u64 = 256 * 1024 * 1024;
@@ -24,11 +27,7 @@ const QUEUE_CHUNKS: usize = 4;
 static WORKERS: LazyLock<Arc<Semaphore>> = LazyLock::new(|| Arc::new(Semaphore::new(2)));
 static NEXT: AtomicU64 = AtomicU64::new(1);
 
-#[derive(Clone, Copy, Debug)]
-pub enum FileFormat {
-    Jpeg,
-    Png,
-}
+pub use crate::core::image::FileFormat;
 #[derive(Clone, Copy, Debug)]
 pub enum FileVariant {
     Preview,
@@ -116,6 +115,7 @@ pub struct FileTransaction {
     queued_bytes: u64,
     expected_bytes: u64,
     written_bytes: Arc<AtomicU64>,
+    terminal_error: Option<AppError>,
 }
 
 impl FileTransaction {
@@ -176,6 +176,7 @@ impl FileTransaction {
             queued_bytes: 0,
             expected_bytes,
             written_bytes,
+            terminal_error: None,
         };
         ready_rx.await.map_err(|_| io_error())??;
         Ok(transaction)
@@ -185,6 +186,9 @@ impl FileTransaction {
     }
 
     pub async fn write(&mut self, chunk: &[u8]) -> Result<(), AppError> {
+        if let Some(error) = &self.terminal_error {
+            return Err(error.clone());
+        }
         if chunk.is_empty() {
             return Ok(());
         }
@@ -196,17 +200,35 @@ impl FileTransaction {
                 "下载分块或累计字节数超过允许范围",
             ));
         }
-        self.sender
+        let sent = self
+            .sender
             .as_ref()
             .ok_or_else(AppError::cancelled)?
             .send(Message::Chunk(chunk.to_vec()))
-            .await
-            .map_err(|_| io_error())?;
+            .await;
+        if sent.is_err() {
+            // 通道关闭可能是空间／权限／完整性失败；读取线程结果，不吞掉恢复原因。
+            let error = match self.completed.take() {
+                Some(completed) => match completed.await {
+                    Ok(Err(error)) => error,
+                    Ok(Ok(_)) => {
+                        AppError::new("download_commit_unknown", "文件可能已提交，请核验后再重试")
+                    }
+                    Err(_) => io_error(),
+                },
+                None => io_error(),
+            };
+            self.terminal_error = Some(error.clone());
+            return Err(error);
+        }
         self.queued_bytes += chunk.len() as u64;
         Ok(())
     }
 
     pub async fn commit(mut self) -> Result<FileReceipt, AppError> {
+        if let Some(error) = self.terminal_error.take() {
+            return Err(error);
+        }
         // 若线程已因I/O错误退出，仍读取其原始结果，而非吞掉具体错误。
         let _ = self
             .sender
@@ -224,6 +246,13 @@ impl FileTransaction {
     pub async fn cancel(mut self) -> Result<(), AppError> {
         self.cancelled.store(true, Ordering::Release);
         self.sender.take();
+        if let Some(error) = self.terminal_error.take() {
+            return if error.code == "cancelled" {
+                Ok(())
+            } else {
+                Err(error)
+            };
+        }
         match self
             .completed
             .take()
@@ -248,6 +277,21 @@ impl Drop for FileTransaction {
 }
 fn io_error() -> AppError {
     AppError::new("download_file", "下载写盘失败，已有目标文件未被覆盖")
+}
+pub(crate) fn file_io_error(error: std::io::Error) -> AppError {
+    use std::io::ErrorKind;
+    // 原始OS错误可包含路径；只传播稳定、无路径的恢复分类。
+    match error.kind() {
+        ErrorKind::PermissionDenied | ErrorKind::ReadOnlyFilesystem => AppError::new(
+            "download_permission",
+            "保存目录无写入权限或为只读，请修复后核验原任务",
+        ),
+        ErrorKind::StorageFull | ErrorKind::QuotaExceeded => AppError::new(
+            "download_space",
+            "保存目录空间或配额不足，请释放空间后核验原任务",
+        ),
+        _ => io_error(),
+    }
 }
 
 struct Partial {
@@ -295,13 +339,13 @@ fn worker(
     let logical_directory = directory.clone();
     let initialize = || -> Result<(Partial, PathBuf, File), AppError> {
         // 不接受符号链接目录，不创建任意父目录；后续目录选择由平台层授权。
-        let metadata = fs::symlink_metadata(&directory).map_err(|_| io_error())?;
+        let metadata = fs::symlink_metadata(&directory).map_err(file_io_error)?;
         if !metadata.is_dir() || metadata.file_type().is_symlink() {
             return Err(io_error());
         }
         let directory = match &grant {
             Some(grant) => grant.access()?,
-            None => fs::canonicalize(&directory).map_err(|_| io_error())?,
+            None => fs::canonicalize(&directory).map_err(file_io_error)?,
         };
         let target = directory.join(filename);
         target.to_str().ok_or_else(io_error)?;
@@ -313,7 +357,7 @@ fn worker(
                 ));
             }
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => (),
-            Err(_) => return Err(io_error()),
+            Err(error) => return Err(file_io_error(error)),
         }
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -334,8 +378,8 @@ fn worker(
             use std::os::unix::fs::OpenOptionsExt;
             options.mode(0o600);
         }
-        let directory_file = File::open(directory).map_err(|_| io_error())?;
-        let file = options.open(&path).map_err(|_| io_error())?;
+        let directory_file = File::open(directory).map_err(file_io_error)?;
+        let file = options.open(&path).map_err(file_io_error)?;
         Ok((
             Partial {
                 path,
@@ -454,10 +498,12 @@ fn stage(
                     .as_mut()
                     .ok_or_else(io_error)?
                     .write_all(&chunk)
-                    .map_err(|_| io_error())?;
+                    .map_err(file_io_error)?;
                 hash.update(&chunk);
                 bytes += chunk.len() as u64;
                 written.store(bytes, Ordering::Release);
+                #[cfg(all(test, target_os = "linux"))]
+                manager::space_tests::consume_space_after_chunk(&partial.path, bytes);
             }
             Message::Commit => {
                 let checksum = format!("{:x}", hash.finalize());
@@ -489,7 +535,7 @@ fn stage(
                             .as_ref()
                             .ok_or_else(io_error)?
                             .try_clone()
-                            .map_err(|_| io_error())?,
+                            .map_err(file_io_error)?,
                         spec.format,
                         dimensions,
                     )?;
@@ -499,7 +545,7 @@ fn stage(
                     .as_mut()
                     .ok_or_else(io_error)?
                     .sync_all()
-                    .map_err(|_| io_error())?;
+                    .map_err(file_io_error)?;
                 if cancelled.load(Ordering::Acquire) {
                     return Err(AppError::cancelled());
                 }
@@ -507,9 +553,11 @@ fn stage(
                     if error.kind() == std::io::ErrorKind::AlreadyExists {
                         AppError::new("download_exists", "目标文件已存在，未覆盖")
                     } else {
-                        io_error()
+                        file_io_error(error)
                     }
                 })?;
+                #[cfg(test)]
+                crash_tests::exit_after_publication(target, spec, bytes, &checksum);
                 return Ok(FileReceipt {
                     path: target.to_str().ok_or_else(io_error)?.into(),
                     bytes,
@@ -522,6 +570,8 @@ fn stage(
     Err(AppError::cancelled())
 }
 
+#[cfg(test)]
+mod crash_tests;
 #[cfg(test)]
 mod tests;
 

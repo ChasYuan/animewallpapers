@@ -1,0 +1,19 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "387d780f7c04b27a0f1babc72f92d3d12c324ceaa2adbcfe551cea2af4a0d23c",
+  "passed": true,
+  "timed_out": false,
+  "exit_code": 0,
+  "receipt": {
+    "passed": true,
+    "mode": "offline",
+    "posts": 0,
+    "decoded": 0,
+    "stage": "account-sync-history-complete",
+    "alert": "",
+    "connection": "account-sync-history-visible-synthetic-ipc"
+  }
+}

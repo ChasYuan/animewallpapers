@@ -6,6 +6,13 @@ if [[ ! -x "$trial_binary" ]]; then
   echo '尚无本机 Release，请先执行 npm run tauri -- build --no-bundle -- --locked --offline' >&2
   exit 1
 fi
+if LC_ALL=C grep -a -qF 'M0_SMOKE_START' "$trial_binary"; then
+  echo '当前产物是诊断构建。请先执行 npm run tauri -- build --no-bundle -- --locked --offline 恢复普通 Release。' >&2
+  exit 1
+elif [[ $? -ne 1 ]]; then
+  echo '无法检查试用产物，请确认文件可读并重新构建普通 Release。' >&2
+  exit 1
+fi
 trial_data="$project_root/.tools/trial-data"
 umask 077
 mkdir -p -- "$trial_data/data" "$trial_data/config" "$trial_data/cache"

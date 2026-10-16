@@ -1,0 +1,345 @@
+{
+  "schema_version": 1,
+  "hypothesis": "glibc可由trim归还的空闲arena是WebView主要增长来源",
+  "decision": "不支持；自然观察后停止，不做trim长验或生产干预",
+  "runs": [
+    {
+      "name": "allocator-observe-short-2026-10-15",
+      "report_sha256": "e3995a84aceaf02a0749d57d7780542b0ec4fb9ef5ed2ad855c134155a4e4a9f",
+      "allocator_report_sha256": "e64c6d463054671228b78338baaae9eda0a53fbaf270f5881500fd73f70c7ea4",
+      "binary_sha256": "c12fd76eb430b5204022747756504828a4776783ce1d1830750719f2f5eeb6ed",
+      "sampler_sources": {
+        "measure_performance.py": "3aa8e255dea33c2315d6911307987da84a9213a6db913362a4b3752948a887b1",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "probe_sources": {
+        "measure_allocator.py": "b6a3a0307430b2d6ffa77a4f8f787fead4ef2607fb3ece8fdc3f521fd1827752",
+        "allocator_probe.py": "2be3d53619232dc1183838edbd95fcfa9b91054bdfd7478fd7d5a0b3ef4fd7dc",
+        "build_allocator_probe.py": "0a229d7b7f2937c6903423f4fbceb40dce4a99eb917ffdb59ae1fa58c92e1a35"
+      },
+      "library_sha256": "e43e06abfdbca7198eaf6f5529f4ccb0281ec4f52ea42cf1b01eaf43db368dca",
+      "source_sha256": "4036993928589090916b0d37b3421efa94e6b64e287db8ccf6336e9cd600e1e3",
+      "execution_passed": true,
+      "coverage": true,
+      "pending_files": 0,
+      "groups": [
+        {
+          "pid": 720290,
+          "start_ticks": 14752478,
+          "role": "app",
+          "samples": 12,
+          "coverage": true,
+          "duration_ms": 55003.77783203125,
+          "max_gap_seconds": 5.000392603,
+          "trim_calls": 0,
+          "missing_pss": 0,
+          "early": {
+            "arena_system_bytes": 14413824,
+            "arena_rest_bytes": 4263995,
+            "arena_fast_bytes": null,
+            "arena_free_bytes": null,
+            "arena_nonfree_estimate_bytes": null,
+            "mmap_bytes": 2703440,
+            "pss_bytes": 172096512
+          },
+          "late": {
+            "arena_system_bytes": 14413824,
+            "arena_rest_bytes": 4226289,
+            "arena_fast_bytes": null,
+            "arena_free_bytes": null,
+            "arena_nonfree_estimate_bytes": null,
+            "mmap_bytes": 2703440,
+            "pss_bytes": 172080128
+          },
+          "max_arena_system_bytes": 14413824,
+          "max_arena_rest_bytes": 4278831,
+          "max_mmap_bytes": 2703440
+        },
+        {
+          "pid": 720305,
+          "start_ticks": 14752486,
+          "role": "webview",
+          "samples": 12,
+          "coverage": true,
+          "duration_ms": 55002.19384765625,
+          "max_gap_seconds": 5.00025873,
+          "trim_calls": 0,
+          "missing_pss": 0,
+          "early": {
+            "arena_system_bytes": 4648960,
+            "arena_rest_bytes": 1384467,
+            "arena_fast_bytes": null,
+            "arena_free_bytes": null,
+            "arena_nonfree_estimate_bytes": null,
+            "mmap_bytes": 364544,
+            "pss_bytes": 197698560
+          },
+          "late": {
+            "arena_system_bytes": 13258752,
+            "arena_rest_bytes": 10000192,
+            "arena_fast_bytes": null,
+            "arena_free_bytes": null,
+            "arena_nonfree_estimate_bytes": null,
+            "mmap_bytes": 364544,
+            "pss_bytes": 239028224
+          },
+          "max_arena_system_bytes": 13258752,
+          "max_arena_rest_bytes": 10002608,
+          "max_mmap_bytes": 2592768
+        }
+      ],
+      "resource_summary": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 621899776,
+        "peak_pss_sum_bytes": 454406144,
+        "p95_cpu_percent_one_core": 67.45406122105152
+      },
+      "dom_cohort": {
+        "supported": true,
+        "first": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "last": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "scope": "首批最多256个已移除卡片的弱引用，每段末观察；不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+      },
+      "queue_lifecycle": {
+        "sample_count": 62,
+        "unmeasured_checkpoints": 0,
+        "non_idle_samples": 35,
+        "settled_checkpoints": 2,
+        "sampled_queue_peaks": {
+          "tasks": 7,
+          "waiting": 0,
+          "running": 0,
+          "ready": 7,
+          "cancelledRunning": 0
+        },
+        "checkpoint_read_peaks": {
+          "readSlotsInUse": 0,
+          "sharedReadRegistrations": 0,
+          "sharedReadsActive": 0,
+          "sharedReadMembers": 0,
+          "networkWaiting": 0,
+          "networkActive": 0
+        },
+        "ipc_callbacks": {
+          "measured_samples": 62,
+          "sampled_peak": 0,
+          "measured_settled_checkpoints": 2,
+          "settled_peak": 0
+        },
+        "scope": "队列每秒及动作边界采样，Rust仅段末且逐锁近似；不是瞬态全量峰值或原生解码内存证明"
+      },
+      "tree_pss_trend": {
+        "window_ms": 15000.0,
+        "first_samples": 68,
+        "last_samples": 67,
+        "first_median_bytes": 399927296,
+        "last_median_bytes": 447057920,
+        "delta_bytes": 47130624,
+        "linear_fit": {
+          "points": 2,
+          "slope_bytes_per_minute": null,
+          "r_squared": null
+        },
+        "missing_samples": 0
+      },
+      "database_audit": null,
+      "posthoc_database_audit": {
+        "passed": true,
+        "quick_check_ok": true,
+        "foreign_keys_ok": true,
+        "favorites_remaining": 0,
+        "view_records": 0,
+        "query_records": 1,
+        "sync_operations": 0,
+        "account_mirror": 0,
+        "downloads": 0
+      },
+      "limits": [
+        "短验wrapper早于新增结束后数据库审计；此处明确为事后只读派生，不覆盖原报告。"
+      ]
+    },
+    {
+      "name": "allocator-observe-long-2026-10-15",
+      "report_sha256": "002231c4cf1b37f5570f8aaf5d84bf5652bfccad329024c200cea86feedbb9dd",
+      "allocator_report_sha256": "1b3d45b0248bd85f25f93ecf18512c9daf1fc209a0890d15e31cf47de3abf03c",
+      "binary_sha256": "c12fd76eb430b5204022747756504828a4776783ce1d1830750719f2f5eeb6ed",
+      "sampler_sources": {
+        "measure_performance.py": "3aa8e255dea33c2315d6911307987da84a9213a6db913362a4b3752948a887b1",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "probe_sources": {
+        "measure_allocator.py": "111953a9ffd64dd3b7433ae5ddb60ae6093ec6de7e42021c9b39074411325c11",
+        "allocator_probe.py": "2be3d53619232dc1183838edbd95fcfa9b91054bdfd7478fd7d5a0b3ef4fd7dc",
+        "build_allocator_probe.py": "0a229d7b7f2937c6903423f4fbceb40dce4a99eb917ffdb59ae1fa58c92e1a35"
+      },
+      "library_sha256": "e43e06abfdbca7198eaf6f5529f4ccb0281ec4f52ea42cf1b01eaf43db368dca",
+      "source_sha256": "4036993928589090916b0d37b3421efa94e6b64e287db8ccf6336e9cd600e1e3",
+      "execution_passed": true,
+      "coverage": true,
+      "pending_files": 0,
+      "groups": [
+        {
+          "pid": 721997,
+          "start_ticks": 14771790,
+          "role": "app",
+          "samples": 120,
+          "coverage": true,
+          "duration_ms": 595042.0383300781,
+          "max_gap_seconds": 5.000563326,
+          "trim_calls": 0,
+          "missing_pss": 0,
+          "early": {
+            "arena_system_bytes": 14286848.0,
+            "arena_rest_bytes": 4061681.5,
+            "arena_fast_bytes": null,
+            "arena_free_bytes": null,
+            "arena_nonfree_estimate_bytes": null,
+            "mmap_bytes": 2703440.0,
+            "pss_bytes": 172957696.0
+          },
+          "late": {
+            "arena_system_bytes": 14573568.0,
+            "arena_rest_bytes": 4065970.0,
+            "arena_fast_bytes": null,
+            "arena_free_bytes": null,
+            "arena_nonfree_estimate_bytes": null,
+            "mmap_bytes": 2703440.0,
+            "pss_bytes": 173328384.0
+          },
+          "max_arena_system_bytes": 14733312,
+          "max_arena_rest_bytes": 4173761,
+          "max_mmap_bytes": 2703440
+        },
+        {
+          "pid": 722012,
+          "start_ticks": 14771800,
+          "role": "webview",
+          "samples": 120,
+          "coverage": true,
+          "duration_ms": 595023.4777832031,
+          "max_gap_seconds": 5.000297549,
+          "trim_calls": 0,
+          "missing_pss": 0,
+          "early": {
+            "arena_system_bytes": 13258752.0,
+            "arena_rest_bytes": 9998294.5,
+            "arena_fast_bytes": null,
+            "arena_free_bytes": null,
+            "arena_nonfree_estimate_bytes": null,
+            "mmap_bytes": 364544.0,
+            "pss_bytes": 224638976.0
+          },
+          "late": {
+            "arena_system_bytes": 13258752.0,
+            "arena_rest_bytes": 9999815.0,
+            "arena_fast_bytes": null,
+            "arena_free_bytes": null,
+            "arena_nonfree_estimate_bytes": null,
+            "mmap_bytes": 364544.0,
+            "pss_bytes": 259589120.0
+          },
+          "max_arena_system_bytes": 13258752,
+          "max_arena_rest_bytes": 10006561,
+          "max_mmap_bytes": 2592768
+        }
+      ],
+      "resource_summary": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 644374528,
+        "peak_pss_sum_bytes": 475744256,
+        "p95_cpu_percent_one_core": 75.90069728622085
+      },
+      "dom_cohort": {
+        "supported": true,
+        "first": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "last": {
+          "alive": 0,
+          "connected": 0,
+          "observed": 256,
+          "supported": true
+        },
+        "scope": "首批最多256个已移除卡片的弱引用，每段末观察；不强制GC，未回收不证明泄漏，读取本身延长到当前JS任务末"
+      },
+      "queue_lifecycle": {
+        "sample_count": 620,
+        "unmeasured_checkpoints": 0,
+        "non_idle_samples": 338,
+        "settled_checkpoints": 20,
+        "sampled_queue_peaks": {
+          "tasks": 7,
+          "waiting": 1,
+          "running": 1,
+          "ready": 7,
+          "cancelledRunning": 0
+        },
+        "checkpoint_read_peaks": {
+          "readSlotsInUse": 0,
+          "sharedReadRegistrations": 0,
+          "sharedReadsActive": 0,
+          "sharedReadMembers": 0,
+          "networkWaiting": 0,
+          "networkActive": 0
+        },
+        "ipc_callbacks": {
+          "measured_samples": 620,
+          "sampled_peak": 2,
+          "measured_settled_checkpoints": 20,
+          "settled_peak": 0
+        },
+        "scope": "队列每秒及动作边界采样，Rust仅段末且逐锁近似；不是瞬态全量峰值或原生解码内存证明"
+      },
+      "tree_pss_trend": {
+        "window_ms": 150000.0,
+        "first_samples": 671,
+        "last_samples": 672,
+        "first_median_bytes": 431290368,
+        "last_median_bytes": 468089856,
+        "delta_bytes": 36799488,
+        "linear_fit": {
+          "points": 20,
+          "slope_bytes_per_minute": 4910110.196977416,
+          "r_squared": 0.864202308358014
+        },
+        "missing_samples": 0
+      },
+      "database_audit": {
+        "passed": true,
+        "quick_check_ok": true,
+        "foreign_keys_ok": true,
+        "favorites_remaining": 0,
+        "view_records": 0,
+        "query_records": 1,
+        "sync_operations": 0,
+        "account_mirror": 0,
+        "downloads": 0,
+        "active_sessions": 0
+      }
+    }
+  ],
+  "same_binary_library_core_sampler": true,
+  "limits": [
+    "仅当前glibc2.44／WebKitGTK2.54.1／KDE的有仪器离线SVG；不证明其他分配器、tcache或实际图片不存在增长。",
+    "fast字段缺省保持null，不推定零。",
+    "长组WebView报告的arena系统上限约12.64MiB，rest上限9.543MiB，未达预定10MiB继续门槛；同窗口PSS增长约33.33MiB，rest基本平稳，停止本假设。",
+    "未调用trim；没有匹配干预组，不能从本批推断trim的收益或损失。"
+  ]
+}

@@ -1,0 +1,228 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "4e93daf527f83c84ffaa691c827594adaefae7bf756543d31a04aec56abc7fe1",
+  "sampler_sources": {
+    "measure_render_validation.py": "19e6f283cfadfa46f9eea5e28e89710d9b52d6b634a716c04d4aa1132530db60",
+    "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+    "webview-render-validation.js": "1495e2526cdcbdbdf0ef31c4b06d20b5aa082b2245b3a32f4958d85c4695ecfc"
+  },
+  "pillow_version": "12.3.0",
+  "comparison_method": "81 source points; Lanczos reference resize; Gaussian radius 1 on both images; 3x3 median; min16/contrast12/mean15/p90max40; hidden must fail",
+  "scope": "Safe live preview/Sample against reread validated resource; WebKit visible-region composited pixels, not compositor/display presentation or physical input",
+  "references": [
+    {
+      "kind": "preview",
+      "postId": 1270537,
+      "width": 212,
+      "height": 300,
+      "bytes": 23986,
+      "sha256": "d61282a74748409cb0d4a8ec205b09159b0459ba7f6884bcbf2026f8d90da34b"
+    },
+    {
+      "kind": "sample",
+      "postId": 1270537,
+      "width": 1061,
+      "height": 1500,
+      "bytes": 445829,
+      "sha256": "a5462a0f22ba54d0939158f75dcf0a9675d761c3171ee0e9d1477a07c822ead2"
+    }
+  ],
+  "captures": [
+    {
+      "receipt": {
+        "capture": "grid",
+        "width": 1100,
+        "height": 760,
+        "bytes": 457531,
+        "sha256": "36a7d19f50e798aa39de9a3060a2db4b27ede7d387bd398643ae5d2ca830f0bc",
+        "geometry": {
+          "x": 44.74319361368816,
+          "y": 226.92709350585935,
+          "width": 185.6177921549479,
+          "height": 262.66668701171875,
+          "viewportWidth": 733.0,
+          "viewportHeight": 506.0,
+          "clipX": 28.0,
+          "clipY": 269.59375,
+          "clipWidth": 677.3333740234375,
+          "clipHeight": 153.0,
+          "dpr": 1.5
+        }
+      },
+      "comparison": {
+        "passed": true,
+        "sample_count": 54,
+        "mean_max_error": 7.111111111111111,
+        "p90_max_error": 21,
+        "source_contrast": 71.1983959876966
+      }
+    },
+    {
+      "receipt": {
+        "capture": "viewer",
+        "width": 1100,
+        "height": 760,
+        "bytes": 198071,
+        "sha256": "764ef134a5289aebc59a3dbb7f4fcdc8a49beed70ee63dbdc8ef910f56104a4c",
+        "geometry": {
+          "x": 324.26666793823244,
+          "y": 84.0,
+          "width": 84.80000000000001,
+          "height": 120.0,
+          "viewportWidth": 733.0,
+          "viewportHeight": 506.0,
+          "clipX": 16.666667938232422,
+          "clipY": 84.0,
+          "clipWidth": 700.0,
+          "clipHeight": 120.0,
+          "dpr": 1.5
+        }
+      },
+      "comparison": {
+        "passed": true,
+        "sample_count": 81,
+        "mean_max_error": 7.925925925925926,
+        "p90_max_error": 19,
+        "source_contrast": 63.38891022843175
+      }
+    },
+    {
+      "receipt": {
+        "capture": "sample",
+        "width": 1100,
+        "height": 760,
+        "bytes": 197909,
+        "sha256": "60c63db043a07244f94b20f93deff48341f501f5d0e9cf0f4f89480630b8bffd",
+        "geometry": {
+          "x": 324.2266679382324,
+          "y": 84.0,
+          "width": 84.88,
+          "height": 120.0,
+          "viewportWidth": 733.0,
+          "viewportHeight": 506.0,
+          "clipX": 16.666667938232422,
+          "clipY": 84.0,
+          "clipWidth": 700.0,
+          "clipHeight": 120.0,
+          "dpr": 1.5
+        }
+      },
+      "comparison": {
+        "passed": true,
+        "sample_count": 81,
+        "mean_max_error": 9.481481481481481,
+        "p90_max_error": 20,
+        "source_contrast": 63.70840732946192
+      }
+    },
+    {
+      "receipt": {
+        "capture": "zoom",
+        "width": 1100,
+        "height": 760,
+        "bytes": 208095,
+        "sha256": "06a35101f2c70bc90187e1e046386ec475b5af67281ba49286e1d245c73e4b63",
+        "geometry": {
+          "x": 313.61666412353514,
+          "y": 69.0,
+          "width": 106.1,
+          "height": 150.0,
+          "viewportWidth": 733.0,
+          "viewportHeight": 506.0,
+          "clipX": 16.666667938232422,
+          "clipY": 84.0,
+          "clipWidth": 700.0,
+          "clipHeight": 120.0,
+          "dpr": 1.5
+        }
+      },
+      "comparison": {
+        "passed": true,
+        "sample_count": 63,
+        "mean_max_error": 9.079365079365079,
+        "p90_max_error": 18,
+        "source_contrast": 67.43529694734366
+      }
+    },
+    {
+      "receipt": {
+        "capture": "hidden",
+        "width": 1100,
+        "height": 760,
+        "bytes": 136745,
+        "sha256": "caf32173fb8e0d07520a0a5f16a8597dd4671a4090eb1d498c79546a1a168704",
+        "geometry": {
+          "x": 313.61666412353514,
+          "y": 69.0,
+          "width": 106.1,
+          "height": 150.0,
+          "viewportWidth": 733.0,
+          "viewportHeight": 506.0,
+          "clipX": 16.666667938232422,
+          "clipY": 84.0,
+          "clipWidth": 700.0,
+          "clipHeight": 120.0,
+          "dpr": 1.5
+        }
+      },
+      "comparison": {
+        "passed": false,
+        "sample_count": 63,
+        "mean_max_error": 146.52380952380952,
+        "p90_max_error": 222,
+        "source_contrast": 67.43529694734366
+      }
+    },
+    {
+      "receipt": {
+        "capture": "returned",
+        "width": 1100,
+        "height": 760,
+        "bytes": 198078,
+        "sha256": "782afe9198d9af535ab7f06bb1812f2cfc81a685998dc0c4ea3466b97b476dd4",
+        "geometry": {
+          "x": 324.26666793823244,
+          "y": 84.0,
+          "width": 84.80000000000001,
+          "height": 120.0,
+          "viewportWidth": 733.0,
+          "viewportHeight": 506.0,
+          "clipX": 16.666667938232422,
+          "clipY": 84.0,
+          "clipWidth": 700.0,
+          "clipHeight": 120.0,
+          "dpr": 1.5
+        }
+      },
+      "comparison": {
+        "passed": true,
+        "sample_count": 81,
+        "mean_max_error": 7.925925925925926,
+        "p90_max_error": 19,
+        "source_contrast": 63.38891022843175
+      }
+    }
+  ],
+  "workflow": {
+    "passed": true,
+    "mode": "live",
+    "posts": 6,
+    "decoded": 3,
+    "stage": "render-complete",
+    "alert": "",
+    "connection": "native-webkit-composited-safe-live"
+  },
+  "duplicate_capture_refused": true,
+  "database_integrity": "ok",
+  "business_counts": {
+    "downloads": 0,
+    "local_favorites": 0,
+    "sync_operations": 0
+  },
+  "raw_evidence_directory": ".tools/runtime/render-validation-live-2026-10-16-b"
+}

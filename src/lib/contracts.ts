@@ -21,14 +21,17 @@ export type Mode = 'offline' | 'live';
 export type ConnectionPreference = 'auto' | 'api' | 'webpage';
 export type ConnectionPath = 'offline' | 'api' | 'webpage';
 export type PreviewPriority = 'visible' | 'prefetch';
+export type ViewerVariant = 'sample' | 'jpeg' | 'original';
 export interface DownloadTask {
   taskId: number; site: Site; postId: number; destination: string;
-  variant: 'preview' | 'sample' | 'jpeg';
+  variant: 'preview' | 'sample' | 'jpeg' | 'original';
+  format: 'jpeg' | 'png';
   state: 'pending' | 'transferring' | 'paused' | 'completed' | 'failed'; revision: number;
   expectedBytes: number; committedBytes: number; sha256: string | null;
   width: number | null; height: number | null; needsVerification: boolean; errorCode: string | null;
 }
 export interface DownloadPage { items: DownloadTask[]; nextBefore: number | null }
+export interface DownloadHistoryReview { reviewId: string | null; items: DownloadTask[] }
 export interface DownloadActivity {
   taskId: number; phase: 'waiting' | 'reading' | 'validating' | 'writing' | 'committing';
   receivedBytes: number; totalBytes: number | null; writtenBytes: number; cancelRequested: boolean;
@@ -40,6 +43,11 @@ export interface DatabaseSnapshots { items:DatabaseSnapshot[]; incompleteCount:n
 export interface SnapshotRehearsal { id:string; sha256:string; sourceSchemaVersion:number; restoredSchemaVersion:number; summary:SnapshotSummary; sessionsRevoked:boolean; workPaused:boolean; temporaryCopyRemoved:boolean }
 export interface SnapshotPreviewBackup { id:string; databaseSha256:string; includedCount:number; omittedCount:number; bytes:number; path:string }
 export interface SnapshotPreviewRestore { id:string; databaseSha256:string; restoredCount:number; omittedCount:number; bytes:number; summary:SnapshotSummary; sessionsRevoked:boolean; workPaused:boolean; temporaryCopyRemoved:boolean }
+export interface RecoveryProfile {includeImages?:boolean;formatVersion:number;id:string;sourceId:string;sourceSha256:string;createdAt:number;appIdentifier:string;schemaVersion:number;databaseBytes:number;databaseSha256:string;restoredCount:number;omittedCount:number;imageBytes:number;summary:SnapshotSummary;sessionsRevoked:boolean;workPaused:boolean;path:string}
+export interface RecoveryProfiles {items:RecoveryProfile[];incompleteCount:number;unreadableCount:number}
+export interface RecoverySelectionStatus {supported:boolean;currentProfileId:string|null;nextProfileId:string|null;nextKnown:boolean;blocked:boolean;pending:boolean;selectionError:string|null}
+export type RecoverySelectionTarget={kind:'current'}|{kind:'existing';summary:SnapshotSummary}|{kind:'empty'}|{kind:'pending'};
+export interface RecoverySelectionReview {token:string;profileId:string|null;discardPending:boolean;preservesInvalidSelection:boolean;expiresInSeconds:number;target:RecoverySelectionTarget}
 export interface QueryRange { min?: number | null; max?: number | null }
 export type Discovery = { kind: 'latest' } | { kind: 'random' } | { kind: 'recent'; hours: 24 }
   | { kind: 'calendar'; period: 'day' | 'week' | 'month'; date: { year: number; month: number; day: number } };

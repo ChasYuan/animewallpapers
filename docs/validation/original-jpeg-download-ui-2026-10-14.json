@@ -1,0 +1,119 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "6c175e506f9daedd0248a13077c3f9778da07a4f3267497a3e4ceffa83ca4611",
+  "phases": [
+    {
+      "phase": "downloads-original-live",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 1,
+        "stage": "downloads-original-live-complete",
+        "alert": "",
+        "connection": "original-jpeg-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-original-restore",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-original-restore-complete",
+        "alert": "",
+        "connection": "original-jpeg-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-original-damaged",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-original-damaged-complete",
+        "alert": "",
+        "connection": "original-jpeg-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-original-missing",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "downloads-original-missing-complete",
+        "alert": "",
+        "connection": "original-jpeg-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-original-retry",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "downloads-original-retry-complete",
+        "alert": "",
+        "connection": "original-jpeg-save-visible-dom"
+      }
+    },
+    {
+      "phase": "downloads-original-retry-restore",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "downloads-original-retry-restore-complete",
+        "alert": "",
+        "connection": "original-jpeg-save-visible-dom"
+      }
+    }
+  ],
+  "passed": true,
+  "variant": "original",
+  "file_audit": {
+    "passed": true,
+    "database_integrity": "ok",
+    "task_count": 2,
+    "variant": "original",
+    "bytes": 5160496,
+    "sha256": "9dcfb8dd1416bee07c3101af664703f4f83eab125b520d1c6ba674d799a9e5cb",
+    "original_record_preserved": true,
+    "original_destination_preserved": true,
+    "repeated_request_created_no_third_task": true,
+    "temporary_files_remaining": 0
+  },
+  "raw_directory": ".tools/runtime/original-jpeg-md5-ui-2026-10-14",
+  "limitations": [
+    "DOM clicks, not physical input",
+    "PNG rejection observed; PNG download not enabled",
+    "No Range resume, persistent directory grants, actual power loss, or sustained competition"
+  ]
+}

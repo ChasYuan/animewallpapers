@@ -1,0 +1,55 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "b23eb2c4cb70e015fb0df54b03af84b6a928bf9a96bcc63d0f212e65e377e0a3",
+  "phases": [
+    {
+      "phase": "snapshots-create",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "snapshots-create-complete",
+        "alert": "",
+        "connection": "database-snapshot-visible-dom"
+      }
+    },
+    {
+      "phase": "snapshots-reopen",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "snapshots-reopen-complete",
+        "alert": "",
+        "connection": "database-snapshot-visible-dom"
+      }
+    }
+  ],
+  "passed": true,
+  "rehearsal_temporary_copies_removed": true,
+  "snapshot_checks": [
+    {
+      "sha256_matches": true,
+      "quick_check_ok": true,
+      "rating_safe": true,
+      "favorite_count": 31
+    },
+    {
+      "sha256_matches": true,
+      "quick_check_ok": true,
+      "rating_safe": true,
+      "favorite_count": 31
+    }
+  ]
+}

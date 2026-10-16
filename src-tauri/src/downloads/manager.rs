@@ -20,8 +20,19 @@ use std::{
     sync::{Arc, Mutex},
 };
 use tokio::sync::watch;
+mod directories;
+mod history;
+#[cfg(feature = "smoke-test")]
+mod history_smoke;
 mod progress;
 mod recovery;
+mod retry;
+#[cfg(all(test, target_os = "linux"))]
+pub(super) mod space_tests;
+#[cfg(test)]
+mod transport_tests;
+pub use directories::DirectoryPreferences;
+pub use history::DownloadHistoryPage;
 pub use progress::DownloadActivity;
 use progress::Progress;
 pub use recovery::RecoveryStatus;
@@ -30,11 +41,13 @@ pub struct Downloads {
     storage: Storage,
     directory: PathBuf,
     directories: Mutex<DirectorySelection>,
+    directory_updates: tokio::sync::Mutex<()>,
     active: Mutex<HashMap<i64, ActiveDownload>>,
     checks: Arc<tokio::sync::Semaphore>,
     openers: Arc<tokio::sync::Semaphore>,
     recovery: Mutex<RecoveryStatus>,
     recovery_started: std::sync::atomic::AtomicBool,
+    history_reviews: Mutex<history::Reviews>,
 }
 struct ActiveDownload {
     cancel: watch::Sender<bool>,
@@ -72,6 +85,7 @@ struct DirectorySelection {
     selected: Option<Arc<DirectoryGrant>>,
     grants: HashMap<PathBuf, Arc<DirectoryGrant>>,
     revision: u64,
+    restore_error: Option<String>,
 }
 impl Downloads {
     pub fn new(storage: Storage, directory: PathBuf) -> Self {
@@ -79,11 +93,13 @@ impl Downloads {
             storage,
             directory,
             directories: Mutex::new(DirectorySelection::default()),
+            directory_updates: tokio::sync::Mutex::new(()),
             active: Mutex::new(HashMap::new()),
             checks: Arc::new(tokio::sync::Semaphore::new(1)),
             openers: Arc::new(tokio::sync::Semaphore::new(1)),
             recovery: Mutex::new(RecoveryStatus::default()),
             recovery_started: std::sync::atomic::AtomicBool::new(false),
+            history_reviews: Mutex::new(history::Reviews::default()),
         }
     }
     pub fn directory(&self) -> Result<String, AppError> {
@@ -114,6 +130,23 @@ impl Downloads {
         let grant = tauri::async_runtime::spawn_blocking(move || DirectoryGrant::open(&path))
             .await
             .map_err(|_| directory_denied())??;
+        let _update = self.directory_updates.lock().await;
+        {
+            let selection = self.directories.lock().expect("下载目录锁");
+            if selection.revision != revision {
+                return Err(AppError::cancelled());
+            }
+            if selection.grants.len() >= 16 && !selection.grants.contains_key(grant.path()) {
+                return Err(AppError::new(
+                    "download_directory_capacity",
+                    "本次运行已选择16个目录，请重启后再选择",
+                ));
+            }
+        }
+        // 先撤销旧持久许可；调用中断也不能留下并非当前选择的永久授权。
+        self.storage
+            .save_download_directory_permission(None)
+            .await?;
         let mut selection = self.directories.lock().expect("下载目录锁");
         if selection.revision != revision {
             return Err(AppError::cancelled());
@@ -133,13 +166,19 @@ impl Downloads {
             .grants
             .insert(grant.path().to_owned(), grant.clone());
         selection.selected = Some(grant);
+        selection.restore_error = None;
         Ok(path)
     }
-    pub fn use_default_directory(&self) -> Result<String, AppError> {
+    pub async fn use_default_directory(&self) -> Result<String, AppError> {
+        let _update = self.directory_updates.lock().await;
+        self.storage
+            .save_download_directory_permission(None)
+            .await?;
         {
             let mut selection = self.directories.lock().expect("下载目录锁");
             selection.revision = selection.revision.wrapping_add(1);
             selection.selected = None;
+            selection.restore_error = None;
         }
         self.directory()
     }
@@ -221,7 +260,7 @@ impl Downloads {
             if let Some(grant) = grant {
                 grant.access()?;
             }
-            crate::platform::open_local(&path, crate::platform::LocalTarget::File)
+            crate::platform::open_local(&path, crate::platform::LocalTarget::File(task.format))
         })
         .await
         .map_err(|_| file_error())?
@@ -322,24 +361,56 @@ impl Downloads {
         )
         .await
     }
+    pub async fn start_original(
+        self: &Arc<Self>,
+        resources: Arc<Resources>,
+        token: String,
+    ) -> Result<DownloadTask, AppError> {
+        let image = resources.trusted_original(&token)?;
+        self.start_file(
+            resources,
+            token,
+            SaveSource {
+                image: Some(image),
+                variant: FileVariant::Original,
+            },
+        )
+        .await
+    }
     async fn start_file(
         self: &Arc<Self>,
         resources: Arc<Resources>,
         token: String,
         source: SaveSource,
     ) -> Result<DownloadTask, AppError> {
+        self.start_file_at(resources, token, source, None).await
+    }
+    async fn start_file_at(
+        self: &Arc<Self>,
+        resources: Arc<Resources>,
+        token: String,
+        source: SaveSource,
+        destination: Option<PathBuf>,
+    ) -> Result<DownloadTask, AppError> {
         let post = resources.trusted_live_post(&token)?;
         let variant = match source.variant {
             FileVariant::Preview => "preview",
             FileVariant::Sample => "sample",
             FileVariant::Jpeg => "jpeg",
-            FileVariant::Original => return Err(AppError::cancelled()),
+            FileVariant::Original => "original",
         };
-        let path = self.selected_directory().join(format!(
-            "{}-{}-{variant}.jpg",
-            post.site.name(),
-            post.post_id
-        ));
+        let format = source
+            .image
+            .as_ref()
+            .map_or(FileFormat::Jpeg, |image| image.format);
+        let path = destination.unwrap_or_else(|| {
+            self.selected_directory().join(format!(
+                "{}-{}-{variant}.{}",
+                post.site.name(),
+                post.post_id,
+                format.extension()
+            ))
+        });
         let grant = self.directory_grant(path.parent().ok_or_else(file_error)?)?;
         let (sender, mut cancelled) = watch::channel(false);
         let progress = Arc::new(Progress::new(
@@ -390,6 +461,10 @@ impl Downloads {
         let task = if matches!(source.variant, FileVariant::Jpeg) {
             self.storage
                 .create_jpeg_download(post.site, post.post_id, destination)
+                .await
+        } else if matches!(source.variant, FileVariant::Original) {
+            self.storage
+                .create_original_download_format(post.site, post.post_id, destination, format)
                 .await
         } else if source.image.is_some() {
             self.storage
@@ -451,6 +526,12 @@ impl Downloads {
             image: sample,
             variant,
         } = source;
+        let format = sample
+            .as_ref()
+            .map_or(FileFormat::Jpeg, |image| image.format);
+        if current.format != format {
+            return Err(AppError::cancelled());
+        }
         let progress = self
             .active
             .lock()
@@ -482,7 +563,7 @@ impl Downloads {
         }
         let (body, mime) = if let Some(sample) = &sample {
             let body = tokio::select! {_=cancelled.changed()=>return Err(AppError::cancelled()),result=resources.read_sample_with_progress(sample, |bytes| progress.reading(bytes))=>result?};
-            (body, "image/jpeg")
+            (body, format.mime())
         } else {
             progress.reading(0);
             let lease = Lease {
@@ -493,23 +574,25 @@ impl Downloads {
         };
         progress.body_received(body.len());
         let (max_bytes, max_dimension, max_pixels) = current.file_limits()?;
-        if mime != "image/jpeg" || body.len() as u64 > max_bytes {
+        if mime != format.mime() || body.len() as u64 > max_bytes {
             return Err(AppError::new(
                 "download_integrity",
-                "仅支持已验证且有界的JPEG图片",
+                "仅支持已验证且有界的JPEG或PNG图片",
             ));
         }
         let path = self.task_path(current)?;
         let directory = path.parent().ok_or_else(file_error)?.to_owned();
         let validation_grant = grant.clone();
+        let expected_md5 = sample.as_ref().and_then(|image| image.md5.clone());
         let (body, width, height, hash) = tauri::async_runtime::spawn_blocking(move || {
+            validate_body_digest(variant, expected_md5.as_deref(), &body)?;
             if let Some(grant) = validation_grant {
                 grant.access()?;
             } else {
-                fs::create_dir_all(&directory).map_err(|_| file_error())?;
+                fs::create_dir_all(&directory).map_err(super::file_io_error)?;
             }
             if fs::symlink_metadata(&directory)
-                .map_err(|_| file_error())?
+                .map_err(super::file_io_error)?
                 .file_type()
                 .is_symlink()
             {
@@ -517,7 +600,7 @@ impl Downloads {
             }
             let reader = image::ImageReader::with_format(
                 std::io::Cursor::new(&body),
-                image::ImageFormat::Jpeg,
+                format.decoder_format(),
             );
             let (w, h) = reader
                 .into_dimensions()
@@ -561,7 +644,7 @@ impl Downloads {
             site: current.site,
             post_id: current.post_id,
             variant,
-            format: FileFormat::Jpeg,
+            format,
             expected_bytes: body.len() as u64,
             expected_sha256: Some(hash),
             expected_dimensions: Some((width, height)),
@@ -732,6 +815,21 @@ fn verify_and_cleanup(
 fn file_error() -> AppError {
     AppError::new("download_file", "保存目录或文件不可用，已有文件保留")
 }
+fn validate_body_digest(
+    variant: FileVariant,
+    expected: Option<&str>,
+    body: &[u8],
+) -> Result<(), AppError> {
+    if matches!(variant, FileVariant::Original) && expected.is_none()
+        || expected.is_some_and(|expected| format!("{:x}", md5::Md5::digest(body)) != expected)
+    {
+        return Err(AppError::new(
+            "download_integrity",
+            "原文件正文与源站摘要声明不符",
+        ));
+    }
+    Ok(())
+}
 fn verify_file(
     path: &std::path::Path,
     task: &DownloadTask,
@@ -788,13 +886,45 @@ fn verify_file(
             "图片尺寸超过限制，已有文件保留",
         ));
     }
-    validate_image_bytes(&bytes, FileFormat::Jpeg, dimensions)?;
+    validate_image_bytes(&bytes, task.format, dimensions)?;
     Ok(true)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn original_body_digest_rejects_missing_or_wrong_declaration_before_file_validation() {
+        let body = b"hello world";
+        validate_body_digest(
+            FileVariant::Original,
+            Some("5eb63bbbe01eeed093cb22bb8f5acdc3"),
+            body,
+        )
+        .unwrap();
+        for expected in [
+            None,
+            Some("00000000000000000000000000000000"),
+            Some("invalid"),
+        ] {
+            assert_eq!(
+                validate_body_digest(FileVariant::Original, expected, body)
+                    .unwrap_err()
+                    .code,
+                "download_integrity"
+            );
+        }
+        assert!(
+            validate_body_digest(
+                FileVariant::Original,
+                Some("5eb63bbbe01eeed093cb22bb8f5acdc3"),
+                b"hello worle"
+            )
+            .is_err()
+        );
+        validate_body_digest(FileVariant::Sample, None, body).unwrap();
+        validate_body_digest(FileVariant::Jpeg, None, body).unwrap();
+    }
     use crate::core::{Rating, SearchSpec, Site};
     struct Directory(PathBuf);
     impl Directory {
@@ -822,6 +952,67 @@ mod tests {
             .write_to(&mut cursor, image::ImageFormat::Jpeg)
             .unwrap();
         cursor.into_inner()
+    }
+    #[tokio::test]
+    async fn png_task_verification_uses_recorded_format_and_keeps_wrong_codec_files() {
+        let dir = Directory::new();
+        let storage = Storage::start(dir.0.join("data")).unwrap();
+        let directory = dir.0.join("saved-previews");
+        fs::create_dir(&directory).unwrap();
+        let manager = Downloads::new(storage.clone(), directory.clone());
+        let mut cursor = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::ImageRgba8(image::RgbaImage::new(32, 24))
+            .write_to(&mut cursor, image::ImageFormat::Png)
+            .unwrap();
+        let bytes = cursor.into_inner();
+        for (id, format) in [(1, FileFormat::Png), (2, FileFormat::Jpeg)] {
+            let path = directory.join(format!("yandere-{id}-original.{}", format.extension()));
+            let task = storage
+                .create_original_download_format(
+                    Site::Yandere,
+                    id,
+                    path.to_str().unwrap().into(),
+                    format,
+                )
+                .await
+                .unwrap();
+            let task = storage
+                .prepare_download(
+                    task,
+                    bytes.len() as u64,
+                    format!("{:x}", Sha256::digest(&bytes)),
+                    32,
+                    24,
+                )
+                .await
+                .unwrap();
+            storage
+                .finish_download(task.clone(), false, Some("interrupted".into()))
+                .await
+                .unwrap();
+            fs::write(&path, &bytes).unwrap();
+            if format == FileFormat::Png {
+                let done = manager.verify(task.task_id).await.unwrap();
+                assert_eq!(done.state, "completed");
+                assert_eq!(done.format, FileFormat::Png);
+                fs::remove_file(&path).unwrap();
+                assert_eq!(
+                    manager
+                        .verify(task.task_id)
+                        .await
+                        .unwrap()
+                        .error_code
+                        .as_deref(),
+                    Some("file_missing")
+                );
+            } else {
+                assert_eq!(
+                    manager.verify(task.task_id).await.unwrap_err().code,
+                    "download_integrity"
+                );
+                assert_eq!(fs::read(&path).unwrap(), bytes);
+            }
+        }
     }
     #[tokio::test]
     async fn inactive_transferring_rows_pause_without_rewriting_a_committed_image() {
@@ -1173,7 +1364,7 @@ mod tests {
             manager.verify(task.task_id).await.unwrap().state,
             "completed"
         );
-        manager.use_default_directory().unwrap();
+        manager.use_default_directory().await.unwrap();
         assert_eq!(manager.directory().unwrap(), default.to_str().unwrap());
         assert_eq!(
             manager.verify(task.task_id).await.unwrap().state,
@@ -1250,7 +1441,7 @@ mod tests {
         let default = dir.0.join("default");
         let manager = Downloads::new(Storage::start(dir.0.join("data")).unwrap(), default.clone());
         let revision = manager.begin_directory_selection();
-        manager.use_default_directory().unwrap();
+        manager.use_default_directory().await.unwrap();
         assert_eq!(
             manager
                 .complete_directory_selection(dir.0.clone(), revision)

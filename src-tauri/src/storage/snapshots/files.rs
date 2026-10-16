@@ -12,7 +12,48 @@ use std::{
     fs::{self, File},
     io::{Read, Write},
     path::{Path, PathBuf},
+    sync::Arc,
 };
+
+// 只由Rust下载协调器快照当前原生许可；历史destination和备份数据库不签发权限。
+pub(crate) struct BackupDirectories {
+    pub default: PathBuf,
+    pub grants: Vec<Arc<crate::downloads::directory::DirectoryGrant>>,
+}
+impl BackupDirectories {
+    fn source(
+        &self,
+        task: &DownloadTask,
+    ) -> Result<
+        (
+            PathBuf,
+            Option<Arc<crate::downloads::directory::DirectoryGrant>>,
+        ),
+        AppError,
+    > {
+        let logical = Path::new(&task.destination);
+        let parent = logical
+            .parent()
+            .ok_or_else(|| error("snapshot_backup_legacy"))?;
+        let filename = task.filename()?;
+        if parent.join(&filename) != logical {
+            return Err(error("snapshot_backup_legacy"));
+        }
+        if parent == self.default {
+            directory(&self.default)?;
+            return Ok((self.default.join(filename), None));
+        }
+        let grant = self
+            .grants
+            .iter()
+            .find(|grant| grant.path() == parent)
+            .ok_or_else(|| error("snapshot_backup_directory_denied"))?;
+        let access = grant
+            .access()
+            .map_err(|_| error("snapshot_backup_directory_denied"))?;
+        Ok((access.join(filename), Some(grant.clone())))
+    }
+}
 
 const MAX_TOTAL_BYTES: u64 = 128 * 1024 * 1024;
 const MAX_TASKS: usize = 1000;
@@ -48,6 +89,11 @@ struct Entry {
     sha256: String,
     width: u32,
     height: u32,
+    #[serde(default, skip_serializing_if = "jpeg_format")]
+    format: FileFormat,
+}
+fn jpeg_format(format: &FileFormat) -> bool {
+    *format == FileFormat::Jpeg
 }
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -78,7 +124,12 @@ fn tasks(snapshot: &SnapshotReceipt) -> Result<(Vec<DownloadTask>, u32), AppErro
     }
     let select = if snapshot.manifest.schema_version == 13 {
         format!(
-            "{},'preview' AS variant FROM downloads",
+            "{},'preview' AS variant,'jpeg' AS format FROM downloads",
+            download_tasks::SELECT_LEGACY
+        )
+    } else if snapshot.manifest.schema_version < 17 {
+        format!(
+            "{},variant,'jpeg' AS format FROM downloads",
             download_tasks::SELECT_LEGACY
         )
     } else {
@@ -144,33 +195,46 @@ fn descriptor(task: &DownloadTask) -> Result<Entry, AppError> {
         sha256,
         width,
         height,
+        format: task.format,
     })
 }
 fn image(path: &Path, entry: &Entry) -> Result<Vec<u8>, AppError> {
-    match fs::symlink_metadata(path) {
+    let initial = match fs::symlink_metadata(path) {
         Err(cause) if cause.kind() == std::io::ErrorKind::NotFound => {
             return Err(error("snapshot_backup_missing"));
         }
         Err(_) => return Err(error("snapshot_backup_file")),
-        Ok(_) => {}
-    }
+        Ok(metadata) => metadata,
+    };
     regular(path, crate::providers::sample::MAX_SAMPLE_BYTES as u64)?;
+    let file = File::open(path).map_err(|_| error("snapshot_backup_file"))?;
+    let opened = file.metadata().map_err(|_| error("snapshot_backup_file"))?;
+    if !opened.is_file() || opened.len() != entry.bytes {
+        return Err(error("snapshot_backup_corrupt"));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if initial.dev() != opened.dev() || initial.ino() != opened.ino() || opened.nlink() != 1 {
+            return Err(error("snapshot_backup_corrupt"));
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = initial;
     let mut bytes = Vec::with_capacity(entry.bytes as usize);
-    File::open(path)
-        .map_err(|_| error("snapshot_backup_file"))?
-        .take(entry.bytes + 1)
+    file.take(entry.bytes + 1)
         .read_to_end(&mut bytes)
         .map_err(|_| error("snapshot_backup_file"))?;
     if bytes.len() as u64 != entry.bytes || format!("{:x}", Sha256::digest(&bytes)) != entry.sha256
     {
         return Err(error("snapshot_backup_corrupt"));
     }
-    validate_image_bytes(&bytes, FileFormat::Jpeg, (entry.width, entry.height))
+    validate_image_bytes(&bytes, entry.format, (entry.width, entry.height))
         .map_err(|_| error("snapshot_backup_corrupt"))?;
     Ok(bytes)
 }
 fn filename(entry: &Entry) -> String {
-    format!("task-{}.jpg", entry.task_id)
+    format!("task-{}.{}", entry.task_id, entry.format.extension())
 }
 fn output(
     snapshot: &SnapshotReceipt,
@@ -239,14 +303,28 @@ pub(super) fn check(root: &Path, id: &str) -> Result<PreviewBackup, AppError> {
     output(&snapshot, &receipt.entries, omitted, &folder)
 }
 pub(super) fn create(root: &Path, id: &str, previews: &Path) -> Result<PreviewBackup, AppError> {
-    if !root.is_absolute() || !previews.is_absolute() {
+    create_authorized(
+        root,
+        id,
+        BackupDirectories {
+            default: previews.to_owned(),
+            grants: Vec::new(),
+        },
+    )
+}
+fn create_authorized(
+    root: &Path,
+    id: &str,
+    sources: BackupDirectories,
+) -> Result<PreviewBackup, AppError> {
+    if !root.is_absolute() || !sources.default.is_absolute() {
         return Err(error("snapshot_path"));
+    }
+    if sources.grants.len() > 16 {
+        return Err(error("snapshot_backup_limit"));
     }
     let snapshot = verify(root, id)?;
     let (records, omitted) = tasks(&snapshot)?;
-    if !records.is_empty() {
-        directory(previews)?;
-    }
     let folder = root.join(id).join("preview-backup");
     let mut builder = fs::DirBuilder::new();
     #[cfg(unix)]
@@ -266,13 +344,17 @@ pub(super) fn create(root: &Path, id: &str, previews: &Path) -> Result<PreviewBa
     let pending = folder.join(".receipt.pending");
     let result = (|| {
         let mut entries = Vec::new();
+        let mut used_grants = Vec::new();
         for task in &records {
-            let expected = previews.join(task.filename()?);
-            if expected.to_str() != Some(task.destination.as_str()) {
-                return Err(error("snapshot_backup_legacy"));
-            }
+            let (expected, grant) = sources.source(task)?;
             let entry = descriptor(task)?;
             let bytes = image(&expected, &entry)?;
+            if let Some(grant) = grant {
+                grant
+                    .access()
+                    .map_err(|_| error("snapshot_backup_directory_denied"))?;
+                used_grants.push(grant);
+            }
             let path = folder.join(filename(&entry));
             let mut file = new_file(&path)?;
             created.push(path);
@@ -283,6 +365,11 @@ pub(super) fn create(root: &Path, id: &str, previews: &Path) -> Result<PreviewBa
         }
         if verify(root, id)?.manifest.sha256 != snapshot.manifest.sha256 {
             return Err(error("snapshot_corrupt"));
+        }
+        for grant in used_grants {
+            grant
+                .access()
+                .map_err(|_| error("snapshot_backup_directory_denied"))?;
         }
         let receipt = Receipt {
             format_version: 1,
@@ -324,6 +411,18 @@ pub(super) fn create(root: &Path, id: &str, previews: &Path) -> Result<PreviewBa
     result
 }
 impl Storage {
+    pub(crate) async fn preview_backup_authorized(
+        &self,
+        root: PathBuf,
+        id: String,
+        sources: BackupDirectories,
+    ) -> Result<PreviewBackup, AppError> {
+        if !super::valid_id(&id) {
+            return Err(error("invalid_input"));
+        }
+        self.run_preview_task(move || create_authorized(&root, &id, sources))
+            .await
+    }
     pub async fn preview_backup(
         &self,
         root: PathBuf,
@@ -350,7 +449,7 @@ impl Storage {
         }
         self.run_preview_task(move || rehearse(&root, &id)).await
     }
-    async fn run_preview_task<F, T>(&self, task: F) -> Result<T, AppError>
+    pub(super) async fn run_preview_task<F, T>(&self, task: F) -> Result<T, AppError>
     where
         F: FnOnce() -> Result<T, AppError> + Send + 'static,
         T: Send + 'static,
@@ -401,17 +500,71 @@ impl Drop for RestoredImages {
     }
 }
 pub(super) fn rehearse(root: &Path, id: &str) -> Result<PreviewRestore, AppError> {
-    if !root.is_absolute() {
-        return Err(error("snapshot_path"));
-    }
-    let backup = check(root, id)?;
-    let snapshot = verify(root, id)?;
-    let (records, omitted) = tasks(&snapshot)?;
     let folder = root.join(format!(
         ".rehearsal-files-{}-{}",
         std::process::id(),
         super::NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
+    let mut prepared = prepare_copy(root, id, folder, "database.sqlite3")?;
+    prepared.images.remove()?;
+    prepared.database.remove()?;
+    prepared.report.temporary_copy_removed = true;
+    Ok(prepared.report)
+}
+
+pub(super) struct PreparedCopy {
+    pub report: PreviewRestore,
+    images: RestoredImages,
+    database: super::RehearsalCopy,
+}
+impl PreparedCopy {
+    pub fn retain(mut self) -> PreviewRestore {
+        self.images.removed = true;
+        self.database.removed = true;
+        self.report
+    }
+}
+pub(super) fn prepare_copy(
+    root: &Path,
+    id: &str,
+    folder: PathBuf,
+    database_name: &'static str,
+) -> Result<PreparedCopy, AppError> {
+    prepare_copy_mode(root, id, folder, database_name, true)
+}
+pub(super) fn prepare_database_copy(
+    root: &Path,
+    id: &str,
+    folder: PathBuf,
+    database_name: &'static str,
+) -> Result<PreparedCopy, AppError> {
+    prepare_copy_mode(root, id, folder, database_name, false)
+}
+fn prepare_copy_mode(
+    root: &Path,
+    id: &str,
+    folder: PathBuf,
+    database_name: &'static str,
+    include_images: bool,
+) -> Result<PreparedCopy, AppError> {
+    if !root.is_absolute() {
+        return Err(error("snapshot_path"));
+    }
+    // 仅数据库是明确选择，不在图片备份损坏时静默降级。
+    let backup = if include_images {
+        Some(check(root, id)?)
+    } else {
+        None
+    };
+    let snapshot = verify(root, id)?;
+    let (records, mut omitted) = if include_images {
+        tasks(&snapshot)?
+    } else {
+        (Vec::new(), 0)
+    };
+    if !folder.is_absolute() || !matches!(database_name, "database.sqlite3" | "wallpaper.sqlite3") {
+        return Err(error("snapshot_path"));
+    }
     let mut builder = fs::DirBuilder::new();
     #[cfg(unix)]
     {
@@ -423,6 +576,7 @@ pub(super) fn rehearse(root: &Path, id: &str) -> Result<PreviewRestore, AppError
         .map_err(|_| error("snapshot_backup_file"))?;
     let mut temporary = super::RehearsalCopy {
         path: folder,
+        database_name,
         removed: false,
     };
     let mut images = RestoredImages {
@@ -434,7 +588,7 @@ pub(super) fn rehearse(root: &Path, id: &str) -> Result<PreviewRestore, AppError
         builder
             .create(&images.path)
             .map_err(|_| error("snapshot_backup_file"))?;
-        let path = temporary.path.join("database.sqlite3");
+        let path = temporary.path.join(database_name);
         let mut output = new_file(&path)?;
         let bytes = std::io::copy(
             &mut File::open(&snapshot.path)
@@ -453,9 +607,58 @@ pub(super) fn rehearse(root: &Path, id: &str) -> Result<PreviewRestore, AppError
         super::inspect(&path, snapshot.manifest.schema_version)?;
         let database =
             super::Database::open(&path).map_err(|_| error("snapshot_rehearsal_failed"))?;
+        database
+            .save_download_directory_permission(None)
+            .map_err(|_| error("snapshot_rehearsal_failed"))?;
+        if database
+            .download_directory_permission()
+            .map_err(|_| error("snapshot_rehearsal_failed"))?
+            .is_some()
+        {
+            return Err(error("snapshot_rehearsal_failed"));
+        }
+        if !include_images {
+            let mut statement = database
+                .connection
+                .prepare(&format!(
+                    "{} ORDER BY task_id LIMIT 1001",
+                    download_tasks::SELECT
+                ))
+                .map_err(|_| error("snapshot_rehearsal_failed"))?;
+            let tasks = statement
+                .query_map([], download_tasks::read)
+                .map_err(|_| error("snapshot_rehearsal_failed"))?
+                .collect::<rusqlite::Result<Vec<_>>>()
+                .map_err(|_| error("snapshot_rehearsal_failed"))?;
+            if tasks.len() > MAX_TASKS {
+                return Err(error("snapshot_backup_limit"));
+            }
+            omitted = tasks.len() as u32;
+            let transaction = database
+                .connection
+                .unchecked_transaction()
+                .map_err(|_| error("snapshot_rehearsal_failed"))?;
+            for task in tasks {
+                // 不探测旧路径；所有下载历史只绑定新的空目录，未恢复图片明确暂停。
+                let destination = images.path.join(task.filename()?);
+                transaction.execute("UPDATE downloads SET destination=?1, state=CASE WHEN state='completed' THEN 'paused' ELSE state END, error_code=CASE WHEN state='completed' THEN 'file_missing' ELSE error_code END, committed_bytes=0, needs_verification=0, revision=revision+1 WHERE task_id=?2", rusqlite::params![destination.to_str().ok_or_else(|| error("snapshot_path"))?,task.task_id]).map_err(|_| error("snapshot_rehearsal_failed"))?;
+            }
+            transaction
+                .commit()
+                .map_err(|_| error("snapshot_rehearsal_failed"))?;
+        }
         for task in &records {
             let entry = descriptor(task)?;
-            let bytes = image(&Path::new(&backup.path).join(filename(&entry)), &entry)?;
+            let bytes = image(
+                &Path::new(
+                    &backup
+                        .as_ref()
+                        .ok_or_else(|| error("snapshot_backup_missing"))?
+                        .path,
+                )
+                .join(filename(&entry)),
+                &entry,
+            )?;
             let restored = images.path.join(task.filename()?);
             // 多条同图历史可共享已核验的同一副本；摘要／尺寸不同则拒绝。
             if images.files.contains(&restored) {
@@ -517,7 +720,10 @@ pub(super) fn rehearse(root: &Path, id: &str) -> Result<PreviewRestore, AppError
         let active_work:i64=database.connection.query_row("SELECT (SELECT count(*) FROM account_scans WHERE state='scanning')+(SELECT count(*) FROM sync_operations WHERE state IN ('pending','submitting'))+(SELECT count(*) FROM downloads WHERE state IN ('pending','transferring') OR (state='completed' AND needs_verification=0))",[],|row|row.get(0)).map_err(|_|error("snapshot_rehearsal_failed"))?;
         if integrity != "ok"
             || foreign_error
-            || snapshot.summary.as_ref() != Some(&summary)
+            || snapshot
+                .summary
+                .as_ref()
+                .is_some_and(|before| before != &summary)
             || active_sessions != 0
             || active_work != 0
         {
@@ -526,9 +732,17 @@ pub(super) fn rehearse(root: &Path, id: &str) -> Result<PreviewRestore, AppError
         database
             .settings()
             .map_err(|_| error("snapshot_rehearsal_failed"))?;
+        // 保留的恢复副本发布为完整单文件，不依赖仍在打开的WAL连接。
+        database
+            .connection
+            .execute_batch("PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode=DELETE;")
+            .map_err(|_| error("snapshot_rehearsal_failed"))?;
         drop(database);
-        if check(root, id)?.database_sha256 != backup.database_sha256
-            || verify(root, id)?.manifest.sha256 != snapshot.manifest.sha256
+        if backup.as_ref().is_some_and(|backup| {
+            check(root, id).map_or(true, |checked| {
+                checked.database_sha256 != backup.database_sha256
+            })
+        }) || verify(root, id)?.manifest.sha256 != snapshot.manifest.sha256
         {
             return Err(error("snapshot_corrupt"));
         }
@@ -537,17 +751,50 @@ pub(super) fn rehearse(root: &Path, id: &str) -> Result<PreviewRestore, AppError
             database_sha256: snapshot.manifest.sha256,
             restored_count: records.len() as u32,
             omitted_count: omitted,
-            bytes: backup.bytes,
+            bytes: backup.as_ref().map_or(0, |backup| backup.bytes),
             summary,
             sessions_revoked: true,
             work_paused: true,
-            temporary_copy_removed: true,
+            temporary_copy_removed: false,
         })
     })();
-    // 先删本次图片名字，再删SQLite副本；任何失败不发布演练成功。
-    images.remove()?;
-    temporary.remove()?;
-    result
+    match result {
+        Ok(report) => Ok(PreparedCopy {
+            report,
+            images,
+            database: temporary,
+        }),
+        Err(cause) => {
+            images.remove()?;
+            temporary.remove()?;
+            Err(cause)
+        }
+    }
+}
+
+pub(super) fn verify_profile_images(
+    snapshot: &SnapshotReceipt,
+    directory: &Path,
+) -> Result<(u32, u32, u64), AppError> {
+    let (records, omitted) = tasks(snapshot)?;
+    let mut bytes = 0;
+    let mut names = std::collections::HashSet::new();
+    for task in &records {
+        let path = directory.join(task.filename()?);
+        if task.destination != path.to_str().ok_or_else(|| error("snapshot_path"))? {
+            return Err(error("snapshot_path"));
+        }
+        let entry = descriptor(task)?;
+        image(&path, &entry)?;
+        bytes += entry.bytes;
+        names.insert(path);
+    }
+    for entry in fs::read_dir(directory).map_err(|_| error("snapshot_backup_file"))? {
+        if !names.contains(&entry.map_err(|_| error("snapshot_backup_file"))?.path()) {
+            return Err(error("snapshot_backup_corrupt"));
+        }
+    }
+    Ok((records.len() as u32, omitted, bytes))
 }
 
 #[cfg(test)]
@@ -588,6 +835,172 @@ mod tests {
         database.connection.execute("INSERT INTO downloads(task_id,site,post_id,destination,state,expected_bytes,committed_bytes,sha256,width,height) VALUES (?1,'yandere',?1,?2,'completed',?3,?3,?4,32,24)",params![id,path.to_str().unwrap(),bytes.len() as i64,format!("{:x}",Sha256::digest(bytes))]).unwrap();
         path
     }
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn authorized_external_and_default_images_backup_independently_and_restore_without_granting_source_paths()
+     {
+        let dir = Directory::new();
+        let default = dir.0.join("saved-previews");
+        let external = dir.0.join("external");
+        fs::create_dir(&default).unwrap();
+        fs::create_dir(&external).unwrap();
+        let grant = crate::downloads::directory::DirectoryGrant::open(&external).unwrap();
+        let mut database = Database::open(&dir.0.join("source.sqlite3")).unwrap();
+        database
+            .save_download_directory_permission(Some(grant.identity().unwrap()))
+            .unwrap();
+        let bytes = jpeg();
+        let default_file = completed(&database, &default, 1, &bytes);
+        let external_file = completed(&database, &external, 2, &bytes);
+        let root = dir.0.join("snapshots");
+        let snapshot = database.create_snapshot(&root).unwrap();
+        let source_database = fs::read(&snapshot.path).unwrap();
+        let result = create_authorized(
+            &root,
+            &snapshot.manifest.id,
+            BackupDirectories {
+                default,
+                grants: vec![grant],
+            },
+        )
+        .unwrap();
+        assert_eq!(result.included_count, 2);
+        assert_eq!(result.omitted_count, 0);
+        assert_eq!(result.bytes, 2 * bytes.len() as u64);
+        fs::remove_file(&default_file).unwrap();
+        fs::remove_file(&external_file).unwrap();
+        assert_eq!(
+            check(&root, &snapshot.manifest.id).unwrap().included_count,
+            2
+        );
+        let restored = rehearse(&root, &snapshot.manifest.id).unwrap();
+        assert_eq!(restored.restored_count, 2);
+        assert!(
+            restored.sessions_revoked && restored.work_paused && restored.temporary_copy_removed
+        );
+        assert!(database.download_directory_permission().unwrap().is_some());
+        assert_eq!(fs::read(&snapshot.path).unwrap(), source_database);
+        assert_eq!(
+            fs::read(Path::new(&result.path).join("task-2.jpg")).unwrap(),
+            bytes
+        );
+    }
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn history_and_persisted_permission_do_not_authorize_external_backup_without_current_grant() {
+        let dir = Directory::new();
+        let external = dir.0.join("external");
+        fs::create_dir(&external).unwrap();
+        let grant = crate::downloads::directory::DirectoryGrant::open(&external).unwrap();
+        let mut database = Database::open(&dir.0.join("source.sqlite3")).unwrap();
+        database
+            .save_download_directory_permission(Some(grant.identity().unwrap()))
+            .unwrap();
+        let bytes = jpeg();
+        let file = completed(&database, &external, 1, &bytes);
+        let root = dir.0.join("snapshots");
+        let snapshot = database.create_snapshot(&root).unwrap();
+        assert_eq!(
+            create_authorized(
+                &root,
+                &snapshot.manifest.id,
+                BackupDirectories {
+                    default: dir.0.join("absent-default"),
+                    grants: Vec::new()
+                }
+            )
+            .unwrap_err()
+            .code,
+            "snapshot_backup_directory_denied"
+        );
+        assert!(
+            !root
+                .join(&snapshot.manifest.id)
+                .join("preview-backup")
+                .exists()
+        );
+        assert_eq!(fs::read(file).unwrap(), bytes);
+        assert!(database.download_directory_permission().unwrap().is_some());
+    }
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn replaced_authorized_directory_never_reads_replacement_or_publishes_partial_backup() {
+        let dir = Directory::new();
+        let external = dir.0.join("external");
+        fs::create_dir(&external).unwrap();
+        let grant = crate::downloads::directory::DirectoryGrant::open(&external).unwrap();
+        let mut database = Database::open(&dir.0.join("source.sqlite3")).unwrap();
+        let bytes = jpeg();
+        completed(&database, &external, 1, &bytes);
+        let root = dir.0.join("snapshots");
+        let snapshot = database.create_snapshot(&root).unwrap();
+        let moved = dir.0.join("original");
+        fs::rename(&external, &moved).unwrap();
+        fs::create_dir(&external).unwrap();
+        let replacement = external.join("yandere-1-preview.jpg");
+        fs::write(&replacement, b"replacement-user-data").unwrap();
+        assert_eq!(
+            create_authorized(
+                &root,
+                &snapshot.manifest.id,
+                BackupDirectories {
+                    default: dir.0.join("absent-default"),
+                    grants: vec![grant]
+                }
+            )
+            .unwrap_err()
+            .code,
+            "snapshot_backup_directory_denied"
+        );
+        assert!(
+            !root
+                .join(&snapshot.manifest.id)
+                .join("preview-backup")
+                .exists()
+        );
+        assert_eq!(fs::read(replacement).unwrap(), b"replacement-user-data");
+        assert_eq!(
+            fs::read(moved.join("yandere-1-preview.jpg")).unwrap(),
+            bytes
+        );
+    }
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn authorized_directory_does_not_authorize_symlinked_images_or_allow_overwriting_existing_backup()
+     {
+        let dir = Directory::new();
+        let external = dir.0.join("external");
+        fs::create_dir(&external).unwrap();
+        let grant = crate::downloads::directory::DirectoryGrant::open(&external).unwrap();
+        let mut database = Database::open(&dir.0.join("source.sqlite3")).unwrap();
+        let bytes = jpeg();
+        let file = completed(&database, &external, 1, &bytes);
+        let root = dir.0.join("snapshots");
+        let snapshot = database.create_snapshot(&root).unwrap();
+        let saved = dir.0.join("user-image.jpg");
+        fs::rename(&file, &saved).unwrap();
+        std::os::unix::fs::symlink(&saved, &file).unwrap();
+        let sources = || BackupDirectories {
+            default: dir.0.join("absent-default"),
+            grants: vec![grant.clone()],
+        };
+        assert!(create_authorized(&root, &snapshot.manifest.id, sources()).is_err());
+        assert_eq!(fs::read(&saved).unwrap(), bytes);
+        fs::remove_file(&file).unwrap();
+        fs::rename(&saved, &file).unwrap();
+        let report = create_authorized(&root, &snapshot.manifest.id, sources()).unwrap();
+        assert_eq!(
+            create_authorized(&root, &snapshot.manifest.id, sources())
+                .unwrap_err()
+                .code,
+            "snapshot_backup_exists"
+        );
+        assert_eq!(
+            fs::read(Path::new(&report.path).join("task-1.jpg")).unwrap(),
+            bytes
+        );
+        assert_eq!(fs::read(file).unwrap(), bytes);
+    }
     #[test]
     fn integrated_restore_rebinds_only_copy_paths_keeps_unfinished_paused_and_removes_temporary_files()
      {
@@ -597,6 +1010,15 @@ mod tests {
         let mut database = Database::open(&dir.0.join("source.sqlite3")).unwrap();
         let bytes = jpeg();
         let source = completed(&database, &previews, 1, &bytes);
+        database
+            .save_download_directory_permission(Some(
+                crate::storage::download_directory::DirectoryIdentity {
+                    path: "/never/access/external".into(),
+                    device: 1,
+                    inode: 2,
+                },
+            ))
+            .unwrap();
         database.connection.execute_batch("UPDATE account_read_sessions SET remote_user_id=11,generation=4 WHERE site='yandere'; INSERT INTO sync_operations(site,remote_user_id,post_id,target_vote,state) VALUES ('yandere',11,1,3,'submitting'); INSERT INTO downloads(site,post_id,destination,state) VALUES ('yandere',2,'/never-read','transferring');").unwrap();
         let root = dir.0.join("snapshots");
         let snapshot = database.create_snapshot(&root).unwrap();
@@ -604,6 +1026,7 @@ mod tests {
         fs::remove_file(&source).unwrap();
         let original = fs::read(&snapshot.path).unwrap();
         let report = rehearse(&root, &snapshot.manifest.id).unwrap();
+        assert!(database.download_directory_permission().unwrap().is_some());
         assert_eq!(
             (report.restored_count, report.omitted_count, report.bytes),
             (1, 1, bytes.len() as u64)
@@ -974,8 +1397,7 @@ mod tests {
     }
     #[cfg(unix)]
     #[test]
-    fn schema13_preview_backup_remains_readable_without_migrating_source_and_sample_restores_own_filename()
-     {
+    fn schema13_backup_stays_readonly_and_sample_jpeg_original_png_restore_their_own_filenames() {
         let dir = Directory::new();
         let previews = dir.0.join("saved-previews");
         fs::create_dir(&previews).unwrap();
@@ -1025,6 +1447,25 @@ mod tests {
                 [jpeg_path.to_str().unwrap()],
             )
             .unwrap();
+        let previous = completed(&current, &previews, 4, &bytes);
+        let original = previews.join("yandere-4-original.jpg");
+        fs::rename(previous, &original).unwrap();
+        current
+            .connection
+            .execute(
+                "UPDATE downloads SET variant='original',destination=?1 WHERE task_id=4",
+                [original.to_str().unwrap()],
+            )
+            .unwrap();
+        let mut cursor = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::ImageRgba8(image::RgbaImage::new(32, 24))
+            .write_to(&mut cursor, image::ImageFormat::Png)
+            .unwrap();
+        let png_bytes = cursor.into_inner();
+        let previous = completed(&current, &previews, 5, &png_bytes);
+        let png = previews.join("yandere-5-original.png");
+        fs::rename(previous, &png).unwrap();
+        current.connection.execute("UPDATE downloads SET variant='original',format='png',destination=?1 WHERE task_id=5",[png.to_str().unwrap()]).unwrap();
         let snapshot = current.create_snapshot(&root).unwrap();
         assert_eq!(
             snapshot.manifest.schema_version as usize,
@@ -1035,10 +1476,12 @@ mod tests {
             rehearse(&root, &snapshot.manifest.id)
                 .unwrap()
                 .restored_count,
-            2
+            4
         );
         assert_eq!(fs::read(sample).unwrap(), bytes);
         assert_eq!(fs::read(jpeg_path).unwrap(), bytes);
+        assert_eq!(fs::read(original).unwrap(), bytes);
+        assert_eq!(fs::read(png).unwrap(), png_bytes);
     }
     #[cfg(unix)]
     #[test]
