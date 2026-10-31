@@ -5,7 +5,7 @@ import { parseDimensionRange } from './dimensions.ts';
 import { parseAspectRange } from './aspect-range.ts';
 
 // 元标签只映射到既有、经后端校验的查询字段，不透传远端语法。
-export function parseSearchSyntax(input: string): Partial<SearchSpec> & { tags: string[]; excludedTags: string[] } {
+export function parseSearchSyntax(input: string, maxTags = 2): Partial<SearchSpec> & { tags: string[]; excludedTags: string[] } {
   const fields: Partial<SearchSpec> = {}, tags: string[] = [], seen = new Set<string>();
   for (const token of input.trim().split(/\s+/).filter(Boolean)) {
     if (!token.includes(':')) { tags.push(token); continue; }
@@ -33,7 +33,7 @@ export function parseSearchSyntax(input: string): Partial<SearchSpec> & { tags: 
       else fields.height = range;
     } else throw new Error('invalid');
   }
-  return { ...fields, ...parseTagSearch(tags.join(' ')) };
+  return { ...fields, ...parseTagSearch(tags.join(' '), maxTags) };
 }
 
 function parseRange(value: string, parser: (a: string, b: string) => QueryRange | null, step: number): QueryRange | null {

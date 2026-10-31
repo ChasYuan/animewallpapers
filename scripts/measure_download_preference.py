@@ -45,10 +45,10 @@ def run(binary,output):
         with closing(sqlite3.connect(database.resolve().as_uri()+'?mode=ro',uri=True)) as db:
             if db.execute('PRAGMA integrity_check').fetchone()!=('ok',) or db.execute('PRAGMA foreign_key_check').fetchall():raise ValueError('preference_database_invalid')
             if db.execute('SELECT singleton,variant FROM download_preferences').fetchall()!=[(1,'jpeg')]:raise ValueError('preference_not_retained')
-            if db.execute('PRAGMA user_version').fetchone()!=(19,):raise ValueError('preference_schema_missing')
+            if db.execute('PRAGMA user_version').fetchone()!=(20,):raise ValueError('preference_schema_missing')
             for table in ('downloads','local_favorites','account_mirror','sync_operations'):
                 if db.execute('SELECT count(*) FROM '+table).fetchone()!=(0,):raise ValueError('preference_unrelated_write')
-        report['audit']={'passed':True,'schema':19,'preference':'jpeg','integrity':'ok','foreign_key_errors':0,'real_downloads':0}
+        report['audit']={'passed':True,'schema':20,'preference':'jpeg','integrity':'ok','foreign_key_errors':0,'real_downloads':0}
     except (OSError,ValueError,sqlite3.Error) as error:report['audit']={'passed':False,'error_type':type(error).__name__,'reason':str(error)}
     report['sources_unchanged']=all(sha(Path(name))==value for name,value in sources.items())
     report['passed']=len(report['phases'])==2 and all(x['passed'] for x in report['phases']) and report['audit']['passed'] and report['sources_unchanged']

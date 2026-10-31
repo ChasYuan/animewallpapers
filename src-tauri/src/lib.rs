@@ -3,6 +3,7 @@ pub mod auth;
 #[cfg(feature = "smoke-test")]
 mod backup_write_validation;
 mod build_identity;
+pub mod capabilities;
 #[cfg(feature = "smoke-test")]
 mod competition;
 pub mod core;
@@ -32,8 +33,9 @@ mod login_persistence;
 mod measurement_preflight;
 #[cfg(feature = "smoke-test")]
 mod native_frames;
+pub mod sites;
 #[cfg(feature = "smoke-test")]
-mod performance_grid;
+use resources::performance_grid;
 pub mod platform;
 #[cfg(feature = "smoke-test")]
 mod popular_validation;
@@ -55,57 +57,24 @@ pub mod storage;
 #[cfg(feature = "smoke-test")]
 mod transport_probe;
 #[cfg(feature = "smoke-test")]
-mod viewer_preview_validation;
+use resources::viewer_preview_validation;
 #[cfg(feature = "smoke-test")]
 mod window_close_validation;
 
 use core::{AppError, ConnectionPath, ConnectionPreference, Mode, Page, Rating, SearchSpec, Site};
-use resources::{Entry, PreviewPriority, Resources, Source};
+use resources::{PreviewPriority, Resources};
 use std::sync::Arc;
 #[cfg(target_os = "linux")]
 use storage::snapshots::profiles::selection::controller::Controller as RecoverySelection;
 use tauri::{Manager, State};
-use tokio::sync::Mutex;
 
 static LINK_OPEN_SLOT: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
 static SNAPSHOT_OPEN_SLOT: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
-fn business_root(app: &tauri::AppHandle) -> Result<std::path::PathBuf, AppError> {
-    #[cfg(target_os = "linux")]
-    if let Some(selection) = app.try_state::<Arc<RecoverySelection>>() {
-        return selection
-            .routes
-            .as_ref()
-            .map(|routes| routes.data.clone())
-            .ok_or_else(|| {
-                selection
-                    .startup_error
-                    .clone()
-                    .unwrap_or_else(AppError::contract)
-            });
-    }
-    app.path()
-        .app_data_dir()
-        .map_err(|_| AppError::new("snapshot_file", "无法定位数据库快照目录"))
+#[tauri::command]
+fn get_capabilities() -> capabilities::ApplicationCapabilities {
+    capabilities::current()
 }
-fn snapshot_root(app: &tauri::AppHandle) -> Result<std::path::PathBuf, AppError> {
-    #[cfg(target_os = "linux")]
-    if let Some(selection) = app.try_state::<Arc<RecoverySelection>>()
-        && selection.routes.is_none()
-    {
-        return Ok(selection.bootstrap().join("database-snapshots"));
-    }
-    business_root(app).map(|path| path.join("database-snapshots"))
-}
-fn recovery_root(app: &tauri::AppHandle) -> Result<std::path::PathBuf, AppError> {
-    #[cfg(target_os = "linux")]
-    if let Some(selection) = app.try_state::<Arc<RecoverySelection>>() {
-        return Ok(selection.bootstrap().join("recovery-profiles"));
-    }
-    app.path()
-        .app_data_dir()
-        .map(|path| path.join("recovery-profiles"))
-        .map_err(|_| AppError::new("recovery_profile_file", "无法定位恢复副本目录"))
-}
+use platform::startup::{business_root, recovery_root, snapshot_root};
 #[cfg(target_os = "linux")]
 async fn selection_work<T: Send + 'static>(
     app: tauri::AppHandle,
@@ -851,16 +820,17 @@ async fn get_account_read_status(
         smoke_account::before_status().await;
         return smoke_account::status(site);
     }
-    if site == Site::Yandere {
-        persistence.restore(&reader, &checks).await;
+    if sites::capabilities(site).account_read {
+        persistence.restore(&reader, &checks, site).await;
     }
     reader.status(site).await
 }
 #[tauri::command]
 async fn get_login_persistence_notice(
+    site: Option<Site>,
     persistence: State<'_, login_persistence::LoginPersistence>,
 ) -> Result<String, AppError> {
-    Ok(persistence.notice().await)
+    Ok(persistence.notice(site.unwrap_or(Site::Yandere)).await)
 }
 #[tauri::command]
 fn checkpoint_navigation(
@@ -1114,6 +1084,7 @@ async fn disconnect_account_read(
 
 #[tauri::command]
 async fn get_uploader_profile(
+    site: Site,
     name: String,
     state: State<'_, Arc<Resources>>,
 ) -> Result<providers::uploader::Profile, AppError> {
@@ -1123,7 +1094,7 @@ async fn get_uploader_profile(
     {
         return Ok(providers::uploader::Profile { id: 123, name });
     }
-    providers::uploader::read(&state.client, &name).await
+    providers::uploader::read(&state.client, site, &name).await
 }
 
 #[tauri::command]
@@ -1203,6 +1174,18 @@ async fn save_display(
     state: State<'_, storage::Storage>,
 ) -> Result<storage::Settings, AppError> {
     state.save_display(display).await
+}
+
+#[tauri::command]
+async fn save_cache_limit(
+    limit_gib: u32,
+    state: State<'_, storage::Storage>,
+    resources: State<'_, Arc<Resources>>,
+) -> Result<storage::Settings, AppError> {
+    let _change = resources.cache_configuration.lock().await;
+    let saved = state.save_cache_limit(limit_gib).await?;
+    resources.set_cache_limit_gib(saved.cache_limit_gib).await?;
+    Ok(saved)
 }
 
 #[tauri::command]
@@ -1760,7 +1743,7 @@ async fn read_list_posts(
     state: State<'_, Arc<Resources>>,
 ) -> Result<Page, AppError> {
     let spec = spec.normalized()?;
-    spec.validate_list_capability()?;
+    crate::sites::validate_query(&spec)?;
     if state.list_request_cancelled(generation) {
         return Err(AppError::cancelled());
     }
@@ -1894,7 +1877,7 @@ async fn read_list_posts(
         result
     };
     #[cfg(feature = "smoke-test")]
-    let mut raster_bodies = if mode == Mode::Offline
+    let raster_bodies = if mode == Mode::Offline
         && std::env::var("ANIMEWALLPAPER_SMOKE").as_deref() == Ok("performance-stability")
         && std::env::var("ANIMEWALLPAPER_OFFLINE_PREVIEW_FORMAT").as_deref() == Ok("jpeg")
     {
@@ -1912,108 +1895,14 @@ async fn read_list_posts(
     } else {
         std::collections::HashMap::new()
     };
-    let mut entries = state.entries.lock().expect("资源表锁");
-    if !state.current(generation) || state.list_request_cancelled(generation) {
-        return Err(AppError::cancelled());
-    }
-    let mut posts = Vec::new();
-    #[cfg(feature = "smoke-test")]
-    let indexed_posts = result.posts.into_iter().enumerate();
-    #[cfg(not(feature = "smoke-test"))]
-    let indexed_posts = result.posts.into_iter().map(|item| (0, item));
-    for (_index, mut item) in indexed_posts {
-        let token = format!("{}-{}-{}", generation, spec.site.name(), item.post.post_id);
-        // 动态排序可能跨页重复；沿用当前窗口的 Entry，不能替换仍在解码的租约身份。
-        if entries.contains_key(&token) {
-            item.post.preview_token = token;
-            posts.push(item.post);
-            continue;
-        }
-        let source = match mode {
-            Mode::Live => Source::Remote(item.preview_url),
-            Mode::Offline => Source::Offline(resources::placeholder(item.post.post_id)),
-        };
-        #[cfg(feature = "smoke-test")]
-        let source = match raster_bodies.remove(&item.post.post_id) {
-            Some(body) => Source::OfflineJpeg(body),
-            None => source,
-        };
-        #[cfg(feature = "smoke-test")]
-        let source = if pagination_smoke_enabled() || preference_smoke_enabled() {
-            Source::Offline(resources::placeholder(item.post.post_id))
-        } else {
-            source
-        };
-        #[cfg(feature = "smoke-test")]
-        let source = if mode == Mode::Offline
-            && std::env::var("ANIMEWALLPAPER_SMOKE").as_deref() == Ok("preview-errors")
-        {
-            match _index {
-                0 => Source::Failure(AppError::network()),
-                1 => Source::Failure(AppError::new("preview_failed", "模拟预览响应失败")),
-                _ => Source::Offline(b"invalid-svg".to_vec()),
-            }
-        } else {
-            source
-        };
-        if matches!(&source, Source::Remote(_)) {
-            if let Some(image) = item.original.take() {
-                state
-                    .originals
-                    .lock()
-                    .expect("原文件元数据锁")
-                    .insert(token.clone(), image);
-            }
-            if let Some(jpeg) = item.jpeg.take() {
-                state
-                    .jpegs
-                    .lock()
-                    .expect("JPEG元数据锁")
-                    .insert(token.clone(), jpeg);
-            }
-            if let Some(sample) = item.sample.take() {
-                state
-                    .samples
-                    .lock()
-                    .expect("高清预览元数据锁")
-                    .insert(token.clone(), sample);
-            }
-        } else {
-            for variant in &mut item.post.image_variants {
-                variant.download_available = false;
-            }
-        }
-        #[cfg(feature = "smoke-test")]
-        if preference_smoke_enabled() && mode == Mode::Live {
-            for variant in &mut item.post.image_variants {
-                variant.download_available = variant.kind != core::image::VariantKind::Original;
-            }
-        }
-        entries.insert(
-            token.clone(),
-            Arc::new(Entry {
-                authority: None,
-                generation,
-                source,
-                read_lock: Mutex::new(()),
-            }),
-        );
-        item.post.preview_token = token.clone();
-        state
-            .posts
-            .lock()
-            .expect("图片元数据锁")
-            .insert(token, item.post.clone());
-        posts.push(item.post);
-    }
-    Ok(Page {
-        posts,
-        page: spec.page,
+    state.register_list(
+        &spec,
+        generation,
         mode,
-        connection: result.connection,
-        fallback_reason: result.fallback_reason,
-        has_next: result.has_next,
-    })
+        result,
+        #[cfg(feature = "smoke-test")]
+        raster_bodies,
+    )
 }
 
 #[cfg(feature = "smoke-test")]
@@ -2259,14 +2148,7 @@ async fn seed_view_history(
             ));
         }
     }
-    let template = resources
-        .posts
-        .lock()
-        .expect("图片元数据锁")
-        .values()
-        .find(|post| post.post_id == 1270237)
-        .cloned()
-        .ok_or_else(AppError::contract)?;
+    let template = resources.smoke_post_template(1270237)?;
     for id in 1..=42 {
         let mut post = template.clone();
         post.post_id = id;
@@ -2631,14 +2513,7 @@ async fn seed_favorite_batch(
             ));
         }
     }
-    let template = resources
-        .posts
-        .lock()
-        .expect("图片元数据锁")
-        .values()
-        .find(|post| post.post_id == 1270237)
-        .cloned()
-        .ok_or_else(AppError::contract)?;
+    let template = resources.smoke_post_template(1270237)?;
     for id in 1..=30 {
         let mut post = template.clone();
         post.post_id = id;
@@ -4160,47 +4035,16 @@ pub fn run() -> tauri::Result<()> {
                     window.center()?;
                 }
             }
-            // 目录仅由Tauri解析；选择失效时保留引导锁，不打开原库或目标库。
-            let directory = app.path().app_data_dir()?;
-            let system_cache = app.path().app_cache_dir().ok();
-            #[cfg(target_os = "linux")]
-            let (directory, startup_error) = {
-                let cache = system_cache
-                    .clone()
-                    .unwrap_or_else(|| directory.join("preview-cache-unavailable"));
-                match RecoverySelection::start(&directory, &app.config().identifier, cache) {
-                    Ok(selection) => {
-                        let data = selection
-                            .routes
-                            .as_ref()
-                            .map(|routes| routes.data.clone())
-                            .unwrap_or_else(|| selection.bootstrap().to_path_buf());
-                        let error = selection.startup_error.clone();
-                        app.manage(Arc::new(selection));
-                        (data, error)
-                    }
-                    Err(error) => {
-                        eprintln!("应用启动失败：{}", error.message);
-                        app.handle().exit(1);
-                        return Ok(());
-                    }
+            let routes = match platform::startup::initialize(app.handle()) {
+                Ok(routes) => routes,
+                Err(error) => {
+                    eprintln!("应用启动失败：{}", error.message);
+                    app.handle().exit(1);
+                    return Ok(());
                 }
             };
-            #[cfg(not(target_os = "linux"))]
-            let startup_error: Option<AppError> = {
-                match instance::InstanceGuard::acquire(&directory) {
-                    Ok(guard) => {
-                        app.manage(guard);
-                        None
-                    }
-                    Err(error) => {
-                        // Ready中的setup返回Err会panic；预期拒绝须正常退出。
-                        eprintln!("应用启动失败：{error}");
-                        app.handle().exit(1);
-                        return Ok(());
-                    }
-                }
-            };
+            let directory = routes.data;
+            let startup_error = routes.startup_error;
             let storage = match startup_error {
                 Some(error) => storage::Storage::start_unavailable(error),
                 None => storage::Storage::start(directory.clone()),
@@ -4221,24 +4065,14 @@ pub fn run() -> tauri::Result<()> {
             app.manage(storage);
             #[cfg(feature = "smoke-test")]
             app.manage(Arc::new(native_frames::NativeTraceState::default()));
-            let cache_directory = system_cache;
-            #[cfg(target_os = "linux")]
-            let cache_directory = app
-                .state::<Arc<RecoverySelection>>()
-                .routes
-                .as_ref()
-                .and_then(|routes| {
-                    if routes.data == app.state::<Arc<RecoverySelection>>().bootstrap()
-                        && cache_directory.is_none()
-                    {
-                        None
-                    } else {
-                        Some(routes.cache.clone())
-                    }
-                });
+            let cache_directory = routes.cache;
+            let cache_limit =
+                tauri::async_runtime::block_on(app.state::<storage::Storage>().settings())
+                    .map(|settings| settings.cache_limit_gib)
+                    .unwrap_or(5);
             let cache_ready = cache_directory.is_some_and(|directory| {
                 app.state::<Arc<Resources>>()
-                    .enable_disk_cache(directory)
+                    .enable_disk_cache(directory, cache_limit)
                     .is_ok()
             });
             if !cache_ready {
@@ -4252,6 +4086,7 @@ pub fn run() -> tauri::Result<()> {
     #[cfg(feature = "smoke-test")]
     let builder = builder
         .invoke_handler(tauri::generate_handler![
+            get_capabilities,
             backup_write_smoke_control,
             get_recovery_selection,
             review_recovery_selection,
@@ -4338,6 +4173,7 @@ pub fn run() -> tauri::Result<()> {
             get_settings,
             save_rating,
             save_display,
+            save_cache_limit,
             save_search,
             get_saved_searches,
             change_saved_search,
@@ -5312,6 +5148,7 @@ pub fn run() -> tauri::Result<()> {
         });
     #[cfg(not(feature = "smoke-test"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
+        get_capabilities,
         get_recovery_selection,
         review_recovery_selection,
         confirm_recovery_selection,
@@ -5396,6 +5233,7 @@ pub fn run() -> tauri::Result<()> {
         get_settings,
         save_rating,
         save_display,
+        save_cache_limit,
         save_search,
         get_saved_searches,
         change_saved_search,

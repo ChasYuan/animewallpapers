@@ -1,3 +1,4 @@
+import './install-backend-capabilities.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Rating, SearchSpec } from '../src/lib/contracts.ts';

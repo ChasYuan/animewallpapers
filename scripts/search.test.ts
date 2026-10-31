@@ -1,3 +1,4 @@
+import './install-backend-capabilities.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseTagSearch, formatTagSearch, imageTagQuery } from '../src/lib/search.ts';
@@ -77,4 +78,9 @@ test('站点比例文案明确单边与相等值', () => {
   assert.equal(aspectRangeLabel(null),'');
   assert.equal(aspectRangeLabel({min:1.778,max:1.778}),'站点比例 = 1.778');
   assert.equal(aspectRangeLabel({max:0.7}),'站点比例 不限 ～ 0.7');
+});
+
+test('标签数量限制由已验证站点能力传入，字面标签解析与站点分发分离', () => {
+  assert.deepEqual(parseTagSearch('a b c', 3).tags, ['a','b','c']);
+  assert.throws(() => parseTagSearch('a b c', 2));
 });

@@ -271,7 +271,7 @@ impl Suggestions {
         parsers: Arc<Semaphore>,
     ) -> Result<SuggestionPage, AppError> {
         url(&request.prefix)?;
-        if request.site != Site::Yandere {
+        if !crate::sites::capabilities(request.site).tags {
             return Err(AppError::new(
                 "tag_unverified",
                 "此站标签补全尚未验证，可手动输入",

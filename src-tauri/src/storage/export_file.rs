@@ -37,7 +37,7 @@ fn next_name() -> Result<String, AppError> {
     ))
 }
 pub(super) fn save_approved(
-    grant: &crate::downloads::directory::DirectoryGrant,
+    grant: &crate::platform::files::DirectoryGrant,
     archive: FavoriteArchive,
 ) -> Result<ExportReceipt, AppError> {
     let name = next_name()?;
@@ -95,8 +95,8 @@ fn save_named(
     }
     #[cfg(target_os = "linux")]
     {
-        let grant = crate::downloads::directory::DirectoryGrant::open(directory)
-            .map_err(|_| unavailable())?;
+        let grant =
+            crate::platform::files::DirectoryGrant::open(directory).map_err(|_| unavailable())?;
         let anchor = grant.access().map_err(|_| unavailable())?;
         let mut receipt = write_named(&anchor, name, archive)?;
         receipt.path = directory
@@ -143,7 +143,8 @@ fn write_named(
         .and_then(|()| file.sync_all());
     drop(file);
     // 硬链接提交完整文件：目标已存在时失败，避免rename覆盖其他导出。
-    let committed = written.and_then(|()| fs::hard_link(&temporary, &target));
+    let committed =
+        written.and_then(|()| crate::platform::files::publish_no_replace(&temporary, &target));
     let cleanup_failed = fs::remove_file(&temporary).is_err();
     committed.map_err(|_| unavailable())?;
     directory_file.sync_all().map_err(|_| {
@@ -198,7 +199,7 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn approved_directory_receipt_is_logical_and_replacement_never_receives_export() {
-        use crate::downloads::directory::DirectoryGrant;
+        use crate::platform::files::DirectoryGrant;
         use std::os::unix::fs::PermissionsExt;
         let directory = Directory::new();
         let target = directory.0.join("selected");

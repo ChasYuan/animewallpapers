@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { installCapabilities } from '../src/lib/capabilities.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+installCapabilities(JSON.parse(readFileSync(new URL('../src/lib/fixtures/backend-contract.json', import.meta.url),'utf8')).capabilities);
 import { downloadTaskBefore, downloadFileName } from '../src/lib/download-state.ts';
 
 test('保存文件显示名保留Unicode与POSIX合法反斜杠，不改完整路径', () => {

@@ -1,4 +1,5 @@
-import { imageTagQuery, parseTagSearch } from './search.ts';
+import { sitePolicy } from './capabilities.ts';
+import { literalImageTag, parseTagSearch } from './search.ts';
 import type { ConnectionPath, ConnectionPreference, Mode, Site } from './contracts';
 
 export interface TagSuggestion { name: string; postCount: number | null; tagType: number | null }
@@ -14,17 +15,17 @@ export function completionTarget(input: string, caret: number): CompletionTarget
   const token = input.slice(start, end), excluded = token.startsWith('-');
   const prefix = input.slice(start + (excluded ? 1 : 0), caret).toLowerCase();
   if ([...prefix].length < 2) return null;
-  try { imageTagQuery('yandere', prefix); } catch { return null; }
+  try { literalImageTag(prefix); } catch { return null; }
   return { input, start, end, prefix, excluded };
 }
-export function insertCompletion(input: string, target: CompletionTarget, name: string): { value: string; caret: number } {
+export function insertCompletion(input: string, target: CompletionTarget, name: string, maxTags = 2): { value: string; caret: number } {
   if (input !== target.input) throw new Error('stale');
-  imageTagQuery('yandere', name);
+  literalImageTag(name);
   if (!name.startsWith(target.prefix)) throw new Error('contract');
   const token = `${target.excluded ? '-' : ''}${name}`;
   const value = input.slice(0, target.start) + token + input.slice(target.end);
   if (value.length > 520) throw new Error('limit');
-  parseTagSearch(value);
+  parseTagSearch(value, maxTags);
   return { value, caret: target.start + token.length };
 }
 export interface CompletionState { items: TagSuggestion[]; busy: boolean; failed: boolean; connection?: ConnectionPath; fallbackReason?: string | null; errorMessage?: string }
@@ -52,7 +53,7 @@ export class CompletionController {
   ) { this.request = request; this.cancel = cancel; this.publish = publish; this.schedule = schedule; }
   update(context: CompletionContext | null): void {
     if (this.disposed) return;
-    if (context?.site !== 'yandere') context = null;
+    if (context && !sitePolicy(context.site).tags) context = null;
     const key = context ? JSON.stringify(context) : '';
     if (key === this.key) return;
     this.clear(); this.key = key;

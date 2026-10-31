@@ -1,0 +1,117 @@
+{
+  "accountStatus": {
+    "canContinue": false,
+    "identity": {
+      "applicationLogin": true,
+      "remoteUserId": 9,
+      "site": "yandere",
+      "username": "synthetic_user"
+    },
+    "limits": {
+      "mirrorItems": 24000,
+      "scanPages": 1000
+    },
+    "pending": false,
+    "progress": null,
+    "sessionGeneration": 7
+  },
+  "capabilities": {
+    "platform": {
+      "directoryPicker": true,
+      "persistentDirectory": true,
+      "recoverySelection": true,
+      "secureStorage": true,
+      "systemOpen": true
+    },
+    "sites": [
+      {
+        "accountRead": true,
+        "accountWrite": true,
+        "api": true,
+        "browsing": true,
+        "images": true,
+        "query": {
+          "dates": true,
+          "geometry": true,
+          "maxTags": 2,
+          "random": true,
+          "ranking": true,
+          "ratioAscending": false,
+          "score": true,
+          "ascending": true
+        },
+        "site": "yandere",
+        "tags": true,
+        "uploader": true,
+        "webpage": true
+      },
+      {
+        "accountRead": false,
+        "accountWrite": false,
+        "api": false,
+        "browsing": false,
+        "images": false,
+        "query": {
+          "dates": false,
+          "geometry": false,
+          "maxTags": 0,
+          "random": false,
+          "ranking": false,
+          "ratioAscending": false,
+          "score": false,
+          "ascending": false
+        },
+        "site": "konachan",
+        "tags": false,
+        "uploader": false,
+        "webpage": false
+      }
+    ],
+    "version": 1
+  },
+  "error": {
+    "code": "cancelled",
+    "message": "请求已被新的查询替代"
+  },
+  "post": {
+    "aggregateScore": 9,
+    "contentRating": "safe",
+    "height": 1000,
+    "imageVariants": [
+      {
+        "downloadAvailable": true,
+        "format": "jpeg",
+        "height": 1000,
+        "kind": "sample",
+        "sizeBytes": 1234,
+        "view": {
+          "available": true,
+          "reason": null
+        },
+        "width": 2000
+      },
+      {
+        "downloadAvailable": true,
+        "format": "png",
+        "height": 10000,
+        "kind": "original",
+        "sizeBytes": 1234,
+        "view": {
+          "available": false,
+          "reason": "budget"
+        },
+        "width": 10000
+      }
+    ],
+    "postId": 42,
+    "previewToken": "fixture-resource",
+    "site": "yandere",
+    "sourceUrl": null,
+    "tagTypes": {},
+    "tags": [
+      "synthetic_tag"
+    ],
+    "uploader": "synthetic_uploader",
+    "width": 2000
+  }
+}

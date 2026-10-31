@@ -1,6 +1,8 @@
 use super::{MAX_METADATA_BYTES, ParsedPost, bounded_body, check_status, parse_list};
+#[cfg(test)]
+use crate::core::Site;
 use crate::{
-    core::{AppError, ConnectionPath, ConnectionPreference, Rating, SearchSpec, Site},
+    core::{AppError, ConnectionPath, ConnectionPreference, Rating, SearchSpec},
     storage::FavoriteKey,
 };
 use reqwest::{Client, Url};
@@ -9,7 +11,7 @@ use tokio::sync::Semaphore;
 
 fn validate(key: FavoriteKey) -> Result<(), AppError> {
     key.validate()?;
-    if key.site != Site::Yandere {
+    if !crate::sites::capabilities(key.site).browsing {
         return Err(AppError::new(
             "lookup_unverified",
             "Konachan按图片ID读取尚未验证，原记录保留",

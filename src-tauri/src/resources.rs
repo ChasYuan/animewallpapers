@@ -13,10 +13,17 @@ mod download_preview;
 mod favorites;
 mod list_requests;
 mod navigation;
+#[cfg(feature = "smoke-test")]
+#[path = "performance_grid.rs"]
+pub(crate) mod performance_grid;
 mod reads;
+mod registration;
 mod saved;
 mod scheduler;
 pub(crate) mod viewer;
+#[cfg(feature = "smoke-test")]
+#[path = "viewer_preview_validation.rs"]
+pub(crate) mod viewer_preview_validation;
 use cache::{PREVIEW_CACHE_BYTES, PREVIEW_CACHE_ENTRIES, PreviewCache};
 pub(crate) use download_preview::DownloadPreview;
 pub(crate) use saved::SavedPostOwner;
@@ -144,8 +151,8 @@ pub enum PreviewCommand {
 }
 pub struct Resources {
     navigation: Mutex<navigation::History>,
-    pub entries: Mutex<HashMap<String, Arc<Entry>>>,
-    pub(crate) posts: Mutex<HashMap<String, crate::core::Post>>,
+    entries: Mutex<HashMap<String, Arc<Entry>>>,
+    posts: Mutex<HashMap<String, crate::core::Post>>,
     pub client: Client,
     pub generation: watch::Sender<u64>,
     pub lists: Semaphore,
@@ -155,15 +162,16 @@ pub struct Resources {
     pub lookups: Semaphore,
     pub suggestions: providers::tags::Suggestions,
     pub parsers: Arc<Semaphore>,
-    pub(crate) samples: Mutex<HashMap<String, providers::sample::Sample>>,
-    pub(crate) jpegs: Mutex<HashMap<String, providers::sample::Sample>>,
-    pub(crate) originals: Mutex<HashMap<String, providers::sample::Sample>>,
+    samples: Mutex<HashMap<String, providers::sample::Sample>>,
+    jpegs: Mutex<HashMap<String, providers::sample::Sample>>,
+    originals: Mutex<HashMap<String, providers::sample::Sample>>,
     slots: Semaphore,
     network: PreviewScheduler,
     reads: reads::SharedReads,
     cache: Mutex<PreviewCache>,
     viewer_cache: Mutex<PreviewCache>,
     disk: Mutex<Option<Arc<disk::DiskCache>>>,
+    pub(crate) cache_configuration: AsyncMutex<()>,
     leases: Mutex<LeaseRegistry>,
     viewer_validation: Arc<Semaphore>,
     favorite_previews: favorites::FavoritePreviews,
@@ -214,6 +222,7 @@ impl Resources {
             )),
             viewer_cache: Mutex::new(PreviewCache::new(64 * 1024 * 1024, 8)),
             disk: Mutex::new(None),
+            cache_configuration: AsyncMutex::new(()),
             leases: Mutex::new(LeaseRegistry {
                 entries: HashMap::new(),
                 next: 1,
@@ -231,12 +240,24 @@ impl Resources {
             }),
         })
     }
-    pub fn enable_disk_cache(&self, directory: std::path::PathBuf) -> Result<(), AppError> {
+    pub fn enable_disk_cache(
+        &self,
+        directory: std::path::PathBuf,
+        limit_gib: u32,
+    ) -> Result<(), AppError> {
         let mut cache = self.disk.lock().expect("磁盘缓存状态锁");
         if cache.is_none() {
             *cache = Some(Arc::new(disk::DiskCache::start(
                 directory.join("previews-v1"),
+                limit_gib,
             )?));
+        }
+        Ok(())
+    }
+
+    pub async fn set_cache_limit_gib(&self, limit: u32) -> Result<(), AppError> {
+        if let Some(cache) = self.disk_cache() {
+            cache.set_limit_gib(limit).await?;
         }
         Ok(())
     }
@@ -877,9 +898,24 @@ impl Resources {
                         if let Some(body) = cached {
                             return Ok((body, mime));
                         }
-                        // 许可随实际解码线程退出；取消Future不提前开放另一个高清解码。
-                        let validation = self.viewer_validation.clone().try_acquire_owned()
+                        // 磁盘命中仍完整校验声明、摘要和解码，随后回填有界内存。
+                        let disk = self.disk_cache();
+                        let disk_key = disk::viewer_key(&key, sample.format);
+                        let mut validation = self.viewer_validation.clone().try_acquire_owned()
                             .map_err(|_| AppError::new("busy", "高清图片仍在处理，请稍后再试"))?;
+                        if let Some(disk) = &disk && let Ok(Some(body)) = disk.get(disk_key.clone()).await {
+                            match viewer::validate_loaded(body, sample.clone(), *kind, validation).await {
+                                Ok(body) => {
+                                    self.cache_viewer(&lease, key, &body)?;
+                                    #[cfg(any(test, feature = "smoke-test"))]
+                                    { self.read_stats.lock().expect("预览采样锁").disk_hits += 1; }
+                                    return Ok((body, mime));
+                                }
+                                Err(_) => { let _ = disk.remove(disk_key.clone()).await; }
+                            }
+                            validation = self.viewer_validation.clone().try_acquire_owned()
+                                .map_err(|_| AppError::new("busy", "高清图片仍在处理，请稍后再试"))?;
+                        }
                         let body = {
                             let _network = self.network.acquire(sample.request_key(), lease.priority.clone()).await?;
                             #[cfg(any(test, feature = "smoke-test"))]
@@ -888,31 +924,16 @@ impl Resources {
                         };
                         #[cfg(any(test, feature = "smoke-test"))]
                         { self.read_stats.lock().expect("预览采样锁").network_bytes += body.len() as u64; }
-                        let expected = (sample.width, sample.height);
-                        let bytes = sample.bytes;
-                        let format = sample.format;
-                        let kind = *kind;
-                        let expected_md5 = sample.md5.clone();
-                        let body = tauri::async_runtime::spawn_blocking(move || {
-                            let _validation = validation;
-                            if body.len() as u64 != bytes || body.len() > viewer::budget(kind, format).bytes {
-                                return Err(AppError::new("contract", "高清正文与大小声明不符"));
-                            }
-                            if expected_md5.as_deref().is_some_and(|expected| {
-                                use md5::Digest;
-                                format!("{:x}", md5::Md5::digest(&body)) != expected
-                            }) {
-                                return Err(AppError::new("download_integrity", "高清原文件摘要与声明不符"));
-                            }
-                            viewer::validate_body(&body, format, expected, kind)?;
-                            Ok(body)
-                        }).await.map_err(|_| AppError::contract())??;
-                        let _entries = self.entries.lock().expect("资源表锁");
-                        let mut cache = self.viewer_cache.lock().expect("高清缓存锁");
-                        if !self.current(entry.generation) || !*lease.active.borrow() {
-                            return Err(AppError::cancelled());
+                        let body = viewer::validate_loaded(body, sample.clone(), *kind, validation).await?;
+                        self.cache_viewer(&lease, key, &body)?;
+                        if let Some(disk) = disk {
+                            let validity = disk::WriteValidity {
+                                authority: entry.authority.clone(),
+                                generation: self.generation.subscribe(), expected: entry.generation,
+                                active: lease.active.subscribe(),
+                            };
+                            let _ = disk.put(disk_key, body.clone(), validity).await;
                         }
-                        cache.insert(key, body.clone());
                         body
                     },
                     Source::Offline(body) => {
@@ -2067,7 +2088,7 @@ mod tests {
     async fn disk_body_is_reused_after_resource_restart_without_network_access() {
         let directory = disk::TestDirectory::new();
         let r = Resources::new().unwrap();
-        r.enable_disk_cache(directory.0.clone()).unwrap();
+        r.enable_disk_cache(directory.0.clone(), 5).unwrap();
         r.begin(1).unwrap();
         register_remote(&r, 1, "first", preview_url());
         let resource = r.acquire_preview("first").unwrap();
@@ -2092,7 +2113,7 @@ mod tests {
         );
         stop_disk(&r);
         let fresh = Resources::new().unwrap();
-        fresh.enable_disk_cache(directory.0.clone()).unwrap();
+        fresh.enable_disk_cache(directory.0.clone(), 5).unwrap();
         fresh.begin(1).unwrap();
         register_remote(&fresh, 1, "second", preview_url());
         let resource = fresh.acquire_preview("second").unwrap();
@@ -2151,7 +2172,7 @@ mod tests {
         let directory = disk::TestDirectory::new();
         std::fs::write(directory.0.join("previews-v1"), b"keep").unwrap();
         let r = Resources::new().unwrap();
-        r.enable_disk_cache(directory.0.clone()).unwrap();
+        r.enable_disk_cache(directory.0.clone(), 5).unwrap();
         r.begin(1).unwrap();
         register_remote(&r, 1, "preview", preview_url());
         let resource = r.acquire_preview("preview").unwrap();
@@ -2174,7 +2195,7 @@ mod tests {
     async fn clearing_preview_cache_revokes_old_reads_and_requires_new_fetch() {
         let directory = disk::TestDirectory::new();
         let r = Resources::new().unwrap();
-        r.enable_disk_cache(directory.0.clone()).unwrap();
+        r.enable_disk_cache(directory.0.clone(), 5).unwrap();
         r.begin(1).unwrap();
         register_remote(&r, 1, "preview", preview_url());
         let resource = r.acquire_preview("preview").unwrap();

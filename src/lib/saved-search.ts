@@ -1,3 +1,4 @@
+import { sitePolicy } from './capabilities.ts';
 import type { LocalInteger, Rating, SavedSearch, SavedSearchAction, SearchSpec, Settings } from './contracts';
 import { rankedDiscovery, rankingToday, copyDiscovery } from './discovery.ts';
 import { isLocalId } from './local-integer.ts';
@@ -41,7 +42,7 @@ export function savedNameDrafts(previous: readonly NamedSearch[], drafts: Readon
 }
 
 export function startupSearch(settings: Pick<Settings, 'rating' | 'homeSearch' | 'lastSearch'>): SearchSpec | null {
-  if (settings.homeSearch?.site === 'yandere') return restoredSearch(settings.homeSearch, settings.rating);
+  if (settings.homeSearch && sitePolicy(settings.homeSearch.site).browsing) return restoredSearch(settings.homeSearch, settings.rating);
   return { site: 'yandere', rating: settings.rating, page: 1, limit: 24, sort: 'score', direction: 'desc', discovery: rankedDiscovery('day', rankingToday()), tags: [], excludedTags: [] };
 }
 

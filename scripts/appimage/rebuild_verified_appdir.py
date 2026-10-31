@@ -36,7 +36,8 @@ def rebuild(baseline, audit_path, binary, project, output):
     for name in ['THIRD_PARTY_LICENSE_TEXTS.txt', 'THIRD_PARTY_NOTICES.md']:
         shutil.copy2(project / 'docs' / name, resources / name)
     notices = output / 'usr/share/doc/animewallpapers'
-    shutil.copy2(project / 'docs/releases/appimage-1.0.2.md', notices / 'README.md')
+    version = json.loads((project / 'src-tauri/tauri.conf.json').read_text())['version']
+    shutil.copy2(project / 'docs/releases' / f'appimage-{version}.md', notices / 'README.md')
     shutil.copy2(project / 'docs/THIRD_PARTY_LICENSE_TEXTS.txt', notices / 'licenses/THIRD_PARTY_LICENSE_TEXTS.txt')
     shutil.copy2(project / 'docs/THIRD_PARTY_NOTICES.md', notices / 'licenses/THIRD_PARTY_NOTICES.md')
     print(json.dumps({'baseline_files_verified': len(audit['elf']) + len(audit['assets']), 'output': str(output)}))

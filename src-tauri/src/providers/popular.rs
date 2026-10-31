@@ -5,7 +5,7 @@ use reqwest::Url;
 use serde::Deserialize;
 
 pub fn url(spec: &SearchSpec) -> Result<Url, AppError> {
-    spec.validate_list_capability()?;
+    crate::sites::validate_query(spec)?;
     let mut url = Url::parse(spec.site.origin()).expect("固定源站 URL");
     match spec.discovery {
         Discovery::Recent { hours: 24 } => {

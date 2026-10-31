@@ -12,6 +12,8 @@ export function imageViewIssue(variants: readonly ImageVariant[], kind: ViewerVa
   const candidates = variants.filter(image => image.kind === kind);
   if (!candidates.length) return 'missing';
   const issue = (image: ImageVariant): ImageViewIssue | null => {
+    // 新后端提供权威查看能力；旧元数据／离线夹具保留原判定兼容。
+    if (image.view !== undefined) return image.view.available && image.view.reason === null ? null : image.view.reason ?? 'unavailable';
     const {width,height,sizeBytes,format} = image;
     if (format === null) return 'metadata';
     if (!(kind === 'original' ? ['jpg','jpeg','png'] : ['jpg','jpeg']).includes(format)) return 'format';

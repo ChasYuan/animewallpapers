@@ -2,6 +2,12 @@ import type { DisplayPreferences, Rating } from './contracts';
 
 export type SaveConfirmation = 'saved' | 'readBack' | 'different' | 'unknown';
 
+export function savedCacheLimit(value: unknown): number | null {
+  if (typeof value !== 'object' || value === null || !('cacheLimitGib' in value)) return null;
+  const limit = value.cacheLimitGib;
+  return typeof limit === 'number' && Number.isInteger(limit) && limit >= 1 && limit <= 100 ? limit : null;
+}
+
 export function savedRating(value: unknown): Rating | null {
   if (typeof value !== 'object' || value === null || !('rating' in value)) return null;
   return value.rating === 'all' || value.rating === 'safe' || value.rating === 'questionable' || value.rating === 'explicit'

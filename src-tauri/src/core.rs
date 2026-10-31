@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 pub mod image;
+pub mod image_policy;
 pub mod links;
 pub mod query;
 pub mod recovery;
@@ -13,6 +14,13 @@ pub enum Site {
 }
 
 impl Site {
+    pub const ALL: [Self; 2] = [Self::Yandere, Self::Konachan];
+    pub const fn index(self) -> usize {
+        match self {
+            Self::Yandere => 0,
+            Self::Konachan => 1,
+        }
+    }
     pub fn name(self) -> &'static str {
         match self {
             Self::Yandere => "yandere",

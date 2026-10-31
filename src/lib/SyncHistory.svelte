@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, onDestroy, untrack } from 'svelte';
+  import { accountSession } from './account-api';
   import { invoke } from '@tauri-apps/api/core';
   import type { LocalInteger, Site, SyncHistoryPage, SyncOperation, SyncInspection } from './contracts';
   import { SyncHistoryRequests, syncHistoryAnchor, sameSyncOperationId, canInspectSync, syncHistoryError, syncStateLabel, syncInspectionLabel, syncInspectionOutcome } from './sync-history';
@@ -124,7 +125,7 @@
     const request = requests.begin(); pendingGeneration = 0; busy = true;
     let refreshedRequest = request;
     let failure = '';
-    try { await invoke('cancel_account_read', { site, generation }); }
+    try { await accountSession.cancel(site, generation); }
     catch { failure = text.syncCancelReceiptUnknown; }
     finally {
       if (requests.current(request)) {
@@ -152,13 +153,11 @@
     }
   });
   onMount(() => { void load(false, false, anchor !== null || unresolvedOnly); });
-  onDestroy(() => { disposed = true; requests.dispose(); onactivity(false); if (pendingGeneration) void invoke('cancel_account_read', { site, generation: pendingGeneration }).catch(() => {}); });
+  onDestroy(() => { disposed = true; requests.dispose(); onactivity(false); if (pendingGeneration) void accountSession.cancel(site, pendingGeneration).catch(() => {}); });
 </script>
 
 <section bind:this={section} class="sync-history" aria-labelledby="sync-history-title">
-  <div class="panel-heading"><h3 id="sync-history-title">{text.syncHistoryTitle}</h3><button data-action="close-sync-history" onclick={onclose}>{text.close}</button></div>
-  <p class="notice">{text.syncHistoryHint}</p>
-  <p class="notice">{text.syncInspectHint}</p>
+  <div class="panel-heading"><h3 id="sync-history-title" title={`${text.syncHistoryHint}\n${text.syncInspectHint}`}>{text.syncHistoryTitle}</h3><button data-action="close-sync-history" onclick={onclose}>{text.close}</button></div>
   {#if scopedPost !== null}<p class="notice" data-status="sync-history-post-scope">#{scopedPost} · {text.syncHistoryPostScope}</p>{/if}
   {#if jumpOperation !== null && cursors.length === 1 && !busy && !error}<p class="notice" data-status="sync-history-result-context">{items.some(item => jumpOperation !== null && sameSyncOperationId(item.operationId, jumpOperation)) ? text.syncHistoryResultContext : text.syncHistoryResultMissing}</p>{/if}
   <div class="actions">

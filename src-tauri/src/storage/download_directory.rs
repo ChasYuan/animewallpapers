@@ -2,30 +2,8 @@
 use super::{Database, Storage, storage_error};
 use crate::core::AppError;
 use rusqlite::OptionalExtension;
-use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct DirectoryIdentity {
-    pub path: String,
-    pub device: u64,
-    pub inode: u64,
-}
-impl DirectoryIdentity {
-    fn validate(&self) -> Result<(), AppError> {
-        if self.path.len() > 3500
-            || self.path.contains('\0')
-            || !std::path::Path::new(&self.path).is_absolute()
-            || self.inode == 0
-        {
-            return Err(AppError::new(
-                "storage_contract",
-                "保存目录授权无效，请重新选择",
-            ));
-        }
-        Ok(())
-    }
-}
+pub(crate) use crate::platform::files::DirectoryIdentity;
 impl Database {
     pub(crate) fn download_directory_permission(
         &self,

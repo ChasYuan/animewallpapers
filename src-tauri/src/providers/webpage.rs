@@ -7,11 +7,11 @@ use serde_json::Value;
 use std::collections::HashSet;
 
 pub fn verified(site: Site) -> bool {
-    site == Site::Yandere
+    crate::sites::capabilities(site).webpage
 }
 
 pub fn list_url(spec: &SearchSpec) -> Result<Url, AppError> {
-    if spec.api_only() {
+    if crate::sites::api_only(spec) {
         return Err(AppError::new(
             "webpage_unverified",
             "当前查询请使用自动或API连接",
@@ -65,7 +65,7 @@ pub struct WebpageList {
 }
 
 pub fn parse_list_html(body: &[u8], spec: &SearchSpec) -> Result<WebpageList, AppError> {
-    spec.validate_list_capability()?;
+    crate::sites::validate_query(spec)?;
     if !verified(spec.site) {
         return Err(AppError::new(
             "webpage_unverified",

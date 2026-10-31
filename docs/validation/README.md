@@ -3,7 +3,7 @@
 本页由 `scripts/build_validation_index.py` 从 `docs/validation/` 的文件名与元数据生成，**不要手工编辑**。
 按领域分组、日期倒序；每条证据的具体结论、方法与限制在文件内。带日期的时间线原文（含旧维护规则）见 [CHRONOLOGY](CHRONOLOGY.md)。
 
-共 254 份证据：下载与目录 31, 其他 7, 工程、构建与交付 32, 恢复与启动 30, 本地数据 18, 查看、预览与界面 54, 查询、搜索与标签 48, 稳定与性能 22, 账号与同步 12。
+共 260 份证据：下载与目录 31, 其他 9, 工程、构建与交付 33, 恢复与启动 30, 本地数据 18, 查看、预览与界面 56, 查询、搜索与标签 48, 稳定与性能 23, 账号与同步 12。
 
 证据边界：离线／模拟、真实源站、可见桌面与跨平台分别成立；旧报告的“待做”不代表当前状态，当前任务见 [TODO](../../TODO.md)。
 
@@ -122,6 +122,7 @@
 
 | 日期 | 证据 | 类型 |
 | --- | --- | --- |
+| 2026-10-31 | [performance-security-review-1.0.3-2026-10-31.json](performance-security-review-1.0.3-2026-10-31.json) | 结构化证据 |
 | 2026-10-18 | [mapping-residency-2026-10-18.json](mapping-residency-2026-10-18.json) | 结构化证据 |
 | 2026-10-18 | [live-entry-2026-10-18.json](live-entry-2026-10-18.json) | 结构化证据 |
 | 2026-10-18 | [image-visibility-2026-10-18.json](image-visibility-2026-10-18.json) | 结构化证据 |
@@ -204,7 +205,9 @@
 | --- | --- | --- |
 | 2026-10-31 | [viewer-tag-tiles-2026-10-31.json](viewer-tag-tiles-2026-10-31.json) | 结构化证据 |
 | 2026-10-31 | [viewer-detail-refinement-2026-10-31.json](viewer-detail-refinement-2026-10-31.json) | 结构化证据 |
+| 2026-10-31 | [ui-tiles-cache-1.0.3-2026-10-31.json](ui-tiles-cache-1.0.3-2026-10-31.json) | 结构化证据 |
 | 2026-10-31 | [ui-scroll-home-2026-10-31.json](ui-scroll-home-2026-10-31.json) | 结构化证据 |
+| 2026-10-31 | [ui-detail-polish-1.0.3-2026-10-31.json](ui-detail-polish-1.0.3-2026-10-31.json) | 结构化证据 |
 | 2026-10-20 | [viewer-favorite-state-2026-10-20.json](viewer-favorite-state-2026-10-20.json) | 结构化证据 |
 | 2026-10-19 | [grid-viewer-return-2026-10-19.json](grid-viewer-return-2026-10-19.json) | 结构化证据 |
 | 2026-10-18 | [ui-polish-2026-10-18.json](ui-polish-2026-10-18.json) | 结构化证据 |
@@ -262,6 +265,7 @@
 | 日期 | 证据 | 类型 |
 | --- | --- | --- |
 | 2026-10-31 | [trial-1.0.2-2026-10-31.json](trial-1.0.2-2026-10-31.json) | 结构化证据 |
+| 2026-10-31 | [security-framework-preparation-1.0.3-2026-10-31.json](security-framework-preparation-1.0.3-2026-10-31.json) | 结构化证据 |
 | 2026-10-31 | [linux-kde-titlebar-icon-2026-10-31.json](linux-kde-titlebar-icon-2026-10-31.json) | 结构化证据 |
 | 2026-10-31 | [final-local-package-2026-10-31.json](final-local-package-2026-10-31.json) | 结构化证据 |
 | 2026-10-30 | [final-local-package-2026-10-30.json](final-local-package-2026-10-30.json) | 结构化证据 |
@@ -302,7 +306,9 @@
 | 2026-10-31 | [interaction-1.0.2-2026-10-31.json](interaction-1.0.2-2026-10-31.json) | 结构化证据 |
 | 2026-10-31 | [filter-polish-release-2026-10-31.json](filter-polish-release-2026-10-31.json) | 结构化证据 |
 | 2026-10-31 | [filter-polish-2026-10-31.json](filter-polish-2026-10-31.json) | 结构化证据 |
+| 2026-10-31 | [browse-preview-1.0.3-2026-10-31.json](browse-preview-1.0.3-2026-10-31.json) | 结构化证据 |
 | 2026-10-31 | [appimage-polish-2026-10-31.json](appimage-polish-2026-10-31.json) | 结构化证据 |
+| 2026-10-31 | [appimage-1.0.3-2026-10-31.json](appimage-1.0.3-2026-10-31.json) | 结构化证据 |
 | 2026-10-31 | [appimage-1.0.2-2026-10-31.json](appimage-1.0.2-2026-10-31.json) | 结构化证据 |
 | 2026-10-31 | [appimage-1.0.1-2026-10-31.json](appimage-1.0.1-2026-10-31.json) | 结构化证据 |
 
