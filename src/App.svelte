@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, onDestroy, tick } from 'svelte';
   import { invoke, isTauri } from '@tauri-apps/api/core';
-  import brandHero from './assets/brand-hero.png';
+  import brandTile from './assets/brand-tile.png';
   import VirtualGrid from './lib/VirtualGrid.svelte';
   import ImageViewer from './lib/ImageViewer.svelte';
   import LocalFavorites from './lib/LocalFavorites.svelte';
@@ -21,7 +21,7 @@
   const appInfo = __APP_INFO__;
   import { formatTagSearch, imageTagQuery, type TagQuery } from './lib/search';
   import { parseSearchSyntax } from './lib/search-syntax';
-  import { MAX_PAGE, Pagination, mergePageWindow } from './lib/pagination';
+  import { MAX_PAGE, Pagination, mergePageWindow, pageAtPosition, pageLinks } from './lib/pagination';
   import { restoredSearch, startupSearch, savedNameDrafts, savedActionFocus, validateSavedSearches } from './lib/saved-search';
   import type { LocalInteger } from './lib/contracts';
   import { revealPanelPage } from './lib/panel-page';
@@ -74,7 +74,7 @@
   let displayError = $state('');
   let displayNotice = $state('');
   let selectedIndex = $state<number | null>(null);
-  let grid = $state<{ restorePostFocus: (post: Post) => Promise<void>; position: () => {scrollTop: number; activeIndex: number; containerScrollTop?: number}; restorePosition: (position: {scrollTop: number; activeIndex: number; containerScrollTop?: number}) => Promise<void> }>();
+  let grid = $state<{ restorePostFocus: (post: Post) => Promise<void>; scrollToPost: (post: Post) => Promise<void>; position: () => {scrollTop: number; activeIndex: number; containerScrollTop?: number}; restorePosition: (position: {scrollTop: number; activeIndex: number; containerScrollTop?: number}) => Promise<void> }>();
   type BrowsingState = { id?: number; spec: SearchSpec; mode: Mode; connection: ConnectionPreference; path: ConnectionPath | null; fallback: string | null; windows: {page: number; ids: number[]}[]; canNext: boolean; visiblePage: number; position: {scrollTop: number; activeIndex: number; containerScrollTop?: number}; selectedIndex: number | null };
   let backStack = $state<BrowsingState[]>([]), forwardStack = $state<BrowsingState[]>([]);
   let loadedView: BrowsingState | null = null;
@@ -381,10 +381,16 @@
       if (focusOrigin !== undefined) await revealListResult(focusOrigin, () => !disposed && current === generation && !loading);
     } }
   }
-  function changePage(delta: -1 | 1) {
-    if (loading || clearingPreviews || !settingsReady || delta === -1 && page === 1 || delta === 1 && (!canNext || !!error || page >= MAX_PAGE)) return;
-    if (delta === 1) { void loadNext(); return; }
-    void loadPrevious();
+  const lastNonEmptyPage = $derived(pageWindow.filter(item => item.posts.length > 0).at(-1)?.page ?? null);
+  const knownLastPage = $derived(mode === 'offline' || legacyPopular ? 1 : !loading && !forwardAvailable ? lastNonEmptyPage : null);
+  const numberedPages = $derived(pageLinks(visiblePage, knownLastPage));
+  const hasFollowingPage = $derived(visiblePage < (lastNonEmptyPage ?? visiblePage) || forwardAvailable && visiblePage < MAX_PAGE);
+  async function goToPage(target: number) {
+    if (loading || clearingPreviews || navigationBusy || !settingsReady || selectedIndex !== null || target < 1 || target > MAX_PAGE || target === visiblePage) return;
+    const loaded = pageWindow.find(item => item.page === target && item.posts.length > 0);
+    if (loaded) { await grid?.scrollToPost(loaded.posts[0]); return; }
+    page = target; pagination.reset();
+    await load(false, document.activeElement);
   }
   async function loadNext() {
     if (loading || clearingPreviews || !settingsReady || selectedIndex !== null || !canNext || error || page >= MAX_PAGE) return;
@@ -399,9 +405,8 @@
   function retryAppend() {
     if (!loading && appendFailed) void load(false, undefined, true, prependFailed);
   }
-  function gridPosition(index: number) {
-    const post = posts[index];
-    visiblePage = pageWindow.find(item => item.posts.includes(post))?.page ?? page;
+  function gridPosition(index: number, end?: number, atEnd = false) {
+    visiblePage = pageAtPosition(pageWindow, index, end, atEnd) ?? page;
   }
   async function stopList() {
     if (!pendingList) return;
@@ -683,7 +688,7 @@
   {#if snapshotsOpen}<DatabaseSnapshots recoveryOnly onclose={()=>{snapshotsOpen=false;}} />{/if}
 {:else}
 <header class="app-header">
-  <div class="brand"><img src={brandHero} alt="" class="brand-hero" /><div><h1>animewallpapers</h1><p>{profile.name}</p></div></div>
+  <div class="brand"><img src={brandTile} alt="" class="brand-icon" /><h1>animewallpapers</h1></div>
   <div class="header-tools">
     <nav class="browse-navigation" aria-label="浏览导航"><button data-action="navigate-back" title="Alt+←" disabled={!backStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('back')}>← {text.back}</button><button data-action="navigate-forward" title="Alt+→" disabled={!forwardStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('forward')}>{text.forward} →</button></nav>
     <TagSearch bind:this={tagSearch} bind:value={searchInput} {site} {mode} {connection} disabled={!settingsReady || clearingPreviews || site !== 'yandere' || !isTauri()} onsearch={search} />
@@ -803,7 +808,16 @@
   {#if !loading && !error && !listStopped && received === 0}<p data-status="empty-list" tabindex="-1">{sort === 'random' ? text.randomEmpty : text.empty}</p>{/if}
   {#if legacyPopular && !loading && !error && !listStopped}<p class="notice" data-status="popular-end">{text.popularEnd}</p>{/if}
   {#if !loading && !error && mode === 'live' && page === MAX_PAGE}<p class="notice">{text.pageLimit}</p>{/if}
-  <footer><span>第 {visiblePage} 页 · {pageWindow.length > 1 ? `已加载 ${pageWindow[0].page}–${pageWindow[pageWindow.length - 1].page} 页 · ` : ''}{posts.length} {text.count}{loading ? ` · ${text.loading}` : ''}</span><div><button data-action="previous-page" disabled={loading || clearingPreviews || (pageWindow[0]?.page ?? page) === 1} onclick={() => changePage(-1)}>{text.previous}</button><button data-action="next-page" disabled={loading || clearingPreviews || !canNext || !!error} onclick={() => changePage(1)}>{text.next}</button></div></footer>
+  <footer><span>第 {visiblePage} 页 · {pageWindow.length > 1 ? `已加载 ${pageWindow[0].page}–${pageWindow[pageWindow.length - 1].page} 页 · ` : ''}{posts.length} {text.count}{loading ? ` · ${text.loading}` : ''}</span>
+    <nav class="page-navigation" aria-label={text.pageNavigation}>
+      <button data-action="previous-page" disabled={loading || clearingPreviews || navigationBusy || visiblePage <= 1} onclick={() => goToPage(visiblePage - 1)}>{text.previous}</button>
+      {#each numberedPages as target}
+        {#if target === 'gap'}<span class="page-gap" aria-hidden="true">…</span>
+        {:else}<button data-page={target} class:current-page={target === visiblePage} aria-current={target === visiblePage ? 'page' : undefined} aria-label={`${text.pageNumber} ${target}`} disabled={loading || clearingPreviews || navigationBusy || target === visiblePage} onclick={() => goToPage(target)}>{target}</button>{/if}
+      {/each}
+      <button data-action="next-page" disabled={loading || clearingPreviews || navigationBusy || !hasFollowingPage || !!error} onclick={() => goToPage(visiblePage + 1)}>{text.next}</button>
+    </nav>
+  </footer>
 </main>
 
 <dialog bind:this={settingsDialog} class="settings-panel" aria-labelledby="settings-title">

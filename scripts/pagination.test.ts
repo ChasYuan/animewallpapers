@@ -136,3 +136,27 @@ test('离线千条原型只去重当前页，不能翻页', () => {
   pagination.begin({ generation: 2, page: 1, site: 'yandere', mode: 'offline', path: 'offline' });
   assert.equal(pagination.accept(2, { ...offline, posts: [post(1), post(1)] })?.duplicates, 1);
 });
+
+// 可见范围允许跨源站分页边界；末页不足一屏时也必须能高亮。
+test('当前页跟随可见图片占比、触底和跨页窗口淘汰', async () => {
+  const { pageAtPosition } = await import('../src/lib/pagination.ts');
+  const pages = [1, 2, 3].map(page => ({page, posts:Array.from({length:24},(_,i)=>post(page*100+i))}));
+  assert.equal(pageAtPosition(pages,0,12),1);
+  assert.equal(pageAtPosition(pages,20,36),2);
+  assert.equal(pageAtPosition(pages,24),2);
+  assert.equal(pageAtPosition(pages,48,60),3);
+  const short = [pages[0],{page:2,posts:[post(999)]}];
+  assert.equal(pageAtPosition(short,12,25,true),2);
+  assert.equal(pageAtPosition([{page:8,posts:pages[0].posts}],0,3),8);
+  assert.equal(pageAtPosition([],0,0),null);
+});
+
+test('页码链接保留首页、相邻页和省略号，仅在末页确定时显示末页', async () => {
+  const { pageLinks } = await import('../src/lib/pagination.ts');
+  assert.deepEqual(pageLinks(1,null),[1,2,3,4,5]);
+  assert.deepEqual(pageLinks(8,null),[1,'gap',6,7,8,9,10]);
+  assert.deepEqual(pageLinks(1,3),[1,2,3]);
+  assert.deepEqual(pageLinks(8,12),[1,'gap',6,7,8,9,10,11,12]);
+  assert.deepEqual(pageLinks(12,12),[1,'gap',10,11,12]);
+  assert.deepEqual(pageLinks(MAX_PAGE,null),[1,'gap',998,999,1000]);
+});

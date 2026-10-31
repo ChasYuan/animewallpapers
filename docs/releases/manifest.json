@@ -701,6 +701,20 @@
         "Real account restart and locked/rejected wallet behavior await user trial; no real account writes tested"
       ],
       "source": "docs/validation/trial-1.0.2-2026-10-31.json"
+    },
+    {
+      "id": "trial-1.0.2-icons-pages-2026-10-31",
+      "kind": "ordinary-native-trial",
+      "date": "2026-10-31",
+      "version": "1.0.2",
+      "binary_sha256": "bb1bbb924b599af62f873ce4531bd3a3cb22f00f9344331eaaa80b6d8fc39b4f",
+      "binary_bytes": 27887600,
+      "run": ".tools/ordinary/1.0.2-icons-pages-2026-10-31/run.sh",
+      "stage": ".tools/ordinary/1.0.2-icons-pages-2026-10-31",
+      "activation": "prepared; first launch backs up trial-data and activates after old window exits",
+      "appimage": false,
+      "evidence": "docs/validation/pagination-icons-2026-10-31.json",
+      "source_snapshot": ".tools/snapshots/2026-10-31-v102-icons-pages"
     }
   ],
   "write_back_scope": {

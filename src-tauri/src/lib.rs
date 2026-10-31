@@ -2019,7 +2019,10 @@ fn preference_smoke_route(variant: &str) -> Option<AppError> {
 }
 #[cfg(feature = "smoke-test")]
 fn pagination_smoke_enabled() -> bool {
-    std::env::var("ANIMEWALLPAPER_SMOKE").as_deref() == Ok("pagination")
+    matches!(
+        std::env::var("ANIMEWALLPAPER_SMOKE").as_deref(),
+        Ok("pagination" | "numbered-pages")
+    )
 }
 
 #[cfg(feature = "smoke-test")]
@@ -2029,7 +2032,8 @@ async fn pagination_fixture(
 ) -> Result<providers::ProviderPage, AppError> {
     use std::sync::atomic::{AtomicBool, Ordering};
     static SECOND_FAILED: AtomicBool = AtomicBool::new(false);
-    if spec.page == 2 && !SECOND_FAILED.swap(true, Ordering::SeqCst) {
+    let numbered = std::env::var("ANIMEWALLPAPER_SMOKE").as_deref() == Ok("numbered-pages");
+    if !numbered && spec.page == 2 && !SECOND_FAILED.swap(true, Ordering::SeqCst) {
         return Err(AppError::new("network", "分页模拟网络失败"));
     }
     let mut fixture_spec = spec.clone();
@@ -2043,6 +2047,30 @@ async fn pagination_fixture(
     .await?;
     if result.posts.len() != 3 {
         return Err(AppError::contract());
+    }
+    if numbered {
+        if spec.page > 12 {
+            result.posts.clear();
+            result.connection = ConnectionPath::Api;
+            result.has_next = Some(false);
+            return Ok(result);
+        }
+        result.posts = (0..24)
+            .map(|i| {
+                let mut post = result.posts[i % 3].post.clone();
+                post.post_id = 100_000 - u64::from(spec.page) * 100 - i as u64;
+                providers::ParsedPost {
+                    post,
+                    preview_url: result.posts[i % 3].preview_url.clone(),
+                    sample: None,
+                    jpeg: None,
+                    original: None,
+                }
+            })
+            .collect();
+        result.connection = ConnectionPath::Api;
+        result.has_next = Some(spec.page < 12);
+        return Ok(result);
     }
     let indices: &[usize] = match spec.page {
         1 => &[0, 1, 0],
@@ -2324,6 +2352,7 @@ fn resize_layout_smoke(
             mode.as_deref(),
             Ok("layout"
                 | "navigation-history"
+                | "numbered-pages"
                 | "grid-viewer-return"
                 | "image-tag-search"
                 | "viewer-preview-retry"
@@ -4081,16 +4110,28 @@ pub fn run() -> tauri::Result<()> {
         .manage(resources)
         .setup(|app| {
             // 保持屏幕比例，以约一半屏幕面积打开；逻辑尺寸适配高 DPI。
-            if let Some(window) = app.get_webview_window("main")
-                && let Ok(Some(monitor)) = window.primary_monitor()
-            {
-                let size = monitor.size().to_logical::<f64>(monitor.scale_factor());
-                let factor = std::f64::consts::FRAC_1_SQRT_2;
-                window.set_size(tauri::LogicalSize::new(
-                    (size.width * factor).max(400.0),
-                    (size.height * factor).max(400.0),
+            if let Some(window) = app.get_webview_window("main") {
+                // 显式引用原始PNG，避免代码生成阶段的旧图标缓存继续进入标题栏。
+                let icon = image::load_from_memory_with_format(
+                    include_bytes!("../icons/128x128.png"),
+                    image::ImageFormat::Png,
+                )?
+                .into_rgba8();
+                let (width, height) = icon.dimensions();
+                window.set_icon(tauri::image::Image::new_owned(
+                    icon.into_raw(),
+                    width,
+                    height,
                 ))?;
-                window.center()?;
+                if let Ok(Some(monitor)) = window.primary_monitor() {
+                    let size = monitor.size().to_logical::<f64>(monitor.scale_factor());
+                    let factor = std::f64::consts::FRAC_1_SQRT_2;
+                    window.set_size(tauri::LogicalSize::new(
+                        (size.width * factor).max(400.0),
+                        (size.height * factor).max(400.0),
+                    ))?;
+                    window.center()?;
+                }
             }
             // 目录仅由Tauri解析；选择失效时保留引导锁，不打开原库或目标库。
             let directory = app.path().app_data_dir()?;
@@ -4726,6 +4767,10 @@ pub fn run() -> tauri::Result<()> {
                     webview
                         .eval(include_str!("../../scripts/webview-search-actions.js"))
                         .expect("注入搜索筛选操作验证");
+                } else if mode == "numbered-pages" {
+                    webview
+                        .eval(include_str!("../../scripts/webview-numbered-pages.js"))
+                        .expect("注入数字页码验证");
                 } else if mode == "navigation-history" {
                     webview
                         .eval(include_str!("../../scripts/webview-navigation-history.js"))

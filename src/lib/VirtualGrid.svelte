@@ -6,7 +6,7 @@
   import { text } from './text';
   import { CARD_HEIGHT, GRID_GAP, columnsFor, densityGeometry, gridWindow, resizedScrollTop, keyboardIndex, scrollToIndex } from './grid';
 
-  let { posts, loading, showInfo = true, density = 'standard', renderPreviews = true, leaseOnly = false, resetKey, onnearend, onnearstart, onposition, onselect, onpreviewready, onpreviewfailure }: { posts: Post[]; loading: boolean; resetKey?: number; onnearend?: () => void; onnearstart?: () => void; onposition?: (index: number) => void; showInfo?: boolean; density?: Density; renderPreviews?: boolean; leaseOnly?: boolean; onselect: (post: Post) => void; onpreviewready?: (post: Post, size: {width: number; height: number}, token: string) => void; onpreviewfailure?: (post: Post, kind: PreviewFailure, token: string) => void } = $props();
+  let { posts, loading, showInfo = true, density = 'standard', renderPreviews = true, leaseOnly = false, resetKey, onnearend, onnearstart, onposition, onselect, onpreviewready, onpreviewfailure }: { posts: Post[]; loading: boolean; resetKey?: number; onnearend?: () => void; onnearstart?: () => void; onposition?: (index: number, end?: number, atEnd?: boolean) => void; showInfo?: boolean; density?: Density; renderPreviews?: boolean; leaseOnly?: boolean; onselect: (post: Post) => void; onpreviewready?: (post: Post, size: {width: number; height: number}, token: string) => void; onpreviewfailure?: (post: Post, kind: PreviewFailure, token: string) => void } = $props();
   let viewport: HTMLElement;
   let columns = $state(1);
   let height = $state(0);
@@ -102,13 +102,27 @@
     }
   }
 
+  function reportPosition() {
+    const visible = gridWindow(posts.length, columns, height, viewport.scrollTop, geometry.height);
+    onposition?.(visible.visibleStart, visible.visibleEnd, viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight <= 1);
+  }
+  export async function scrollToPost(post: Post) {
+    const index = posts.indexOf(post);
+    if (disposed || !viewport || index < 0) return;
+    stopMotion(); activeIndex = index;
+    await tick();
+    viewport.scrollTop = Math.floor(index / columns) * (geometry.height + GRID_GAP);
+    scrollTop = viewport.scrollTop;
+    viewport.scrollIntoView({block: 'nearest'});
+    reportPosition();
+  }
   function scrolled() {
     if (frame) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
       const movingDown = viewport.scrollTop > scrollTop, movingUp = viewport.scrollTop < scrollTop;
       scrollTop = viewport.scrollTop;
-      onposition?.(Math.floor(scrollTop / (geometry.height + GRID_GAP)) * columns);
+      reportPosition();
       if (movingDown && !loading && !document.querySelector('dialog[open]') && viewport.scrollHeight - scrollTop - height < geometry.height * 2) onnearend?.();
       if (movingUp && !loading && !document.querySelector('dialog[open]') && scrollTop < geometry.height) onnearstart?.();
     });
@@ -141,7 +155,7 @@
         void tick().then(() => { if (!disposed && viewport) viewport.scrollTop = target; });
       }
       previousPosts = next; previousReset = key;
-      onposition?.(Math.floor(scrollTop / (geometry.height + GRID_GAP)) * columns);
+      void tick().then(() => { if (!disposed && viewport) reportPosition(); });
     });
   });
 
@@ -162,6 +176,7 @@
         frame = 0;
         if (focusGeneration === focusRevision) viewport.scrollTop = anchor;
         scrollTop = viewport.scrollTop;
+        reportPosition();
         if (focused !== undefined && focusGeneration === focusRevision && (viewport.contains(document.activeElement) || document.activeElement === document.body)) void focusIndex(Number(focused));
       });
   }
