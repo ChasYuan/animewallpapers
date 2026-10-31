@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-31",
+  "version": "1.0.2",
+  "kind": "viewer-detail-refinement",
+  "changes": [
+    "标签块保留视觉样式，溢出自动换行，标签区域只纵向滚动",
+    "高清已验证压缩正文独立LRU内存缓存8张/64MiB；键含URL、图片ID、变体、格式、声明尺寸/字节和摘要；每次仍核验有效资源许可",
+    "四种保存入口未确认目录时先显示原生目录选择器；取消不创建任务，选定后复用；显式应用目录与已恢复许可视为已确认",
+    "核实试用数据、SQLite设置、预览缓存、WebKit目录与系统Secret Service；未读取凭证内容"
+  ],
+  "checks": {
+    "frontend_and_tools": "16 offline groups passed (frontend 13 + tools 3)",
+    "svelte_check": "0 errors, 0 warnings",
+    "rust_default": {
+      "passed": 727,
+      "ignored": 13
+    },
+    "rust_all_features": {
+      "passed": 767,
+      "ignored": 13
+    },
+    "strict_clippy": "all targets/features passed; vendored glib lifetime warnings unchanged",
+    "fmt": "passed",
+    "vite_build": "passed; 4 files",
+    "bundle_audit": ".tools/runtime/frontend-bundle-audit-detail-refinement/report.json",
+    "cache_regression": "validated revisit invokes fetch once; released lease denied; metadata changes miss; clear frees cache and revokes old token",
+    "native": {
+      "mode": "navigation-history",
+      "case": "navigation-history",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 28,
+        "decoded": 0,
+        "stage": "navigation-history-complete",
+        "alert": "",
+        "connection": "synthetic-metadata-product-navigation"
+      },
+      "binary_sha256": "db17b67c36a1f23cf1c0a57b81f8a571498602278d3560bea9e4182000e06d9b",
+      "scope": "synthetic source metadata, native WebKit DOM/IPC, isolated data; no real account"
+    },
+    "native_assertions": 28,
+    "directory_prompts": 2,
+    "native_scope": "isolated XDG; synthetic metadata; real GTK chooser with synthesized first Cancel and next Accept; not physical input acceptance"
+  },
+  "ordinary_trial": {
+    "identity": {
+      "bytes": 27981536,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "e60d7f7c5e9ce5d9f743be665ee394542d76c155a8fcc86c00333c5e85e5f8cc",
+      "version": "1.0.2",
+      "kind": "ordinary-native-release",
+      "features": [
+        "custom-protocol"
+      ],
+      "source_base_commit": "c5ffa6086b4ac128b4a91e093b1185b27687f3ef",
+      "source_snapshot": ".tools/snapshots/2026-10-31-v102-detail-refinement",
+      "appimage": false,
+      "scope": "current Linux x86_64 host, system GTK/WebKit libraries"
+    },
+    "run": ".tools/ordinary/1.0.2-detail-refinement-2026-10-31/run.sh",
+    "rollback": ".tools/ordinary/1.0.2-detail-refinement-2026-10-31/rollback.sh",
+    "activation": "prepared; current tag-tiles trial retained; first run backs up and activates after old window exits",
+    "gui": {
+      "alive": true,
+      "native_icon_matches": true,
+      "isolated_xdg": true
+    },
+    "entrypoint_validation": {
+      "passed": true,
+      "scope": "exact prepared run.sh/rollback.sh in isolated temporary project; synthetic SQLite and harmless executable; no real user data touched",
+      "binary_name": "anime-wallpaper",
+      "backup_activation_launch_rollback_retention": true,
+      "scripts_sha256": {
+        "run.sh": "0d7d0ee6fa6a43f364c06981b79d1f21a47045da721095180d5d6a1633ed6091",
+        "rollback.sh": "6b80fd51e35c180a9a51eb78bafce151f8f46b4e253a523af6621a4991a8f941"
+      }
+    }
+  },
+  "storage": {
+    "current_root": "/home/shirushi/Projects/animewallpaper/.tools/trial-data",
+    "settings": "data/io.github.ChasYuan.animewallpaper/wallpaper.sqlite3",
+    "previews": "cache/io.github.ChasYuan.animewallpaper/previews-v1",
+    "credentials": "system Secret Service; provider /usr/bin/ksecretd, wallet directory ~/.local/share/kwalletd exists; no credential contents read",
+    "viewer_cache": "memory only, cleared at exit or clear-preview action"
+  },
+  "limits": [
+    "No AppImage generated",
+    "No real-account authentication or source writeback performed",
+    "Cached high-resolution image still needs WebKit decoding for display; no new network request while valid cache entry retained",
+    "Cache evicts oldest content when capacity reached; not persistent disk cache",
+    "User removal of unused src-tauri/icons/icon.png preserved and excluded from commit"
+  ],
+  "source_sha256": {
+    "src-tauri/src/resources.rs": "b43797395d600fdf85bd34f700d8d1bde1207290a5c79b44419ca6a632b10b66",
+    "src-tauri/src/resources/viewer.rs": "912513ca4ca70a9faf59467abc73695936ae2bf814f2eec4a9ef5fe382401c3a",
+    "src-tauri/src/lib.rs": "d72b9cbd7642413f583ec298ad8c906d458b53f0c9af49a5df80bfe708cd3206",
+    "src-tauri/src/downloads/manager.rs": "aef33cc23d0d8e4e5517d5a71f3fa96f04bed9ab9aa02573b9a8761814de3e1a",
+    "src-tauri/src/platform.rs": "a56765a0e47757a0c362f87c84e270213742d4afe06da2b928d6e8d05099c9b5",
+    "src/app.css": "1aa8ad65a5ed1e677cf09cfaa6ecbb6c67b9b45f70f6ad59b4c3a72ba77e897b",
+    "src/lib/download-state.ts": "b4a42d7fd360520152e0ca578520ed90518c13c3173ff61d68215f40de2fa476",
+    "scripts/webview-navigation-history.js": "c465815ccef741a77bf507e565e9c9ea70e8f1da9832e63f2ccbabc986a77346"
+  }
+}

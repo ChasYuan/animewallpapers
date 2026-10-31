@@ -33,7 +33,11 @@
     assert(artistTile.querySelector('.viewer-tag-kind').textContent.includes('画师'));
     assert(generalTile.querySelector('.viewer-tag-kind').textContent.includes('一般'));
     assert(artistTile.querySelector('.viewer-tag-name').getBoundingClientRect().bottom <= artistTile.querySelector('.viewer-tag-kind').getBoundingClientRect().top);
-    assert(!document.querySelector('.viewer-tag-group') && getComputedStyle(document.querySelector('.viewer-tags')).flexWrap === 'nowrap');
+    assert(!document.querySelector('.viewer-tag-group') && getComputedStyle(document.querySelector('.viewer-tags')).flexWrap === 'wrap');
+    const tagArea = document.querySelector('.viewer-tags');
+    const tiles = [...tagArea.querySelectorAll('.viewer-tag-tile')];
+    assert(tagArea.scrollWidth <= tagArea.clientWidth + 1);
+    assert(tiles.some(tile => tile.getBoundingClientRect().top > tiles[0].getBoundingClientRect().top + 1));
     await capture('viewer');
     stage = 'navigation-history-tag';
     generalTile.click(); await idle();
@@ -61,6 +65,16 @@
     assert(!document.querySelector('.uploader-profile'));
     assert(document.querySelector('.viewer-bottom strong').textContent.includes(tagIds[0]));
     assert(document.visibilityState === 'visible');
+    stage = 'navigation-history-download-directory';
+    const rejected = async command => { try { await invoke(command, {token: 'invalid-smoke-token'}); throw new Error('unexpected_submission'); } catch (cause) { return cause.code; } };
+    assert(await rejected('save_post_preview') === 'download_directory_cancelled');
+    assert(!(await invoke('get_download_directory_preferences')).external);
+    assert((await invoke('get_download_activity')).length === 0);
+    assert(await rejected('save_post_sample') === 'resource_denied');
+    assert((await invoke('get_download_directory_preferences')).external);
+    assert(await rejected('save_post_jpeg') === 'resource_denied');
+    assert(await rejected('save_post_original') === 'resource_denied');
+    assert((await invoke('get_download_activity')).length === 0);
     passed = true; stage = 'navigation-history-complete';
   } catch (error) { stage += '-' + String(error?.message ?? 'failed'); }
   const alert = [...document.querySelectorAll('.error,.uploader-profile')].map(node => node.textContent).join(' | ').slice(0, 500);

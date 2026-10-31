@@ -84,6 +84,7 @@ impl SaveSource {
 }
 #[derive(Default)]
 struct DirectorySelection {
+    confirmed: bool,
     selected: Option<Arc<DirectoryGrant>>,
     grants: HashMap<PathBuf, Arc<DirectoryGrant>>,
     revision: u64,
@@ -113,6 +114,10 @@ impl Downloads {
             .to_str()
             .map(str::to_owned)
             .ok_or_else(file_error)
+    }
+    pub fn directory_confirmed(&self) -> bool {
+        let selection = self.directories.lock().expect("下载目录锁");
+        selection.confirmed || selection.selected.is_some()
     }
     pub fn begin_directory_selection(&self) -> u64 {
         let mut selection = self.directories.lock().expect("下载目录锁");
@@ -168,6 +173,7 @@ impl Downloads {
             .grants
             .insert(grant.path().to_owned(), grant.clone());
         selection.selected = Some(grant);
+        selection.confirmed = true;
         selection.restore_error = None;
         Ok(path)
     }
@@ -180,6 +186,7 @@ impl Downloads {
             let mut selection = self.directories.lock().expect("下载目录锁");
             selection.revision = selection.revision.wrapping_add(1);
             selection.selected = None;
+            selection.confirmed = true;
             selection.restore_error = None;
         }
         self.directory()
@@ -1500,7 +1507,9 @@ mod tests {
             manager.verify(task.task_id).await.unwrap().state,
             "completed"
         );
+        assert!(manager.directory_confirmed());
         manager.use_default_directory().await.unwrap();
+        assert!(manager.directory_confirmed());
         assert_eq!(manager.directory().unwrap(), default.to_str().unwrap());
         assert_eq!(
             manager.verify(task.task_id).await.unwrap().state,
@@ -1509,6 +1518,7 @@ mod tests {
         drop(manager);
         // 进程内许可不存进设置或数据库；重建管理器后不会自动访问外部目录。
         let manager = Downloads::new(storage.clone(), default.clone());
+        assert!(!manager.directory_confirmed());
         assert_eq!(manager.selected_directory(), default);
         assert_eq!(
             manager.verify(task.task_id).await.unwrap_err().code,

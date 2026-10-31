@@ -1,4 +1,4 @@
-//! 查看页明确加载的有界Sample／JPEG／原文件，不进入缩略图缓存，不以IPC传正文。
+//! 高清正文使用独立有界内存缓存，不进入缩略图磁盘缓存，不以IPC传正文。
 use super::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -100,6 +100,19 @@ pub(crate) fn validate_body(
         return Err(invalid());
     }
     Ok(())
+}
+pub(super) fn cache_key(image: &providers::sample::Sample, kind: ViewerVariant) -> String {
+    format!(
+        "{:?}|{:?}|{}|{}|{}|{}|{:?}|{}",
+        kind,
+        image.format,
+        image.post_id,
+        image.width,
+        image.height,
+        image.bytes,
+        image.md5,
+        image.request_key()
+    )
 }
 impl Resources {
     #[cfg(all(feature = "smoke-test", target_os = "linux"))]
@@ -501,6 +514,49 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn revisiting_validated_viewer_avoids_network_but_not_permission_checks() {
+        let (r, token, body) = fixture();
+        let first = r.acquire_viewer_sample(&token).unwrap();
+        r.read_with_fetch(
+            &first,
+            |_| async { Err(AppError::contract()) },
+            |_| async { Ok(body.clone()) },
+        )
+        .await
+        .unwrap();
+        r.release_preview(&first);
+        let second = r.acquire_viewer_sample(&token).unwrap();
+        let (cached, _) = r
+            .read_with_fetch(
+                &second,
+                |_| async { Err(AppError::contract()) },
+                |_| async { panic!("缓存命中不应联网") },
+            )
+            .await
+            .unwrap();
+        assert_eq!(cached, body);
+        assert_eq!(r.preview_read_stats().network_attempts, 1);
+        r.release_preview(&second);
+        assert_eq!(r.read(&second).await.unwrap_err().code, "resource_denied");
+        // 声明变化不能命中原有校验结果。
+        r.samples.lock().unwrap().get_mut(&token).unwrap().bytes += 1;
+        let changed = r.acquire_viewer_sample(&token).unwrap();
+        assert!(
+            r.read_with_fetch(
+                &changed,
+                |_| async { Err(AppError::contract()) },
+                |_| async { Ok(body.clone()) }
+            )
+            .await
+            .is_err()
+        );
+        r.release_preview(&changed);
+        r.clear_preview_cache().await.unwrap();
+        assert_eq!(r.viewer_cache.lock().unwrap().usage(), (0, 0));
+        assert!(r.acquire_viewer_sample(&token).is_err());
+    }
+
+    #[tokio::test]
     async fn jpeg_and_original_png_use_actual_mime_complete_decode_and_original_digest() {
         use crate::core::image::FileFormat;
         for (kind, format) in [
@@ -621,6 +677,7 @@ mod tests {
         assert_eq!(mime, "image/jpeg");
         assert_eq!(r.preview_read_stats().memory_cache_bytes, Some(0));
         assert_eq!(r.preview_read_stats().viewer_validation_active, Some(0));
+        r.viewer_cache.lock().unwrap().clear();
         let broken = vec![0; expected.len()];
         assert_eq!(
             r.read_with_fetch(

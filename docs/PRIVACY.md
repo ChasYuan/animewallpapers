@@ -1,6 +1,6 @@
 # 隐私与本地数据
 
-适用：1.0.2 Linux x86_64 AppImage。完整功能与验收状态见[TODO](../TODO.md)，运行入口见[试用说明](TRIAL.md)。
+适用：正式 1.0.1 Linux AppImage 与当前 1.0.2 本机普通试用版；1.0.2 尚未打包 AppImage。完整功能与验收状态见[TODO](../TODO.md)，运行入口见[试用说明](TRIAL.md)。
 
 ## 数据保存在哪里
 
@@ -12,6 +12,25 @@
 - 用户选择的下载／收藏导出目录：文件留在该外部位置，切换目录或退出不会删除旧文件。
 
 这些数据、导出的收藏JSON和快照未承诺加密，可能包含图片ID、标签、账号名称／远端ID、评分、查询内容和本机路径。请按私人资料保存；仅数据库快照不包含图片，文件备份范围见[升级与恢复](UPGRADE_RECOVERY.md)。
+
+## 当前试用版的具体位置（2026-10-31 核对）
+
+当前通过仓库 `scripts/run-trial.sh` 启动，根目录为 `/home/shirushi/Projects/animewallpaper/.tools/trial-data/`：
+
+| 内容 | 路径／位置 |
+| --- | --- |
+| 配置、查询／浏览历史、收藏、账号镜像、下载记录、记住的下载目录授权 | `data/io.github.ChasYuan.animewallpaper/wallpaper.sqlite3`，运行时也有 `-wal`／`-shm` |
+| 记住登录的启用标记（不含凭证） | 同一数据目录的 `remember-login.enabled`；未启用时可能不存在 |
+| 普通图片预览磁盘缓存 | `cache/io.github.ChasYuan.animewallpaper/previews-v1/` |
+| 高清图片缓存 | Rust 进程内存，最多 8 张／64 MiB 压缩正文；重启清空，清预览缓存也一并清空 |
+| WebKit 自身缓存与站点存储 | 数据目录中的 `WebKitCache`、`CacheStorage`、`storage` 等；与业务 SQLite 分开 |
+| 运行环境配置目录 | `.tools/trial-data/config/`；应用主要显示／查询设置实际在上述 SQLite 中，并非单独配置 JSON |
+| 明确选择“使用应用目录”后的下载文件 | 数据目录的 `saved-previews/`；选外部目录则保存在所选目录 |
+| 凭证 | 系统 Secret Service 钱包，独立于上述目录，不写普通配置／业务 SQLite |
+
+本机 Secret Service 提供进程核对为 `/usr/bin/ksecretd`；钱包目录 `/home/shirushi/.local/share/kwalletd/` 存在。应用条目使用 `application=io.github.ChasYuan.animewallpaper`、`site=yandere`、`purpose=remember-login-v1` 标识，由钱包管理；未读取凭证或钱包内容，不声称当前已保存账号。安全存储不可用时只保留内存会话。
+
+正式 AppImage 默认业务目录为 `~/.local/share/io.github.ChasYuan.animewallpaper/`，预览缓存为 `~/.cache/io.github.ChasYuan.animewallpaper/previews-v1/`；自定义 XDG 或选择恢复副本时随之改变。试用版不会自动迁移到正式目录。备份数据库时应使用应用的快照／停机检查点，不能只复制运行中的主数据库文件；系统钱包和外部下载文件须分别管理。
 
 ## 哪些操作会联网
 

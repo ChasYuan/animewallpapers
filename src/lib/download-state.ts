@@ -37,7 +37,7 @@ export function validDownloadSubmission(value: unknown, expected: Pick<DownloadT
 export function downloadSubmissionError(cause: unknown): { message: string; unknown: boolean } {
   const code=typeof cause==='object'&&cause!==null&&'code' in cause?cause.code:'';
   if(code==='resource_denied'||code==='invalid_input')return {message:text.downloadSaveDenied,unknown:false};
-  if(['download_busy','download_capacity','download_unresolved','download_directory_denied','download_directory_path','download_directory_capacity','platform_unavailable'].includes(String(code)))
+  if(['download_busy','download_capacity','download_unresolved','download_directory_denied','download_directory_cancelled','download_directory_failed','download_directory_path','download_directory_capacity','platform_unavailable'].includes(String(code)))
     return {message:downloadError(cause),unknown:false};
   return {message:text.downloadSaveUnconfirmed,unknown:true};
 }
@@ -146,6 +146,7 @@ export function downloadError(cause: unknown): string {
     case 'download_capacity': return text.downloadCapacity;
     case 'post_unavailable': return text.reopenFailed;
     case 'download_busy': return text.downloadBusy;
+    case 'download_directory_cancelled': return text.downloadDirectoryCancelled;
     case 'download_directory_denied': return text.downloadDirectoryDenied;
     case 'download_directory_path': return text.downloadDirectoryPathInvalid;
     case 'download_directory_failed': return text.downloadDirectoryFailed;

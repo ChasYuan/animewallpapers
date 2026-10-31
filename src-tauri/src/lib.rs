@@ -428,9 +428,29 @@ async fn open_database_snapshot_directory(app: tauri::AppHandle) -> Result<(), A
     .map_err(|_| AppError::new("snapshot_file", "快照目录未打开"))?
 }
 
+// 首次下载必须明确选择目录；取消时不创建下载任务。
+async fn confirm_download_directory(
+    window: tauri::WebviewWindow,
+    downloads: &downloads::manager::Downloads,
+) -> Result<(), AppError> {
+    if downloads.directory_confirmed() {
+        return Ok(());
+    }
+    let revision = downloads.begin_directory_selection();
+    let path = platform::choose_download_directory(window)
+        .await?
+        .ok_or_else(|| {
+            AppError::new("download_directory_cancelled", "已取消目录选择，未开始下载")
+        })?;
+    downloads
+        .complete_directory_selection(path, revision)
+        .await?;
+    Ok(())
+}
 #[tauri::command]
 async fn save_post_preview(
     token: String,
+    window: tauri::WebviewWindow,
     resources: State<'_, Arc<Resources>>,
     downloads: State<'_, Arc<downloads::manager::Downloads>>,
 ) -> Result<storage::download_tasks::DownloadTask, AppError> {
@@ -445,11 +465,13 @@ async fn save_post_preview(
     if let Some(error) = preference_smoke_route("preview") {
         return Err(error);
     }
+    confirm_download_directory(window, downloads.inner()).await?;
     downloads.start(resources.inner().clone(), token).await
 }
 #[tauri::command]
 async fn save_post_sample(
     token: String,
+    window: tauri::WebviewWindow,
     resources: State<'_, Arc<Resources>>,
     downloads: State<'_, Arc<downloads::manager::Downloads>>,
 ) -> Result<storage::download_tasks::DownloadTask, AppError> {
@@ -464,6 +486,7 @@ async fn save_post_sample(
     if let Some(error) = preference_smoke_route("sample") {
         return Err(error);
     }
+    confirm_download_directory(window, downloads.inner()).await?;
     downloads
         .start_sample(resources.inner().clone(), token)
         .await
@@ -471,6 +494,7 @@ async fn save_post_sample(
 #[tauri::command]
 async fn save_post_original(
     token: String,
+    window: tauri::WebviewWindow,
     resources: State<'_, Arc<Resources>>,
     downloads: State<'_, Arc<downloads::manager::Downloads>>,
 ) -> Result<storage::download_tasks::DownloadTask, AppError> {
@@ -485,6 +509,7 @@ async fn save_post_original(
     if let Some(error) = preference_smoke_route("original") {
         return Err(error);
     }
+    confirm_download_directory(window, downloads.inner()).await?;
     downloads
         .start_original(resources.inner().clone(), token)
         .await
@@ -573,6 +598,7 @@ fn cancel_download_history_review(
 #[tauri::command]
 async fn save_post_jpeg(
     token: String,
+    window: tauri::WebviewWindow,
     resources: State<'_, Arc<Resources>>,
     downloads: State<'_, Arc<downloads::manager::Downloads>>,
 ) -> Result<storage::download_tasks::DownloadTask, AppError> {
@@ -587,6 +613,7 @@ async fn save_post_jpeg(
     if let Some(error) = preference_smoke_route("jpeg") {
         return Err(error);
     }
+    confirm_download_directory(window, downloads.inner()).await?;
     downloads.start_jpeg(resources.inner().clone(), token).await
 }
 #[tauri::command]
