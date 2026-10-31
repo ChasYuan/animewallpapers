@@ -7,7 +7,7 @@
   import SavedPostViewer from './SavedPostViewer.svelte';
   import { revealPanelPage } from './panel-page';
   import type { ConnectionPreference, Mode } from './contracts';
-  let { initialSite, rating, mode, connection, onclose, onsearch, onuploader }: { initialSite: Site; rating: Rating; mode: Mode; connection: ConnectionPreference; onclose: () => void; onuploader?: (name: string) => void; onsearch: (site: Site, tag: string) => void } = $props();
+  let { initialSite, rating, mode, connection, onclose, onsearch, onuploader }: { initialSite: Site; rating: Rating; mode: Mode; connection: ConnectionPreference; onclose: () => void; onuploader?: (site: Site, name: string) => void; onsearch: (site: Site, tag: string) => void } = $props();
   let opened = $state<{site: Site; postId: LocalInteger} | null>(null);
   let site = $state<Site>(untrack(() => initialSite));
   let dialog: HTMLDialogElement;
@@ -87,8 +87,7 @@
 </script>
 
 <dialog bind:this={dialog} class="favorites-panel" aria-labelledby="view-history-title" onclose={onclose}>
-  <div class="panel-heading"><h2 id="view-history-title">{text.viewHistory}</h2><button class="circle-button" data-action="close-view-history" aria-label={text.close} onclick={() => dialog.close()}>×</button></div>
-  <p class="notice">{text.viewHistoryHint}</p>
+  <div class="panel-heading"><h2 id="view-history-title" title={text.viewHistoryHint}>{text.viewHistory}</h2><button class="circle-button" data-action="close-view-history" aria-label={text.close} onclick={() => dialog.close()}>×</button></div>
   <label>{text.site}<select data-setting="view-history-site" bind:value={site} disabled={busy} onchange={() => load(true)}><option value="yandere">yande.re</option><option value="konachan" disabled>Konachan · 暂不可用</option></select></label>
   <span>{text.contentRating}：{text[rating]}</span>
   <button data-action="refresh-view-history" disabled={busy} onclick={() => load()}>{text.refresh}</button>

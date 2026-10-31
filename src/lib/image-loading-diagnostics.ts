@@ -36,7 +36,7 @@ export class ImageLoadingDiagnostic {
       if (mode === 'decode') {
         ++this.stats.decodeCalls;
         image.src = source;
-        // 保持生产decode路径语义：取消不提前归还尚未结束的原生decode任务。
+        // decode 对照路径：取消不提前归还尚未结束的原生 decode 任务。
         await image.decode();
       } else {
         ++this.stats.loadCalls;

@@ -775,6 +775,38 @@
       ],
       "evidence": "docs/validation/appimage-1.0.2-2026-10-31.json",
       "public_release": false
+    },
+    {
+      "id": "appimage-1.0.3",
+      "kind": "personal-formal-appimage",
+      "date": "2026-10-31",
+      "version": "1.0.3",
+      "file": "releases/1.0.3/animewallpapers-1.0.3-x86_64.AppImage",
+      "bytes": 85883384,
+      "sha256": "1ce488a3acf2d68f758a849a116a95a14b5591f2f230956f2143cfbab49858e6",
+      "embedded_binary_sha256": "82a573c88c772e730f790d6d0981d8b7d45d8067c557a2b83de404d47530a40d",
+      "ordinary_release": true,
+      "third_party_sources": {
+        "file": "third-party-sources-1.0.3.tar.zst",
+        "bytes": 450095973,
+        "sha256": "a748d41f6d24a5908b47e50c8e524534414c059b6bfcccbda11d0ead9027f432",
+        "files_verified": 499
+      },
+      "materials_directory": "releases/1.0.3",
+      "source_snapshot": ".tools/snapshots/2026-10-31-appimage-1.0.3-candidate",
+      "source_snapshot_sha256": "b465cdcae54d42c145f073f90b5bc8baf540bb65f2b63d0ff287e7f9997ea6f7",
+      "verified": [
+        "16 frontend/tool groups; svelte-check 0 errors/warnings",
+        "746 default / 786 all-feature Release Rust tests, 14 ignored each",
+        "fmt, strict Clippy, vendor provenance and 6 packaging tests",
+        "58 prior native synthetic assertions reused after verifying unchanged application inputs",
+        "169 ELF / 493 file provenance and ABI audit; 499 source archive files",
+        "Ubuntu 22.04 Xvfb extract; KDE Wayland/FUSE and X11 extract",
+        "Actual packaged 19-to-20 migration, settings/favorite preservation and restored-backup 1.0.2 visible startup",
+        "186 delivery checksum entries"
+      ],
+      "evidence": "docs/validation/appimage-1.0.3-2026-10-31.json",
+      "public_release": false
     }
   ],
   "write_back_scope": {

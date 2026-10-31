@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-31",
+  "version": "1.0.3",
+  "kind": "performance-security-review",
+  "source_base_commit": "be2791864ee8914f4dc1627d28177780944dc318",
+  "source_snapshot": ".tools/snapshots/2026-10-31-v103-reliability-security",
+  "source_sha256": {
+    "src-tauri/src/login_persistence.rs": "f597280ce223f03709415b2ab98412cc4083bec6c5b9910afec9936863fb6e9a",
+    "src-tauri/src/resources/disk.rs": "3e48724f020c385bd399da4e114432c5e9fb4a579067224e4a9f672b8b4fd428",
+    "src/lib/Preview.svelte": "08652eeed7d5a3615700eece8d479c43f016f48e234ef0e1966025aec899cc34",
+    "src/lib/preview.ts": "11babc1cad50fd6cf98be314cd440c00e2c126ac62545aab3d42c3e934cdf27c",
+    "src/lib/preview-queue.ts": "d8c59584a679618689dab299be06a7d41806b0fa65a13a60aed913bae506bb65"
+  },
+  "scope": [
+    "login credentials and Secret Service orchestration",
+    "image queue, cancellation, memory and disk cache",
+    "command origins and resource/account scope checks",
+    "SQLite worker, bounded pagination",
+    "download publication and recovery"
+  ],
+  "fixes": [
+    {
+      "severity": "high",
+      "area": "logout",
+      "finding": "Wallet wait or marker deletion failure preceded memory-session revocation.",
+      "fix": "Validate/revoke AccountReader before waiting for persistence state or wallet cleanup."
+    },
+    {
+      "severity": "high",
+      "area": "login generation",
+      "finding": "Stale logout could delete the newer remembered-login marker and wallet item before rejection.",
+      "fix": "Reader generation validation precedes persistent cleanup; persistence rechecks newer login generations."
+    },
+    {
+      "severity": "medium",
+      "area": "remember marker",
+      "finding": "Overwriting marker followed links; startup read was unbounded.",
+      "fix": "Exclusive create, Unix 0600, bounded regular-file ID read; memory-only login avoids serialized password copy."
+    },
+    {
+      "severity": "medium",
+      "area": "viewer cancellation",
+      "finding": "Explicit decode had no cancellation/deadline and could retain global image slots.",
+      "fix": "Reuse cancellable load/error path, 60-second viewer deadline; Rust integrity/decode checks retained."
+    },
+    {
+      "severity": "medium",
+      "area": "cache index performance",
+      "finding": "Every insertion scanned SUM(bytes); multi-entry eviction committed once per row.",
+      "fix": "Transactional TEMP usage counters, rebuilt on connection open; eviction uses one index transaction."
+    },
+    {
+      "severity": "medium",
+      "area": "cache replacement",
+      "finding": "Replacement was charged as an additional full entry and could evict unrelated cached images.",
+      "fix": "Calculate net replacement capacity and exclude replaced key; corruption removal becomes a fresh insert."
+    }
+  ],
+  "checks": {
+    "offline_groups": 16,
+    "svelte": "0 errors, 0 warnings",
+    "frontend_build": "passed",
+    "rust": {
+      "default": {
+        "passed": 740,
+        "failed": 0,
+        "ignored": 14
+      },
+      "all_features": {
+        "passed": 780,
+        "failed": 0,
+        "ignored": 14
+      }
+    },
+    "strict_clippy": "passed --all-targets --all-features -- -D warnings; existing vendored glib warnings remain",
+    "fmt": "passed",
+    "new_normal_rust_tests": 7,
+    "new_manual_benchmark_tests": 1,
+    "wallet_test_isolation": "per-instance simulated unavailable wallet; rejected/failed cleanup tests assert zero calls; no real credentials used"
+  },
+  "quota_measurement": {
+    "command": "npm run rust -- test -j 2 --locked --offline --manifest-path src-tauri/Cargo.toml --lib measure_quota_lookup_at_entry_limit -- --ignored --nocapture",
+    "profile": "debug",
+    "entries": 65536,
+    "iterations": 1000,
+    "scan_us": 11022703,
+    "cached_counter_us": 936,
+    "method": "One run, same real FileCache SQLite connection, synthetic index rows, prepared queries; no image files, no network or UI. Measures quota lookup only, excludes image decode, fsync and full insertion latency. Not an application speedup claim."
+  },
+  "native_synthetic": {
+    "engine": "system GTK3/WebKitGTK 4.1 API, X11, ephemeral WebContext",
+    "passed": true,
+    "assertions": 52,
+    "method": "Current Svelte source, mocked IPC and synthetic SVG. Includes resize/scroll/login regression plus all three viewer variants with explicit decode replaced by an unresolved promise. Confirms viewer no longer calls that promise. Programmatic input; not physical-device or real-account acceptance.",
+    "queue_end": {
+      "tasks": 0,
+      "waiting": 0,
+      "running": 0,
+      "ready": 0,
+      "cancelledRunning": 0,
+      "frameScheduled": false
+    },
+    "frames_ms": {
+      "count": 317,
+      "p95": 17,
+      "over50": 0,
+      "max": 18
+    },
+    "result_path": ".tools/runtime/reliability-1.0.3-native/candidate-final.json",
+    "result_sha256": "cf3d6931dc48294c2a14a857bbee04e0e3c6dcb4e21103b35616772139e776b4",
+    "harness_paths": [
+      ".tools/runtime/reliability-1.0.3-native/main.js",
+      ".tools/runtime/reliability-1.0.3-native/run.py"
+    ],
+    "harness_sha256": {
+      ".tools/runtime/reliability-1.0.3-native/main.js": "c3bc7b1368d4e0bc454e4c9cab456ae3f33e53dcfa7ed0fc9f0adcf4ec4ed346",
+      ".tools/runtime/reliability-1.0.3-native/run.py": "3a8d534d4030a32e3cf078aaf4ce6f63377d4eefd26708ba69cd40e56b6d6b98"
+    },
+    "temporary_vite_server": "stopped after validation"
+  },
+  "logs": {
+    "offline": {
+      "path": ".tools/runtime/reliability-1.0.3-offline.log",
+      "sha256": "c6a8435e698c8adeeed467177f182776ec1e7b5ce8846dadba6bbe150a404d8b"
+    },
+    "default": {
+      "path": ".tools/runtime/reliability-1.0.3-rust-default.log",
+      "sha256": "cd3f3e59c865c8c530862d626187914f762dae197c66b916685f81e605f6991e"
+    },
+    "all_features": {
+      "path": ".tools/runtime/reliability-1.0.3-rust-all.log",
+      "sha256": "86b90e2b64f782b9dac7bc3de2ca8f21e050109a8cda652fc4edc5a7b6af2d5e"
+    },
+    "clippy": {
+      "path": ".tools/runtime/reliability-1.0.3-clippy.log",
+      "sha256": "e6a57dd0c7aabf0ddbc58eb3dfd28cf8462cb7d4d62e34296be694de4e087762"
+    },
+    "fmt": {
+      "path": ".tools/runtime/reliability-1.0.3-fmt.log",
+      "sha256": "3a6e3de687b25c5e4c5ebfd7713b6bde9232d6f8e272feed5839907cdfd8ec31"
+    },
+    "quota": {
+      "path": ".tools/runtime/reliability-1.0.3-quota.log",
+      "sha256": "16ca39ee5c70e05ca23a18f58a3f002f5c311e92402c0ff1dc26dc0cac0ca97f"
+    },
+    "frontend_build": {
+      "path": ".tools/runtime/reliability-1.0.3-build.log",
+      "sha256": "14d9745f893232282907f3bcc06c4afe90a3731870a1379240cb5bfa3af41201"
+    }
+  },
+  "implementation_reference": "https://www.sqlite.org/lang_createtrigger.html#temp_triggers_on_non_temp_tables",
+  "limitations": [
+    "No real wallet login/restart/locked-wallet/account-switch test.",
+    "No real JPEG/PNG long browsing, full 5 GiB cache or disk-full test.",
+    "Native load readiness is not full-pixel presentation or physical-input acceptance.",
+    "No new ordinary Release or AppImage built; previous trial identity and activation unchanged.",
+    "No dependency vulnerability audit or complete security audit."
+  ],
+  "iteration_notes": [
+    "A new benchmark initially used an unsupported usize SQL binding; corrected to i64.",
+    "New concurrency test synchronization and temporary-directory collisions after interrupted tests were corrected (bounded join, unique directory suffix). Final full suites rerun.",
+    "Sandbox denied initial loopback server/display access. Native synthetic run used approved desktop/loopback access; first run before server readiness failed, final run passed."
+  ],
+  "changes_boundary": {
+    "dependencies_changed_this_review": false,
+    "ipc_changed_this_review": false,
+    "schema_changed_this_review": false,
+    "cache_index_version": 2,
+    "database_schema_version": 20,
+    "committed": false,
+    "published": false
+  }
+}

@@ -205,12 +205,17 @@
   tabindex={posts.length === 0 ? 0 : -1} onkeydown={navigate} onscroll={scrolled} onwheel={(event) => { if (event.deltaY < 0 && !loading && viewport.scrollTop === 0 && !document.querySelector('dialog[open]')) onnearstart?.(); if (event.deltaY > 0 && !loading && !document.querySelector('dialog[open]') && viewport.scrollHeight - viewport.scrollTop - height < geometry.height * 2) onnearend?.(); }} data-total={posts.length} data-start={window.start} data-columns={columns} data-stride={geometry.height + GRID_GAP}>
   <div class="grid-space" style:height={`${window.totalHeight}px`}>
     <div class="grid"
+      role="rowgroup"
+      style:grid-template-columns={`repeat(${columns}, minmax(0, 1fr))`}
       style:gap={`${GRID_GAP}px`} style:transform={`translateY(${window.offset}px)`}>
-      {#each rows as row, rowIndex (row[0].previewToken)}
-        <div role="row" aria-rowindex={window.start / columns + rowIndex + 1} class="grid-row" style:grid-template-columns={`repeat(${columns}, minmax(0, 1fr))`}>
-        {#each row as post, column (post.previewToken)}
-        {@const index = window.start + rowIndex * columns + column}
-        <div class="post-card" role="gridcell" aria-colindex={column + 1} style:height={`${geometry.height}px`} data-post-id={post.postId} data-sample-download={post.imageVariants.some(variant=>variant.kind==='sample' && variant.downloadAvailable===true)} data-jpeg-download={post.imageVariants.some(variant=>variant.kind==='jpeg' && variant.downloadAvailable===true)} data-original-download={post.imageVariants.some(variant=>variant.kind==='original' && variant.downloadAvailable===true)} data-original-bytes={post.imageVariants.find(variant=>variant.kind==='original')?.sizeBytes ?? ''} data-original-format={post.imageVariants.find(variant=>variant.kind==='original')?.format ?? ''}>
+        <!-- 无障碍行只持有逻辑归属；图片按 token 平铺，换列不会重新挂载。 -->
+        {#each rows as row, rowIndex (row[0].previewToken)}
+          <div role="row" aria-rowindex={window.start / columns + rowIndex + 1} aria-owns={row.map(post => `grid-cell-${post.previewToken}`).join(' ')} style="display: contents"></div>
+        {/each}
+        {#each visible as post, localIndex (post.previewToken)}
+        {@const index = window.start + localIndex}
+        {@const column = index % columns}
+        <div id={`grid-cell-${post.previewToken}`} class="post-card" role="gridcell" aria-colindex={column + 1} style:height={`${geometry.height}px`} data-post-id={post.postId} data-sample-download={post.imageVariants.some(variant=>variant.kind==='sample' && variant.downloadAvailable===true)} data-jpeg-download={post.imageVariants.some(variant=>variant.kind==='jpeg' && variant.downloadAvailable===true)} data-original-download={post.imageVariants.some(variant=>variant.kind==='original' && variant.downloadAvailable===true)} data-original-bytes={post.imageVariants.find(variant=>variant.kind==='original')?.sizeBytes ?? ''} data-original-format={post.imageVariants.find(variant=>variant.kind==='original')?.format ?? ''}>
           <button class="preview" disabled={loading} data-grid-index={index} tabindex={index === tabIndex ? 0 : -1} onfocus={() => { activeIndex = index; }} aria-label={`${text.imageView}：${post.site} #${post.postId}，${post.width} × ${post.height}`} onclick={() => onselect(post)}>
             {#if !renderPreviews}<span data-preview-placeholder aria-hidden="true"></span>
             {:else if leaseOnly}<Preview token={post.previewToken} alt={`${post.site} #${post.postId}`} leaseOnly
@@ -226,8 +231,6 @@
           {#if showInfo}<div class="info"><strong>{post.width} × {post.height}</strong><span title={post.uploader}>{text.uploader}：{post.uploader || text.unknown}</span><span class="secondary-info">#{post.postId} · {text[post.contentRating]} · {text.score} {post.aggregateScore}</span></div>{/if}
         </div>
         {/each}
-        </div>
-      {/each}
     </div>
   </div>
 </div>

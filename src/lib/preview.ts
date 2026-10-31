@@ -2,6 +2,43 @@ import type { PreviewPriority } from './contracts';
 
 export type PreviewFailure = 'network' | 'response' | 'busy' | 'resource_denied' | 'display' | 'unknown';
 
+interface PreviewImage extends EventTarget {
+  src: string;
+  readonly complete: boolean;
+  readonly naturalWidth: number;
+  readonly naturalHeight: number;
+  removeAttribute(name: string): void;
+}
+
+// 使用浏览器异步显示；不让脱离 DOM 的 decode Promise 永久占住全局队列。
+export function loadPreviewImage(image: PreviewImage, source: string, signal: AbortSignal, timeout = 30_000): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let timer: ReturnType<typeof setTimeout>;
+    const cleanup = () => {
+      clearTimeout(timer);
+      image.removeEventListener('load', loaded);
+      image.removeEventListener('error', failed);
+      signal.removeEventListener('abort', cancelled);
+    };
+    const loaded = () => {
+      cleanup();
+      if (image.complete && image.naturalWidth > 0 && image.naturalHeight > 0) resolve();
+      else reject(new PreviewLoadError('display'));
+    };
+    const failed = () => { cleanup(); reject(new PreviewLoadError('display')); };
+    const cancelled = () => { cleanup(); image.removeAttribute('src'); reject(new PreviewLoadError('resource_denied')); };
+    if (signal.aborted) { cancelled(); return; }
+    image.addEventListener('load', loaded);
+    image.addEventListener('error', failed);
+    signal.addEventListener('abort', cancelled, { once: true });
+    timer = setTimeout(() => { cleanup(); image.removeAttribute('src'); reject(new PreviewLoadError('network')); }, timeout);
+    try {
+      image.src = source;
+      if (image.complete) loaded();
+    } catch { failed(); }
+  });
+}
+
 // 每个挂载只绑定一次申请；记住已经发出的目标，保留后续改变的递增版本。
 export class PreviewPriorityDispatch {
   private requested: PreviewPriority | null = null;

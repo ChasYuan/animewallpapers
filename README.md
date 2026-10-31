@@ -2,7 +2,7 @@
 
 在 Linux 桌面浏览、收藏和下载 yande.re 动漫图片。
 
-animewallpapers 将在线搜索、高清查看、本地图库与下载管理放在一个轻量桌面界面中。当前正式版本为 **1.0.2**，以 **Linux x86_64 AppImage** 分发。
+animewallpapers 将在线搜索、高清查看、本地图库与下载管理放在一个轻量桌面界面中。当前正式版本为 **1.0.3**，以 **Linux x86_64 AppImage** 分发。
 
 ## 功能
 
@@ -15,20 +15,20 @@ animewallpapers 将在线搜索、高清查看、本地图库与下载管理放�
 
 ## 获取与启动
 
-使用正式交付中的 `animewallpapers-1.0.2-x86_64.AppImage`。交付同时包含校验清单、许可与对应第三方源码材料；仓库仅跟踪源码和发行记录，二进制附件不纳入 Git。目前仓库没有已核实的 GitHub Release 下载地址。
+使用正式交付中的 `animewallpapers-1.0.3-x86_64.AppImage`。交付同时包含校验清单、许可与对应第三方源码材料；仓库仅跟踪源码和发行记录，二进制附件不纳入 Git。目前仓库没有已核实的 GitHub Release 下载地址。
 
 ```bash
-chmod +x animewallpapers-1.0.2-x86_64.AppImage
-./animewallpapers-1.0.2-x86_64.AppImage
+chmod +x animewallpapers-1.0.3-x86_64.AppImage
+./animewallpapers-1.0.3-x86_64.AppImage
 ```
 
 若系统无法使用 FUSE：
 
 ```bash
-./animewallpapers-1.0.2-x86_64.AppImage --appimage-extract-and-run
+./animewallpapers-1.0.3-x86_64.AppImage --appimage-extract-and-run
 ```
 
-在完整交付目录执行 `sha256sum -c SHA256SUMS` 可核对文件。详细说明见 [1.0.2 发行说明](docs/releases/appimage-1.0.2.md)。
+在完整交付目录执行 `sha256sum -c SHA256SUMS` 可核对文件。详细说明见 [1.0.3 发行说明](docs/releases/appimage-1.0.3.md)。
 
 ## 系统要求
 
@@ -46,11 +46,11 @@ chmod +x animewallpapers-1.0.2-x86_64.AppImage
 
 升级或回退前请退出应用并备份完整数据目录。仓库试用数据不会自动导入正式 AppImage。参见 [隐私说明](docs/PRIVACY.md)与[升级恢复指南](docs/UPGRADE_RECOVERY.md)。
 
-## 1.0.2 更新
+## 1.0.3 更新
 
-增加系统安全存储记住登录、会话内返回／前进和投稿者投稿页；详情默认高清、下载区展开、标签块显示类别并自动换行，已校验高清正文在内存中有界复用。底部数字页码随滚动更新，支持输入页码直接跳转；未设置下载目录时先确认目录。正式交付为本机个人使用包，源码和发行记录同步至私有仓库，没有创建公开 Release。
+简化登录与筛选入口，采用紧凑磁贴界面，增加图库内编辑的“灵感书签”；修正缩放时预览组件复用、取消与高清等待边界。预览和高清共用默认 5 GiB 可调整磁盘缓存，账号与平台边界已为后续扩展准备。Konachan 仍未开放。
 
-正式包位于 `releases/1.0.2/`。仓库普通试用仍使用 `.tools/trial-data`，不会自动导入正式数据。验证与边界见 [状态](STATUS.md) 和 [发行说明](docs/releases/appimage-1.0.2.md)。
+正式包位于 `releases/1.0.3/`，源码与发行记录同步私有仓库，不创建公开 Release。升级包含迁移 020，回退 1.0.2 必须恢复升级前完整数据备份，详见[升级恢复指南](docs/UPGRADE_RECOVERY.md)。仓库普通试用入口保留旧身份，不自动替换或导入正式数据。
 
 ## 文档与开发
 
@@ -64,6 +64,8 @@ chmod +x animewallpapers-1.0.2-x86_64.AppImage
 
 技术栈为 Tauri 2、Rust、Svelte 5、TypeScript 与 SQLite。HTTP 和数据库操作统一由 Rust 管理。
 
+1.0.3 本机候选入口保留为历史试用记录；正式版本使用上面的 AppImage。实际验证及待验边界见[状态](STATUS.md)。
+
 ## 许可
 
-应用自有代码目前**保留版权，未授予公开复制、修改或再分发许可**，详见[应用许可](docs/APPLICATION_LICENSE.md)。第三方组件与图标适用各自许可证，参见[第三方声明](docs/THIRD_PARTY_NOTICES.md)和[AppImage 许可材料说明](docs/releases/appimage-1.0.2-licenses.md)。图片权利属于各自权利人，请遵守源站条款及作品授权。
+应用自有代码目前**保留版权，未授予公开复制、修改或再分发许可**，详见[应用许可](docs/APPLICATION_LICENSE.md)。第三方组件与图标适用各自许可证，参见[第三方声明](docs/THIRD_PARTY_NOTICES.md)和[AppImage 许可材料说明](docs/releases/appimage-1.0.3-licenses.md)。图片权利属于各自权利人，请遵守源站条款及作品授权。

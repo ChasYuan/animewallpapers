@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { installCapabilities } from '../src/lib/capabilities.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+installCapabilities(JSON.parse(readFileSync(new URL('../src/lib/fixtures/backend-contract.json', import.meta.url),'utf8')).capabilities);
 import { validDownloadPage, validDownloadSubmission, downloadTaskBefore, retryVerification, activityFor, validDownloadHistoryReview } from '../src/lib/download-state.ts';
 import type { DownloadTask } from '../src/lib/contracts.ts';
 

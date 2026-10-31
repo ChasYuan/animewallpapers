@@ -349,7 +349,14 @@ async fn http_unauthorized_revokes_reader_and_preview_scope_but_preserves_mirror
             })
             .await
             .unwrap();
-        let credentials = Arc::downgrade(reader.state.lock().await.active.as_ref().unwrap());
+        let credentials = Arc::downgrade(
+            reader.state[crate::core::Site::Yandere.index()]
+                .lock()
+                .await
+                .active
+                .as_ref()
+                .unwrap(),
+        );
         let rejected = || {
             collection_check::check_account_status(reqwest::StatusCode::UNAUTHORIZED, "text/html")
                 .unwrap_err()

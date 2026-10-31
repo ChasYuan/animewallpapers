@@ -1,13 +1,6 @@
 use crate::core::AppError;
+pub use crate::core::query::valid_uploader as valid_name;
 use serde::{Deserialize, Serialize};
-pub fn valid_name(name: &str) -> bool {
-    !name.is_empty()
-        && name.len() <= 128
-        && !name.starts_with(['-', '~'])
-        && !name
-            .chars()
-            .any(|c| c.is_whitespace() || c.is_control() || ":*~\"\\".contains(c))
-}
 #[derive(Deserialize, Serialize)]
 pub struct Profile {
     pub id: u64,
@@ -32,7 +25,12 @@ pub fn parse(body: &[u8], name: &str) -> Result<Profile, AppError> {
     }
     Ok(profile)
 }
-pub async fn read(client: &reqwest::Client, name: &str) -> Result<Profile, AppError> {
+pub async fn read(
+    client: &reqwest::Client,
+    site: crate::core::Site,
+    name: &str,
+) -> Result<Profile, AppError> {
+    crate::sites::require_browsing(site)?;
     if !valid_name(name) {
         return Err(AppError::new("invalid_input", "投稿者名称无效"));
     }

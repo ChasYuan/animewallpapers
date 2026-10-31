@@ -53,6 +53,7 @@ jobs:
           npm run rust -- fmt --check --manifest-path src-tauri/Cargo.toml
           npm run rust -- clippy --locked --offline --manifest-path src-tauri/Cargo.toml --all-targets --all-features -- -D warnings
           npm run rust -- test --locked --offline --manifest-path src-tauri/Cargo.toml
+          npm run rust -- test --locked --offline --manifest-path src-tauri/Cargo.toml --all-features
       - name: Optimized GTK3 compatibility patch regression
         if: runner.os == 'Linux'
         run: npm run rust -- test --release --locked --offline --manifest-path src-tauri/Cargo.toml --test glib_variant

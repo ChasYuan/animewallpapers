@@ -1,8 +1,8 @@
 //! 保存已注册的JPEG预览与已验证Sample；无IPC任意路径／URL，不携带账号凭据。
-use super::directory::{DirectoryGrant, denied as directory_denied};
 use super::{
     CHUNK_BYTES, FileFormat, FileSpec, FileTransaction, FileVariant, validate_image_bytes,
 };
+use crate::platform::files::{DirectoryGrant, denied as directory_denied};
 use crate::{
     core::AppError,
     resources::Resources,

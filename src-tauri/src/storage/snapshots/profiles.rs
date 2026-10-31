@@ -423,46 +423,7 @@ fn activate_checked(
     Ok((outer, guard))
 }
 #[cfg(target_os = "linux")]
-fn recovery_launch_command(
-    executable: &Path,
-    read: impl Fn(&str) -> Option<std::ffi::OsString>,
-) -> Result<std::process::Command, AppError> {
-    // 恢复窗口拥有独立挂载；父窗口退出不会使子窗口的库和资源路径失效。
-    let appdir = read("APPDIR").map(PathBuf::from);
-    if appdir
-        .as_ref()
-        .is_some_and(|root| root.is_absolute() && executable.starts_with(root))
-        && read("APPIMAGE").is_some()
-    {
-        let image = read("APPIMAGE")
-            .map(PathBuf::from)
-            .filter(|path| path.is_absolute() && path.is_file())
-            .ok_or_else(|| failure("recovery_profile_launch"))?;
-        let mut command = std::process::Command::new(image);
-        crate::platform::restore_desktop_environment(&mut command, &read);
-        // 新挂载重建库路径，但系统处理器仍应回到最初桌面的 XDG 环境。
-        // launch 随后会把子应用的 XDG 目录设为恢复副本，不能把它们当成桌面目录。
-        if read("ANIMEWALLPAPER_DESKTOP_ENV_V1").as_deref() == Some(std::ffi::OsStr::new("1")) {
-            command.env("ANIMEWALLPAPER_DESKTOP_ENV_V1", "1");
-            for key in [
-                "XDG_DATA_HOME",
-                "XDG_CONFIG_HOME",
-                "XDG_CACHE_HOME",
-                "GDK_BACKEND",
-                "WEBKIT_DISABLE_DMABUF_RENDERER",
-            ] {
-                let backup = format!("ANIMEWALLPAPER_DESKTOP_{key}");
-                if let Some(value) = read(&backup) {
-                    command.env(backup, value);
-                }
-            }
-        }
-        command.arg("--appimage-extract-and-run");
-        Ok(command)
-    } else {
-        Ok(std::process::Command::new(executable))
-    }
-}
+use crate::platform::startup::recovery_launch_command;
 
 pub(super) fn launch(
     root: &Path,
@@ -509,10 +470,8 @@ pub(super) fn launch(
         };
         let (outer, guard) = activate_checked(root, id, app, Some(expected))?;
         let mut command = recovery_launch_command(executable, |key| std::env::var_os(key))?;
+        crate::platform::startup::configure_profile(&mut command, &outer);
         command
-            .env("XDG_DATA_HOME", outer.join("data"))
-            .env("XDG_CONFIG_HOME", outer.join("config"))
-            .env("XDG_CACHE_HOME", outer.join("cache"))
             .env_remove("ANIMEWALLPAPER_SMOKE")
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
@@ -734,7 +693,7 @@ mod tests {
             database.connection.execute("INSERT INTO downloads(task_id,site,post_id,destination,state,expected_bytes) VALUES (2,'yandere',2,?1,'pending',1)",[previews.join("yandere-2-preview.jpg").to_str().unwrap()]).unwrap();
             #[cfg(target_os = "linux")]
             {
-                let grant = crate::downloads::directory::DirectoryGrant::open(&previews).unwrap();
+                let grant = crate::platform::files::DirectoryGrant::open(&previews).unwrap();
                 database
                     .save_download_directory_permission(Some(grant.identity().unwrap()))
                     .unwrap();

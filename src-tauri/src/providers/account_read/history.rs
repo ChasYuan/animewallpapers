@@ -59,7 +59,7 @@ impl AccountReader {
         {
             return Err(AppError::new("invalid_input", "同步记录筛选或游标无效"));
         }
-        let mut state = self.state.lock().await;
+        let mut state = self.state[query.site.index()].lock().await;
         self.recover_abandoned(&mut state).await?;
         current(&state, query.session_generation)?;
         // 每个读取器至多保留一批；新读取使旧审阅失效，失败也不沿用旧清理许可。
@@ -125,7 +125,7 @@ impl AccountReader {
 
     pub async fn clear_sync_history(&self, query: ClearHistoryQuery) -> Result<u32, AppError> {
         supported(query.site)?;
-        let mut state = self.state.lock().await;
+        let mut state = self.state[query.site.index()].lock().await;
         self.recover_abandoned(&mut state).await?;
         current(&state, query.session_generation)?;
         let review = state.sync_review.as_ref().ok_or_else(AppError::cancelled)?;
@@ -551,9 +551,7 @@ mod tests {
                 .unwrap()
                 .review_id
                 .unwrap();
-            fixture
-                .reader
-                .state
+            fixture.reader.state[crate::core::Site::Yandere.index()]
                 .lock()
                 .await
                 .sync_review
@@ -573,7 +571,13 @@ mod tests {
                     .code,
                 "cancelled"
             );
-            assert!(fixture.reader.state.lock().await.sync_review.is_none());
+            assert!(
+                fixture.reader.state[crate::core::Site::Yandere.index()]
+                    .lock()
+                    .await
+                    .sync_review
+                    .is_none()
+            );
             let db = rusqlite::Connection::open(fixture.path.join("wallpaper.sqlite3")).unwrap();
             assert_eq!(
                 db.query_row("SELECT COUNT(*) FROM sync_operations", [], |row| row
@@ -808,9 +812,7 @@ mod tests {
                 .code,
             "cancelled"
         );
-        fixture
-            .reader
-            .state
+        fixture.reader.state[crate::core::Site::Yandere.index()]
             .lock()
             .await
             .sync_review

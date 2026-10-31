@@ -3,7 +3,7 @@ export type Rating = 'all' | 'safe' | 'questionable' | 'explicit';
 export type Theme = 'system' | 'light' | 'dark';
 export type Density = 'compact' | 'standard' | 'spacious';
 export interface DisplayPreferences { showInfo: boolean; theme: Theme; density: Density }
-export interface Settings { rating: Rating; display: DisplayPreferences; lastSearch: SearchSpec | null; homeSearch: SearchSpec | null }
+export interface Settings { rating: Rating; display: DisplayPreferences; cacheLimitGib: number; lastSearch: SearchSpec | null; homeSearch: SearchSpec | null }
 export interface SavedSearch { id: LocalInteger; name: string; spec: SearchSpec; isHome: boolean }
 export interface SearchHistory { id: LocalInteger; spec: SearchSpec }
 export interface HistoryPage { items: SearchHistory[]; nextBefore: LocalInteger | null }
@@ -82,7 +82,7 @@ export interface Post {
   sourceUrl: string | null;
   imageVariants: ImageVariant[];
 }
-export interface ImageVariant { kind: 'preview' | 'sample' | 'jpeg' | 'original'; width: number | null; height: number | null; sizeBytes: number | null; format: string | null; downloadAvailable?: boolean }
+export interface ImageVariant { kind: 'preview' | 'sample' | 'jpeg' | 'original'; width: number | null; height: number | null; sizeBytes: number | null; format: string | null; downloadAvailable?: boolean; view?: ViewCapability }
 export interface Page { posts: Post[]; page: number; mode: Mode; connection: ConnectionPath; fallbackReason: string | null; hasNext: boolean | null }
 export interface ReopenedPost { post: Post; connection: ConnectionPath; fallbackReason: string | null }
 export interface AppError { code: string; message: string; apiError?: string }
@@ -123,3 +123,14 @@ export type SyncState = 'pending' | 'submitting' | 'unknown' | 'confirmed' | 'fa
 export interface SyncOperation { operationId: LocalInteger; postId: number; targetVote: number; baseVote: number | null; revision: LocalInteger; state: SyncState }
 export interface SyncHistoryPage { sessionGeneration: number; page: { items: SyncOperation[]; nextAfter: LocalInteger | null }; reviewId: number | null }
 export interface SyncInspection { sessionGeneration: number; operationId: LocalInteger; observation: AccountVerification['observation']; outcome: 'confirmed' | 'conflict' | 'unknown' | 'retryRequired' }
+
+export interface SiteCapabilities {
+  site: Site; browsing: boolean; api: boolean; webpage: boolean; tags: boolean; uploader: boolean;
+  accountRead: boolean; accountWrite: boolean; images: boolean;
+  query: { maxTags: number; geometry: boolean; score: boolean; dates: boolean; ranking: boolean; random: boolean; ascending: boolean; ratioAscending: boolean };
+}
+export interface PlatformCapabilities {
+  directoryPicker: boolean; persistentDirectory: boolean; secureStorage: boolean; recoverySelection: boolean; systemOpen: boolean;
+}
+export interface ApplicationCapabilities { version: 1; sites: SiteCapabilities[]; platform: PlatformCapabilities }
+export interface ViewCapability { available: boolean; reason: 'metadata' | 'format' | 'budget' | 'unavailable' | null }

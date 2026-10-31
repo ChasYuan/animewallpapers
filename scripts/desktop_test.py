@@ -237,14 +237,15 @@ class DesktopTests(unittest.TestCase):
     def test_grid_return_rejects_old_artifact_and_unrelated_output(self):
         with tempfile.TemporaryDirectory(prefix='animewallpaper-grid-return-') as root:
             binary = Path(root)/'candidate'; output = Path(root)/'unused'
-            for body in (b'', b'ordinary', b'M0_SMOKE_START', b'ANIMEWALLPAPER_GRID_VIEWER_RETURN_V1', b'ANIMEWALLPAPER_GRID_VIEWER_RETURN_V2'):
+            for body in (b'', b'ordinary', b'M0_SMOKE_START', b'ANIMEWALLPAPER_GRID_VIEWER_RETURN_V1', b'ANIMEWALLPAPER_GRID_VIEWER_RETURN_V3',
+                         b'M0_SMOKE_START ANIMEWALLPAPER_GRID_VIEWER_RETURN_V2 resize_layout_smoke'):
                 binary.write_bytes(body)
                 with patch('measure_identity.require_unlocked_desktop') as desktop:
                     with self.assertRaisesRegex(ValueError, 'grid_return_artifact_required'):
                         run_identity(binary, output, 'grid-viewer-return')
                     desktop.assert_not_called()
                 self.assertFalse(output.exists())
-            binary.write_bytes(b'M0_SMOKE_START ANIMEWALLPAPER_GRID_VIEWER_RETURN_V2 resize_layout_smoke')
+            binary.write_bytes(b'M0_SMOKE_START ANIMEWALLPAPER_GRID_VIEWER_RETURN_V3 resize_layout_smoke')
             with patch('measure_identity.require_unlocked_desktop') as desktop:
                 with self.assertRaisesRegex(ValueError, 'dedicated_grid_return_output_required'):
                     run_identity(binary, output, 'grid-viewer-return')

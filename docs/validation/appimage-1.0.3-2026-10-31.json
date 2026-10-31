@@ -1,0 +1,401 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-31",
+  "version": "1.0.3",
+  "kind": "personal-formal-appimage",
+  "manifest": {
+    "schema_version": 1,
+    "product": "animewallpapers",
+    "version": "1.0.3",
+    "channel": "release",
+    "scope": "personal local delivery; private repository; no public Release",
+    "date": "2026-10-31",
+    "architecture": "x86_64",
+    "file": "animewallpapers-1.0.3-x86_64.AppImage",
+    "appimage": {
+      "bytes": 85883384,
+      "sha256": "1ce488a3acf2d68f758a849a116a95a14b5591f2f230956f2143cfbab49858e6",
+      "embedded_binary_sha256": "82a573c88c772e730f790d6d0981d8b7d45d8067c557a2b83de404d47530a40d"
+    },
+    "running_build": {
+      "bytes": 27814168,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "82a573c88c772e730f790d6d0981d8b7d45d8067c557a2b83de404d47530a40d",
+      "version": "1.0.3"
+    },
+    "sources": {
+      "file": "third-party-sources-1.0.3.tar.zst",
+      "bytes": 450095973,
+      "sha256": "a748d41f6d24a5908b47e50c8e524534414c059b6bfcccbda11d0ead9027f432",
+      "files_verified": 499
+    },
+    "ordinary_release": true,
+    "build": {
+      "userspace": "Ubuntu 22.04",
+      "cpu_target": "x86-64",
+      "gtk": "3.24.52",
+      "tracker3": false,
+      "runtime_commit": "fedfad51acc2860b2916a1eef32ba4a500ff31ef",
+      "images": {
+        "builder": "ef733e23ce689685c2b039cef0661cc5e7f446cc0515a1340dd706dd4bbb7a11",
+        "test": "f7362aa958c3a2483a9dd67d339900e5600bfe4bbbf69116e6b6f3858724a9e4"
+      },
+      "source_snapshot": ".tools/snapshots/2026-10-31-appimage-1.0.3-candidate",
+      "source_snapshot_sha256": "b465cdcae54d42c145f073f90b5bc8baf540bb65f2b63d0ff287e7f9997ea6f7",
+      "source_state": "candidate source checkpoint; 351 compiled source inputs matched to work copy; release documentation finalized separately",
+      "compression": "zstd"
+    },
+    "compatibility": {
+      "glibc_minimum": "2.35",
+      "glibcxx_minimum": "3.4.30",
+      "validated": [
+        "ubuntu_22_04_xvfb_extract",
+        "kde_wayland_fuse",
+        "kde_x11_extract"
+      ]
+    },
+    "bundle_audit": {
+      "elf_files": 169,
+      "ubuntu_binary_and_resource_packages": 143,
+      "ubuntu_source_packages": 86,
+      "audited_regular_files": 493,
+      "links": 31,
+      "failures": [],
+      "excluded": [
+        "TinySPARQL",
+        "Tracker typelib",
+        "TIFF loader",
+        "JBIG"
+      ]
+    },
+    "limitations": [
+      "GNOME, macOS and other distributions not exercised",
+      "Real-account restart/wallet lock or denial, real-source image resizing and long-duration use remain unverified",
+      "KDE probes establish startup/WebKit/database health; own visible-window evidence is from isolated Ubuntu Xvfb upgrade and startup probes",
+      "Physical input/IME, native downloads/open/recovery and disk-exhaustion scenarios remain follow-up scopes",
+      "Store artwork lacks separate redistribution license; personal/private scope retained",
+      "Konachan remains disabled; login architecture is future guidance only; no public Release, tag or main merge"
+    ]
+  },
+  "checks": {
+    "frontend_tools": {
+      "groups": 16,
+      "passed": true,
+      "svelte_errors": 0,
+      "svelte_warnings": 0
+    },
+    "fmt": "passed",
+    "strict_clippy": "passed; existing vendored glib warnings retained",
+    "vendor_provenance": "passed; 121 files",
+    "packaging_tests": 6,
+    "extraction": {
+      "passed": true,
+      "ordinary_release": true,
+      "identity": {
+        "bytes": 27814168,
+        "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+        "sha256": "82a573c88c772e730f790d6d0981d8b7d45d8067c557a2b83de404d47530a40d",
+        "version": "1.0.3"
+      },
+      "audited_files": 493,
+      "links": 31,
+      "embedded_documentation_matches": true,
+      "failures": []
+    },
+    "source_archive": {
+      "passed": true,
+      "verified_files": 499,
+      "manifest_matches_archive": true
+    },
+    "compiled_source_match": {
+      "checked_files": 351,
+      "failures": [],
+      "deleted_unused_icon_absent_in_both": true
+    },
+    "native_synthetic_reuse": {
+      "source_evidence": "docs/validation/security-framework-preparation-1.0.3-2026-10-31.json",
+      "unchanged_input_files": 476,
+      "changed_file_outside_native_ui_scope": [
+        "scripts/appimage/rebuild_verified_appdir.py"
+      ],
+      "result": {
+        "done": true,
+        "baseline": false,
+        "passed": true,
+        "checks": 58,
+        "reused": true,
+        "retainedImages": 4,
+        "resizeAcquisitions": 11,
+        "scrollAcquisitions": 251,
+        "stats": {
+          "acquired": 294,
+          "released": 294,
+          "commands": {
+            "get_capabilities": 3,
+            "get_settings": 3,
+            "get_account_read_status": 7,
+            "get_saved_searches": 4,
+            "list_posts": 12,
+            "get_login_persistence_notice": 5,
+            "save_search": 12,
+            "acquire_preview": 291,
+            "checkpoint_navigation": 7,
+            "release_preview": 294,
+            "set_preview_priority": 99,
+            "connect_account_read": 3,
+            "disconnect_account_read": 1,
+            "cancel_account_read": 1,
+            "save_cache_limit": 1,
+            "save_display": 3,
+            "cancel_tag_suggestions": 5,
+            "cancel_requests": 3,
+            "change_saved_search": 4,
+            "acquire_viewer_sample": 1,
+            "acquire_viewer_image": 2,
+            "is_local_favorite": 1,
+            "get_download_preference": 1,
+            "record_view": 1,
+            "get_uploader_profile": 1
+          },
+          "maxLeases": 30,
+          "lastDisplay": {
+            "theme": "dark",
+            "density": "compact",
+            "showInfo": false
+          },
+          "ratingPositions": {
+            "popular": {
+              "x": 253.1354217529297,
+              "y": 240,
+              "width": 190.21875,
+              "height": 42,
+              "top": 240,
+              "right": 443.3541717529297,
+              "bottom": 282,
+              "left": 253.1354217529297
+            },
+            "latest": {
+              "x": 253.1354217529297,
+              "y": 240,
+              "width": 190.21875,
+              "height": 42,
+              "top": 240,
+              "right": 443.3541717529297,
+              "bottom": 282,
+              "left": 253.1354217529297
+            }
+          },
+          "lastUploader": {
+            "site": "yandere",
+            "name": "fixture"
+          }
+        },
+        "queue": {
+          "tasks": 0,
+          "waiting": 0,
+          "running": 0,
+          "ready": 0,
+          "cancelledRunning": 0,
+          "frameScheduled": false
+        },
+        "frames": {
+          "count": 256,
+          "p95": 18,
+          "over50": 0,
+          "max": 21
+        },
+        "headingHeight": 92.66667175292969
+      },
+      "scope": "actual Svelte components, mocked IPC, synthetic images, programmatic UI events and native resizes; no real credentials, remote account operations or source/CDN traffic",
+      "reused": true
+    },
+    "upgrade_and_rollback": {
+      "passed": true,
+      "scope": "synthetic settings and favorite in copied 1.0.2 data; actual packaged app startup; no daily user data",
+      "before": {
+        "version": 19,
+        "settings": [
+          "safe",
+          "dark",
+          "compact"
+        ],
+        "favorite": 1,
+        "integrity": "ok"
+      },
+      "after": {
+        "version": 20,
+        "settings": [
+          "safe",
+          "dark",
+          "compact"
+        ],
+        "favorite": 1,
+        "integrity": "ok",
+        "cache_limit_gib": 5
+      },
+      "rollback": {
+        "version": 19,
+        "settings": [
+          "safe",
+          "dark",
+          "compact"
+        ],
+        "favorite": 1,
+        "integrity": "ok"
+      },
+      "backup_unchanged": true,
+      "post_upgrade_preserved": true,
+      "windows": {
+        "new": {
+          "own_visible_window": true,
+          "window_id": "0x60000e",
+          "processes": [
+            "animewallpapers",
+            "anime-wallpaper",
+            "WebKitWebProces",
+            "WebKitNetworkPr"
+          ]
+        },
+        "rollback": {
+          "own_visible_window": true,
+          "window_id": "0x60000e",
+          "processes": [
+            "animewallpapers",
+            "anime-wallpaper",
+            "WebKitNetworkPr",
+            "WebKitWebProces"
+          ]
+        }
+      }
+    },
+    "ubuntu_22_04_xvfb_extract": {
+      "mode": "extract",
+      "backend": "x11",
+      "image": "/workspace/.tools/release-evidence/candidate/animewallpapers-1.0.3-x86_64.AppImage",
+      "image_sha256": "1ce488a3acf2d68f758a849a116a95a14b5591f2f230956f2143cfbab49858e6",
+      "isolated_xdg": "/workspace/.tools/release-evidence/probe-jammy-final",
+      "alive_after_20s": true,
+      "processes": [
+        "animewallpapers",
+        "anime-wallpaper",
+        "WebKitWebProces",
+        "WebKitNetworkPr"
+      ],
+      "unreadable_process_maps": [],
+      "tracker_loaded": false,
+      "window_created": true,
+      "window_visible": true,
+      "database_checks": {
+        "data/io.github.ChasYuan.animewallpaper/wallpaper.sqlite3": "ok",
+        "cache/io.github.ChasYuan.animewallpaper/previews-v1/index.sqlite3": "ok"
+      },
+      "image_unchanged": true,
+      "passed": true
+    },
+    "kde_wayland_fuse": {
+      "mode": "fuse",
+      "backend": "wayland",
+      "image": "/home/user/Projects/animewallpaper/.tools/appimage-build/work/.tools/release-evidence/candidate/animewallpapers-1.0.3-x86_64.AppImage",
+      "image_sha256": "1ce488a3acf2d68f758a849a116a95a14b5591f2f230956f2143cfbab49858e6",
+      "isolated_xdg": "/home/user/Projects/animewallpaper/.tools/appimage-build/probe-1.0.3-kde-wayland-fuse",
+      "alive_after_20s": true,
+      "processes": [
+        "anime-wallpaper",
+        "WebKitWebProces",
+        "WebKitNetworkPr"
+      ],
+      "unreadable_process_maps": [],
+      "tracker_loaded": false,
+      "database_checks": {
+        "cache/io.github.ChasYuan.animewallpaper/previews-v1/index.sqlite3": "ok",
+        "data/io.github.ChasYuan.animewallpaper/wallpaper.sqlite3": "ok"
+      },
+      "image_unchanged": true,
+      "passed": true
+    },
+    "kde_x11_extract": {
+      "mode": "extract",
+      "backend": "x11",
+      "image": "/home/user/Projects/animewallpaper/.tools/appimage-build/work/.tools/release-evidence/candidate/animewallpapers-1.0.3-x86_64.AppImage",
+      "image_sha256": "1ce488a3acf2d68f758a849a116a95a14b5591f2f230956f2143cfbab49858e6",
+      "isolated_xdg": "/home/user/Projects/animewallpaper/.tools/appimage-build/probe-1.0.3-kde-x11-extract",
+      "alive_after_20s": true,
+      "processes": [
+        "WebKitNetworkPr",
+        "WebKitWebProces",
+        "animewallpapers",
+        "anime-wallpaper"
+      ],
+      "unreadable_process_maps": [],
+      "tracker_loaded": false,
+      "database_checks": {
+        "cache/io.github.ChasYuan.animewallpaper/previews-v1/index.sqlite3": "ok",
+        "data/io.github.ChasYuan.animewallpaper/wallpaper.sqlite3": "ok"
+      },
+      "image_unchanged": true,
+      "passed": true
+    },
+    "rust_default": {
+      "passed": 746,
+      "failed": 0,
+      "ignored": 14,
+      "profile": "release"
+    },
+    "rust_all_features": {
+      "passed": 786,
+      "failed": 0,
+      "ignored": 14,
+      "profile": "release"
+    },
+    "frontend_bundle": {
+      "passed": true,
+      "files": 4,
+      "binary_sha256": "82a573c88c772e730f790d6d0981d8b7d45d8067c557a2b83de404d47530a40d",
+      "packages": [
+        {
+          "name": "@tauri-apps/api",
+          "version": "2.12.2",
+          "packagePath": "node_modules/@tauri-apps/api",
+          "manifestSha256": "076234ae3c8acdc611eba40b26e188478e8b4699c6552d006508b7717855ffbd",
+          "moduleEntries": 2,
+          "renderedModuleEntries": 2
+        },
+        {
+          "name": "svelte",
+          "version": "5.57.2",
+          "packagePath": "node_modules/svelte",
+          "manifestSha256": "ff172e5c3bca15a8840bdce0818fd96c7ff26fbc076f0f247bd9cb30d985eb53",
+          "moduleEntries": 94,
+          "renderedModuleEntries": 54
+        }
+      ]
+    },
+    "packaged_wallet_helper": {
+      "reused": true,
+      "unchanged_sha256": "a245c10b536494a754384dd7a1a4e8ed9b89653117681c0a8cad2e6d576fa195",
+      "source_evidence": "docs/validation/appimage-1.0.2-2026-10-31.json",
+      "result": {
+        "scope": "packaged helper; synthetic isolated wallet item only; no real account or source writeback",
+        "store": true,
+        "lookup": true,
+        "clear": true,
+        "passed": true
+      },
+      "scope": "same packaged helper; earlier synthetic wallet roundtrip only; no new real credential test"
+    }
+  },
+  "delivery": "releases/1.0.3/",
+  "materials": {
+    "checksum_entries": 186,
+    "source_files_verified": 499
+  },
+  "raw_evidence_root": ".tools/appimage-build/work/.tools/release-evidence",
+  "formal_scope": "Linux x86_64 personal local delivery; source and records synchronized to private development branch; no public Release/tag/main merge",
+  "build_notes": [
+    "Existing isolated images, dependency caches and verified 493-file 1.0.2 AppDir baseline reused; full new audit and package startup validation performed",
+    "Initial candidate retained; final image includes updated upgrade/rollback instructions",
+    "Host upgrade probe stopped due to missing xwininfo; completed in existing Ubuntu test container with own-PID visible-window checks",
+    "Daily data and existing trial entry unchanged; upgrade/rollback used copied synthetic settings and one favorite",
+    "All user modifications including deletion of unused icon are in requested source commit scope"
+  ]
+}

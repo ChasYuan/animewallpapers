@@ -18,19 +18,13 @@ use std::{
 // 只由Rust下载协调器快照当前原生许可；历史destination和备份数据库不签发权限。
 pub(crate) struct BackupDirectories {
     pub default: PathBuf,
-    pub grants: Vec<Arc<crate::downloads::directory::DirectoryGrant>>,
+    pub grants: Vec<Arc<crate::platform::files::DirectoryGrant>>,
 }
 impl BackupDirectories {
     fn source(
         &self,
         task: &DownloadTask,
-    ) -> Result<
-        (
-            PathBuf,
-            Option<Arc<crate::downloads::directory::DirectoryGrant>>,
-        ),
-        AppError,
-    > {
+    ) -> Result<(PathBuf, Option<Arc<crate::platform::files::DirectoryGrant>>), AppError> {
         let logical = Path::new(&task.destination);
         let parent = logical
             .parent()
@@ -901,7 +895,7 @@ mod tests {
         let external = dir.0.join("external");
         fs::create_dir(&default).unwrap();
         fs::create_dir(&external).unwrap();
-        let grant = crate::downloads::directory::DirectoryGrant::open(&external).unwrap();
+        let grant = crate::platform::files::DirectoryGrant::open(&external).unwrap();
         let mut database = Database::open(&dir.0.join("source.sqlite3")).unwrap();
         database
             .save_download_directory_permission(Some(grant.identity().unwrap()))
@@ -948,7 +942,7 @@ mod tests {
         let dir = Directory::new();
         let external = dir.0.join("external");
         fs::create_dir(&external).unwrap();
-        let grant = crate::downloads::directory::DirectoryGrant::open(&external).unwrap();
+        let grant = crate::platform::files::DirectoryGrant::open(&external).unwrap();
         let mut database = Database::open(&dir.0.join("source.sqlite3")).unwrap();
         database
             .save_download_directory_permission(Some(grant.identity().unwrap()))
@@ -985,7 +979,7 @@ mod tests {
         let dir = Directory::new();
         let external = dir.0.join("external");
         fs::create_dir(&external).unwrap();
-        let grant = crate::downloads::directory::DirectoryGrant::open(&external).unwrap();
+        let grant = crate::platform::files::DirectoryGrant::open(&external).unwrap();
         let mut database = Database::open(&dir.0.join("source.sqlite3")).unwrap();
         let bytes = jpeg();
         completed(&database, &external, 1, &bytes);
@@ -1028,7 +1022,7 @@ mod tests {
         let dir = Directory::new();
         let external = dir.0.join("external");
         fs::create_dir(&external).unwrap();
-        let grant = crate::downloads::directory::DirectoryGrant::open(&external).unwrap();
+        let grant = crate::platform::files::DirectoryGrant::open(&external).unwrap();
         let mut database = Database::open(&dir.0.join("source.sqlite3")).unwrap();
         let bytes = jpeg();
         let file = completed(&database, &external, 1, &bytes);

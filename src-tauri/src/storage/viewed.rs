@@ -525,7 +525,14 @@ mod tests {
         let mut connection = Connection::open_in_memory().unwrap();
         migrate(&mut connection, &MIGRATIONS[..8]).unwrap();
         let mut db = Database { connection };
-        db.save_search(SearchSpec::new(Site::Yandere, Rating::All, 1, 24))
+        // 构造版本 8 的记录，不能调用会读回最新 Settings 的保存入口。
+        let spec =
+            serde_json::to_string(&SearchSpec::new(Site::Yandere, Rating::All, 1, 24)).unwrap();
+        db.connection
+            .execute("UPDATE settings SET last_search=?1", [&spec])
+            .unwrap();
+        db.connection
+            .execute("INSERT INTO search_history(spec) VALUES (?1)", [&spec])
             .unwrap();
         db.add_favorite(post(Site::Yandere, 42, ContentRating::Safe))
             .unwrap();

@@ -1,3 +1,4 @@
+import './install-backend-capabilities.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { candidateIndex, completionTarget, insertCompletion, CompletionController, type CompletionState, type TagSuggestion, type SuggestionPage } from '../src/lib/completion.ts';

@@ -1,6 +1,6 @@
 {
   "name": "anime-wallpaper",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "type": "module",
   "packageManager": "npm@12.2.0",
@@ -12,7 +12,7 @@
     "check:offline": "node scripts/check-offline.mjs",
     "test:workflow": "node scripts/check-offline.test.mjs",
     "test:settings": "node scripts/settings-persistence.test.ts",
-    "test:account-check": "node scripts/account-check.test.ts && node scripts/account-continuation.test.ts && node scripts/account-vote.test.ts && node scripts/sync-integer.test.ts",
+    "test:account-check": "node scripts/account-check.test.ts && node scripts/account-continuation.test.ts && node scripts/account-vote.test.ts && node scripts/sync-integer.test.ts && node scripts/framework.test.ts",
     "test:downloads": "node scripts/downloads.test.ts && node scripts/download-integer.test.ts",
     "test:snapshots": "node scripts/snapshots.test.ts",
     "test:grid": "node scripts/grid.test.ts",
