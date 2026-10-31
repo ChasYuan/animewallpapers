@@ -312,3 +312,9 @@ ninja -C .tools/runtime/gtk-trackerless-2026-10-28/build-dual -j4 gdk/libgdk-3.s
 
 
 同一原型补验原生目录选择器：冻结`measure_favorite_export_directory-wayland.py`只将原工具的GDK_BACKEND由x11改为wayland，保留所有路径／数据限制，经PYTHONPATH指向原scripts复用启动器。输出`favorite-export-directory-2026-10-28-gtk-wayland`及`...-modules`各三阶段通过；后者唯一增加本进程`GTK_PATH=/usr/lib/gtk-3.0`，两个已有KDE模块实际初始化，6条加载提示消失。此环境没有进入产品启动器；不以合成原生响应代替实体输入、IME或Portal验收。原型运行库数据／locale仍未安装，GTK_PATH不能解决所有编译前缀／重定位问题。两个模块的发行包字节、官方源档案和源码头不同许可表达式另存kde-module-license-report.json；该包在前次静态闭包外，是新增动态审视范围，未作为系统原文28项已解决。当前目录约250MiB，保留上述原件和检查证据，无共享环境恢复项。
+
+## 1.0.2 构建环境补充（2026-10-31）
+
+沿用项目专用 Node／Rust 与 Ubuntu 22.04 镜像。新增 `libsecret-tools 0.20.5-2` 仅安装在派生构建镜像 `localhost/animewallpapers-builder:jammy-gtk3-secret`，对应镜像 ID `ef733e23ce689685c2b039cef0661cc5e7f446cc0515a1340dd706dd4bbb7a11`；原镜像与全局宿主软件保持不变。后续 AppImage 计划随包提供助手，安全存储由宿主已有 Secret Service 承担。
+
+构建副本与缓存仍在 `.tools/appimage-build/work/`，旧 1.0.1 证据保留在该副本的 `.tools/release-evidence-1.0.1/`，本版使用独立 `.tools/release-evidence/`；源包缓存保留供后续核对复用。CLI 受宿主文件监视资源不足影响时使用 [已验证 AppDir 路径](../scripts/appimage/README.md#文件监视资源不足时)，不调整 sysctl。临时 Vite 验证服务仅监听回环并已在验证后关闭；本版没有安装全局工具、修改 shell 配置或系统库。所有工具、容器与构建目录保留供继续维护，清理仅限本项目已创建的专属目录和镜像，不能运行全局 prune。

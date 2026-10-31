@@ -46,6 +46,10 @@ chmod +x animewallpapers-1.0.1-x86_64.AppImage
 
 升级或回退前请退出应用并备份完整数据目录。仓库试用数据不会自动导入正式 AppImage。参见 [隐私说明](docs/PRIVACY.md)与[升级恢复指南](docs/UPGRADE_RECOVERY.md)。
 
+## 开发中的 1.0.2
+
+源码已加入系统安全存储记住登录、会话内返回／前进、投稿者投稿页，并调整详情下载区、标签分组与应用图标。按用户最新要求暂不打包 AppImage，当前正式下载与启动入口仍为上面的 1.0.1。实现与实际验证见 [状态](STATUS.md)，后续打包草案见 [1.0.2 说明](docs/releases/appimage-1.0.2.md)。
+
 ## 文档与开发
 
 | 内容 | 入口 |

@@ -655,6 +655,27 @@
         "517 extracted entries equal audited AppDir"
       ],
       "source": "docs/validation/appimage-1.0.1-2026-10-31.json"
+    },
+    {
+      "id": "source-1.0.2",
+      "kind": "development-source",
+      "date": "2026-10-31",
+      "version": "1.0.2",
+      "packaging": "deferred_by_user",
+      "features": [
+        "Secret Service remember login with identity revalidation",
+        "bounded back/forward browsing history",
+        "expanded detail downloads and visible tag groups",
+        "uploader profile and post grid",
+        "user-selected store tile and hero assets"
+      ],
+      "known_gaps": [
+        "No 1.0.2 AppImage generated; formal artifact remains 1.0.1",
+        "Real-account restart, locked/rejected wallet and complete account switching await trial",
+        "New uploader query JSON requires pre-upgrade backup for 1.0.1 rollback",
+        "No independent redistribution license supplied for new icon artwork"
+      ],
+      "source": "docs/validation/interaction-1.0.2-2026-10-31.json"
     }
   ],
   "write_back_scope": {
@@ -673,9 +694,9 @@
   },
   "known_limitations": [
     "仅 yande.re 有本机读取，Konachan 后移",
-    "仅内存会话，无平台安全存储",
+    "1.0.1 仅内存会话；1.0.2 源码已接入 Secret Service，真实账号重启登录待验",
     "第二账号与实际账号隔离未验证",
-    "系统包许可原文缺项与 TinySPARQL 声明冲突未闭环",
+    "1.0.1 已排除 TinySPARQL 并归档许可材料；1.0.2 新图标再分发授权未提供，尚未打包或公开发行",
     "WebView 资源长期增长未归因；专项性能预算后移",
     "真实冲突／休眠等剩余恢复、实体输入法／高 DPI、系统文件选择器、30 分钟日常与升级恢复待验"
   ]

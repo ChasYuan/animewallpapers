@@ -113,6 +113,8 @@ impl Default for Discovery {
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SearchSpec {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub uploader: Option<String>,
     pub site: Site,
     pub rating: Rating,
     pub page: u32,
@@ -142,6 +144,7 @@ pub struct SearchSpec {
 impl SearchSpec {
     pub fn new(site: Site, rating: Rating, page: u32, limit: u32) -> Self {
         Self {
+            uploader: None,
             site,
             rating,
             page,
@@ -161,6 +164,15 @@ impl SearchSpec {
 
     pub fn validate(&self) -> Result<(), AppError> {
         let invalid = || AppError::new("invalid_input", "查询条件无效或超出允许范围");
+        if self
+            .uploader
+            .as_ref()
+            .is_some_and(|name| !crate::providers::uploader::valid_name(name))
+            || (self.uploader.is_some()
+                && (self.site != Site::Yandere || !matches!(self.discovery, Discovery::Latest {})))
+        {
+            return Err(invalid());
+        }
         if self.page == 0 || self.page > 1000 || self.limit == 0 || self.limit > 48 {
             return Err(invalid());
         }
@@ -298,7 +310,10 @@ impl SearchSpec {
     }
 
     pub fn api_only(&self) -> bool {
-        self.is_period_ranking() || self.date_range.is_some() || self.sort == Sort::Random
+        self.uploader.is_some()
+            || self.is_period_ranking()
+            || self.date_range.is_some()
+            || self.sort == Sort::Random
     }
 
     pub fn is_popular(&self) -> bool {
