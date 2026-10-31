@@ -44,3 +44,7 @@
 
 
 隔离GTK的目录选择／取消／默认恢复／重启导出补验通过；项目子进程补入已有GTK模块搜索路径后，两项KDE模块初始化、原6条提示消失，没有改变正式启动器。动态加载引入的kde-gtk-config6.8.1-1.1另列范围：两个安装模块与缓存发行包原字节一致；[KDE官方6.8.1发布摘要](https://kde.org/info/sources/source-plasma-6.8.1/)校验相符的源码中，两模块的reloader.c均声明GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL，安装包却声明LGPL-2.0-or-later。原文与构建目标一并保留，不据包概述覆盖逐文件声明，不声称重现了下游精确构建或判断最终应用许可；无联系维护者、模块打包、正式采用或宿主变更。原静态28项缺口口径不变，此新增动态模块审视另记[同一证据](validation/native-license-scope-2026-10-28.json)。
+
+## 1.0.2 用户指定的图标素材
+
+Linux 图标采用仓库 store tile，应用页眉采用 store hero，来源与授权边界见 [图标记录](../src-tauri/icons/README.md)。这些作品未附独立再分发许可，不适用旧 favicon 的 ISC 声明；公开发行前需另行确认素材授权。后续拟随包的 Secret Service 助手为 Ubuntu `libsecret-tools 0.20.5-2`，其版权原文和对应 libsecret 源包在后续打包时随发行材料提供。

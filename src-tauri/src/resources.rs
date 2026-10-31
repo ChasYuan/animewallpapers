@@ -12,6 +12,7 @@ mod disk;
 mod download_preview;
 mod favorites;
 mod list_requests;
+mod navigation;
 mod reads;
 mod saved;
 mod scheduler;
@@ -142,6 +143,7 @@ pub enum PreviewCommand {
     Priority,
 }
 pub struct Resources {
+    navigation: Mutex<navigation::History>,
     pub entries: Mutex<HashMap<String, Arc<Entry>>>,
     pub(crate) posts: Mutex<HashMap<String, crate::core::Post>>,
     pub client: Client,
@@ -187,6 +189,7 @@ impl Resources {
             client
         };
         Ok(Self {
+            navigation: Mutex::new(navigation::History::default()),
             entries: Mutex::new(HashMap::new()),
             posts: Mutex::new(HashMap::new()),
             client,

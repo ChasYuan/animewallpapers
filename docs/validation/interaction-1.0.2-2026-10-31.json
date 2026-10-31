@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-31",
+  "version": "1.0.2",
+  "delivery": "development-source; AppImage deferred by explicit user instruction; formal artifact remains 1.0.1",
+  "checks": {
+    "frontend_tool_groups": 16,
+    "svelte_check": "0 errors, 0 warnings",
+    "frontend_build": true,
+    "frontend_inventory": {
+      "assets/index-QiUo94Cc.js": {
+        "bytes": 382280,
+        "sha256": "ae9e793840f3381457704c6d9b961bee39be0022d7724dfc6891585e66773e19"
+      },
+      "assets/brand-hero-B-mTiokQ.png": {
+        "bytes": 82089,
+        "sha256": "dad02d0ba2d6086815045db6523f496a46ba55ba95851fb9a01ad06d1923fb2d"
+      },
+      "assets/brand-tile-Dp_dGOaF.png": {
+        "bytes": 149524,
+        "sha256": "4a1bf550560a288cc93eca1f53dc01307818909894f692131f87e725f7ec9d74"
+      },
+      "assets/index-C6cg-RPK.css": {
+        "bytes": 29549,
+        "sha256": "32e9400472234d162c875dfc38d0bf0bf257b8bc1f92992006de33b2aadd2021"
+      },
+      "index.html": {
+        "bytes": 474,
+        "sha256": "f5ebe953a53819908b9e88d356abd16f256d9470d02874cc06cee37f3deb6b2b"
+      }
+    },
+    "rust": {
+      "rust-default": {
+        "passed": 726,
+        "failed": 0,
+        "ignored": 13
+      },
+      "rust-all-features": {
+        "passed": 766,
+        "failed": 0,
+        "ignored": 13
+      }
+    },
+    "fmt": true,
+    "strict_clippy": true,
+    "appimage_helper_tests": 6,
+    "license_text_check": true,
+    "npm_provenance": "reverified offline against current lock; proof archived"
+  },
+  "native_navigation": {
+    "mode": "navigation-history",
+    "case": "navigation-history",
+    "passed": true,
+    "exit_code": 0,
+    "timed_out": false,
+    "receipt": {
+      "passed": true,
+      "mode": "live",
+      "posts": 16,
+      "decoded": 0,
+      "stage": "navigation-history-complete",
+      "alert": "",
+      "connection": "synthetic-metadata-product-navigation"
+    },
+    "binary_sha256": "9497319881ef8f50f64c71db87a273d69d4db0a6f23f7529e09ea7af35cf240f",
+    "scope": "synthetic source metadata, native WebKit DOM/IPC, isolated data; no real account"
+  },
+  "native_scope": [
+    "synthetic source metadata; isolated XDG; no real account",
+    "X11 WebKit at devicePixelRatio 1.5, physical window 400x700",
+    "visible tag groups, expanded download section, no preview-switch button",
+    "tag search back to original viewer, preserved scroll, forward restores exact result",
+    "uploader profile/post-grid entry and back to original detail"
+  ],
+  "secret_service": {
+    "helper": "host /usr/bin/secret-tool",
+    "scope": "dedicated random synthetic test value, unique validation attributes; no production credential read",
+    "cross_process_store_lookup": true,
+    "test_entry_removed": true,
+    "real_account_restart_tested": false
+  },
+  "source_contract": {
+    "uploader_profile": "anonymous GET /user.json?name=fireattack; exact match name and ID 7576; partial matches rejected",
+    "uploader_posts": "anonymous GET /post.json with tags=user:fireattack, api_version=2, include_tags=1; author matched; typed tags returned",
+    "full_profile": "GET /user/show/7576 returned 302 to same-site login; redirect not followed"
+  },
+  "packaging": {
+    "requested_then_deferred": true,
+    "build_container_stopped": true,
+    "appimage_generated": false,
+    "host_system_settings_modified": false,
+    "container_only_addition": "libsecret-tools 0.20.5-2",
+    "cli_limitation": "Tauri configuration file watcher exhausted host watch quota; verified-baseline fallback prepared and helper tests passed, packaging not completed"
+  },
+  "known_limits": [
+    "Real-account restart, locked/rejected wallet, natural authentication expiry and full account switching await trial",
+    "No 1.0.2 AppImage, final ABI/source audit, or packaged startup acceptance",
+    "Saved uploader query JSON is incompatible with 1.0.1 strict parsing; rollback uses pre-upgrade backup",
+    "No independent redistribution license supplied for requested store artwork; no public Release"
+  ],
+  "logs": {
+    "frontend-offline": {
+      "path": ".tools/runtime/v102-final-checks/frontend-offline.log",
+      "sha256": "8cbdebcaa2504ead70618db2bec39eb56b65afe9b5b17286d535fff10b65187d"
+    },
+    "frontend-check": {
+      "path": ".tools/runtime/v102-final-checks/frontend-check.log",
+      "sha256": "b114c9abbef7231d0fee29d59a6c63e35596f574da0217b4523b5349800cc2b8"
+    },
+    "frontend-build": {
+      "path": ".tools/runtime/v102-final-checks/frontend-build.log",
+      "sha256": "a952048619b47706c142aa2bbb5f8d45a8990b45fb1d74590be06e2c9ba435a1"
+    },
+    "rust-default": {
+      "path": ".tools/runtime/v102-final-checks/rust-default.log",
+      "sha256": "e4246da622d258a8eb4bb30758ad9f8100d32e08894771c8b1898a707d719075"
+    },
+    "rust-all-features": {
+      "path": ".tools/runtime/v102-final-checks/rust-all-features.log",
+      "sha256": "a7d47bdf6dfdbf63b8e8721a91cb83121b5a5446d935c8bd1c9c14839b3436f2"
+    },
+    "clippy": {
+      "path": ".tools/runtime/v102-final-checks/clippy.log",
+      "sha256": "4d907525a70d215ee5a0de7fc07fe55434d54c104d5bcc87f1dfd981cfab43d3"
+    }
+  },
+  "source_sha256": {
+    "index.html": "ad2e128e6ec906fac184eba829956bc376bdc6b5a0b42c895f04a2edcfdec1d4",
+    "package-lock.json": "3a397c3a5b7c9496fc965c6fcd944a73b31347dbd7838be74417937e53ac1041",
+    "package.json": "0b214b8f20ca3d4a287285b5ea59e46ffdb494a171a7b5ba0bc7627451949028",
+    "scripts/appimage/Containerfile": "983e66e1493fbb32099171d1ecddbdf3f7a206bbee363c091cd01dbcf2882858",
+    "scripts/appimage/README.md": "359554ac840bad8427ebb393d4d7caa82cd0dbb2c72830510f0e8b89b93b03b0",
+    "scripts/appimage/build-in-container.sh": "f3134290540ff4257dc480e2bdfa0402d4d9eff238a4d700bc274e5fd015a340",
+    "scripts/appimage/rebuild_verified_appdir.py": "37123b5359012fe32480d7d6b61bfe6298a62da58646120dce579862e62e984f",
+    "scripts/appimage/test_packaging.py": "55a3bbc9f86e44008380c1cf080d03ed42b1606e5595290a0952fd4b62e2cdfc",
+    "scripts/measure_navigation_history.py": "ca0aa66c358158d602aea00d26adcbdc9a7905bf1f58aaeceb27cd1bf78f3734",
+    "scripts/webview-layout-smoke.js": "0cf824a025c06ef7cbf5e91283c50199725644d679d2480dfcb78c996f53ce06",
+    "scripts/webview-navigation-history.js": "df6597999e2f43f515c0dcc3250729ec4bab3a5c5d058af98e24650ebfcc7ecc",
+    "src-tauri/Cargo.lock": "6f438ff72df865602a5191497cfbe0c9b32da966c1f91eb62eff9779989fa36a",
+    "src-tauri/Cargo.toml": "cde3a30cd8edfc9cafb4b9214ccb3e1d487b70193e3dd75cd32d749c9fd97933",
+    "src-tauri/icons/128x128.png": "4e6b28f25ca330e138028118427229364c1659700b30536e0edfa54ee5e660a6",
+    "src-tauri/icons/128x128@2x.png": "ba8a18f2f7f133753aa6724c846bb322c46afb48f0a3a6df65aac7be0b22a3dc",
+    "src-tauri/icons/32x32.png": "25233c3af70c6ce63c831e16e342465d1dbc382f92c11cace151a014e7419e0a",
+    "src-tauri/icons/64x64.png": "a32b207cf8a64c2d723dd5b01eef4a39d99abece509e9b7c766e0b7ba340a9a0",
+    "src-tauri/icons/README.md": "229db265cc0105bf85315b9c840b5eebdadd9d4fea936622def0833d6921edb7",
+    "src-tauri/icons/icon.png": "d19cc8ecb7faf423058be0a981a4a942947c4adb996a56fde9a7910db92586d8",
+    "src-tauri/src/core/query.rs": "32870100aa3589e341d54fde585c386a6908977978e76918731de4f05ddaabf6",
+    "src-tauri/src/lib.rs": "449ddb44fd6e3fdb29e3cf2d2f401b984a55c07c13609dd9e27f525b04c16184",
+    "src-tauri/src/login_persistence.rs": "42a99792667e2e4a70b19c45e67189522e21c6b194d7ddb2f8e0ace6d6aed36f",
+    "src-tauri/src/providers.rs": "aa5b6c5a5c777b8a5960b9ff4c4f6bedb8558bb6dccd26cdb9813c9e68aa702c",
+    "src-tauri/src/providers/account_read.rs": "c57d04009212543e835a723fdce01ac367dd786227df37b1dc2f6851ca7f6f2a",
+    "src-tauri/src/providers/identity.rs": "63dd35dd51a1575aa36ed74413d772c1819da8ab848255292930c29c0fb103f6",
+    "src-tauri/src/providers/uploader.rs": "d5fe02989d7a7757d8dd2a302f30465f7a4bcb6fe7bca97a2269d9f447fbc444",
+    "src-tauri/src/providers/webpage.rs": "e7b829ede3b001f8b3f1232217b6f61c4fc6ba0a136050ed9dc8865083c29dc8",
+    "src-tauri/src/render_validation.rs": "fca1d012af9e3ecf7851fe589ce661eb090a0877d84d3c4486b533b01ced184c",
+    "src-tauri/src/resources.rs": "3b7d81cb1e8a9a6d4cbdbe47c3aa0be38f6d9ec884d29f438cbff8d140388d5d",
+    "src-tauri/src/resources/navigation.rs": "f93fad6271ba22a0b5b6ca84538a8b9b83e5a0b6d37376bec4aa14e8c8016f69",
+    "src-tauri/src/storage.rs": "781a7f63b6f937844ea449aa2f1cfe38966e59ac2a87a1b6a79a8c791326593b",
+    "src-tauri/tauri.conf.json": "3044ef8ed6f0481caa344805720f66aed73b93d8c9706da14108beefefff6073",
+    "src/App.svelte": "ff748f392c35a393e10cb8b93da5de866df056f0741b2648ab76380cc2cc8a4a",
+    "src/app.css": "d876179e03211a1145d7fda32bfd5cfff6b3dcf40085a3385f947481bbe4b3d9",
+    "src/assets/brand-hero.png": "dad02d0ba2d6086815045db6523f496a46ba55ba95851fb9a01ad06d1923fb2d",
+    "src/assets/brand-tile.png": "4a1bf550560a288cc93eca1f53dc01307818909894f692131f87e725f7ec9d74",
+    "src/lib/AccountRead.svelte": "e8cbfbc7308fab495169e56d9b517d8512be8b3c4e84b96a604347622477a1b9",
+    "src/lib/ImageViewer.svelte": "17010ddbc0f3737d678290987faa9362d5f27044acaf058204d84ac2c32f739c",
+    "src/lib/LocalFavorites.svelte": "bca2c522be9d50c1c433bcfefbe6b9c7f6bdb661f5510ba7173e300c131c9e1f",
+    "src/lib/SavedPostViewer.svelte": "c4d15c44d7f3e90f0567dbbf89c069819a31f483e9fe8f01a02734f7ddfafb58",
+    "src/lib/ViewHistory.svelte": "88f10bd08bf88c4604f69ce0590d2925a085556a4b99a067f480da8d74ac19c9",
+    "src/lib/VirtualGrid.svelte": "69a4f215bd9ba69eb0467e41b37ef2adf27d4cbb3eae605e5e5ff047fbe01cd2",
+    "src/lib/contracts.ts": "7ac2365a5c68248130c12a168014fb38c39d3b605cec4c615def58825f951808",
+    "src/lib/text.ts": "083b6efc919a44309e44ca47fe7e4f5c8e3426f6eed12885832d20ace79db296"
+  },
+  "source_snapshot": ".tools/snapshots/2026-10-31-v102-features-source",
+  "render_snapshots": {
+    "grid": {
+      "path": ".tools/runtime/navigation-history-1.0.2-confirmed/data/io.github.ChasYuan.animewallpaper/render-validation/grid.png",
+      "sha256": "da8f8f0d4f17518aee6c3c69e52cb5aaece134f22d810fcc3895ec26dcc186e2"
+    },
+    "viewer": {
+      "path": ".tools/runtime/navigation-history-1.0.2-confirmed/data/io.github.ChasYuan.animewallpaper/render-validation/viewer.png",
+      "sha256": "c0ca5dffd24f7f046e786bf8c1312793a855edf0d12f92dd733ce33f1f39874c"
+    },
+    "returned": {
+      "path": ".tools/runtime/navigation-history-1.0.2-confirmed/data/io.github.ChasYuan.animewallpaper/render-validation/returned.png",
+      "sha256": "15b72e6c5dbc179245f2146e1ecadb6bcac9552a09f300adf6d84d49894310dd"
+    }
+  }
+}

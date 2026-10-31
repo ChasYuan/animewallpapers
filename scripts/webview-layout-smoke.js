@@ -41,7 +41,7 @@
         const sample={width:innerWidth,height:innerHeight,dpr:devicePixelRatio,density,theme,
           gridHeight:viewport.clientHeight,
           controls:controls.length,gridVisible:gridRect.top>=Math.max(0,mainRect.top)-1&&gridRect.bottom<=Math.min(innerHeight,mainRect.bottom)+1,
-          headerInside:controls.length===7&&controls.every(control=>{const rect=control.getBoundingClientRect();return rect.width>0&&rect.left>=-1&&rect.right<=innerWidth+1&&rect.top>=0&&rect.bottom<=innerHeight;}),
+          headerInside:controls.length===9&&controls.every(control=>{const rect=control.getBoundingClientRect();return rect.width>0&&rect.left>=-1&&rect.right<=innerWidth+1&&rect.top>=0&&rect.bottom<=innerHeight;}),
           horizontalOverflow:document.documentElement.scrollWidth>innerWidth+1,
           mounted:document.querySelectorAll('.post-card').length};
         samples.push(sample);

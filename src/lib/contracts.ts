@@ -59,6 +59,7 @@ export type Discovery = { kind: 'latest' } | { kind: 'random' } | { kind: 'recen
   | { kind: 'calendar'; period: 'day' | 'week' | 'month'; date: { year: number; month: number; day: number } }
   | { kind: 'rankedPeriod'; period: 'day' | 'week' | 'month' | 'year'; date: { year: number; month: number; day: number } };
 export interface SearchSpec {
+  uploader?: string | null;
   site: Site; rating: Rating; page: number; limit: number;
   tags?: string[]; excludedTags?: string[];
   width?: QueryRange | null; height?: QueryRange | null;

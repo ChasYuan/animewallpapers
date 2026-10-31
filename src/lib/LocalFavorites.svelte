@@ -12,7 +12,7 @@
   import { guardFormComposition } from './form-composition';
   import { FavoritePreviewLoader, type FavoriteThumbnail } from './favorite-previews';
   import type { ConnectionPreference, Mode } from './contracts';
-  let { initialSite, rating, mode, connection, onclose, onsearch }: { initialSite: Site; rating: Rating; mode: Mode; connection: ConnectionPreference; onclose: () => void; onsearch: (site: Site, tag: string) => void } = $props();
+  let { initialSite, rating, mode, connection, onclose, onsearch, onuploader }: { initialSite: Site; rating: Rating; mode: Mode; connection: ConnectionPreference; onclose: () => void; onuploader?: (name: string) => void; onsearch: (site: Site, tag: string) => void } = $props();
   let opened = $state<{site: Site; postId: LocalInteger} | null>(null);
   let site = $state<Site>(untrack(() => initialSite));
   let dialog: HTMLDialogElement;
@@ -392,7 +392,7 @@
     <p class="notice">{text.favoriteThumbnailsHint}</p>
     {#if thumbnailError}<p role="alert" class="error">{thumbnailError}</p>{/if}
   </div>
-  {#if opened}{#key `${opened.site}-${opened.postId}`}<SavedPostViewer selected={opened} {mode} {connection} {onsearch} onclose={finishViewer} />{/key}{/if}
+  {#if opened}{#key `${opened.site}-${opened.postId}`}<SavedPostViewer {onuploader} selected={opened} {mode} {connection} {onsearch} onclose={finishViewer} />{/key}{/if}
   {#if busy}<p role="status" data-status="favorite-list-loading">{text.loading}</p>{:else if ready && !readError && items.length === 0}<p tabindex="-1" data-status="favorite-list-empty">{text.noLocalFavorites}</p>{/if}
   <ol class="favorites-list" aria-busy={busy}>
     {#each items as item (`${item.site}-${item.postId}`)}<li data-favorite-id={item.postId}>

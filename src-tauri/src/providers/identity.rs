@@ -34,7 +34,26 @@ impl fmt::Debug for CheckInput {
     }
 }
 impl CheckInput {
-    pub(super) fn validate(&self) -> Result<(), AppError> {
+    pub(crate) fn saved_secret(&self, user_id: u64) -> Result<Zeroizing<Vec<u8>>, AppError> {
+        serde_json::to_vec(&(user_id, &self.username, self.password.0.as_str()))
+            .map(Zeroizing::new)
+            .map_err(|_| AppError::contract())
+    }
+    pub(crate) fn from_saved(bytes: &[u8]) -> Result<(u64, Self), AppError> {
+        let (id, username, password): (u64, String, Secret) =
+            serde_json::from_slice(bytes).map_err(|_| AppError::contract())?;
+        let input = Self {
+            site: Site::Yandere,
+            username,
+            password,
+        };
+        input.validate()?;
+        if id == 0 || id > 9_007_199_254_740_991 {
+            return Err(AppError::contract());
+        }
+        Ok((id, input))
+    }
+    pub(crate) fn validate(&self) -> Result<(), AppError> {
         if self.site != Site::Yandere {
             return Err(AppError::new(
                 "auth_unverified",

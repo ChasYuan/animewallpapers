@@ -1070,6 +1070,25 @@ mod tests {
     }
 
     #[test]
+    fn uploader_query_reopens_without_changing_normal_query_serialization() {
+        let directory = TestDirectory::new();
+        let mut database = Database::open(&directory.database()).unwrap();
+        database.save_rating(Rating::Safe).unwrap();
+        let mut spec = SearchSpec::new(Site::Yandere, Rating::Safe, 1, 24);
+        assert!(
+            serde_json::to_value(&spec)
+                .unwrap()
+                .get("uploader")
+                .is_none()
+        );
+        spec.uploader = Some("sample_uploader".into());
+        database.save_search(spec.clone()).unwrap();
+        drop(database);
+        let database = Database::open(&directory.database()).unwrap();
+        assert_eq!(database.settings().unwrap().last_search, Some(spec));
+    }
+
+    #[test]
     fn popular_home_and_last_query_survive_restart_with_global_rating_and_calendar_date() {
         use crate::core::query::{CalendarDate, CalendarPeriod, Discovery};
         let directory = TestDirectory::new();

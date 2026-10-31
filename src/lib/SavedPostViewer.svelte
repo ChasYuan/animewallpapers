@@ -7,7 +7,7 @@
   import { text } from './text';
   import { nextSavedPostRequest } from './saved-post-request';
   import { revealPanelPage } from './panel-page';
-  let { selected, mode, connection, onclose, onsearch, onaccountchange }: { selected: { site: Site; postId: LocalInteger }; mode: Mode; connection: ConnectionPreference; onclose: (viewed: boolean) => void; onsearch: (site: Site, tag: string) => void; onaccountchange?: () => void } = $props();
+  let { selected, mode, connection, onclose, onsearch, onuploader, onaccountchange }: { selected: { site: Site; postId: LocalInteger }; mode: Mode; connection: ConnectionPreference; onclose: (viewed: boolean) => void; onuploader?: (name: string) => void; onsearch: (site: Site, tag: string) => void; onaccountchange?: () => void } = $props();
   let result = $state<ReopenedPost | null>(null);
   let busy = $state(false);
   let error = $state('');
@@ -45,7 +45,7 @@
   });
 </script>
 
-{#if result}<ImageViewer posts={[result.post]} initialIndex={0} canSearch={result.post.site === 'yandere'} connection={result.connection} fallbackReason={result.fallbackReason} {onaccountchange} onsearch={(tag) => onsearch(selected.site, tag)} onclose={() => onclose(true)} />
+{#if result}<ImageViewer {onuploader} posts={[result.post]} initialIndex={0} canSearch={result.post.site === 'yandere'} connection={result.connection} fallbackReason={result.fallbackReason} {onaccountchange} onsearch={(tag) => onsearch(selected.site, tag)} onclose={() => onclose(true)} />
 {:else}<section bind:this={requestPanel} class="favorite-batch-review" aria-label={text.reopenPost} data-saved-post-request>
   <p>{selected.site} #{selected.postId}</p>
   {#if busy}<p role="status">{text.reopeningPost}</p>{/if}
