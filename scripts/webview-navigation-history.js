@@ -28,11 +28,15 @@
     assert(!action('view-preview'));
     assert(document.querySelector('[data-file-variants]').tagName === 'SECTION');
     assert(!document.querySelector('[data-file-variants] summary'));
-    assert(document.querySelector('[data-tag-group="artist"] h3').textContent.includes('画师'));
-    assert(document.querySelector('[data-tag-group="general"] h3'));
+    const artistTile = document.querySelector('.viewer-tag-tile[data-tag-type="artist"]');
+    const generalTile = document.querySelector('.viewer-tag-tile[data-tag-type="general"]');
+    assert(artistTile.querySelector('.viewer-tag-kind').textContent.includes('画师'));
+    assert(generalTile.querySelector('.viewer-tag-kind').textContent.includes('一般'));
+    assert(artistTile.querySelector('.viewer-tag-name').getBoundingClientRect().bottom <= artistTile.querySelector('.viewer-tag-kind').getBoundingClientRect().top);
+    assert(!document.querySelector('.viewer-tag-group') && getComputedStyle(document.querySelector('.viewer-tags')).flexWrap === 'nowrap');
     await capture('viewer');
     stage = 'navigation-history-tag';
-    document.querySelector('[data-tag-group="general"] .tag-chip').click(); await idle();
+    generalTile.click(); await idle();
     const tagIds = [...document.querySelectorAll('.post-card')].map(row => row.dataset.postId);
     assert(!document.querySelector('.image-viewer') && !action('navigate-back').disabled);
     action('navigate-back').click();

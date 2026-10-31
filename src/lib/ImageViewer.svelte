@@ -162,7 +162,6 @@
   function tagLabel(kind: string | undefined) {
     return kind === 'general' ? text.tagGeneral : kind === 'artist' ? text.tagArtist : kind === 'copyright' ? text.tagCopyright : kind === 'character' ? text.tagCharacter : kind === 'circle' ? text.tagCircle : kind === 'faults' ? text.tagFaults : kind === 'style' ? text.tagStyle : text.tagTypeUnknown;
   }
-  const tagGroups = $derived([...new Set(['artist', 'copyright', 'character', 'circle', 'style', 'general', 'faults', ...post.tags.map(tag => post.tagTypes[tag] ?? 'unknown')])].map(kind => ({ kind, tags: post.tags.filter(tag => (post.tagTypes[tag] ?? 'unknown') === kind) })).filter(group => group.tags.length));
   function fileSize(bytes: number | null | undefined) {
     if (bytes == null) return text.variantUnknown;
     if (bytes < 1024) return `${bytes} B`;
@@ -405,7 +404,7 @@
   </section>
   <div class="viewer-footer">
   <div class="viewer-tags" aria-label={text.tags}>
-    {#each tagGroups as group}<section class="viewer-tag-group" data-tag-group={group.kind}><h3>{tagLabel(group.kind)}</h3><div>{#each group.tags as tag}<button class="tag-chip" title={tagLabel(group.kind)} data-tag-type={group.kind} disabled={closeRequested || !tagAllowed(tag)} onclick={() => searchImageTag(tag)} aria-label={`${text.searchTag}：${tag}`}>{tag.replaceAll('_', ' ')}</button>{/each}</div></section>{:else}<span>{text.noTags}</span>{/each}
+    {#each post.tags as tag}<button class="viewer-tag-tile" data-tag-type={post.tagTypes[tag] ?? 'unknown'} disabled={closeRequested || !tagAllowed(tag)} onclick={() => searchImageTag(tag)} aria-label={`${text.searchTag}：${tag}（${tagLabel(post.tagTypes[tag])}）`}><span class="viewer-tag-name">{tag.replaceAll('_', ' ')}</span><span class="viewer-tag-kind">{tagLabel(post.tagTypes[tag])}</span></button>{:else}<span>{text.noTags}</span>{/each}
   </div>
   <div class="viewer-bottom">
     <div><strong>{post.site} #{post.postId} · {index + 1} / {posts.length}</strong><p class="notice" data-viewer-resolution>{highReady ? requestedVariant === 'original' ? text.originalViewShown : requestedVariant === 'jpeg' ? text.jpegViewShown : text.sampleViewShown : text.previewOnly}</p><span role="status" tabindex="-1" data-save-status data-save-result={saveState}>{saveMessage}</span>{#if saveState === 'queued' || saveState === 'unknown'}<button data-action="viewer-downloads" aria-haspopup="dialog" disabled={saveBusy || closeRequested} onclick={() => { downloadsOpen = true; }}>{text.viewerDownloads}</button>{/if}</div>
