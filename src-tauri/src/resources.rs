@@ -162,6 +162,7 @@ pub struct Resources {
     network: PreviewScheduler,
     reads: reads::SharedReads,
     cache: Mutex<PreviewCache>,
+    viewer_cache: Mutex<PreviewCache>,
     disk: Mutex<Option<Arc<disk::DiskCache>>>,
     leases: Mutex<LeaseRegistry>,
     viewer_validation: Arc<Semaphore>,
@@ -211,6 +212,7 @@ impl Resources {
                 PREVIEW_CACHE_BYTES,
                 PREVIEW_CACHE_ENTRIES,
             )),
+            viewer_cache: Mutex::new(PreviewCache::new(64 * 1024 * 1024, 8)),
             disk: Mutex::new(None),
             leases: Mutex::new(LeaseRegistry {
                 entries: HashMap::new(),
@@ -290,6 +292,7 @@ impl Resources {
         // 先撤销旧租约，已排队的写入随之失效；只清预览，不访问业务数据库。
         self.cancel();
         self.cache.lock().expect("预览缓存锁").clear();
+        self.viewer_cache.lock().expect("高清缓存锁").clear();
         if let Some(cache) = self.disk_cache() {
             cache.clear().await?;
         }
@@ -868,6 +871,12 @@ impl Resources {
                 };
                 let body = match &entry.source {
                     Source::ViewerImage { image: sample, kind } => {
+                        // 只在当前有效许可内复用已校验正文；不复活旧租约。
+                        let key = viewer::cache_key(sample, *kind);
+                        let cached = self.viewer_cache.lock().expect("高清缓存锁").get(&key);
+                        if let Some(body) = cached {
+                            return Ok((body, mime));
+                        }
                         // 许可随实际解码线程退出；取消Future不提前开放另一个高清解码。
                         let validation = self.viewer_validation.clone().try_acquire_owned()
                             .map_err(|_| AppError::new("busy", "高清图片仍在处理，请稍后再试"))?;
@@ -884,7 +893,7 @@ impl Resources {
                         let format = sample.format;
                         let kind = *kind;
                         let expected_md5 = sample.md5.clone();
-                        tauri::async_runtime::spawn_blocking(move || {
+                        let body = tauri::async_runtime::spawn_blocking(move || {
                             let _validation = validation;
                             if body.len() as u64 != bytes || body.len() > viewer::budget(kind, format).bytes {
                                 return Err(AppError::new("contract", "高清正文与大小声明不符"));
@@ -897,7 +906,14 @@ impl Resources {
                             }
                             viewer::validate_body(&body, format, expected, kind)?;
                             Ok(body)
-                        }).await.map_err(|_| AppError::contract())??
+                        }).await.map_err(|_| AppError::contract())??;
+                        let _entries = self.entries.lock().expect("资源表锁");
+                        let mut cache = self.viewer_cache.lock().expect("高清缓存锁");
+                        if !self.current(entry.generation) || !*lease.active.borrow() {
+                            return Err(AppError::cancelled());
+                        }
+                        cache.insert(key, body.clone());
+                        body
                     },
                     Source::Offline(body) => {
                         #[cfg(any(test, feature = "smoke-test"))]

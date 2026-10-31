@@ -330,8 +330,8 @@ progress { accent-color: var(--accent); max-width: 100%; }
 .page-gap { padding: 0 3px; }
 @media (max-width: 700px) { .brand-icon { width: 40px; height: 40px; } .page-navigation { justify-content: flex-start; } }
 
-.viewer-footer .viewer-tags { flex-wrap: nowrap; align-items: stretch; overflow-x: auto; }
-.viewer-tag-tile { --tile-color: #526779; position: relative; display: flex; flex: 0 0 auto; flex-direction: column; justify-content: space-between; gap: 4px; min-width: 88px; max-width: 230px; min-height: 58px; padding: 10px 10px 6px; border: 1px solid transparent; border-radius: 2px; background: var(--tile-color); color: #fff; text-align: left; }
+.viewer-footer .viewer-tags { flex-wrap: wrap; align-items: stretch; overflow-x: hidden; overflow-y: auto; max-height: min(220px, 32dvh); }
+.viewer-tag-tile { --tile-color: #526779; position: relative; display: flex; flex: 0 0 auto; flex-direction: column; justify-content: space-between; gap: 4px; min-width: 88px; max-width: min(230px, 100%); min-height: 58px; padding: 10px 10px 6px; border: 1px solid transparent; border-radius: 2px; background: var(--tile-color); color: #fff; text-align: left; }
 .viewer-tag-tile::before { content: ''; position: absolute; top: 0; left: 0; border-top: 9px solid #ffffff80; border-right: 9px solid transparent; }
 .viewer-tag-tile:hover:not(:disabled) { background: var(--tile-color); filter: brightness(1.12); }
 .viewer-tag-name { font-size: 13px; line-height: 1.3; white-space: normal; overflow-wrap: anywhere; }

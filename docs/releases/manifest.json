@@ -729,6 +729,20 @@
       "evidence": "docs/validation/viewer-tag-tiles-2026-10-31.json",
       "source_snapshot": ".tools/snapshots/2026-10-31-v102-tag-tiles",
       "binary_name": "anime-wallpaper"
+    },
+    {
+      "id": "trial-1.0.2-detail-refinement-2026-10-31",
+      "kind": "ordinary-native-trial",
+      "date": "2026-10-31",
+      "version": "1.0.2",
+      "binary_name": "anime-wallpaper",
+      "binary_sha256": "e60d7f7c5e9ce5d9f743be665ee394542d76c155a8fcc86c00333c5e85e5f8cc",
+      "binary_bytes": 27981536,
+      "run": ".tools/ordinary/1.0.2-detail-refinement-2026-10-31/run.sh",
+      "activation": "prepared; first run backs up after old tag-tiles window exits",
+      "appimage": false,
+      "evidence": "docs/validation/viewer-detail-refinement-2026-10-31.json",
+      "source_snapshot": ".tools/snapshots/2026-10-31-v102-detail-refinement"
     }
   ],
   "write_back_scope": {

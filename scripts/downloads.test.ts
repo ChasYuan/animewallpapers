@@ -284,3 +284,9 @@ test('空间和权限失败保留具体恢复入口，未知提交仍不能打�
     assert.equal(downloadFailureHint({...failed,errorCode:'/private/raw/errno'}),text.downloadFailureHint);
   }
 });
+
+test('取消首次目录选择是明确未提交，不提示结果未知', () => {
+  const result = downloadSubmissionError({code:'download_directory_cancelled'});
+  assert.equal(result.unknown, false);
+  assert.match(result.message, /取消.*未开始下载/);
+});
