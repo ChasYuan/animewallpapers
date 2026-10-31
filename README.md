@@ -2,7 +2,7 @@
 
 在 Linux 桌面浏览、收藏和下载 yande.re 动漫图片。
 
-animewallpapers 将在线搜索、高清查看、本地图库与下载管理放在一个轻量桌面界面中。当前正式版本为 **1.0.1**，以 **Linux x86_64 AppImage** 分发。
+animewallpapers 将在线搜索、高清查看、本地图库与下载管理放在一个轻量桌面界面中。当前正式版本为 **1.0.2**，以 **Linux x86_64 AppImage** 分发。
 
 ## 功能
 
@@ -15,20 +15,20 @@ animewallpapers 将在线搜索、高清查看、本地图库与下载管理放�
 
 ## 获取与启动
 
-使用正式交付中的 `animewallpapers-1.0.1-x86_64.AppImage`。交付同时包含校验清单、许可与对应第三方源码材料；仓库仅跟踪源码和发行记录，二进制附件不纳入 Git。目前仓库没有已核实的 GitHub Release 下载地址。
+使用正式交付中的 `animewallpapers-1.0.2-x86_64.AppImage`。交付同时包含校验清单、许可与对应第三方源码材料；仓库仅跟踪源码和发行记录，二进制附件不纳入 Git。目前仓库没有已核实的 GitHub Release 下载地址。
 
 ```bash
-chmod +x animewallpapers-1.0.1-x86_64.AppImage
-./animewallpapers-1.0.1-x86_64.AppImage
+chmod +x animewallpapers-1.0.2-x86_64.AppImage
+./animewallpapers-1.0.2-x86_64.AppImage
 ```
 
 若系统无法使用 FUSE：
 
 ```bash
-./animewallpapers-1.0.1-x86_64.AppImage --appimage-extract-and-run
+./animewallpapers-1.0.2-x86_64.AppImage --appimage-extract-and-run
 ```
 
-在完整交付目录执行 `sha256sum -c SHA256SUMS` 可核对文件。详细说明见 [1.0.1 发行说明](docs/releases/appimage-1.0.1.md)。
+在完整交付目录执行 `sha256sum -c SHA256SUMS` 可核对文件。详细说明见 [1.0.2 发行说明](docs/releases/appimage-1.0.2.md)。
 
 ## 系统要求
 
@@ -40,15 +40,17 @@ chmod +x animewallpapers-1.0.1-x86_64.AppImage
 
 ## 数据与隐私
 
-收藏、历史、设置、下载记录和账号镜像保存在本机。账号会话仅保留在内存，退出后需重新登录；登录和评分操作会与源站通信。超时或结果未知时先核验，不自动重复写入。
+收藏、历史、设置、下载记录和账号镜像保存在本机。可使用系统钱包记住登录，重启会重新认证并核对账号身份；钱包不可用时只保留内存会话。登录和评分操作会与源站通信。超时或结果未知时先核验，不自动重复写入。
 
 默认数据目录为 `~/.local/share/io.github.ChasYuan.animewallpaper`，缓存目录为 `~/.cache/io.github.ChasYuan.animewallpaper`，遵循 XDG 设置；下载使用你选择的目录。清理缓存不会删除本地收藏或已下载文件。
 
 升级或回退前请退出应用并备份完整数据目录。仓库试用数据不会自动导入正式 AppImage。参见 [隐私说明](docs/PRIVACY.md)与[升级恢复指南](docs/UPGRADE_RECOVERY.md)。
 
-## 开发中的 1.0.2
+## 1.0.2 更新
 
-源码已加入系统安全存储记住登录、会话内返回／前进、投稿者投稿页，并调整详情下载区、标签分组与应用图标。按用户最新要求暂不打包 AppImage，当前正式下载与启动入口仍为上面的 1.0.1；本机普通 Release 试用已提供 `bash scripts/run-trial.sh`，详见 [试用入口](docs/TRIAL.md#本机-102-试用入口)。实现与实际验证见 [状态](STATUS.md)，后续打包草案见 [1.0.2 说明](docs/releases/appimage-1.0.2.md)。
+增加系统安全存储记住登录、会话内返回／前进和投稿者投稿页；详情默认高清、下载区展开、标签块显示类别并自动换行，已校验高清正文在内存中有界复用。底部数字页码随滚动更新，支持输入页码直接跳转；未设置下载目录时先确认目录。正式交付为本机个人使用包，源码和发行记录同步至私有仓库，没有创建公开 Release。
+
+正式包位于 `releases/1.0.2/`。仓库普通试用仍使用 `.tools/trial-data`，不会自动导入正式数据。验证与边界见 [状态](STATUS.md) 和 [发行说明](docs/releases/appimage-1.0.2.md)。
 
 ## 文档与开发
 
@@ -64,4 +66,4 @@ chmod +x animewallpapers-1.0.1-x86_64.AppImage
 
 ## 许可
 
-应用自有代码目前**保留版权，未授予公开复制、修改或再分发许可**，详见[应用许可](docs/APPLICATION_LICENSE.md)。第三方组件与图标适用各自许可证，参见[第三方声明](docs/THIRD_PARTY_NOTICES.md)和[AppImage 许可材料说明](docs/releases/appimage-1.0.1-licenses.md)。图片权利属于各自权利人，请遵守源站条款及作品授权。
+应用自有代码目前**保留版权，未授予公开复制、修改或再分发许可**，详见[应用许可](docs/APPLICATION_LICENSE.md)。第三方组件与图标适用各自许可证，参见[第三方声明](docs/THIRD_PARTY_NOTICES.md)和[AppImage 许可材料说明](docs/releases/appimage-1.0.2-licenses.md)。图片权利属于各自权利人，请遵守源站条款及作品授权。

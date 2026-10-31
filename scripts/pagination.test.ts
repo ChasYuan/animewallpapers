@@ -160,3 +160,12 @@ test('页码链接保留首页、相邻页和省略号，仅在末页确定时�
   assert.deepEqual(pageLinks(12,12),[1,'gap',10,11,12]);
   assert.deepEqual(pageLinks(MAX_PAGE,null),[1,'gap',998,999,1000]);
 });
+
+import { parsePageInput } from '../src/lib/pagination.ts';
+test('页码输入只接受范围内的十进制整数', () => {
+  assert.equal(parsePageInput(' 25 '), 25);
+  assert.equal(parsePageInput('1000'), 1000);
+  assert.equal(parsePageInput('12', 12), 12);
+  assert.equal(parsePageInput('13', 12), null);
+  for (const value of ['', '0', '-1', '1001', '1.5', '1e2', '+2', 'NaN', '12345']) assert.equal(parsePageInput(value), null);
+});

@@ -31,6 +31,14 @@
   assert(action('next-page').disabled);assert(document.querySelector('[data-page="12"]').getAttribute('aria-current')==='page');
   await capture('grid');
   await select(1);assert(action('previous-page').disabled);assert(current()===1);
+  stage='numbered-pages-input';
+  const input=document.querySelector('[data-setting="jump-page"]');
+  const enter=async value=>{input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));input.form.requestSubmit();await pause(100);};
+  await enter('10');await idle();await wait(()=>current()===10);assert(current()===10);
+  for(const value of ['0','-1','1.5','1e2','1001']) {await enter(value);assert(current()===10&&input.getAttribute('aria-invalid')==='true');}
+  await enter('12');await idle();await wait(()=>current()===12);assert(action('next-page').disabled);
+  await enter('13');assert(current()===12&&input.getAttribute('aria-invalid')==='true');
+  await enter('1');await idle();await wait(()=>current()===1);assert(input.getAttribute('aria-invalid')==='false');
   assert(document.visibilityState==='visible');passed=true;stage='numbered-pages-complete';
  }catch(error){stage+='-'+String(error?.message??'failed');}
  const alert=[...document.querySelectorAll('.error')].map(n=>n.textContent).join(' | ').slice(0,400);

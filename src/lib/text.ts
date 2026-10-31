@@ -1,5 +1,5 @@
 export const text = {
-  pageNavigation: '页码导航', pageNumber: '页码',
+  jumpToPage: '跳至页码', jump: '跳转', pageRange: '请输入范围内的整数页码：', pageNavigation: '页码导航', pageNumber: '页码',
   retry: '重试',
   back: '返回', forward: '前进', rememberLogin: '记住登录（使用系统安全存储）',
   tagCircle: '社团', tagStyle: '风格', tagFaults: '图像问题', uploaderPosts: '投稿图片', uploaderProfile: '投稿者资料', uploaderProfileLimited: '公开资料仅提供账号名称与 ID；更多资料需在源站登录后查看。',

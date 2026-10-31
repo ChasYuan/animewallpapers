@@ -743,6 +743,38 @@
       "appimage": false,
       "evidence": "docs/validation/viewer-detail-refinement-2026-10-31.json",
       "source_snapshot": ".tools/snapshots/2026-10-31-v102-detail-refinement"
+    },
+    {
+      "id": "appimage-1.0.2",
+      "kind": "personal-formal-appimage",
+      "date": "2026-10-31",
+      "version": "1.0.2",
+      "file": "releases/1.0.2/animewallpapers-1.0.2-x86_64.AppImage",
+      "bytes": 85871096,
+      "sha256": "7e581cccc9de118596c4801978ae57d943e9f031d58c55e6c17799d62ed17ec5",
+      "embedded_binary_sha256": "6dc6bcc827b538c0f01e5591bb5bb1c73f529a8a4cb05f6242a522f50fc901bb",
+      "ordinary_release": true,
+      "third_party_sources": {
+        "file": "third-party-sources-1.0.2.tar.zst",
+        "bytes": 450095863,
+        "sha256": "7985a39e04d18d9846c84337ea50888ba9c67398b948793ac0470cf5ac5b78b7",
+        "files_verified": 499
+      },
+      "materials_directory": "releases/1.0.2",
+      "source_snapshot": ".tools/snapshots/2026-10-31-appimage-1.0.2-formal",
+      "source_snapshot_sha256": "c71f7dc17a9bbdca9fb07df57457d434c209ae87be9c30951264803877942d62",
+      "verified": [
+        "16 frontend/tool groups",
+        "727 default / 767 all-feature Rust tests, 13 ignored each",
+        "fmt and strict Clippy",
+        "23 native page-input and scrolling assertions; 28 native navigation/viewer/directory assertions",
+        "169 ELF / 493 file provenance and GLIBC 2.35 audit",
+        "Ubuntu 22.04 Xvfb extract; KDE Wayland/FUSE; KDE X11 extract final-package probes",
+        "packaged helper synthetic wallet store/lookup/clear",
+        "499 source archive files and 186 delivery checksum entries"
+      ],
+      "evidence": "docs/validation/appimage-1.0.2-2026-10-31.json",
+      "public_release": false
     }
   ],
   "write_back_scope": {
