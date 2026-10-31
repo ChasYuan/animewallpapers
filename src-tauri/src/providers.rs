@@ -9,6 +9,7 @@ pub mod sample;
 mod tag_types;
 pub mod tags;
 mod tags_webpage;
+pub mod uploader;
 pub mod webpage;
 use crate::core::{
     AppError, ConnectionPath, ConnectionPreference, ContentRating, Post, SearchSpec, Site,
@@ -47,6 +48,9 @@ pub fn list_url(spec: &SearchSpec) -> Result<Url, AppError> {
         _ => None,
     };
     let mut tags = spec.tags;
+    if let Some(name) = spec.uploader {
+        tags.push(format!("user:{name}"));
+    }
     if let Some(range) = &spec.date_range {
         use crate::core::query::{civil_date, epoch_day};
         tags.push(format!(
@@ -323,7 +327,7 @@ pub async fn parse_body(
         if spec.api_only() && connection != ConnectionPath::Api {
             return Err(AppError::new(
                 "discovery_unavailable",
-                "时段评分排行需要源站API实时读取",
+                "当前查询需要源站API实时读取",
             ));
         }
         if spec.is_popular() {
@@ -562,6 +566,11 @@ pub fn parse_api_list(body: &[u8], spec: &SearchSpec) -> Result<Vec<ParsedPost>,
         }
     }
     let mut posts = parse_posts(page.posts, spec)?;
+    if let Some(name) = &spec.uploader
+        && posts.iter().any(|item| item.post.uploader != *name)
+    {
+        return Err(AppError::contract());
+    }
     for item in &mut posts {
         item.post.tag_types = item
             .post

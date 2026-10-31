@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, onDestroy, tick } from 'svelte';
   import { invoke, isTauri } from '@tauri-apps/api/core';
+  import brandHero from './assets/brand-hero.png';
   import VirtualGrid from './lib/VirtualGrid.svelte';
   import ImageViewer from './lib/ImageViewer.svelte';
   import LocalFavorites from './lib/LocalFavorites.svelte';
@@ -73,11 +74,74 @@
   let displayError = $state('');
   let displayNotice = $state('');
   let selectedIndex = $state<number | null>(null);
-  let grid = $state<{ restorePostFocus: (post: Post) => Promise<void> }>();
+  let grid = $state<{ restorePostFocus: (post: Post) => Promise<void>; position: () => {scrollTop: number; activeIndex: number; containerScrollTop?: number}; restorePosition: (position: {scrollTop: number; activeIndex: number; containerScrollTop?: number}) => Promise<void> }>();
+  type BrowsingState = { id?: number; spec: SearchSpec; mode: Mode; connection: ConnectionPreference; path: ConnectionPath | null; fallback: string | null; windows: {page: number; ids: number[]}[]; canNext: boolean; visiblePage: number; position: {scrollTop: number; activeIndex: number; containerScrollTop?: number}; selectedIndex: number | null };
+  let backStack = $state<BrowsingState[]>([]), forwardStack = $state<BrowsingState[]>([]);
+  let loadedView: BrowsingState | null = null;
+  let navigationBusy = $state(false), navigationError = $state('');
+  let uploader = $state<string | null>(null);
+  let uploaderProfile = $state<{id: number; name: string} | null>(null), uploaderError = $state('');
+  let loginNotice = $state('');
+  async function checkpoint(): Promise<BrowsingState | null> {
+    if (!loadedView || !posts.length) return null;
+    const saved = { ...loadedView, position: grid?.position() ?? loadedView.position, visiblePage, selectedIndex: loadedView.selectedIndex };
+    saved.id = await invoke<number>('checkpoint_navigation', { tokens: posts.map(post => post.previewToken), keep: [...backStack, ...forwardStack].flatMap(item => item.id ? [item.id] : []) });
+    return saved;
+  }
+  function applyBrowsingSpec(spec: SearchSpec) {
+    site = spec.site; uploader = spec.uploader ?? null; queryLimit = spec.limit; sort = spec.sort ?? 'latest'; direction = spec.direction ?? 'desc';
+    rating = spec.rating; restoreDiscovery(spec.discovery);
+    query = {tags: spec.tags ?? [], excludedTags: spec.excludedTags ?? []};
+    restoreScoreRange(spec.aggregateScore); restoreDimensions(spec); restoreAspect(spec.aspectRatio); restoreDates(spec.dateRange);
+    searchInput = formatTagSearch(query); searchError = '';
+  }
+  async function navigateHistory(direction: 'back' | 'forward') {
+    const stack = direction === 'back' ? backStack : forwardStack, target = stack.at(-1);
+    if (!target?.id || loading || navigationBusy || clearingPreviews) return;
+    navigationBusy = true; navigationError = '';
+    const current = ++generation;
+    try {
+      const outgoing = await checkpoint();
+      const restored = await invoke<Post[]>('restore_navigation', {id: target.id, generation: current});
+      if (disposed || current !== generation) return;
+      if (direction === 'back') { backStack = backStack.slice(0, -1); if (outgoing) forwardStack = [...forwardStack, outgoing].slice(-10); }
+      else { forwardStack = forwardStack.slice(0, -1); if (outgoing) backStack = [...backStack, outgoing].slice(-10); }
+      applyBrowsingSpec(target.spec); mode = target.mode; connection = target.connection;
+      activeConnection = target.path; fallbackReason = target.fallback; posts = restored;
+      pageWindow = target.windows.map(window => ({page: window.page, posts: window.ids.flatMap(id => { const post = restored.find(item => item.postId === id); return post ? [post] : []; })}));
+      page = pageWindow.at(-1)?.page ?? 1; visiblePage = target.visiblePage; canNext = target.canNext; forwardAvailable = canNext;
+      resourceGeneration = current; error = ''; loading = false; pendingList = 0; appendFailed = false; listStopped = false;
+      pagination.reset(); ++gridRevision; selectedIndex = null;
+      loadedView = {...target, id: undefined};
+      await grid?.restorePosition(target.position);
+      selectedIndex = target.selectedIndex;
+      void saveRating(); void readUploader();
+    } catch (cause) { navigationError = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : String(cause); }
+    finally { navigationBusy = false; }
+  }
+  function navigationKey(event: KeyboardEvent) {
+    if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && ['ArrowLeft', 'ArrowRight'].includes(event.key) && !document.querySelector('dialog[open]')) {
+      event.preventDefault(); void navigateHistory(event.key === 'ArrowLeft' ? 'back' : 'forward');
+    }
+  }
+  async function readUploader() {
+    const name = uploader; uploaderProfile = null; uploaderError = '';
+    if (!name || mode === 'offline') return;
+    try { const value = await invoke<{id: number; name: string}>('get_uploader_profile', {name}); if (uploader === name) uploaderProfile = value; }
+    catch (cause) { if (uploader === name) uploaderError = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : String(cause); }
+  }
+  function openUploader(name: string) {
+    if (loading || clearingPreviews || navigationBusy) return;
+    selectedIndex = null; favoritesOpen = false; viewHistoryOpen = false; accountReadOpen = false;
+    uploader = name; connection = 'auto'; mode = 'live'; query = {tags: [], excludedTags: []}; searchInput = ''; restoreDiscovery(); sort = 'latest'; direction = 'desc'; queryLimit = 24;
+    restoreScoreRange(null); restoreDimensions({}); restoreAspect(null); restoreDates(null);
+    void readUploader(); void load(true);
+  }
   async function finishGridViewer() {
     const post = selectedIndex === null ? null : posts[selectedIndex];
     const current = generation;
     selectedIndex = null;
+    if (loadedView) loadedView.selectedIndex = null;
     await tick();
     if (!disposed && current === generation && post) await grid?.restorePostFocus(post);
   }
@@ -163,6 +227,7 @@
   }
   function openDiscovery(next: 'latest' | 'popular') {
     if (!settingsReady || clearingPreviews) return;
+    uploader = null; uploaderProfile = null;
     if (next === 'popular') {
       try {
         const period = popularPeriod === 'recent' ? 'day' : popularPeriod;
@@ -251,6 +316,12 @@
   const ratingOptions: Rating[] = ['all', 'safe', 'questionable', 'explicit'];
 
   async function load(reset = false, focusOrigin?: Element | null, append = false, prepend = false) {
+    if (navigationBusy) return;
+    const navigationRequest = ++generation;
+    if (!append && loadedView && posts.length && isTauri()) {
+      try { const previous = await checkpoint(); if (navigationRequest !== generation) return; if (previous) { backStack = [...backStack, previous].slice(-10); forwardStack = []; } }
+      catch { if (navigationRequest !== generation) return; navigationError = '未能保存上一浏览状态'; }
+    }
     selectedIndex = null;
     if (reset) { page = 1; activeConnection = null; pagination.reset(); }
     // 同一查询后续页固定首个成功路径，自动切换时从第一页重新读取。
@@ -268,7 +339,7 @@
     loading = true; pendingList = current;
     if (focusOrigin !== undefined) void revealListPending(focusOrigin, () => !disposed && current === generation && loading);
     try {
-      const spec: SearchSpec = { site, rating, page, limit: queryLimit, dateRange, sort, direction, discovery: copyDiscovery(discovery), aggregateScore: scoreRange, width: widthRange, height: heightRange, aspectRatio: aspectRange, ...query };
+      const spec: SearchSpec = { site, uploader, rating, page, limit: queryLimit, dateRange, sort, direction, discovery: copyDiscovery(discovery), aggregateScore: scoreRange, width: widthRange, height: heightRange, aspectRatio: aspectRange, ...query };
       const result = await invoke<Page>('list_posts', {
         spec, mode, generation: resourceGeneration, connection: selectedConnection,
         retainTokens: append ? posts.map(post => post.previewToken) : null,
@@ -287,6 +358,7 @@
         canNext = forwardAvailable;
         activeConnection = result.connection;
         fallbackReason = result.fallbackReason;
+        loadedView = { spec: JSON.parse(JSON.stringify(spec)), mode, connection, path: activeConnection, fallback: fallbackReason, windows: pageWindow.map(item => ({page: item.page, ids: item.posts.map(post => post.postId)})), canNext, visiblePage, position: {scrollTop: 0, activeIndex: 0}, selectedIndex: null };
         // 仅保存被当前代次接受的成功查询，失败及未提交草稿不覆盖旧记录。
         if (settingsRestored) {
           querySaveError = '';
@@ -349,7 +421,7 @@
         settingsRestored = true;
         const initialSearch = startupSearch(settings);
         if (initialSearch) {
-          site = initialSearch.site;
+          site = initialSearch.site; uploader = initialSearch.uploader ?? null; void readUploader();
           queryLimit = initialSearch.limit;
           direction = initialSearch.direction ?? 'desc';
           sort = initialSearch.sort ?? 'latest';
@@ -434,6 +506,7 @@
     void load(true);
   }
   function siteChanged() {
+    uploader = null; uploaderProfile = null;
     restoreDiscovery(); queryLimit = 24;
     restoreScoreRange(null);
     restoreDimensions({}); restoreAspect(null); restoreDates(null);
@@ -447,6 +520,7 @@
     try { selectedQuery = imageTagQuery(selectedSite, tag); }
     catch { searchError = text.searchInvalid; return; }
     const origin = document.activeElement;
+    uploader = null; uploaderProfile = null;
     selectedIndex = null; favoritesOpen = false; viewHistoryOpen = false;
     // 热门不支持标签；点图中标签时明确转入普通搜索。
     if (popular) { restoreDiscovery(); queryLimit = 24; sort = 'latest'; direction = 'desc'; }
@@ -456,7 +530,7 @@
     searchInput = formatTagSearch(query);
     void load(true, origin);
   }
-  function currentSearch(): SearchSpec { return { site, rating, page: 1, limit: queryLimit, dateRange, sort, direction, discovery: copyDiscovery(discovery), aggregateScore: scoreRange ? { ...scoreRange } : null, width: widthRange ? { ...widthRange } : null, height: heightRange ? { ...heightRange } : null, aspectRatio: aspectRange ? { ...aspectRange } : null, tags: [...query.tags], excludedTags: [...query.excludedTags] }; }
+  function currentSearch(): SearchSpec { return { site, uploader, rating, page: 1, limit: queryLimit, dateRange, sort, direction, discovery: copyDiscovery(discovery), aggregateScore: scoreRange ? { ...scoreRange } : null, width: widthRange ? { ...widthRange } : null, height: heightRange ? { ...heightRange } : null, aspectRatio: aspectRange ? { ...aspectRange } : null, tags: [...query.tags], excludedTags: [...query.excludedTags] }; }
   function sortChanged() { if (sort === 'ratio' || sort === 'random') direction = 'desc'; void load(true); }
   function acceptSaved(searches: SavedSearch[], renamedId?: LocalInteger) {
     savedDrafts = savedNameDrafts(savedSearches, savedDrafts, searches, renamedId);
@@ -539,7 +613,7 @@
     const origin = document.activeElement;
     if (original.site !== 'yandere') return;
     const spec = restoredSearch(original, rating);
-    site = spec.site;
+    site = spec.site; uploader = spec.uploader ?? null; void readUploader();
     queryLimit = spec.limit;
     direction = spec.direction ?? 'desc';
     sort = spec.sort ?? 'latest';
@@ -554,6 +628,7 @@
   $effect(() => { document.documentElement.dataset.theme = display.theme; });
   onMount(() => {
     void initialize();
+    if (isTauri()) void invoke('get_account_read_status', {site: 'yandere'}).then(() => invoke<string>('get_login_persistence_notice')).then(value => { if (!disposed) loginNotice = value; }).catch(() => {});
     if (import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1') {
       let active = true;
       let cleanup: (() => void) | undefined;
@@ -596,6 +671,8 @@
   onDestroy(() => { disposed = true; ++generation; if (isTauri()) void invoke('cancel_requests').catch(() => {}); });
 </script>
 
+<svelte:window onkeydown={navigationKey} />
+
 {#if startupRecovery}
   <main class="startup-recovery" data-status="startup-recovery">
     <h1>{text.startupRecoveryTitle}</h1>
@@ -606,8 +683,9 @@
   {#if snapshotsOpen}<DatabaseSnapshots recoveryOnly onclose={()=>{snapshotsOpen=false;}} />{/if}
 {:else}
 <header class="app-header">
-  <div class="brand"><h1>animewallpapers</h1><p>{profile.name}</p></div>
+  <div class="brand"><img src={brandHero} alt="" class="brand-hero" /><div><h1>animewallpapers</h1><p>{profile.name}</p></div></div>
   <div class="header-tools">
+    <nav class="browse-navigation" aria-label="浏览导航"><button data-action="navigate-back" title="Alt+←" disabled={!backStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('back')}>← {text.back}</button><button data-action="navigate-forward" title="Alt+→" disabled={!forwardStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('forward')}>{text.forward} →</button></nav>
     <TagSearch bind:this={tagSearch} bind:value={searchInput} {site} {mode} {connection} disabled={!settingsReady || clearingPreviews || site !== 'yandere' || !isTauri()} onsearch={search} />
     <button class="circle-button" aria-label={text.help} onclick={openHelp}>?</button>
     <button class="circle-button" data-action="settings" aria-label={text.settings} title={text.settings} onclick={() => settingsDialog?.showModal()}>⚙</button>
@@ -717,6 +795,9 @@
   {#if settingsNotice}<p role="status" class="notice" data-status="rating-save-readback">{settingsNotice}</p>{/if}
   {#if cacheError}<p role="alert" class="error">{cacheError}</p>{/if}
   {#if listStopped}<p class="notice" role="status" data-status="list-stopped" tabindex="-1">{text.listStopped}</p>{/if}
+  {#if loginNotice}<p class="notice" role="status">{loginNotice}</p>{/if}
+  {#if navigationError}<p class="error" role="alert">{navigationError}</p>{/if}
+  {#if uploader}<section class="uploader-profile" aria-label={text.uploaderProfile}><h2>{uploader}</h2><p>{text.uploader}{uploaderProfile ? ` · ID ${uploaderProfile.id}` : ''}</p><p class="notice">{text.uploaderProfileLimited}</p>{#if uploaderError}<p class="error" role="alert">{uploaderError}</p><button onclick={readUploader}>{text.retry}</button>{/if}<h3>{text.uploaderPosts}</h3></section>{/if}
   <VirtualGrid bind:this={grid} {posts} {loading} resetKey={gridRevision} onnearend={loadNext} onnearstart={loadPrevious} onposition={gridPosition} showInfo={display.showInfo} density={display.density} renderPreviews={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE !== '1' || performancePreviewMode !== 'placeholder'} leaseOnly={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' && performancePreviewMode === 'lease-only'} onselect={(post) => { selectedIndex = posts.indexOf(post); }} onpreviewready={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' ? performancePreviewReady : undefined} onpreviewfailure={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' ? performancePreviewFailure : undefined} />
   {#if !loading && !error && duplicates > 0}<p class="notice" role="status" data-status="duplicates" tabindex="-1">{text.duplicates}：{duplicates} {text.count}{posts.length === 0 ? ` · ${text.duplicatePage}${canNext ? text.duplicateNext : ''}` : ''}</p>{/if}
   {#if !loading && !error && !listStopped && received === 0}<p data-status="empty-list" tabindex="-1">{sort === 'random' ? text.randomEmpty : text.empty}</p>{/if}
@@ -796,11 +877,11 @@
     </li>{/each}
   </ol>
 </dialog>
-{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={site === 'yandere'} onsearch={(tag) => applyImageTag(site, tag)} onclose={finishGridViewer} />{/if}
-{#if accountReadOpen}<AccountRead initialSite={site} {rating} onsearch={applyImageTag} onclose={() => { accountReadOpen = false; }} />{/if}
+{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={site === 'yandere'} onsearch={(tag) => applyImageTag(site, tag)} onuploader={openUploader} onindexchange={(index) => { if (loadedView) loadedView.selectedIndex = index; }} onclose={finishGridViewer} />{/if}
+{#if accountReadOpen}<AccountRead initialSite={site} {rating} onsearch={applyImageTag} onuploader={openUploader} onclose={() => { accountReadOpen = false; void invoke<string>('get_login_persistence_notice').then(value => { if (!disposed) loginNotice = value; }).catch(() => {}); }} />{/if}
 {#if downloadsOpen}<Downloads {mode} {connection} onclose={() => { downloadsOpen = false; }} />{/if}
 {#if snapshotsOpen}<DatabaseSnapshots onclose={()=>{snapshotsOpen=false;}} />{/if}
-{#if favoritesOpen}<LocalFavorites initialSite={site} {rating} {mode} {connection} onsearch={applyImageTag} onclose={() => { favoritesOpen = false; }} />{/if}
+{#if favoritesOpen}<LocalFavorites initialSite={site} {rating} {mode} {connection} onsearch={applyImageTag} onuploader={openUploader} onclose={() => { favoritesOpen = false; }} />{/if}
 {#if historyOpen}<SearchHistory onclose={() => { historyOpen = false; }} onapply={applySearch} />{/if}
-{#if viewHistoryOpen}<ViewHistory initialSite={site} {rating} {mode} {connection} onsearch={applyImageTag} onclose={() => { viewHistoryOpen = false; }} />{/if}
+{#if viewHistoryOpen}<ViewHistory initialSite={site} {rating} {mode} {connection} onsearch={applyImageTag} onuploader={openUploader} onclose={() => { viewHistoryOpen = false; }} />{/if}
 {/if}

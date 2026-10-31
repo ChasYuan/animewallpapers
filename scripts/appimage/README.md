@@ -22,3 +22,7 @@
 AppImage 没有加密、签名强制或库替换限制。`./程序.AppImage --appimage-extract` 后，可替换 `squashfs-root/usr/lib/` 中兼容 ABI 的动态库，运行 `squashfs-root/AppRun`。GTK 使用 `Containerfile` 中的配置；发行版源包通过 `dpkg-source -x 文件.dsc` 展开，具体构建规则在源包 `debian/` 中。运行时可按随包 `Runtime.Containerfile` 和源码重建，再用 `appimagetool --runtime-file runtime-x86_64 AppDir 输出.AppImage` 替换。
 
 生成目录可以在确认不再需要编译缓存后单独清理；保留 `releases/` 正式包及其源码材料。不要用全局 Podman 清理命令删除其他项目的镜像，也不要清理宿主共享工具或用户业务数据。
+
+## 文件监视资源不足时
+
+Tauri CLI 2.12.1 在初始化 Rust 接口时也会监视 Cargo.toml，即使是正式 build。1.0.2 本机遇到系统监视额度不足，未改宿主 sysctl：使用 `build-in-container.sh --verified-baseline` 直接以普通 `custom-protocol` 特性编译，再通过 `rebuild_verified_appdir.py` 逐项核对冻结基线的 ELF、资产与链接后复制到全新 AppDir，仅替换应用、图标、声明及 Secret Service 助手。`ANIMEWALLPAPER_BASELINE_APPDIR` 和 `ANIMEWALLPAPER_BASELINE_AUDIT` 必须指向同一已验证基线。之后重新执行完整包来源／ABI 审计、源码材料收集与最终封装；不把旧包启动证据直接算给新包。

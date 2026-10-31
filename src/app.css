@@ -303,3 +303,31 @@ progress { accent-color: var(--accent); max-width: 100%; }
 .advanced-filters input { max-width: 10rem; }
 
 [data-setting="popular-period"] { min-width: 7rem; }
+
+.browse-navigation { display: flex; gap: 4px; flex-shrink: 0; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-hero { width: 90px; height: 46px; object-fit: contain; border-radius: 6px; background: white; }
+.viewer-tag-group { width: 100%; display: flex; gap: 10px; align-items: baseline; }
+.viewer-tag-group h3 { flex: 0 0 64px; margin: 4px 0; font-size: 12px; color: var(--muted); }
+.viewer-tag-group > div { display: flex; flex-wrap: wrap; gap: 5px; }
+.viewer-variants h3 { margin: 6px 0; font-size: 14px; }
+.uploader-link { border: 0; background: transparent; padding: 0; color: inherit; text-decoration: underline; }
+.uploader-profile { margin: 8px 0; padding: 10px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+.uploader-profile h2, .uploader-profile h3, .uploader-profile p { margin: 4px 0; }
+@media (max-width: 700px) { .brand-hero { width: 54px; } .header-tools { flex-wrap: wrap; } }
+.brand { min-width: 0; max-width: 100%; flex-shrink: 1; }
+.brand > div { min-width: 0; }
+.brand-hero { flex-shrink: 0; }
+@media (max-width: 700px) { .brand h1 { font-size: clamp(18px, 4vw, 28px); letter-spacing: -.5px; overflow-wrap: anywhere; } }
+@media (max-height: 350px) { .brand { display: none; } }
+.viewer-tag-group { min-width: 0; }
+.viewer-tag-group > div { min-width: 0; flex: 1; }
+.viewer-tag-group .tag-chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .viewer-footer { grid-template-columns: minmax(0, 1fr); }
+  .viewer-footer .viewer-tags { max-height: min(110px, 20dvh); padding: 8px 12px; }
+  .viewer-tag-group h3 { flex-basis: 48px; }
+  .viewer-footer .viewer-bottom { border-left: 0; border-top: 1px solid var(--border); padding: 6px 12px; }
+  .viewer-footer .viewer-bottom > div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+  .viewer-footer .viewer-bottom p { margin: 2px 0; }
+}

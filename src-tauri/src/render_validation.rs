@@ -54,7 +54,9 @@ fn capture_allowed(mode: &str, capture: Capture) -> bool {
             | Capture::AccountNarrowLight
             | Capture::AccountNarrowDark
     );
-    if mode == "download-list-states" {
+    if mode == "navigation-history" {
+        matches!(capture, Capture::Grid | Capture::Viewer | Capture::Returned)
+    } else if mode == "download-list-states" {
         download
     } else if mode == "account-previews" {
         account

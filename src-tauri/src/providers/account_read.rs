@@ -327,12 +327,27 @@ impl AccountReader {
     pub async fn login(
         &self,
         checks: &IdentityChecks,
+        input: CheckInput,
+        generation: u64,
+    ) -> Result<ReadStatus, AppError> {
+        self.login_expected(checks, input, generation, None).await
+    }
+    pub(crate) async fn login_expected(
+        &self,
+        checks: &IdentityChecks,
         mut input: CheckInput,
         generation: u64,
+        expected_user_id: Option<u64>,
     ) -> Result<ReadStatus, AppError> {
         input.validate()?;
         self.login_with(checks, input.site, generation, async {
             let (identity, hash) = checks.authenticate(&mut input).await?;
+            if expected_user_id.is_some_and(|id| id != identity.remote_user_id) {
+                return Err(AppError::new(
+                    "identity_mismatch",
+                    "保存的账号身份与源站不符，请重新登录",
+                ));
+            }
             let api = ApiSession::new(&identity, hash);
             let page = collection_check::read_page_with_limit(
                 &checks.client,
