@@ -42,4 +42,8 @@
 
 原生标题栏显式设置 store tile，页眉移除站点字样；底部数字页码支持定位、跳转与随滚动更新。前端 13 组离线检查、类型检查、构建及 4 文件审计、Rust 格式与严格 Clippy 通过。独立原生 WebKit 的 14 项分页断言、标题栏像素比对及普通 Release 隔离窗口启动通过，见 [证据](docs/validation/pagination-icons-2026-10-31.json)。
 
-新普通 Release 位于 `.tools/ordinary/1.0.2-icons-pages-2026-10-31/`；当前旧窗口保持运行，新入口尚未激活。正常退出旧窗口后运行该目录 `run.sh`，首次启动备份并切换；同目录提供 `rollback.sh`。详见 [试用入口](docs/TRIAL.md#最新试用图标与数字页码)。仍不生成 AppImage。
+新普通 Release 位于 `.tools/ordinary/1.0.2-icons-pages-2026-10-31/`；当前旧窗口保持运行，新入口尚未激活。正常退出旧窗口后运行该目录 `run.sh`，首次启动备份并切换；同目录提供 `rollback.sh`。详见 [试用入口](docs/TRIAL.md#上轮试用图标与数字页码)。仍不生成 AppImage。
+
+## 标签块修订
+
+详情页标签改为参考图中的横向彩色块，每块上方名称、下方类别，移除分类分行。类型检查、前端构建与 4 文件产物审计通过；原生窄窗标签布局、搜索与回退共 18 项断言通过。未改 Rust、数据模型或数据库，复用此前后端验证。试用入口更新为 `.tools/ordinary/1.0.2-tag-tiles-2026-10-31/run.sh`；需先退出旧窗口，首次启动才备份和激活。见 [试用说明](docs/TRIAL.md#最新试用参考图标签块) 与 [证据](docs/validation/viewer-tag-tiles-2026-10-31.json)。
