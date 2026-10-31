@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-31",
+  "kind": "linux-kde-titlebar-icon",
+  "cause": "KDE matched StartupWMClass=anime-wallpaper to installed animewallpapers.desktop whose Icon still pointed at the old favicon; window NET_WM_ICON comparison did not validate KDE decoration",
+  "external_change": {
+    "entry": "/home/shirushi/.local/share/applications/animewallpapers.desktop",
+    "before_sha256": "d77fe2fd7cd05f6936bde9cb50875910ba0b5867657a86dfc7df717744906876",
+    "after_sha256": "ac4e5d8314e235eb4b0db6978ccb781526fa76ffd4490709b676504083220f34",
+    "old_icon": "/home/shirushi/disks/library/appimage/.icons/animewallpapers",
+    "new_icon": "/home/shirushi/Projects/animewallpaper/src-tauri/icons/icon.png"
+  },
+  "backup": ".tools/runtime/kde-titlebar-icon-2026-10-31/before.desktop",
+  "changed_fields": [
+    "Icon"
+  ],
+  "unchanged": [
+    "Exec",
+    "TryExec",
+    "StartupWMClass",
+    "installed old icon file",
+    "ordinary trial binary",
+    "business data"
+  ],
+  "cache_refresh": "kbuildsycoca6 --noincremental",
+  "existing_window_refresh": "same desktop-name property did not refresh existing cached icon; old application exited during diagnosis; same ordinary trial relaunched via run.sh",
+  "verified": {
+    "decorated_window_screenshot_before": ".tools/runtime/kde-titlebar-icon-2026-10-31/decorated-window.png",
+    "before_sha256": "bd01188cd4f8c16b1d8e9521611e6099aef627b44f58781a43e83baa5bc06bf4",
+    "decorated_window_screenshot_after": ".tools/runtime/kde-titlebar-icon-2026-10-31/decorated-window-new.png",
+    "after_sha256": "7e6daa3ca8eb727e77fb5f47df4283f810dc53c9e830dd268dd2ad5d01bef020",
+    "visual_inspection": "native titlebar now displays reference tile, not old pink favicon",
+    "capture": "Spectacle active window, own ordinary executable PID verified before capture; decorations included",
+    "program": ".tools/ordinary/1.0.2-tag-tiles-2026-10-31/anime-wallpaper",
+    "program_sha256": "b1f6b9390aa2d38fab6d04001abb0b5f461c5b524003ac67c273e5d4891faff4"
+  },
+  "upstream": "https://github.com/KDE/kwin/blob/master/src/x11window.cpp",
+  "limits": [
+    "No new package or app binary generated",
+    "Old installed desktop entry removed by user; current trial uses its embedded window tile",
+    "The project icon.png deletion observed during cleanup was preserved; it is not used by current Linux bundle config or runtime include",
+    "No app code changes or rebuild; prior application checks reused"
+  ],
+  "resolution": "Desktop Icon field was first updated, but existing window cached old decoration; user confirmed removing old installed entry during diagnosis. After old entry removal and ordinary trial relaunch, native decoration uses tile.",
+  "user_cleanup": {
+    "confirmed": true,
+    "desktop_entry_absent": true,
+    "project_icon_png_also_absent": true,
+    "preserved_deletions": true,
+    "runtime_icon_still_present": "src-tauri/icons/128x128.png"
+  }
+}

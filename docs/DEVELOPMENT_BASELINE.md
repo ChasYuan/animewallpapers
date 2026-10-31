@@ -318,3 +318,11 @@ ninja -C .tools/runtime/gtk-trackerless-2026-10-28/build-dual -j4 gdk/libgdk-3.s
 沿用项目专用 Node／Rust 与 Ubuntu 22.04 镜像。新增 `libsecret-tools 0.20.5-2` 仅安装在派生构建镜像 `localhost/animewallpapers-builder:jammy-gtk3-secret`，对应镜像 ID `ef733e23ce689685c2b039cef0661cc5e7f446cc0515a1340dd706dd4bbb7a11`；原镜像与全局宿主软件保持不变。后续 AppImage 计划随包提供助手，安全存储由宿主已有 Secret Service 承担。
 
 构建副本与缓存仍在 `.tools/appimage-build/work/`，旧 1.0.1 证据保留在该副本的 `.tools/release-evidence-1.0.1/`，本版使用独立 `.tools/release-evidence/`；源包缓存保留供后续核对复用。CLI 受宿主文件监视资源不足影响时使用 [已验证 AppDir 路径](../scripts/appimage/README.md#文件监视资源不足时)，不调整 sysctl。临时 Vite 验证服务仅监听回环并已在验证后关闭；本版没有安装全局工具、修改 shell 配置或系统库。所有工具、容器与构建目录保留供继续维护，清理仅限本项目已创建的专属目录和镜像，不能运行全局 prune。
+
+## 2026-10-31：本机 KDE 应用图标关联修复
+
+用户指出标题栏旧图标。诊断期间仅修改 `/home/shirushi/.local/share/applications/animewallpapers.desktop` 的 `Icon` 字段，从 `/home/shirushi/disks/library/appimage/.icons/animewallpapers` 改为项目 `src-tauri/icons/icon.png` 的绝对路径，备份原文件并执行 `kbuildsycoca6 --noincremental`。`Exec`、`TryExec`、`StartupWMClass` 未修改；未安装宿主依赖或修改桌面服务配置。已打开窗口仍缓存旧图。
+
+用户随后确认清理旧安装入口；该桌面文件与项目 `src-tauri/icons/icon.png` 已不在原路径，保留这些删除，不自动重建入口或恢复图标。当前 Linux 配置与程序实际引用的 `128x128.png` 等图标仍在，重新打开同一普通试用版后原生标题栏确认使用 tile。
+
+诊断时的桌面入口原文、替换稿与摘要位于 `.tools/runtime/kde-titlebar-icon-2026-10-31/`；它们是历史副本，不作为恢复用户已删除入口的自动步骤。将来如明确要求恢复旧安装入口，先重新核对用户当前安装位置与图标路径，不能直接复制旧副本。实际原生标题栏截图核验见 [证据](validation/linux-kde-titlebar-icon-2026-10-31.json)。
