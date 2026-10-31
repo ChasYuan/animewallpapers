@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-31",
+  "version": "1.0.2",
+  "kind": "ordinary-native-trial",
+  "identity": {
+    "bytes": 27857576,
+    "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+    "sha256": "2ec3e6370c7230b9a16c1a35173929ca66ef636276b8a3989af057cf451feefc",
+    "version": "1.0.2",
+    "kind": "ordinary-native-release",
+    "features": [
+      "custom-protocol"
+    ],
+    "source_commit": "8b1b4a2c3b26655472baa377ede3821141b0a4b5",
+    "source_tree": "3809ad0fd436c48a6b95f09a52705eae2f6d5052",
+    "appimage": false,
+    "scope": "current Linux x86_64 host, system GTK/WebKit libraries"
+  },
+  "stage": ".tools/ordinary/1.0.2-trial-2026-10-31",
+  "run": "bash scripts/run-trial.sh",
+  "rollback": ".tools/ordinary/1.0.2-trial-2026-10-31/rollback.sh",
+  "previous_stage": ".tools/ordinary/interaction-polish-2026-10-31",
+  "data": ".tools/trial-data/{data,config,cache}",
+  "backup": {
+    "path": ".tools/ordinary/1.0.2-trial-2026-10-31/before-trial",
+    "files": 723,
+    "databases": 5,
+    "verified": true
+  },
+  "startup": {
+    "kind": "ordinary-native-startup",
+    "isolated_xdg": true,
+    "passed": true,
+    "binary_sha256": "2ec3e6370c7230b9a16c1a35173929ca66ef636276b8a3989af057cf451feefc",
+    "window_visible": true,
+    "alive": true,
+    "webkit_process": true,
+    "database_checks": [
+      "ok"
+    ]
+  },
+  "build_log": ".tools/runtime/build-v102-ordinary-trial.log",
+  "build_log_sha256": "50e37c9931a8fe90c86a97445e0c2e54fc1dc5bd839d58ced0e6a46385fc9488",
+  "source_unchanged_from": "8b1b4a2c3b26655472baa377ede3821141b0a4b5",
+  "reused_checks": "docs/validation/interaction-1.0.2-2026-10-31.json",
+  "appimage_generated": false,
+  "limits": [
+    "Native executable for the current Linux x86_64 host; relies on host GTK/WebKit, not a portable distribution",
+    "Project trial data only; formal AppImage data not migrated or modified",
+    "Real account restart and locked/rejected wallet behavior await user trial; no real account writes tested"
+  ]
+}
