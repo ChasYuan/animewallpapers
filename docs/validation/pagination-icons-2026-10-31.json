@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-31",
+  "version": "1.0.2",
+  "kind": "pagination-icons-native-trial",
+  "changes": [
+    "显式设置原生窗口图标为 store tile；页眉仅显示中性 tile 和应用名",
+    "数字页码、已加载页定位、未加载页跳转；随可见窗口更新当前页，末页禁用下一页"
+  ],
+  "native_validation": {
+    "passed": true,
+    "binary_sha256": "1a83da2c78bdc3b3995db766be07a8523911f9d53b577e9ebe8f8e4030d6b8de",
+    "scope": "synthetic pages; native WebKit DOM and own-PID X11 icon; isolated XDG",
+    "native_titlebar_icon_matches_tile": true,
+    "timed_out": false,
+    "receipt": {
+      "passed": true,
+      "mode": "live",
+      "posts": 14,
+      "decoded": 0,
+      "stage": "numbered-pages-complete",
+      "alert": "",
+      "connection": "synthetic-numbered-pagination"
+    },
+    "exit_code": 0
+  },
+  "native_assertions": 14,
+  "screenshot": ".tools/runtime/numbered-pages-2026-10-31/data/io.github.ChasYuan.animewallpaper/render-validation/grid.png",
+  "checks": {
+    "frontend_offline": "13 groups passed",
+    "svelte_check": "0 errors, 0 warnings",
+    "pagination_and_grid_tests": "passed",
+    "vite_build": "passed, 4 output files",
+    "frontend_bundle_audit": ".tools/runtime/frontend-bundle-audit-icons-pages/report.json",
+    "rust_fmt": "passed",
+    "strict_clippy": "all-targets/all-features passed; pre-existing vendored glib warnings only"
+  },
+  "ordinary_trial": {
+    "identity": {
+      "bytes": 27887600,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "bb1bbb924b599af62f873ce4531bd3a3cb22f00f9344331eaaa80b6d8fc39b4f",
+      "version": "1.0.2",
+      "kind": "ordinary-native-release",
+      "features": [
+        "custom-protocol"
+      ],
+      "source_base_commit": "7250c5cf385ef0bcd15a3628a5b90ae9f57d7cd9",
+      "source_snapshot": ".tools/snapshots/2026-10-31-v102-icons-pages",
+      "appimage": false,
+      "scope": "current Linux x86_64 host, system GTK/WebKit libraries"
+    },
+    "stage": ".tools/ordinary/1.0.2-icons-pages-2026-10-31",
+    "run": ".tools/ordinary/1.0.2-icons-pages-2026-10-31/run.sh",
+    "activation": "prepared, pending normal exit of existing trial; first run validates and backs up trial-data before activation",
+    "rollback": ".tools/ordinary/1.0.2-icons-pages-2026-10-31/rollback.sh",
+    "ordinary_gui_probe": ".tools/runtime/ordinary-icons-pages-2026-10-31-verified/report.json",
+    "gui_probe_result": {
+      "alive": true,
+      "native_icon_matches": true,
+      "isolated_xdg": true
+    }
+  },
+  "reference": {
+    "url": "https://yande.re/post",
+    "observed": "anonymous HTML numbered pagination, current page and ellipsis; source total is not exposed by current app API, so no fabricated total",
+    "local_file": "/tmp/animewallpaper-pagination-source.html"
+  },
+  "limits": [
+    "No AppImage generated",
+    "Existing trial process and data retained, new activation and backup not yet executed",
+    "Synthetic native pagination does not prove real-account or long-duration behavior",
+    "Previous full Rust business regression reused; no model, IPC, database, dependency changes"
+  ],
+  "source_sha256": {
+    "src/App.svelte": "90b56b6066c194e5b948212a2c6b156e24912bb7ac6fd0ffb513919adda27789",
+    "src/lib/VirtualGrid.svelte": "fbcbde84777b7564cfc28868487ecc94736622ceb6b0cc63d2cd221ba15ae4c8",
+    "src/lib/pagination.ts": "bc4725e5dc3e3ff351bff06c174151f6d23b9534427dcab1f1ceef185651e0d6",
+    "src-tauri/src/lib.rs": "383d7631bf2858fb2d90b2fb016915d58a4176d65771e4946e47f7b931d8fcb8",
+    "scripts/webview-numbered-pages.js": "3f653954894a634bd58fcd8099260c2100cb4f0d0e2dd6c9a2b978f57dd6bc77",
+    "scripts/measure_numbered_pages.py": "c0b0ecc4eb8ede471c91587427a3029b7579d737634e647f9609f880cbb160d5"
+  },
+  "navigation_regression": {
+    "mode": "navigation-history",
+    "case": "navigation-history",
+    "passed": true,
+    "exit_code": 0,
+    "timed_out": false,
+    "receipt": {
+      "passed": true,
+      "mode": "live",
+      "posts": 16,
+      "decoded": 0,
+      "stage": "navigation-history-complete",
+      "alert": "",
+      "connection": "synthetic-metadata-product-navigation"
+    },
+    "binary_sha256": "1a83da2c78bdc3b3995db766be07a8523911f9d53b577e9ebe8f8e4030d6b8de",
+    "scope": "synthetic source metadata, native WebKit DOM/IPC, isolated data; no real account"
+  }
+}

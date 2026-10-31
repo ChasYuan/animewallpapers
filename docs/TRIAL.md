@@ -10,9 +10,21 @@
 bash scripts/run-trial.sh
 ```
 
-当前入口指向 `.tools/ordinary/1.0.2-trial-2026-10-31/`，使用现有 `.tools/trial-data`，不修改或迁移正式 AppImage 数据。旧程序及 723 文件／5 数据库的升级前备份已保留；退出程序后可运行该目录的 `rollback.sh` 回到上轮普通试用并恢复旧数据，试用后数据另存保留。
+上一轮已激活入口指向 `.tools/ordinary/1.0.2-trial-2026-10-31/`，使用现有 `.tools/trial-data`，不修改或迁移正式 AppImage 数据。旧程序及 723 文件／5 数据库的升级前备份已保留；退出程序后可运行该目录的 `rollback.sh` 回到上轮普通试用并恢复旧数据，试用后数据另存保留。
 
 此版本依赖当前主机 GTK／WebKit，适用于本机 Linux x86_64，不作为跨发行版便携包。实际身份与验证见 [试用证据](validation/trial-1.0.2-2026-10-31.json)。首次登录请勾选记住登录；系统钱包不可用时会提示仅内存登录。
+
+## 最新试用：图标与数字页码
+
+先正常退出已打开的旧试用窗口，再在项目根目录执行：
+
+```bash
+bash .tools/ordinary/1.0.2-icons-pages-2026-10-31/run.sh
+```
+
+此入口已准备，尚未替换正在运行的旧窗口。首次启动会锁定并备份 `.tools/trial-data` 到该目录 `before-trial`，核验后切换普通 Release；旧窗口未退出时拒绝切换。启动后可继续使用 `bash scripts/run-trial.sh`。回退时退出新版并运行该目录 `rollback.sh`，恢复升级前数据，同时另存试用后数据。
+
+标题栏与页眉统一使用指定 store tile，页眉不再含 yande.re 字样。底部显示数字页码与省略号，滚动加载后按可见图片更新高亮；点击已加载页定位，未加载页重新读取。接口不提供可靠总页数，只显示相邻页与已确认末页。独立原生窗口图标像素核对和 14 项分页断言通过，身份与限制见 [证据](validation/pagination-icons-2026-10-31.json)。这是当前主机普通 Release，未打包 AppImage。
 
 ## 浏览与筛选
 
