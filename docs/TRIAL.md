@@ -24,7 +24,7 @@ bash .tools/ordinary/1.0.2-tag-tiles-2026-10-31/run.sh
 
 标签改为参考 `reference/store-screenshots/3_preview_tags.jpg` 的横向彩色块：上方显示名称、下方显示类别；可横向滚动、点击搜索。保留源站标签顺序与真实类别，未知类别不推测。原生窄窗布局、标签搜索和历史恢复共 18 项断言通过，见 [本次证据](validation/viewer-tag-tiles-2026-10-31.json)。
 
-入口已准备，当前旧窗口未被替换；首次运行备份并切换，旧窗口未退出时拒绝操作。同目录 `rollback.sh` 可恢复切换前数据并保留试用后数据。普通 Release 仍仅适用于当前主机，未生成 AppImage。
+此版本已激活并启动；切换前已核验备份 726 个文件／5 个数据库。普通程序文件名已统一为启动链要求的 `anime-wallpaper`，修复此前激活报错。之后可用上述入口或 `bash scripts/run-trial.sh`。同目录 `rollback.sh` 可在退出新版后恢复切换前数据，并保留试用后数据。普通 Release 仍仅适用于当前主机，未生成 AppImage。
 
 ## 上轮试用：图标与数字页码
 

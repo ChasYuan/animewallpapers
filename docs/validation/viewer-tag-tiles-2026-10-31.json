@@ -62,5 +62,19 @@
     "src/lib/ImageViewer.svelte": "e60510c9cbdef21d7a68290db1f8b13e04ba12612d6c00b9c1786067c518731c",
     "src/app.css": "d584e84a25531893eb2a2705a1e1f9d6638aaebac96dc156576a6cb0fe3b4d19",
     "scripts/webview-navigation-history.js": "b9536d7e30fb0b52bdfa57dba2eaa0313976b493d1b500adf835a43a783a40ca"
+  },
+  "launcher_correction": {
+    "cause": "prepared ordinary binary mistakenly named animewallpapers instead of required anime-wallpaper",
+    "binary_bytes_unchanged": true,
+    "activation": "run.sh completed; current points to 1.0.2-tag-tiles-2026-10-31",
+    "backup": {
+      "files": 726,
+      "databases": 5,
+      "verified": true
+    },
+    "ordinary_window_alive": true,
+    "ordinary_window_icon_matches": true,
+    "checkpoint_tests": 5,
+    "scope": "tests cover CLI backup, activation, launcher, rollback and retained later data; real user data only backed up, not rolled back"
   }
 }
