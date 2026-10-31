@@ -42,6 +42,14 @@
   let activeIndex = $state(0);
   let focusRevision = 0;
   let disposed = false;
+  export function position() { return { scrollTop: viewport?.scrollTop ?? 0, activeIndex, containerScrollTop: viewport?.parentElement?.scrollTop ?? 0 }; }
+  export async function restorePosition(position: { scrollTop: number; activeIndex: number; containerScrollTop?: number }) {
+    await tick(); stopMotion();
+    if (disposed || !viewport) return;
+    activeIndex = Math.max(0, Math.min(posts.length - 1, position.activeIndex));
+    viewport.scrollTop = position.scrollTop; scrollTop = viewport.scrollTop;
+    if (viewport.parentElement) viewport.parentElement.scrollTop = position.containerScrollTop ?? 0;
+  }
   const geometry = $derived(densityGeometry[density]);
   // 只在整数边界变化时重建切片／行数组；可见行仍独立更新预览优先级。
   const { start, end, offset, totalHeight, visibleStart, visibleEnd } = $derived(gridWindow(posts.length, columns, height, scrollTop, geometry.height));
@@ -69,7 +77,13 @@
     // 原生已恢复到卡片时保留原锚点；只补页面空白或列表容器，不覆盖主动移焦。
     if (disposed || !viewport || (document.activeElement !== document.body && document.activeElement !== viewport)) return;
     const index = posts.indexOf(post);
-    if (index >= 0) await focusIndex(index);
+    if (index >= 0) {
+      const target = viewport.querySelector<HTMLButtonElement>(`[data-grid-index="${index}"]`);
+      const bounds = target?.getBoundingClientRect(), visible = viewport.getBoundingClientRect();
+      if (target && bounds && bounds.bottom > visible.top && bounds.top < visible.bottom) {
+        activeIndex = index; target.focus({preventScroll: true});
+      } else await focusIndex(index);
+    }
   }
 
   function navigate(event: KeyboardEvent) {

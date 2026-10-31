@@ -14,7 +14,7 @@
   import AccountVote from './AccountVote.svelte';
   import Preview from './Preview.svelte';
   import { FavoritePreviewLoader, type FavoriteThumbnail } from './favorite-previews';
-  let { initialSite, rating, onclose, onsearch }: { initialSite: Site; rating: Rating; onclose: () => void; onsearch: (site: Site, tag: string) => void } = $props();
+  let { initialSite, rating, onclose, onsearch, onuploader }: { initialSite: Site; rating: Rating; onclose: () => void; onuploader?: (name: string) => void; onsearch: (site: Site, tag: string) => void } = $props();
   let site = $state<Site>(untrack(() => initialSite));
   let dialog: HTMLDialogElement;
   let paginationFooter: HTMLElement;
@@ -31,6 +31,7 @@
   let continuous = $state(false);
   let continuousController: AbortController | null = null;
   let error = $state('');
+  let remember = $state(true), persistenceNotice = $state('');
   let pageError = $state(''), pageReady = $state(false);
   const scanLabelsReady = $derived(pageReady && !busy && !loading && !pageError && !statusUnavailable && status?.pending !== true);
   let pageKey = '';
@@ -151,9 +152,10 @@
     clearSample();
     busy = true; error = ''; ++pageRevision; loading = false; ++statusRevision; status = null; items = []; pageReady = false; pageError = ''; opened = null; verification = null; nextBefore = null;
     try {
-      const request = invoke<AccountReadStatus>('connect_account_read', { input: { site, username: usernameInput.value, password: passwordInput.value }, generation });
+      const request = invoke<AccountReadStatus>('connect_account_read', { input: { site, username: usernameInput.value, password: passwordInput.value }, generation, remember });
       clearPassword();
       const result = await request;
+      persistenceNotice = await invoke<string>('get_login_persistence_notice');
       if (!disposed && current === revision) { ++statusRevision; status = result; statusKnown = true; statusUnavailable = false; switching = false; busy = false; pendingGeneration = 0; if (restoreOnly) await load(true); else await refresh(); }
     } catch (cause) {
       clearPassword();
@@ -402,10 +404,12 @@
       <form use:guardFormComposition onsubmit={connect} autocomplete="off">
         <label>{text.accountUsername}<input bind:this={usernameInput} data-setting="account-read-username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="128" required disabled={busy || syncBusy} /></label>
         <label>{text.accountPassword}<input bind:this={passwordInput} data-setting="account-read-password" type="password" autocomplete="off" maxlength="1024" required disabled={busy || syncBusy} /></label>
+        <label><input type="checkbox" bind:checked={remember} disabled={busy || syncBusy} />{text.rememberLogin}</label>
         <div class="actions"><button data-action="connect-account-read" disabled={busy || syncBusy}>{busy ? text.accountChecking : text.accountReadConnect}</button><button data-action="restore-account-mirror" value="mirror" disabled={busy || syncBusy}>{text.accountReadRestore}</button></div>
 
       </form>
     {/if}
+    {#if persistenceNotice}<p class="notice" role="status">{persistenceNotice}</p>{/if}
     {#if status?.identity && !statusUnavailable}
       <p data-status="account-read-connected">{writeEnabled ? text.accountWriteConnected : text.accountReadConnected}：{status.identity.username}</p>
       {#if !busy && status.pending}<p role="status" class="notice" data-status="account-backend-pending">{text.accountReadBackendPending}</p>{/if}
@@ -497,7 +501,7 @@
           </li>
         {/each}
       </ol>
-      {#if opened}{#key `${opened.site}-${opened.postId}`}<SavedPostViewer selected={opened} mode="live" connection="auto" onclose={finishViewer} onaccountchange={() => { viewerAccountChanged = true; }} onsearch={(selectedSite, tag) => { close(); onsearch(selectedSite, tag); }} />{/key}{/if}
+      {#if opened}{#key `${opened.site}-${opened.postId}`}<SavedPostViewer {onuploader} selected={opened} mode="live" connection="auto" onclose={finishViewer} onaccountchange={() => { viewerAccountChanged = true; }} onsearch={(selectedSite, tag) => { close(); onsearch(selectedSite, tag); }} />{/key}{/if}
     {/if}
     {#if busy && pendingGeneration && !continuous}<p role="status">{text.accountChecking}</p>{/if}
   {/if}

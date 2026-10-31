@@ -23,11 +23,22 @@ if [[ ${1:-} != --resume-after-default ]]; then
 fi
 cargo test --release --locked --offline --manifest-path src-tauri/Cargo.toml --all-features > .tools/release-evidence/rust-all-features.log 2>&1
 cargo clippy --release --locked --offline --manifest-path src-tauri/Cargo.toml --all-targets --all-features -- -D warnings > .tools/release-evidence/clippy.log 2>&1
-npm run tauri -- build --config '{"build":{"beforeBuildCommand":""}}' --bundles appimage -- --locked --offline > .tools/release-evidence/appimage-build.log 2>&1
-appdir=.tools/target/release/bundle/appimage/animewallpapers.AppDir
+if [[ ${1:-} == --verified-baseline ]]; then
+  # 与 CLI 正式构建相同的普通 custom-protocol 特性；不启动配置文件监视器。
+  cargo build --release --locked --offline --manifest-path src-tauri/Cargo.toml --features custom-protocol > .tools/release-evidence/appimage-build.log 2>&1
+  appdir=.tools/release-evidence/AppDir
+  python3 scripts/appimage/rebuild_verified_appdir.py \
+    --baseline "${ANIMEWALLPAPER_BASELINE_APPDIR:?verified baseline required}" \
+    --audit "${ANIMEWALLPAPER_BASELINE_AUDIT:?baseline audit required}" \
+    --binary .tools/target/release/anime-wallpaper --project /workspace --output "$appdir"
+else
+  npm run tauri -- build --config '{"build":{"beforeBuildCommand":""}}' --bundles appimage -- --locked --offline > .tools/release-evidence/appimage-build.log 2>&1
+  appdir=.tools/target/release/bundle/appimage/animewallpapers.AppDir
+fi
 python3 scripts/appimage/prepare_appdir.py "$appdir"
+install -m 755 /usr/bin/secret-tool "$appdir/usr/bin/secret-tool"
 python3 scripts/appimage/audit_bundle.py \
-  --appdir .tools/target/release/bundle/appimage/animewallpapers.AppDir \
+  --appdir "$appdir" \
   --native .tools/target/release/anime-wallpaper \
   --apprun .tools/bundle-cache/tauri/AppRun-x86_64 \
   --output .tools/release-evidence/bundle-audit.json

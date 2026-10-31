@@ -14,7 +14,7 @@ pub fn list_url(spec: &SearchSpec) -> Result<Url, AppError> {
     if spec.api_only() {
         return Err(AppError::new(
             "webpage_unverified",
-            "时段评分排行请使用自动或API连接",
+            "当前查询请使用自动或API连接",
         ));
     }
     let mut url = super::list_url(spec)?;

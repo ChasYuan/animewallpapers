@@ -27,6 +27,7 @@ mod input_validation;
 mod instance;
 #[cfg(feature = "smoke-test")]
 mod list_validation;
+mod login_persistence;
 #[cfg(feature = "smoke-test")]
 mod measurement_preflight;
 #[cfg(feature = "smoke-test")]
@@ -792,26 +793,63 @@ async fn cancel_account_identity(
 async fn connect_account_read(
     input: providers::identity::CheckInput,
     generation: u64,
+    remember: Option<bool>,
     reader: State<'_, providers::account_read::AccountReader>,
     checks: State<'_, providers::identity::IdentityChecks>,
+    persistence: State<'_, login_persistence::LoginPersistence>,
 ) -> Result<providers::account_read::ReadStatus, AppError> {
     #[cfg(feature = "smoke-test")]
     if smoke_account::take_login() {
         return smoke_account::status(Site::Yandere);
     }
-    reader.login(&checks, input, generation).await
+    persistence
+        .connect(
+            &reader,
+            &checks,
+            input,
+            generation,
+            remember.unwrap_or(false),
+        )
+        .await
 }
 #[tauri::command]
 async fn get_account_read_status(
     site: Site,
     reader: State<'_, providers::account_read::AccountReader>,
+    checks: State<'_, providers::identity::IdentityChecks>,
+    persistence: State<'_, login_persistence::LoginPersistence>,
 ) -> Result<providers::account_read::ReadStatus, AppError> {
     #[cfg(feature = "smoke-test")]
     if smoke_account::enabled() {
         smoke_account::before_status().await;
         return smoke_account::status(site);
     }
+    if site == Site::Yandere {
+        persistence.restore(&reader, &checks).await;
+    }
     reader.status(site).await
+}
+#[tauri::command]
+async fn get_login_persistence_notice(
+    persistence: State<'_, login_persistence::LoginPersistence>,
+) -> Result<String, AppError> {
+    Ok(persistence.notice().await)
+}
+#[tauri::command]
+fn checkpoint_navigation(
+    tokens: Vec<String>,
+    keep: Vec<u64>,
+    state: State<'_, Arc<Resources>>,
+) -> Result<u64, AppError> {
+    state.checkpoint_navigation(tokens, &keep)
+}
+#[tauri::command]
+fn restore_navigation(
+    id: u64,
+    generation: u64,
+    state: State<'_, Arc<Resources>>,
+) -> Result<Vec<core::Post>, AppError> {
+    state.restore_navigation(id, generation)
 }
 #[tauri::command]
 async fn get_account_vote_availability(
@@ -1022,12 +1060,13 @@ async fn cancel_account_read(
     generation: u64,
     reader: State<'_, providers::account_read::AccountReader>,
     checks: State<'_, providers::identity::IdentityChecks>,
+    persistence: State<'_, login_persistence::LoginPersistence>,
 ) -> Result<(), AppError> {
     #[cfg(feature = "smoke-test")]
     if smoke_account::enabled() {
         return smoke_account::cancel();
     }
-    reader.cancel(&checks, site, generation).await
+    persistence.cancel(&reader, &checks, site, generation).await
 }
 #[tauri::command]
 async fn disconnect_account_read(
@@ -1035,12 +1074,29 @@ async fn disconnect_account_read(
     generation: u64,
     reader: State<'_, providers::account_read::AccountReader>,
     checks: State<'_, providers::identity::IdentityChecks>,
+    persistence: State<'_, login_persistence::LoginPersistence>,
 ) -> Result<(), AppError> {
     #[cfg(feature = "smoke-test")]
     if smoke_account::enabled() {
         return smoke_account::logout();
     }
-    reader.logout(&checks, site, generation).await
+    persistence
+        .disconnect(&reader, &checks, site, generation)
+        .await
+}
+
+#[tauri::command]
+async fn get_uploader_profile(
+    name: String,
+    state: State<'_, Arc<Resources>>,
+) -> Result<providers::uploader::Profile, AppError> {
+    #[cfg(feature = "smoke-test")]
+    if std::env::var("ANIMEWALLPAPER_SMOKE").as_deref() == Ok("navigation-history")
+        && providers::uploader::valid_name(&name)
+    {
+        return Ok(providers::uploader::Profile { id: 123, name });
+    }
+    providers::uploader::read(&state.client, &name).await
 }
 
 #[tauri::command]
@@ -1723,14 +1779,38 @@ async fn read_list_posts(
             Mode::Live => {
                 #[cfg(feature = "smoke-test")]
                 if preference_smoke_enabled() {
+                    let mut fixture_spec = spec.clone();
+                    if std::env::var("ANIMEWALLPAPER_SMOKE").as_deref() == Ok("navigation-history")
+                    {
+                        fixture_spec.uploader = None;
+                    }
                     let mut page = providers::parse_body(
                         include_bytes!("../fixtures/yandere-safe.json").to_vec(),
-                        spec.clone(),
+                        fixture_spec,
                         ConnectionPath::Offline,
                         state.parsers.clone(),
                     )
                     .await?;
                     page.connection = ConnectionPath::Api;
+                    if std::env::var("ANIMEWALLPAPER_SMOKE").as_deref() == Ok("navigation-history")
+                    {
+                        for item in &mut page.posts {
+                            if let Some(name) = &spec.uploader {
+                                item.post.uploader = name.clone();
+                            }
+                            for tag in &item.post.tags {
+                                item.post.tag_types.insert(
+                                    tag.clone(),
+                                    match tag.as_str() {
+                                        "jingran" | "kimishima_ao" | "wanatsu_15" => "artist",
+                                        "wuthering_waves" | "genshin_impact" => "copyright",
+                                        _ => "general",
+                                    }
+                                    .into(),
+                                );
+                            }
+                        }
+                    }
                     return Ok(page);
                 }
                 #[cfg(feature = "smoke-test")]
@@ -1913,7 +1993,8 @@ async fn read_list_posts(
 fn preference_smoke_enabled() -> bool {
     matches!(
         std::env::var("ANIMEWALLPAPER_SMOKE").as_deref(),
-        Ok("download-preference"
+        Ok("navigation-history"
+            | "download-preference"
             | "download-preference-restart"
             | "download-submission"
             | "image-tag-search")
@@ -2242,6 +2323,7 @@ fn resize_layout_smoke(
         (matches!(
             mode.as_deref(),
             Ok("layout"
+                | "navigation-history"
                 | "grid-viewer-return"
                 | "image-tag-search"
                 | "viewer-preview-retry"
@@ -4057,6 +4139,7 @@ pub fn run() -> tauri::Result<()> {
             }
             .map_err(|_| std::io::Error::other("本地数据线程启动失败"))?;
             app.manage(providers::account_read::AccountReader::new(storage.clone()));
+            app.manage(login_persistence::LoginPersistence::new(directory.clone()));
             let downloads = Arc::new(downloads::manager::Downloads::new(
                 storage.clone(),
                 directory.join("saved-previews"),
@@ -4146,6 +4229,10 @@ pub fn run() -> tauri::Result<()> {
             check_account_collection,
             check_account_collection_semantics,
             connect_account_read,
+            get_login_persistence_notice,
+            checkpoint_navigation,
+            restore_navigation,
+            get_uploader_profile,
             get_account_read_status,
             get_account_mirror,
             get_account_sync_history,
@@ -4639,6 +4726,10 @@ pub fn run() -> tauri::Result<()> {
                     webview
                         .eval(include_str!("../../scripts/webview-search-actions.js"))
                         .expect("注入搜索筛选操作验证");
+                } else if mode == "navigation-history" {
+                    webview
+                        .eval(include_str!("../../scripts/webview-navigation-history.js"))
+                        .expect("注入浏览回退验证");
                 } else if mode == "image-tag-search" {
                     webview
                         .eval(include_str!("../../scripts/webview-image-tag-search.js"))
@@ -5192,6 +5283,10 @@ pub fn run() -> tauri::Result<()> {
         check_account_collection,
         check_account_collection_semantics,
         connect_account_read,
+        get_login_persistence_notice,
+        checkpoint_navigation,
+        restore_navigation,
+        get_uploader_profile,
         get_account_read_status,
         get_account_mirror,
         get_account_sync_history,

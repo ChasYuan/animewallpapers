@@ -10,7 +10,7 @@ RUN sed -n 's/^deb /deb-src /p' /etc/apt/sources.list > /etc/apt/sources.list.d/
        wayland-protocols libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev \
        libxdamage-dev libxcomposite-dev libatk1.0-dev libatk-bridge2.0-dev \
        libfribidi-dev libpango1.0-dev libgdk-pixbuf-2.0-dev gettext \
-       dbus-x11 xvfb xauth zstd xz-utils squashfs-tools desktop-file-utils \
+       libsecret-tools=0.20.5-2 dbus-x11 xvfb xauth zstd xz-utils squashfs-tools desktop-file-utils \
     && dpkg-query -W -f='${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\n' > /build-packages.tsv
 
 # 只改变容器内 GTK；关闭有争议的 Tracker/TinySPARQL 链接。

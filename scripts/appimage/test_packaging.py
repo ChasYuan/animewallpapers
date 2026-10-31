@@ -1,6 +1,7 @@
 """启动器环境隔离回归，不启动桌面或读取真实用户数据。"""
 import os
 import hashlib
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -10,9 +11,43 @@ import unittest
 from audit_bundle import text_digest
 from prepare_appdir import without_tiff_cache
 from collect_sources import source_cached
+from rebuild_verified_appdir import rebuild
 
 
 class LauncherTests(unittest.TestCase):
+    def test_rebuild_rejects_changed_baseline_without_creating_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            baseline = root / 'baseline'
+            baseline.mkdir()
+            (baseline / 'library').write_bytes(b'changed')
+            audit = root / 'audit.json'
+            audit.write_text(json.dumps({'failures': [], 'elf': [{'file': 'library', 'sha256': hashlib.sha256(b'original').hexdigest()}], 'assets': [], 'links': []}))
+            binary = root / 'binary'
+            binary.write_bytes(b'new-program')
+            output = root / 'output'
+            with self.assertRaisesRegex(ValueError, 'baseline_content_changed'):
+                rebuild(baseline, audit, binary, root, output)
+            self.assertFalse(output.exists())
+            self.assertEqual((baseline / 'library').read_bytes(), b'changed')
+
+    def test_rebuild_rejects_escaping_links_and_existing_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            baseline = root / 'baseline'
+            baseline.mkdir()
+            binary = root / 'binary'
+            binary.write_bytes(b'program')
+            (baseline / 'escape').symlink_to('../binary')
+            audit = root / 'audit.json'
+            audit.write_text(json.dumps({'failures': [], 'elf': [], 'assets': [], 'links': [{'file': 'escape', 'target': '../binary'}]}))
+            output = root / 'output'
+            with self.assertRaisesRegex(ValueError, 'baseline_link_changed'):
+                rebuild(baseline, audit, binary, root, output)
+            output.mkdir()
+            with self.assertRaisesRegex(ValueError, 'new_output_required'):
+                rebuild(baseline, audit, binary, root, output)
+
     def test_cached_source_requires_matching_version_and_complete_hashes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
