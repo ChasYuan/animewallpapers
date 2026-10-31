@@ -2,6 +2,7 @@ from contextlib import closing
 import fcntl
 from pathlib import Path
 import sqlite3
+import sys
 import tempfile
 import unittest
 import subprocess
@@ -95,6 +96,36 @@ class CheckpointTests(unittest.TestCase):
         result = subprocess.run(['bash', str(launcher)], capture_output=True, text=True, timeout=10)
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(result.stdout, '')
+
+    def test_cli_activation_launch_and_rollback_use_ordinary_binary_name(self):
+        scripts = self.root / 'scripts'
+        scripts.mkdir()
+        for name in ('trial_checkpoint.py', 'run-trial.sh'):
+            (scripts / name).write_text((checkpoint.ROOT / 'scripts' / name).read_text())
+        data = self.root / '.tools/trial-data'
+        data.parent.mkdir()
+        self.data.rename(data)
+        stages = self.root / '.tools/ordinary'
+        for name in ('old', 'new'):
+            stage = stages / name
+            stage.mkdir(parents=True)
+            binary = stage / 'anime-wallpaper'
+            binary.write_text('#!/bin/sh\nprintf ' + name + '\n')
+            binary.chmod(0o700)
+            (stage / 'binary.sha256').write_text(checkpoint.hashlib.sha256(binary.read_bytes()).hexdigest() + '  anime-wallpaper\n')
+        (stages / 'current').symlink_to('old')
+        def command(*arguments):
+            result = subprocess.run(arguments, cwd=self.root, capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return result
+        command(sys.executable, str(scripts / 'trial_checkpoint.py'), 'backup', str(self.backup), '--activate', str(stages / 'new'))
+        self.assertEqual((stages / 'current').resolve(), stages / 'new')
+        self.assertEqual(command('bash', str(scripts / 'run-trial.sh')).stdout, 'new')
+        (data / 'config/after').write_text('keep')
+        command(sys.executable, str(scripts / 'trial_checkpoint.py'), 'rollback', str(self.backup), '--retained', str(self.retained), '--activate', str(stages / 'old'))
+        self.assertEqual(command('bash', str(scripts / 'run-trial.sh')).stdout, 'old')
+        self.assertEqual((self.retained / 'payload/config/after').read_text(), 'keep')
+        self.assertFalse((data / 'config/after').exists())
 
 
 if __name__ == '__main__':
