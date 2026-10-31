@@ -676,6 +676,31 @@
         "No independent redistribution license supplied for new icon artwork"
       ],
       "source": "docs/validation/interaction-1.0.2-2026-10-31.json"
+    },
+    {
+      "id": "ordinary-1.0.2-trial-2026-10-31",
+      "kind": "ordinary-native-trial",
+      "date": "2026-10-31",
+      "version": "1.0.2",
+      "run": "scripts/run-trial.sh",
+      "binary": ".tools/ordinary/1.0.2-trial-2026-10-31/anime-wallpaper",
+      "binary_bytes": 27857576,
+      "binary_sha256": "2ec3e6370c7230b9a16c1a35173929ca66ef636276b8a3989af057cf451feefc",
+      "backup": ".tools/ordinary/1.0.2-trial-2026-10-31/before-trial",
+      "rollback": ".tools/ordinary/1.0.2-trial-2026-10-31/rollback.sh",
+      "source_commit": "8b1b4a2c3b26655472baa377ede3821141b0a4b5",
+      "verified": [
+        "ordinary Release markers and --build-info",
+        "isolated native window and WebKit child startup",
+        "isolated SQLite quick_check",
+        "723-file / 5-database pre-trial backup verified"
+      ],
+      "known_gaps": [
+        "Native executable for the current Linux x86_64 host; relies on host GTK/WebKit, not a portable distribution",
+        "Project trial data only; formal AppImage data not migrated or modified",
+        "Real account restart and locked/rejected wallet behavior await user trial; no real account writes tested"
+      ],
+      "source": "docs/validation/trial-1.0.2-2026-10-31.json"
     }
   ],
   "write_back_scope": {
