@@ -1,0 +1,221 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "scope": "CachyOS KDE/Wayland via Xwayland; unchanged production 24-row/250ms startup recovery under smoke observer; synthetic actual JPEG files, warm filesystem, programmatic UI; no network, physical input, cold disk, high-resolution competition or general performance budget",
+  "cases": [
+    {
+      "count": 100,
+      "passed": true,
+      "raw_report": ".tools/runtime/download-recovery-scale-100-2026-10-16-a/report.json",
+      "binary_sha256": "979e6d38304d961a6b3bbdfe618979892bbed8a0b30f125d8acf959f2b158872",
+      "source_sha256": {
+        "scripts/measure_download_recovery_scale.py": "ab22c664497dfd51ac7cfceaee7e295130b2d64297e3a2920b0f00563aecf5a6",
+        "scripts/webview-download-recovery-scale.js": "604991b51281a981009645588a56b818e23f64bafdb4d9e30dd940e73de73b57",
+        "scripts/measure_performance.py": "4676bf5fcf7ac8a02382f0cf019035d0d63c3ee06bbf447fdc3b123f6f5f5a2b",
+        "scripts/check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "src-tauri/src/lib.rs": "7752c7ec5d599fdbe52cfbd6dd0ca627fa6c4d18134e45002beaceb340bda549",
+        "src-tauri/src/recovery_scale_validation.rs": "bf6d1acfc0edc2501f60ec4c1318637aef3993b1aa918b4237ca00c9e79e7dff",
+        "src-tauri/src/downloads/manager/recovery.rs": "5249ebbf872a21546cd93972b08ee85f45a4979b5a4ba00d8a4290677444cf91",
+        "src-tauri/src/downloads/manager.rs": "4d1d8a8d172d324fe504af09bcd29a672f92845a11d3258cf075a0a579d15c2b",
+        "src-tauri/src/downloads/manager/history.rs": "2e5ba35655d558097613f5f4889c8d7a3d16fe0afd8a4d8d8e649d9d03223c60",
+        "src-tauri/src/storage/download_tasks.rs": "4edb99a0e2a7479459778b9717900d0487107ef98553ae8aaa2c54b7ce9716d6",
+        "src-tauri/src/storage/download_tasks/history.rs": "63ec68d906daf4bc6939e539179e690657ff30085c66cbec95101f781138d43f",
+        "src-tauri/src/storage.rs": "0fa81a866c282b0d8068e3463a9701a7f441290c7d7a24b4b41bfa0a728394c2",
+        "src/lib/Downloads.svelte": "ee212d03e108a374ce68e1517e64c6be7943bedaa8f8dcd44197a410722294f8",
+        "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f"
+      },
+      "fixture": {
+        "count": 100,
+        "bytes_per_image": 176809,
+        "sha256": "faa80ef05955d6a34f3f414530d5099fdde1b7deb934ea20663dcbd5400b9182",
+        "width": 512,
+        "height": 384
+      },
+      "initial": {
+        "atMs": 64.0,
+        "running": true,
+        "checked": 0,
+        "verified": 0,
+        "missing": 0,
+        "failed": 0,
+        "skipped": 0,
+        "incomplete": false
+      },
+      "terminal": {
+        "atMs": 25203.0,
+        "running": false,
+        "checked": 99,
+        "verified": 99,
+        "missing": 0,
+        "failed": 0,
+        "skipped": 0,
+        "incomplete": false
+      },
+      "progress_samples": 27,
+      "operations": {
+        "cancel-review": {
+          "count": 3,
+          "p95_ms": 0.0,
+          "max_ms": 0.0
+        },
+        "page": {
+          "count": 5,
+          "p95_ms": 1.0,
+          "max_ms": 1.0
+        },
+        "review": {
+          "count": 3,
+          "p95_ms": 1.0,
+          "max_ms": 1.0
+        },
+        "ui-cancel": {
+          "count": 1,
+          "p95_ms": 27.0,
+          "max_ms": 27.0
+        },
+        "ui-review": {
+          "count": 1,
+          "p95_ms": 66.0,
+          "max_ms": 66.0
+        },
+        "verify": {
+          "count": 1,
+          "p95_ms": 9.0,
+          "max_ms": 9.0
+        }
+      },
+      "animation_heartbeat": {
+        "sampling_ms": 90,
+        "samples": 260,
+        "gap_p95_ms": 100.0,
+        "gap_p99_ms": 101.0,
+        "gap_max_ms": 103.0,
+        "full_frame_trace": false
+      },
+      "resources": {
+        "samples": 49,
+        "missing_pss": 0,
+        "peak_pss_bytes": 251460608,
+        "first_pss_median_bytes": 249023488,
+        "last_pss_median_bytes": 243948544,
+        "peak_rss_bytes": 433930240
+      },
+      "audit": {
+        "passed": true,
+        "count": 100,
+        "all_image_sha256": "faa80ef05955d6a34f3f414530d5099fdde1b7deb934ea20663dcbd5400b9182",
+        "integrity": "ok",
+        "foreign_keys": "ok",
+        "no_unrelated_business_writes": true
+      },
+      "source_unchanged_during_run": true
+    },
+    {
+      "count": 1000,
+      "passed": true,
+      "raw_report": ".tools/runtime/download-recovery-scale-1000-2026-10-16-a/report.json",
+      "binary_sha256": "979e6d38304d961a6b3bbdfe618979892bbed8a0b30f125d8acf959f2b158872",
+      "source_sha256": {
+        "scripts/measure_download_recovery_scale.py": "ab22c664497dfd51ac7cfceaee7e295130b2d64297e3a2920b0f00563aecf5a6",
+        "scripts/webview-download-recovery-scale.js": "604991b51281a981009645588a56b818e23f64bafdb4d9e30dd940e73de73b57",
+        "scripts/measure_performance.py": "4676bf5fcf7ac8a02382f0cf019035d0d63c3ee06bbf447fdc3b123f6f5f5a2b",
+        "scripts/check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "src-tauri/src/lib.rs": "7752c7ec5d599fdbe52cfbd6dd0ca627fa6c4d18134e45002beaceb340bda549",
+        "src-tauri/src/recovery_scale_validation.rs": "bf6d1acfc0edc2501f60ec4c1318637aef3993b1aa918b4237ca00c9e79e7dff",
+        "src-tauri/src/downloads/manager/recovery.rs": "5249ebbf872a21546cd93972b08ee85f45a4979b5a4ba00d8a4290677444cf91",
+        "src-tauri/src/downloads/manager.rs": "4d1d8a8d172d324fe504af09bcd29a672f92845a11d3258cf075a0a579d15c2b",
+        "src-tauri/src/downloads/manager/history.rs": "2e5ba35655d558097613f5f4889c8d7a3d16fe0afd8a4d8d8e649d9d03223c60",
+        "src-tauri/src/storage/download_tasks.rs": "4edb99a0e2a7479459778b9717900d0487107ef98553ae8aaa2c54b7ce9716d6",
+        "src-tauri/src/storage/download_tasks/history.rs": "63ec68d906daf4bc6939e539179e690657ff30085c66cbec95101f781138d43f",
+        "src-tauri/src/storage.rs": "0fa81a866c282b0d8068e3463a9701a7f441290c7d7a24b4b41bfa0a728394c2",
+        "src/lib/Downloads.svelte": "ee212d03e108a374ce68e1517e64c6be7943bedaa8f8dcd44197a410722294f8",
+        "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f"
+      },
+      "fixture": {
+        "count": 1000,
+        "bytes_per_image": 176809,
+        "sha256": "faa80ef05955d6a34f3f414530d5099fdde1b7deb934ea20663dcbd5400b9182",
+        "width": 512,
+        "height": 384
+      },
+      "initial": {
+        "atMs": 66.0,
+        "running": true,
+        "checked": 0,
+        "verified": 0,
+        "missing": 0,
+        "failed": 0,
+        "skipped": 0,
+        "incomplete": false
+      },
+      "terminal": {
+        "atMs": 254407.0,
+        "running": false,
+        "checked": 999,
+        "verified": 999,
+        "missing": 0,
+        "failed": 0,
+        "skipped": 0,
+        "incomplete": false
+      },
+      "progress_samples": 256,
+      "operations": {
+        "cancel-review": {
+          "count": 26,
+          "p95_ms": 1.0,
+          "max_ms": 1.0
+        },
+        "page": {
+          "count": 51,
+          "p95_ms": 1.0,
+          "max_ms": 14.0
+        },
+        "review": {
+          "count": 26,
+          "p95_ms": 1.0,
+          "max_ms": 1.0
+        },
+        "ui-cancel": {
+          "count": 1,
+          "p95_ms": 26.0,
+          "max_ms": 26.0
+        },
+        "ui-review": {
+          "count": 1,
+          "p95_ms": 64.0,
+          "max_ms": 64.0
+        },
+        "verify": {
+          "count": 1,
+          "p95_ms": 4.0,
+          "max_ms": 4.0
+        }
+      },
+      "animation_heartbeat": {
+        "sampling_ms": 90,
+        "samples": 2638,
+        "gap_p95_ms": 97.0,
+        "gap_p99_ms": 99.0,
+        "gap_max_ms": 101.0,
+        "full_frame_trace": false
+      },
+      "resources": {
+        "samples": 491,
+        "missing_pss": 0,
+        "peak_pss_bytes": 252188672,
+        "first_pss_median_bytes": 248563712,
+        "last_pss_median_bytes": 249072640,
+        "peak_rss_bytes": 434286592
+      },
+      "audit": {
+        "passed": true,
+        "count": 1000,
+        "all_image_sha256": "faa80ef05955d6a34f3f414530d5099fdde1b7deb934ea20663dcbd5400b9182",
+        "integrity": "ok",
+        "foreign_keys": "ok",
+        "no_unrelated_business_writes": true
+      },
+      "source_unchanged_during_run": true
+    }
+  ]
+}

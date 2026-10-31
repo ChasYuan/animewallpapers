@@ -1,0 +1,218 @@
+{
+  "date": "2026-10-19",
+  "tasks": [
+    "M3-03",
+    "M5-02",
+    "M5-03"
+  ],
+  "hypothesis": "在已有完整文件和第二项HTTP正文在途时，原生窗口关闭应正常退出；重启只暂停未决任务并复核已有文件，不重复下载或改动业务偏好。",
+  "method": "新XDG、Release+smoke、两张Rust生成JPEG经已有回环生产下载管理器；一项已提交后第二项8192/367493字节时由GTK请求关闭。两个进程都要求mapped窗口、真实Tauri CloseRequested、退出码0；禁止finish_smoke模拟成功退出。",
+  "report": {
+    "passed": true,
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "744658c51b1091d2f11dd603a65abd9f6e25e75670913e4b0c85f0429bc43576",
+    "phases": [
+      {
+        "name": "active",
+        "exit_code": 0,
+        "proof": {
+          "activity": [
+            {
+              "cancelRequested": false,
+              "phase": "reading",
+              "receivedBytes": 8192,
+              "taskId": 2,
+              "totalBytes": 367493,
+              "writtenBytes": 0
+            }
+          ],
+          "completed": [
+            1
+          ],
+          "paused": [],
+          "phase": "active",
+          "transferring": [
+            2
+          ]
+        },
+        "native_close_requested": true
+      },
+      {
+        "name": "recover",
+        "exit_code": 0,
+        "proof": {
+          "activity": [],
+          "completed": [
+            1
+          ],
+          "paused": [
+            2
+          ],
+          "phase": "recover",
+          "transferring": []
+        },
+        "native_close_requested": true
+      }
+    ],
+    "scope": "新XDG中：一项已完成＋一项真实回环传输时原生关闭，重启暂停与文件保留。",
+    "fixture": {
+      "taskIds": [
+        1,
+        2
+      ],
+      "bytes": 367493,
+      "sha256": "c0d7e2913c10e40d7b98090adb525aad77474f4e45026f3d861288c03606ad71"
+    },
+    "initial_audit": {
+      "rows": [
+        {
+          "task_id": 1,
+          "site": "yandere",
+          "post_id": 8000001,
+          "destination": "/home/user/Projects/animewallpaper/.tools/runtime/window-close-2026-10-19-a/data/io.github.ChasYuan.animewallpaper/saved-previews/yandere-8000001-sample.jpg",
+          "state": "completed",
+          "committed_bytes": 367493,
+          "revision": 2,
+          "expected_bytes": 367493,
+          "sha256": "c0d7e2913c10e40d7b98090adb525aad77474f4e45026f3d861288c03606ad71",
+          "width": 512,
+          "height": 384,
+          "needs_verification": 0,
+          "error_code": null,
+          "variant": "sample",
+          "format": "jpeg"
+        },
+        {
+          "task_id": 2,
+          "site": "yandere",
+          "post_id": 8000002,
+          "destination": "/home/user/Projects/animewallpaper/.tools/runtime/window-close-2026-10-19-a/data/io.github.ChasYuan.animewallpaper/saved-previews/yandere-8000002-sample.jpg",
+          "state": "transferring",
+          "committed_bytes": 0,
+          "revision": 0,
+          "expected_bytes": 0,
+          "sha256": null,
+          "width": null,
+          "height": null,
+          "needs_verification": 0,
+          "error_code": null,
+          "variant": "sample",
+          "format": "jpeg"
+        }
+      ],
+      "files": {
+        "yandere-8000001-sample.jpg": {
+          "bytes": 367493,
+          "sha256": "c0d7e2913c10e40d7b98090adb525aad77474f4e45026f3d861288c03606ad71"
+        }
+      },
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "unrelated_business_rows": 0
+    },
+    "recovered_audit": {
+      "rows": [
+        {
+          "task_id": 1,
+          "site": "yandere",
+          "post_id": 8000001,
+          "destination": "/home/user/Projects/animewallpaper/.tools/runtime/window-close-2026-10-19-a/data/io.github.ChasYuan.animewallpaper/saved-previews/yandere-8000001-sample.jpg",
+          "state": "completed",
+          "committed_bytes": 367493,
+          "revision": 4,
+          "expected_bytes": 367493,
+          "sha256": "c0d7e2913c10e40d7b98090adb525aad77474f4e45026f3d861288c03606ad71",
+          "width": 512,
+          "height": 384,
+          "needs_verification": 0,
+          "error_code": null,
+          "variant": "sample",
+          "format": "jpeg"
+        },
+        {
+          "task_id": 2,
+          "site": "yandere",
+          "post_id": 8000002,
+          "destination": "/home/user/Projects/animewallpaper/.tools/runtime/window-close-2026-10-19-a/data/io.github.ChasYuan.animewallpaper/saved-previews/yandere-8000002-sample.jpg",
+          "state": "paused",
+          "committed_bytes": 0,
+          "revision": 1,
+          "expected_bytes": 0,
+          "sha256": null,
+          "width": null,
+          "height": null,
+          "needs_verification": 0,
+          "error_code": "interrupted",
+          "variant": "sample",
+          "format": "jpeg"
+        }
+      ],
+      "files": {
+        "yandere-8000001-sample.jpg": {
+          "bytes": 367493,
+          "sha256": "c0d7e2913c10e40d7b98090adb525aad77474f4e45026f3d861288c03606ad71"
+        }
+      },
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "unrelated_business_rows": 0
+    },
+    "limits": [
+      "GTK请求关闭＋真实Tauri CloseRequested，非实体标题栏点击或普通非测试构建。",
+      "一份生成JPEG已完成、一项回环HTTP正文在途；非源站、账号、磁盘写入途中或掉电验收。"
+    ]
+  },
+  "checks": {
+    "python_risk_tests": 3,
+    "fmt": "passed",
+    "clippy": "all targets/all features -D warnings passed; vendor warnings unchanged",
+    "full_rust_all_features": {
+      "passed": 663,
+      "ignored": 13,
+      "failed": 0,
+      "log": ".tools/runtime/window-close-all-rust-2026-10-19.log"
+    },
+    "validation_tools": {
+      "result": "passed",
+      "log": ".tools/runtime/window-close-validation-tools-2026-10-19.log"
+    }
+  },
+  "source_snapshot": ".tools/runtime/window-close-source-2026-10-19",
+  "sources_sha256": {
+    "src-tauri/src/window_close_validation.rs": "1a4ca3102a91dae7e9f61ee90f635182fb146ea433a6c3709c0299a73464cdd7",
+    "src-tauri/src/competition.rs": "c4f98789c8045f375319cb999c3d567d69baab94866cdb19dcd29641ec205485",
+    "src-tauri/src/resources/competition.rs": "47bedcae0bc9de4f3d5ce3ff2b0f67d3411e52f848507f2f4240ec4035dab771",
+    "src-tauri/src/lib.rs": "a17b8a6d585340af3b21e6424c57f5505b3fdd5b6ca32e6abef866e9624213f3",
+    "scripts/webview-window-close.js": "848e4f07393de033fc7ab53b2951d990f6a7e15921810960ca53b8cc78793bd6",
+    "scripts/measure_window_close.py": "a317f033210707e70b8e6f3c905b3f5f8e953df752c0e75677a1b200dd334753",
+    "scripts/window_close_test.py": "13353e31b29432c1fbc554c7bd4184645db37dd9d0883055ebd8cf483515719d",
+    "src-tauri/src/downloads/manager/recovery.rs": "5249ebbf872a21546cd93972b08ee85f45a4979b5a4ba00d8a4290677444cf91",
+    "src-tauri/src/storage/download_tasks.rs": "d3684cffd469f8e7bc5f004abde9e7d6f4dae80581a1da6e9051f2dab93387e2"
+  },
+  "references": [
+    {
+      "title": "GTK Window.close: native close request",
+      "url": "https://docs.gtk.org/gtk3/method.Window.close.html"
+    }
+  ],
+  "limits": [
+    "GTK请求关闭＋真实Tauri CloseRequested，非实体标题栏点击或普通非测试构建。",
+    "一份生成JPEG已完成、一项回环HTTP正文在途；非源站、账号、磁盘写入途中或掉电验收。",
+    "在途正文尚未进入写盘：writtenBytes=0；本批没有部分图片文件，不补写盘提交途中或物理掉电验收。",
+    "当前生成夹具只含下载与偏好；不代表真实账号、全部业务数据或其他平台关闭验收。"
+  ],
+  "ordinary_release": {
+    "running_build": {
+      "bytes": 27455512,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "04cbf8c3d46cf271afe6ec04c638953e3c768ba1df81f3fe97a9cb5cd496afc7",
+      "version": "0.1.0"
+    },
+    "standard_release_preflight": "passed",
+    "test_markers_absent": true,
+    "log": ".tools/runtime/window-close-normal-build-2026-10-19.log"
+  }
+}

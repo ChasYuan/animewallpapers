@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_on": "2026-10-16",
+  "generated_on": "2026-10-31",
   "scope": {
     "cargo": "x86_64-unknown-linux-gnu all-features resolved dependency closure including build/test dependencies",
     "npm": "all lock entries; installed manifests and uninstalled optional packages distinguished",
@@ -12,10 +12,10 @@
     ]
   },
   "inputs": {
-    "cargo_lock_sha256": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
-    "package_lock_sha256": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
-    "cargo_metadata_sha256": "807ed78a1ed46a541f8575e3807acaf894c66528dde023a6011050f41b114cfa",
-    "cargo_metadata_filename": "license-metadata-security-vendor-2026-10-16.json"
+    "cargo_lock_sha256": "2667ef97e5b6d359ac410d83c643513cc650079a0ca69bd7974779f475dbc400",
+    "package_lock_sha256": "7d4b2579690d48d3f44ff01e2f034b47320fbde1789d2cd14403e6d6236185e8",
+    "cargo_metadata_sha256": "6fb6e8b28511784d012de7e13358d0501b52d8fe6ff9e8369bd32c1260235536",
+    "cargo_metadata_filename": "cargo-metadata-1.0.1.json"
   },
   "application_declared_license": null,
   "cargo": [
@@ -1777,11 +1777,11 @@
     },
     {
       "name": "rustls-webpki",
-      "version": "0.103.15",
+      "version": "0.103.16",
       "declared_license": "ISC",
       "license_file_present": false,
       "license_file_sha256": null,
-      "manifest_sha256": "828ab5e8a7973ba0eef93956128a41ac135479367ed10ddaeaec44616d395355"
+      "manifest_sha256": "5b759da0e12ee54e9b3ee5e0d3fac82e0ecee11317d464f9dfbb53e9d73d0948"
     },
     {
       "name": "ryu",
@@ -2297,11 +2297,11 @@
     },
     {
       "name": "tokio",
-      "version": "1.53.2",
+      "version": "1.53.3",
       "declared_license": "MIT",
       "license_file_present": false,
       "license_file_sha256": null,
-      "manifest_sha256": "d5da534aec653dc20626a50578d87da105303bbcfd3adbc912054d9cf138dc57"
+      "manifest_sha256": "6e6a777fce6800a5ed2a0efb672d7751445556ee40d258157938ba4506b78c35"
     },
     {
       "name": "tokio-macros",
@@ -2593,11 +2593,11 @@
     },
     {
       "name": "webpki-roots",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "declared_license": "CDLA-Permissive-2.0",
       "license_file_present": false,
       "license_file_sha256": null,
-      "manifest_sha256": "c065fa807b0670e11a766526477abf5af99074821f2fe9d6117770229884ccff"
+      "manifest_sha256": "de646fd479c785c735b30fa970d95d0b883688b9edc817aed5e6a6a3eac39013"
     },
     {
       "name": "winnow",

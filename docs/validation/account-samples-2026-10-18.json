@@ -1,0 +1,1539 @@
+{
+  "date": "2026-10-18",
+  "tasks": [
+    "M0-06",
+    "M4-02"
+  ],
+  "prepared_only": true,
+  "passed": true,
+  "scope": "Explicit ID sample observation using existing in-memory read session and Post/Anchor request pair. No real HTTP or account verification performed. Mirror remains two pages x24 filtered. No remote writes or inferred score zero.",
+  "source_archive": ".tools/runtime/account-samples-2026-10-18-c/source",
+  "source_sha256": {
+    "scripts/webview-account-samples.js": "7c17dcf9f782acb7b6cbe7781ec4ea9a1af6aed10ad77ad376b7a11ad64c1791",
+    "scripts/measure_identity.py": "ffdac7d68b8188106882410b1285d453e9bcf46ee81977062cdf5fab8f33269e",
+    "scripts/desktop_test.py": "cece5ce6ce576ed2bef20fa4a2e4b3cf794ad39dee00714dab02be3f718e22f6",
+    "scripts/account-check.test.ts": "2421b4846b1babbd6269ad0982cec04703a72ad5a47dc9cd4eaada4dbfd5b506",
+    "src/lib/AccountRead.svelte": "50b1b66abdb4704b23cb70daeff26e952d5d6d5112dc240ab44b9d391911165f",
+    "src/lib/account-samples.ts": "00a1005413615393bb4dafd9b73ceef89833bc7b45bca89edbb9cd61b95e9e8a",
+    "src/lib/text.ts": "5334bb867a19c8e8e5abd57aa795db96689b56af0050d64018d1aa89b62158f7",
+    "src-tauri/src/lib.rs": "dd5129858e03660e6adf9f27177288af0641f2417ddf0dce5d4571986586ddfc",
+    "src-tauri/src/smoke_account.rs": "bd44d5470183c232f598191c4874e3ec5bdf4bab0c085c25709ccf1d0fa79c22",
+    "src-tauri/src/providers/account_read.rs": "ee1be8c978059c261ac33ad3bee4e950f854d09ccd8ed7ca2930f2556a2d5961",
+    "src-tauri/src/providers/collection_check.rs": "8fab3caf18ab1f3f702d8c876b7c608c2d7641c6d546b2924c4b9a2ab95b99ab",
+    "src-tauri/src/providers/account_read/samples.rs": "b731419898b689705c1afac1d6f5ed498c8d8bbd0336bb99dca1f105c9a5beb7",
+    "src-tauri/src/providers/account_read/sample_tests.rs": "4122d78982b68476da1b44c7e12a5ef6061a0a80dbfaae07b9419ed5c86a6755"
+  },
+  "native_gui": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "ee65fce859d824459a2ee85962a5da8a0a882c00d3121892816031144e016872",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 10,
+      "decoded": 0,
+      "stage": "account-samples-complete",
+      "alert": "",
+      "connection": "sample-observations-synthetic-ipc-no-write"
+    },
+    "sample_route_ids": [
+      1000,
+      665115,
+      1001,
+      1270384,
+      42,
+      665115,
+      665115,
+      1270384,
+      665115,
+      1270384
+    ],
+    "audit": {
+      "passed": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "local_favorites": 0
+      }
+    }
+  },
+  "regressions": {
+    "mirror": {
+      "report": ".tools/runtime/account-samples-mirror-regression-2026-10-18-c/report.json",
+      "passed": true
+    },
+    "viewer": {
+      "report": ".tools/runtime/account-samples-viewer-regression-2026-10-18-c/report.json",
+      "passed": true
+    }
+  },
+  "ordinary_native": {
+    "report": ".tools/runtime/account-samples-native-2026-10-18-c/report.json",
+    "binary_sha256": "7c3f572569baf3e879c5eec48c0e33a602c98545ebc3d703cc1b4bd85afda8fb",
+    "passed": true,
+    "release_seconds": 27.2,
+    "diagnostics_absent": true,
+    "new_read_only_command_present": true
+  },
+  "checks": {
+    "rust_focused": 9,
+    "rust_ordinary": 598,
+    "rust_smoke": 636,
+    "ignored_each": 12,
+    "strict_clippy": true,
+    "format": true,
+    "frontend_test_files": 13,
+    "account_frontend_tests": 10,
+    "type_check": "0 errors, 0 warnings",
+    "validation_tools": true,
+    "desktop_validation_tests": 7,
+    "syntax": true
+  },
+  "failed_batches": [
+    {
+      "batch": "focused-a",
+      "reason": "test assumed replacement login must immediately succeed while old shared single slot is exiting; explicit busy is allowed, retry after old future completion verified",
+      "production_fix_required": false
+    },
+    {
+      "batch": "gui-b",
+      "reason": "wait condition for consecutive scores2/1 matched prior lower-score DOM; c binds expected post ID, score and hint before asserting",
+      "production_fix_required": false
+    }
+  ],
+  "limitations": [
+    "score1/2/unrated/deleted/hidden semantics still need authorized real account comparison in the local app",
+    "GUI uses Rust synthetic DTOs; production account backend covered with offline injected futures and seven persistent-table snapshots",
+    "no physical input, full collection, writeback, real account invalidation or cross-platform acceptance",
+    "source bundle c predates this entry; latest ordinary project binary has the new entry, next package separately recorded"
+  ],
+  "progress": "preparation/diagnostic entry does not increase real account acceptance estimate; baseline remains local ~65%, long-term ~50%, 15-26 effective workdays, low confidence",
+  "real_user_readonly_2026_10_24": {
+    "date": "2026-10-24",
+    "evidence_kind": "User-reported local ordinary Release UI; no raw responses, credentials or account identity collected",
+    "binary_sha256": "8a43c0873f1de3491223ccb62396bee6adcea8d8f77cd21af04c389494268944",
+    "samples": [
+      {
+        "post_id": 665115,
+        "score": 2,
+        "outcome": "lowerScoreObserved",
+        "reported_ui": "本次观测到较低个人评分；与网站收藏的关系仍待核验，已有镜像保留。",
+        "website_favorite_membership": "not_in_favorites_user_corrected"
+      },
+      {
+        "post_id": 1270384,
+        "score": null,
+        "outcome": "noVoteEvidence",
+        "reported_ui": "未返回个人评分映射，不能据此判断0分、未评分或取消收藏。"
+      }
+    ],
+    "score_one_sample": "not_available",
+    "correction": "User initially answered that 665115 was in favorites, then explicitly corrected that it was not. The earlier answer is withdrawn, not contract evidence.",
+    "scope": [
+      "Local user entered credentials and chose existing mirror connection; no source write authorized or performed.",
+      "Provider path observes requested post then reconfirms score-3 anchor; this method is inferred from the verified source and UI result, not a captured HTTP trace.",
+      "Two samples do not establish full favorites equivalence, zero-score semantics, full pagination, real expiry or cross-account behavior."
+    ],
+    "next": "Separate read-only favorite pagination probe, with explicit bounded page window and repeated anchor/boundary verification; current production mirror remains two pages of score-3 subset."
+  },
+  "legacy_fav_pagination_2026_10_24": {
+    "binary_sha256": "5e67b81d91da0cf4f1cd8ffafbc6f66d0f1fa8670782baee985f24fab5848afd",
+    "source_query": "fav:<current username> order:id_desc",
+    "user_report": {
+      "page_sizes": [
+        0
+      ],
+      "sampled_posts": 0,
+      "scores_observed": [],
+      "unmapped_posts": 0,
+      "short_page": true,
+      "first_page_rechecked": true
+    },
+    "evidence_kind": "User-reported local UI only; no account identity, credentials or raw response collected",
+    "implementation_error": "The new probe accidentally used legacy Favorites/fav query despite existing documented website vote:3 entry. Website-favorites wording was incorrect; this result is not website-favorites pagination evidence.",
+    "business_effect": "Read-only; no mirror, source, local favorites or sync queue change",
+    "next": "Correct to score-3 query with DTO query-kind binding; separately verify and rebuild; do not reinterpret this old result."
+  },
+  "score3_pagination_2026_10_24": {
+    "scope": "Separate score-3 query first three pages x24; no production mirror expansion or write",
+    "source_snapshot": ".tools/runtime/account-pagination-score3-source-2026-10-24",
+    "source_sha256": {
+      "src-tauri/src/providers/collection_check.rs": "cef5070d91262a462eb478c157a1d91dc0c97f869e98245eb7c48e3a6ac57a56",
+      "src-tauri/src/providers/collection_check/pagination.rs": "851a10d6f325565817d1f8715485b22cb974256dc3b5160fdd0c517e8478f118",
+      "src-tauri/src/providers/account_read/samples.rs": "dec462ec7e9e17b56f1b4045a599bf356964965586c62cd52e424146f7c40b6f",
+      "src-tauri/src/smoke_account/pagination.rs": "e7a0aa822a3da1e680d31972d3fae3616b168774cb97ed8f4ecc2e9de3796b52",
+      "src/lib/account-pagination.ts": "1ea228b9e5235a55a04ed0b0c8bea3fce1bb99e70c6733f2aebc589ed8b2e7e1",
+      "src/lib/AccountRead.svelte": "2eb8802984c63d54c5b6022de613fa8441270b4cf6229ae95386f6b5af3ac559",
+      "src/lib/contracts.ts": "741bd8317f47ec1c398ebe540f90029a44b1c4e91d420cdf412942093678a735",
+      "src/lib/text.ts": "40d2cf3590eedd59424c36e7093cbdd03a90346fd4a4bccc0d1530224d88e9de",
+      "scripts/webview-account-samples.js": "4b0a14b981b628663218de36dcfead795dddb92f4983beeb28ffb379a4130281",
+      "scripts/account-check.test.ts": "9c921462270d584906c9a67cc3d598be44abd7d2e9ec6e2829ebbd87a0aba97c",
+      "scripts/measure_identity.py": "dc11f6eb0151d0aebb4c3c1466db1be054ee5b60e0c8214cd6f96b96f5f7f1a6"
+    },
+    "fix": "Legacy fav result cannot represent website favorites. Fixed query window permits only Score(3), fixed24, max3; DTO queryKind score3; frontend rejects old query, lower/absent score evidence.",
+    "provider_tests": {
+      "passed": 6,
+      "log": ".tools/runtime/account-pagination-score3-unit-2026-10-24.log"
+    },
+    "frontend_account_tests_passed": 12,
+    "desktop_tool_tests_passed": 30,
+    "native": {
+      "report": ".tools/runtime/account-samples-score3-2026-10-24/report.json",
+      "passed": true,
+      "pagination_cases": 10,
+      "original_post_routes": 10,
+      "storage": "integrity ok, foreign keys 0, four business tables 0 rows"
+    },
+    "limitations": [
+      "Synthetic native results are not real account contract proof.",
+      "Production mirror remains two pages of score3 subset, no full collection or deletion authority.",
+      "Real corrected probe result pending; legacy fav user output separately preserved."
+    ],
+    "real_user_result": {
+      "binary_sha256": "052b2658ccd2954a19138a24e50a88db79f1c18f0e464e64b696e1b7e196df51",
+      "page_sizes": [
+        24,
+        24,
+        24
+      ],
+      "sampled_posts": 72,
+      "scores_observed": [
+        3
+      ],
+      "unmapped_posts": 0,
+      "evidence_kind": "User-reported local UI; no credentials, account identity or raw responses collected",
+      "scope": "Third score3 page observed; all three pages full, later pages not read. User supplied counts and scores only; final conclusion wording not independently reported."
+    }
+  },
+  "continuation_2026_10_24": {
+    "scope": "Same in-memory account, explicit two-page x24 batches. Before continuation re-read first and last committed page IDs/votes and reconfirm anchor; sequential new pages with per-page anchor. 20-second batch, 256KiB response, no automatic retries.",
+    "authority": "Filtered even after short page; no missing-item deletion or full stable-snapshot authority",
+    "storage": "Original limited scan token only; preserve same scan_id,next_page,seen; reject replaced,paused,complete,restarted,hard-page-limit tokens. No schema change.",
+    "offline_tests": {
+      "ordinary_passed": 638,
+      "all_features_passed": 679,
+      "ignored_each": 13,
+      "new_cases": "2 SQLite resume, 3 reader continuation/cancel/failure/account-switch/abandon, 1 boundary ID/vote comparison; existing provider URL-scope test expanded",
+      "frontend_and_tools": "passed; final text also typechecked",
+      "format_and_strict_clippy": "passed; 34 pre-existing vendored glib warnings"
+    },
+    "native_first_pass": {
+      "report": ".tools/runtime/account-samples-continuation-2026-10-24/report.json",
+      "continuation_cases": 5,
+      "pagination_cases": 10,
+      "original_post_routes": 10,
+      "passed": true,
+      "scope": "Synthetic IPC only; native business tables remain empty. Backend persistent cursor is covered separately with real SQLite tests."
+    },
+    "native_final_initial_failure": {
+      "report": ".tools/runtime/account-samples-continuation-final-2026-10-24/report.json",
+      "stage": "samples-start",
+      "type": "TypeError before any routes",
+      "cause": "Harness read synthetic mirror row after input existed but before asynchronous mirror load finished. Wait now explicitly requires that row; continuation controls also wait until enabled.",
+      "production_bug_established": false
+    },
+    "final_native_and_ordinary": {
+      "native_report": ".tools/runtime/account-samples-continuation-wait-fixed-2026-10-24/report.json",
+      "passed": true,
+      "continuation_cases": 6,
+      "pagination_cases": 10,
+      "original_post_routes": 10,
+      "list_regression_report": ".tools/runtime/account-list-states-continuation-2026-10-24/report.json",
+      "list_cases": 39,
+      "ordinary_sha256": "6b301871ae5bba7d7f6b23522c2ae12a7ac727e3ca5d04426fa80fc42b2a5154",
+      "source_snapshot": ".tools/runtime/account-continuation-source-final-2026-10-24",
+      "scope": "Native synthetic IPC and own isolated SQLite audit; no physical input, real expiry or cross-account evidence"
+    },
+    "real_continuation": {
+      "binary_sha256": "6b301871ae5bba7d7f6b23522c2ae12a7ac727e3ca5d04426fa80fc42b2a5154",
+      "user_report": "变成96条，仍有继续按钮",
+      "scope": "Ordinary D: user started two-page refresh, then explicitly continued. Local mirror progress advanced 48 to96 and resume remained available. No raw response, account identity or credentials collected.",
+      "inference": "Given the verified implementation, successful continuation rechecked first and last committed pages plus anchor before reading pages3/4; no independent HTTP capture was collected.",
+      "not_proven": [
+        "full collection endpoint",
+        "stable complete snapshot",
+        "expiry or cross-account behavior",
+        "source writeback"
+      ],
+      "later_user_report": "最近一次读取：432 · 达到本批读取窗口，仍非完整集合；收藏太多了，暂时停止了",
+      "final_observed_count": 432,
+      "end_of_collection_observed": false
+    },
+    "pause": "Quota reached primary10% remaining, weekly85%; user stopped manual reading at432. No further development or automatic read."
+  },
+  "score_two_authority_2026_10_26": {
+    "basis": "2026-10-24 user corrected #665115: personal score2 and absent from website favorites; no new live request in this batch. Only score2 is newly normalized; score1, absent mapping and missing post stay unknown.",
+    "behavior": "Single-post read plus existing score3 anchor: score2 commits favorite=false without deleting mirror row or metadata. Read-only sync inspection can confirm target2, require new explicit intent if base2, or mark conflict. Sample-only probe never updates business state. No writer or source mutation.",
+    "source_snapshot": ".tools/runtime/account-score-two-source-2026-10-26",
+    "source_sha256": {
+      "src-tauri/src/providers/collection_check.rs": "4bbbaef659cedf12f1af53e0aa459d0f36517eca4b241b4656bdc819ed0c5f6f",
+      "src-tauri/src/providers/account_read.rs": "e8d72750ad8ea42cda81d4d14f404e2d3e48a79bbe1b488fa77e2824e743a8ec",
+      "src-tauri/src/providers/account_read/inspection.rs": "9f07b38b77505cddc3d33a2f3ad16804383d311f0f00eb29baa4f4163458fade",
+      "src-tauri/src/providers/account_read/continuation.rs": "0e0001a82e4af411679a07b63460b276062863ff5df7bd6f7c2372b75a286081",
+      "src-tauri/src/smoke_account.rs": "1d5339f0f17bde8b0d3b74eae92a65e9567aca20a34e1faf63fdd546bd71d4aa",
+      "src/lib/AccountRead.svelte": "316258f598ea35f9176a663c59715b68d6cb0b9fcfc367f7044a610531fd7131",
+      "src/lib/text.ts": "697208d518069f862eafe9ac44a4daa1244445aa24425a9cdfe35d7fc55f6436",
+      "scripts/webview-account-verification-smoke.js": "8abeeccce220d2973fb672f72e2097139dc7d8b88bad2e3cc1e6437bc1bd18f0",
+      "scripts/webview-sync-history-smoke.js": "432de4c3db5d2989d81822db14eed3a1066421511a95c7fd3f224dc369cda1db",
+      "scripts/webview-account-samples.js": "1d05a6666282d22d901a49c1df4ea449d59b16c013a93598b09128aa50ef877b"
+    },
+    "native": {
+      "verification": {
+        "report": ".tools/runtime/account-verification-score-two-2026-10-26/report.json",
+        "result": {
+          "desktop": {
+            "state": "unlocked",
+            "reason": "visibility_still_requires_validation"
+          },
+          "binary_sha256": "08e9ae68e6c5b900a2015a778ed89f2d7e685f4e7ca50bdca82ed345d7d6a7a4",
+          "passed": true,
+          "timed_out": false,
+          "exit_code": 0,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 10,
+            "decoded": 0,
+            "stage": "account-verification-complete",
+            "alert": "",
+            "connection": "account-verification-visible-synthetic-ipc"
+          }
+        },
+        "independent_database_audit": {
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0,
+            "download_directory_permission": 0
+          }
+        }
+      },
+      "samples": {
+        "report": ".tools/runtime/account-samples-score-two-2026-10-26/report.json",
+        "result": {
+          "desktop": {
+            "state": "unlocked",
+            "reason": "visibility_still_requires_validation"
+          },
+          "binary_sha256": "08e9ae68e6c5b900a2015a778ed89f2d7e685f4e7ca50bdca82ed345d7d6a7a4",
+          "passed": true,
+          "timed_out": false,
+          "exit_code": 0,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 10,
+            "decoded": 0,
+            "stage": "account-samples-complete",
+            "alert": "",
+            "connection": "sample-observations-synthetic-ipc-no-write"
+          },
+          "sample_route_ids": [
+            1000,
+            665115,
+            1001,
+            1270384,
+            42,
+            665115,
+            665115,
+            1270384,
+            665115,
+            1270384
+          ],
+          "audit": {
+            "passed": true,
+            "integrity": "ok",
+            "foreign_key_errors": 0,
+            "business_counts": {
+              "account_mirror": 0,
+              "sync_operations": 0,
+              "downloads": 0,
+              "local_favorites": 0
+            }
+          }
+        },
+        "independent_database_audit": {
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0,
+            "download_directory_permission": 0
+          }
+        }
+      },
+      "sync": {
+        "report": ".tools/runtime/account-sync-history-score-two-2026-10-26/report.json",
+        "result": {
+          "desktop": {
+            "state": "unlocked",
+            "reason": "visibility_still_requires_validation"
+          },
+          "binary_sha256": "08e9ae68e6c5b900a2015a778ed89f2d7e685f4e7ca50bdca82ed345d7d6a7a4",
+          "passed": true,
+          "timed_out": false,
+          "exit_code": 0,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "account-sync-history-complete",
+            "alert": "",
+            "connection": "account-sync-history-visible-synthetic-ipc"
+          },
+          "audit": {
+            "passed": true,
+            "integrity": "ok",
+            "foreign_key_errors": 0,
+            "business_counts": {
+              "account_mirror": 0,
+              "sync_operations": 0,
+              "downloads": 0,
+              "local_favorites": 0,
+              "download_directory_permission": 0
+            }
+          }
+        },
+        "independent_database_audit": {
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0,
+            "download_directory_permission": 0
+          }
+        }
+      }
+    },
+    "checks": {
+      "providers": "144 passed / 4 ignored",
+      "ordinary_rust": "644 passed / 13 ignored",
+      "all_features_rust": "685 passed / 13 ignored; core stable, fixture later covered by strict Clippy and native regressions",
+      "frontend_and_tools": "all package test scripts passed; type 0 errors / 0 warnings",
+      "clippy": "passed; 34 existing glib vendor warnings"
+    },
+    "integration": "Ordinary 2026-10-26 A completed; SHA 86df5a11565a2ed95fe1a9d0a4d984da7604bb695dbba883e6e003ddd8c1cd7b; D-to-A isolated two-start upgrade and archive checks passed. See final-local-package-2026-10-26.json."
+  },
+  "unvoted_probe_2026_10_26": {
+    "purpose": "Explicit diagnostic only. Two rounds of exact visible target with absent vote map, matching -vote target, excluded score3 control and positive score3 anchor; eight sequential GET requests under existing per-site single-operation / 20s / 256KiB-per-response budgets. No mirror verification token, business writes or score0 normalization.",
+    "upstream_manifest": ".tools/runtime/account-unvoted-upstream-2026-10-26/manifest.json",
+    "upstream_urls": [
+      "https://github.com/moebooru/moebooru/blob/9b008e51df05449e5fbacc003b5a48c353f2d02e/app/models/tag/parse_methods.rb",
+      "https://github.com/moebooru/moebooru/blob/9b008e51df05449e5fbacc003b5a48c353f2d02e/app/models/post/sql_methods.rb",
+      "https://github.com/moebooru/moebooru/blob/9b008e51df05449e5fbacc003b5a48c353f2d02e/app/models/post/vote_methods.rb"
+    ],
+    "upstream_scope": "GitHub connector reads, recomputed Git blob identity for all three pinned UTF-8 files. Upstream syntax only, not target deployment proof; web tool help/api and help/cheatsheet failed 404. No third-party client used as authority.",
+    "source_snapshot": ".tools/runtime/account-unvoted-source-2026-10-26",
+    "source_sha256": {
+      "src-tauri/src/providers/collection_check.rs": "982403e968a665830ddfa97e0857bb3cc7c8f4037146f28ee5421a081cbbca1b",
+      "src-tauri/src/providers/collection_check/unvoted.rs": "63281d09096ce4d010732005fb9abbcfaeaa62690819afb123f3e5d5ab8ca2e9",
+      "src-tauri/src/providers/account_read.rs": "2ccb96fff64671df1f415494a6eb60861870ec9fb6c96f558c5b35bbb4f095d9",
+      "src-tauri/src/providers/account_read/samples.rs": "ee9e44893d0d3d36df50c0ace3812762be6c4a14d0ffdbb2cbdfa086e1fa60c1",
+      "src-tauri/src/providers/account_read/sample_tests.rs": "b21efdccdbc72b6a4fb0a5b5452d22de8a6865cb748c0ad629a74d1debef97dd",
+      "src-tauri/src/lib.rs": "4d946b5fe75df9fe8ceb1d6d1de0d9e499f6e2ec0ebbc4b0953fafbaf1ccd998",
+      "src-tauri/src/smoke_account.rs": "144d097df6b58c682988c37edfc4a0e7e52062480b11697e84a075087a32fac6",
+      "src-tauri/src/smoke_account/unvoted.rs": "05e5e4525f682ef746c9b65e6cb2ed3af28e085d0bdb792418d98477307f825e",
+      "src/lib/AccountRead.svelte": "18bef069140631a9dff2aadf97710cbb51011714dcf30f3f5d9abdf856030dc5",
+      "src/lib/account-samples.ts": "8a2189d5ae465210a23ee01c1ec14f56bcbea0d5c320d9fd68d8a3d09db6f556",
+      "src/lib/account-check.ts": "1397ba6c8c4360e42feb2749e290759231ec814e4db8056ee9c6094cd04078c1",
+      "src/lib/contracts.ts": "014d6c42ff734e8d44c97bf5ec3e6d155f788c82627e988a8a8d0da44aa15468",
+      "src/lib/text.ts": "da0511be840adcb36773cae92cc3284ad8561294034012a1193f5e0ac8da67f8",
+      "scripts/account-check.test.ts": "2a2a205687205a66c952273539dda6b99eacd344f07c7a503a6e71f1816d35bb",
+      "scripts/webview-account-samples.js": "b1dd52e3832ab16f94ed21f30d12a5bce36cde256fc43d24aac4cad29654eaf1",
+      "scripts/measure_identity.py": "c914040a00923fbfb7dae4d3ccd8814d67a5510131f7ad9fd0c1fe1f18d5fa00",
+      "scripts/desktop_test.py": "8c2e584ec4c6059ce9d6c8a3d098db77d90e8983dc47422d0cb5af33d8767339"
+    },
+    "native": {
+      "initial_timing_failure": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "60ef2d8e1f3e9011aafb9baba96dfb99c955cc7805a3c8f697b2ca158317812f",
+        "passed": false,
+        "timed_out": false,
+        "exit_code": 1,
+        "receipt": {
+          "passed": false,
+          "mode": "offline",
+          "posts": 0,
+          "decoded": 0,
+          "stage": "samples-start-sample_ui_assertion",
+          "alert": "{\"type\":\"Error\",\"paginationShown\":false,\"paginationError\":false,\"pageButtonDisabled\":false}",
+          "connection": "sample-observations-synthetic-ipc-no-write"
+        },
+        "sample_route_ids": [],
+        "audit": {
+          "passed": false,
+          "failure": "sample_routes_or_receipt_invalid"
+        }
+      },
+      "final": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "e01fc0bf0fb5de4cf79535bc5f8200be82d08f9687e14bdf387d22ac96c30a78",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 10,
+          "decoded": 0,
+          "stage": "account-samples-complete",
+          "alert": "{\"unvotedChecks\":8}",
+          "connection": "sample-observations-synthetic-ipc-no-write"
+        },
+        "sample_route_ids": [
+          1000,
+          665115,
+          1001,
+          1270384,
+          42,
+          665115,
+          665115,
+          1270384,
+          665115,
+          1270384
+        ],
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0
+          }
+        }
+      }
+    },
+    "checks": {
+      "provider": 25,
+      "reader": 57,
+      "ordinary_rust": "651 passed / 13 ignored",
+      "all_features_rust": "692 passed / 13 ignored",
+      "account_models": 14,
+      "desktop_tools": 30,
+      "frontend_and_tools": "all package test scripts passed",
+      "type": "0 errors / 0 warnings",
+      "fmt_and_strict_clippy": "passed; existing vendor glib warnings retained"
+    },
+    "failure_analysis": "First native script asserted DOM removal synchronously after input. Only added explicit wait and stage labels; second native run passed all eight new cases, original ten post routes, ten pagination and six continuation cases. This is script scheduling, not evidence of a production input failure.",
+    "not_proven": [
+      "real target-site -vote semantics",
+      "website unscored state comparison",
+      "real credentials or expiry/cross-account",
+      "physical input",
+      "source writeback"
+    ],
+    "integration": "Ordinary 2026-10-26 A completed; SHA 86df5a11565a2ed95fe1a9d0a4d984da7604bb695dbba883e6e003ddd8c1cd7b; D-to-A isolated two-start upgrade and archive checks passed. See final-local-package-2026-10-26.json."
+  },
+  "continuation_user_4080_2026_10_26": {
+    "method": "User feedback from locally launched ordinary 2026-10-26 D; no credentials or private raw responses collected",
+    "binary_sha256": "f719a7960e3a56da66a131479070050c86c8aaf3c074d61541bf414c5d56162e",
+    "feedback": "数量太多了，点不到最后结束 ，目前最近一次读取：4080 · 达到本批读取窗口，仍非完整集合",
+    "reported_seen": 4080,
+    "reached_terminal_page": false,
+    "website_total": "not visible to user",
+    "limitations": [
+      "No terminal page or full collection evidence",
+      "No raw HTTP trace or automatic account identity audit",
+      "No source-site writes",
+      "Feedback motivated explicit cancellable continuous reading; current D has manual batches only"
+    ]
+  },
+  "continuous_reading_2026_10_26": {
+    "scope": "Explicit user-started serial two-page batches; no new source API or credentials path",
+    "source_archive": ".tools/runtime/account-continuous-source-2026-10-26",
+    "sources_sha256": {
+      "src/lib/AccountRead.svelte": "f29891a3beffaec8270b55fe0c25f05fbd02fb07b4841ca1e09d1be3ec931d98",
+      "src/lib/account-continuation.ts": "bc64a4186b2cc55cf8f63195af2d8af4252e67f3f7312ede6e892a99ceaa2848",
+      "src/lib/text.ts": "37ab64984ab0faee6436dfc8f786bbd833d51d9645d91d7459848f4498e01440",
+      "scripts/account-continuation.test.ts": "a25beb932af02d1c81fc1db90adf723b1dbf97d3c34b01fad84ddedb3f6add2e",
+      "scripts/webview-account-samples.js": "36429c17c4e330a1c481f30b97a07dd1d8bf7353dd1a67741e965e03f9a3412d",
+      "src-tauri/src/smoke_account/continuation.rs": "3efc689e87776f9cf7f326984b6640133a696b835023750511c7313e7a253ff7",
+      "src-tauri/src/lib.rs": "7f01401fda96d803dec8f0b6b9e6a54ccbe5edbbe55a0806175828de6e29a450"
+    },
+    "batch_delay_ms": 1000,
+    "mirror_item_cap": 10000,
+    "offline_tests": {
+      "continuation_groups": 7,
+      "account_model_groups": 14,
+      "full_frontend_and_tools": "16 groups passed before final focus change; final frontend 13 groups plus 35 desktop tool tests passed",
+      "rust_normal": "670 passed, 13 ignored after 401 fix and test-only vote candidate; later normal Rust unchanged",
+      "clippy": "all targets/all features strict passed; final UI focus only changed frontend and embedded test script"
+    },
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "b48f235d794bee36faa26ad0078d890cc8f4317872d846828f77838abb8fa591",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 10,
+        "decoded": 0,
+        "stage": "account-samples-complete",
+        "alert": "{\"unvotedChecks\":8,\"continuousChecks\":7}",
+        "connection": "sample-observations-synthetic-ipc-no-write"
+      },
+      "sample_route_ids": [
+        1000,
+        665115,
+        1001,
+        1270384,
+        42,
+        665115,
+        665115,
+        1270384,
+        665115,
+        1270384
+      ],
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "native_report": ".tools/runtime/account-samples-2026-10-26-continuous-final/report.json",
+    "coverage": [
+      "Continue remaining batches to short page",
+      "Restart from first page after completed scan",
+      "Stop on source boundary failure",
+      "Do not retry after lost receipt",
+      "Stop between batches; sticky footer visible at 400x500 and focus returns",
+      "Close between batches without automatic restart",
+      "Cancel in-flight batch without late publication"
+    ],
+    "limitations": [
+      "Native debug smoke with synthetic account; no actual website collections or authentication",
+      "No real quota/429/network timing or 10000-item scan",
+      "User real 4080 feedback remains separate; terminal collection completeness pending",
+      "No production source writes, CSRF contract or cross-platform evidence"
+    ]
+  },
+  "continuous_e_user_pause_2026_10_26": {
+    "binary_sha256": "36ead55d1f4def6e71bbe35d8691902971e419de6471829ae28cba618d90b9c3",
+    "method": "Local ordinary E, user feedback plus read-only aggregate SQL; no identities/post IDs/metadata contents/credentials copied",
+    "feedback": "停止连续读取可用； 最终提示原文是：最近一次读取：9984 · 已暂停，已有镜像保留",
+    "automatic_stop": true,
+    "user_saw_additional_error": false,
+    "mirror_aggregate": {
+      "rows": 9984,
+      "snapshot_bytes": 2615882,
+      "largest_snapshot_bytes": 1036,
+      "database_bytes": 4435968,
+      "state": "paused",
+      "next_page": 417,
+      "seen": 9984
+    },
+    "root_cause_observation": "Original error was not observed by user. 9984 plus one full 24-row page exceeds E item cap10000; aggregate matches this boundary, but original HTTP/error cause remains unconfirmed. Error placement after long list hid useful failure context.",
+    "terminal_page_verified": false,
+    "source_write_performed": false
+  },
+  "unvoted_user_1270384_2026_10_26": {
+    "scope": "Local ordinary E user feedback; no raw HTTP/private identity collection",
+    "post_id": 1270384,
+    "initial_observation": "No personal-vote mapping; not inferred as zero",
+    "probe_feedback": "目标无个人评分映射、未评分查询与正反对照一致，前后复核通过。仍须对照网站未评分状态；此检查没有更新镜像，也未确认0分。",
+    "website_confirmation": "个人评分为空，且不在我的收藏",
+    "interpretation": "Limited positive evidence for authenticated target-visibility + negative-vote query + scored positive/negative control; candidate writer requires this enhanced proof each time before normalizing an absent mapping to unvoted0. Normal existing missing-map observations remain Unknown.",
+    "source_writes": false,
+    "not_evidence_for": [
+      "score1",
+      "all users/all posts",
+      "CSRF or vote POST",
+      "real write/restore/timeout recovery"
+    ]
+  },
+  "account_write_preparation_2026_10_26": {
+    "scope": "Feature-gated controlled implementation only; no real source writes or ordinary trial with writer shipped",
+    "feature": "account-write (off by default); UI requires VITE_ACCOUNT_WRITE=1 at build",
+    "startup_guard": "Non-smoke writer requires explicit opt-in and fixed allowed post ID. Runtime review additionally restricts to that ID and target0/3. Ordinary packager/launcher reject writer marker.",
+    "native_report": ".tools/runtime/account-samples-2026-10-26-write-ui-03/report.json",
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "1aaaa79939d7aac71532f7e314dbfb006631ce7831f6023991fb4dc908459728",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 10,
+        "decoded": 0,
+        "stage": "account-samples-complete",
+        "alert": "{\"unvotedChecks\":8,\"continuousChecks\":9,\"writeChecks\":10}",
+        "connection": "sample-observations-synthetic-ipc-no-write"
+      },
+      "sample_route_ids": [
+        1000,
+        665115,
+        1001,
+        1270384,
+        42,
+        665115,
+        665115,
+        1270384,
+        665115,
+        1270384
+      ],
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "native_scope": "Synthetic UI 10 scenarios, plus existing8 unvoted/9 continuous controls. UI proof predates final startup guard; later startup guard compiled by strict checks, not claimed as native-run proof.",
+    "failed_native": ".tools/runtime/account-samples-2026-10-26-write-ui-01/report.json",
+    "failed_native_cause": "Script set confirmation input then clicked still-disabled button before Svelte DOM update; awaited enable before clicking, rerun03 passed. Not classified as production restore failure.",
+    "normal_test_logs": [
+      "/tmp/animewallpaper-vote-zero-flow-tests.log",
+      "/tmp/animewallpaper-writer-final-rust.log"
+    ],
+    "checks": [
+      "Final frontend/tools16 groups passed",
+      "All-target/all-feature strict Clippy passed before final additional recovery test; final check recorded in log when complete"
+    ],
+    "sources_sha256": {
+      "src-tauri/Cargo.toml": "d503f0ab9d6cd637d9d277f882496f118c203be66907ec9376e099a7105a61f2",
+      "src-tauri/src/providers/account_read/vote.rs": "12d69354d97be6d95fc52b49ff0ffdd2087fb2523197cc26ed5659e21bc9d6fd",
+      "src-tauri/src/providers/collection_check/vote.rs": "de6c92e18a036e3d807bb7d1ac64118f165fe9bcf96272f768a7c1306f434bb4",
+      "src-tauri/src/providers/account_read/inspection.rs": "476b645aa1ac7355736e134b92b34886ea073ad8a656289361450b8e1f95d6c1",
+      "src-tauri/src/providers/collection_check.rs": "7458433916d9e080761e5eb790fd1cc691a598023750c1bb4e1c75bc150dd433",
+      "src/lib/AccountVote.svelte": "4693383ea4dcb84e65a36146419501b624a37756ce91fcf2eb88bb4fd59ed60d",
+      "src/lib/account-vote.ts": "71ebb762d64874d99618d8e9b453dc9cc620d2699298f3a82e83e412d268db7d",
+      "scripts/account-vote.test.ts": "7ddc82722fa9e5cee0c9fdaa72fc78ec544c6510d415eb8c42187a868924fa15",
+      "scripts/webview-account-samples.js": "40e86885021383094bb04351142b6279e2a76f68aff5e9089289ec2307ee3549",
+      "src-tauri/src/smoke_account/vote.rs": "a8adf27a5adf5ed36eabfed3149e72e82815b5a3319abdbca74141bd2fe052c3",
+      "src-tauri/src/main.rs": "4b941649cae678e72b1f35807d6bedfab2e74cef1978fe516add4c46eaa003c4",
+      "scripts/package_trial.py": "264a62c0546c4e7cdcf8ced668c8742116e7b157188374bae86e3d21bd94acf6",
+      "scripts/run-trial.sh": "cf2a6f68d2c430fc5829f1b9d857b74b9a4eae2e4903a968d4997a302b8a4701"
+    },
+    "safety": [
+      "Review performs read only and binds account/session/post/base/target; wall+monotonic5min one-use permission",
+      "Queue durable before send; preflight+readback via existing coordinator; no automatic resend",
+      "Absent mapping remains Unknown except enhanced target/unvoted/scored controls all pass each time",
+      "Unknown restore0 can only confirm via enhanced unvoted observation, not plain missing map",
+      "Anchor post cannot be mutated; late cancel/review/account-switch cannot replay"
+    ],
+    "pending": [
+      "Controlled non-smoke executable and startup guard execution",
+      "Specific record/account and0->3->0 user authorization",
+      "Actual target POST/CSRF/acknowledgement/readback and restore",
+      "Final release integration after contract validation"
+    ],
+    "final_checks": {
+      "rust_passed": 681,
+      "rust_ignored": 13,
+      "rust_log": "/tmp/animewallpaper-writer-final-rust.log",
+      "frontend_and_tools_groups": 16,
+      "desktop_tool_tests": 36,
+      "fmt_check": true,
+      "strict_clippy_all_targets_all_features": true,
+      "clippy_log": "/tmp/animewallpaper-writer-handoff-clippy.log",
+      "existing_vendor_glib_warnings": 34
+    },
+    "handoff": {
+      "paused_at_primary_used_percent": 91,
+      "weekly_used_percent": 28,
+      "ordinary_trial": "2026-10-26 E remains readonly",
+      "controlled_real_write_program_delivered": false,
+      "real_write_authorization_obtained": false,
+      "real_source_write_performed": false
+    }
+  },
+  "controlled_startup_2026_10_27": {
+    "date": "2026-10-27",
+    "scope": "Linux controlled non-smoke startup only; no GUI/account/network/source writes",
+    "manifest": {
+      "protocol": "ANIMEWALLPAPER_CONTROLLED_TRIAL_V1",
+      "version": "0.1.0",
+      "sha256": "9dc6d7e81bb793ce6eb6de631692772c121bf11d7f01ffd4fb73dead9d550e1d",
+      "bytes": 28140784,
+      "post_id": 1270384,
+      "targets": [
+        0,
+        3
+      ]
+    },
+    "cases": [
+      {
+        "case": "no-opt-in",
+        "passed": true,
+        "no_business_paths": true
+      },
+      {
+        "case": "opt-in-no-id",
+        "passed": true,
+        "no_business_paths": true
+      },
+      {
+        "case": "zero-id",
+        "passed": true,
+        "no_business_paths": true
+      },
+      {
+        "case": "unsafe-id",
+        "passed": true,
+        "no_business_paths": true
+      },
+      {
+        "case": "smoke-env-not-bypass",
+        "passed": true,
+        "no_business_paths": true
+      },
+      {
+        "case": "--build-info",
+        "passed": true,
+        "receipt": {
+          "bytes": 28140784,
+          "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+          "sha256": "9dc6d7e81bb793ce6eb6de631692772c121bf11d7f01ffd4fb73dead9d550e1d",
+          "version": "0.1.0"
+        },
+        "no_business_paths": true
+      },
+      {
+        "case": "--account-write-preflight-v1",
+        "passed": true,
+        "receipt": {
+          "protocol": "ANIMEWALLPAPER_ACCOUNT_WRITE_PREFLIGHT_V1",
+          "smoke": false,
+          "targets": [
+            0,
+            3
+          ],
+          "version": "0.1.0",
+          "writeUi": true
+        },
+        "no_business_paths": true
+      },
+      {
+        "case": "extra-preflight-argument-rejected",
+        "passed": true,
+        "no_business_paths": true
+      },
+      {
+        "case": "ordinary-packager-rejects-controlled",
+        "passed": true
+      },
+      {
+        "case": "ordinary-launcher-rejects-controlled",
+        "passed": true
+      },
+      {
+        "case": "dedicated-check-no-runtime",
+        "passed": true
+      },
+      {
+        "case": "initial-ui-flag-missing-artifact-rejected",
+        "passed": true
+      }
+    ],
+    "source_sha256": {
+      "src-tauri/src/main.rs": "6462569c13e9386844a4617251a557d9bc317ad7f08a232fe9f25e50f3fd532d",
+      "scripts/account_write_launcher.py": "1e405aa1c408f6416c54ff1b647b514ef866fbbec7f41b0e25d4effc01efda97",
+      "scripts/account_write_launcher_test.py": "f4ef42a78dd227988343b19f330a9387c07e0eea887088c3614620c103e4507a",
+      "scripts/prepare_account_write.py": "2f15c4beae2514fbe7ca1f22578bd73d538a0636402d31417f829c51e1c5ab87",
+      "package.json": "23cc65d53e1e86f7bb8442a5fea5fb70f57d1c40df684b4a47f8e97e452e0054"
+    },
+    "tasks": [
+      "M4-03",
+      "M4-04",
+      "M4-05",
+      "M4-06",
+      "M4-07"
+    ],
+    "binary_directory": ".tools/account-write/single-vote-2026-10-27-b",
+    "raw_report": ".tools/runtime/account-write-guard-2026-10-27/report.json",
+    "tool_tests": 8,
+    "checks": [
+      "frontend/tools16 groups passed",
+      "fmt and strict all-target/all-feature Clippy passed",
+      "normal fullRust681 passed/13 ignored before subsequent scope UI changes"
+    ],
+    "limitations": [
+      "No GUI/account/HTTP/source mutation started",
+      "Specific account/record0->3->0 authorization and actual POST/CSRF/readback/restoration pending",
+      "Snapshotb predates scope display and focus changes; do not claim latest UI integration"
+    ]
+  },
+  "controlled_scope_ui_2026_10_27": {
+    "tasks": [
+      "M4-03",
+      "M4-07"
+    ],
+    "passed": true,
+    "raw_report": ".tools/runtime/account-samples-2026-10-27-write-scope-01/report.json",
+    "native_report": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "5d7daaf8ef429098997d66c6657a338b2e5612aef35e3f07ad251d87744423be",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 10,
+        "decoded": 0,
+        "stage": "account-samples-complete",
+        "alert": "{\"unvotedChecks\":8,\"continuousChecks\":9,\"writeChecks\":13}",
+        "connection": "sample-observations-synthetic-ipc-no-write"
+      },
+      "sample_route_ids": [
+        1000,
+        665115,
+        1001,
+        1270384,
+        42,
+        665115,
+        665115,
+        1270384,
+        665115,
+        1270384
+      ],
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "scope": "Readonly command returns launcher post ID and fixed targets[0,3]. Frontend validates scope, readonly ID, only targets3/0; invalid/unavailable scope disables review, explicit readonly retry restores it. No credentials/source HTTP/business writes.",
+    "unit_tests": "3 frontend scope/review/receipt tests; pure Rust scope boundary in10 vote tests;36desktop tool tests",
+    "checks": [
+      "frontend/tools16 and type0errors/warnings passed",
+      "strict all-target/all-feature Clippy passed"
+    ],
+    "later_focus_changes": "Source has subsequent focus work under validation; this13-case native report predates those changes. Final scope/focus source identities will be recorded with final native report."
+  },
+  "controlled_focus_2026_10_27": {
+    "date": "2026-10-27",
+    "tasks": [
+      "M4-03",
+      "M4-07"
+    ],
+    "scope": "Review focuses confirmation input, receipt/error/cancel-unknown focuses result; explicit user focus wins.14synthetic writes scenarios, no real source writes.",
+    "report": ".tools/runtime/account-samples-2026-10-27-write-focus-01/report.json",
+    "result": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "22fd19c1ff784a4f64cddd1f11c0c207f04700072c916efa3c661feaa443f144",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 10,
+        "decoded": 0,
+        "stage": "account-samples-complete",
+        "alert": "{\"unvotedChecks\":8,\"continuousChecks\":9,\"writeChecks\":14}",
+        "connection": "sample-observations-synthetic-ipc-no-write"
+      },
+      "sample_route_ids": [
+        1000,
+        665115,
+        1001,
+        1270384,
+        42,
+        665115,
+        665115,
+        1270384,
+        665115,
+        1270384
+      ],
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "limitations": [
+      "Synthetic KDE/X11 WebView IPC only; no real credentials, authentication, HTTP/source mutation, physical input or final release acceptance",
+      "Later unresolved-only filter changes require their own final validation"
+    ]
+  },
+  "controlled_history_link_2026_10_27": {
+    "date": "2026-10-27",
+    "tasks": [
+      "M4-03",
+      "M4-07"
+    ],
+    "scope": "Known receipt opens local history from safe operationId-1 cursor, validates matching post ID, highlights and focuses own record; mismatch rejects, missing record reports it, closing returns origin.17synthetic write scenarios, no automatic inspection or resend.",
+    "report": ".tools/runtime/account-samples-2026-10-27-write-history-bound-01/report.json",
+    "result": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "226135dd280a61bff31be6e446179daefaedc93f43833a5135ef105a2721fefa",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 10,
+        "decoded": 0,
+        "stage": "account-samples-complete",
+        "alert": "{\"unvotedChecks\":8,\"continuousChecks\":9,\"writeChecks\":17}",
+        "connection": "sample-observations-synthetic-ipc-no-write"
+      },
+      "sample_route_ids": [
+        1000,
+        665115,
+        1001,
+        1270384,
+        42,
+        665115,
+        665115,
+        1270384,
+        665115,
+        1270384
+      ],
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "limitations": [
+      "Synthetic KDE/X11 WebView IPC only; no real credentials, authentication, HTTP/source mutation, physical input or final release acceptance",
+      "Later unresolved-only filter changes require their own final validation"
+    ]
+  },
+  "unresolved_history_2026_10_27": {
+    "date": "2026-10-27",
+    "tasks": [
+      "M4-03",
+      "M4-04",
+      "M4-05",
+      "M4-07"
+    ],
+    "scope": "Local unresolved history filter pending/submitting/unknown/paused before LIMIT, same account/site and ascending bounded cursor; optional IPC default preserves old callers. No cleanup permission for this view. Lost/untrusted vote receipt opens unresolved view instead of guessing operation ID or resending. Exact receipt history remains bound to operation+post.",
+    "write_ui_report": ".tools/runtime/account-samples-2026-10-27-unresolved-01/report.json",
+    "write_ui_result": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "5201cc6ce8ade3b9bf0992efacbef812b9a3453fe0ab5a74d533529cd0416c6a",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 10,
+        "decoded": 0,
+        "stage": "account-samples-complete",
+        "alert": "{\"unvotedChecks\":8,\"continuousChecks\":9,\"writeChecks\":18}",
+        "connection": "sample-observations-synthetic-ipc-no-write"
+      },
+      "sample_route_ids": [
+        1000,
+        665115,
+        1001,
+        1270384,
+        42,
+        665115,
+        665115,
+        1270384,
+        665115,
+        1270384
+      ],
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "readonly_history_report": ".tools/runtime/account-sync-history-2026-10-27-unresolved-01/report.json",
+    "readonly_history_result": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "5c7a9fc382fae63776c330a04c976c956b32f88227c1a6cddae977d868176151",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 55,
+        "decoded": 0,
+        "stage": "account-sync-history-complete",
+        "alert": "",
+        "connection": "account-sync-history-visible-synthetic-ipc"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "checks": {
+      "normal_rust_passed": 684,
+      "rust_ignored": 13,
+      "rust_log": "/tmp/animewallpaper-unresolved-full-rust.log",
+      "frontend_tools_groups": 16,
+      "type_errors": 0,
+      "type_warnings": 0,
+      "strict_clippy": "/tmp/animewallpaper-unresolved-clippy.log",
+      "desktop_tool_tests": 36,
+      "explicit_write_receipt_count": 18,
+      "tool_gate": "New --expect-write-checks rejects skipped write UI; existing18-case raw receipt was independently checked with expected18, not rerun solely for validator change."
+    },
+    "source_sha256": {
+      "src-tauri/src/main.rs": "6462569c13e9386844a4617251a557d9bc317ad7f08a232fe9f25e50f3fd532d",
+      "src-tauri/src/providers/account_read.rs": "a23e9282dbe17417fc64e4ca707a7e7faafb329842e94020e05bb693f3a3a825",
+      "src-tauri/src/providers/account_read/vote.rs": "7f911d23a955692361ea3c2bf2e59040e42b573fa644d13d607b258fdce8c81b",
+      "src-tauri/src/providers/account_read/history.rs": "0b4a992f548bb47c871fad8300b6d9e38eda9109bb488ec074fab698f3b9af7e",
+      "src-tauri/src/storage/sync_queue.rs": "baa462c615c59e39a043dd2dbe9c7155ad99ee795ac9178f9b04889166556d00",
+      "src-tauri/src/accounts/sync.rs": "fa51e04563a0bf171ac588ab3184504e2445b57bfa6b8a05962c4d2c7bd4df1e",
+      "src-tauri/src/lib.rs": "faf6bfd22ee0890a5013f90f72ee63c01fc3f41250e9953da51336a44cfaff8d",
+      "src/lib/AccountVote.svelte": "451cc2054f7cf61c93405118bf6ad8b9f3eed688aebfc4c4bd94ec37cd99a7e5",
+      "src/lib/AccountRead.svelte": "cff6c1c7e990f075f0279ed817412d50f9f9398d54523b81650f7c9d3899c5bd",
+      "src/lib/SyncHistory.svelte": "6ad2707fe12bc42538e3df0b167f5bb61ba5c7efc4a53b8949522f1cb3dd4e87",
+      "src/lib/account-vote.ts": "e524e96526ce86475626482780a68e08625b5a85f334679d8b625ddc1f016bb8",
+      "src/lib/sync-history.ts": "270ca2ebcbfa3bf88f2d33f76c0e9ae944c4223ac0a2979bdda15914e299203f",
+      "src/lib/contracts.ts": "e9938ce5a6e8d58e5dd30702ddafd6a043b0f8061aea27a6960103bb59646b8b",
+      "src/lib/text.ts": "a75a8d21f621c775f1e82eb6fcb1d786ad3d1a3ae44546769c89a4b9b0ade3b2",
+      "scripts/webview-account-samples.js": "af7e947cf37eea3d2a0f4f6f6be65b9fe3f77e5cc4ef2316f58c7113d41512f1",
+      "scripts/webview-sync-history-smoke.js": "6e581cf170215abfe7de627e3b9c7257cd0dc3d69b1f10cea53e74e47d4a9372",
+      "scripts/measure_identity.py": "c117a30ed15e7f8a513e3d7a21515e0108d3d30a6feda428faf1784149651f49",
+      "scripts/account-check.test.ts": "49b2c87983c23058bc293c9f0e0f60140b52b2234587d7bdef819f78dded316c"
+    },
+    "limitations": [
+      "Synthetic KDE/X11/DOM inputs, no real account authentication or source network/writes",
+      "No actual target POST/CSRF/acknowledgement/readback/restoration approval",
+      "Snapshotb is startup preparation and predates final scope/focus/history UI; no new controlled trial rebuild until user can participate",
+      "Physical input, true daily stability, current support upgrade/final release acceptance remain open"
+    ]
+  },
+  "write_phase_text_2026_10_27": {
+    "date": "2026-10-27",
+    "scope": "Readonly review vs submit/readback have separate labels; submit cancel means stop waiting, not undo. Review cancel receipt loss does not claim possible score mutation. Stop button prevents repeated cancel; late review ignored.",
+    "raw_report": ".tools/runtime/account-samples-2026-10-27-write-status-01/report.json",
+    "result": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "a99c03cc163aa3dbbb1c60606d814041d125cbb0faae593fed70932e49a79125",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 10,
+        "decoded": 0,
+        "stage": "account-samples-complete",
+        "alert": "{\"unvotedChecks\":8,\"continuousChecks\":9,\"writeChecks\":20}",
+        "connection": "sample-observations-synthetic-ipc-no-write"
+      },
+      "sample_route_ids": [
+        1000,
+        665115,
+        1001,
+        1270384,
+        42,
+        665115,
+        665115,
+        1270384,
+        665115,
+        1270384
+      ],
+      "expected_write_checks": 20,
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "checks": [
+      "Explicit expect-write-checks20 passed plus unvoted8 and continuation9;10 routes and business tables0/integrity/FKs passed",
+      "Type0errors/warnings and strict Clippy passed"
+    ],
+    "limitations": [
+      "Synthetic only, no authentication or HTTP/source writes",
+      "Subsequent viewer-only score feature is separately validated"
+    ]
+  },
+  "restorable_base_v2_2026_10_27": {
+    "date": "2026-10-27",
+    "tasks": [
+      "M4-03",
+      "M4-04",
+      "M4-07"
+    ],
+    "problem": "Controlled targets0/3 accepted observed base2, which could not be restored through the same restricted interface. Synthetic red observed review=true and sent=0; no confirm clicked.",
+    "red_report": ".tools/runtime/account-samples-2026-10-27-base-red/report.json",
+    "red_readonly_audit": {
+      "integrity": "ok",
+      "counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "local_favorites": 0
+      }
+    },
+    "red_generic_audit_limit": "Whole account-samples route/receipt audit failed because scenario intentionally stopped before remaining cases, not classified as business data corruption.",
+    "fix": "Shared require_controlled_transition permits only0->3/3->0 at review and before enqueue/confirm; controlled UI independently rejects base2 receipt. Generic sync core can still normalize observed2 and detect conflicts. CLI preflightV2 advertises exact reversible transitions; launcher refuses older protocol.",
+    "green_report": ".tools/runtime/account-samples-2026-10-27-base-green/report.json",
+    "green": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "75e9f714f52869667685fc24cd08783fa05d39f85e9a9018582b72c05c09852e",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 10,
+        "decoded": 0,
+        "stage": "account-samples-complete",
+        "alert": "{\"unvotedChecks\":8,\"continuousChecks\":9,\"writeChecks\":22}",
+        "connection": "sample-observations-synthetic-ipc-no-write"
+      },
+      "sample_route_ids": [
+        1000,
+        665115,
+        1001,
+        1270384,
+        42,
+        665115,
+        665115,
+        1270384,
+        665115,
+        1270384
+      ],
+      "expected_write_checks": 22,
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "v2_cli": {
+      "date": "2026-10-27",
+      "manifest": {
+        "protocol": "ANIMEWALLPAPER_CONTROLLED_TRIAL_V1",
+        "version": "0.1.0",
+        "sha256": "c1f82eab4c0edeada62127787ee406e3f5ba9db90ad04608e929c0f2966b9a03",
+        "bytes": 28115416,
+        "post_id": 1270384,
+        "targets": [
+          0,
+          3
+        ]
+      },
+      "cases": [
+        {
+          "case": "no-opt-in",
+          "passed": true,
+          "business_paths_absent": true
+        },
+        {
+          "case": "opt-in-no-id",
+          "passed": true,
+          "business_paths_absent": true
+        },
+        {
+          "case": "zero-id",
+          "passed": true,
+          "business_paths_absent": true
+        },
+        {
+          "case": "unsafe-id",
+          "passed": true,
+          "business_paths_absent": true
+        },
+        {
+          "case": "smoke-env-not-bypass",
+          "passed": true,
+          "business_paths_absent": true
+        },
+        {
+          "case": "--build-info",
+          "passed": true,
+          "receipt": {
+            "bytes": 28115416,
+            "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+            "sha256": "c1f82eab4c0edeada62127787ee406e3f5ba9db90ad04608e929c0f2966b9a03",
+            "version": "0.1.0"
+          },
+          "business_paths_absent": true
+        },
+        {
+          "case": "--account-write-preflight-v2",
+          "passed": true,
+          "receipt": {
+            "protocol": "ANIMEWALLPAPER_ACCOUNT_WRITE_PREFLIGHT_V2",
+            "smoke": false,
+            "targets": [
+              0,
+              3
+            ],
+            "transitions": [
+              [
+                0,
+                3
+              ],
+              [
+                3,
+                0
+              ]
+            ],
+            "version": "0.1.0",
+            "writeUi": true
+          },
+          "business_paths_absent": true
+        },
+        {
+          "case": "rejected---account-write-preflight-v2,extra",
+          "passed": true
+        },
+        {
+          "case": "rejected---account-write-preflight-v1",
+          "passed": true
+        },
+        {
+          "case": "ordinary-packager-rejects-v2",
+          "passed": true
+        },
+        {
+          "case": "dedicated-check-no-runtime",
+          "passed": true
+        },
+        {
+          "case": "unchanged-ordinary-launcher-marker-rejects-v2",
+          "passed": true,
+          "method": "marker check only; old V1 actual run-trial rejection reused, ordinary default path not executed"
+        }
+      ],
+      "scope": "Controlled V2 non-smoke CLI only. No GUI, credentials, source network or business paths.",
+      "quarantined": {
+        "a": {
+          "runtime_absent": true,
+          "binary_mode": "0o400"
+        },
+        "b": {
+          "runtime_absent": true,
+          "binary_mode": "0o400"
+        }
+      },
+      "source_sha256": {
+        "src-tauri/src/main.rs": "a736944f4394923c96b63bf7261fbbc5826b94207da1a168faa579d4b96abda4",
+        "src-tauri/src/providers/account_read/vote.rs": "2eef6ae7af3fa6708085da14c64d4739c0a21958c2e1f471032a5f71ad1f6b47",
+        "scripts/account_write_launcher.py": "568495e0371351c41149d4734557753f40d0c6f25680e0be2d36009e33cc6fdf",
+        "scripts/account_write_launcher_test.py": "95a37c3c5a7484b1970a3969f8738ccad88a73bc438d72db8a68f3333b84d490",
+        "scripts/prepare_account_write.py": "6c5086fca02d166ddd0f8937549b949cc96cd068b2c7751ef8e996714c925d54"
+      }
+    },
+    "checks": [
+      "11 directed Rust vote tests include pure controlled transition boundary; normal full684/13 ignored reused for unchanged ordinary business paths",
+      "Final full frontend/tools16, type0errors/warnings, strict all-feature Clippy,8 launcher and36 desktop tests passed",
+      "22 synthetic write UI /8unvoted/9continuation controls, exact10routes and business tables0 passed",
+      "Actual controlled non-smoke C V2 identity/capability/no-business-path checks12 passed; C runtime absent"
+    ],
+    "controlled_snapshot": ".tools/account-write/single-vote-2026-10-27-c",
+    "controlled_sha256": "c1f82eab4c0edeada62127787ee406e3f5ba9db90ad04608e929c0f2966b9a03",
+    "quarantine": "This-run V1 snapshots a/b retain bytes/manifests, updated launcher rejects them and binaries mode0400; no runtime present. OrdinaryE/D/user data untouched.",
+    "ordinary_restore": "/tmp/animewallpaper-ordinary-final-restore-2026-10-27.log; ordinary static precondition passed, no GUI/data started or package published",
+    "source_sha256": {
+      "src-tauri/src/providers/account_read/vote.rs": "2eef6ae7af3fa6708085da14c64d4739c0a21958c2e1f471032a5f71ad1f6b47",
+      "src/lib/AccountVote.svelte": "8560de58e266260261381f814e2ba14be727315d36256e7176903dc764830625",
+      "src/lib/account-vote.ts": "45fb8c0679f360ae44315ce4648135e6684dc144cbf1138c880ff1f7a62402a1",
+      "src-tauri/src/main.rs": "a736944f4394923c96b63bf7261fbbc5826b94207da1a168faa579d4b96abda4",
+      "scripts/account_write_launcher.py": "568495e0371351c41149d4734557753f40d0c6f25680e0be2d36009e33cc6fdf",
+      "scripts/prepare_account_write.py": "6c5086fca02d166ddd0f8937549b949cc96cd068b2c7751ef8e996714c925d54"
+    },
+    "limitations": [
+      "No real authentication/source writes or remote state to restore",
+      "Specific account/record0->3->0 approval, actual POST/CSRF/acknowledgement/readback/restoration and physical daily acceptance pending"
+    ]
+  },
+  "controlled_preparation_2026_10_29": {
+    "date": "2026-10-29",
+    "tasks": [
+      "M4-03",
+      "M4-04"
+    ],
+    "scope": "Build and read-only CLI launch boundaries only; no runtime/authentication/HTTP POST or real restoration. No authority to enable a controlled session is inferred.",
+    "material": ".tools/account-write/2026-10-29-d",
+    "manifest": {
+      "protocol": "ANIMEWALLPAPER_CONTROLLED_TRIAL_V1",
+      "version": "0.1.0",
+      "sha256": "a6ad90932fc353b137599f287249f0e07d501768481409b368a4758f7d5cc52e",
+      "bytes": 28291456,
+      "post_id": 1270384,
+      "targets": [
+        0,
+        3
+      ]
+    },
+    "review": "docs/CONTROLLED_WRITE_REVIEW.md",
+    "checks": {
+      "guards": [
+        {
+          "case": "no-opt-in",
+          "exitCode": 1,
+          "businessPathsCreated": false,
+          "passed": true
+        },
+        {
+          "case": "no-post",
+          "exitCode": 1,
+          "businessPathsCreated": false,
+          "passed": true
+        },
+        {
+          "case": "no-opt-in-with-post",
+          "exitCode": 1,
+          "businessPathsCreated": false,
+          "passed": true
+        },
+        {
+          "case": "invalid-post",
+          "exitCode": 1,
+          "businessPathsCreated": false,
+          "passed": true
+        }
+      ],
+      "ordinaryPackageRejectsControlled": true,
+      "runtimeAbsent": true,
+      "realAuthentication": false,
+      "sourceWrites": 0,
+      "ordinaryRestored": true
+    },
+    "sourceSha256": {
+      "src-tauri/src/providers/account_read/vote.rs": "ecc894673c51c73ce3dba01b7912c91d28842d8d7bb81dbad579185037514361",
+      "src-tauri/src/providers/collection_check/vote.rs": "a0cf84079a3d7d8a165a296946d1b7ae71778fcc95991c1af4f7426b161ef40c",
+      "src/lib/AccountVote.svelte": "9b875c4634de71e313807a1339728be876e5a5d6b70acbc668f74ce3976b5818",
+      "src/lib/account-vote.ts": "7452c366a9e3df2d6195b95d68cc4e4c0ad837fce089f058aa0a3e12819e3f3c",
+      "scripts/prepare_account_write.py": "6c5086fca02d166ddd0f8937549b949cc96cd068b2c7751ef8e996714c925d54",
+      "scripts/account_write_launcher.py": "568495e0371351c41149d4734557753f40d0c6f25680e0be2d36009e33cc6fdf"
+    },
+    "ordinarySha256": "21cf3617830fa4456f4002c5d9ef7116e4facf01a25cbaea1152a96d30bc187a",
+    "ordinaryRestoredAndIdentical": true,
+    "priorCRegistryCorrection": "Prior release manifest confused ordinary trial2026-10-22-c with controlled single-vote2026-10-27-c. Current manifest now binds the real controlled path andc1f82e... hash; originals remain unchanged."
+  },
+  "controlled_preparation_final_2026_10_29": {
+    "material": ".tools/account-write/2026-10-29-d2",
+    "manifest": {
+      "protocol": "ANIMEWALLPAPER_CONTROLLED_TRIAL_V1",
+      "version": "0.1.0",
+      "sha256": "b2d475a8a96de5145f52d69e64b4c6cf43855032c49f4a71053be61bcfa1f2fd",
+      "bytes": 28291560,
+      "post_id": 1270384,
+      "targets": [
+        0,
+        3
+      ]
+    },
+    "runtimeAbsent": true,
+    "checkPassed": true,
+    "sourceWrites": 0,
+    "sourceSha256": {
+      "src/lib/AccountVote.svelte": "d4d4d20dd27158ce35f18f1044ab855f616d3c478956f64e011efb376a791e7c",
+      "src/lib/account-vote.ts": "2b35aa9398d184d87d9ce38a3c98ecb4ef9e903f4acec2edc0dd674bd22fe467",
+      "src/lib/text.ts": "f83c261c72096a764dd98ac35364fd076b8993bf51bdcfbe8ce56acbaabeb77d",
+      "src-tauri/src/main.rs": "db7e2230e4c0c6150505e53154aa0044191913cdb92fbee3eb5a0595c1a2080b"
+    },
+    "note": "Final frontend-only submission-error guidance follows browser fault injection. D retained; D2 supersedes it for future authorized review. First premature prepare was rejected before creating output because build was not complete; serialized rebuild/check then passed. No controlled session started."
+  }
+}

@@ -7,14 +7,14 @@ import sqlite3
 import tempfile
 import unittest
 from unittest.mock import patch
-from measure_download_history import APP,PROTOCOL,audit,run
+from measure_download_history import APP,PROTOCOL,REFRESH_PROTOCOL,FOCUS_PROTOCOL,audit,run
 
 
 class DownloadHistoryValidationTests(unittest.TestCase):
     def test_ordinary_and_empty_binaries_are_rejected_before_desktop_and_output(self):
         with tempfile.TemporaryDirectory() as temporary:
             root=Path(temporary);binary=root/'binary';output=root/'download-history-case'
-            for body in (b'',b'ordinary-release'):
+            for body in (b'',b'ordinary-release',PROTOCOL,REFRESH_PROTOCOL,PROTOCOL+REFRESH_PROTOCOL):
                 binary.write_bytes(body)
                 with patch('measure_download_history.require_unlocked_desktop') as desktop:
                     with self.assertRaises(ValueError):run(binary,output)
@@ -22,7 +22,7 @@ class DownloadHistoryValidationTests(unittest.TestCase):
 
     def test_unrelated_output_is_rejected_before_any_desktop_access(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root=Path(temporary);binary=root/'test';binary.write_bytes(PROTOCOL)
+            root=Path(temporary);binary=root/'test';binary.write_bytes(PROTOCOL+REFRESH_PROTOCOL+FOCUS_PROTOCOL)
             with patch('measure_download_history.require_unlocked_desktop') as desktop:
                 with self.assertRaisesRegex(ValueError,'dedicated_history_output_required'):
                     run(binary,root/'unrelated')

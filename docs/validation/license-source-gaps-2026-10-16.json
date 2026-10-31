@@ -26,17 +26,6 @@
       "reason": "已核对发布gitHead；GitHub同SHA提交可读，根目录未列独立许可文件，已安装README只声明MIT，未取得匹配提交的完整原文。"
     },
     {
-      "ecosystem": "npm",
-      "name": "@rolldown/binding-linux-x64-gnu",
-      "version": "1.2.13",
-      "manifest_sha256": "1f9c52e025068eda7e6f46bb7918177998855591d8b3e6474c3d92a8fe881909",
-      "metadata_source": "https://registry.npmjs.org/%40rolldown%2Fbinding-linux-x64-gnu/1.2.13",
-      "raw_metadata_sha256": "3f47faa5eb5093ac2a5037f8455f98aad7c2432949c84c3909a0c7f83406fb62",
-      "lock_integrity_matches": true,
-      "published_git_head": null,
-      "reason": "原生包及同版rolldown主包的发布元数据均无gitHead；已验证精确可选依赖，但未以主包通用许可冒充该二进制包匹配提交的原文。"
-    },
-    {
       "ecosystem": "cargo",
       "name": "selectors",
       "version": "0.38.0",
@@ -54,7 +43,124 @@
   ],
   "successful_supplements": [
     "cargo libappindicator-sys 0.9.0",
-    "npm @tauri-apps/cli-linux-x64-gnu 2.12.1"
+    "npm @tauri-apps/cli-linux-x64-gnu 2.12.1",
+    "npm @rolldown/binding-linux-x64-gnu 1.2.13"
   ],
-  "raw_metadata_directory": ".tools/runtime/license-upstreams-2026-10-16"
+  "raw_metadata_directory": ".tools/runtime/license-upstreams-2026-10-16",
+  "followup_batches": [
+    {
+      "date": "2026-10-16 23时",
+      "raw_directory": ".tools/runtime/license-originals-2026-10-16-b",
+      "metadata": [
+        {
+          "name": "is-reference",
+          "version": "3.0.3",
+          "raw_sha256": "807ba897a9dd361e2d8fd03fb6ccbd3238108a9135f3c35a522a3ceeed0c765e",
+          "lock_integrity_and_tarball_match": true,
+          "git_head": "8bb053129bfabe2f6a7d7ed050159d67ebe82829"
+        },
+        {
+          "name": "locate-character",
+          "version": "3.0.0",
+          "raw_sha256": "e0116ad8b87ee6ec2d53ee1db2659f26a099879c7d8c886d9ab9c182c5380545",
+          "lock_integrity_and_tarball_match": true,
+          "git_head": "4f08a59ec248121f7002abd02ee7b94e8eda06bc"
+        },
+        {
+          "name": "rolldown",
+          "version": "1.2.13",
+          "raw_sha256": "86b44e959191a86566cecf8ba8c9f63ea68d7133b10ed98a2d924deb508d92d2",
+          "lock_integrity_and_tarball_match": true,
+          "git_head": null
+        },
+        {
+          "name": "@rolldown/binding-linux-x64-gnu",
+          "version": "1.2.13",
+          "raw_sha256": "3f47faa5eb5093ac2a5037f8455f98aad7c2432949c84c3909a0c7f83406fb62",
+          "lock_integrity_and_tarball_match": true,
+          "git_head": null
+        }
+      ],
+      "remaining_gap_count": 4,
+      "existing_findings_unchanged": true,
+      "new_unverified_provenance_candidate": {
+        "source_url": "https://registry.npmjs.org/-/npm/v1/attestations/@rolldown%2fbinding-linux-x64-gnu@1.2.13",
+        "raw_sha256": "b99a723cec6e8e9dc6a9e21bc23866d520a79555067bbdb674e60debc9c1e005",
+        "decoded_subject_sha512_matches_package_lock": true,
+        "decoded_repository": "https://github.com/rolldown/rolldown",
+        "decoded_commit": "f7de35f45bcd4cb8e4b6d8d11e74fbfb20b03127",
+        "signature_and_trust_verified": false,
+        "used_to_archive_license": false,
+        "limit": "仅解码和锁内摘要对照；尚未核验DSSE签名、证书链／身份、透明日志与npm发布来源绑定，不能当作可信提交。"
+      }
+    },
+    {
+      "date": "2026-10-16 23:59 CST",
+      "raw_directory": ".tools/runtime/rolldown-provenance-2026-10-16",
+      "verification": "docs/licenses/upstream/rolldown-1.2.13-verification.json",
+      "signature_and_trust_verified": true,
+      "used_to_archive_license": true,
+      "remaining_gap_count": 3,
+      "limit": "仅该包固定版本和当前核验时间；缺失／过期TUF缓存的严格离线重验受控拒绝，不自动降级联网。其他3缺项、35未安装、系统库与跨平台审视未变。"
+    },
+    {
+      "date": "2026-10-19",
+      "method": "源码明确引用的官方MPL2.0全文归档；不同于仓库内独立LICENSE原文。安装selectors lib.rs与固定提交HTTP正文逐字节一致，VCS提交／包路径／清单摘要绑定。只读离线收集不发网络请求。",
+      "package": "cargo selectors 0.38.0",
+      "source_url": "https://raw.githubusercontent.com/servo/stylo/572ecba2d1600e7c3d490586692a209faf703baa/selectors/lib.rs",
+      "source_sha256": "d54c6e13e9e952dac17d209171df8657e3cae93beaddace4906150cdec8d02e9",
+      "source_blob_sha1": "e60fe5be257f03091569b56a149e7c95ab186bfb",
+      "explicit_reference_url": "https://mozilla.org/MPL/2.0/",
+      "official_text_url": "https://www.mozilla.org/media/MPL/2.0/index.txt",
+      "official_text_sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+      "official_text_bytes": 16726,
+      "evidence_kind": "source-referenced-official-license",
+      "coverage_after": {
+        "local": 380,
+        "supplemented": 8,
+        "missing_installed": 2,
+        "not_installed": 35,
+        "unique_texts": 275
+      },
+      "remaining_names": [
+        "is-reference 3.0.3",
+        "locate-character 3.0.0"
+      ],
+      "checks": {
+        "license_text_tests": 19,
+        "package_trial_tests": 9,
+        "readonly_collection": "passed",
+        "python_syntax": "passed",
+        "diff_check": "passed"
+      },
+      "tool_changes": {
+        "schema": 4,
+        "collector_sha256": "8e97bd49236394192e0f380dd4fda42c04477c8b63d6b0ba4d76700825342a3a",
+        "tests_sha256": "b567510b2a80e9ede51bfb02db69fdd3f3acb87342b5f4b38a55d1f2e05c0e2c"
+      },
+      "raw_directory": ".tools/runtime/license-reference-2026-10-19",
+      "limitations": [
+        "旧remaining_gaps数组保留2026-10-16历史状态，当前缺项以归档机器索引为准。",
+        "不将官方正文称为上游仓库原文件；源码引用、许可正文分别保留。",
+        "没有升级依赖／修改宿主／获取凭据／公开发布。",
+        "不代表源码提供、全部发行义务、系统库、其他平台或应用许可证已验收。"
+      ]
+    }
+  ],
+  "resolved_gaps": [
+    {
+      "ecosystem": "npm",
+      "name": "@rolldown/binding-linux-x64-gnu",
+      "version": "1.2.13",
+      "manifest_sha256": "1f9c52e025068eda7e6f46bb7918177998855591d8b3e6474c3d92a8fe881909",
+      "metadata_source": "https://registry.npmjs.org/%40rolldown%2Fbinding-linux-x64-gnu/1.2.13",
+      "raw_metadata_sha256": "3f47faa5eb5093ac2a5037f8455f98aad7c2432949c84c3909a0c7f83406fb62",
+      "lock_integrity_matches": true,
+      "published_git_head": null,
+      "reason": "原生包及同版rolldown主包的发布元数据均无gitHead；已验证精确可选依赖，但未以主包通用许可冒充该二进制包匹配提交的原文。",
+      "resolved_by": "docs/licenses/upstream/rolldown-1.2.13-verification.json",
+      "commit": "f7de35f45bcd4cb8e4b6d8d11e74fbfb20b03127",
+      "resolution": "Sigstore5.0.0／npm12.2.1核验来源与npm发布DSSE签名、Fulcio链与精确工作流／issuer、证书来源提交、SCT／Rekor包含与锁内SHA512；精确提交LICENSE和THIRD-PARTY-LICENSE经根Git树blob核对。离线归档回执绑定不等于重新验签或二进制可复现。"
+    }
+  ]
 }

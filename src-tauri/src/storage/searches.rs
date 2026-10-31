@@ -8,6 +8,7 @@ pub const MAX_SAVED_SEARCHES: usize = 20;
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SavedSearch {
+    #[serde(serialize_with = "super::ipc_integer::serialize")]
     pub id: i64,
     pub name: String,
     pub spec: SearchSpec,
@@ -24,12 +25,33 @@ pub enum MoveDirection {
 #[derive(Debug, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum SavedSearchAction {
-    Create { name: String, spec: SearchSpec },
-    Rename { id: i64, name: String },
-    Replace { id: i64, spec: SearchSpec },
-    Delete { id: i64 },
-    Move { id: i64, direction: MoveDirection },
-    SetHome { id: Option<i64> },
+    Create {
+        name: String,
+        spec: SearchSpec,
+    },
+    Rename {
+        #[serde(deserialize_with = "super::ipc_integer::deserialize")]
+        id: i64,
+        name: String,
+    },
+    Replace {
+        #[serde(deserialize_with = "super::ipc_integer::deserialize")]
+        id: i64,
+        spec: SearchSpec,
+    },
+    Delete {
+        #[serde(deserialize_with = "super::ipc_integer::deserialize")]
+        id: i64,
+    },
+    Move {
+        #[serde(deserialize_with = "super::ipc_integer::deserialize")]
+        id: i64,
+        direction: MoveDirection,
+    },
+    SetHome {
+        #[serde(default, deserialize_with = "super::ipc_integer::deserialize_option")]
+        id: Option<i64>,
+    },
 }
 
 fn valid_name(name: &str) -> Result<&str, AppError> {

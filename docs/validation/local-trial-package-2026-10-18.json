@@ -1,0 +1,75 @@
+{
+  "passed": true,
+  "archive_sha256": "0f158cbc61a862722e5b48d2c2f9394e849e4f56bf726368110d541b030f6dae",
+  "files": 12,
+  "manifest_hashes_verified": 11,
+  "runtime_included": false,
+  "symlinks": false,
+  "schema": 19,
+  "package": {
+    "directory": "/home/user/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-18-b",
+    "archive": "/home/user/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-18-b.tar.gz",
+    "archive_sha256": "0f158cbc61a862722e5b48d2c2f9394e849e4f56bf726368110d541b030f6dae",
+    "archive_bytes": 8022915,
+    "binary_sha256": "27a89cb00f37ac64c4a212143d8c6b06126b7f01d50e3932cc8a68e9747a4ba6",
+    "files": 12
+  },
+  "date": "2026-10-18",
+  "tasks": [
+    "M3-02",
+    "M5-06"
+  ],
+  "script": "scripts/package_trial.py",
+  "limits": [
+    "仅本机CachyOS/KDE/x86_64阶段试用，非AppImage或跨平台发行",
+    "不含既有数据、凭据、图片缓存；本包runtime初始不存在",
+    "应用发行许可和依赖许可缺口仍保留，未公开发布",
+    "既有WebView资源增长及完整账号／生产写回未解决"
+  ],
+  "launcher": {
+    "passed": true,
+    "cwd": "/tmp",
+    "readiness": "own-pid-wm-state-normal",
+    "isolated_root": "/home/user/Projects/animewallpaper/.tools/runtime/local-trial-extracted-b-2026-10-18/animewallpapers-local-trial-2026-10-18-b/runtime",
+    "duplicate_refused": true,
+    "database_schema": 19,
+    "initial_preference": "preview",
+    "packaged_source_runtime_created": false,
+    "integrity": "ok"
+  },
+  "native": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "27a89cb00f37ac64c4a212143d8c6b06126b7f01d50e3932cc8a68e9747a4ba6",
+    "readiness": "own-pid-wm-state-normal",
+    "passed": true,
+    "duplicate_exit": 1,
+    "duplicate_refused": true,
+    "duplicate_page_started": null,
+    "first_survived": true,
+    "pending_unchanged": true,
+    "partial_preserved": true,
+    "lock_preserved": true,
+    "restart_ready": true,
+    "interrupted_paused": true,
+    "restart_partial_preserved": true
+  },
+  "previous_package": {
+    "directory": "/home/user/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-18",
+    "archive": "/home/user/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-18.tar.gz",
+    "archive_sha256": "f4e3f3ce93ddfc4e24d00a667ced447b76591c9af99bc2469ff8932995f34cfb",
+    "archive_bytes": 8022868,
+    "binary_sha256": "e1d7ac16df60577187e351729592b6adbc7418678431658b35b69d808adcde14",
+    "files": 12
+  },
+  "cleanup": {
+    "extracted_validation_copies_removed": [
+      "local-trial-extracted-2026-10-18",
+      "local-trial-extracted-b-2026-10-18"
+    ],
+    "verified_no_active_instance": true,
+    "trial_packages_and_audit_reports_preserved": true
+  }
+}

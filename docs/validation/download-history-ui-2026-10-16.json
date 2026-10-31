@@ -90,5 +90,288 @@
       "no_partial_files": true
     }
   ],
-  "scope": "isolated synthetic download records and actual JPEG/sentinel files; visible KDE WebView programmatic events; no network, daily data, physical input or other platforms"
+  "scope": "isolated synthetic download records and actual JPEG/sentinel files; visible KDE WebView programmatic events; no network, daily data, physical input or other platforms",
+  "review_feedback_2026_10_27": {
+    "date": "2026-10-27",
+    "scope": "Review focuses explanation heading, keeps confirm as separate explicit action; cancellation returns review button, success/readback failure/stale/unknown focus matching message. Manual interactions invalidate feedback while background polling does not replace action epoch.",
+    "report": ".tools/runtime/download-history-2026-10-27-review-focus-01/report.json",
+    "result": {
+      "schema_version": 1,
+      "passed": true,
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "5e63f540cbea5e131a33042b8d90777f9ad4e79ddd9994c273299729f095694a",
+      "source_sha256": {
+        "scripts/measure_download_history.py": "3f5674f6089fb07a5504332e3fbd5857f610133505bd1022e7848618cf90e582",
+        "scripts/webview-download-history-smoke.js": "848ad358108bae0ecbe9b1d1344258f9c6dee2a14e901c2e3f88b361f134c74b",
+        "src/lib/Downloads.svelte": "d815d1ce0a51de50c7f2667e1f755dd830e873047662543f9bd8cbddc78a309d",
+        "src/lib/download-state.ts": "774586ca9cb90cc35707ecce44b14716843115a91e60bbaa224d9b0aea22f7c1",
+        "src-tauri/src/downloads/manager/history.rs": "c9ebf6150e747fe9b8de5572d3b872076659e78a01de756e2ff6a1197ad811af",
+        "src-tauri/src/history_list_validation.rs": "3501b103ff7e3c7263585b314cb619e4990876e5efabd641c747e4275f657005",
+        "src-tauri/src/downloads/manager/history_smoke.rs": "c0da4652d882993fa1ac5f9f350a189395c0bc69a57f2ed6e63ccf810a036574",
+        "src-tauri/src/downloads/manager/recovery.rs": "5249ebbf872a21546cd93972b08ee85f45a4979b5a4ba00d8a4290677444cf91",
+        "src-tauri/src/storage/download_tasks/history.rs": "63ec68d906daf4bc6939e539179e690657ff30085c66cbec95101f781138d43f",
+        "src-tauri/src/storage/download_tasks.rs": "d3684cffd469f8e7bc5f004abde9e7d6f4dae80581a1da6e9051f2dab93387e2",
+        "src-tauri/src/storage.rs": "07ccf340a94aa857ca9867ae999904290610224e0ed3f6f98c0c14392c9d8cc5",
+        "src-tauri/src/lib.rs": "00d2a6141a6d7f0a26fcbd3ba7d29e4523379580e18f69e2e8b7703e63475d9f"
+      },
+      "phases": [
+        {
+          "mode": "download-history",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "download-history-complete",
+            "alert": "",
+            "connection": "isolated-download-history-ui"
+          }
+        },
+        {
+          "mode": "download-history-restart",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "download-history-restart-complete",
+            "alert": "",
+            "connection": "isolated-download-history-ui"
+          }
+        }
+      ],
+      "audits": [
+        {
+          "passed": true,
+          "task_ids": [
+            3
+          ],
+          "image_count": 4,
+          "file_sha256": {
+            "yandere-1-preview.jpg": "dad9cd53f82359e6f53c8fec796d2ca9757acbc3e421c2cfd6d90342dad5994f",
+            "yandere-2-preview.jpg": "b3645e3bef00b01c1ef0a1007595dd0206176360daba5398843e5d9707087733",
+            "yandere-3-preview.jpg": "1e466ca620da3d53e996cb1652dd78a6dc8a91775c72a4e369995f17f7cc79b8",
+            "yandere-4-preview.jpg": "e6c379d47616ab395a2248d9a80f9db93a4be97bb636bce21bd3cc5fa5bb7de9"
+          },
+          "database_integrity": "ok",
+          "task_id_high_watermark": 4,
+          "unresolved_record_and_file_preserved": true,
+          "images_preserved": true,
+          "no_partial_files": true
+        },
+        {
+          "passed": true,
+          "task_ids": [
+            3,
+            5
+          ],
+          "image_count": 5,
+          "file_sha256": {
+            "yandere-1-preview.jpg": "dad9cd53f82359e6f53c8fec796d2ca9757acbc3e421c2cfd6d90342dad5994f",
+            "yandere-2-preview.jpg": "b3645e3bef00b01c1ef0a1007595dd0206176360daba5398843e5d9707087733",
+            "yandere-3-preview.jpg": "1e466ca620da3d53e996cb1652dd78a6dc8a91775c72a4e369995f17f7cc79b8",
+            "yandere-4-preview.jpg": "e6c379d47616ab395a2248d9a80f9db93a4be97bb636bce21bd3cc5fa5bb7de9",
+            "yandere-5-preview.jpg": "77ac4aad80d478ac4492c4e397f718d130c9de9e903db185b518051d3c630596"
+          },
+          "database_integrity": "ok",
+          "task_id_high_watermark": 5,
+          "unresolved_record_and_file_preserved": true,
+          "images_preserved": true,
+          "no_partial_files": true
+        }
+      ],
+      "scope": "isolated synthetic download records and actual JPEG/sentinel files; visible KDE WebView programmatic events; no network, daily data, physical input or other platforms"
+    },
+    "checks": [
+      "Cleanup/restart phases passed; files, unresolved task and ID watermark preserved",
+      "Type0errors/warnings,3 validator tests, last full frontend/tools16 passed"
+    ],
+    "source_sha256": {
+      "src/lib/Downloads.svelte": "d815d1ce0a51de50c7f2667e1f755dd830e873047662543f9bd8cbddc78a309d",
+      "scripts/webview-download-history-smoke.js": "848ad358108bae0ecbe9b1d1344258f9c6dee2a14e901c2e3f88b361f134c74b",
+      "scripts/measure_download_history.py": "3f5674f6089fb07a5504332e3fbd5857f610133505bd1022e7848618cf90e582"
+    },
+    "limitations": [
+      "Generated JPEG/local SQLite; no source download or daily files/physical input"
+    ]
+  },
+  "task_action_feedback_2026_10_27": {
+    "date": "2026-10-27",
+    "change": "核验、取消、打开和重试结束后定位操作错误／列表读取错误／结果；成功核验与取消显示具体图片标识，不把取消请求当终态。后台轮询不移动焦点，用户主动移焦优先。",
+    "list_result": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "3edd5b166fc51d5e1243457846d92ac54a90c403e5d6c41855472c99e892a403",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 26,
+        "decoded": 0,
+        "stage": "download-list-states-complete",
+        "alert": "",
+        "connection": "synthetic-read-faults-real-empty-storage-no-downloads"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "progress_result": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "3edd5b166fc51d5e1243457846d92ac54a90c403e5d6c41855472c99e892a403",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "download-progress-complete",
+        "alert": "",
+        "connection": "synthetic-progress-orphan-visible-dom"
+      }
+    },
+    "history_result": {
+      "schema_version": 1,
+      "passed": true,
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "3edd5b166fc51d5e1243457846d92ac54a90c403e5d6c41855472c99e892a403",
+      "source_sha256": {
+        "scripts/measure_download_history.py": "3f5674f6089fb07a5504332e3fbd5857f610133505bd1022e7848618cf90e582",
+        "scripts/webview-download-history-smoke.js": "19bb372efaa2a8450705ddc295607a166a6f3d434cff177c411fcef06e8ae959",
+        "src/lib/Downloads.svelte": "1e87555bbb916df28066174cb7d7a660bf1f5c0ba954ee0d4afae0acc15cc54c",
+        "src/lib/download-state.ts": "774586ca9cb90cc35707ecce44b14716843115a91e60bbaa224d9b0aea22f7c1",
+        "src-tauri/src/downloads/manager/history.rs": "c9ebf6150e747fe9b8de5572d3b872076659e78a01de756e2ff6a1197ad811af",
+        "src-tauri/src/history_list_validation.rs": "3501b103ff7e3c7263585b314cb619e4990876e5efabd641c747e4275f657005",
+        "src-tauri/src/downloads/manager/history_smoke.rs": "c0da4652d882993fa1ac5f9f350a189395c0bc69a57f2ed6e63ccf810a036574",
+        "src-tauri/src/downloads/manager/recovery.rs": "5249ebbf872a21546cd93972b08ee85f45a4979b5a4ba00d8a4290677444cf91",
+        "src-tauri/src/storage/download_tasks/history.rs": "63ec68d906daf4bc6939e539179e690657ff30085c66cbec95101f781138d43f",
+        "src-tauri/src/storage/download_tasks.rs": "d3684cffd469f8e7bc5f004abde9e7d6f4dae80581a1da6e9051f2dab93387e2",
+        "src-tauri/src/storage.rs": "07ccf340a94aa857ca9867ae999904290610224e0ed3f6f98c0c14392c9d8cc5",
+        "src-tauri/src/lib.rs": "00d2a6141a6d7f0a26fcbd3ba7d29e4523379580e18f69e2e8b7703e63475d9f"
+      },
+      "phases": [
+        {
+          "mode": "download-history",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "download-history-complete",
+            "alert": "",
+            "connection": "isolated-download-history-ui"
+          }
+        },
+        {
+          "mode": "download-history-restart",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "download-history-restart-complete",
+            "alert": "",
+            "connection": "isolated-download-history-ui"
+          }
+        }
+      ],
+      "audits": [
+        {
+          "passed": true,
+          "task_ids": [
+            3
+          ],
+          "image_count": 4,
+          "file_sha256": {
+            "yandere-1-preview.jpg": "dad9cd53f82359e6f53c8fec796d2ca9757acbc3e421c2cfd6d90342dad5994f",
+            "yandere-2-preview.jpg": "b3645e3bef00b01c1ef0a1007595dd0206176360daba5398843e5d9707087733",
+            "yandere-3-preview.jpg": "1e466ca620da3d53e996cb1652dd78a6dc8a91775c72a4e369995f17f7cc79b8",
+            "yandere-4-preview.jpg": "e6c379d47616ab395a2248d9a80f9db93a4be97bb636bce21bd3cc5fa5bb7de9"
+          },
+          "database_integrity": "ok",
+          "task_id_high_watermark": 4,
+          "unresolved_record_and_file_preserved": true,
+          "images_preserved": true,
+          "no_partial_files": true
+        },
+        {
+          "passed": true,
+          "task_ids": [
+            3,
+            5
+          ],
+          "image_count": 5,
+          "file_sha256": {
+            "yandere-1-preview.jpg": "dad9cd53f82359e6f53c8fec796d2ca9757acbc3e421c2cfd6d90342dad5994f",
+            "yandere-2-preview.jpg": "b3645e3bef00b01c1ef0a1007595dd0206176360daba5398843e5d9707087733",
+            "yandere-3-preview.jpg": "1e466ca620da3d53e996cb1652dd78a6dc8a91775c72a4e369995f17f7cc79b8",
+            "yandere-4-preview.jpg": "e6c379d47616ab395a2248d9a80f9db93a4be97bb636bce21bd3cc5fa5bb7de9",
+            "yandere-5-preview.jpg": "77ac4aad80d478ac4492c4e397f718d130c9de9e903db185b518051d3c630596"
+          },
+          "database_integrity": "ok",
+          "task_id_high_watermark": 5,
+          "unresolved_record_and_file_preserved": true,
+          "images_preserved": true,
+          "no_partial_files": true
+        }
+      ],
+      "scope": "isolated synthetic download records and actual JPEG/sentinel files; visible KDE WebView programmatic events; no network, daily data, physical input or other platforms"
+    },
+    "checks": {
+      "type_errors": 0,
+      "type_warnings": 0,
+      "download_unit_tests": 18,
+      "pagination_tests": 13,
+      "download_validator_tests": 17,
+      "history_validator_tests": 3
+    },
+    "source_sha256": {
+      "src/lib/Downloads.svelte": "1e87555bbb916df28066174cb7d7a660bf1f5c0ba954ee0d4afae0acc15cc54c",
+      "src/lib/text.ts": "c4aa46e5b62669386c8e0357e20ac9961efef38b1bdecdb85d99a5ae1febc871",
+      "scripts/webview-download-list-states.js": "184536aa077c574bb243fdc81a6a9e28ae30da6fb3da8b48f91cf5669fa3933b",
+      "scripts/webview-download-history-smoke.js": "19bb372efaa2a8450705ddc295607a166a6f3d434cff177c411fcef06e8ae959",
+      "scripts/webview-download-progress-smoke.js": "ef4a9e57f14d238cf03cecf24bc47510f542ebe3c82a655d9630027fb0742b26"
+    },
+    "limits": [
+      "仅KDE/X11 debug smoke合成事件、进度与隔离JPEG；非实体输入、真实下载、系统应用实际呈现或跨平台验收。",
+      "重试与系统打开的结果定位共用同一UI路径；本批未另发真实源站重试或启动外部系统应用。",
+      "普通E/D及日常数据不变；没有新包、源站写入或依赖／系统变更。"
+    ]
+  }
 }

@@ -11,12 +11,222 @@ from measure_performance import percentile, read_stat, sample_tree, summarize_fr
 from measure_snapshots import summarize_snapshot_metrics
 from measure_performance import native_frame_summary, native_frame_trace_summary, web_cache_probe_summary, resource_uri_mode_summary
 from jsc_gc import summarize_jsc_gc
-from measure_performance import summarize_download_probe, image_ready_summary
-from inspect_process_memory import parse_rollup, inspect as inspect_memory
+from measure_performance import summarize_download_probe, image_ready_summary, transport_summary, image_visibility_summary
+from inspect_process_memory import parse_rollup, parse_smaps, mapping_categories, inspect as inspect_memory, paused_webview
 from measurement_preflight import inspect_frontend, PROTOCOL as PREFLIGHT_PROTOCOL
+from measure_mapping_residency import summarize as summarize_mappings
 
 
 class PerformanceTests(unittest.TestCase):
+    def test_pidfd_snapshot_always_resumes_same_handle_even_on_body_failure(self):
+        import signal
+        def raw(state='S',start=1010,name='WebKitWebProbe'):
+            fields=[state,'100']+['0']*20;fields[19]=str(start)
+            return '101 ('+name+') '+' '.join(fields)
+        for failure in (False,True):
+            diagnostics={}
+            with patch.object(Path,'read_text',side_effect=[raw(),raw(),raw('T'),raw('R')]), \
+                    patch('inspect_process_memory.os.pidfd_open',return_value=7) as opened, \
+                    patch('inspect_process_memory.signal.pidfd_send_signal') as send, \
+                    patch('inspect_process_memory.os.close') as close:
+                def run():
+                    with paused_webview(101,1010,diagnostics):
+                        if failure:raise RuntimeError('body_failed')
+                if failure:
+                    with self.assertRaises(RuntimeError):run()
+                else:run()
+                opened.assert_called_once_with(101)
+                self.assertEqual(send.call_args_list,[unittest.mock.call(7,signal.SIGSTOP),unittest.mock.call(7,signal.SIGCONT)])
+                close.assert_called_once_with(7)
+                self.assertTrue(diagnostics['stop_observed'] and diagnostics['resume_observed'])
+                self.assertGreaterEqual(diagnostics['pause_ms'],0)
+
+    def test_pidfd_snapshot_does_not_resume_preexisting_stop_or_changed_identity(self):
+        def raw(state='S',start=1010,name='WebKitWebProbe'):
+            fields=[state,'100']+['0']*20;fields[19]=str(start)
+            return '101 ('+name+') '+' '.join(fields)
+        for values in ([raw('T')],[raw('t')],[raw(start=999)],[raw(name='other')],[raw(),raw(start=999)]):
+            with patch.object(Path,'read_text',side_effect=values), \
+                    patch('inspect_process_memory.os.pidfd_open',return_value=7), \
+                    patch('inspect_process_memory.signal.pidfd_send_signal') as send, \
+                    patch('inspect_process_memory.os.close') as close:
+                with self.assertRaises(ValueError):
+                    with paused_webview(101,1010,{}):self.fail('unsafe snapshot entered')
+                send.assert_not_called()
+                self.assertEqual(close.call_count,1 if len(values)==2 else 0)
+
+    def test_pidfd_stop_timeout_resumes_and_does_not_read_mappings(self):
+        import itertools,signal
+        fields=['R','100']+['0']*20;fields[19]='1010';raw='101 (WebKitWebProbe) '+' '.join(fields)
+        diagnostics={}
+        with patch.object(Path,'read_text',return_value=raw), \
+                patch('inspect_process_memory.os.pidfd_open',return_value=7), \
+                patch('inspect_process_memory.signal.pidfd_send_signal') as send, \
+                patch('inspect_process_memory.os.close'), \
+                patch('inspect_process_memory.time.sleep'), \
+                patch('inspect_process_memory.time.monotonic',side_effect=itertools.count(0,.01)):
+            with self.assertRaisesRegex(ValueError,'stop_timeout'):
+                with paused_webview(101,1010,diagnostics):self.fail('timeout entered snapshot')
+            self.assertEqual(send.call_args_list[-1],unittest.mock.call(7,signal.SIGCONT))
+            self.assertTrue(diagnostics['resume_observed'])
+
+    def test_mapping_growth_requires_same_identity_coverage_and_executable_share(self):
+        def record(i, executable):
+            return {'atMs':i*10000,'readMs':5,'processes':[{'role':'webview','pid':1,'start_ticks':99,
+                'mappings':{'groups':{'executable':{'pss_bytes':executable*i},'non_executable':{'pss_bytes':1024*1024*i}},
+                            'total_pss_bytes':(executable+1024*1024)*i}}]}
+        positive=[record(i,10*1024*1024) for i in range(6)]
+        self.assertTrue(summarize_mappings(positive,60)['executable_signal_supported'])
+        negative=[record(i,0) for i in range(6)]
+        self.assertFalse(summarize_mappings(negative,60)['executable_signal_supported'])
+        self.assertFalse(summarize_mappings([],60)['coverage'])
+        self.assertFalse(summarize_mappings(positive[:3],60)['coverage'])
+        positive[2]['processes'][0]['start_ticks']=100
+        self.assertFalse(summarize_mappings(positive,60)['coverage'])
+
+    def test_mapping_permissions_count_resident_pages_without_paths_or_addresses(self):
+        a='1000-3000 r-xp 00000000 00:00 0 /private/credential\nSize: 8 kB\nRss: 4 kB\nPss: 3 kB\nAnonymous: 4 kB\nVmFlags: rd ex\n'
+        b='3000-4000 rw-p 00000000 00:00 0 /secret/name\nSize: 4 kB\nRss: 4 kB\nPss: 4 kB\nAnonymous: 4 kB\nVmFlags: rd wr\n'
+        result=parse_smaps(a+b)
+        self.assertEqual(result['total_pss_bytes'],7168)
+        self.assertEqual(result['groups']['executable']['pss_bytes'],3072)
+        for private in ('credential','secret','1000','3000'):self.assertNotIn(private,json.dumps(result))
+        for raw in ('', a.replace('Pss: 3 kB','Pss: -1 kB'),a.replace('Pss: 3 kB','Pss: 9 kB'),
+                    a.replace('VmFlags: rd ex\n',''),a.replace('rd ex','rd'),a+'Pss: 1 kB\n',a+a,
+                    a.replace('Size: 8 kB','Size: 7 kB'),a.replace('Anonymous: 4 kB','Anonymous: 5 kB')):
+            self.assertIsNone(parse_smaps(raw))
+
+    def test_mapping_changed_layout_and_missing_file_are_unknown(self):
+        from unittest.mock import mock_open
+        with patch.object(Path,'open',mock_open()) as opened:
+            opened.return_value.read.side_effect=[b'1000-2000 r-xp 0 00:00 0',b'2000-3000 r-xp 0 00:00 0']
+            self.assertIsNone(mapping_categories(Path('/proc/self/smaps')))
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);binary=root/'measured-release';binary.write_text('fixed')
+            self.fake_process(root,100,1,1000);(root/'100/exe').symlink_to(binary)
+            result=inspect_memory(100,binary,root,include_mappings=True)
+            self.assertIsNone(result['processes'][0]['mappings'])
+            self.assertTrue(result['processes'][0]['rollup_available'])
+
+    def test_mapping_reads_only_pinned_webview_and_rejects_replacement_or_ambiguity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);binary=root/'measured-release';binary.write_text('fixed')
+            self.fake_process(root,100,1,1000);(root/'100/exe').symlink_to(binary)
+            self.fake_process(root,101,100,1010)
+            stat_path=root/'101/stat'
+            stat_path.write_text(stat_path.read_text().replace('(child)','(WebKitWebProcess)'))
+            self.fake_process(root,102,100,1020)
+            with patch('inspect_process_memory.mapping_categories',return_value={'checked':True}) as read:
+                result=inspect_memory(100,binary,root,include_mappings=True,mapping_identity=(101,1010))
+                self.assertEqual(read.call_args.args[0],root/'101/smaps')
+                self.assertEqual(read.call_count,1)
+                self.assertEqual([r['pid'] for r in result['processes'] if r['mappings'] is not None],[101])
+                self.assertTrue(all(r['read_ms'] >= 0 for r in result['processes']))
+                read.reset_mock()
+                inspect_memory(100,binary,root,include_mappings=True,mapping_identity=(101,999))
+                read.assert_not_called()
+                other=root/'102/stat';other.write_text(other.read_text().replace('(child)','(WebKitWebProcess)'))
+                inspect_memory(100,binary,root,include_mappings=True)
+                read.assert_not_called()
+
+    def test_mapping_target_identity_is_checked_before_and_after_read(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);binary=root/'measured-release';binary.write_text('fixed')
+            self.fake_process(root,100,1,1000);(root/'100/exe').symlink_to(binary)
+            self.fake_process(root,101,100,1010)
+            stat_path=root/'101/stat'
+            stat_path.write_text(stat_path.read_text().replace('(child)','(WebKitWebProcess)'))
+            original_stat=read_stat(stat_path)
+            def reused(path):
+                value=read_stat(path)
+                return {**value,'start':9999} if path==stat_path else value
+            with patch('inspect_process_memory.read_stat',side_effect=reused), \
+                    patch('inspect_process_memory.mapping_categories') as read:
+                result=inspect_memory(100,binary,root,include_mappings=True,mapping_identity=(101,1010))
+                read.assert_not_called()
+                self.assertIsNone(next(r for r in result['processes'] if r['pid']==101)['pss_bytes'])
+            def replace_during_read(path,diagnostics):
+                fields=stat_path.read_text().replace(str(original_stat['start']), '9999')
+                stat_path.write_text(fields)
+                return {'checked':True}
+            with patch('inspect_process_memory.mapping_categories',side_effect=replace_during_read):
+                result=inspect_memory(100,binary,root,include_mappings=True,mapping_identity=(101,1010))
+                row=next(r for r in result['processes'] if r['pid']==101)
+                self.assertIsNone(row['mappings'])
+                self.assertFalse(row['rollup_available'])
+
+    def test_mapping_observed_tree_avoids_rescan_but_keeps_root_identity_binding(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);binary=root/'measured-release';binary.write_text('fixed')
+            self.fake_process(root,100,1,1000);(root/'100/exe').symlink_to(binary)
+            tree,_=sample_tree(100,set(),root)
+            with patch('inspect_process_memory.sample_tree') as scan:
+                result=inspect_memory(100,binary,root,include_mappings=True,observed_tree=tree)
+                scan.assert_not_called()
+                self.assertTrue(result['processes'][0]['rollup_available'])
+                with self.assertRaises(ValueError):
+                    inspect_memory(100,binary,root,observed_tree={(100,9999):tree[(100,1000)]})
+
+    def test_mapping_retry_is_bounded_and_never_merges_unstable_layouts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);binary=root/'measured-release';binary.write_text('fixed')
+            self.fake_process(root,100,1,1000);(root/'100/exe').symlink_to(binary)
+            self.fake_process(root,101,100,1010)
+            stat=root/'101/stat';stat.write_text(stat.read_text().replace('(child)','(WebKitWebProcess)'))
+            for statuses in (['layout_changed','valid'],['layout_changed','layout_changed'],['invalid_fields']):
+                remaining=iter(statuses)
+                def read(path,diagnostics):
+                    status=next(remaining);diagnostics['status']=status
+                    return {'complete':True} if status=='valid' else None
+                with patch('inspect_process_memory.mapping_categories',side_effect=read) as scan:
+                    result=inspect_memory(100,binary,root,include_mappings=True)
+                    row=next(r for r in result['processes'] if r['role']=='webview')
+                    self.assertEqual(scan.call_count,len(statuses))
+                    self.assertEqual(row['mappings'],{'complete':True} if statuses[-1]=='valid' else None)
+                    self.assertEqual(row['mapping_diagnostics']['attempts'],len(statuses))
+
+    def test_image_visibility_requires_actual_layout_decode_and_monotonic_receipts(self):
+        import copy
+        proof = {'protocol':'ANIMEWALLPAPER_IMAGE_VISIBILITY_V1', 'mode':'hidden', 'checks':1, 'images':24, 'mismatches':0}
+        row = {'previewMode':'normal', 'resourceUriMode':'unique', 'imageVisibility':proof}
+        trace = [{'report':row}, {'report':{**row, 'imageVisibility':{**proof, 'checks':2, 'images':48}}}]
+        self.assertEqual(image_visibility_summary(trace, 'hidden')['images'], 48)
+        self.assertIsNone(image_visibility_summary([{'report':{}}]))
+        for change in ({'mode':'visible'}, {'checks':True}, {'checks':0}, {'checks':61}, {'images':0},
+                       {'images':257}, {'mismatches':1}, {'mismatches':False}, {'protocol':'old'}, {'privateUrl':'x'}):
+            invalid = copy.deepcopy(trace); invalid[0]['report']['imageVisibility'].update(change)
+            with self.assertRaises(ValueError): image_visibility_summary(invalid, 'hidden')
+        for change in ({'previewMode':'lease-only'}, {'resourceUriMode':'stable-offline'}, {'live':{}}, {'liveGrid':{}}, {'coverage':{}},
+                       {'imageReady':{}}, {'transportProbe':{}}, {'webCacheProbe':{}}, {'interactions':[]}):
+            with self.assertRaises(ValueError): image_visibility_summary([{'report':{**row, **change}}], 'hidden')
+        for invalid in ([], [{'report':{}}], trace[::-1], [trace[0], trace[0]]):
+            with self.assertRaises(ValueError): image_visibility_summary(invalid, 'hidden')
+        with self.assertRaises(ValueError): image_visibility_summary(trace)
+
+    def test_image_visibility_scope_and_old_artifact_reject_before_launch(self):
+        for change in ({'scenario':'live'}, {'scenario':'stability-live'}, {'workflow':True}, {'preview_mode':'placeholder'},
+                       {'image_ready_mode':'decode'}, {'web_cache_probe':True}, {'cache_model':'document-viewer'},
+                       {'transport':'loopback'}, {'offline_preview_format':'jpeg'}, {'dom_cohort':True}, {'native_frames':True}):
+            with self.assertRaises(ValueError):
+                run_performance(Path('/missing'), Path('/missing'), 160, **{'scenario':'stability','image_visibility':'hidden',**change})
+        with tempfile.TemporaryDirectory() as root:
+            binary = Path(root)/'old'
+            binary.write_bytes(b'M1_PERFORMANCE M1_STABILITY ' + PREFLIGHT_PROTOCOL.encode())
+            with patch('measure_performance.inspect_frontend') as inspect:
+                with self.assertRaises(ValueError): require_measurement_binary(binary, True, image_visibility='hidden')
+                inspect.assert_not_called()
+
+    def test_transport_requires_actual_monotonic_loopback_receipts(self):
+        proof={'protocol':'ANIMEWALLPAPER_TRANSPORT_PROBE_V1','requests':20,'completed':19,'denied':1,'disconnected':0,'bytes':10000,'active':0}
+        trace=[{'report':{'transportProbe':proof}}]
+        self.assertEqual(transport_summary(trace,'loopback')['last']['completed'],19)
+        self.assertEqual(transport_summary([{'report':{}}])['mode'],'custom')
+        with self.assertRaises(ValueError):transport_summary(trace,'custom')
+        with self.assertRaises(ValueError):transport_summary([{'report':{}}],'loopback')
+        for change in ({'completed':0},{'requests':1},{'active':1},{'bytes':True},{'protocol':'old'},{'denied':-1},{'privateUrl':'unexpected'}):
+            with self.assertRaises(ValueError):transport_summary([{'report':{'transportProbe':{**proof,**change}}}],'loopback')
+        with self.assertRaises(ValueError):transport_summary(trace+[{'report':{'transportProbe':{**proof,'bytes':9999}}}],'loopback')
+
     def test_image_ready_method_requires_monotonic_same_baseline_and_actual_completion(self):
         import copy
         baseline = {'mode':'load','decodeCalls':4,'loadCalls':0,'completed':4,'failed':0,'cancelled':0,'active':0}
@@ -56,6 +266,12 @@ class PerformanceTests(unittest.TestCase):
         self.assertEqual(summarize_download_probe(original, 'original')['two_task_observed_interval_ms'], 100)
         self.assertFalse(summarize_download_probe(original, 'original')['sustained_competition_verified'])
         with self.assertRaises(ValueError): summarize_download_probe(original, 'sample')
+        bigger=copy.deepcopy(original);bigger['samples'][1]['receivedBytes']=17*1024*1024
+        self.assertTrue(summarize_download_probe(bigger,'original')['valid'])
+        bigger['variant']='sample'
+        with self.assertRaises(ValueError):summarize_download_probe(bigger,'sample')
+        bigger['variant']='original';bigger['samples'][1]['receivedBytes']=32*1024*1024+1
+        with self.assertRaises(ValueError):summarize_download_probe(bigger,'original')
         sparse=copy.deepcopy(probe);sparse['samples'][2]['elapsedMs']=900;sparse['samples'][3]['elapsedMs']=1000
         self.assertEqual(summarize_download_probe(sparse,'sample')['two_task_observed_interval_ms'],0)
         sequential=copy.deepcopy(probe)

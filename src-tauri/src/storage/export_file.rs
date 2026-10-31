@@ -2,7 +2,7 @@ use super::export::{FavoriteArchive, MAX_BYTES};
 use crate::core::AppError;
 use serde::Serialize;
 use std::{
-    fs::{self, OpenOptions},
+    fs::{self, File, OpenOptions},
     io::Write,
     path::Path,
     sync::atomic::{AtomicU64, Ordering},
@@ -22,16 +22,46 @@ fn unavailable() -> AppError {
 }
 
 pub(super) fn save(directory: &Path, archive: FavoriteArchive) -> Result<ExportReceipt, AppError> {
+    let name = next_name()?;
+    save_named(directory, &name, archive)
+}
+fn next_name() -> Result<String, AppError> {
     static NEXT: AtomicU64 = AtomicU64::new(0);
     let timestamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|_| unavailable())?
         .as_nanos();
-    let name = format!(
+    Ok(format!(
         "local-favorites-v1-{timestamp}-{}",
         NEXT.fetch_add(1, Ordering::Relaxed)
-    );
-    save_named(directory, &name, archive)
+    ))
+}
+pub(super) fn save_approved(
+    grant: &crate::downloads::directory::DirectoryGrant,
+    archive: FavoriteArchive,
+) -> Result<ExportReceipt, AppError> {
+    let name = next_name()?;
+    let directory = grant.access().map_err(|_| directory_changed())?;
+    let mut receipt = write_named(&directory, &name, archive)?;
+    receipt.path = grant
+        .path()
+        .join(format!("{name}.json"))
+        .to_str()
+        .ok_or_else(unavailable)?
+        .to_owned();
+    if grant.access().is_err() {
+        return Err(AppError::new(
+            "export_commit_unknown",
+            "导出已提交但目录已变化，请检查原目录；未自动重试",
+        ));
+    }
+    Ok(receipt)
+}
+fn directory_changed() -> AppError {
+    AppError::new(
+        "export_directory_changed",
+        "导出目录未授权或已变化，请重新选择；已有文件保留",
+    )
 }
 
 fn save_named(
@@ -45,7 +75,7 @@ fn save_named(
             "收藏导出超过16MiB上限，未生成文件",
         ));
     }
-    // 路径只由应用数据目录和固定文件名生成，不接受IPC路径；拒绝导出目录符号链接。
+    // 默认目录由应用生成；原生选择的外部目录走描述符锚定的write_named，不创建父目录。
     match fs::create_dir(directory) {
         Ok(()) => {
             #[cfg(unix)]
@@ -63,6 +93,40 @@ fn save_named(
         }
         Err(_) => return Err(unavailable()),
     }
+    #[cfg(target_os = "linux")]
+    {
+        let grant = crate::downloads::directory::DirectoryGrant::open(directory)
+            .map_err(|_| unavailable())?;
+        let anchor = grant.access().map_err(|_| unavailable())?;
+        let mut receipt = write_named(&anchor, name, archive)?;
+        receipt.path = directory
+            .join(format!("{name}.json"))
+            .to_str()
+            .ok_or_else(unavailable)?
+            .to_owned();
+        if grant.access().is_err() {
+            return Err(AppError::new(
+                "export_commit_unknown",
+                "导出已提交但目录已变化，请检查原目录；未自动重试",
+            ));
+        }
+        Ok(receipt)
+    }
+    #[cfg(not(target_os = "linux"))]
+    write_named(directory, name, archive)
+}
+fn write_named(
+    directory: &Path,
+    name: &str,
+    archive: FavoriteArchive,
+) -> Result<ExportReceipt, AppError> {
+    if archive.bytes.len() > MAX_BYTES {
+        return Err(AppError::new(
+            "export_limit",
+            "收藏导出超过16MiB上限，未生成文件",
+        ));
+    }
+    let directory_file = File::open(directory).map_err(|_| unavailable())?;
     let target = directory.join(format!("{name}.json"));
     let temporary = directory.join(format!("{name}.part"));
     let path = target.to_str().ok_or_else(unavailable)?.to_owned();
@@ -82,6 +146,12 @@ fn save_named(
     let committed = written.and_then(|()| fs::hard_link(&temporary, &target));
     let cleanup_failed = fs::remove_file(&temporary).is_err();
     committed.map_err(|_| unavailable())?;
+    directory_file.sync_all().map_err(|_| {
+        AppError::new(
+            "export_commit_unknown",
+            "导出文件已提交，但目录持久性未确认，请先检查目录；未自动重试",
+        )
+    })?;
     Ok(ExportReceipt {
         path,
         count: archive.count,
@@ -124,6 +194,35 @@ mod tests {
                 .to_vec(),
             count: 0,
         }
+    }
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn approved_directory_receipt_is_logical_and_replacement_never_receives_export() {
+        use crate::downloads::directory::DirectoryGrant;
+        use std::os::unix::fs::PermissionsExt;
+        let directory = Directory::new();
+        let target = directory.0.join("selected");
+        fs::create_dir(&target).unwrap();
+        fs::set_permissions(&target, fs::Permissions::from_mode(0o750)).unwrap();
+        let grant = DirectoryGrant::open(&target).unwrap();
+        let receipt = save_approved(&grant, archive()).unwrap();
+        assert_eq!(Path::new(&receipt.path).parent(), Some(target.as_path()));
+        assert!(!receipt.path.contains("/proc/self/fd"));
+        assert_eq!(fs::read(&receipt.path).unwrap(), archive().bytes);
+        assert_eq!(
+            fs::metadata(&target).unwrap().permissions().mode() & 0o777,
+            0o750
+        );
+        fs::rename(&target, directory.0.join("original-selected")).unwrap();
+        fs::create_dir(&target).unwrap();
+        let sentinel = target.join("keep.json");
+        fs::write(&sentinel, b"user data").unwrap();
+        assert_eq!(
+            save_approved(&grant, archive()).unwrap_err().code,
+            "export_directory_changed"
+        );
+        assert_eq!(fs::read(&sentinel).unwrap(), b"user data");
+        assert_eq!(fs::read_dir(target).unwrap().count(), 1);
     }
     #[test]
     fn complete_file_is_committed_with_receipt_and_no_partial_left() {

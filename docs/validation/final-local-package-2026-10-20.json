@@ -1,0 +1,191 @@
+{
+  "date": "2026-10-20",
+  "batch": "N",
+  "scope": "本机yande.re/KDE/Wayland/x86_64普通Release阶段包；恢复及本地目录/导出错误恢复，不是完整首版",
+  "package": {
+    "directory": "/home/user/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-20-n",
+    "archive": "/home/user/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-20-n.tar.gz",
+    "archive_sha256": "2203136f2d57382eaffa7e2a70f458212e4da6e086786c3a830ea58a138ef15f",
+    "archive_bytes": 8138253,
+    "binary_sha256": "e03bc109c1bf76acf02402e98e9ad60e30a478c759ccf8d3b018c074f810c7c6",
+    "files": 20
+  },
+  "manifest": {
+    "date": "2026-10-20",
+    "version": "0.1.0",
+    "product_name": "animewallpapers",
+    "application_id": "io.github.ChasYuan.animewallpaper",
+    "packager_sha256": "3d800eaee0cf370d46e6f34f435ac235cd1b2b6381972507e82306d2275fe826",
+    "scope": "local-cachyos-kde-x86_64-stage-trial",
+    "source_revision": "7177404d5824a80e9faff1cdec62ebe6617ded7a",
+    "source_has_local_changes": true,
+    "database_schema": 19,
+    "running_build": {
+      "bytes": 27480744,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "e03bc109c1bf76acf02402e98e9ad60e30a478c759ccf8d3b018c074f810c7c6",
+      "version": "0.1.0"
+    },
+    "files": {
+      "CHANGELOG.md": "213bda5b54fc3982a63f3ccf3dda4971cc767396558b80e31e7ed3cb581e47bc",
+      "README.txt": "7118634dcabb37e00f5182ca03df603c26151ad27f05c14a4e1452826a4fa63c",
+      "animewallpapers": "e03bc109c1bf76acf02402e98e9ad60e30a478c759ccf8d3b018c074f810c7c6",
+      "binary.sha256": "cb9472d26aceca02f9840f60664d66a67e008bbc353d7557f7247043e1170fc5",
+      "docs/APPLICATION_LICENSE.md": "011275bb2fc45df2c638ed0104b915392d7589a2420fd6b02abce030a8056fd0",
+      "docs/DEPENDENCY_LICENSES.md": "d62dc276ef341021785da84176c40ce0395c6ea31e1f96dcc6d6b85b14246281",
+      "docs/DEPENDENCY_LICENSE_TEXTS.md": "5c66950676ed0cca09a5b534e26ba804d794568a3c407dc9353ccd5a479e14b1",
+      "docs/PRIVACY.md": "1d929eebb3f3b8d51a169798dc6c2a8e8372dfcfd042fa86aada2fc74f170f06",
+      "docs/THIRD_PARTY_LICENSE_TEXTS.txt": "a1a05125c2b7abcd9b439271d7f06f5cab0485ba8f0839d757ad4bcb8ab6770b",
+      "docs/THIRD_PARTY_NOTICES.md": "0a5fc35d5ef2a367282c7af2ff6641e84ceb8bf0183688c5c30d546299bad02a",
+      "docs/UPGRADE_RECOVERY.md": "757720155603102efeea548654198d97031e31b1b0dd045a8514a2a1fc789242",
+      "docs/dependency-license-supplements.json": "b145ba321a2068783b6fc0d1a3cb30e27439e8c4a0acad7c693fa274ffee4576",
+      "docs/dependency-license-texts.json": "ab998e33816df29d1d3e31c20b61183d1603dd59ddf338e45f606ac806b4d0d1",
+      "docs/dependency-licenses.json": "8774389915def50566fb9c359f43e48db648c555c785795b27244fbb44829bfc",
+      "docs/licenses/upstream/mozilla-MPL-2.0.txt": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+      "docs/licenses/upstream/selectors-0.38.0-lib.rs.txt": "d54c6e13e9e952dac17d209171df8657e3cae93beaddace4906150cdec8d02e9",
+      "run.sh": "b8b97b81c053defdf31b917a9a34252c4843768cd2cff59d1bb694bb0a9512b5",
+      "runtime-libraries.txt": "b95fe5aa6eb628553f4eb2c105beec9fdbebaf4a579f6d1cf2f369a5caf800a1",
+      "src-tauri/icons/LICENSE.moebooru": "50855b85854bf14d2e4e4776a246e1a0aac924bfbee413ee01910334688e8ab1"
+    },
+    "not_public_release": true
+  },
+  "archive_validation": {
+    "members": 20,
+    "all_members_regular_and_sha256_match": true,
+    "contains_runtime": false,
+    "application_license_included": true
+  },
+  "ordinary_release": {
+    "build": "passed",
+    "source_and_package_sha256_match": true,
+    "build_info": {
+      "bytes": 27480744,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "e03bc109c1bf76acf02402e98e9ad60e30a478c759ccf8d3b018c074f810c7c6",
+      "version": "0.1.0"
+    },
+    "smoke_markers_absent": [
+      "M0_SMOKE_START",
+      "export_directory_smoke_control",
+      "ANIMEWALLPAPER_EXPORT_DIRECTORY_STATE_V1",
+      "directory_read_smoke_control",
+      "fail_selection_read_smoke",
+      "rejectWriteReceipt"
+    ]
+  },
+  "upgrade": {
+    "passed": true,
+    "scope": "在全新隔离安装目录更换本机阶段包；不移动runtime，不读取日常数据。; own-PID visible native windows, no physical input; test processes stopped with SIGTERM",
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "previous_sha256": "eb1e9867ddbcc4c9c8645e5a7864ac3c180ce9f414b894be74d339564f665a32",
+    "candidate_sha256": "e03bc109c1bf76acf02402e98e9ad60e30a478c759ccf8d3b018c074f810c7c6",
+    "phases": [
+      {
+        "name": "candidate",
+        "settings_favorite_preference_preserved": true,
+        "pending_paused_once": true,
+        "saved_searches_home_and_histories_preserved": true,
+        "partial_preserved": true,
+        "runtime_identity_preserved": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0
+      },
+      {
+        "name": "candidate-restart",
+        "settings_favorite_preference_preserved": true,
+        "pending_paused_once": true,
+        "saved_searches_home_and_histories_preserved": true,
+        "partial_preserved": true,
+        "runtime_identity_preserved": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0
+      }
+    ],
+    "source_packages_unchanged": true,
+    "backup_preserved": true,
+    "account_rows": 0,
+    "sync_rows": 0,
+    "not_tested": [
+      "GUI close event",
+      "full runtime relocation",
+      "active recovery-profile selection",
+      "real accounts or real downloads",
+      "physical input or cross-platform upgrade"
+    ]
+  },
+  "checks": {
+    "full_frontend": "passed; .tools/runtime/local-directory-full-front-2026-10-20.log",
+    "full_tools": "passed; .tools/runtime/local-directory-full-tools-2026-10-20.log",
+    "rust_ordinary": {
+      "passed": 622,
+      "ignored": 13
+    },
+    "rust_all_features": {
+      "passed": 663,
+      "ignored": 13
+    },
+    "fmt": "passed",
+    "strict_clippy": "passed; vendor glib 34 existing warnings retained",
+    "affected_diff_check": "passed"
+  },
+  "native_evidence": [
+    "recovery-selection-read-2026-10-20.json additional_confirmation_regression:13 phases",
+    "directory-read-order-2026-10-19.json unknown_state_followup_2026_10_20:15 checks",
+    "favorite-export-directory-2026-10-17.json readback_followup_2026_10_20:14 checks plus 3 native synthetic-chooser phases"
+  ],
+  "source_snapshot": ".tools/runtime/final-n-source-2026-10-20",
+  "source_sha256": {
+    "src/lib/Downloads.svelte": "a3d6b52224bd02954ecd6c266e20dea2529601657c08a0b567fed57be9707a04",
+    "src/lib/LocalFavorites.svelte": "9a5f8c385ab9d75531ef0cd0823723b718bff78e8f8af06ab19d91ec1ec406c9",
+    "src/lib/download-preference.ts": "eaea38f75f2b865a91de4a6c3835f2373867d911ff4b441b3cc7dfe804c89c57",
+    "src/lib/RecoverySelection.svelte": "e476fd3f45c46a1f310a6342fc715cd8a1b0b4a46069bc36cbd948dcef8f0af6",
+    "src/lib/recovery-selection.ts": "976f048b2a22c4a2dfc34ca58d1e3e547302ad415129082115d4ea469f7020d7",
+    "src/lib/text.ts": "edfcb565eaa6a358eb2600df4cba2358432207362a2ab55f2b40e21aa55228c8",
+    "src-tauri/src/lib.rs": "cca62cbcd9b65a2238c4d21b1b2f84bf19a4b10a7be63a331f43b58dcdeaadff",
+    "src-tauri/src/favorite_export.rs": "0df865b33c02334d189ae01e3f041e8810abf7508a0fc36ec437860cf16fa3f3",
+    "src-tauri/src/directory_read_validation.rs": "15a27e820b277b750b90f17ad063d5c1bcc888468ad1c9428c904bd8dc723935",
+    "scripts/measure_identity.py": "d1da4d56e20f27f588e480e26e04bd47499cae0f81c770d24cd02c3b0cdf2cce",
+    "scripts/desktop_test.py": "8cf45c26b1660ecb615b25324662148e8a10c2b646e128a2f48197879254d391",
+    "scripts/downloads.test.ts": "36019d01c7e248ff8cc3e36ca88a3f9edcf48ce146b1721f4a41dd61c738a5de",
+    "scripts/webview-directory-read-order.js": "8d7d59276726aabcfcb532c391b0c9a9ab3276d0cdbb9d0ae645bbce6fadd671",
+    "scripts/webview-export-directory-state.js": "aa92c262f3f71755f338dba178d7da7a39f4231ae1dd81ed29a5c5135bce7545",
+    "scripts/webview-favorite-export-directory.js": "0d0c68d03ece30329c0977bb80b6008f70af9c0995566d67c110b6f8cf4f5221",
+    "scripts/package_trial.py": "3d800eaee0cf370d46e6f34f435ac235cd1b2b6381972507e82306d2275fe826",
+    "package.json": "e0fdee003f7b8675365fca85824fb02914525fd14def92030b642ea12bf1efaf",
+    "package-lock.json": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
+    "src-tauri/Cargo.toml": "8db0973017850cb802bc4fd1be7c6cc138524e17fc9cf0cfc1e1fe496450d806",
+    "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
+    "src-tauri/tauri.conf.json": "18edaaa144b85b252fa2993658b06d6c5ae067474b032309b33039df7071a7af",
+    "vite.config.ts": "82c74438e56345a5769f21ef8f8e9ce3e7e198ea04f063c52480d3b1ee289f26"
+  },
+  "source_scope": "本轮相关实现/工具/清单冻结；不声明快照涵盖整个仓库",
+  "frontend_files": {
+    "index.html": "1f1c0d91025d1d04b1849512f8d90ab2987dad2ea0d88e0011ed2e4c61191256",
+    "assets/index-Cj5kpoZa.js": "b6b8d1c5ee71b053b8e13aee117faa9dc367d2c7ea1005503618381066dedb8c",
+    "assets/index-DCin70dn.css": "7d28c39e79e8e0d4a82f2585ed803e5f942571d7e646a4fd18ff38186dacb0f4"
+  },
+  "limits": [
+    "未验证完整账号集合或生产写回",
+    "原生GUI使用合成事件/IPC故障；实体输入/真实磁盘故障未验",
+    "升级使用隔离合成数据和SIGTERM；非完整目录迁移、活动恢复选择或掉电",
+    "非AppImage/GNOME/macOS或正式发行；未提交/推送/公开发布"
+  ],
+  "progress": {
+    "near_local_percent_approx": 65,
+    "long_term_percent_approx": 50,
+    "change": "保守比例不变；本地正确性和阶段交付准备",
+    "remaining_effective_days": [
+      15,
+      26
+    ],
+    "remaining_hours": [
+      90,
+      156
+    ],
+    "confidence": "low",
+    "external_waiting": "not included"
+  }
+}

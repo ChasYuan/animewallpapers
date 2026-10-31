@@ -1,0 +1,74 @@
+"""启动器环境隔离回归，不启动桌面或读取真实用户数据。"""
+import os
+import hashlib
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from audit_bundle import text_digest
+from prepare_appdir import without_tiff_cache
+from collect_sources import source_cached
+
+
+class LauncherTests(unittest.TestCase):
+    def test_cached_source_requires_matching_version_and_complete_hashes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'source.tar.xz').write_bytes(b'archive')
+            digest = hashlib.sha256(b'archive').hexdigest()
+            (root / 'source.dsc').write_text(f'Source: fixture\nVersion: 1.0\nChecksums-Sha256:\n {digest} 7 source.tar.xz\n')
+            self.assertTrue(source_cached(root, 'fixture', '1.0'))
+            self.assertFalse(source_cached(root, 'fixture', '2.0'))
+            (root / 'source.tar.xz').write_bytes(b'changed')
+            self.assertFalse(source_cached(root, 'fixture', '1.0'))
+
+    def test_tiff_removal_preserves_other_loader_descriptions(self):
+        png = '"libpixbufloader-png.so"\n"png" 5 "gdk-pixbuf" "PNG" "LGPL"'
+        tiff = '"libpixbufloader-tiff.so"\n"tiff" 5 "gdk-pixbuf" "TIFF" "LGPL"'
+        svg = '"libpixbufloader-svg.so"\n"svg" 5 "gdk-pixbuf" "SVG" "LGPL"'
+        self.assertEqual(without_tiff_cache('\n\n'.join([png, tiff, svg])), '\n\n'.join([png, svg]))
+
+    def test_host_environment_saved_before_bundle_paths_and_arguments_preserved(self):
+        with tempfile.TemporaryDirectory(prefix='animewallpaper-apprun-') as directory:
+            root = Path(directory)
+            (root / 'usr/bin').mkdir(parents=True)
+            (root / 'apprun-hooks').mkdir()
+            shutil.copyfile(Path(__file__).with_name('AppRun'), root / 'AppRun')
+            (root / 'apprun-hooks/linuxdeploy-plugin-gtk.sh').write_text(
+                'export GTK_THEME="Adwaita:dark"\nexport GIO_MODULE_DIR="$APPDIR/usr/lib/gio/modules"\n')
+            binary = root / 'usr/bin/anime-wallpaper'
+            binary.write_text('#!/usr/bin/env bash\n/usr/bin/env -0\nprintf "ARG=%s\\0" "$@"\n')
+            binary.chmod(0o755)
+            env = {'PATH': '/usr/bin:/bin', 'GTK_THEME': 'HostTheme', 'LD_LIBRARY_PATH': '/host/lib',
+                   'XDG_DATA_HOME': '/host/data'}
+            result = subprocess.check_output(['bash', str(root / 'AppRun'), 'with spaces', '--flag'], env=env)
+            entries = result.decode().split('\0')
+            values = dict(line.split('=', 1) for line in entries if '=' in line)
+            self.assertEqual(values['ANIMEWALLPAPER_DESKTOP_LD_LIBRARY_PATH'], '/host/lib')
+            self.assertEqual(values['ANIMEWALLPAPER_DESKTOP_GTK_THEME'], 'HostTheme')
+            self.assertEqual(values['ANIMEWALLPAPER_DESKTOP_XDG_DATA_HOME'], '/host/data')
+            self.assertNotIn('ANIMEWALLPAPER_DESKTOP_GIO_MODULE_DIR', values)
+            self.assertEqual(values['GTK_THEME'], 'Adwaita:dark')
+            self.assertEqual(values['PWD'], str(root / 'usr'))
+            self.assertTrue(values['LD_LIBRARY_PATH'].startswith(str(root)))
+            self.assertIn('ARG=with spaces', entries)
+            self.assertIn('ARG=--flag', entries)
+            env['ANIMEWALLPAPER_APPIMAGE_ENV_V1'] = '1'
+            env['ANIMEWALLPAPER_DESKTOP_GTK_THEME'] = 'OriginalTheme'
+            result = subprocess.check_output(['bash', str(root / 'AppRun')], env=env).decode()
+            self.assertIn('ANIMEWALLPAPER_DESKTOP_GTK_THEME=OriginalTheme\0', result)
+
+    def test_elf_text_identity_survives_debug_stripping(self):
+        with tempfile.TemporaryDirectory(prefix='animewallpaper-elf-') as directory:
+            binary = Path(directory) / 'true'
+            shutil.copyfile('/usr/bin/true', binary)
+            before = text_digest(binary)
+            self.assertIsNotNone(before)
+            subprocess.run(['strip', '--strip-debug', str(binary)], check=True)
+            self.assertEqual(before, text_digest(binary))
+
+
+if __name__ == '__main__':
+    unittest.main()

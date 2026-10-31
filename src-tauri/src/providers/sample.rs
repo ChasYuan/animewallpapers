@@ -4,8 +4,17 @@ use crate::core::{AppError, Site, image::ImageVariant};
 use reqwest::{Client, Url};
 
 pub const MAX_SAMPLE_BYTES: usize = 8 * 1024 * 1024;
+pub const MAX_ORIGINAL_JPEG_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_SAMPLE_DIMENSION: u32 = 16384;
 pub const MAX_SAMPLE_PIXELS: u64 = 64 * 1024 * 1024;
+
+pub fn download_byte_limit(kind: VariantKind, format: FileFormat) -> usize {
+    if kind == VariantKind::Original && format == FileFormat::Jpeg {
+        MAX_ORIGINAL_JPEG_BYTES
+    } else {
+        MAX_SAMPLE_BYTES
+    }
+}
 
 #[derive(Clone, Debug)]
 pub struct Sample {
@@ -171,7 +180,7 @@ impl Sample {
             || height > MAX_SAMPLE_DIMENSION
             || u64::from(width) * u64::from(height) > MAX_SAMPLE_PIXELS
             || bytes == 0
-            || bytes > MAX_SAMPLE_BYTES as u64
+            || bytes > download_byte_limit(kind, format) as u64
         {
             return None;
         }
@@ -188,7 +197,7 @@ impl Sample {
     pub fn request_key(&self) -> &str {
         self.url.as_str()
     }
-    #[cfg(test)]
+    #[cfg(any(test, feature = "smoke-test"))]
     pub(crate) fn loopback_for_transport_test(mut self, url: Url) -> Self {
         assert_eq!(url.scheme(), "http");
         assert_eq!(url.host_str(), Some("127.0.0.1"));
@@ -245,6 +254,48 @@ impl Sample {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_original_jpeg_can_exceed_eight_mebibytes() {
+        let md5 = "0123456789abcdef0123456789abcdef";
+        let mut metadata = ImageVariant {
+            kind: VariantKind::Original,
+            width: Some(4962),
+            height: Some(3508),
+            size_bytes: Some(MAX_ORIGINAL_JPEG_BYTES as u64),
+            format: Some("jpg".into()),
+            download_available: false,
+        };
+        let url = format!("https://files.yande.re/image/{md5}/yande.re%201%20tag.jpg");
+        assert!(
+            Sample::original_from_metadata(Site::Yandere, 1, Some(&url), Some(md5), &metadata)
+                .is_some()
+        );
+        metadata.size_bytes = Some(MAX_ORIGINAL_JPEG_BYTES as u64 + 1);
+        assert!(
+            Sample::original_from_metadata(Site::Yandere, 1, Some(&url), Some(md5), &metadata)
+                .is_none()
+        );
+        metadata.size_bytes = Some(MAX_SAMPLE_BYTES as u64 + 1);
+        metadata.format = Some("png".into());
+        assert!(
+            Sample::original_from_metadata(
+                Site::Yandere,
+                1,
+                Some(&url.replace(".jpg", ".png")),
+                Some(md5),
+                &metadata
+            )
+            .is_none()
+        );
+        assert_eq!(
+            download_byte_limit(VariantKind::Sample, FileFormat::Jpeg),
+            MAX_SAMPLE_BYTES
+        );
+        assert_eq!(
+            download_byte_limit(VariantKind::Jpeg, FileFormat::Jpeg),
+            MAX_SAMPLE_BYTES
+        );
+    }
     #[test]
     fn original_png_requires_matching_extension_and_cannot_enter_sample_or_jpeg_routes() {
         let md5 = "0123456789abcdef0123456789abcdef";
@@ -334,7 +385,7 @@ mod tests {
             .is_none()
         );
         metadata.format = Some("jpeg".into());
-        metadata.size_bytes = Some(MAX_SAMPLE_BYTES as u64 + 1);
+        metadata.size_bytes = Some(MAX_ORIGINAL_JPEG_BYTES as u64 + 1);
         assert!(
             Sample::original_jpeg_from_metadata(
                 Site::Yandere,

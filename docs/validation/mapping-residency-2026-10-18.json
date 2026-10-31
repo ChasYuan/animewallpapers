@@ -1,0 +1,395 @@
+{
+  "coverage": true,
+  "valid_samples": 6,
+  "unknown_samples": 0,
+  "read_calls": 6,
+  "p95_read_ms": 154.57383199827746,
+  "scope": "bounded non-atomic double scans with stable mapping layout; no addresses/names retained; executable permissions do not identify all JIT allocations",
+  "windows": {
+    "executable": {
+      "early_median_pss_bytes": 63696896,
+      "late_median_pss_bytes": 71630848,
+      "delta_bytes": 7933952
+    },
+    "non_executable": {
+      "early_median_pss_bytes": 92951552,
+      "late_median_pss_bytes": 151180288,
+      "delta_bytes": 58228736
+    }
+  },
+  "total_delta_bytes": 66220032,
+  "executable_signal_supported": false,
+  "performance_execution_passed": true,
+  "requested_duration_seconds": 60,
+  "sources_unchanged": true,
+  "source_sha256": {
+    "measure_mapping_residency.py": "ffe4f2ff83a541fac2ceca3e968e9391d889fa1a8b40de8aee98fb022de87ae1",
+    "inspect_process_memory.py": "85e3bbfc099bda60d46045d03398ea5f4495d54b09a847036e8688b0d36bcf37"
+  },
+  "passed": false,
+  "date": "2026-10-18",
+  "tasks": [
+    "M1-05",
+    "M5-04"
+  ],
+  "status": "method_cost_exceeded_no_long_run",
+  "budget_frozen": false,
+  "raw_directory": ".tools/runtime/mapping-residency-short-2026-10-18",
+  "binary_sha256": "b5db8edbba91d4287dd624559eff41c136dc0b1a834c6d4b0f0a9ebd6789a46d",
+  "sampler_sources": {
+    "measure_performance.py": "85fd9330f9510b9a194fcd738be88655bf7167ef57816353398fb4e97a0f15ab",
+    "measurement_preflight.py": "fced42867912ed4e83e822c4f75eecf3776f61dd59636d35b5c15c73025cdc3e",
+    "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+    "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+    "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+  },
+  "database_audit": {
+    "integrity": "ok",
+    "foreign_key_errors": 0,
+    "local_favorites": 0,
+    "view_history": 0,
+    "search_history": 1,
+    "downloads": 0,
+    "sync_operations": 0,
+    "account_mirror": 0,
+    "authenticated_accounts": 0
+  },
+  "app_baseline_sources": ".tools/runtime/image-visibility-2026-10-18/sources.json",
+  "limitations": [
+    "60-second startup/warm-up only; not an allocation attribution or a long-term growth conclusion.",
+    "P95 double-scan cost 154.57ms exceeds predeclared 100ms method gate; no 600s run.",
+    "Executable permissions do not include all JIT metadata, nor identify specific engine components.",
+    "Only fixed app tree; bounded non-atomic double scans with same observed layout; unknowns never zero.",
+    "No JIT/allocator/cache/sandbox settings, real sources/accounts/daily data or shared environment changes."
+  ],
+  "follow_up_runs": [
+    {
+      "coverage": false,
+      "valid_samples": 2,
+      "unknown_samples": 4,
+      "read_calls": 6,
+      "p95_read_ms": 78.43535899883136,
+      "scope": "bounded non-atomic double scans with stable mapping layout; no addresses/names retained; executable permissions do not identify all JIT allocations",
+      "mapping_scope": "single_pinned_webview",
+      "role_read_ms": {
+        "app": {
+          "samples": 6,
+          "p95": 3.499526996165514,
+          "mapping_p95": null
+        },
+        "webview": {
+          "samples": 6,
+          "p95": 55.65656800172292,
+          "mapping_p95": 53.456391993677244
+        },
+        "network": {
+          "samples": 6,
+          "p95": 1.0810879903146997,
+          "mapping_p95": null
+        }
+      },
+      "performance_execution_passed": true,
+      "requested_duration_seconds": 60,
+      "sources_unchanged": true,
+      "source_sha256": {
+        "measure_mapping_residency.py": "1c4871966c7a607428fa1a9acd4b3e2343d32dd74baeb83e37007dfd3b3a7d6f",
+        "inspect_process_memory.py": "eabd4d5746486232ea3167aa92b2f4993a0e8e9a2ebf961f4e1d923efc27bed5"
+      },
+      "passed": false,
+      "unknown_reasons": {
+        "not_recorded": 4
+      },
+      "raw_directory": ".tools/runtime/mapping-residency-target-short-2026-10-18"
+    },
+    {
+      "coverage": false,
+      "valid_samples": 2,
+      "unknown_samples": 4,
+      "read_calls": 6,
+      "p95_read_ms": 140.47530500101857,
+      "scope": "bounded non-atomic double scans with stable mapping layout; no addresses/names retained; executable permissions do not identify all JIT allocations",
+      "mapping_scope": "single_pinned_webview",
+      "role_read_ms": {
+        "app": {
+          "samples": 6,
+          "p95": 3.718594991369173,
+          "mapping_p95": null
+        },
+        "webview": {
+          "samples": 6,
+          "p95": 112.04715199710336,
+          "mapping_p95": 108.69025699503254
+        },
+        "network": {
+          "samples": 6,
+          "p95": 1.1963559954892844,
+          "mapping_p95": null
+        }
+      },
+      "performance_execution_passed": true,
+      "requested_duration_seconds": 60,
+      "sources_unchanged": true,
+      "source_sha256": {
+        "measure_mapping_residency.py": "1c4871966c7a607428fa1a9acd4b3e2343d32dd74baeb83e37007dfd3b3a7d6f",
+        "inspect_process_memory.py": "6df22ccdee2df0afdb5158b3e2f60a6cc318d2616e414e4154f5f5175bca9fc5"
+      },
+      "passed": false,
+      "unknown_reasons": {
+        "layout_changed": 4
+      },
+      "raw_directory": ".tools/runtime/mapping-residency-target-diagnostic-2026-10-18"
+    },
+    {
+      "coverage": false,
+      "valid_samples": 3,
+      "unknown_samples": 3,
+      "read_calls": 6,
+      "p95_read_ms": 123.41367900080513,
+      "scope": "bounded non-atomic double scans with stable mapping layout; no addresses/names retained; executable permissions do not identify all JIT allocations",
+      "mapping_scope": "single_pinned_webview",
+      "role_read_ms": {
+        "app": {
+          "samples": 6,
+          "p95": 4.328666997025721,
+          "mapping_p95": null
+        },
+        "webview": {
+          "samples": 6,
+          "p95": 92.99287600151729,
+          "mapping_p95": 89.7333519969834
+        },
+        "network": {
+          "samples": 6,
+          "p95": 1.0496819886611775,
+          "mapping_p95": null
+        }
+      },
+      "performance_execution_passed": true,
+      "requested_duration_seconds": 60,
+      "sources_unchanged": true,
+      "source_sha256": {
+        "measure_mapping_residency.py": "1c4871966c7a607428fa1a9acd4b3e2343d32dd74baeb83e37007dfd3b3a7d6f",
+        "inspect_process_memory.py": "92efd6ee71a9388979fcc8afa09bf2b5c7aa5367659b33ca9abe02cc2b06e71f"
+      },
+      "passed": false,
+      "raw_directory": ".tools/runtime/mapping-residency-target-fast-2026-10-18"
+    },
+    {
+      "coverage": false,
+      "valid_samples": 4,
+      "unknown_samples": 2,
+      "read_calls": 6,
+      "p95_read_ms": 80.72888199239969,
+      "scope": "bounded non-atomic double scans with stable mapping layout; no addresses/names retained; executable permissions do not identify all JIT allocations",
+      "mapping_scope": "single_pinned_webview",
+      "role_read_ms": {
+        "app": {
+          "samples": 6,
+          "p95": 4.075916993315332,
+          "mapping_p95": null
+        },
+        "webview": {
+          "samples": 6,
+          "p95": 76.45516099000815,
+          "mapping_p95": 72.98503299534786
+        },
+        "network": {
+          "samples": 6,
+          "p95": 1.1561499995877966,
+          "mapping_p95": null
+        }
+      },
+      "performance_execution_passed": true,
+      "requested_duration_seconds": 60,
+      "sources_unchanged": true,
+      "source_sha256": {
+        "measure_mapping_residency.py": "3e85dd649c5b44bc45128bbc0550de327cb5265c55ee01b28eab347c2392c5ba",
+        "inspect_process_memory.py": "63b9eb2006287d28e6771db42f09d0ae0b87fe5bb34fe210712c59a476ca7f6b"
+      },
+      "passed": false,
+      "raw_directory": ".tools/runtime/mapping-residency-target-bounded-2026-10-18",
+      "database_audit": {
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "local_favorites": 0,
+        "view_history": 0,
+        "search_history": 1,
+        "downloads": 0,
+        "sync_operations": 0,
+        "account_mirror": 0,
+        "authenticated_accounts": 0
+      }
+    }
+  ],
+  "follow_up_status": "target_only_cost_passed_coverage_failed_no_long_run",
+  "follow_up_limitations": [
+    "Bounded retry uses first fully validated double scan; at most one retry for changed layout within 35ms. All attempt cost included.",
+    "Final short run p95 80.73ms passes original 100ms gate; 4/6 valid samples fails unchanged 75% coverage gate. No 600s run or allocation attribution.",
+    "No engine, allocator, cache or production application changes; ordinary Release remains preserved."
+  ],
+  "paused_runs": [
+    {
+      "coverage": true,
+      "valid_samples": 6,
+      "unknown_samples": 0,
+      "read_calls": 6,
+      "p95_read_ms": 91.54684899840504,
+      "scope": "target threads briefly stopped via pidfd; layout double scanned; other processes and kernel page accounting remain non-atomic; diagnostic pauses cannot prove presentation or input budgets",
+      "windows": {
+        "executable": {
+          "early_median_pss_bytes": 53775360,
+          "late_median_pss_bytes": 71043072,
+          "delta_bytes": 17267712
+        },
+        "non_executable": {
+          "early_median_pss_bytes": 57540608,
+          "late_median_pss_bytes": 192310272,
+          "delta_bytes": 134769664
+        }
+      },
+      "total_delta_bytes": 152037376,
+      "executable_signal_supported": false,
+      "mapping_scope": "single_pinned_webview",
+      "snapshot_mode": "pidfd_stopped_target",
+      "pause_count": 6,
+      "max_pause_ms": 84.21308000106364,
+      "pause_gate_passed": true,
+      "role_read_ms": {
+        "app": {
+          "samples": 6,
+          "p95": 4.1923390090232715,
+          "mapping_p95": null
+        },
+        "webview": {
+          "samples": 6,
+          "p95": 87.42472100129817,
+          "mapping_p95": 84.26500100176781
+        },
+        "network": {
+          "samples": 6,
+          "p95": 0.9760389948496595,
+          "mapping_p95": null
+        }
+      },
+      "performance_execution_passed": true,
+      "requested_duration_seconds": 60,
+      "sources_unchanged": true,
+      "source_sha256": {
+        "measure_mapping_residency.py": "f5e5a357647b528cf2d8d5659ffa6b54a7fe0adb5a117b0cc176650ee885c919",
+        "inspect_process_memory.py": "3ff48c4aa203fd1dfd78be77e96dce0fbf8a73cb7632ba62eb54cb5c2eaed529"
+      },
+      "passed": true,
+      "raw_directory": ".tools/runtime/mapping-residency-paused-short-2026-10-18",
+      "binary_sha256": "b5db8edbba91d4287dd624559eff41c136dc0b1a834c6d4b0f0a9ebd6789a46d",
+      "sampler_sources": {
+        "measure_performance.py": "85fd9330f9510b9a194fcd738be88655bf7167ef57816353398fb4e97a0f15ab",
+        "measurement_preflight.py": "fced42867912ed4e83e822c4f75eecf3776f61dd59636d35b5c15c73025cdc3e",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "segments": 2,
+      "database_audit": {
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "local_favorites": 0,
+        "view_history": 0,
+        "search_history": 1,
+        "downloads": 0,
+        "sync_operations": 0,
+        "account_mirror": 0,
+        "authenticated_accounts": 0
+      }
+    },
+    {
+      "coverage": true,
+      "valid_samples": 60,
+      "unknown_samples": 0,
+      "read_calls": 60,
+      "p95_read_ms": 89.36273500148673,
+      "scope": "target threads briefly stopped via pidfd; layout double scanned; other processes and kernel page accounting remain non-atomic; diagnostic pauses cannot prove presentation or input budgets",
+      "windows": {
+        "executable": {
+          "early_median_pss_bytes": 70941696,
+          "late_median_pss_bytes": 71704576,
+          "delta_bytes": 762880
+        },
+        "non_executable": {
+          "early_median_pss_bytes": 198723584,
+          "late_median_pss_bytes": 218885120,
+          "delta_bytes": 20161536
+        }
+      },
+      "total_delta_bytes": 20883456,
+      "executable_signal_supported": false,
+      "mapping_scope": "single_pinned_webview",
+      "snapshot_mode": "pidfd_stopped_target",
+      "pause_count": 60,
+      "max_pause_ms": 82.09408400580287,
+      "pause_gate_passed": true,
+      "role_read_ms": {
+        "app": {
+          "samples": 60,
+          "p95": 5.095090004033409,
+          "mapping_p95": null
+        },
+        "webview": {
+          "samples": 60,
+          "p95": 82.51777599798515,
+          "mapping_p95": 78.10827100183815
+        },
+        "network": {
+          "samples": 60,
+          "p95": 1.3768010103376582,
+          "mapping_p95": null
+        }
+      },
+      "performance_execution_passed": true,
+      "requested_duration_seconds": 600,
+      "sources_unchanged": true,
+      "source_sha256": {
+        "measure_mapping_residency.py": "f5e5a357647b528cf2d8d5659ffa6b54a7fe0adb5a117b0cc176650ee885c919",
+        "inspect_process_memory.py": "3ff48c4aa203fd1dfd78be77e96dce0fbf8a73cb7632ba62eb54cb5c2eaed529"
+      },
+      "passed": true,
+      "raw_directory": ".tools/runtime/mapping-residency-paused-long-2026-10-18",
+      "binary_sha256": "b5db8edbba91d4287dd624559eff41c136dc0b1a834c6d4b0f0a9ebd6789a46d",
+      "sampler_sources": {
+        "measure_performance.py": "85fd9330f9510b9a194fcd738be88655bf7167ef57816353398fb4e97a0f15ab",
+        "measurement_preflight.py": "fced42867912ed4e83e822c4f75eecf3776f61dd59636d35b5c15c73025cdc3e",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "segments": 20,
+      "database_audit": {
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "local_favorites": 0,
+        "view_history": 0,
+        "search_history": 1,
+        "downloads": 0,
+        "sync_operations": 0,
+        "account_mirror": 0,
+        "authenticated_accounts": 0
+      }
+    }
+  ],
+  "pidfd_resume_proof": {
+    "normal": {
+      "stop_observed": true,
+      "resume_requested": true,
+      "resume_observed": true,
+      "pause_ms": 0.14946199371479452
+    },
+    "failure": {
+      "stop_observed": true,
+      "resume_requested": true,
+      "resume_observed": true,
+      "pause_ms": 0.12688100105151534
+    },
+    "passed": true
+  },
+  "current_status": "paused_diagnostic_completed_executable_signal_not_supported_stopped",
+  "current_conclusion": "600s: 60/60 valid, all resumed, p95 89.36ms, max pause 82.09ms. Executable +762880B / total +20883456B (~3.65%) fails >=10MiB and >=70% signal. No further JIT or mapping experiments; performance deferred per user steering."
+}

@@ -6,11 +6,19 @@ use std::{
 };
 use tokio::sync::{Mutex as AsyncMutex, Semaphore, watch};
 mod cache;
+#[cfg(feature = "smoke-test")]
+mod competition;
 mod disk;
+mod download_preview;
+mod favorites;
+mod list_requests;
 mod reads;
+mod saved;
 mod scheduler;
-mod viewer;
+pub(crate) mod viewer;
 use cache::{PREVIEW_CACHE_BYTES, PREVIEW_CACHE_ENTRIES, PreviewCache};
+pub(crate) use download_preview::DownloadPreview;
+pub(crate) use saved::SavedPostOwner;
 pub use scheduler::PreviewPriority;
 use scheduler::PreviewScheduler;
 pub use viewer::ViewerVariant;
@@ -28,10 +36,25 @@ pub enum Source {
     Failure(AppError),
 }
 pub struct Entry {
+    pub(crate) authority: Option<Arc<crate::accounts::AccountPreviewScope>>,
     pub generation: u64,
     pub source: Source,
     // 同一标识的请求串行检查共享缓存，不在每个条目永久保留正文。
     pub read_lock: AsyncMutex<()>,
+}
+impl Entry {
+    fn authorized(&self) -> bool {
+        self.authority
+            .as_ref()
+            .is_none_or(|scope| scope.is_current())
+    }
+    async fn revoked(&self) {
+        if let Some(scope) = &self.authority {
+            scope.cancelled().await;
+        } else {
+            std::future::pending::<()>().await;
+        }
+    }
 }
 struct Lease {
     entry: Arc<Entry>,
@@ -124,7 +147,9 @@ pub struct Resources {
     pub client: Client,
     pub generation: watch::Sender<u64>,
     pub lists: Semaphore,
+    list_requests: list_requests::ListRequests,
     pub lookup: watch::Sender<u64>,
+    saved_requests: Mutex<saved::SavedRequests>,
     pub lookups: Semaphore,
     pub suggestions: providers::tags::Suggestions,
     pub parsers: Arc<Semaphore>,
@@ -138,6 +163,7 @@ pub struct Resources {
     disk: Mutex<Option<Arc<disk::DiskCache>>>,
     leases: Mutex<LeaseRegistry>,
     viewer_validation: Arc<Semaphore>,
+    favorite_previews: favorites::FavoritePreviews,
     #[cfg(any(test, feature = "smoke-test"))]
     read_stats: Mutex<PreviewReadStats>,
 }
@@ -146,13 +172,29 @@ impl Resources {
     pub fn new() -> Result<Self, reqwest::Error> {
         let (generation, _) = watch::channel(0);
         let (lookup, _) = watch::channel(0);
+        let client = providers::client()?;
+        #[cfg(feature = "smoke-test")]
+        let client = if std::env::var("ANIMEWALLPAPER_SMOKE").as_deref() == Ok("competition-local")
+        {
+            // 私有回环方法测试不经过用户代理；连接／请求时限沿用生产值。
+            Client::builder()
+                .no_proxy()
+                .redirect(reqwest::redirect::Policy::none())
+                .connect_timeout(std::time::Duration::from_secs(8))
+                .timeout(std::time::Duration::from_secs(20))
+                .build()?
+        } else {
+            client
+        };
         Ok(Self {
             entries: Mutex::new(HashMap::new()),
             posts: Mutex::new(HashMap::new()),
-            client: providers::client()?,
+            client,
             generation,
             lists: Semaphore::new(2),
+            list_requests: list_requests::ListRequests::default(),
             lookup,
+            saved_requests: Mutex::new(saved::SavedRequests::default()),
             lookups: Semaphore::new(1),
             suggestions: providers::tags::Suggestions::default(),
             parsers: Arc::new(Semaphore::new(2)),
@@ -172,6 +214,7 @@ impl Resources {
                 next: 1,
             }),
             viewer_validation: Arc::new(Semaphore::new(1)),
+            favorite_previews: favorites::FavoritePreviews::default(),
             #[cfg(any(test, feature = "smoke-test"))]
             read_stats: Mutex::new(PreviewReadStats {
                 ipc_acquire_requests: Some(0),
@@ -278,6 +321,63 @@ impl Resources {
     pub fn current(&self, generation: u64) -> bool {
         *self.generation.borrow() == generation
     }
+    /// 滚动续页只保留当前有界窗口的公开列表资源，保持在屏租约有效。
+    pub fn continue_list(&self, generation: u64, tokens: &[String]) -> Result<(), AppError> {
+        let mut entries = self.entries.lock().expect("资源表锁");
+        if generation == 0 || !self.current(generation) || tokens.len() > 240 {
+            return Err(AppError::cancelled());
+        }
+        let prefix = format!("{generation}-");
+        if tokens.iter().any(|token| {
+            !token.starts_with(&prefix)
+                || !entries.get(token).is_some_and(|entry| {
+                    entry.generation == generation && entry.authority.is_none()
+                })
+        }) {
+            return Err(AppError::cancelled());
+        }
+        let keep: std::collections::HashSet<_> = tokens.iter().collect();
+        entries.retain(|token, _| keep.contains(token));
+        self.samples
+            .lock()
+            .expect("高清预览元数据锁")
+            .retain(|token, _| keep.contains(token));
+        self.jpegs
+            .lock()
+            .expect("JPEG元数据锁")
+            .retain(|token, _| keep.contains(token));
+        self.originals
+            .lock()
+            .expect("原文件元数据锁")
+            .retain(|token, _| keep.contains(token));
+        self.posts
+            .lock()
+            .expect("图片元数据锁")
+            .retain(|token, _| keep.contains(token));
+        self.leases
+            .lock()
+            .expect("预览租约锁")
+            .entries
+            .retain(|_, lease| {
+                let retained = entries
+                    .values()
+                    .any(|entry| Arc::ptr_eq(entry, &lease.entry));
+                if !retained {
+                    lease.active.send_replace(false);
+                }
+                retained
+            });
+        Ok(())
+    }
+    pub fn cancel_list_request(&self, generation: u64) -> Result<(), AppError> {
+        self.list_requests.cancel(generation)
+    }
+    pub fn list_request_cancelled(&self, generation: u64) -> bool {
+        self.list_requests.is_cancelled(generation)
+    }
+    pub async fn wait_for_list_cancellation(&self, generation: u64) {
+        self.list_requests.cancelled(generation).await;
+    }
     pub fn cancel_lookup(&self) {
         self.lookup
             .send_modify(|value| *value = value.wrapping_add(1));
@@ -378,6 +478,7 @@ impl Resources {
         entries.insert(
             token.clone(),
             Arc::new(Entry {
+                authority: None,
                 generation,
                 source,
                 read_lock: AsyncMutex::new(()),
@@ -408,7 +509,9 @@ impl Resources {
         let post = self.trusted_post(token)?;
         let entries = self.entries.lock().expect("资源表锁");
         if !entries.get(token).is_some_and(|entry| {
-            self.current(entry.generation) && matches!(entry.source, Source::Remote(_))
+            self.current(entry.generation)
+                && entry.authorized()
+                && matches!(entry.source, Source::Remote(_))
         }) {
             return Err(AppError::new(
                 "link_unavailable",
@@ -470,6 +573,7 @@ impl Resources {
                             && post.site == crate::core::Site::Yandere
                             && entries.get(*token).is_some_and(|entry| {
                                 self.current(entry.generation)
+                                    && entry.authorized()
                                     && matches!(&entry.source, Source::Remote(_))
                             })
                     })
@@ -500,7 +604,7 @@ impl Resources {
         if token.len() > 128
             || !entries
                 .get(token)
-                .is_some_and(|entry| self.current(entry.generation))
+                .is_some_and(|entry| self.current(entry.generation) && entry.authorized())
         {
             return Err(denied());
         }
@@ -520,7 +624,7 @@ impl Resources {
         let entries = self.entries.lock().expect("资源表锁");
         let entry = entries
             .get(token)
-            .filter(|entry| self.current(entry.generation))
+            .filter(|entry| self.current(entry.generation) && entry.authorized())
             .cloned()
             .ok_or_else(|| AppError::new("resource_denied", "资源标识无效或已过期"))?;
         let mut leases = self.leases.lock().expect("预览租约锁");
@@ -557,7 +661,7 @@ impl Resources {
         let lease = leases
             .entries
             .get(resource)
-            .filter(|lease| self.current(lease.entry.generation))
+            .filter(|lease| self.current(lease.entry.generation) && lease.entry.authorized())
             .ok_or_else(AppError::cancelled)?;
         let mut current_revision = lease.priority_revision.lock().expect("预览优先级版本锁");
         if revision <= *current_revision {
@@ -580,7 +684,11 @@ impl Resources {
         let lease = leases
             .entries
             .get(resource)
-            .filter(|lease| self.current(lease.entry.generation) && *lease.active.borrow())
+            .filter(|lease| {
+                self.current(lease.entry.generation)
+                    && lease.entry.authorized()
+                    && *lease.active.borrow()
+            })
             .ok_or_else(AppError::cancelled)?;
         let failure = *lease.failure.lock().expect("预览失败状态锁");
         Ok(failure)
@@ -635,6 +743,25 @@ impl Resources {
         result.map(|_| ())
     }
 
+    #[cfg(feature = "smoke-test")]
+    pub(crate) async fn read_transport_probe(
+        &self,
+        resource: &str,
+    ) -> Result<(Vec<u8>, &'static str), AppError> {
+        let offline = self
+            .leases
+            .lock()
+            .expect("预览租约锁")
+            .entries
+            .get(resource)
+            .is_some_and(|lease| matches!(lease.entry.source, Source::Offline(_)));
+        if !offline || !crate::transport_probe::enabled() {
+            return Err(AppError::cancelled());
+        }
+        // read仍独立检查代次、活动租约及原有并发许可；不绕过取消或允许CDN读取。
+        self.read(resource).await
+    }
+
     // 测量专用：稳定URI仍须有同一代次、同一离线正文的活动租约，不允许远端资源。
     #[cfg(any(test, feature = "smoke-test"))]
     pub async fn read_stable_offline_preview(
@@ -645,7 +772,7 @@ impl Resources {
             let entries = self.entries.lock().expect("资源表锁");
             let entry = entries
                 .get(token)
-                .filter(|entry| self.current(entry.generation))
+                .filter(|entry| self.current(entry.generation) && entry.authorized())
                 .ok_or_else(|| AppError::new("resource_denied", "离线测量资源不可用"))?;
             let offline = match &entry.source {
                 Source::Offline(_) => true,
@@ -706,7 +833,7 @@ impl Resources {
         let entry = &lease.entry;
         let mut changed = self.generation.subscribe();
         let mut released = lease.active.subscribe();
-        if !self.current(entry.generation) || !*released.borrow() {
+        if !(self.current(entry.generation) && entry.authorized()) || !*released.borrow() {
             return Err(AppError::cancelled());
         }
         let _slot = self.slots.try_acquire().map_err(|_| {
@@ -716,6 +843,7 @@ impl Resources {
         let result = tokio::select! {
             _ = changed.changed() => Err(AppError::cancelled()),
             _ = released.changed() => Err(AppError::cancelled()),
+            _ = entry.revoked() => Err(AppError::cancelled()),
             result = async {
                 // 先登记需求，再等待原标识的锁；同标识的可见挂载也能提升共享传输。
                 let shared = match &entry.source {
@@ -736,7 +864,7 @@ impl Resources {
                     Source::Failure(_) => "text/plain",
                 };
                 let body = match &entry.source {
-                    Source::ViewerImage { image: sample, .. } => {
+                    Source::ViewerImage { image: sample, kind } => {
                         // 许可随实际解码线程退出；取消Future不提前开放另一个高清解码。
                         let validation = self.viewer_validation.clone().try_acquire_owned()
                             .map_err(|_| AppError::new("busy", "高清图片仍在处理，请稍后再试"))?;
@@ -751,10 +879,11 @@ impl Resources {
                         let expected = (sample.width, sample.height);
                         let bytes = sample.bytes;
                         let format = sample.format;
+                        let kind = *kind;
                         let expected_md5 = sample.md5.clone();
                         tauri::async_runtime::spawn_blocking(move || {
                             let _validation = validation;
-                            if body.len() as u64 != bytes || body.len() > providers::sample::MAX_SAMPLE_BYTES {
+                            if body.len() as u64 != bytes || body.len() > viewer::budget(kind, format).bytes {
                                 return Err(AppError::new("contract", "高清正文与大小声明不符"));
                             }
                             if expected_md5.as_deref().is_some_and(|expected| {
@@ -763,7 +892,7 @@ impl Resources {
                             }) {
                                 return Err(AppError::new("download_integrity", "高清原文件摘要与声明不符"));
                             }
-                            viewer::validate_body(&body, format, expected)?;
+                            viewer::validate_body(&body, format, expected, kind)?;
                             Ok(body)
                         }).await.map_err(|_| AppError::contract())??
                     },
@@ -808,6 +937,7 @@ impl Resources {
                         self.cache_preview(&lease, url, &body)?;
                         if let Some(disk) = disk {
                             let validity = disk::WriteValidity {
+                                authority: entry.authority.clone(),
                                 generation: self.generation.subscribe(), expected: entry.generation,
                                 active: lease.active.subscribe(),
                             };
@@ -820,7 +950,7 @@ impl Resources {
                 Ok((body, mime))
             } => result
         };
-        if !self.current(entry.generation) || !*lease.active.borrow() {
+        if !(self.current(entry.generation) && entry.authorized()) || !*lease.active.borrow() {
             return Err(AppError::cancelled());
         }
         // 只保留当前租约的固定分类，不存正文、URL、账号或任意错误信息。
@@ -833,7 +963,9 @@ impl Resources {
         // 与 begin/cancel 共用锁，确保旧查询不会在换代后回填缓存。
         let _entries = self.entries.lock().expect("资源表锁");
         let _leases = self.leases.lock().expect("预览租约锁");
-        if !self.current(lease.entry.generation) || !*lease.active.borrow() {
+        if !(self.current(lease.entry.generation) && lease.entry.authorized())
+            || !*lease.active.borrow()
+        {
             return Err(AppError::cancelled());
         }
         self.cache
@@ -991,6 +1123,7 @@ mod tests {
             r.entries.lock().unwrap().insert(
                 token,
                 Arc::new(Entry {
+                    authority: None,
                     generation: 1,
                     source: Source::Remote(item.preview_url),
                     read_lock: AsyncMutex::new(()),
@@ -1011,6 +1144,7 @@ mod tests {
         r.entries.lock().unwrap().insert(
             "offline".into(),
             Arc::new(Entry {
+                authority: None,
                 generation: 1,
                 source: Source::Offline(placeholder(1)),
                 read_lock: AsyncMutex::new(()),
@@ -1149,6 +1283,24 @@ mod tests {
         )
         .unwrap()
     }
+    #[tokio::test]
+    async fn list_cancellation_preserves_lookup_preview_and_resource_generation() {
+        let r = Resources::new().unwrap();
+        r.begin(7).unwrap();
+        let revision = *r.lookup.borrow();
+        let post = r.register_lookup(7, revision, lookup_post(), true).unwrap();
+        let resource = r.acquire_preview(&post.preview_token).unwrap();
+        r.cancel_list_request(7).unwrap();
+        assert!(r.list_request_cancelled(7));
+        assert!(r.current(7));
+        assert_eq!(*r.lookup.borrow(), revision);
+        assert!(r.trusted_post(&post.preview_token).is_ok());
+        assert!(r.read(&resource).await.is_ok());
+        r.begin(8).unwrap();
+        r.cancel_list_request(7).unwrap();
+        assert!(r.current(8));
+        assert!(!r.list_request_cancelled(8));
+    }
     #[test]
     fn external_links_require_current_remote_metadata() {
         let r = Resources::new().unwrap();
@@ -1236,6 +1388,7 @@ mod tests {
         r.entries.lock().unwrap().insert(
             "1/yandere/1".into(),
             Arc::new(Entry {
+                authority: None,
                 generation: 1,
                 source: Source::Offline(placeholder(1)),
                 read_lock: AsyncMutex::new(()),
@@ -1249,10 +1402,46 @@ mod tests {
         assert!(r.begin(1).is_err());
     }
     #[tokio::test]
+    async fn scrolling_retains_visible_leases_and_revokes_evicted_resources() {
+        let r = Resources::new().unwrap();
+        r.begin(1).unwrap();
+        for id in 1..=3 {
+            r.entries.lock().unwrap().insert(
+                format!("1-yandere-{id}"),
+                Arc::new(Entry {
+                    authority: None,
+                    generation: 1,
+                    source: Source::Offline(placeholder(id)),
+                    read_lock: AsyncMutex::new(()),
+                }),
+            );
+        }
+        let retained = r.acquire_preview("1-yandere-2").unwrap();
+        let evicted = r.acquire_preview("1-yandere-1").unwrap();
+        r.continue_list(1, &["1-yandere-2".into(), "1-yandere-3".into()])
+            .unwrap();
+        assert!(r.read(&retained).await.is_ok());
+        assert!(r.read(&evicted).await.is_err());
+        assert!(r.acquire_preview("1-yandere-1").is_err());
+        assert_eq!(r.entries.lock().unwrap().len(), 2);
+        r.begin(2).unwrap();
+        assert!(r.read(&retained).await.is_err());
+        assert!(r.continue_list(1, &[]).is_err());
+    }
+    #[test]
+    fn scrolling_rejects_forged_and_oversized_windows_without_mutation() {
+        let r = Resources::new().unwrap();
+        r.begin(1).unwrap();
+        assert!(r.continue_list(1, &["1-yandere-999".into()]).is_err());
+        assert!(r.continue_list(1, &vec![String::new(); 241]).is_err());
+        assert!(r.current(1));
+    }
+    #[tokio::test]
     async fn changing_query_cancels_waiting_read_and_releases_slot() {
         let r = Arc::new(Resources::new().unwrap());
         r.begin(1).unwrap();
         let entry = Arc::new(Entry {
+            authority: None,
             generation: 1,
             source: Source::Offline(placeholder(1)),
             read_lock: AsyncMutex::new(()),
@@ -1289,6 +1478,7 @@ mod tests {
         r.entries.lock().unwrap().insert(
             token.into(),
             Arc::new(Entry {
+                authority: None,
                 generation,
                 source: Source::Remote(url),
                 read_lock: AsyncMutex::new(()),

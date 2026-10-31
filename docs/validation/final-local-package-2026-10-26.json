@@ -1,0 +1,479 @@
+{
+  "date": "2026-10-26",
+  "ordinary_a": {
+    "package": ".tools/trials/animewallpapers-local-trial-2026-10-26-a",
+    "program": {
+      "bytes": 27670824,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "86df5a11565a2ed95fe1a9d0a4d984da7604bb695dbba883e6e003ddd8c1cd7b",
+      "version": "0.1.0"
+    },
+    "archive": {
+      "materials": 23,
+      "manifest_digests": 22,
+      "archive_bytes": 8689380,
+      "archive_sha256": "5fabf703e14d3da3f91676ce5eb91ae46cd7a1e3878f6034abad664022723375",
+      "binary": {
+        "bytes": 27670824,
+        "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+        "sha256": "86df5a11565a2ed95fe1a9d0a4d984da7604bb695dbba883e6e003ddd8c1cd7b",
+        "version": "0.1.0"
+      },
+      "archive_members_and_bytes": "exact match; no duplicate names or non-regular members"
+    },
+    "changes": [
+      "short-page first/previous/terminal boundary and anchor recheck before commit",
+      "read-only sync inspection mismatched/lost receipt readback protection",
+      "score2 normalized as nonfavorite; score1/absent/hidden still unknown",
+      "explicit unvoted-query eight-read diagnostic; no score0 normalization or writer"
+    ],
+    "checks": {
+      "ordinary_rust": "651 passed / 13 ignored",
+      "all_features_rust": "692 passed / 13 ignored",
+      "frontend_and_tools": "all package test scripts passed; type 0 errors / 0 warnings",
+      "fmt_and_strict_clippy": "passed; 34 existing glib vendor warnings",
+      "frontend_audit": ".tools/runtime/frontend-bundle-audit-2026-10-26-a/report.json",
+      "dist_files": {
+        "assets/index-D_c4ZmPg.js": {
+          "bytes": 298251,
+          "sha256": "f57a58857c2e79b45b810b8a7847ea4fd2d290e0dae9629c8bc25cdf8edab12b"
+        },
+        "assets/index-DCin70dn.css": {
+          "bytes": 18918,
+          "sha256": "7d28c39e79e8e0d4a82f2585ed803e5f942571d7e646a4fd18ff38186dacb0f4"
+        },
+        "index.html": {
+          "bytes": 394,
+          "sha256": "04579de1d901caa2389f08159ecc9e2a2d6d8eb6e0eb81f7395ef15ac84f0847"
+        }
+      },
+      "upgrade_report": {
+        "passed": true,
+        "scope": "在全新隔离安装目录更换本机阶段包；不移动runtime，不读取日常数据。; own-PID visible native windows, no physical input; test processes stopped with SIGTERM",
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "previous_sha256": "6b301871ae5bba7d7f6b23522c2ae12a7ac727e3ca5d04426fa80fc42b2a5154",
+        "candidate_sha256": "86df5a11565a2ed95fe1a9d0a4d984da7604bb695dbba883e6e003ddd8c1cd7b",
+        "phases": [
+          {
+            "name": "candidate",
+            "settings_favorite_preference_preserved": true,
+            "pending_paused_once": true,
+            "saved_searches_home_and_histories_preserved": true,
+            "partial_preserved": true,
+            "runtime_identity_preserved": true,
+            "integrity": "ok",
+            "foreign_key_errors": 0
+          },
+          {
+            "name": "candidate-restart",
+            "settings_favorite_preference_preserved": true,
+            "pending_paused_once": true,
+            "saved_searches_home_and_histories_preserved": true,
+            "partial_preserved": true,
+            "runtime_identity_preserved": true,
+            "integrity": "ok",
+            "foreign_key_errors": 0
+          }
+        ],
+        "source_packages_unchanged": true,
+        "backup_preserved": true,
+        "account_rows": 0,
+        "sync_rows": 0,
+        "not_tested": [
+          "GUI close event",
+          "full runtime relocation",
+          "active recovery-profile selection",
+          "real accounts or real downloads",
+          "physical input or cross-platform upgrade"
+        ]
+      },
+      "runtime_summary": {
+        "libraries": 143,
+        "packages": 96,
+        "package_license_files": 85,
+        "license_path_gaps": 0,
+        "packages_without_listed_license_file": [
+          "at-spi2-core",
+          "cairo",
+          "e2fsprogs",
+          "enchant",
+          "fribidi",
+          "gdk-pixbuf2",
+          "glib2",
+          "glibc",
+          "glycin",
+          "gst-plugins-base-libs",
+          "gstreamer",
+          "gtk3",
+          "json-glib",
+          "keyutils",
+          "libcloudproviders",
+          "libdatrie",
+          "libelf",
+          "libgudev",
+          "libidn2",
+          "libmanette",
+          "libseccomp",
+          "libsecret",
+          "libsoup3",
+          "libthai",
+          "libunistring",
+          "pango",
+          "systemd-libs",
+          "tinysparql"
+        ]
+      }
+    },
+    "evidence": [
+      "docs/validation/account-samples-2026-10-18.json",
+      "docs/validation/sync-history-ui-2026-10-13.json"
+    ],
+    "limitations": [
+      "Not complete P0 or formal release",
+      "Real complete collection endpoint and expiry/cross-account pending",
+      "New unvoted query has only offline/native synthetic evidence; deployment pending",
+      "No remote writes or credentials collected",
+      "Synthetic isolated upgrade; not physical input, 30min ordinary daily stability, power loss or cross-platform",
+      "Two MIT license originals and complete runtime/source-distribution review still pending",
+      "Static runtime metadata is not dynamic object coverage; existing device identity blocker remains"
+    ],
+    "no_commit_push_or_publication": true
+  },
+  "ordinary_b_pause": {
+    "program": {
+      "bytes": 27667944,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "192fd905ee380877dd76a3e755b2ca72edbf7000230f25a2cc3622e019d0c441",
+      "version": "0.1.0"
+    },
+    "normal_target": ".tools/target/release/anime-wallpaper",
+    "launch": "bash scripts/run-trial.sh",
+    "archive_status": "NOT CREATED: first attempt occurred before runtime collector published JSON and failed before output creation; quota threshold then reached. Do not claim a B package or B upgrade. A package unchanged.",
+    "checks": {
+      "ordinary_rust": "653 passed / 13 ignored",
+      "all_features_rust": "694 passed / 13 ignored",
+      "frontend_and_tools": "all current package test scripts passed; type 0 errors / 0 warnings",
+      "fmt_and_strict_clippy": "passed; existing vendor glib warnings retained",
+      "native_list": ".tools/runtime/account-list-states-final-b-2026-10-26/report.json (47 checks)",
+      "native_samples": ".tools/runtime/account-samples-final-b-2026-10-26/report.json (8 unvoted, original 10 routes, pagination 10, continuation 6)",
+      "native_verification": ".tools/runtime/account-verification-final-b-2026-10-26/report.json (10 checks)",
+      "native_cancel_history": ".tools/runtime/account-sync-history-cancel-green-2026-10-26/report.json",
+      "frontend_audit": ".tools/runtime/frontend-bundle-audit-2026-10-26-b/report.json",
+      "runtime": ".tools/runtime/system-runtime-2026-10-26-b.json",
+      "runtime_summary": {
+        "libraries": 143,
+        "packages": 96,
+        "package_license_files": 85,
+        "license_path_gaps": 0,
+        "packages_without_listed_license_file": [
+          "at-spi2-core",
+          "cairo",
+          "e2fsprogs",
+          "enchant",
+          "fribidi",
+          "gdk-pixbuf2",
+          "glib2",
+          "glibc",
+          "glycin",
+          "gst-plugins-base-libs",
+          "gstreamer",
+          "gtk3",
+          "json-glib",
+          "keyutils",
+          "libcloudproviders",
+          "libdatrie",
+          "libelf",
+          "libgudev",
+          "libidn2",
+          "libmanette",
+          "libseccomp",
+          "libsecret",
+          "libsoup3",
+          "libthai",
+          "libunistring",
+          "pango",
+          "systemd-libs",
+          "tinysparql"
+        ]
+      }
+    },
+    "quota_remaining": {
+      "five_hour": 9,
+      "weekly": 86
+    },
+    "next": "Package the already verified ordinary B with fresh runtime metadata, verify archive and isolated A-to-B upgrade before calling it a new stage package; then real complete endpoint/unvoted/expiry/account isolation validation. No automatic resume."
+  },
+  "ordinary_b_resumed": {
+    "archive": {
+      "materials": 23,
+      "manifest_digests": 22,
+      "binary": {
+        "bytes": 27667944,
+        "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+        "sha256": "192fd905ee380877dd76a3e755b2ca72edbf7000230f25a2cc3622e019d0c441",
+        "version": "0.1.0"
+      },
+      "archive_bytes": 8694953,
+      "archive_sha256": "61d94933a4321734d9e1dbcfc267e4f54094476db1e1368d163e81eb68f77215",
+      "runtime_package_versions_unchanged": 96,
+      "scope": "Exact archive member bytes and CLI identity; runtime installed versions matched saved snapshot, no new complete system audit."
+    },
+    "upgrade": {
+      "passed": true,
+      "scope": "在全新隔离安装目录更换本机阶段包；不移动runtime，不读取日常数据。; own-PID visible native windows, no physical input; test processes stopped with SIGTERM",
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "previous_sha256": "86df5a11565a2ed95fe1a9d0a4d984da7604bb695dbba883e6e003ddd8c1cd7b",
+      "candidate_sha256": "192fd905ee380877dd76a3e755b2ca72edbf7000230f25a2cc3622e019d0c441",
+      "phases": [
+        {
+          "name": "candidate",
+          "settings_favorite_preference_preserved": true,
+          "pending_paused_once": true,
+          "saved_searches_home_and_histories_preserved": true,
+          "partial_preserved": true,
+          "runtime_identity_preserved": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0
+        },
+        {
+          "name": "candidate-restart",
+          "settings_favorite_preference_preserved": true,
+          "pending_paused_once": true,
+          "saved_searches_home_and_histories_preserved": true,
+          "partial_preserved": true,
+          "runtime_identity_preserved": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0
+        }
+      ],
+      "source_packages_unchanged": true,
+      "backup_preserved": true,
+      "account_rows": 0,
+      "sync_rows": 0,
+      "not_tested": [
+        "GUI close event",
+        "full runtime relocation",
+        "active recovery-profile selection",
+        "real accounts or real downloads",
+        "physical input or cross-platform upgrade"
+      ]
+    },
+    "scope": "Resumed after primary quota reset100%, weekly85%. Saved key sources/program unchanged; 96 recorded installed runtime package versions matched. Reused complete653/694 and final native evidence for unchanged code. Old failed pre-collector packaging and quota stop remain recorded. No real account/source write or physical input evidence."
+  },
+  "ordinary_c_account_previews": {
+    "passed": true,
+    "date": "2026-10-26",
+    "package": ".tools/trials/animewallpapers-local-trial-2026-10-26-c",
+    "audit": {
+      "materials": 23,
+      "archive_bytes": 8721535,
+      "archive_sha256": "b13a482113fcece97f6a743d8fafcb4c1f7c5d8d579887d4ae32fe65aa8253cb",
+      "cli": {
+        "bytes": 27769792,
+        "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+        "sha256": "ceecfbdd7cc9eec53c04d12075e929f8c211734dbed36ad3d4d29825df357e1c",
+        "version": "0.1.0"
+      },
+      "exact_archive_members": true
+    },
+    "upgrade": {
+      "passed": true,
+      "scope": "在全新隔离安装目录更换本机阶段包；不移动runtime，不读取日常数据。; own-PID visible native windows, no physical input; test processes stopped with SIGTERM",
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "previous_sha256": "192fd905ee380877dd76a3e755b2ca72edbf7000230f25a2cc3622e019d0c441",
+      "candidate_sha256": "ceecfbdd7cc9eec53c04d12075e929f8c211734dbed36ad3d4d29825df357e1c",
+      "phases": [
+        {
+          "name": "candidate",
+          "settings_favorite_preference_preserved": true,
+          "pending_paused_once": true,
+          "saved_searches_home_and_histories_preserved": true,
+          "partial_preserved": true,
+          "runtime_identity_preserved": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0
+        },
+        {
+          "name": "candidate-restart",
+          "settings_favorite_preference_preserved": true,
+          "pending_paused_once": true,
+          "saved_searches_home_and_histories_preserved": true,
+          "partial_preserved": true,
+          "runtime_identity_preserved": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0
+        }
+      ],
+      "source_packages_unchanged": true,
+      "backup_preserved": true,
+      "account_rows": 0,
+      "sync_rows": 0,
+      "not_tested": [
+        "GUI close event",
+        "full runtime relocation",
+        "active recovery-profile selection",
+        "real accounts or real downloads",
+        "physical input or cross-platform upgrade"
+      ]
+    },
+    "runtime": {
+      "raw": ".tools/runtime/system-runtime-2026-10-26-c",
+      "snapshot": ".tools/runtime/system-runtime-2026-10-26-c.json",
+      "libraries": 143,
+      "packages": 96,
+      "listed_license_files": 85,
+      "packages_without_separately_listed_license_file": 28
+    },
+    "tests": {
+      "ordinary": 658,
+      "all_features": 699,
+      "ignored_each": 13,
+      "strict_clippy": "passed",
+      "type_check": "0 errors / 0 warnings",
+      "full_frontend_and_tools": "passed; final desktop tools32"
+    },
+    "behavior_evidence": "local-browsing-2026-10-19.json#account_previews_2026_10_26",
+    "ordinary_test_markers_absent": true,
+    "limits": "Synthetic account native checks and SIGTERM isolated upgrade only; real account thumbnails/full collection/identity expiry/physical input/cross-platform and full license proof remain incomplete."
+  },
+  "ordinary_d_account_browsing": {
+    "passed": true,
+    "package": ".tools/trials/animewallpapers-local-trial-2026-10-26-d",
+    "audit": {
+      "passed": true,
+      "materials": 23,
+      "digests": 22,
+      "archive_bytes": 8722400,
+      "archive_sha256": "282fdaa2eaffa33276e1aaaf1709e728407588a11185dfbe2d0a4264386b3482",
+      "binary": {
+        "bytes": 27771200,
+        "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+        "sha256": "f719a7960e3a56da66a131479070050c86c8aaf3c074d61541bf414c5d56162e",
+        "version": "0.1.0"
+      },
+      "exact_archive_members": true
+    },
+    "upgrade": {
+      "passed": true,
+      "scope": "在全新隔离安装目录更换本机阶段包；不移动runtime，不读取日常数据。; own-PID visible native windows, no physical input; test processes stopped with SIGTERM",
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "previous_sha256": "ceecfbdd7cc9eec53c04d12075e929f8c211734dbed36ad3d4d29825df357e1c",
+      "candidate_sha256": "f719a7960e3a56da66a131479070050c86c8aaf3c074d61541bf414c5d56162e",
+      "phases": [
+        {
+          "name": "candidate",
+          "settings_favorite_preference_preserved": true,
+          "pending_paused_once": true,
+          "saved_searches_home_and_histories_preserved": true,
+          "partial_preserved": true,
+          "runtime_identity_preserved": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0
+        },
+        {
+          "name": "candidate-restart",
+          "settings_favorite_preference_preserved": true,
+          "pending_paused_once": true,
+          "saved_searches_home_and_histories_preserved": true,
+          "partial_preserved": true,
+          "runtime_identity_preserved": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0
+        }
+      ],
+      "source_packages_unchanged": true,
+      "backup_preserved": true,
+      "account_rows": 0,
+      "sync_rows": 0,
+      "not_tested": [
+        "GUI close event",
+        "full runtime relocation",
+        "active recovery-profile selection",
+        "real accounts or real downloads",
+        "physical input or cross-platform upgrade"
+      ]
+    },
+    "viewer": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "78e3e52f2faad1e439cff9772deee0eb81c30e1b3fa84f9ac329ad3c6bd26ec7",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 2,
+        "decoded": 3,
+        "stage": "account-viewer-selection-complete",
+        "alert": "",
+        "connection": "synthetic-account-offline-lookup"
+      }
+    },
+    "runtime_snapshot": ".tools/runtime/system-runtime-2026-10-26-d.json",
+    "checks": {
+      "ordinary_rust": 658,
+      "all_features_rust": 699,
+      "ignored_each": 13,
+      "native_account_list": 51,
+      "native_account_previews": 41,
+      "desktop_tools": 35,
+      "type": "0 errors/warnings",
+      "frontend_all_groups": "passed",
+      "strict_clippy": "passed"
+    },
+    "behavior_evidence": "local-browsing-2026-10-19.json#account_browsing_final_2026_10_26",
+    "pause": {
+      "primary_remaining_percent": 10,
+      "weekly_remaining_percent": 71,
+      "no_new_development_after_threshold": true
+    },
+    "limits": "Synthetic account and own-WebKit capture except one real anonymous Safe API/CDN read; isolated SIGTERM upgrade, no real account/full collection/expiry/write/physical-input/cross-platform or complete license acceptance."
+  },
+  "ordinary_e_continuous_reading": {
+    "package": ".tools/trials/animewallpapers-local-trial-2026-10-26-e",
+    "archive": ".tools/trials/animewallpapers-local-trial-2026-10-26-e.tar.gz",
+    "program": {
+      "bytes": 27771720,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "36ead55d1f4def6e71bbe35d8691902971e419de6471829ae28cba618d90b9c3",
+      "version": "0.1.0"
+    },
+    "files_including_manifest": 22,
+    "archive_members_verified": 22,
+    "system_runtime_snapshot_included": false,
+    "package_log": "/tmp/animewallpaper-continuous-package-e.log",
+    "build_log": "/tmp/animewallpaper-continuous-release-final.log",
+    "behavior_evidence": "account-samples-2026-10-18.json#continuous_reading_2026_10_26",
+    "checks": {
+      "rust_normal_passed": 670,
+      "rust_normal_ignored": 13,
+      "strict_clippy_all_targets_all_features": true,
+      "frontend_and_tools_full": 16,
+      "final_frontend_after_focus_change": 13,
+      "desktop_tools": 35,
+      "native_continuous_scenarios": 7
+    },
+    "limitations": [
+      "Ordinary local trial, not public or complete P0 release",
+      "No new isolated upgrade run; schema/launcher/packager unchanged, historical upgrade evidence retained without claiming E upgrade verified",
+      "No system-runtime structured snapshot; package runtime-libraries is local linkage only",
+      "Real terminal page, 10000-item capacity, authentication expiry, source writes and physical daily input pending"
+    ],
+    "old_packages_preserved": true
+  }
+}

@@ -72,9 +72,44 @@ impl Drop for PartFile {
 
 struct FileCache {
     directory: PathBuf,
+    index: fs::Metadata,
     connection: Connection,
     max_bytes: usize,
     max_entries: usize,
+    // SQLite连接与文件清理结束后才关闭目录FD。
+    #[cfg(target_os = "linux")]
+    grant: std::sync::Arc<crate::downloads::directory::DirectoryGrant>,
+}
+
+fn private_regular(path: &Path) -> CacheResult<Option<fs::Metadata>> {
+    let metadata = match fs::symlink_metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(failure(error)),
+    };
+    if !metadata.is_file() {
+        return Err(failure(()));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if metadata.nlink() != 1 {
+            return Err(failure(()));
+        }
+    }
+    Ok(Some(metadata))
+}
+
+fn check_index_files(directory: &Path) -> CacheResult<()> {
+    for name in [
+        "index.sqlite3",
+        "index.sqlite3-journal",
+        "index.sqlite3-wal",
+        "index.sqlite3-shm",
+    ] {
+        private_regular(&directory.join(name))?;
+    }
+    Ok(())
 }
 
 impl FileCache {
@@ -83,18 +118,22 @@ impl FileCache {
         if !fs::symlink_metadata(&directory).map_err(failure)?.is_dir() {
             return Err(failure(()));
         }
-        let index = directory.join("index.sqlite3");
-        for path in [
-            &index,
-            &directory.join("index.sqlite3-journal"),
-            &directory.join("index.sqlite3-wal"),
-            &directory.join("index.sqlite3-shm"),
-        ] {
-            if fs::symlink_metadata(path).is_ok_and(|metadata| !metadata.is_file()) {
-                return Err(failure(()));
-            }
+        #[cfg(target_os = "linux")]
+        let grant =
+            crate::downloads::directory::DirectoryGrant::open(&directory).map_err(failure)?;
+        #[cfg(target_os = "linux")]
+        let directory = grant.access().map_err(failure)?;
+        check_index_files(&directory)?;
+        let journal = directory.join("index.sqlite3-journal");
+        if private_regular(&journal)?.is_some() {
+            // 缓存也不使用ATTACH；沿用业务库已核对的外部super-journal拒绝规则。
+            crate::storage::self_contained_journal(&journal).map_err(failure)?;
         }
+        let index = directory.join("index.sqlite3");
         let connection = Connection::open(index).map_err(failure)?;
+        // 只保存inode身份；额外打开／关闭同一SQLite文件的FD会干扰Unix进程锁。
+        let index =
+            private_regular(&directory.join("index.sqlite3"))?.ok_or_else(|| failure(()))?;
         connection
             .busy_timeout(Duration::from_millis(100))
             .map_err(failure)?;
@@ -139,13 +178,39 @@ impl FileCache {
         connection.execute_batch("COMMIT;").map_err(failure)?;
         let mut cache = Self {
             directory,
+            #[cfg(target_os = "linux")]
+            grant,
+            index,
             connection,
             max_bytes,
             max_entries,
         };
+        cache.check_paths()?;
         cache.reconcile()?;
         cache.trim(0, 0)?;
         Ok(cache)
+    }
+
+    fn check_paths(&self) -> CacheResult<()> {
+        #[cfg(target_os = "linux")]
+        self.grant.access().map_err(failure)?;
+        check_index_files(&self.directory)?;
+        let current =
+            private_regular(&self.directory.join("index.sqlite3"))?.ok_or_else(|| failure(()))?;
+        let opened = &self.index;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            if (current.dev(), current.ino()) != (opened.dev(), opened.ino()) || opened.nlink() != 1
+            {
+                return Err(failure(()));
+            }
+        }
+        #[cfg(not(unix))]
+        if !current.is_file() || !opened.is_file() {
+            return Err(failure(()));
+        }
+        Ok(())
     }
 
     fn records(&self) -> CacheResult<Vec<(String, String, i64)>> {
@@ -259,6 +324,7 @@ impl FileCache {
     }
 
     fn get(&self, url: &str) -> CacheResult<Option<Vec<u8>>> {
+        self.check_paths()?;
         if !valid_url(url) {
             return Err(failure(()));
         }
@@ -319,6 +385,7 @@ impl FileCache {
     }
 
     fn put(&mut self, url: &str, body: &[u8], mut valid: impl FnMut() -> bool) -> CacheResult<()> {
+        self.check_paths()?;
         if !valid() {
             return Err(AppError::cancelled());
         }
@@ -386,6 +453,7 @@ impl FileCache {
     }
 
     fn clear(&mut self) -> CacheResult<()> {
+        self.check_paths()?;
         self.connection
             .execute("DELETE FROM previews", [])
             .map_err(failure)?;
@@ -403,6 +471,7 @@ impl FileCache {
 }
 
 pub struct WriteValidity {
+    pub authority: Option<std::sync::Arc<crate::accounts::AccountPreviewScope>>,
     pub generation: watch::Receiver<u64>,
     pub expected: u64,
     pub active: watch::Receiver<bool>,
@@ -410,6 +479,10 @@ pub struct WriteValidity {
 impl WriteValidity {
     fn valid(&self) -> bool {
         *self.generation.borrow() == self.expected
+            && self
+                .authority
+                .as_ref()
+                .is_none_or(|scope| scope.is_current())
             && *self.active.borrow()
             && self.generation.has_changed().is_ok()
             && self.active.has_changed().is_ok()
@@ -618,7 +691,7 @@ mod tests {
         let directory = TestDirectory::new();
         let mut cache = open(&directory, 100, 10);
         cache.put(&url(1), &body(1), || true).unwrap();
-        let root = cache.directory.clone();
+        let root = directory.0.join("previews");
         fs::remove_file(root.join(filename(&url(1), &digest(&body(1))))).unwrap();
         let orphan = root.join(filename(&url(2), &digest(&body(2))));
         fs::write(&orphan, body(2)).unwrap();
@@ -791,6 +864,169 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
+    fn hard_linked_index_is_rejected_before_modifying_another_file() {
+        let directory = TestDirectory::new();
+        let mut cache = open(&directory, 100, 10);
+        cache.put(&url(1), &body(1), || true).unwrap();
+        drop(cache);
+        let index = directory.0.join("previews/index.sqlite3");
+        let outside = directory.0.join("protected.sqlite3");
+        fs::hard_link(&index, &outside).unwrap();
+        let before = fs::read(&outside).unwrap();
+        assert!(FileCache::open(directory.0.join("previews"), 100, 10).is_err());
+        assert_eq!(fs::read(&outside).unwrap(), before);
+    }
+
+    #[test]
+    fn external_super_journal_marker_is_rejected_without_sqlite_recovery_or_cleanup() {
+        let directory = TestDirectory::new();
+        drop(open(&directory, 100, 10));
+        let root = directory.0.join("previews");
+        let before = fs::read(root.join("index.sqlite3")).unwrap();
+        let mut journal = vec![0; 64];
+        journal.extend_from_slice(&1u32.to_be_bytes());
+        journal.extend_from_slice(&0u32.to_be_bytes());
+        journal.extend_from_slice(&[0xd9, 0xd5, 0x05, 0xf9, 0x20, 0xa1, 0x63, 0xd7]);
+        fs::write(root.join("index.sqlite3-journal"), &journal).unwrap();
+        assert!(FileCache::open(root.clone(), 100, 10).is_err());
+        assert_eq!(fs::read(root.join("index.sqlite3")).unwrap(), before);
+        assert_eq!(
+            fs::read(root.join("index.sqlite3-journal")).unwrap(),
+            journal
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn linked_sidecars_and_links_added_after_open_disable_cache_without_touching_targets() {
+        let directory = TestDirectory::new();
+        let mut cache = open(&directory, 100, 10);
+        cache.put(&url(1), &body(1), || true).unwrap();
+        let root = directory.0.join("previews");
+        let outside = directory.0.join("protected");
+        for suffix in ["-journal", "-wal", "-shm"] {
+            let path = root.join(format!("index.sqlite3{suffix}"));
+            // EXCLUSIVE模式可能保留自己的journal；只新增其别名，不替换活动journal。
+            let owned = path.exists();
+            if owned {
+                fs::hard_link(&path, &outside).unwrap();
+            } else {
+                fs::write(&outside, b"keep-sidecar").unwrap();
+                fs::hard_link(&outside, &path).unwrap();
+            }
+            let before = fs::read(&outside).unwrap();
+            assert!(cache.get(&url(1)).is_err());
+            assert!(cache.put(&url(2), &body(2), || true).is_err());
+            assert!(cache.clear().is_err());
+            assert_eq!(fs::read(&outside).unwrap(), before);
+            if !owned {
+                fs::remove_file(path).unwrap();
+            }
+            fs::remove_file(&outside).unwrap();
+        }
+        fs::hard_link(root.join("index.sqlite3"), &outside).unwrap();
+        let before = fs::read(&outside).unwrap();
+        assert!(cache.clear().is_err());
+        assert_eq!(fs::read(&outside).unwrap(), before);
+        fs::remove_file(&outside).unwrap();
+        assert_eq!(cache.get(&url(1)).unwrap(), Some(body(1)));
+        drop(cache);
+        fs::write(&outside, b"keep-sidecar").unwrap();
+        for suffix in ["-journal", "-wal", "-shm"] {
+            let path = root.join(format!("index.sqlite3{suffix}"));
+            fs::hard_link(&outside, &path).unwrap();
+            assert!(FileCache::open(root.clone(), 100, 10).is_err());
+            assert_eq!(fs::read(&outside).unwrap(), b"keep-sidecar");
+            fs::remove_file(path).unwrap();
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn replaced_index_is_rejected_even_when_the_new_file_is_regular() {
+        let directory = TestDirectory::new();
+        let mut cache = open(&directory, 100, 10);
+        cache.put(&url(1), &body(1), || true).unwrap();
+        let root = directory.0.join("previews");
+        let original = root.join("original.sqlite3");
+        fs::rename(root.join("index.sqlite3"), &original).unwrap();
+        fs::write(root.join("index.sqlite3"), b"replacement").unwrap();
+        let before = fs::read(&original).unwrap();
+        assert!(cache.get(&url(1)).is_err());
+        assert!(cache.put(&url(2), &body(2), || true).is_err());
+        assert!(cache.clear().is_err());
+        assert_eq!(fs::read(&original).unwrap(), before);
+        assert_eq!(
+            fs::read(root.join("index.sqlite3")).unwrap(),
+            b"replacement"
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn directory_replacement_during_put_never_overwrites_replacement_files() {
+        let directory = TestDirectory::new();
+        // 既有索引重开后再写，避免只覆盖初始化时已打开journal的情况。
+        drop(open(&directory, 100, 10));
+        let mut cache = open(&directory, 100, 10);
+        let root = directory.0.join("previews");
+        let saved = directory.0.join("original");
+        let name = filename(&url(1), &digest(&body(1)));
+        let mut calls = 0;
+        let _result = cache.put(&url(1), &body(1), || {
+            calls += 1;
+            if calls == 2 {
+                fs::rename(&root, &saved).unwrap();
+                fs::create_dir(&root).unwrap();
+                fs::write(root.join(&name), b"replacement-body").unwrap();
+                fs::write(
+                    root.join(name.replace(".jpg", ".part")),
+                    b"replacement-part",
+                )
+                .unwrap();
+                fs::write(root.join("index.sqlite3"), b"replacement-index").unwrap();
+            }
+            true
+        });
+        assert!(calls >= 2);
+        assert_eq!(fs::read(root.join(&name)).unwrap(), b"replacement-body");
+        assert_eq!(
+            fs::read(root.join(name.replace(".jpg", ".part"))).unwrap(),
+            b"replacement-part"
+        );
+        assert_eq!(
+            fs::read(root.join("index.sqlite3")).unwrap(),
+            b"replacement-index"
+        );
+        assert_eq!(fs::read_dir(&root).unwrap().count(), 3);
+        assert!(cache.clear().is_err());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn replaced_cache_directory_cannot_read_or_clear_the_replacement() {
+        let directory = TestDirectory::new();
+        let mut cache = open(&directory, 100, 10);
+        cache.put(&url(1), &body(1), || true).unwrap();
+        let root = directory.0.join("previews");
+        fs::rename(&root, directory.0.join("original")).unwrap();
+        fs::create_dir(&root).unwrap();
+        let sentinel = root.join(filename(&url(1), &digest(&body(1))));
+        fs::write(&sentinel, body(1)).unwrap();
+        assert!(cache.get(&url(1)).is_err());
+        assert!(cache.clear().is_err());
+        assert_eq!(fs::read(&sentinel).unwrap(), body(1));
+        assert!(
+            directory
+                .0
+                .join("original")
+                .join(sentinel.file_name().unwrap())
+                .exists()
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
     fn symlinked_roots_index_and_body_are_not_followed() {
         use std::os::unix::fs::symlink;
         let directory = TestDirectory::new();
@@ -848,6 +1084,7 @@ mod tests {
         let (generation, current) = watch::channel(1);
         let (active, session) = watch::channel(true);
         let validity = WriteValidity {
+            authority: None,
             generation: current,
             expected: 1,
             active: session,
@@ -860,6 +1097,51 @@ mod tests {
         assert!(!validity.valid());
         generation.send_replace(1);
         drop(active);
+        assert!(!validity.valid());
+    }
+    #[tokio::test]
+    async fn queued_account_write_is_invalid_after_logout_even_if_image_lease_is_active() {
+        use crate::{
+            accounts::AccountCollections,
+            auth::{AccountIdentity, IdentityEvidence},
+            core::{Rating, Site},
+            storage::{Storage, mirror::MirrorQuery},
+        };
+        let folder = TestDirectory::new();
+        let manager = AccountCollections::new(Storage::start(folder.0.join("database")).unwrap());
+        let attempt = manager.begin_login(Site::Yandere, Some(101)).await.unwrap();
+        manager
+            .complete_login(
+                attempt,
+                IdentityEvidence::Authenticated(AccountIdentity {
+                    site: Site::Yandere,
+                    remote_user_id: 101,
+                }),
+            )
+            .await
+            .unwrap();
+        let (_, scope) = manager
+            .preview_page(
+                Site::Yandere,
+                MirrorQuery {
+                    rating: Rating::All,
+                    favorites_only: true,
+                    before: None,
+                    limit: 24,
+                },
+            )
+            .await
+            .unwrap();
+        let (_generation, current) = watch::channel(1);
+        let (_active, session) = watch::channel(true);
+        let validity = WriteValidity {
+            authority: Some(scope),
+            generation: current,
+            expected: 1,
+            active: session,
+        };
+        assert!(validity.valid());
+        manager.logout(Site::Yandere).await.unwrap();
         assert!(!validity.valid());
     }
 }

@@ -1,0 +1,75 @@
+{
+ "generated_at": "2026-10-28",
+ "scope": "文档与状态整理；源码、测试、配置未改动",
+ "rules": [
+  "只允许移动、压缩、去重；不新增未发生的事实",
+  "事实矛盾并列保留并在 PROVENANCE 标注",
+  "归档副本逐字节保存原文"
+ ],
+ "entries": [
+  {
+   "original": "TODO.md",
+   "archived": "docs/history/2026-10-28/TODO.before-reorg.md.txt",
+   "operations": [
+    "§4 任务正文逐字移入 docs/TODO_DETAILS.md（仅加锚点、修正相对链接路径）",
+    "§2/§7 压缩，原文保留于归档",
+    "§1/§5/§6 保留并少量措辞统一",
+    "新增 39 行任务矩阵与 A/B/C 任务卡"
+   ],
+   "original_sha256": "c79b16be816d8b6a879a9143139aa67df47fc49ead3d92ef026d060505389995",
+   "new_sha256": "1b8db26146b9f50758f061b9621a6e19ec27ac47555fc24dac93b2450beb8bcc"
+  },
+  {
+   "original": "README.md",
+   "archived": "docs/history/2026-10-28/README.before-reorg.md.txt",
+   "operations": [
+    "重写为入口与命令文档；状态改为链接 STATUS",
+    "保留检查选择表与关键节点表（锚点不变）",
+    "许可与材料命令压缩"
+   ],
+   "original_sha256": "027a8f7fb08e651eee85397ac66e445fe8b0b3e68ab856774503c0a755888b4b",
+   "new_sha256": "a49e4575cf1c8d4a5c30fc896fb3fd4280157aaadb8641804240c9c1d72998f8"
+  },
+  {
+   "original": "docs/TRIAL.md",
+   "archived": "docs/history/2026-10-28/TRIAL.before-reorg.md.txt",
+   "operations": [
+    "重写为纯使用说明；开发状态与逐包细节移入 STATUS/TODO",
+    "保留运行命令、数据目录、包身份与已知限制"
+   ],
+   "original_sha256": "43867f10b404db8887c037d6e301d2a170144895179d6edbe368e28ee9aa6dbd",
+   "new_sha256": "37486a7feae46fe58bd5d8f736f5841c30603802a564b8d66c40760f94154c59"
+  },
+  {
+   "original": "docs/validation/README.md",
+   "archived": "docs/history/2026-10-28/validation-README.before-reorg.md.txt",
+   "operations": [
+    "原文逐字节另存为 docs/validation/CHRONOLOGY.md",
+    "README 改为由 scripts/build_validation_index.py 生成",
+    "跨文档锚点改指向 CHRONOLOGY"
+   ],
+   "original_sha256": "0bd494c37142fd12f7593ddf6aed0403d285f28830e7effc83eea2de4816c8c5",
+   "new_sha256": "9f1660be0328bb1e8bd0df2c566d46595241571debfc13deae70731643a727d5"
+  },
+  {
+   "original": "AGENTS.md",
+   "archived": "docs/history/2026-10-28/AGENTS.before-reorg.md.txt",
+   "operations": [
+    "新增 STATUS 为状态入口",
+    "收尾规则改为 STATUS+TODO_DETAILS，并登记验证索引生成与快照替代提交"
+   ],
+   "original_sha256": "fc8eeb9fda502c3b9d506ced25ecacf29a4fd00287d94317256f10922a1466d4",
+   "new_sha256": "59bb3325d845ce2277bec40dcd4dda57c95042e77029b98cc7c8deea094831a9"
+  },
+  {
+   "original": "REFERENCE_REQUIREMENTS.md",
+   "archived": "docs/history/2026-10-28/REFERENCE_REQUIREMENTS.before-reorg.md.txt",
+   "operations": [
+    "新增 2026-10-28 写回值域决定行",
+    "正文同步 0/3 支持值与 1/2 不支持"
+   ],
+   "original_sha256": "f23b4dea65bc61d9b8a72acc59b0c7086a2a9dbff358ec3194386d4a25dffb9b",
+   "new_sha256": "b2ee6d055bbe8dc6d82dba44f86ba9f54def74339cb9b6614bc0005af44e2289"
+  }
+ ]
+}

@@ -1,10 +1,32 @@
 pub mod accounts;
 pub mod auth;
+#[cfg(feature = "smoke-test")]
+mod backup_write_validation;
+mod build_identity;
+#[cfg(feature = "smoke-test")]
+mod competition;
 pub mod core;
+#[cfg(feature = "smoke-test")]
+mod directory_read_validation;
+#[cfg(feature = "smoke-test")]
+mod download_list_validation;
 pub mod downloads;
+mod favorite_export;
+#[cfg(feature = "smoke-test")]
+mod favorite_import_validation;
+#[cfg(feature = "smoke-test")]
+mod favorite_list_validation;
+#[cfg(feature = "smoke-test")]
+mod history_list_validation;
 #[cfg(feature = "smoke-test")]
 mod image_ready_diagnostics;
+#[cfg(feature = "smoke-test")]
+mod image_visibility;
+#[cfg(feature = "smoke-test")]
+mod input_validation;
 mod instance;
+#[cfg(feature = "smoke-test")]
+mod list_validation;
 #[cfg(feature = "smoke-test")]
 mod measurement_preflight;
 #[cfg(feature = "smoke-test")]
@@ -16,11 +38,25 @@ pub mod platform;
 mod popular_validation;
 pub mod providers;
 #[cfg(feature = "smoke-test")]
+mod query_save_validation;
+#[cfg(feature = "smoke-test")]
+mod recovery_scale_validation;
+#[cfg(feature = "smoke-test")]
 mod render_validation;
 pub mod resources;
 #[cfg(feature = "smoke-test")]
+mod saved_drafts_validation;
+#[cfg(feature = "smoke-test")]
+mod security_validation;
+#[cfg(feature = "smoke-test")]
 mod smoke_account;
 pub mod storage;
+#[cfg(feature = "smoke-test")]
+mod transport_probe;
+#[cfg(feature = "smoke-test")]
+mod viewer_preview_validation;
+#[cfg(feature = "smoke-test")]
+mod window_close_validation;
 
 use core::{AppError, ConnectionPath, ConnectionPreference, Mode, Page, Rating, SearchSpec, Site};
 use resources::{Entry, PreviewPriority, Resources, Source};
@@ -116,6 +152,17 @@ async fn get_recovery_selection(
         })
     }
 }
+
+#[cfg(feature = "smoke-test")]
+#[tauri::command]
+fn fail_selection_read_smoke() -> Result<(), AppError> {
+    if std::env::var("ANIMEWALLPAPER_SMOKE").as_deref() != Ok("selection-read-states") {
+        return Err(AppError::new("invalid_input", "仅供恢复状态读取测试"));
+    }
+    #[cfg(target_os = "linux")]
+    SELECTION_READBACK_FAILURE.store(true, std::sync::atomic::Ordering::SeqCst);
+    Ok(())
+}
 #[cfg(all(target_os = "linux", feature = "smoke-test"))]
 static SELECTION_READBACK_FAILURE: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
@@ -192,6 +239,8 @@ async fn get_recovery_profiles(
     app: tauri::AppHandle,
     storage: State<'_, storage::Storage>,
 ) -> Result<storage::snapshots::profiles::Profiles, AppError> {
+    #[cfg(feature = "smoke-test")]
+    backup_write_validation::before_read(true)?;
     storage
         .recovery_profiles(recovery_root(&app)?, app.config().identifier.clone(), None)
         .await
@@ -200,61 +249,68 @@ async fn get_recovery_profiles(
 async fn create_recovery_profile(
     app: tauri::AppHandle,
     storage: State<'_, storage::Storage>,
-    id: String,
+    expected: storage::snapshots::SnapshotManifest,
 ) -> Result<storage::snapshots::profiles::Profile, AppError> {
-    storage
+    #[cfg(feature = "smoke-test")]
+    backup_write_validation::before_create(true);
+    let profile = storage
         .create_recovery_profile(
             snapshot_root(&app)?,
             recovery_root(&app)?,
-            id,
+            expected,
             app.config().identifier.clone(),
         )
-        .await
+        .await?;
+    #[cfg(feature = "smoke-test")]
+    backup_write_validation::after_create(true)?;
+    Ok(profile)
 }
 #[tauri::command]
 async fn create_database_recovery_profile(
     app: tauri::AppHandle,
     storage: State<'_, storage::Storage>,
-    id: String,
+    expected: storage::snapshots::SnapshotManifest,
 ) -> Result<storage::snapshots::profiles::Profile, AppError> {
-    storage
+    #[cfg(feature = "smoke-test")]
+    backup_write_validation::before_create(true);
+    let profile = storage
         .create_database_recovery_profile(
             snapshot_root(&app)?,
             recovery_root(&app)?,
-            id,
+            expected,
             app.config().identifier.clone(),
         )
-        .await
+        .await?;
+    #[cfg(feature = "smoke-test")]
+    backup_write_validation::after_create(true)?;
+    Ok(profile)
 }
 #[tauri::command]
 async fn verify_recovery_profile(
     app: tauri::AppHandle,
     storage: State<'_, storage::Storage>,
-    id: String,
+    expected: storage::snapshots::profiles::Manifest,
 ) -> Result<storage::snapshots::profiles::Profile, AppError> {
     storage
-        .recovery_profiles(
+        .verify_recovery_profile(
             recovery_root(&app)?,
+            expected,
             app.config().identifier.clone(),
-            Some(id),
         )
-        .await?
-        .items
-        .pop()
-        .ok_or_else(AppError::contract)
+        .await
 }
 #[tauri::command]
 async fn launch_recovery_profile(
     app: tauri::AppHandle,
     storage: State<'_, storage::Storage>,
-    id: String,
+    expected: storage::snapshots::profiles::Manifest,
 ) -> Result<(), AppError> {
     let executable = std::env::current_exe()
         .map_err(|_| AppError::new("recovery_profile_launch", "无法定位当前应用"))?;
     storage
         .launch_recovery_profile(
             recovery_root(&app)?,
-            id,
+            expected,
             app.config().identifier.clone(),
             executable,
         )
@@ -279,58 +335,82 @@ async fn create_database_snapshot(
     app: tauri::AppHandle,
     storage: State<'_, storage::Storage>,
 ) -> Result<storage::snapshots::SnapshotReceipt, AppError> {
-    storage.create_snapshot(snapshot_root(&app)?).await
+    #[cfg(feature = "smoke-test")]
+    backup_write_validation::before_create(false);
+    let receipt = storage.create_snapshot(snapshot_root(&app)?).await?;
+    #[cfg(feature = "smoke-test")]
+    backup_write_validation::after_create(false)?;
+    Ok(receipt)
+}
+#[cfg(feature = "smoke-test")]
+#[tauri::command]
+fn backup_write_smoke_control(
+    control: Option<backup_write_validation::Control>,
+) -> Result<backup_write_validation::Stats, AppError> {
+    backup_write_validation::control(control)
 }
 #[tauri::command]
 async fn get_database_snapshots(
     app: tauri::AppHandle,
     storage: State<'_, storage::Storage>,
 ) -> Result<storage::snapshots::SnapshotList, AppError> {
+    #[cfg(feature = "smoke-test")]
+    backup_write_validation::before_read(false)?;
     storage.snapshots(snapshot_root(&app)?).await
 }
 #[tauri::command]
 async fn verify_database_snapshot(
     app: tauri::AppHandle,
     storage: State<'_, storage::Storage>,
-    id: String,
+    expected: storage::snapshots::SnapshotManifest,
 ) -> Result<storage::snapshots::SnapshotReceipt, AppError> {
-    storage.verify_snapshot(snapshot_root(&app)?, id).await
+    storage
+        .verify_snapshot(snapshot_root(&app)?, expected)
+        .await
 }
 #[tauri::command]
 async fn rehearse_database_snapshot(
     app: tauri::AppHandle,
     storage: State<'_, storage::Storage>,
-    id: String,
+    expected: storage::snapshots::SnapshotManifest,
 ) -> Result<storage::snapshots::SnapshotRehearsal, AppError> {
-    storage.rehearse_snapshot(snapshot_root(&app)?, id).await
+    storage
+        .rehearse_snapshot(snapshot_root(&app)?, expected)
+        .await
 }
 #[tauri::command]
 async fn create_snapshot_preview_backup(
     app: tauri::AppHandle,
     storage: State<'_, storage::Storage>,
     downloads: State<'_, Arc<downloads::manager::Downloads>>,
-    id: String,
+    expected: storage::snapshots::SnapshotManifest,
 ) -> Result<storage::snapshots::files::PreviewBackup, AppError> {
     storage
-        .preview_backup_authorized(snapshot_root(&app)?, id, downloads.backup_directories())
+        .preview_backup_authorized(
+            snapshot_root(&app)?,
+            expected,
+            downloads.backup_directories(),
+        )
         .await
 }
 #[tauri::command]
 async fn verify_snapshot_preview_backup(
     app: tauri::AppHandle,
     storage: State<'_, storage::Storage>,
-    id: String,
+    expected: storage::snapshots::SnapshotManifest,
 ) -> Result<storage::snapshots::files::PreviewBackup, AppError> {
-    storage.preview_backup(snapshot_root(&app)?, id, None).await
+    storage
+        .preview_backup(snapshot_root(&app)?, expected, None)
+        .await
 }
 #[tauri::command]
 async fn rehearse_snapshot_preview_backup(
     app: tauri::AppHandle,
     storage: State<'_, storage::Storage>,
-    id: String,
+    expected: storage::snapshots::SnapshotManifest,
 ) -> Result<storage::snapshots::files::PreviewRestore, AppError> {
     storage
-        .rehearse_preview_backup(snapshot_root(&app)?, id)
+        .rehearse_preview_backup(snapshot_root(&app)?, expected)
         .await
 }
 #[tauri::command]
@@ -353,6 +433,17 @@ async fn save_post_preview(
     resources: State<'_, Arc<Resources>>,
     downloads: State<'_, Arc<downloads::manager::Downloads>>,
 ) -> Result<storage::download_tasks::DownloadTask, AppError> {
+    #[cfg(feature = "smoke-test")]
+    if let Some(result) = downloads
+        .submission_smoke(resources.inner(), &token, "preview")
+        .await
+    {
+        return result;
+    }
+    #[cfg(feature = "smoke-test")]
+    if let Some(error) = preference_smoke_route("preview") {
+        return Err(error);
+    }
     downloads.start(resources.inner().clone(), token).await
 }
 #[tauri::command]
@@ -361,6 +452,17 @@ async fn save_post_sample(
     resources: State<'_, Arc<Resources>>,
     downloads: State<'_, Arc<downloads::manager::Downloads>>,
 ) -> Result<storage::download_tasks::DownloadTask, AppError> {
+    #[cfg(feature = "smoke-test")]
+    if let Some(result) = downloads
+        .submission_smoke(resources.inner(), &token, "sample")
+        .await
+    {
+        return result;
+    }
+    #[cfg(feature = "smoke-test")]
+    if let Some(error) = preference_smoke_route("sample") {
+        return Err(error);
+    }
     downloads
         .start_sample(resources.inner().clone(), token)
         .await
@@ -371,33 +473,81 @@ async fn save_post_original(
     resources: State<'_, Arc<Resources>>,
     downloads: State<'_, Arc<downloads::manager::Downloads>>,
 ) -> Result<storage::download_tasks::DownloadTask, AppError> {
+    #[cfg(feature = "smoke-test")]
+    if let Some(result) = downloads
+        .submission_smoke(resources.inner(), &token, "original")
+        .await
+    {
+        return result;
+    }
+    #[cfg(feature = "smoke-test")]
+    if let Some(error) = preference_smoke_route("original") {
+        return Err(error);
+    }
     downloads
         .start_original(resources.inner().clone(), token)
         .await
 }
 #[tauri::command]
 async fn retry_download(
-    task_id: i64,
+    task_id: storage::ipc_integer::Integer,
     token: String,
     resources: State<'_, Arc<Resources>>,
     downloads: State<'_, Arc<downloads::manager::Downloads>>,
 ) -> Result<storage::download_tasks::DownloadTask, AppError> {
     downloads
-        .retry(resources.inner().clone(), task_id, token)
+        .retry(resources.inner().clone(), task_id.0, token)
         .await
 }
 #[tauri::command]
+async fn get_download_preference(
+    state: State<'_, storage::Storage>,
+) -> Result<storage::DownloadPreference, AppError> {
+    #[cfg(feature = "smoke-test")]
+    downloads::manager::submission_smoke::before_preference_read().await?;
+    state.download_preference().await
+}
+#[tauri::command]
+async fn save_download_preference(
+    variant: storage::DownloadPreference,
+    state: State<'_, storage::Storage>,
+) -> Result<storage::DownloadPreference, AppError> {
+    state.save_download_preference(variant).await
+}
+#[tauri::command]
 async fn get_download_tasks(
-    before: Option<i64>,
+    before: Option<storage::ipc_integer::Integer>,
     downloads: State<'_, Arc<downloads::manager::Downloads>>,
 ) -> Result<storage::download_tasks::DownloadPage, AppError> {
+    let before = before.map(|id| id.0);
+    if let Some(id) = before {
+        downloads::validate_ipc_task_id(id)?;
+    }
+    #[cfg(feature = "smoke-test")]
+    history_list_validation::before_read().await?;
+    #[cfg(feature = "smoke-test")]
+    if let Some(page) = download_list_validation::page(before).await? {
+        return Ok(page);
+    }
     downloads.page(before).await
+}
+
+#[cfg(feature = "smoke-test")]
+#[tauri::command]
+fn download_list_smoke_control(
+    control: download_list_validation::Control,
+) -> Result<download_list_validation::ReadStats, AppError> {
+    download_list_validation::control(control)
 }
 #[tauri::command]
 async fn review_download_history(
-    before: Option<i64>,
+    before: Option<storage::ipc_integer::Integer>,
     downloads: State<'_, Arc<downloads::manager::Downloads>>,
 ) -> Result<downloads::manager::DownloadHistoryPage, AppError> {
+    let before = before.map(|id| id.0);
+    if let Some(id) = before {
+        downloads::validate_ipc_task_id(id)?;
+    }
     downloads.review_history(before).await
 }
 #[tauri::command]
@@ -405,7 +555,12 @@ async fn clear_download_history(
     review_id: String,
     downloads: State<'_, Arc<downloads::manager::Downloads>>,
 ) -> Result<u32, AppError> {
-    downloads.clear_history(&review_id).await
+    #[cfg(feature = "smoke-test")]
+    history_list_validation::before_clear()?;
+    let count = downloads.clear_history(&review_id).await?;
+    #[cfg(feature = "smoke-test")]
+    history_list_validation::after_clear()?;
+    Ok(count)
 }
 #[tauri::command]
 fn cancel_download_history_review(
@@ -420,6 +575,17 @@ async fn save_post_jpeg(
     resources: State<'_, Arc<Resources>>,
     downloads: State<'_, Arc<downloads::manager::Downloads>>,
 ) -> Result<storage::download_tasks::DownloadTask, AppError> {
+    #[cfg(feature = "smoke-test")]
+    if let Some(result) = downloads
+        .submission_smoke(resources.inner(), &token, "jpeg")
+        .await
+    {
+        return result;
+    }
+    #[cfg(feature = "smoke-test")]
+    if let Some(error) = preference_smoke_route("jpeg") {
+        return Err(error);
+    }
     downloads.start_jpeg(resources.inner().clone(), token).await
 }
 #[tauri::command]
@@ -436,9 +602,11 @@ fn get_download_activity(
 }
 #[tauri::command]
 async fn cancel_download(
-    task_id: i64,
+    task_id: storage::ipc_integer::Integer,
     downloads: State<'_, Arc<downloads::manager::Downloads>>,
 ) -> Result<(), AppError> {
+    let task_id = task_id.0;
+    downloads::validate_ipc_task_id(task_id)?;
     downloads.cancel(task_id).await
 }
 #[cfg(feature = "smoke-test")]
@@ -491,9 +659,11 @@ async fn start_download_burst_smoke(
 }
 #[tauri::command]
 async fn verify_download(
-    task_id: i64,
+    task_id: storage::ipc_integer::Integer,
     downloads: State<'_, Arc<downloads::manager::Downloads>>,
 ) -> Result<storage::download_tasks::DownloadTask, AppError> {
+    let task_id = task_id.0;
+    downloads::validate_ipc_task_id(task_id)?;
     downloads.verify(task_id).await
 }
 #[tauri::command]
@@ -526,20 +696,53 @@ async fn use_default_download_directory(
 async fn get_download_directory_preferences(
     downloads: State<'_, Arc<downloads::manager::Downloads>>,
 ) -> Result<downloads::manager::DirectoryPreferences, AppError> {
-    downloads.directory_preferences().await
+    let result = downloads.directory_preferences().await;
+    #[cfg(feature = "smoke-test")]
+    directory_read_validation::after_read().await?;
+    result
+}
+#[cfg(feature = "smoke-test")]
+#[tauri::command]
+async fn directory_read_smoke_control(
+    control: directory_read_validation::Control,
+    app: tauri::AppHandle,
+    downloads: State<'_, Arc<downloads::manager::Downloads>>,
+) -> Result<directory_read_validation::Status, AppError> {
+    if !directory_read_validation::enabled() {
+        return Err(AppError::contract());
+    }
+    if matches!(control, directory_read_validation::Control::Seed) {
+        let path = business_root(&app)?.join("directory-read-fixture");
+        let directory = path.clone();
+        tauri::async_runtime::spawn_blocking(move || std::fs::create_dir_all(directory))
+            .await
+            .map_err(|_| AppError::contract())?
+            .map_err(|_| AppError::contract())?;
+        let revision = downloads.begin_directory_selection();
+        downloads
+            .complete_directory_selection(path, revision)
+            .await?;
+        downloads.remember_directory(true).await?;
+    }
+    directory_read_validation::control(control)
 }
 #[tauri::command]
 async fn remember_download_directory(
     remember: bool,
     downloads: State<'_, Arc<downloads::manager::Downloads>>,
 ) -> Result<downloads::manager::DirectoryPreferences, AppError> {
-    downloads.remember_directory(remember).await
+    let result = downloads.remember_directory(remember).await;
+    #[cfg(feature = "smoke-test")]
+    directory_read_validation::after_write()?;
+    result
 }
 #[tauri::command]
 async fn open_download_file(
-    task_id: i64,
+    task_id: storage::ipc_integer::Integer,
     downloads: State<'_, Arc<downloads::manager::Downloads>>,
 ) -> Result<(), AppError> {
+    let task_id = task_id.0;
+    downloads::validate_ipc_task_id(task_id)?;
     downloads.open_file(task_id).await
 }
 #[tauri::command]
@@ -592,6 +795,10 @@ async fn connect_account_read(
     reader: State<'_, providers::account_read::AccountReader>,
     checks: State<'_, providers::identity::IdentityChecks>,
 ) -> Result<providers::account_read::ReadStatus, AppError> {
+    #[cfg(feature = "smoke-test")]
+    if smoke_account::take_login() {
+        return smoke_account::status(Site::Yandere);
+    }
     reader.login(&checks, input, generation).await
 }
 #[tauri::command]
@@ -601,9 +808,75 @@ async fn get_account_read_status(
 ) -> Result<providers::account_read::ReadStatus, AppError> {
     #[cfg(feature = "smoke-test")]
     if smoke_account::enabled() {
+        smoke_account::before_status().await;
         return smoke_account::status(site);
     }
     reader.status(site).await
+}
+#[tauri::command]
+async fn get_account_vote_availability(
+    query: providers::account_read::VerifyQuery,
+    reader: State<'_, providers::account_read::AccountReader>,
+) -> Result<providers::account_read::VoteAvailability, AppError> {
+    #[cfg(feature = "smoke-test")]
+    if smoke_account::enabled() {
+        return smoke_account::vote_availability(query).await;
+    }
+    reader.vote_availability(query).await
+}
+#[tauri::command]
+fn get_account_vote_scope(
+    post_id: Option<u64>,
+) -> Result<providers::account_read::VoteWriteScope, AppError> {
+    #[cfg(all(feature = "account-write", feature = "smoke-test"))]
+    if smoke_account::enabled() {
+        return smoke_account::vote::scope();
+    }
+    providers::account_read::vote_scope(post_id)
+}
+#[tauri::command]
+async fn review_account_vote(
+    query: providers::account_read::VoteReviewQuery,
+    generation: u64,
+    reader: State<'_, providers::account_read::AccountReader>,
+    checks: State<'_, providers::identity::IdentityChecks>,
+) -> Result<providers::account_read::VoteReviewReport, AppError> {
+    #[cfg(all(feature = "account-write", feature = "smoke-test"))]
+    if smoke_account::enabled() {
+        return smoke_account::vote::review(query, generation).await;
+    }
+    reader.review_vote(&checks, query, generation).await
+}
+#[tauri::command]
+async fn confirm_account_vote(
+    query: providers::account_read::VoteConfirmation,
+    generation: u64,
+    reader: State<'_, providers::account_read::AccountReader>,
+    checks: State<'_, providers::identity::IdentityChecks>,
+) -> Result<providers::account_read::VoteReceipt, AppError> {
+    #[cfg(all(feature = "account-write", feature = "smoke-test"))]
+    if smoke_account::enabled() {
+        return smoke_account::vote::confirm(query).await;
+    }
+    reader.confirm_vote(&checks, query, generation).await
+}
+#[tauri::command]
+async fn cancel_account_vote_review(
+    query: providers::account_read::VoteReviewScope,
+    reader: State<'_, providers::account_read::AccountReader>,
+) -> Result<(), AppError> {
+    #[cfg(all(feature = "account-write", feature = "smoke-test"))]
+    if smoke_account::enabled() {
+        return smoke_account::vote::discard(query);
+    }
+    reader.cancel_vote_review(query).await
+}
+#[cfg(all(feature = "account-write", feature = "smoke-test"))]
+#[tauri::command]
+fn configure_account_vote_smoke(
+    control: smoke_account::vote::Control,
+) -> Result<smoke_account::vote::Stats, AppError> {
+    smoke_account::vote::configure(control)
 }
 #[tauri::command]
 async fn get_account_mirror(
@@ -612,6 +885,7 @@ async fn get_account_mirror(
 ) -> Result<providers::account_read::ReadPage, AppError> {
     #[cfg(feature = "smoke-test")]
     if smoke_account::enabled() {
+        smoke_account::before_page().await?;
         return smoke_account::page(query);
     }
     reader.page(query).await
@@ -624,8 +898,33 @@ async fn refresh_account_mirror(
     reader: State<'_, providers::account_read::AccountReader>,
     checks: State<'_, providers::identity::IdentityChecks>,
 ) -> Result<providers::account_read::ReadStatus, AppError> {
+    #[cfg(feature = "smoke-test")]
+    if let Some(status) = smoke_account::continuation::restart_if_active(site, session_generation)?
+    {
+        return Ok(status);
+    }
+    #[cfg(feature = "smoke-test")]
+    if site == Site::Yandere && smoke_account::take_refresh() {
+        return smoke_account::status(site);
+    }
     reader
         .refresh(&checks, site, session_generation, generation)
+        .await
+}
+#[tauri::command]
+async fn continue_account_mirror(
+    site: Site,
+    session_generation: u64,
+    generation: u64,
+    reader: State<'_, providers::account_read::AccountReader>,
+    checks: State<'_, providers::identity::IdentityChecks>,
+) -> Result<providers::account_read::ReadStatus, AppError> {
+    #[cfg(feature = "smoke-test")]
+    if smoke_account::enabled() {
+        return smoke_account::continuation::run(site, session_generation).await;
+    }
+    reader
+        .continue_read(&checks, site, session_generation, generation)
         .await
 }
 #[tauri::command]
@@ -664,6 +963,47 @@ async fn inspect_account_sync(
     reader.inspect_sync(&checks, query, generation).await
 }
 #[tauri::command]
+async fn probe_account_pagination(
+    query: providers::account_read::PaginationQuery,
+    generation: u64,
+    reader: State<'_, providers::account_read::AccountReader>,
+    checks: State<'_, providers::identity::IdentityChecks>,
+) -> Result<providers::account_read::ReadPagination, AppError> {
+    #[cfg(feature = "smoke-test")]
+    if smoke_account::enabled() {
+        return smoke_account::probe_pagination(query).await;
+    }
+    reader
+        .probe_pagination(&checks, query.site, query.session_generation, generation)
+        .await
+}
+#[tauri::command]
+async fn probe_account_post(
+    query: providers::account_read::VerifyQuery,
+    generation: u64,
+    reader: State<'_, providers::account_read::AccountReader>,
+    checks: State<'_, providers::identity::IdentityChecks>,
+) -> Result<providers::account_read::ReadVerification, AppError> {
+    #[cfg(feature = "smoke-test")]
+    if smoke_account::enabled() {
+        return smoke_account::probe(query).await;
+    }
+    reader.probe(&checks, query, generation).await
+}
+#[tauri::command]
+async fn probe_account_unvoted(
+    query: providers::account_read::VerifyQuery,
+    generation: u64,
+    reader: State<'_, providers::account_read::AccountReader>,
+    checks: State<'_, providers::identity::IdentityChecks>,
+) -> Result<providers::account_read::ReadUnvoted, AppError> {
+    #[cfg(feature = "smoke-test")]
+    if smoke_account::enabled() {
+        return smoke_account::unvoted::probe(query).await;
+    }
+    reader.probe_unvoted(&checks, query, generation).await
+}
+#[tauri::command]
 async fn verify_account_mirror(
     query: providers::account_read::VerifyQuery,
     generation: u64,
@@ -685,8 +1025,7 @@ async fn cancel_account_read(
 ) -> Result<(), AppError> {
     #[cfg(feature = "smoke-test")]
     if smoke_account::enabled() {
-        // 合成迟到回执故意不撤销，验证前端代次保护。
-        return Ok(());
+        return smoke_account::cancel();
     }
     reader.cancel(&checks, site, generation).await
 }
@@ -732,6 +1071,13 @@ async fn suggest_tags(
     query: providers::tags::Request,
     state: State<'_, Arc<Resources>>,
 ) -> Result<providers::tags::SuggestionPage, AppError> {
+    #[cfg(feature = "smoke-test")]
+    {
+        input_validation::suggestion();
+        if let Some(result) = input_validation::expanded_candidates(&query) {
+            return Ok(result);
+        }
+    }
     state
         .suggestions
         .read(query, state.client.clone(), state.parsers.clone())
@@ -742,11 +1088,21 @@ fn cancel_tag_suggestions(
     generation: u64,
     state: State<'_, Arc<Resources>>,
 ) -> Result<(), AppError> {
+    #[cfg(feature = "smoke-test")]
+    input_validation::cancel();
     state.suggestions.cancel(generation)
+}
+
+#[cfg(feature = "smoke-test")]
+#[tauri::command]
+fn input_smoke_state(expanded: Option<bool>) -> Result<input_validation::Stats, AppError> {
+    input_validation::stats(expanded)
 }
 
 #[tauri::command]
 async fn get_settings(state: State<'_, storage::Storage>) -> Result<storage::Settings, AppError> {
+    #[cfg(feature = "smoke-test")]
+    security_validation::settings_entered();
     state.settings().await
 }
 
@@ -767,14 +1123,31 @@ async fn save_display(
 }
 
 #[tauri::command]
-async fn save_search(spec: SearchSpec, state: State<'_, storage::Storage>) -> Result<(), AppError> {
-    state.save_search(spec).await.map(|_| ())
+async fn save_search(
+    spec: SearchSpec,
+    generation: u64,
+    state: State<'_, storage::Storage>,
+) -> Result<(), AppError> {
+    #[cfg(feature = "smoke-test")]
+    query_save_validation::before_save().await?;
+    let result = state.save_search_versioned(spec, generation).await;
+    #[cfg(feature = "smoke-test")]
+    query_save_validation::completed();
+    result.map(|_| ())
+}
+
+#[cfg(feature = "smoke-test")]
+#[tauri::command]
+fn query_save_smoke_state(release: bool) -> Result<query_save_validation::Stats, AppError> {
+    query_save_validation::stats(release)
 }
 
 #[tauri::command]
 async fn get_saved_searches(
     state: State<'_, storage::Storage>,
 ) -> Result<Vec<storage::SavedSearch>, AppError> {
+    #[cfg(feature = "smoke-test")]
+    saved_drafts_validation::before_read().await?;
     state.saved_searches().await
 }
 
@@ -783,7 +1156,20 @@ async fn change_saved_search(
     action: storage::SavedSearchAction,
     state: State<'_, storage::Storage>,
 ) -> Result<Vec<storage::SavedSearch>, AppError> {
-    state.change_saved_search(action).await
+    #[cfg(feature = "smoke-test")]
+    saved_drafts_validation::before_mutation()?;
+    let result = state.change_saved_search(action).await?;
+    #[cfg(feature = "smoke-test")]
+    saved_drafts_validation::after_mutation()?;
+    Ok(result)
+}
+
+#[cfg(feature = "smoke-test")]
+#[tauri::command]
+fn saved_drafts_smoke_state(
+    control: Option<saved_drafts_validation::Control>,
+) -> Result<saved_drafts_validation::Stats, AppError> {
+    saved_drafts_validation::stats(control)
 }
 
 #[tauri::command]
@@ -791,6 +1177,10 @@ async fn is_local_favorite(
     key: storage::FavoriteKey,
     state: State<'_, storage::Storage>,
 ) -> Result<bool, AppError> {
+    #[cfg(feature = "smoke-test")]
+    if favorite_list_validation::viewer_enabled() {
+        favorite_list_validation::before_read().await?;
+    }
     #[cfg(feature = "smoke-test")]
     if std::env::var("ANIMEWALLPAPER_SMOKE").as_deref() == Ok("favorites-restore")
         && key.post_id == 1270235
@@ -807,7 +1197,27 @@ async fn add_local_favorite(
     state: State<'_, storage::Storage>,
 ) -> Result<bool, AppError> {
     // IPC只接收当前受控标识，不能提交任意图片元数据、路径或URL。
-    state.add_favorite(resources.trusted_post(&token)?).await
+    #[cfg(feature = "smoke-test")]
+    {
+        let mode = std::env::var("ANIMEWALLPAPER_SMOKE");
+        if matches!(
+            mode.as_deref(),
+            Ok("viewer-navigation-write-success" | "viewer-navigation-write-failure")
+        ) {
+            tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+            static FAIL_ONCE: std::sync::atomic::AtomicBool =
+                std::sync::atomic::AtomicBool::new(true);
+            if mode.as_deref() == Ok("viewer-navigation-write-failure")
+                && FAIL_ONCE.swap(false, std::sync::atomic::Ordering::SeqCst)
+            {
+                return Err(AppError::new("storage", "测试专用收藏写入失败"));
+            }
+        }
+    }
+    let value = state.add_favorite(resources.trusted_post(&token)?).await?;
+    #[cfg(feature = "smoke-test")]
+    favorite_list_validation::after_write()?;
+    Ok(value)
 }
 #[tauri::command]
 async fn record_view(
@@ -824,11 +1234,26 @@ async fn get_view_history(
     query: storage::ViewQuery,
     state: State<'_, storage::Storage>,
 ) -> Result<storage::ViewPage, AppError> {
+    #[cfg(feature = "smoke-test")]
+    history_list_validation::before_read().await?;
     state.view_history(query).await
+}
+#[cfg(feature = "smoke-test")]
+#[tauri::command]
+async fn history_list_smoke_control(
+    control: history_list_validation::Control,
+    state: State<'_, storage::Storage>,
+) -> Result<(), AppError> {
+    history_list_validation::control(control, &state).await
 }
 #[tauri::command]
 async fn clear_view_history(state: State<'_, storage::Storage>) -> Result<(), AppError> {
-    state.clear_view_history().await
+    #[cfg(feature = "smoke-test")]
+    history_list_validation::before_clear()?;
+    state.clear_view_history().await?;
+    #[cfg(feature = "smoke-test")]
+    history_list_validation::after_clear()?;
+    Ok(())
 }
 #[tauri::command]
 async fn remove_local_favorite(
@@ -847,7 +1272,10 @@ async fn remove_local_favorite(
             return Err(AppError::new("storage", "测试专用本地写入失败"));
         }
     }
-    state.remove_favorite(key).await
+    let value = state.remove_favorite(key).await?;
+    #[cfg(feature = "smoke-test")]
+    favorite_list_validation::after_write()?;
+    Ok(value)
 }
 
 #[cfg(feature = "smoke-test")]
@@ -864,15 +1292,197 @@ async fn get_local_favorites(
     query: storage::FavoriteQuery,
     state: State<'_, storage::Storage>,
 ) -> Result<storage::FavoritePage, AppError> {
-    state.local_favorites(query).await
+    #[cfg(feature = "smoke-test")]
+    favorite_list_validation::before_read().await?;
+    let page = state.local_favorites(query).await?;
+    #[cfg(feature = "smoke-test")]
+    let page = favorite_list_validation::after_read(page);
+    Ok(page)
+}
+#[cfg(feature = "smoke-test")]
+#[tauri::command]
+fn favorite_list_smoke_control(
+    control: Option<favorite_list_validation::Control>,
+) -> Result<u64, AppError> {
+    favorite_list_validation::control(control)
+}
+#[tauri::command]
+async fn begin_favorite_previews(
+    query: storage::FavoriteQuery,
+    resources: State<'_, Arc<Resources>>,
+    storage: State<'_, storage::Storage>,
+) -> Result<String, AppError> {
+    query.validate()?;
+    if query.limit > 24 {
+        return Err(AppError::new("invalid_input", "缩略图每页最多24条"));
+    }
+    let generation = *resources.generation.borrow();
+    // 在首个await前预留顺序，旧页的慢快照不能覆盖已开始的新页。
+    let id = resources.reserve_favorite_previews(generation)?;
+    let result = async {
+        let rating = storage.settings().await?.rating;
+        if query.rating != rating {
+            return Err(AppError::cancelled());
+        }
+        let page = storage.local_favorites(query).await?;
+        if storage.settings().await?.rating != rating {
+            return Err(AppError::cancelled());
+        }
+        resources.finish_favorite_previews(&id, generation, rating, &page)
+    }
+    .await;
+    if result.is_err() {
+        resources.cancel_favorite_previews(&id);
+    }
+    result
+}
+#[tauri::command]
+async fn begin_account_previews(
+    query: providers::account_read::ReadQuery,
+    reader: State<'_, providers::account_read::AccountReader>,
+    resources: State<'_, Arc<Resources>>,
+    storage: State<'_, storage::Storage>,
+) -> Result<String, AppError> {
+    let generation = *resources.generation.borrow();
+    let id = resources.reserve_favorite_previews(generation)?;
+    let result = async {
+        let rating = storage.settings().await?.rating;
+        if query.rating != rating {
+            return Err(AppError::cancelled());
+        }
+        let (page, scope) = reader.preview_page(query).await?;
+        if storage.settings().await?.rating != rating {
+            return Err(AppError::cancelled());
+        }
+        resources.finish_account_previews(&id, generation, rating, &page, scope)
+    }
+    .await;
+    if result.is_err() {
+        resources.cancel_favorite_previews(&id);
+    }
+    result
+}
+#[cfg(feature = "smoke-test")]
+#[tauri::command]
+async fn seed_account_preview_smoke(
+    reader: State<'_, providers::account_read::AccountReader>,
+) -> Result<(), AppError> {
+    reader.seed_preview_smoke().await
+}
+#[tauri::command]
+async fn load_favorite_preview(
+    session: String,
+    key: storage::FavoriteKey,
+    mode: Mode,
+    connection: ConnectionPreference,
+    resources: State<'_, Arc<Resources>>,
+    storage: State<'_, storage::Storage>,
+) -> Result<String, AppError> {
+    resources
+        .load_favorite_preview(&session, key, mode, connection, &storage)
+        .await
+}
+#[tauri::command]
+fn cancel_favorite_previews(session: String, resources: State<'_, Arc<Resources>>) {
+    resources.cancel_favorite_previews(&session);
 }
 #[tauri::command]
 async fn export_local_favorites(
     app: tauri::AppHandle,
     state: State<'_, storage::Storage>,
+    destination: State<'_, favorite_export::FavoriteExportDirectory>,
 ) -> Result<storage::ExportReceipt, AppError> {
     let directory = business_root(&app)?.join("collection-exports");
-    state.export_favorites(directory).await
+    let result = match destination.grant() {
+        Some(grant) => state.export_favorites_approved(grant).await,
+        None => state.export_favorites(directory).await,
+    };
+    #[cfg(feature = "smoke-test")]
+    if result.is_ok() {
+        favorite_export::validation::after_export()?;
+    }
+    result
+}
+#[tauri::command]
+async fn get_favorite_export_directory(
+    app: tauri::AppHandle,
+    destination: State<'_, favorite_export::FavoriteExportDirectory>,
+) -> Result<favorite_export::Preferences, AppError> {
+    let result = destination.preferences(&business_root(&app)?.join("collection-exports"));
+    #[cfg(feature = "smoke-test")]
+    favorite_export::validation::after_read().await?;
+    result
+}
+#[tauri::command]
+fn use_default_favorite_export_directory(
+    app: tauri::AppHandle,
+    destination: State<'_, favorite_export::FavoriteExportDirectory>,
+) -> Result<favorite_export::Preferences, AppError> {
+    destination.reset()?;
+    #[cfg(feature = "smoke-test")]
+    favorite_export::validation::after_write()?;
+    destination.preferences(&business_root(&app)?.join("collection-exports"))
+}
+#[tauri::command]
+async fn choose_favorite_export_directory(
+    window: tauri::WebviewWindow,
+    app: tauri::AppHandle,
+    destination: State<'_, favorite_export::FavoriteExportDirectory>,
+) -> Result<favorite_export::Preferences, AppError> {
+    let _permit = destination
+        .choosers
+        .clone()
+        .try_acquire_owned()
+        .map_err(|_| AppError::new("export_busy", "已有目录选择尚未结束"))?;
+    let revision = destination.begin()?;
+    let path = platform::choose_local_directory(window, platform::DirectoryPurpose::FavoriteExport)
+        .await?;
+    let grant = if let Some(path) = path {
+        Some(
+            tokio::task::spawn_blocking(move || downloads::directory::DirectoryGrant::open(&path))
+                .await
+                .map_err(|_| {
+                    AppError::new("export_directory_changed", "导出目录未确认，请重新选择")
+                })?
+                .map_err(|cause| {
+                    if cause.code == "download_directory_path" {
+                        cause
+                    } else {
+                        AppError::new("export_directory_changed", "导出目录不可用，请重新选择")
+                    }
+                })?,
+        )
+    } else {
+        None
+    };
+    destination.finish(revision, grant)?;
+    #[cfg(feature = "smoke-test")]
+    favorite_export::validation::after_write()?;
+    destination.preferences(&business_root(&app)?.join("collection-exports"))
+}
+
+#[cfg(feature = "smoke-test")]
+#[tauri::command]
+async fn export_directory_smoke_control(
+    control: favorite_export::validation::Control,
+    app: tauri::AppHandle,
+    destination: State<'_, favorite_export::FavoriteExportDirectory>,
+) -> Result<favorite_export::validation::Status, AppError> {
+    if !favorite_export::validation::enabled() {
+        return Err(AppError::contract());
+    }
+    if matches!(control, favorite_export::validation::Control::Seed) {
+        let directory = business_root(&app)?.join("export-directory-fixture");
+        let grant = tokio::task::spawn_blocking(move || {
+            std::fs::create_dir_all(&directory).map_err(|_| AppError::contract())?;
+            downloads::directory::DirectoryGrant::open(&directory)
+        })
+        .await
+        .map_err(|_| AppError::contract())??;
+        let revision = destination.begin()?;
+        destination.finish(revision, Some(grant))?;
+    }
+    favorite_export::validation::control(control)
 }
 
 #[tauri::command]
@@ -880,7 +1490,10 @@ async fn preview_favorite_import(
     json: String,
     state: State<'_, storage::Storage>,
 ) -> Result<storage::ImportReview, AppError> {
-    state.preview_import(json).await
+    let result = state.preview_import(json).await;
+    #[cfg(feature = "smoke-test")]
+    favorite_import_validation::after_preview().await?;
+    result
 }
 #[tauri::command]
 async fn import_local_favorites(
@@ -888,7 +1501,22 @@ async fn import_local_favorites(
     expected: storage::ImportReview,
     state: State<'_, storage::Storage>,
 ) -> Result<storage::ImportReview, AppError> {
-    state.import_favorites(json, expected).await
+    #[cfg(feature = "smoke-test")]
+    favorite_import_validation::before_commit();
+    let result = state.import_favorites(json, expected).await;
+    #[cfg(feature = "smoke-test")]
+    if result.is_ok() {
+        favorite_import_validation::after_commit()?;
+    }
+    result
+}
+
+#[cfg(feature = "smoke-test")]
+#[tauri::command]
+fn import_smoke_control(
+    control: favorite_import_validation::Control,
+) -> Result<favorite_import_validation::Status, AppError> {
+    favorite_import_validation::control(control)
 }
 
 #[tauri::command]
@@ -896,7 +1524,20 @@ async fn remove_local_favorites(
     batch: storage::FavoriteBatch,
     state: State<'_, storage::Storage>,
 ) -> Result<usize, AppError> {
-    state.remove_favorites(batch).await
+    let result = state.remove_favorites(batch).await;
+    #[cfg(feature = "smoke-test")]
+    if result.is_ok() {
+        favorite_list_validation::after_write()?;
+    }
+    #[cfg(feature = "smoke-test")]
+    let result = result.map(favorite_list_validation::batch_count);
+    result
+}
+
+#[cfg(feature = "smoke-test")]
+#[tauri::command]
+fn favorite_mutation_smoke_stats() -> Result<u64, AppError> {
+    favorite_list_validation::writes()
 }
 
 #[tauri::command]
@@ -904,16 +1545,38 @@ async fn get_search_history(
     query: storage::HistoryQuery,
     state: State<'_, storage::Storage>,
 ) -> Result<storage::HistoryPage, AppError> {
+    #[cfg(feature = "smoke-test")]
+    history_list_validation::before_read().await?;
     state.search_history(query).await
 }
 #[tauri::command]
 async fn clear_search_history(state: State<'_, storage::Storage>) -> Result<(), AppError> {
-    state.clear_search_history().await
+    #[cfg(feature = "smoke-test")]
+    history_list_validation::before_clear()?;
+    state.clear_search_history().await?;
+    #[cfg(feature = "smoke-test")]
+    history_list_validation::after_clear()?;
+    Ok(())
 }
 
 #[tauri::command]
-fn cancel_saved_post(state: State<'_, Arc<Resources>>) {
-    state.cancel_lookup();
+fn cancel_saved_post(
+    generation: Option<u64>,
+    state: State<'_, Arc<Resources>>,
+) -> Result<(), AppError> {
+    state.cancel_saved_request(generation)
+}
+#[cfg(feature = "smoke-test")]
+#[tauri::command]
+fn saved_request_smoke_current(state: State<'_, Arc<Resources>>) -> Result<Option<u64>, AppError> {
+    if std::env::var("ANIMEWALLPAPER_SMOKE").as_deref() != Ok("saved-post-release") {
+        return Err(AppError::new("invalid_input", "仅供重开请求归属测试"));
+    }
+    Ok(state.current_saved_request())
+}
+#[tauri::command]
+fn release_saved_post(token: String, state: State<'_, Arc<Resources>>) -> Result<(), AppError> {
+    state.release_saved_post(&token)
 }
 
 #[tauri::command]
@@ -921,21 +1584,27 @@ async fn reopen_saved_post(
     key: storage::FavoriteKey,
     mode: Mode,
     connection: Option<ConnectionPreference>,
+    generation: Option<u64>,
     state: State<'_, Arc<Resources>>,
     storage: State<'_, storage::Storage>,
 ) -> Result<ReopenedPost, AppError> {
     key.validate()?;
+    let offline = mode == Mode::Offline;
+    #[cfg(feature = "smoke-test")]
+    let offline = offline || smoke_account::viewer_enabled();
     let _permit = state
         .lookups
         .try_acquire()
         .map_err(|_| AppError::new("busy", "图片读取正在退出，请稍后重试"))?;
-    state.cancel_lookup();
+    let revision = state.begin_saved_request(generation)?;
     let mut cancelled = state.lookup.subscribe();
-    let revision = *cancelled.borrow();
     let mut changed = state.generation.subscribe();
-    let generation = *changed.borrow();
+    let resource_generation = *changed.borrow();
     let rating = storage.settings().await?.rating;
-    if generation == 0 || !state.current(generation) || *cancelled.borrow() != revision {
+    if resource_generation == 0
+        || !state.current(resource_generation)
+        || *cancelled.borrow() != revision
+    {
         return Err(AppError::cancelled());
     }
     let post = tokio::select! {
@@ -943,15 +1612,24 @@ async fn reopen_saved_post(
         _=changed.changed()=>return Err(AppError::cancelled()),
         result=async {
             #[cfg(feature="smoke-test")]
+            if generation.is_some() && std::env::var("ANIMEWALLPAPER_SMOKE").as_deref() == Ok("saved-post-release") { tokio::time::sleep(std::time::Duration::from_millis(200)).await; }
+            #[cfg(feature="smoke-test")]
+            if smoke_account::viewer_enabled() {
+                tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+                if smoke_account::viewer_failure() {
+                    return Err(AppError::new("network", "测试专用图片读取失败"));
+                }
+            }
+            #[cfg(feature="smoke-test")]
             if matches!(std::env::var("ANIMEWALLPAPER_SMOKE").as_deref(), Ok("saved-reopen" | "saved-reopen-restore")) { tokio::time::sleep(std::time::Duration::from_millis(200)).await; }
-            providers::lookup::read(&state.client,key,rating,mode==Mode::Offline,connection.unwrap_or_default(),state.parsers.clone()).await
+            providers::lookup::read(&state.client,key,rating,offline,connection.unwrap_or_default(),state.parsers.clone()).await
         }=>result?,
     };
     if storage.settings().await?.rating != rating {
         return Err(AppError::cancelled());
     }
     Ok(ReopenedPost {
-        post: state.register_lookup(generation, revision, post.post, mode == Mode::Offline)?,
+        post: state.register_lookup(resource_generation, revision, post.post, offline)?,
         connection: post.connection,
         fallback_reason: post.fallback_reason,
     })
@@ -971,11 +1649,43 @@ async fn list_posts(
     mode: Mode,
     generation: u64,
     connection: Option<ConnectionPreference>,
+    retain_tokens: Option<Vec<String>>,
+    state: State<'_, Arc<Resources>>,
+) -> Result<Page, AppError> {
+    #[cfg(feature = "smoke-test")]
+    input_validation::list();
+    #[cfg(feature = "smoke-test")]
+    list_validation::started(generation);
+    let result = read_list_posts(spec, mode, generation, connection, retain_tokens, state).await;
+    #[cfg(feature = "smoke-test")]
+    list_validation::completed(
+        result.is_ok(),
+        result
+            .as_ref()
+            .is_err_and(|error| error.code == "cancelled"),
+    )
+    .await;
+    result
+}
+
+async fn read_list_posts(
+    spec: SearchSpec,
+    mode: Mode,
+    generation: u64,
+    connection: Option<ConnectionPreference>,
+    retain_tokens: Option<Vec<String>>,
     state: State<'_, Arc<Resources>>,
 ) -> Result<Page, AppError> {
     let spec = spec.normalized()?;
     spec.validate_list_capability()?;
-    state.begin(generation)?;
+    if state.list_request_cancelled(generation) {
+        return Err(AppError::cancelled());
+    }
+    if let Some(tokens) = &retain_tokens {
+        state.continue_list(generation, tokens)?;
+    } else {
+        state.begin(generation)?;
+    }
     let mut changed = state.generation.subscribe();
     if !state.current(generation) {
         return Err(AppError::cancelled());
@@ -984,35 +1694,63 @@ async fn list_posts(
         .lists
         .try_acquire()
         .map_err(|_| AppError::new("busy", "列表请求正在退出，请稍后重试"))?;
-    let result = match mode {
-        Mode::Offline => {
-            if spec.site != Site::Yandere {
-                return Err(AppError::new(
-                    "fixture_unavailable",
-                    "Konachan 尚无验证过的离线列表样本",
-                ));
+    let reading = async {
+        match mode {
+            Mode::Offline => {
+                if spec.site != Site::Yandere {
+                    return Err(AppError::new(
+                        "fixture_unavailable",
+                        "Konachan 尚无验证过的离线列表样本",
+                    ));
+                }
+                if spec.page != 1 {
+                    return Err(AppError::new("fixture_unavailable", "离线契约样本只有一页"));
+                }
+                #[cfg(feature = "smoke-test")]
+                if std::env::var("ANIMEWALLPAPER_SMOKE").as_deref() == Ok("search-actions")
+                    && spec.tags == ["slow_cancel"]
+                {
+                    tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+                }
+                providers::parse_body(
+                    include_bytes!("../fixtures/yandere-safe.json").to_vec(),
+                    spec.clone(),
+                    ConnectionPath::Offline,
+                    state.parsers.clone(),
+                )
+                .await
             }
-            if spec.page != 1 {
-                return Err(AppError::new("fixture_unavailable", "离线契约样本只有一页"));
-            }
-            providers::parse_body(
-                include_bytes!("../fixtures/yandere-safe.json").to_vec(),
-                spec.clone(),
-                ConnectionPath::Offline,
-                state.parsers.clone(),
-            )
-            .await?
-        }
-        Mode::Live => tokio::select! {
-            _ = changed.changed() => return Err(AppError::cancelled()),
-            result = async {
+            Mode::Live => {
+                #[cfg(feature = "smoke-test")]
+                if preference_smoke_enabled() {
+                    let mut page = providers::parse_body(
+                        include_bytes!("../fixtures/yandere-safe.json").to_vec(),
+                        spec.clone(),
+                        ConnectionPath::Offline,
+                        state.parsers.clone(),
+                    )
+                    .await?;
+                    page.connection = ConnectionPath::Api;
+                    return Ok(page);
+                }
                 #[cfg(feature = "smoke-test")]
                 if pagination_smoke_enabled() {
                     return pagination_fixture(&spec, state.parsers.clone()).await;
                 }
-                providers::fetch_list(&state.client, &spec, connection.unwrap_or_default(), state.parsers.clone()).await
-            } => result?,
-        },
+                providers::fetch_list(
+                    &state.client,
+                    &spec,
+                    connection.unwrap_or_default(),
+                    state.parsers.clone(),
+                )
+                .await
+            }
+        }
+    };
+    let result = tokio::select! {
+        _ = state.wait_for_list_cancellation(generation) => return Err(AppError::cancelled()),
+        _ = changed.changed() => return Err(AppError::cancelled()),
+        result = reading => result?,
     };
     #[cfg(feature = "smoke-test")]
     let result = {
@@ -1024,6 +1762,7 @@ async fn list_posts(
                 Ok("grid"
                     | "grid-keyboard"
                     | "performance"
+                    | "competition-local"
                     | "performance-stability"
                     | "display-save"
                     | "display-restore")
@@ -1067,7 +1806,7 @@ async fn list_posts(
         std::collections::HashMap::new()
     };
     let mut entries = state.entries.lock().expect("资源表锁");
-    if !state.current(generation) {
+    if !state.current(generation) || state.list_request_cancelled(generation) {
         return Err(AppError::cancelled());
     }
     let mut posts = Vec::new();
@@ -1077,6 +1816,12 @@ async fn list_posts(
     let indexed_posts = result.posts.into_iter().map(|item| (0, item));
     for (_index, mut item) in indexed_posts {
         let token = format!("{}-{}-{}", generation, spec.site.name(), item.post.post_id);
+        // 动态排序可能跨页重复；沿用当前窗口的 Entry，不能替换仍在解码的租约身份。
+        if entries.contains_key(&token) {
+            item.post.preview_token = token;
+            posts.push(item.post);
+            continue;
+        }
         let source = match mode {
             Mode::Live => Source::Remote(item.preview_url),
             Mode::Offline => Source::Offline(resources::placeholder(item.post.post_id)),
@@ -1087,7 +1832,7 @@ async fn list_posts(
             None => source,
         };
         #[cfg(feature = "smoke-test")]
-        let source = if pagination_smoke_enabled() {
+        let source = if pagination_smoke_enabled() || preference_smoke_enabled() {
             Source::Offline(resources::placeholder(item.post.post_id))
         } else {
             source
@@ -1131,9 +1876,16 @@ async fn list_posts(
                 variant.download_available = false;
             }
         }
+        #[cfg(feature = "smoke-test")]
+        if preference_smoke_enabled() && mode == Mode::Live {
+            for variant in &mut item.post.image_variants {
+                variant.download_available = variant.kind != core::image::VariantKind::Original;
+            }
+        }
         entries.insert(
             token.clone(),
             Arc::new(Entry {
+                authority: None,
                 generation,
                 source,
                 read_lock: Mutex::new(()),
@@ -1157,6 +1909,33 @@ async fn list_posts(
     })
 }
 
+#[cfg(feature = "smoke-test")]
+fn preference_smoke_enabled() -> bool {
+    matches!(
+        std::env::var("ANIMEWALLPAPER_SMOKE").as_deref(),
+        Ok("download-preference"
+            | "download-preference-restart"
+            | "download-submission"
+            | "image-tag-search")
+    )
+}
+#[cfg(feature = "smoke-test")]
+fn preference_smoke_route(variant: &str) -> Option<AppError> {
+    if !matches!(
+        std::env::var("ANIMEWALLPAPER_SMOKE").as_deref(),
+        Ok("download-preference" | "download-preference-restart")
+    ) {
+        return None;
+    }
+    let message = match variant {
+        "preview" => "SMOKE_DOWNLOAD_ROUTE_preview",
+        "sample" => "SMOKE_DOWNLOAD_ROUTE_sample",
+        "jpeg" => "SMOKE_DOWNLOAD_ROUTE_jpeg",
+        _ => "SMOKE_DOWNLOAD_ROUTE_original",
+    };
+    eprintln!("{message}");
+    Some(AppError::new("smoke_download_route", message))
+}
 #[cfg(feature = "smoke-test")]
 fn pagination_smoke_enabled() -> bool {
     std::env::var("ANIMEWALLPAPER_SMOKE").as_deref() == Ok("pagination")
@@ -1208,6 +1987,39 @@ async fn pagination_fixture(
 #[tauri::command]
 fn cancel_requests(state: State<'_, Arc<Resources>>) {
     state.cancel();
+}
+
+#[tauri::command]
+async fn get_running_build() -> Result<build_identity::RunningBuild, AppError> {
+    build_identity::running_build().await
+}
+
+pub fn running_build_info() -> Result<String, AppError> {
+    build_identity::build_info_json()
+}
+
+#[cfg(feature = "smoke-test")]
+#[tauri::command]
+fn running_build_smoke_ready() -> Result<bool, AppError> {
+    build_identity::replacement_ready()
+}
+
+#[tauri::command]
+async fn cancel_list_request(
+    generation: u64,
+    state: State<'_, Arc<Resources>>,
+) -> Result<(), AppError> {
+    #[cfg(feature = "smoke-test")]
+    list_validation::before_cancel().await?;
+    state.cancel_list_request(generation)
+}
+
+#[cfg(feature = "smoke-test")]
+#[tauri::command]
+fn list_smoke_state(
+    control: Option<list_validation::Control>,
+) -> Result<list_validation::Stats, AppError> {
+    list_validation::stats(control)
 }
 
 #[tauri::command]
@@ -1353,9 +2165,25 @@ struct SmokeReport {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     layout: Option<Vec<LayoutSample>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    list_requests: Option<list_validation::Stats>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     snapshots: Option<SnapshotMetrics>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     popular_cases: Option<Vec<popular_validation::Case>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    recovery_scale: Option<recovery_scale_validation::Metrics>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    account_preview: Option<AccountPreviewMetrics>,
+}
+
+#[cfg(feature = "smoke-test")]
+#[derive(serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct AccountPreviewMetrics {
+    network_attempts: u64,
+    network_bytes: u64,
+    width: u32,
+    height: u32,
 }
 
 #[cfg(feature = "smoke-test")]
@@ -1413,7 +2241,26 @@ fn resize_layout_smoke(
     } else {
         (matches!(
             mode.as_deref(),
-            Ok("layout" | "download-history" | "download-history-restart" | "popular-matrix")
+            Ok("layout"
+                | "grid-viewer-return"
+                | "image-tag-search"
+                | "viewer-preview-retry"
+                | "running-build"
+                | "saved-search-drafts"
+                | "favorite-list-states"
+                | "history-list-states"
+                | "download-list-states"
+                | "search-actions"
+                | "account-samples"
+                | "account-viewer-selection"
+                | "account-previews"
+                | "download-history"
+                | "download-history-restart"
+                | "backup-write-states"
+                | "popular-matrix"
+                | "favorite-thumbnails"
+                | "import-readback"
+                | "favorite-thumbnails-restore")
         ) || mode
             .as_deref()
             .is_ok_and(|mode| mode.starts_with("recovery-selection-")))
@@ -1485,6 +2332,24 @@ fn smoke_stage(stage: String) {
 #[cfg(feature = "smoke-test")]
 #[tauri::command]
 fn finish_smoke(app: tauri::AppHandle, report: SmokeReport) {
+    if report
+        .list_requests
+        .as_ref()
+        .is_some_and(|stats| !stats.valid())
+    {
+        app.exit(1);
+        return;
+    }
+    if report
+        .recovery_scale
+        .as_ref()
+        .is_some_and(|metrics| !metrics.valid(report.passed))
+        || (std::env::var("ANIMEWALLPAPER_SMOKE").as_deref() == Ok("download-recovery-scale")
+            && report.recovery_scale.is_none())
+    {
+        app.exit(1);
+        return;
+    }
     if let Some(cases) = &report.popular_cases
         && cases.len() <= 16
         && cases
@@ -1601,7 +2466,10 @@ async fn seed_favorite_batch(
 ) -> Result<(), AppError> {
     if !matches!(
         std::env::var("ANIMEWALLPAPER_SMOKE").as_deref(),
-        Ok("favorites-batch" | "favorites-export" | "snapshots-create")
+        Ok("favorites-batch"
+            | "favorites-export"
+            | "favorites-export-directory-save"
+            | "snapshots-create")
     ) {
         return Err(AppError::new(
             "fixture_unavailable",
@@ -1826,6 +2694,12 @@ async fn configure_performance_cache(
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct PerformanceReport {
     passed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    image_visibility: Option<image_visibility::Report>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    transport_probe: Option<transport_probe::Report>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    local_competition: Option<competition::Report>,
     stage: String,
     ready_ms: f64,
     phases: Vec<FramePhase>,
@@ -2149,7 +3023,12 @@ fn valid_download_probe(probe: &DownloadProbe) -> bool {
                 .all(|n| *n <= sample.active_tasks)
                 && sample.reading_tasks + sample.writing_tasks + sample.committing_tasks
                     <= sample.active_tasks
-                && sample.received_bytes <= 16 * 1024 * 1024
+                && sample.received_bytes
+                    <= if probe.variant == "original" {
+                        32 * 1024 * 1024
+                    } else {
+                        16 * 1024 * 1024
+                    }
                 && sample.written_bytes <= sample.received_bytes
         })
 }
@@ -2219,6 +3098,16 @@ struct FramePhase {
 #[tauri::command]
 fn finish_performance(app: tauri::AppHandle, report: PerformanceReport) -> Result<(), AppError> {
     validate_performance_report(&report)?;
+    if std::env::var("ANIMEWALLPAPER_SMOKE").as_deref() == Ok("competition-local")
+        && report.passed
+        && report.local_competition.as_ref().is_none_or(|value| {
+            value.control != competition::control()
+                || !competition::valid(value)
+                || !competition::get_local_competition().is_ok_and(|server| server == value.server)
+        })
+    {
+        return Err(AppError::contract());
+    }
     println!(
         "M1_PERFORMANCE {}",
         serde_json::to_string(&report).expect("测量报告")
@@ -2229,6 +3118,28 @@ fn finish_performance(app: tauri::AppHandle, report: PerformanceReport) -> Resul
 
 #[cfg(feature = "smoke-test")]
 fn validate_performance_report(report: &PerformanceReport) -> Result<(), AppError> {
+    if report.image_visibility.as_ref().is_some_and(|value| {
+        !image_visibility::valid(value)
+            || report.preview_mode.as_deref() != Some("normal")
+            || report.resource_uri_mode.as_deref() != Some("unique")
+            || report.transport_probe.is_some()
+            || report.image_ready.is_some()
+            || report.live.is_some()
+            || report.live_grid.is_some()
+            || report.coverage.is_some()
+            || report.interactions.is_some()
+            || report.web_cache_probe.is_some()
+    }) {
+        return Err(AppError::contract());
+    }
+    if report
+        .transport_probe
+        .as_ref()
+        .is_some_and(|value| !transport_probe::valid(value))
+        || (transport_probe::enabled() && report.passed && report.transport_probe.is_none())
+    {
+        return Err(AppError::contract());
+    }
     let invalid_usage = |stats: &resources::PreviewReadStats| {
         stats.active_leases.is_some_and(|value| value > 256)
             || stats.registered_resources.is_some_and(|value| value > 1001)
@@ -2494,6 +3405,28 @@ mod performance_report_tests {
     use super::*;
 
     #[test]
+    fn image_visibility_report_rejects_other_modes_and_interventions() {
+        let mut value = report();
+        value.image_visibility = Some(
+            serde_json::from_value(serde_json::json!({
+                "protocol":"ANIMEWALLPAPER_IMAGE_VISIBILITY_V1", "mode":"hidden",
+                "checks":2, "images":48, "mismatches":0
+            }))
+            .unwrap(),
+        );
+        assert!(validate_performance_report(&value).is_err());
+        value.preview_mode = Some("normal".into());
+        value.resource_uri_mode = Some("unique".into());
+        value.stable_uri_images_verified = Some(false);
+        assert!(validate_performance_report(&value).is_ok());
+        value.resource_uri_mode = Some("stable-offline".into());
+        assert!(validate_performance_report(&value).is_err());
+        value.resource_uri_mode = Some("unique".into());
+        value.interactions = Some(vec![]);
+        assert!(validate_performance_report(&value).is_err());
+    }
+
+    #[test]
     fn download_probe_rejects_fake_counts_bytes_identity_and_invalid_observation_clocks() {
         assert!(valid_measurement_download_variant("jpeg"));
         assert!(valid_measurement_download_variant("original"));
@@ -2535,6 +3468,15 @@ mod performance_report_tests {
             ],
         };
         assert!(valid_download_probe(&make()));
+        let mut larger = make();
+        larger.variant = "original".into();
+        larger.samples[1].received_bytes = 17 * 1024 * 1024;
+        assert!(valid_download_probe(&larger));
+        larger.variant = "sample".into();
+        assert!(!valid_download_probe(&larger));
+        larger.variant = "original".into();
+        larger.samples[1].received_bytes = 32 * 1024 * 1024 + 1;
+        assert!(!valid_download_probe(&larger));
         let mut p = make();
         p.samples[1].reading_tasks = usize::MAX;
         assert!(!valid_download_probe(&p));
@@ -2561,6 +3503,9 @@ mod performance_report_tests {
     fn report() -> PerformanceReport {
         PerformanceReport {
             passed: true,
+            image_visibility: None,
+            transport_probe: None,
+            local_competition: None,
             stage: "checkpoint".into(),
             ready_ms: 100.0,
             phases: vec![FramePhase {
@@ -3024,6 +3969,21 @@ mod performance_report_tests {
 pub fn run() -> tauri::Result<()> {
     let context = tauri::generate_context!();
     #[cfg(feature = "smoke-test")]
+    let mut context = context;
+    #[cfg(feature = "smoke-test")]
+    if transport_probe::enabled() {
+        use tauri::utils::config::Csp;
+        if let Some(Csp::Policy(policy)) = &mut context.config_mut().app.security.csp {
+            assert!(policy.contains("img-src 'self' preview:"));
+            *policy = policy.replace(
+                "img-src 'self' preview:",
+                "img-src 'self' http://127.0.0.1:* preview:",
+            );
+        } else {
+            panic!("图片传输诊断要求明确的测试CSP");
+        }
+    }
+    #[cfg(feature = "smoke-test")]
     if std::env::args_os().nth(1).as_deref()
         == Some(std::ffi::OsStr::new(measurement_preflight::ARGUMENT))
     {
@@ -3034,9 +3994,22 @@ pub fn run() -> tauri::Result<()> {
     eprintln!("M0_SMOKE_START");
     let resources = Arc::new(Resources::new().expect("HTTP 客户端初始化失败"));
     let builder = tauri::Builder::default()
+        .manage(favorite_export::FavoriteExportDirectory::default())
         .manage(providers::identity::IdentityChecks::new().expect("身份检查客户端初始化失败"))
         .manage(resources)
         .setup(|app| {
+            // 保持屏幕比例，以约一半屏幕面积打开；逻辑尺寸适配高 DPI。
+            if let Some(window) = app.get_webview_window("main")
+                && let Ok(Some(monitor)) = window.primary_monitor()
+            {
+                let size = monitor.size().to_logical::<f64>(monitor.scale_factor());
+                let factor = std::f64::consts::FRAC_1_SQRT_2;
+                window.set_size(tauri::LogicalSize::new(
+                    (size.width * factor).max(400.0),
+                    (size.height * factor).max(400.0),
+                ))?;
+                window.center()?;
+            }
             // 目录仅由Tauri解析；选择失效时保留引导锁，不打开原库或目标库。
             let directory = app.path().app_data_dir()?;
             let system_cache = app.path().app_cache_dir().ok();
@@ -3128,6 +4101,7 @@ pub fn run() -> tauri::Result<()> {
     #[cfg(feature = "smoke-test")]
     let builder = builder
         .invoke_handler(tauri::generate_handler![
+            backup_write_smoke_control,
             get_recovery_selection,
             review_recovery_selection,
             confirm_recovery_selection,
@@ -3136,6 +4110,8 @@ pub fn run() -> tauri::Result<()> {
             save_post_sample,
             save_post_jpeg,
             save_post_original,
+            get_download_preference,
+            save_download_preference,
             retry_download,
             create_database_snapshot,
             get_database_snapshots,
@@ -3176,7 +4152,18 @@ pub fn run() -> tauri::Result<()> {
             clear_account_sync_history,
             inspect_account_sync,
             refresh_account_mirror,
+            continue_account_mirror,
             verify_account_mirror,
+            probe_account_post,
+            probe_account_unvoted,
+            get_account_vote_availability,
+            probe_account_pagination,
+            #[cfg(all(feature = "account-write", feature = "smoke-test"))]
+            configure_account_vote_smoke,
+            get_account_vote_scope,
+            review_account_vote,
+            confirm_account_vote,
+            cancel_account_vote_review,
             cancel_account_read,
             disconnect_account_read,
             cancel_account_identity,
@@ -3184,6 +4171,8 @@ pub fn run() -> tauri::Result<()> {
             cancel_tag_suggestions,
             list_posts,
             cancel_requests,
+            get_running_build,
+            cancel_list_request,
             clear_preview_cache,
             acquire_preview,
             acquire_viewer_sample,
@@ -3201,7 +4190,14 @@ pub fn run() -> tauri::Result<()> {
             add_local_favorite,
             remove_local_favorite,
             get_local_favorites,
+            begin_favorite_previews,
+            begin_account_previews,
+            load_favorite_preview,
+            cancel_favorite_previews,
             export_local_favorites,
+            get_favorite_export_directory,
+            choose_favorite_export_directory,
+            use_default_favorite_export_directory,
             preview_favorite_import,
             import_local_favorites,
             remove_local_favorites,
@@ -3212,13 +4208,31 @@ pub fn run() -> tauri::Result<()> {
             get_view_history,
             reopen_saved_post,
             cancel_saved_post,
+            release_saved_post,
             clear_view_history,
             preview_lease_active,
             preview_lease_priority,
             preview_read_stats,
+            list_smoke_state,
+            running_build_smoke_ready,
+            saved_drafts_smoke_state,
+            favorite_list_smoke_control,
+            favorite_mutation_smoke_stats,
+            history_list_smoke_control,
+            fail_selection_read_smoke,
+            directory_read_smoke_control,
+            export_directory_smoke_control,
+            import_smoke_control,
+            input_smoke_state,
+            query_save_smoke_state,
+            saved_request_smoke_current,
+            download_list_smoke_control,
             configure_download_progress_smoke,
             configure_download_history_smoke,
             start_download_burst_smoke,
+            competition::start_local_competition,
+            competition::get_local_competition,
+            transport_probe::get_transport_probe,
             configure_performance_cache,
             native_frames::read_native_frame_history,
             native_frames::measurement_native_frame_trace,
@@ -3230,13 +4244,28 @@ pub fn run() -> tauri::Result<()> {
             finish_smoke,
             resize_layout_smoke,
             seed_favorite_batch,
+            seed_account_preview_smoke,
             seed_view_history,
             finish_performance,
             checkpoint_performance,
             smoke_account::configure_verification_smoke,
+            smoke_account::pagination::configure_pagination_smoke,
+            smoke_account::unvoted::configure_unvoted_smoke,
+            smoke_account::continuation::configure_continuation_smoke,
             smoke_account::configure_sync_history_smoke,
-            smoke_account::configure_sync_rejection_smoke
+            smoke_account::configure_sync_rejection_smoke,
+            smoke_account::configure_account_transition_smoke,
+            security_validation::remote_ipc_probe_state,
+            security_validation::start_remote_ipc_probe,
+            security_validation::close_remote_ipc_probe,
+            viewer_preview_validation::configure_viewer_preview_smoke,
+            downloads::manager::submission_smoke::configure_download_submission_smoke,
+            window_close_validation::request_native_window_close
         ])
+        .on_window_event(|window, event| window_close_validation::requested(window.label(), event))
+        .register_uri_scheme_protocol("security-control", |context, request| {
+            security_validation::local_page(context.webview_label(), &request)
+        })
         .on_page_load(|webview, payload| {
             let guarded = webview
                 .app_handle()
@@ -3255,6 +4284,24 @@ pub fn run() -> tauri::Result<()> {
                 eprintln!("M0_SMOKE_PAGE_READY");
                 let mode =
                     std::env::var("ANIMEWALLPAPER_SMOKE").unwrap_or_else(|_| "offline".into());
+                if matches!(
+                    mode.as_str(),
+                    "window-close-active" | "window-close-recover"
+                ) {
+                    let script = include_str!("../../scripts/webview-window-close.js").replace(
+                        "__WINDOW_CLOSE_MODE__",
+                        &serde_json::to_string(&mode).expect("固定关闭场景"),
+                    );
+                    let _ = webview.eval(&script);
+                    return;
+                }
+                if mode == "security-boundary" {
+                    if webview.label() == "main" {
+                        let _ = webview
+                            .eval(include_str!("../../scripts/webview-security-boundary.js"));
+                    }
+                    return;
+                }
                 if mode.starts_with("recovery-selection-") {
                     eprintln!("ANIMEWALLPAPER_RECOVERY_SELECTION_SMOKE_V4");
                     let script = include_str!("../../scripts/webview-recovery-selection-smoke.js")
@@ -3267,6 +4314,9 @@ pub fn run() -> tauri::Result<()> {
                 }
                 // 真实渲染断言需要映射到桌面的窗口；不绕过页面可见性或动画帧。
                 let window = webview.window();
+                if mode == "composition-popup" {
+                    let _ = window.set_size(tauri::LogicalSize::new(400, 400));
+                }
                 eprintln!(
                     "M0_SMOKE_WINDOW_BEFORE visible={:?} minimized={:?} focused={:?}",
                     window.is_visible(),
@@ -3335,13 +4385,21 @@ pub fn run() -> tauri::Result<()> {
                     let script = include_str!("../../scripts/webview-startup-recovery-smoke.js")
                         .replace("__STARTUP_MODE__", &format!("\"{mode}\""));
                     webview.eval(script).expect("注入坏库启动恢复验证");
-                } else if matches!(mode.as_str(), "preview-cache-cold" | "preview-cache-warm") {
+                } else if matches!(
+                    mode.as_str(),
+                    "preview-cache-cold" | "preview-cache-warm" | "preview-cache-fallback"
+                ) {
                     let script = include_str!("../../scripts/webview-cache-smoke.js")
                         .replace("__CACHE_MODE__", &mode);
                     webview.eval(script).expect("注入真实缓存验证");
                 } else if matches!(
                     mode.as_str(),
                     "recovery-profile-live"
+                        | "recovery-profile-downloads-create"
+                        | "recovery-profile-downloads-restore"
+                        | "recovery-profile-downloads-launch"
+                        | "recovery-profile-downloads-relaunch"
+                        | "recovery-profile-downloads-opened"
                         | "recovery-profile-restore"
                         | "recovery-profile-launch"
                         | "recovery-profile-relaunch"
@@ -3428,6 +4486,16 @@ pub fn run() -> tauri::Result<()> {
                     let script = include_str!("../../scripts/webview-downloads-smoke.js")
                         .replace("__DOWNLOAD_MODE__", &mode)
                         .replace(
+                            "__DOWNLOAD_DETAIL_SAVE__",
+                            if std::env::var("ANIMEWALLPAPER_SMOKE_DOWNLOAD_DETAIL_SAVE").as_deref()
+                                == Ok("1")
+                            {
+                                "true"
+                            } else {
+                                "false"
+                            },
+                        )
+                        .replace(
                             "__DOWNLOAD_POST_ID__",
                             &std::env::var("ANIMEWALLPAPER_SMOKE_DOWNLOAD_POST_ID")
                                 .ok()
@@ -3437,6 +4505,40 @@ pub fn run() -> tauri::Result<()> {
                                 .to_string(),
                         );
                     webview.eval(script).expect("注入预览保存验证");
+                } else if mode == "competition-local" {
+                    eprintln!("ANIMEWALLPAPER_LOCAL_COMPETITION_V1");
+                    webview
+                        .eval(
+                            include_str!("../../scripts/webview-competition-local.js").replace(
+                                "__COMPETITION_CONTROL__",
+                                if competition::control() {
+                                    "true"
+                                } else {
+                                    "false"
+                                },
+                            ),
+                        )
+                        .expect("注入持续回环下载竞争方法");
+                } else if mode == "download-recovery-scale"
+                    || mode == "download-recovery-scale-init"
+                {
+                    eprintln!("ANIMEWALLPAPER_DOWNLOAD_RECOVERY_SCALE_V1");
+                    let count = std::env::var("ANIMEWALLPAPER_SMOKE_RECOVERY_COUNT")
+                        .ok()
+                        .and_then(|value| value.parse::<u32>().ok())
+                        .filter(|count| matches!(count, 100 | 1000))
+                        .unwrap_or(0);
+                    let script = include_str!("../../scripts/webview-download-recovery-scale.js")
+                        .replace("__RECOVERY_COUNT__", &count.to_string())
+                        .replace(
+                            "__RECOVERY_INIT__",
+                            if mode.ends_with("-init") {
+                                "true"
+                            } else {
+                                "false"
+                            },
+                        );
+                    webview.eval(script).expect("注入启动核验规模观察");
                 } else if matches!(
                     mode.as_str(),
                     "download-history" | "download-history-restart"
@@ -3461,11 +4563,11 @@ pub fn run() -> tauri::Result<()> {
                         .replace("__VIEWER_POST__", &post.to_string());
                     webview.eval(script).expect("注入明确高清变体验证");
                 } else if mode == "download-progress" {
-                    webview
-                        .eval(include_str!(
-                            "../../scripts/webview-download-progress-smoke.js"
-                        ))
-                        .expect("注入下载进度合成测试");
+                    let large = std::env::var("ANIMEWALLPAPER_DOWNLOAD_PROGRESS_LARGE").as_deref()
+                        == Ok("1");
+                    let script = include_str!("../../scripts/webview-download-progress-smoke.js")
+                        .replace("__PROGRESS_LARGE__", if large { "true" } else { "false" });
+                    webview.eval(script).expect("注入下载进度合成测试");
                 } else if mode == "identity-check" {
                     webview
                         .eval(include_str!("../../scripts/webview-identity-smoke.js"))
@@ -3474,6 +4576,42 @@ pub fn run() -> tauri::Result<()> {
                     webview
                         .eval(include_str!("../../scripts/webview-sync-history-smoke.js"))
                         .expect("注入同步历史界面模拟测试");
+                } else if matches!(
+                    mode.as_str(),
+                    "download-preference" | "download-preference-restart"
+                ) {
+                    let script = include_str!("../../scripts/webview-download-preference.js")
+                        .replace("__DOWNLOAD_PREFERENCE_MODE__", &format!("\"{mode}\""));
+                    webview.eval(script).expect("注入默认保存偏好验证");
+                } else if mode == "backup-scale" {
+                    if std::env::var("ANIMEWALLPAPER_BACKUP_SCALE_HISTORY").as_deref() == Ok("1") {
+                        webview
+                            .eval(include_str!(
+                                "../../scripts/webview-large-download-history.js"
+                            ))
+                            .expect("注入大原JPEG历史清理验证");
+                        return;
+                    }
+                    let count = std::env::var("ANIMEWALLPAPER_BACKUP_SCALE_COUNT")
+                        .ok()
+                        .and_then(|value| value.parse::<u32>().ok())
+                        .filter(|value| [2, 8].contains(value))
+                        .unwrap_or(2);
+                    let script = include_str!("../../scripts/webview-backup-scale.js")
+                        .replace("__BACKUP_SCALE_COUNT__", &count.to_string());
+                    webview.eval(script).expect("注入备份容量验证");
+                } else if mode == "account-viewer-selection" {
+                    let script = if cfg!(feature = "account-write") {
+                        include_str!("../../scripts/webview-viewer-account-write.js")
+                    } else {
+                        include_str!("../../scripts/webview-account-viewer-smoke.js")
+                    };
+                    webview.eval(script).expect("注入账号图片选择隔离测试");
+                } else if mode == "account-samples" {
+                    eprintln!("ANIMEWALLPAPER_ACCOUNT_SAMPLES_V1");
+                    webview
+                        .eval(include_str!("../../scripts/webview-account-samples.js"))
+                        .expect("注入只读样本界面测试");
                 } else if mode == "account-verification" {
                     webview
                         .eval(include_str!(
@@ -3497,6 +4635,154 @@ pub fn run() -> tauri::Result<()> {
                         .expect("注入独立元数据验证");
                 } else if mode == "layout" {
                     let _ = webview.eval(include_str!("../../scripts/webview-layout-smoke.js"));
+                } else if mode == "search-actions" {
+                    webview
+                        .eval(include_str!("../../scripts/webview-search-actions.js"))
+                        .expect("注入搜索筛选操作验证");
+                } else if mode == "image-tag-search" {
+                    webview
+                        .eval(include_str!("../../scripts/webview-image-tag-search.js"))
+                        .expect("注入详情标签搜索验证");
+                } else if mode == "running-build" {
+                    webview
+                        .eval(include_str!("../../scripts/webview-running-build.js"))
+                        .expect("注入运行程序标识验证");
+                } else if mode == "saved-search-drafts" {
+                    webview
+                        .eval(include_str!("../../scripts/webview-saved-drafts.js"))
+                        .expect("注入保存搜索草稿验证");
+                } else if matches!(
+                    mode.as_str(),
+                    "saved-integer-seed" | "saved-integer-edit" | "saved-integer-restore"
+                ) {
+                    webview
+                        .eval(
+                            include_str!("../../scripts/webview-saved-integer.js").replace(
+                                "__SAVED_INTEGER_MODE__",
+                                &serde_json::to_string(&mode).expect("保存搜索整数模式"),
+                            ),
+                        )
+                        .expect("注入保存搜索无损整数验证");
+                } else if mode == "favorite-list-states" {
+                    webview
+                        .eval(include_str!(
+                            "../../scripts/webview-favorite-list-states.js"
+                        ))
+                        .expect("注入本地收藏列表验证");
+                } else if mode == "grid-viewer-return" {
+                    webview
+                        .eval(include_str!("../../scripts/webview-grid-viewer-return.js"))
+                        .expect("注入网格返回焦点验证");
+                } else if mode == "viewer-favorite-state" {
+                    webview
+                        .eval(include_str!(
+                            "../../scripts/webview-viewer-favorite-state.js"
+                        ))
+                        .expect("注入详情收藏状态恢复验证");
+                } else if mode == "viewer-preview-retry" {
+                    webview
+                        .eval(include_str!(
+                            "../../scripts/webview-viewer-preview-retry.js"
+                        ))
+                        .expect("注入详情预览重试验证");
+                } else if mode == "download-submission" {
+                    webview
+                        .eval(include_str!("../../scripts/webview-download-submission.js"))
+                        .expect("注入详情保存回执验证");
+                } else if mode == "selection-read-states" {
+                    webview
+                        .eval(include_str!(
+                            "../../scripts/webview-selection-read-states.js"
+                        ))
+                        .expect("注入恢复选择读取状态验证");
+                } else if mode == "directory-read-order" {
+                    webview
+                        .eval(include_str!(
+                            "../../scripts/webview-directory-read-order.js"
+                        ))
+                        .expect("注入目录偏好顺序验证");
+                } else if mode == "export-directory-state" {
+                    webview
+                        .eval(include_str!(
+                            "../../scripts/webview-export-directory-state.js"
+                        ))
+                        .expect("注入导出目录状态验证");
+                } else if mode == "import-readback" {
+                    webview
+                        .eval(include_str!("../../scripts/webview-import-readback.js"))
+                        .expect("注入导入未知结果验证");
+                } else if mode == "history-list-states" {
+                    webview
+                        .eval(include_str!("../../scripts/webview-history-list-states.js"))
+                        .expect("注入历史列表验证");
+                } else if matches!(
+                    mode.as_str(),
+                    "history-integer-seed" | "history-integer-read" | "history-integer-restore"
+                ) {
+                    webview
+                        .eval(
+                            include_str!("../../scripts/webview-history-integer.js").replace(
+                                "__HISTORY_INTEGER_MODE__",
+                                &serde_json::to_string(&mode).expect("历史整数模式"),
+                            ),
+                        )
+                        .expect("注入历史无损整数验证");
+                } else if mode == "account-previews-live" {
+                    webview
+                        .eval(include_str!(
+                            "../../scripts/webview-account-previews-live.js"
+                        ))
+                        .expect("注入账号单张匿名缩略图验证");
+                } else if mode == "account-previews" {
+                    webview
+                        .eval(include_str!("../../scripts/webview-account-previews.js"))
+                        .expect("注入账号缩略图验证");
+                } else if mode == "account-list-states" {
+                    webview
+                        .eval(include_str!("../../scripts/webview-account-list-states.js"))
+                        .expect("注入账号镜像列表验证");
+                } else if mode == "saved-post-release" {
+                    webview
+                        .eval(include_str!("../../scripts/webview-saved-post-release.js"))
+                        .expect("注入临时图片精确释放验证");
+                } else if mode == "backup-write-states" {
+                    webview
+                        .eval(include_str!("../../scripts/webview-backup-write-states.js"))
+                        .expect("注入备份创建未知结果验证");
+                } else if mode.starts_with("snapshot-partial-") {
+                    webview
+                        .eval(
+                            include_str!("../../scripts/webview-snapshot-partial.js")
+                                .replace("__SNAPSHOT_PARTIAL_MODE__", &format!("{mode:?}")),
+                        )
+                        .expect("注入备份列表部分失败验证");
+                } else if mode == "composition-input" {
+                    webview
+                        .eval(include_str!("../../scripts/webview-composition-input.js"))
+                        .expect("注入组合输入验证");
+                } else if mode == "composition-popup" {
+                    webview
+                        .eval(include_str!("../../scripts/webview-composition-popup.js"))
+                        .expect("注入固定短窗候选验证");
+                } else if matches!(
+                    mode.as_str(),
+                    "query-save-order-success" | "query-save-order-failure"
+                ) {
+                    let script = include_str!("../../scripts/webview-query-save-order.js").replace(
+                        "__QUERY_SAVE_CASE__",
+                        if mode.ends_with("failure") {
+                            "failure"
+                        } else {
+                            "success"
+                        },
+                    );
+                    webview.eval(script).expect("注入查询保存顺序验证");
+                } else if mode == "download-list-states" {
+                    webview
+                        .eval(include_str!(
+                            "../../scripts/webview-download-list-states.js"
+                        ))
+                        .expect("注入下载列表状态验证");
                 } else if matches!(mode.as_str(), "snapshots-create" | "snapshots-reopen") {
                     let script = include_str!("../../scripts/webview-snapshots-smoke.js")
                         .replace("__SNAPSHOT_MODE__", &mode)
@@ -3532,6 +4818,24 @@ pub fn run() -> tauri::Result<()> {
                         .filter(|value| (60..=1800).contains(value) && value % 30 == 0)
                         .unwrap_or(1800);
                     let script = include_str!("../../scripts/webview-stability.js")
+                        .replace(
+                            "__STABILITY_VISIBILITY_PROBE__",
+                            include_str!("../../scripts/image-visibility-probe.js"),
+                        )
+                        .replace(
+                            "__IMAGE_VISIBILITY_MODE__",
+                            if mode == "performance-stability" {
+                                match std::env::var("ANIMEWALLPAPER_STABILITY_IMAGE_VISIBILITY")
+                                    .as_deref()
+                                {
+                                    Ok("visible") => "visible",
+                                    Ok("hidden") => "hidden",
+                                    _ => "default",
+                                }
+                            } else {
+                                "default"
+                            },
+                        )
                         .replace("__STABILITY_SECONDS__", &duration.to_string())
                         .replace(
                             "__STABILITY_DOM_COHORT__",
@@ -3725,6 +5029,42 @@ pub fn run() -> tauri::Result<()> {
                         .expect("注入真实预览性能测量");
                 } else if matches!(
                     mode.as_str(),
+                    "viewer-navigation-write-success" | "viewer-navigation-write-failure"
+                ) {
+                    let script = include_str!("../../scripts/webview-viewer-navigation-write.js")
+                        .replace("__VIEWER_NAVIGATION_MODE__", &format!("\"{mode}\""));
+                    webview.eval(script).expect("注入详情写入切图验证");
+                } else if mode == "favorite-thumbnails-live" {
+                    webview
+                        .eval(include_str!(
+                            "../../scripts/webview-favorite-previews-live.js"
+                        ))
+                        .expect("注入真实Safe收藏缩略图验证");
+                } else if matches!(
+                    mode.as_str(),
+                    "favorite-thumbnails" | "favorite-thumbnails-restore"
+                ) {
+                    let script = include_str!("../../scripts/webview-favorite-previews.js")
+                        .replace("__FAVORITE_PREVIEW_MODE__", &format!("\"{mode}\""));
+                    webview.eval(script).expect("注入收藏缩略图验证");
+                } else if matches!(
+                    mode.as_str(),
+                    "local-integer-import" | "local-integer-restore"
+                ) {
+                    let script = include_str!("../../scripts/webview-local-integer.js")
+                        .replace("__LOCAL_INTEGER_MODE__", &format!("\"{mode}\""));
+                    webview.eval(script).expect("注入本地整数精度验证");
+                } else if matches!(
+                    mode.as_str(),
+                    "favorites-export-directory-save"
+                        | "favorites-export-directory-cancel"
+                        | "favorites-export-directory-restore"
+                ) {
+                    let script = include_str!("../../scripts/webview-favorite-export-directory.js")
+                        .replace("__EXPORT_DIRECTORY_MODE__", &format!("\"{mode}\""));
+                    webview.eval(script).expect("注入收藏导出目录验证");
+                } else if matches!(
+                    mode.as_str(),
                     "offline"
                         | "ui"
                         | "live"
@@ -3817,6 +5157,8 @@ pub fn run() -> tauri::Result<()> {
         save_post_sample,
         save_post_jpeg,
         save_post_original,
+        get_download_preference,
+        save_download_preference,
         retry_download,
         create_database_snapshot,
         get_database_snapshots,
@@ -3856,7 +5198,18 @@ pub fn run() -> tauri::Result<()> {
         clear_account_sync_history,
         inspect_account_sync,
         refresh_account_mirror,
+        continue_account_mirror,
         verify_account_mirror,
+        probe_account_post,
+        probe_account_unvoted,
+        get_account_vote_availability,
+        probe_account_pagination,
+        #[cfg(all(feature = "account-write", feature = "smoke-test"))]
+        configure_account_vote_smoke,
+        get_account_vote_scope,
+        review_account_vote,
+        confirm_account_vote,
+        cancel_account_vote_review,
         cancel_account_read,
         disconnect_account_read,
         cancel_account_identity,
@@ -3864,6 +5217,8 @@ pub fn run() -> tauri::Result<()> {
         cancel_tag_suggestions,
         list_posts,
         cancel_requests,
+        get_running_build,
+        cancel_list_request,
         clear_preview_cache,
         acquire_preview,
         acquire_viewer_sample,
@@ -3881,7 +5236,14 @@ pub fn run() -> tauri::Result<()> {
         add_local_favorite,
         remove_local_favorite,
         get_local_favorites,
+        begin_favorite_previews,
+        begin_account_previews,
+        load_favorite_preview,
+        cancel_favorite_previews,
         export_local_favorites,
+        get_favorite_export_directory,
+        choose_favorite_export_directory,
+        use_default_favorite_export_directory,
         preview_favorite_import,
         import_local_favorites,
         remove_local_favorites,
@@ -3892,6 +5254,7 @@ pub fn run() -> tauri::Result<()> {
         get_view_history,
         reopen_saved_post,
         cancel_saved_post,
+        release_saved_post,
         clear_view_history
     ]);
     builder
@@ -3905,6 +5268,10 @@ pub fn run() -> tauri::Result<()> {
             let allowed = context.webview_label() == "main"
                 && request.method() == tauri::http::Method::GET
                 && request.uri().query().is_none();
+            #[cfg(feature = "smoke-test")]
+            if !allowed {
+                security_validation::protocol_denied(context.webview_label());
+            }
             tauri::async_runtime::spawn(async move {
                 let result = if allowed {
                     #[cfg(feature = "smoke-test")]

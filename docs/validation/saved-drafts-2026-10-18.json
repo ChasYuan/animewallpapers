@@ -1,0 +1,338 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "0b74a7c5f76273cc07e2814a4010369cee04aa1e13e567719d9e99b486e29adf",
+  "passed": true,
+  "timed_out": false,
+  "exit_code": 0,
+  "receipt": {
+    "passed": true,
+    "mode": "offline",
+    "posts": 18,
+    "decoded": 0,
+    "stage": "saved-drafts-complete",
+    "alert": "",
+    "connection": "saved-real-storage-reads-8-mutations-11"
+  },
+  "audit": {
+    "quick_check": "ok",
+    "foreign_key_errors": 0,
+    "final_rows": {
+      "saved_searches": 0,
+      "downloads": 0,
+      "local_favorites": 0,
+      "account_mirror": 0,
+      "sync_operations": 0
+    },
+    "saved_rules_created_renamed_and_explicitly_deleted_in_workflow": true
+  },
+  "sources_sha256": {
+    "src/App.svelte": "0911e7ff7058303e0116b1efc2a21d2b86c0f194fb5cd0b200bafd7ff5e968de",
+    "src/lib/saved-search.ts": "7e705e3626d767558643f89fc2ce769e28d27d873c1830c11c613608541a6898",
+    "src/lib/text.ts": "aef8371101ab0a71dde711daa9ed92dc5e5787b7224c9486115213f512a977f5",
+    "src/app.css": "f07e61d1b18814a8caca5283c4834c7da237e89b16133556bec2b827b8bfb3ae",
+    "src-tauri/src/lib.rs": "39c03ee35f8644534e842697e27974b1acd0e3ac2f1a7069b291a2e5cfa5de9b",
+    "src-tauri/src/saved_drafts_validation.rs": "79dbad66e768201bf4217aeb61b25ac8897621458ec958956fdc2b80713ddaf0",
+    "scripts/webview-saved-drafts.js": "0dbf2d804564fa39167e5e5a70ee6fb955503e38459d22fa03d7b450f589f40c",
+    "scripts/measure_identity.py": "11a7d1d2a2a05e370b6f104cc67835bf34de690e48259a3393dcf7ebf29951ed",
+    "scripts/desktop_test.py": "598488f8fba872966a3a6f1db3bc01a08d7dab5bcacfcd248529aa2be9bf3038",
+    "scripts/saved-search.test.ts": "dc29155edc70d05c15208c95eeb5a8c54958aa294966cc4898ef29ed0dd64329"
+  },
+  "source_snapshot": ".tools/runtime/saved-drafts-source-2026-10-18",
+  "scope": "M2-08/09: unsaved name drafts, local restoration/focus, accurate saved-list read/write states",
+  "checks": {
+    "saved_search_model_tests": 8,
+    "svelte": "0 errors, 0 warnings",
+    "clippy": "all targets/all features -D warnings passed; existing vendor warnings retained",
+    "rust_all_features": {
+      "passed": 646,
+      "ignored": 12
+    },
+    "validation_tools": "passed"
+  },
+  "limits": [
+    "Native synthetic DOM input and injected read/write failure only; no physical keyboard/IME, real source/account or cross-platform evidence.",
+    "No persistence of unsaved drafts across application restart; committed rules retain their existing storage behavior.",
+    "Ordinary e package retained; current target Release is a smoke build until final integration."
+  ],
+  "write_unknown_2026_10_21": {
+    "scope": "M2-08/09，真实保存搜索提交后回执丢失，只读核对、暂停未知操作与保留草稿",
+    "red": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "9d196daf9fff8384d7263cea6a6607a4627aa12e248d110b2d49162e698aaa9c",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 13,
+        "decoded": 0,
+        "stage": "saved-write-rename-lost-receipt-saved-drafts-assertion",
+        "alert": "{\"name\":\"Error\",\"message\":\"saved-drafts-assertion\",\"rows\":2,\"loading\":false,\"error\":\"合成保存搜索已提交但回执丢失\",\"drafts\":true}",
+        "connection": "saved-real-storage-reads-7-mutations-10"
+      }
+    },
+    "red_database_confirmed_rename": "Alpha confirmed",
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "6aaa6a2b5acbcc89bc67b74c64704c8e90a123a03d78f1f7c9a22f4546b2985b",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 38,
+        "decoded": 0,
+        "stage": "saved-drafts-complete",
+        "alert": "",
+        "connection": "saved-real-storage-reads-19-mutations-15"
+      }
+    },
+    "audit": {
+      "passed": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "saved_searches": 0,
+        "downloads": 0,
+        "local_favorites": 0,
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "view_history": 0
+      },
+      "home_search_id": null
+    },
+    "source_snapshot": ".tools/runtime/saved-write-source-2026-10-21",
+    "sources_sha256": {
+      "src/App.svelte": "bb738b4b41f4b6c0d6d8c3523a5926525905d12a73c4178f2284faabaa55509d",
+      "src/lib/saved-search.ts": "7e705e3626d767558643f89fc2ce769e28d27d873c1830c11c613608541a6898",
+      "src/lib/text.ts": "a3a583d1910249b96e1102df773d005f645b9cce3d3a85e999b2758a911a8ea5",
+      "src-tauri/src/lib.rs": "816048f194969853a9ebd289fabb18d4b913aad0b2552fb97f302249abf8d2be",
+      "src-tauri/src/saved_drafts_validation.rs": "8b790bfa96fe534fd75b028cacc28c7845f605363fd93aeb119f5cfafef53c5e",
+      "scripts/webview-saved-drafts.js": "b3d7d33b80914678f28ecf055bc86db0e3c5af1f664f154c8435da045b05e3c4",
+      "scripts/measure_identity.py": "3e01cc3b53183565dd61647ca0760ddd44042924bb235b8b8f294ac5ff9f46a2",
+      "scripts/desktop_test.py": "59d35cb16fe2c2254733293bb7833f23ad70f178011ac850d7e6a8540b343c03",
+      "scripts/saved-search.test.ts": "dc29155edc70d05c15208c95eeb5a8c54958aa294966cc4898ef29ed0dd64329"
+    },
+    "checks": {
+      "types": "0 errors / 0 warnings",
+      "models": 8,
+      "desktop_tools": 28,
+      "strict_clippy": "passed, existing vendor glib 34 warnings",
+      "fmt": "passed"
+    },
+    "limits": [
+      "WebView合成输入／IPC故障，不代表实体输入或真实磁盘故障",
+      "无源站／账号／日常数据写入",
+      "普通Release待窗口集成，O包原件保留"
+    ]
+  },
+  "result_focus_2026_10_27": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "b4772709b17751f2cfdc3f074ec0a50eaf392f64ebfc32bb553270ed5bae272f",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 51,
+      "decoded": 0,
+      "stage": "saved-drafts-complete",
+      "alert": "",
+      "connection": "saved-real-storage-reads-21-mutations-19"
+    },
+    "audit": {
+      "quick_check": "ok",
+      "foreign_key_errors": 0,
+      "final_rows": {
+        "saved_searches": 0,
+        "downloads": 0,
+        "local_favorites": 0,
+        "account_mirror": 0,
+        "sync_operations": 0
+      }
+    },
+    "sources_sha256": {
+      "src/App.svelte": "4215de48c33601f3e64fbb82273f6da6d98ba9936fae307360b921a666ddb713",
+      "src/lib/saved-search.ts": "375101d45f54f8fd468e636ee41b2bc3a9d2e75fc9ed60f4edd9f3f5b01479d6",
+      "src/lib/text.ts": "6c9b0ecb765dff375ee2eb634b733f41aa22121fdc786a2a2387488bc16c953b",
+      "src/lib/panel-page.ts": "9ebf3aedab534e16c6a094ce333c811e207737f340094618738b90e39e9934e3",
+      "scripts/saved-search.test.ts": "50bcd3ebe541f3e86e9d5bf8e533041ac4f9e1d2db783acea65185176901dd59",
+      "scripts/webview-saved-drafts.js": "0a761dd0173a25d99c7073877a6db27ace8f92ca9e5268001a0b489390f6b483",
+      "scripts/measure_identity.py": "9d68c6542de2775f2d6861e7e66ca36842be716591c9fd85ba71b5dae61bea08",
+      "scripts/desktop_test.py": "1f5fced288129a9ce69561a2546ee9755e45db75a74ecf4c4274e45b807260cc"
+    },
+    "scope": "保存搜索操作成功／删除相邻项／错误与未知回执反馈、主动移焦和关闭期间不抢焦点；独立XDG、合成事件及真实SQLite，无网络。",
+    "checks": {
+      "svelte": "0 errors, 0 warnings",
+      "saved_search_tests": 11,
+      "pagination_tests": 13,
+      "desktop_tools": 36
+    },
+    "limits": [
+      "debug smoke build; ordinary Release d0ab retained unchanged",
+      "physical keyboard/IME and real accounts not tested"
+    ],
+    "source_snapshot": ".tools/runtime/saved-drafts-2026-10-27-focus-a/implementation"
+  },
+  "integer_identity_2026_10_27": {
+    "passed": true,
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "342d5ede4900e859b8601b644af3ec7cd27940d91ffeab263fe21b3b9f09a2bc",
+    "source_sha256": {
+      "scripts/measure_saved_integer.py": "c50876c2fd1c5417ac3589c03d4bd2a49c0fc4418e8f69e3aead9f620f880562",
+      "scripts/webview-saved-integer.js": "1b97389d80c85de16757e4eb684416269be3f6bdcd57d93086a9ad310023ffdd",
+      "scripts/saved_integer_validation_test.py": "e8ece97f4f0f5c08caed67d1ed9cd4c8bf73c4d70a08df343448d452b7713ad9",
+      "src/App.svelte": "b73ee01e48b4e62c89c4e57e60c24128cba01d52dd0dfed7fe1622d673371904",
+      "src/lib/saved-search.ts": "22f32851f408f0074c68ebf4a0c5cda345ae18d511e31667f916f081bf39a5cb",
+      "src/lib/contracts.ts": "b828ea04f67f70170611fb557cff23ac1df75cdc7cafb8c7ef3b3f484263f8b5",
+      "src/lib/local-integer.ts": "ad2f8fec987b27e9932940e2d72119547050183c0660e04fcda08ac9ab764134",
+      "src-tauri/src/storage/searches.rs": "5f1854a0d0105d6868525b861332f818acae76eacf8cbc82be63ce588367e651",
+      "src-tauri/src/storage/ipc_integer.rs": "f706d09ed51f2c062a98a9f943d8ada994cdc146e5b5bd9f9920fa7174ac183f",
+      "src-tauri/src/lib.rs": "49f4e6a907514ce0f5cf7f55198be12dfc43847f9040c2970c5112f157aeeaf0"
+    },
+    "phases": [
+      {
+        "mode": "saved-integer-seed",
+        "case": "saved-integer-seed",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 3,
+          "decoded": 0,
+          "stage": "saved-integer-seed-complete",
+          "alert": "",
+          "connection": "saved-integer-real-storage-zero-network"
+        }
+      },
+      {
+        "mode": "saved-integer-edit",
+        "case": "saved-integer-edit",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 17,
+          "decoded": 0,
+          "stage": "saved-integer-edit-complete",
+          "alert": "",
+          "connection": "saved-integer-real-storage-zero-network"
+        }
+      },
+      {
+        "mode": "saved-integer-restore",
+        "case": "saved-integer-restore",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 6,
+          "decoded": 0,
+          "stage": "saved-integer-restore-complete",
+          "alert": "",
+          "connection": "saved-integer-real-storage-zero-network"
+        }
+      }
+    ],
+    "audits": [
+      {
+        "passed": true,
+        "ids": [
+          9007199254740994,
+          9007199254740995
+        ],
+        "home_id": 9007199254740994,
+        "second_spec_bytes_preserved": true,
+        "integrity": "ok",
+        "business_counts": {
+          "downloads": 0,
+          "local_favorites": 0,
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "view_history": 0
+        }
+      },
+      {
+        "passed": true,
+        "ids": [
+          9007199254740994,
+          9007199254740995
+        ],
+        "home_id": 9007199254740994,
+        "second_spec_bytes_preserved": true,
+        "integrity": "ok",
+        "business_counts": {
+          "downloads": 0,
+          "local_favorites": 0,
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "view_history": 0
+        }
+      }
+    ],
+    "source_unchanged": true,
+    "scope": "保存搜索正64位身份无损IPC；改名／首页／排序／替换／精确删除／自增／应用／两次重启；SQLite结构及原规则spec字节保持。",
+    "red": {
+      "log": "/tmp/animewallpaper-saved-id-red.log",
+      "observed": "9007199254740993 serialized as JSON number before fix; string expected"
+    },
+    "checks": {
+      "saved_rust": 8,
+      "saved_model": 13,
+      "measurement_tools": 6,
+      "frontend_tools": "16 groups passed; Svelte 0 errors/0 warnings",
+      "strict_clippy": "all-targets/all-features passed",
+      "rust_full": {
+        "passed": 691,
+        "ignored": 13
+      }
+    },
+    "limits": [
+      "debug smoke only; ordinary Release d0ab unchanged",
+      "synthetic input and isolated SQLite only; no real source, physical keyboard/IME or cross-platform test"
+    ],
+    "small_id_regression": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "342d5ede4900e859b8601b644af3ec7cd27940d91ffeab263fe21b3b9f09a2bc",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 51,
+        "decoded": 0,
+        "stage": "saved-drafts-complete",
+        "alert": "",
+        "connection": "saved-real-storage-reads-21-mutations-19"
+      }
+    }
+  }
+}

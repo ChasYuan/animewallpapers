@@ -1,0 +1,2216 @@
+{
+  "schema_version": 1,
+  "evidence_date": "2026-10-28",
+  "tasks": [
+    "M5-05"
+  ],
+  "scope": "Only 28 previously identified system-package original-text gaps; current package metadata/file-list agreement with the given previous loader inventory. Not a new loader/process-map capture, final native binary binding, license choice or complete distribution decision.",
+  "runtime_snapshot": {
+    "file": ".tools/runtime/system-runtime-2026-10-27-license-source.json",
+    "sha256": "fac434dec024ce66c84acb109ceaa59caaa9a3190252dfb0db10d17b3f1340b3",
+    "binary_sha256": "1bee7a2e622f7911f875f195eaf8d4eb317a918655e59de044d9c472b64ed289"
+  },
+  "shared_reference_provider": {
+    "name": "licenses",
+    "version": "20240728-1",
+    "license_declaration": "LicenseRef-None",
+    "metadata_sha256": "89732f0ad30cca4b224805fafdbb0e9f9fb1b23e320bdfe2c09176945e6a39d0",
+    "file_list_sha256": "bb6eec6c0be261d65e48b34fa44cbcb2328485c79f80994483d29cc04adeb2bd",
+    "official_file_list": "https://archlinux.org/packages/core/any/licenses/files/"
+  },
+  "packages": [
+    {
+      "name": "at-spi2-core",
+      "version": "2.62.1-1.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "4726326a8022167c3b9c36cc5669812cc6cfa26ccf8fc8277e8e308caa9f27da",
+      "file_list_sha256": "f8f05fbb97d760e3f23139c0bbeaeaf3adfd77d02da9194710a9774d8e71b451",
+      "libraries": [
+        {
+          "path": "/usr/lib/libatk-1.0.so.0",
+          "resolved": "/usr/lib/libatk-1.0.so.0.26210.1",
+          "sha256": "594d35959878015b0f43ec80ddfd6e5abe6b4a51c2ca9c58fe2f95b69f05a52e",
+          "bytes": 161752
+        },
+        {
+          "path": "/usr/lib/libatk-bridge-2.0.so.0",
+          "resolved": "/usr/lib/libatk-bridge-2.0.so.0.0.0",
+          "sha256": "64bd9911c282c0f114149b7c9b6b6fe7afde47ea98b2ff29b9383a99565af2ba",
+          "bytes": 265032
+        },
+        {
+          "path": "/usr/lib/libatspi.so.0",
+          "resolved": "/usr/lib/libatspi.so.0.0.1",
+          "sha256": "10aeee4a43fbc5dd86622fc23d9426415301b2426137a7ab340b064b1ee2ab6e",
+          "bytes": 280928
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/LGPL-2.1-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "cairo",
+      "version": "1.18.6-1.1",
+      "license_declaration": "LGPL-2.1-only OR MPL-1.1",
+      "metadata_sha256": "6eddca982026219c4d4f53ac3d2e5fb9bacb5b4a98ec504aa5e225b5dc9b17e1",
+      "file_list_sha256": "732e357710e10160ca2606fa8fff4de0e70a3422c5705411f1366786e1f062bb",
+      "libraries": [
+        {
+          "path": "/usr/lib/libcairo.so.2",
+          "resolved": "/usr/lib/libcairo.so.2.11806.6",
+          "sha256": "585f8db9e8c930d10c12d6f235dccb23513ba37de7e3d42c5d05e585ff96c6fa",
+          "bytes": 1764072
+        },
+        {
+          "path": "/usr/lib/libcairo-gobject.so.2",
+          "resolved": "/usr/lib/libcairo-gobject.so.2.11806.6",
+          "sha256": "98dfe83d8f8b42ea8d9d415133bdb4c3bc5266b930c9b015bbdd95b90f7f6714",
+          "bytes": 34616
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/LGPL-2.1-only.txt",
+        "shared-license-references/MPL-1.1.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4-1.1",
+      "license_declaration": "GPL  LGPL  MIT",
+      "metadata_sha256": "e46f5021e95a0e487629ec1e2d90fa1cbc4460a6a2faab59bbc57c45ca68eb7c",
+      "file_list_sha256": "1eaff15b8e5816f7abb0d0eb602be43853c62fbe8df0999f3a3e32371cc2cd80",
+      "libraries": [
+        {
+          "path": "/usr/lib/libcom_err.so.2",
+          "resolved": "/usr/lib/libcom_err.so.2.1",
+          "sha256": "d08452c4fc1ff493f1ff2a5a37203672e60c040bae88c7f4081c9e87e987e5bc",
+          "bytes": 18376
+        }
+      ],
+      "reference_documents": [],
+      "unresolved_declaration_tokens": [
+        "GPL",
+        "LGPL",
+        "MIT"
+      ],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "enchant",
+      "version": "2.8.21-1.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "f621ef2aeac6ac266e5edcecbf2f5bfb136c940da1168ca3a130afc385769bdb",
+      "file_list_sha256": "3487e61841386829827e63593b893e110238cba82a1325160849f2e80a371778",
+      "libraries": [
+        {
+          "path": "/usr/lib/libenchant-2.so.2",
+          "resolved": "/usr/lib/libenchant-2.so.2.8.21",
+          "sha256": "c48df94eba2cb56bcba1a3bb02aa3c1a7580f854039ec61b3772346fe4fed7c0",
+          "bytes": 71632
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/LGPL-2.1-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "fribidi",
+      "version": "1.0.17-1.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "30f05896863b5314c465fca545bb15a4b38e05eed156c72d5a47142c7fe0ba30",
+      "file_list_sha256": "e80538c1e4815f294c4d81d28b4073f48d4786949d3e6712384be8e3aaeb4e18",
+      "libraries": [
+        {
+          "path": "/usr/lib/libfribidi.so.0",
+          "resolved": "/usr/lib/libfribidi.so.0.4.0",
+          "sha256": "7f3e7e164c2b1621a09d6f2f813a1152e41f85f9294bc83a89e9f925f1d2d2f7",
+          "bytes": 145464
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/LGPL-2.1-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "gdk-pixbuf2",
+      "version": "2.44.8-1.1",
+      "license_declaration": "LGPL-2.0-or-later",
+      "metadata_sha256": "96b2e882e9268c96fc1d809ea5501b1fd7a92d84c5d410ff2130d39470691ca8",
+      "file_list_sha256": "071508bc478a0fa8034c107fd4f204f1d8d49de0a919805cf3ba3065232ecb9d",
+      "libraries": [
+        {
+          "path": "/usr/lib/libgdk_pixbuf-2.0.so.0",
+          "resolved": "/usr/lib/libgdk_pixbuf-2.0.so.0.4400.8",
+          "sha256": "5c07d4f397457cfb027059edda76aff275db838702d370384af66f211c46269b",
+          "bytes": 322744
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/LGPL-2.0-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "glib2",
+      "version": "2.90.1-1.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "e8d36d59f93ca6fe51096b63a078550982c560c56c8eca147baed7ce6407017f",
+      "file_list_sha256": "1bff7a4230a85881036ade9a3527035c4c4c438f75ef59093916fa115f8d709e",
+      "libraries": [
+        {
+          "path": "/usr/lib/libgobject-2.0.so.0",
+          "resolved": "/usr/lib/libgobject-2.0.so.0.9000.1",
+          "sha256": "3c6010b8c4c6483ed639109a6154aa64b76349ea9cc2b80bfc3b75e61404d3b3",
+          "bytes": 464992
+        },
+        {
+          "path": "/usr/lib/libglib-2.0.so.0",
+          "resolved": "/usr/lib/libglib-2.0.so.0.9000.1",
+          "sha256": "ba8385e7df96155348ddd165a202cb0140eb23bb80f7599f377251290d0e13b6",
+          "bytes": 1592776
+        },
+        {
+          "path": "/usr/lib/libgio-2.0.so.0",
+          "resolved": "/usr/lib/libgio-2.0.so.0.9000.1",
+          "sha256": "a846ed7a84d60c5753d1026203cbedd8fb063f5b3d0e0d95812cc6f315a5e29e",
+          "bytes": 2083808
+        },
+        {
+          "path": "/usr/lib/libgmodule-2.0.so.0",
+          "resolved": "/usr/lib/libgmodule-2.0.so.0.9000.1",
+          "sha256": "09b7302fe1571d4cb61b88268c5ddf7a10873ff69d902019153a4f5f7a071bfe",
+          "bytes": 22464
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/LGPL-2.1-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "glibc",
+      "version": "2.44+r50+g1848099f063e-3",
+      "license_declaration": "GPL-2.0-or-later  LGPL-2.1-or-later",
+      "metadata_sha256": "468a15b957de3550e2caa11659fcf8765d2cf09a980392bd734169ef57ae8666",
+      "file_list_sha256": "95f429a7a491dedb8fb58081eb29dc1ffabcf0b0234e785e55bdaf15819e9aa1",
+      "libraries": [
+        {
+          "path": "/usr/lib/libm.so.6",
+          "resolved": "/usr/lib/libm.so.6",
+          "sha256": "58b6b82e39d59d7810d402ba4ec34359fde058204fdb7cd5a269fda256a35421",
+          "bytes": 1075616
+        },
+        {
+          "path": "/usr/lib/libc.so.6",
+          "resolved": "/usr/lib/libc.so.6",
+          "sha256": "071e34179e645b25f8a8c2e7108894dc665caa9f5f8c939cd579a75b6638bc3f",
+          "bytes": 2440544
+        },
+        {
+          "path": "/usr/lib64/ld-linux-x86-64.so.2",
+          "resolved": "/usr/lib/ld-linux-x86-64.so.2",
+          "sha256": "2a950d46575efa0210d22440988f5a6b4507ebddc6c86d9a42e6e7ef6f01463e",
+          "bytes": 283632
+        },
+        {
+          "path": "/usr/lib/libresolv.so.2",
+          "resolved": "/usr/lib/libresolv.so.2",
+          "sha256": "2d7d7eeb48ccdaacc79f0d74ea3d8633b08d27548b0df8b9cef3c78aff21bc9e",
+          "bytes": 72000
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/GPL-2.0-or-later.txt",
+        "shared-license-references/LGPL-2.1-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "glycin",
+      "version": "2.2.4-1.1",
+      "license_declaration": "MPL-2.0 OR LGPL-2.1-or-later",
+      "metadata_sha256": "9a7cb9ddd3aa7ce7db3d808b4d4f9539888ac31c19195f3ab00eafcfe9112be0",
+      "file_list_sha256": "c4ec64b3e64b5832124f6402cfe79a0db9be53982e5f6f7cd9fe5f520e507745",
+      "libraries": [
+        {
+          "path": "/usr/lib/libglycin-2.so.0",
+          "resolved": "/usr/lib/libglycin-2.so.0",
+          "sha256": "81b7878b352e6765ed548122a7baff219d6a751e4ec71433e768809c03257e85",
+          "bytes": 4763104
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/MPL-2.0.txt",
+        "shared-license-references/LGPL-2.1-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "gst-plugins-base-libs",
+      "version": "1.28.8-1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "882d952391b2a088a90da277c0ba4505f67ea62f33d9f4695c2f8ba94372723c",
+      "file_list_sha256": "d81b702a4c082f434a29d0f37ff6388b4be52b586981e307a393a7c15bc8c529",
+      "libraries": [
+        {
+          "path": "/usr/lib/libgstallocators-1.0.so.0",
+          "resolved": "/usr/lib/libgstallocators-1.0.so.0.2808.0",
+          "sha256": "28b4e457beccdc4698fd3aff585d84a09c50a9077ca4ebe16a1d8138e075cd4b",
+          "bytes": 34776
+        },
+        {
+          "path": "/usr/lib/libgstapp-1.0.so.0",
+          "resolved": "/usr/lib/libgstapp-1.0.so.0.2808.0",
+          "sha256": "f4b063dd7a135b5ad07622e00afad0b0dee951983e2cf1f6d3eec631f769b38b",
+          "bytes": 100520
+        },
+        {
+          "path": "/usr/lib/libgstpbutils-1.0.so.0",
+          "resolved": "/usr/lib/libgstpbutils-1.0.so.0.2808.0",
+          "sha256": "0e3deda4262a80cef02f1368d3a53cb440419efc2ecdc632c6468c986147693f",
+          "bytes": 276600
+        },
+        {
+          "path": "/usr/lib/libgstaudio-1.0.so.0",
+          "resolved": "/usr/lib/libgstaudio-1.0.so.0.2808.0",
+          "sha256": "8ebb4d0e24eee49a2fe7f98a1b87e84d514a6c4813a54b9a55c92621a2430fc0",
+          "bytes": 563584
+        },
+        {
+          "path": "/usr/lib/libgsttag-1.0.so.0",
+          "resolved": "/usr/lib/libgsttag-1.0.so.0.2808.0",
+          "sha256": "38e7c3483786172c0899d20bafb9b06499e1403de76f9d25b4250de5e036a7d1",
+          "bytes": 256104
+        },
+        {
+          "path": "/usr/lib/libgstvideo-1.0.so.0",
+          "resolved": "/usr/lib/libgstvideo-1.0.so.0.2808.0",
+          "sha256": "ffb1c78114c9ba76007b6f452afb7b39264eb50b235e179ddb72e1f548a36200",
+          "bytes": 903768
+        },
+        {
+          "path": "/usr/lib/libgstgl-1.0.so.0",
+          "resolved": "/usr/lib/libgstgl-1.0.so.0.2808.0",
+          "sha256": "9518fa3828d77e633d8ce2159ef87619d91a6fbc67add8318fbf0d75a47aed85",
+          "bytes": 614104
+        },
+        {
+          "path": "/usr/lib/libgstfft-1.0.so.0",
+          "resolved": "/usr/lib/libgstfft-1.0.so.0.2808.0",
+          "sha256": "f6bb2dbb98c53ba2128c977f3e6b82a78a8b618ac832c3e14bbec2d7dac88568",
+          "bytes": 42880
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/LGPL-2.1-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "gstreamer",
+      "version": "1.28.8-1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "fe523c84cf3c91bcf2c0dfd7f7b38394b18afbed2e44f44126b33f32dfa5dc9a",
+      "file_list_sha256": "c01bd489388f7519123caac8ce14dc3f5a4d4123e933a29a8d8d68fb884d94d8",
+      "libraries": [
+        {
+          "path": "/usr/lib/libgstbase-1.0.so.0",
+          "resolved": "/usr/lib/libgstbase-1.0.so.0.2808.0",
+          "sha256": "b94947f16769f9861604ab90aee32eb144f31414d2308ad5bb1fe9b99a4740a3",
+          "bytes": 550864
+        },
+        {
+          "path": "/usr/lib/libgstreamer-1.0.so.0",
+          "resolved": "/usr/lib/libgstreamer-1.0.so.0.2808.0",
+          "sha256": "951ee3fed50a353d77243915ba42633ca9b592c699ac0e08b455774c86bcd6e0",
+          "bytes": 1514032
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/LGPL-2.1-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "gtk3",
+      "version": "1:3.24.52-2.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "a72f9923f9bcfe3f98d909c898d0063d1a2803a76bffc7fe55debce7dabdeea3",
+      "file_list_sha256": "fded46358112fb73b94ee52d2aa53f761157fc3f18dbacc07fcfda45a8bfa6ce",
+      "libraries": [
+        {
+          "path": "/usr/lib/libgdk-3.so.0",
+          "resolved": "/usr/lib/libgdk-3.so.0.2420.32",
+          "sha256": "a88dc36dbdf54ff5058ecd58289d043820d2878d386458c61057631e1aa46814",
+          "bytes": 1095976
+        },
+        {
+          "path": "/usr/lib/libgtk-3.so.0",
+          "resolved": "/usr/lib/libgtk-3.so.0.2420.32",
+          "sha256": "4aedfbf5b56bea8840596a24eef1f8b7de6706b5a351c13820a6a2b16dab5084",
+          "bytes": 8139352
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/LGPL-2.1-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "json-glib",
+      "version": "1.10.8-1.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "edf69a38150b02393b9d344794fae48d47e1d966ab5dd1691398f6f8b050a10f",
+      "file_list_sha256": "837282daf68de5c86a09ea2a74142ab1f10f3e7c02ab4b826d1ff0da93859ab2",
+      "libraries": [
+        {
+          "path": "/usr/lib/libjson-glib-1.0.so.0",
+          "resolved": "/usr/lib/libjson-glib-1.0.so.0.1000.8",
+          "sha256": "7c4e8eb47555ad2b2f122bfc7037b6de3a5317f33c3bb75405a8aad203bec58c",
+          "bytes": 182304
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/LGPL-2.1-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "keyutils",
+      "version": "1.6.3-4.1",
+      "license_declaration": "GPL-2.0-or-later  LGPL-2.1-or-later",
+      "metadata_sha256": "8c8cd9a050b403ee0b77c4ae8d6c4ef48cf39f36a322fb4afd384fdfedc04a94",
+      "file_list_sha256": "8e424a2e7208acda4974f0f420204880b65afc238cba25f752afcec6a18c8f5e",
+      "libraries": [
+        {
+          "path": "/usr/lib/libkeyutils.so.1",
+          "resolved": "/usr/lib/libkeyutils.so.1.10",
+          "sha256": "728c0221c28e6f463774c0e88f1b5c07d90678b81af5c3f7892683dc56dd9340",
+          "bytes": 22480
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/GPL-2.0-or-later.txt",
+        "shared-license-references/LGPL-2.1-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "libcloudproviders",
+      "version": "0.4.1-1.1",
+      "license_declaration": "LGPL-3.0-or-later",
+      "metadata_sha256": "93cdab4dc556873a2fdec50fb7e96daae35716bb65288ae284463e49defb45c8",
+      "file_list_sha256": "089116d1bbdffe556fdff0dc7cee7606b372d2170c292bc9d65ec8b26bce050c",
+      "libraries": [
+        {
+          "path": "/usr/lib/libcloudproviders.so.0",
+          "resolved": "/usr/lib/libcloudproviders.so.0.4.1",
+          "sha256": "22be5da73ed0ac03400d6e1e50ee76183bd0b910a17392148333f201a368368a",
+          "bytes": 96304
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/LGPL-3.0-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "libdatrie",
+      "version": "0.2.14-1.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "b77a2c5c78b8f00b91ffab2edd869a10d1310f405879869904e911a9205b6dbf",
+      "file_list_sha256": "8ec7309011046e02be1fbd701ef019942ddb590ef98d4843ac89f64d001e2059",
+      "libraries": [
+        {
+          "path": "/usr/lib/libdatrie.so.1",
+          "resolved": "/usr/lib/libdatrie.so.1.4.1",
+          "sha256": "0ef322bbecbe10b855535ddf65fa6b43e6ac31d82021121247cfa46a20f4c51a",
+          "bytes": 30672
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/LGPL-2.1-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "libelf",
+      "version": "0.197-1",
+      "license_declaration": "GPL-2.0-or-later OR LGPL-3.0-or-later",
+      "metadata_sha256": "6c1a769c9c4796d084c7a31b8004a53f3ef6be462ea4c8322952ac005543070a",
+      "file_list_sha256": "46b3d38c37800caebeb9b9cb2f28147306be417f188b95dc8136dfebd82b6fb3",
+      "libraries": [
+        {
+          "path": "/usr/lib/libdw.so.1",
+          "resolved": "/usr/lib/libdw-0.197.so",
+          "sha256": "a89708a8f51ac2969c33cbb2f56a9209f18447a652b6f14ba84453476fa63c3e",
+          "bytes": 662568
+        },
+        {
+          "path": "/usr/lib/libelf.so.1",
+          "resolved": "/usr/lib/libelf-0.197.so",
+          "sha256": "1cff588f1129943c7391fab3e16d95eaa6586cf3c0483e7f95e50784f1389d94",
+          "bytes": 120920
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/GPL-2.0-or-later.txt",
+        "shared-license-references/LGPL-3.0-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "libgudev",
+      "version": "238-4.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "a435d4bc9722dd41aa99d4ba4921f2fb3646621ea001b5dc25aa536483af1feb",
+      "file_list_sha256": "1d7d2c638f4addb181cb40388a10738c9c6639d6cdc1f4a33b42eb8531d1be37",
+      "libraries": [
+        {
+          "path": "/usr/lib/libgudev-1.0.so.0",
+          "resolved": "/usr/lib/libgudev-1.0.so.0.3.0",
+          "sha256": "7b6c96417f403a81cd3d4f32ce0fa70b9b9331218da4ddaf8fc7066b5388d658",
+          "bytes": 47144
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/LGPL-2.1-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "libidn2",
+      "version": "2.3.8-1.1",
+      "license_declaration": "GPL2  LGPL3",
+      "metadata_sha256": "24512dee9d2b4b85fb250a98a6e78847cbef78aca23a0a12a831f23b590b4619",
+      "file_list_sha256": "09546e3f1e44ad3565ddefc7fdfbb5f564cd77d7e92ad0ec377a38b695badae5",
+      "libraries": [
+        {
+          "path": "/usr/lib/libidn2.so.0",
+          "resolved": "/usr/lib/libidn2.so.0.4.0",
+          "sha256": "d5ed33d85ffb9a8a8d592bb6418963c7752636725e19890e68aac517f93593d8",
+          "bytes": 137160
+        }
+      ],
+      "reference_documents": [],
+      "unresolved_declaration_tokens": [
+        "GPL2",
+        "LGPL3"
+      ],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "libmanette",
+      "version": "0.2.13-2.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "308747878301d9f17f5c9f8e5facd99c452d4d0d75bbd8bc95d48267b165d4b5",
+      "file_list_sha256": "e442c59e262766f2ee7dec96452632e5975c4242f1b772f3684dca6720f2eec8",
+      "libraries": [
+        {
+          "path": "/usr/lib/libmanette-0.2.so.0",
+          "resolved": "/usr/lib/libmanette-0.2.so.0",
+          "sha256": "2ed1c120659b1d872cde1789d8459cd6e72f79aaa009677a11c940d968308ebb",
+          "bytes": 334008
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/LGPL-2.1-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "libseccomp",
+      "version": "2.6.0-1.1",
+      "license_declaration": "LGPL-2.1-only",
+      "metadata_sha256": "668eb64cd8e8442c5a47bdd2e276e1cbe39da4ae1c9fe69e9fb41eef60dc24cb",
+      "file_list_sha256": "7b54028be8dec32b1bd32d3018f86c3688a80b03ee9825893cfebb57e759f4c9",
+      "libraries": [
+        {
+          "path": "/usr/lib/libseccomp.so.2",
+          "resolved": "/usr/lib/libseccomp.so.2.6.0",
+          "sha256": "5cd82027e6ab3dba31ee44200bb07f364a9f8e881d073fefbdf15a65cee8005c",
+          "bytes": 206864
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/LGPL-2.1-only.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "libsecret",
+      "version": "0.21.8.2-1.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "f2907e3d3938d9efce95eb548242b9bfd794cff52652c0f65beb51638d8eba7d",
+      "file_list_sha256": "e77922f36574388888935b9c5d67b802bd67e34ae1ffbc66fe2eebfa04f0ff8a",
+      "libraries": [
+        {
+          "path": "/usr/lib/libsecret-1.so.0",
+          "resolved": "/usr/lib/libsecret-1.so.0.0.0",
+          "sha256": "7a4b7854013da16b6504f2d6341a31ffb241f7fb459e0afafce69a72ede66076",
+          "bytes": 313376
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/LGPL-2.1-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "libsoup3",
+      "version": "3.8.1-1.1",
+      "license_declaration": "LGPL-2.0-or-later",
+      "metadata_sha256": "6b2df46dcb751975ec64b2bce989539f4b0ca72ff77a221a29e99ad85fc41270",
+      "file_list_sha256": "a51d16568fddf5399a3889b0d90a87916a98bb4ba1d2aeb78fec74bf9ef542ba",
+      "libraries": [
+        {
+          "path": "/usr/lib/libsoup-3.0.so.0",
+          "resolved": "/usr/lib/libsoup-3.0.so.0.8.1",
+          "sha256": "ed45ff95a411cbe68502d827f735e6248e6d789494b46b2d75821aa7318bfe24",
+          "bytes": 748120
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/LGPL-2.0-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "libthai",
+      "version": "0.1.30-1.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "8bed6910795a589c47dfcab7b01d812ff2216e7f6ad6440fa517863c869889a0",
+      "file_list_sha256": "7a4d0839a15ad28a343a0842c34bb39665898806cddf81225d74590c54746b0a",
+      "libraries": [
+        {
+          "path": "/usr/lib/libthai.so.0",
+          "resolved": "/usr/lib/libthai.so.0.3.2",
+          "sha256": "ff9a54b49cf07700969d27ae96d001e902187ab7c21d3ee0459fb44ec3aae973",
+          "bytes": 48192
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/LGPL-2.1-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "libunistring",
+      "version": "1.4.2-1.1",
+      "license_declaration": "GPL-2.0-or-later  LGPL-3.0-or-later",
+      "metadata_sha256": "fb3535ecc2e6821a32e12841c9cf0a28de04d81dad24256647063a60855f9f17",
+      "file_list_sha256": "8b32e366db99d15d935f7c13fef9864b33055c017bef545fe41fa777f11a54b4",
+      "libraries": [
+        {
+          "path": "/usr/lib/libunistring.so.5",
+          "resolved": "/usr/lib/libunistring.so.5.2.1",
+          "sha256": "9c87875051cffdbc4376ba6f81e8d697ec93125c9606c1d026d50817c1cfc939",
+          "bytes": 2062384
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/GPL-2.0-or-later.txt",
+        "shared-license-references/LGPL-3.0-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "pango",
+      "version": "1:1.58.2-1.1",
+      "license_declaration": "LGPL-2.0-or-later",
+      "metadata_sha256": "1399677d3dfd3638e002790dd8193bafdd2d91cae940731d60343bb03dde0163",
+      "file_list_sha256": "3fcdb8824a49821a718d2004f52946d3856bfed6a192f6e555880b2f659ad45b",
+      "libraries": [
+        {
+          "path": "/usr/lib/libpango-1.0.so.0",
+          "resolved": "/usr/lib/libpango-1.0.so.0.5800.2",
+          "sha256": "3fb8cf2a735cc38de11a58bf3b8dfa6461c384fda9d52b2641657fb56159eeba",
+          "bytes": 507656
+        },
+        {
+          "path": "/usr/lib/libpangocairo-1.0.so.0",
+          "resolved": "/usr/lib/libpangocairo-1.0.so.0.5800.2",
+          "sha256": "da272951a7856577ee8a9c11c3f43d621e42a49be82b81b1ecf8bd41b32e6d62",
+          "bytes": 71688
+        },
+        {
+          "path": "/usr/lib/libpangoft2-1.0.so.0",
+          "resolved": "/usr/lib/libpangoft2-1.0.so.0.5800.2",
+          "sha256": "564f8607ab9393fa0da68ac088dc2a88541c9d478224b8481dc10772caa3db1b",
+          "bytes": 128984
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/LGPL-2.0-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "systemd-libs",
+      "version": "262.1-1",
+      "license_declaration": "LGPL-2.1-or-later  CC0-1.0  GPL-2.0-or-later WITH Linux-syscall-note",
+      "metadata_sha256": "c7d36ab2afa341a77ae5470a41e9c925a291511458b5a65adb479c0ed37b6686",
+      "file_list_sha256": "ff8185d8c452f05e37045dc93fefed0e8a730d3b8704f9f4dd764fd865b6d8be",
+      "libraries": [
+        {
+          "path": "/usr/lib/libsystemd.so.0",
+          "resolved": "/usr/lib/libsystemd.so.0.45.0",
+          "sha256": "1666c3ef4591827c32abb1f62d7556656c038cd2078b0a8ded73de9a33442802",
+          "bytes": 1345056
+        },
+        {
+          "path": "/usr/lib/libudev.so.1",
+          "resolved": "/usr/lib/libudev.so.1.7.15",
+          "sha256": "dd636932094404444ce8319c89d6074936322f96a8f80e08e22f71c295a84d9d",
+          "bytes": 326752
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/LGPL-2.1-or-later.txt",
+        "shared-license-references/CC0-1.0.txt",
+        "shared-license-references/GPL-2.0-or-later.txt",
+        "shared-license-references/Linux-syscall-note.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    },
+    {
+      "name": "tinysparql",
+      "version": "3.12.0-1",
+      "license_declaration": "GPL-2.0-or-later",
+      "metadata_sha256": "2492f0ec3cd5ad149a16ba6fa14d665added51c9c945b49ea6f0ff56c7293b26",
+      "file_list_sha256": "9b1847b3ec365481b832868a661255773eaf4b614f283483c77f3901e72f08a6",
+      "libraries": [
+        {
+          "path": "/usr/lib/libtinysparql-3.0.so.0",
+          "resolved": "/usr/lib/libtinysparql-3.0.so.0.1200.0",
+          "sha256": "b61583dcc2306fd29b3e40ccfe9414d09e69b977b767f21480d9f13b45e02452",
+          "bytes": 875792
+        }
+      ],
+      "reference_documents": [
+        "shared-license-references/GPL-2.0-or-later.txt"
+      ],
+      "unresolved_declaration_tokens": [],
+      "package_originals_still_missing": true,
+      "license_choice_made": false
+    }
+  ],
+  "shared_reference_documents": [
+    {
+      "installed": "/usr/share/licenses/spdx/LGPL-2.1-or-later.txt",
+      "archive": "shared-license-references/LGPL-2.1-or-later.txt",
+      "sha256": "5749785c8bdefafcb5d798270ed0a967036fe2ca63dcedade1627565dfef81d2",
+      "bytes": 26001,
+      "source": "licenses package shared SPDX text; not a package-specific copyright notice"
+    },
+    {
+      "installed": "/usr/share/licenses/spdx/LGPL-2.1-only.txt",
+      "archive": "shared-license-references/LGPL-2.1-only.txt",
+      "sha256": "5749785c8bdefafcb5d798270ed0a967036fe2ca63dcedade1627565dfef81d2",
+      "bytes": 26001,
+      "source": "licenses package shared SPDX text; not a package-specific copyright notice"
+    },
+    {
+      "installed": "/usr/share/licenses/spdx/MPL-1.1.txt",
+      "archive": "shared-license-references/MPL-1.1.txt",
+      "sha256": "6214f8b1300bb9f37b16ebc146f8f61af0187e0025042ff95c8b3030744a8795",
+      "bytes": 23669,
+      "source": "licenses package shared SPDX text; not a package-specific copyright notice"
+    },
+    {
+      "installed": "/usr/share/licenses/spdx/LGPL-2.0-or-later.txt",
+      "archive": "shared-license-references/LGPL-2.0-or-later.txt",
+      "sha256": "86dc99d7e5060915ab1dfc1378b7dd351c62088bfa74067e8aa1868c6fdba7d8",
+      "bytes": 24877,
+      "source": "licenses package shared SPDX text; not a package-specific copyright notice"
+    },
+    {
+      "installed": "/usr/share/licenses/spdx/GPL-2.0-or-later.txt",
+      "archive": "shared-license-references/GPL-2.0-or-later.txt",
+      "sha256": "aaf135472f81c5b4a0dca9367e5bb5e9750032b5bebe5442b36e4c0a47430df3",
+      "bytes": 17337,
+      "source": "licenses package shared SPDX text; not a package-specific copyright notice"
+    },
+    {
+      "installed": "/usr/share/licenses/spdx/MPL-2.0.txt",
+      "archive": "shared-license-references/MPL-2.0.txt",
+      "sha256": "66a3107d5ad6a058aab753eaac2047ccb2ed0e39465dd0fe5844da3e300d5172",
+      "bytes": 16727,
+      "source": "licenses package shared SPDX text; not a package-specific copyright notice"
+    },
+    {
+      "installed": "/usr/share/licenses/spdx/LGPL-3.0-or-later.txt",
+      "archive": "shared-license-references/LGPL-3.0-or-later.txt",
+      "sha256": "996af0513df21f7496288951c41428a03c174e9e4a9d63665c57d670f845ccb1",
+      "bytes": 42098,
+      "source": "licenses package shared SPDX text; not a package-specific copyright notice"
+    },
+    {
+      "installed": "/usr/share/licenses/spdx/CC0-1.0.txt",
+      "archive": "shared-license-references/CC0-1.0.txt",
+      "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+      "bytes": 7048,
+      "source": "licenses package shared SPDX text; not a package-specific copyright notice"
+    },
+    {
+      "installed": "/usr/share/licenses/spdx/exceptions/Linux-syscall-note.txt",
+      "archive": "shared-license-references/Linux-syscall-note.txt",
+      "sha256": "5bcef4fedbfc08776630e65d5d0d074dd31208037eddb167ca46a9ec4f737764",
+      "bytes": 638,
+      "source": "licenses package shared SPDX text; not a package-specific copyright notice"
+    }
+  ],
+  "summary": {
+    "packages": 28,
+    "fully_recognized_shared_reference_tokens": 26,
+    "unique_shared_texts": 9,
+    "original_text_gaps_remaining": 28
+  },
+  "no_library_binaries_or_private_package_metadata_copied": true,
+  "tinysparql": {
+    "package": "3.12.0-1",
+    "upstream_version": "3.12.0",
+    "downloads": [
+      {
+        "url": "https://download.gnome.org/sources/tinysparql/3.12/tinysparql-3.12.0.tar.xz",
+        "file": "tinysparql-3.12.0.tar.xz",
+        "bytes": 2402408,
+        "sha256": "40e3e3ae9811ae07a94ac7dfe8259f218679ebb1c9bc98d7ab345b2405926b57"
+      },
+      {
+        "url": "https://download.gnome.org/sources/tinysparql/3.12/tinysparql-3.12.0.sha256sum",
+        "file": "tinysparql-3.12.0.sha256sum",
+        "bytes": 180,
+        "sha256": "daf547631f570ffc548831a5e1d2cf57d372dbf6e20161101f050cf8ba45171b"
+      }
+    ],
+    "official_checksum_matches": true,
+    "root_copying_says": "libtracker-common and libtracker-sparql LGPLv2.1+; other code GPLv2+; libstemmer BSD-3-clause",
+    "installed_header": {
+      "path": "/usr/include/tinysparql-3.0/tracker-connection.h",
+      "sha256": "a1c61b98c9e343e051d81f07f71923c90de0c6000417d0b0bfec9585c9bda0f4",
+      "same_bytes_as_upstream": true
+    },
+    "source_excerpts": [
+      {
+        "archive_member": "tinysparql-3.12.0/COPYING",
+        "file": "source-excerpts/COPYING",
+        "sha256": "0504070c8b8dfbaaf724523636c67867ae9c7e9ae2c47d06176d754e29a9af8e",
+        "bytes": 224
+      },
+      {
+        "archive_member": "tinysparql-3.12.0/COPYING.GPL",
+        "file": "source-excerpts/COPYING.GPL",
+        "sha256": "e674af6e1e8e7c8cacde1259a86ccf9824b766439ef40624979963a2b243c0b0",
+        "bytes": 17997
+      },
+      {
+        "archive_member": "tinysparql-3.12.0/COPYING.LGPL",
+        "file": "source-excerpts/COPYING.LGPL",
+        "sha256": "a9bdde5616ecdd1e980b44f360600ee8783b1f99b8cc83a2beb163a0a390e861",
+        "bytes": 26527
+      },
+      {
+        "archive_member": "tinysparql-3.12.0/src/common/meson.build",
+        "file": "source-excerpts/src/common/meson.build",
+        "sha256": "e36db92f689320e6bd9643a8d646bfbe5424e2f6981480523ea812d8a24723f5",
+        "bytes": 2651
+      },
+      {
+        "archive_member": "tinysparql-3.12.0/src/common/tracker-term-utils.c",
+        "file": "source-excerpts/src/common/tracker-term-utils.c",
+        "sha256": "6a50c98630759536b55b7c9bd14e3f3fe9359c26374ba817d58158011001402d",
+        "bytes": 4440
+      },
+      {
+        "archive_member": "tinysparql-3.12.0/src/common/tracker-term-utils.h",
+        "file": "source-excerpts/src/common/tracker-term-utils.h",
+        "sha256": "005702adbe35a671742877ff7c3b4cbfbc07f2e6f6130d67e771fba5d1666c9a",
+        "bytes": 1362
+      },
+      {
+        "archive_member": "tinysparql-3.12.0/src/libtinysparql/core/meson.build",
+        "file": "source-excerpts/src/libtinysparql/core/meson.build",
+        "sha256": "e20715fc2872f14aa4c27c2645ce98beffa591b8c012fea08e9d25a6f0f6a9b1",
+        "bytes": 1052
+      },
+      {
+        "archive_member": "tinysparql-3.12.0/src/libtinysparql/core/tracker-collation.c",
+        "file": "source-excerpts/src/libtinysparql/core/tracker-collation.c",
+        "sha256": "fb388c4b316061b9fc2d52b08972c8d85de3a3611aeba5ea1cc894361eea3133",
+        "bytes": 3806
+      },
+      {
+        "archive_member": "tinysparql-3.12.0/src/libtinysparql/meson.build",
+        "file": "source-excerpts/src/libtinysparql/meson.build",
+        "sha256": "e70620841ece835f67d25c24b3b8c7803e1cc181dec6931aab3c71e9133a3489",
+        "bytes": 7863
+      },
+      {
+        "archive_member": "tinysparql-3.12.0/src/libtinysparql/tracker-connection.h",
+        "file": "source-excerpts/src/libtinysparql/tracker-connection.h",
+        "sha256": "a1c61b98c9e343e051d81f07f71923c90de0c6000417d0b0bfec9585c9bda0f4",
+        "bytes": 18635
+      }
+    ],
+    "source_header_classification": {
+      "lgpl_headers": 155,
+      "gpl_headers": [
+        "tinysparql-3.12.0/src/common/tracker-term-utils.c",
+        "tinysparql-3.12.0/src/common/tracker-term-utils.h",
+        "tinysparql-3.12.0/src/libtinysparql/core/tracker-collation.c"
+      ]
+    },
+    "unresolved": "Package declaration is GPL-2.0-or-later; root COPYING states LGPL for libraries, while three library/common source headers state GPL. Meson lists tracker-collation.c in core_files and tracker-term-utils.c in tracker_common_sources. Do not silently override individual headers or infer proprietary-distribution compatibility; final license scope needs resolution. This inspection did not reproduce the distribution library build or its link map."
+  },
+  "raw_directory": ".tools/runtime/native-license-review-2026-10-28",
+  "raw_report_sha256": "278db1ed1f8e5681366709819fb0f890cc613f1bd08186587660d94c69c5521b",
+  "primary_sources": [
+    "https://archlinux.org/packages/core/any/licenses/files/",
+    "https://download.gnome.org/sources/tinysparql/3.12/tinysparql-3.12.0.tar.xz",
+    "https://download.gnome.org/sources/tinysparql/3.12/tinysparql-3.12.0.sha256sum",
+    "https://gnome.pages.gitlab.gnome.org/tinysparql/"
+  ],
+  "decision": "Materials and targeted source/ELF applicability evidence prepared; final native distribution remains unresolved. Shared SPDX references do not fill package-specific-original gaps. TinySPARQL library source build/call-path conflict remains; no LGPL-only clearance or application-license change is inferred.",
+  "build_scope_followup": {
+    "captured_at": "2026-10-28T11:44:26.368263+00:00",
+    "scope": "Targeted read-only static ELF dependency and release-source build selection; current ordinary binary is older than the workspace and is not a final candidate. No new full loader inventory, library rebuild, link map, code-level binary provenance, license clearance, or package signature verification.",
+    "bindings": {
+      "application": {
+        "path": ".tools/target/release/anime-wallpaper",
+        "sha256": "d0ab38728be412e65420d6d81f499e0ba346a24e41ea16853065bb9a69662dee",
+        "bytes": 27856440
+      },
+      "gtk": {
+        "path": "/usr/lib/libgtk-3.so.0.2420.32",
+        "sha256": "4aedfbf5b56bea8840596a24eef1f8b7de6706b5a351c13820a6a2b16dab5084",
+        "bytes": 8139352
+      },
+      "tinysparql": {
+        "path": "/usr/lib/libtinysparql-3.0.so.0.1200.0",
+        "sha256": "b61583dcc2306fd29b3e40ccfe9414d09e69b977b767f21480d9f13b45e02452",
+        "bytes": 875792
+      },
+      "package": {
+        "path": "/var/cache/pacman/pkg/tinysparql-3.12.0-1-x86_64.pkg.tar.zst",
+        "sha256": "f2f75be63d3d9d76a68275f4d3749cc429c924ccd90203e1ae60c8900d518498",
+        "bytes": 1113070,
+        "library_same_as_installed": true,
+        "signature_reverified": false
+      }
+    },
+    "dt_needed": {
+      "application": [
+        "libgdk-3.so.0",
+        "libgdk_pixbuf-2.0.so.0",
+        "libcairo.so.2",
+        "libgobject-2.0.so.0",
+        "libglib-2.0.so.0",
+        "libdbus-1.so.3",
+        "libwebkit2gtk-4.1.so.0",
+        "libgtk-3.so.0",
+        "libsoup-3.0.so.0",
+        "libgio-2.0.so.0",
+        "libjavascriptcoregtk-4.1.so.0",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "gtk": [
+        "libgdk-3.so.0",
+        "libgmodule-2.0.so.0",
+        "libglib-2.0.so.0",
+        "libgobject-2.0.so.0",
+        "libgio-2.0.so.0",
+        "libpangocairo-1.0.so.0",
+        "libpango-1.0.so.0",
+        "libcairo.so.2",
+        "libharfbuzz.so.0",
+        "libpangoft2-1.0.so.0",
+        "libfontconfig.so.1",
+        "libfribidi.so.0",
+        "libcairo-gobject.so.2",
+        "libgdk_pixbuf-2.0.so.0",
+        "libatk-1.0.so.0",
+        "libepoxy.so.0",
+        "libm.so.6",
+        "libXi.so.6",
+        "libX11.so.6",
+        "libatk-bridge-2.0.so.0",
+        "libcloudproviders.so.0",
+        "libtinysparql-3.0.so.0",
+        "libXfixes.so.3",
+        "libc.so.6"
+      ],
+      "tinysparql": [
+        "libglib-2.0.so.0",
+        "libgio-2.0.so.0",
+        "libgobject-2.0.so.0",
+        "libm.so.6",
+        "libgmodule-2.0.so.0",
+        "libjson-glib-1.0.so.0",
+        "libxml2.so.16",
+        "libsqlite3.so.0",
+        "libc.so.6"
+      ]
+    },
+    "dependency_path": [
+      "application:libgtk-3.so.0",
+      "gtk:libtinysparql-3.0.so.0"
+    ],
+    "package_build": {
+      "version": "3.12.0-1",
+      "license": "GPL-2.0-or-later",
+      "pkgbuild_sha256": "fa9c67430977322762fef9b5b9e24c9cceba4611a5fd29cdf0ab90311ee970e6",
+      "strip": true,
+      "lto": true
+    },
+    "source_build_chain": [
+      "src/libtinysparql/core/meson.build unconditionally lists tracker-collation.c in core_files",
+      "src/libtinysparql/meson.build adds core_files to tracker-sparql-private",
+      "libtinysparql-3.0 link_whole includes tracker-sparql-private",
+      "tracker-db-interface-sqlite.c:2027-2032 supplies tracker_collation_utf8_title to sqlite3_create_collation_v2"
+    ],
+    "terminal_utils_references": [
+      "tinysparql-3.12.0/src/cli/tracker-export.c",
+      "tinysparql-3.12.0/src/cli/tracker-introspect.c",
+      "tinysparql-3.12.0/src/cli/tracker-query.c",
+      "tinysparql-3.12.0/src/cli/tracker-sql.c",
+      "tinysparql-3.12.0/src/common/tracker-term-utils.c",
+      "tinysparql-3.12.0/src/common/tracker-term-utils.h",
+      "tinysparql-3.12.0/tests/common/tracker-utils-test.c"
+    ],
+    "terminal_utils_limit": "Common static source list includes the GPL-noticed terminal object, but observed source references are CLI/tests or its own declaration/definition. This does not prove that terminal code survives the distribution library link/LTO, nor that it is absent; do not count all three GPL-noticed files as equally demonstrated runtime inclusions.",
+    "source_materials": [
+      {
+        "archive_member": "tinysparql-3.12.0/src/common/meson.build",
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/src/common/meson.build",
+        "sha256": "e36db92f689320e6bd9643a8d646bfbe5424e2f6981480523ea812d8a24723f5",
+        "bytes": 2651
+      },
+      {
+        "archive_member": "tinysparql-3.12.0/src/libtinysparql/core/meson.build",
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/src/libtinysparql/core/meson.build",
+        "sha256": "e20715fc2872f14aa4c27c2645ce98beffa591b8c012fea08e9d25a6f0f6a9b1",
+        "bytes": 1052
+      },
+      {
+        "archive_member": "tinysparql-3.12.0/src/libtinysparql/meson.build",
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/src/libtinysparql/meson.build",
+        "sha256": "e70620841ece835f67d25c24b3b8c7803e1cc181dec6931aab3c71e9133a3489",
+        "bytes": 7863
+      },
+      {
+        "archive_member": "tinysparql-3.12.0/src/libtinysparql/core/tracker-db-interface-sqlite.c",
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/src/libtinysparql/core/tracker-db-interface-sqlite.c",
+        "sha256": "b073c58a2e63b9debda40193c6ea1a38663d21f2522df3e90a85bd0c836873c9",
+        "bytes": 102433
+      },
+      {
+        "archive_member": "tinysparql-3.12.0/src/libtinysparql/core/tracker-collation.c",
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/src/libtinysparql/core/tracker-collation.c",
+        "sha256": "fb388c4b316061b9fc2d52b08972c8d85de3a3611aeba5ea1cc894361eea3133",
+        "bytes": 3806
+      },
+      {
+        "archive_member": "tinysparql-3.12.0/src/common/tracker-term-utils.c",
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/src/common/tracker-term-utils.c",
+        "sha256": "6a50c98630759536b55b7c9bd14e3f3fe9359c26374ba817d58158011001402d",
+        "bytes": 4440
+      },
+      {
+        "archive_member": "tinysparql-3.12.0/src/common/tracker-term-utils.h",
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/src/common/tracker-term-utils.h",
+        "sha256": "005702adbe35a671742877ff7c3b4cbfbc07f2e6f6130d67e771fba5d1666c9a",
+        "bytes": 1362
+      },
+      {
+        "archive_member": "tinysparql-3.12.0/src/libtinysparql/core/tracker-collation.h",
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/src/libtinysparql/core/tracker-collation.h",
+        "sha256": "de1a9b21959e1adf24c7536b9bf56cda0206ee4cb25fe42c6b5a90c63fd03463",
+        "bytes": 1237
+      },
+      {
+        "archive_member": "tinysparql-3.12.0/docs/reference/tracker-sparql.toml.in",
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/docs/reference/tracker-sparql.toml.in",
+        "sha256": "73930e285346474160926eff4e028c5986d1c45299481b5c0bbdf7fe9a0ef042",
+        "bytes": 1382
+      },
+      {
+        "archive_member": "tinysparql-3.12.0/COPYING",
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/COPYING",
+        "sha256": "0504070c8b8dfbaaf724523636c67867ae9c7e9ae2c47d06176d754e29a9af8e",
+        "bytes": 224
+      }
+    ],
+    "official_docs": {
+      "url": "https://gnome.pages.gitlab.gnome.org/tinysparql/",
+      "version": "3.12.0",
+      "license_field_verbatim": "GPL-2.1-or-later",
+      "matches_release_docs_configuration": true,
+      "retrieval": "Opened through web tool; a direct local archive attempt failed DNS and no HTML is claimed as archived. This label does not resolve the source/COPYING conflict."
+    },
+    "source_endpoints_unavailable": [
+      "https://gitlab.gnome.org/GNOME/tinysparql/-/raw/3.12.0/COPYING",
+      "https://gitlab.gnome.org/GNOME/tinysparql/-/commits/master/src/libtinysparql/core/tracker-collation.c"
+    ],
+    "result": "The header conflict reaches a library source build/call path, rather than only a package-level CLI label. Installed library bytes match the cached distribution package. This strengthens the unresolved applicability finding; it does not establish a clean LGPL-only library or legal incompatibility of the application. Final distribution under the retained application-license decision is not cleared by these materials.",
+    "unchanged": [
+      "application ownership/license decision",
+      "host packages and configuration",
+      "source code and locks",
+      "ordinary binary and E/D packages",
+      "live account data"
+    ],
+    "next_conditions": [
+      "An authoritative source-level licensing clarification or a separately reviewed build/distribution alternative is required to resolve this conflict. Neither a generic project overview nor an arbitrary package license label is sufficient.",
+      "Final candidate scope and any changed dependencies must be bound at the actual candidate milestone."
+    ],
+    "raw_files": [
+      {
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/BUILDINFO",
+        "sha256": "76bf52a4381d179aac0c164cd5588f6c71f9de751dc026b89e771fd9e9bd54a6",
+        "bytes": 11157
+      },
+      {
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/PKGINFO",
+        "sha256": "bab351d7a3e39702ce44972e74742c0ed595ded1b617eeea555df5f438aa43a4",
+        "bytes": 987
+      },
+      {
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/application-dynamic.txt",
+        "sha256": "30c9e99e57d1220522d7122d3b29347b65bda61f16ef4b19783217768fa3cf57",
+        "bytes": 2549
+      },
+      {
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/bindings.json",
+        "sha256": "d6660a90b3d89dfe88505bbb9fd01affd388da24409c81f1f2c7ac5c3e0ad6e1",
+        "bytes": 801
+      },
+      {
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/gtk-dynamic.txt",
+        "sha256": "8c0d6bad6dc8143a6ccdec1694fba956e1e9979f45ed8131571736cbc463d2dc",
+        "bytes": 3221
+      },
+      {
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/COPYING",
+        "sha256": "0504070c8b8dfbaaf724523636c67867ae9c7e9ae2c47d06176d754e29a9af8e",
+        "bytes": 224
+      },
+      {
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/docs/reference/tracker-sparql.toml.in",
+        "sha256": "73930e285346474160926eff4e028c5986d1c45299481b5c0bbdf7fe9a0ef042",
+        "bytes": 1382
+      },
+      {
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/src/cli/meson.build",
+        "sha256": "91f00e4a43b24f279278fb5ada4c7fe32fc65cb1390b870cfae664157c889c93",
+        "bytes": 2242
+      },
+      {
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/src/common/meson.build",
+        "sha256": "e36db92f689320e6bd9643a8d646bfbe5424e2f6981480523ea812d8a24723f5",
+        "bytes": 2651
+      },
+      {
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/src/common/tracker-term-utils.c",
+        "sha256": "6a50c98630759536b55b7c9bd14e3f3fe9359c26374ba817d58158011001402d",
+        "bytes": 4440
+      },
+      {
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/src/common/tracker-term-utils.h",
+        "sha256": "005702adbe35a671742877ff7c3b4cbfbc07f2e6f6130d67e771fba5d1666c9a",
+        "bytes": 1362
+      },
+      {
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/src/libtinysparql/core/meson.build",
+        "sha256": "e20715fc2872f14aa4c27c2645ce98beffa591b8c012fea08e9d25a6f0f6a9b1",
+        "bytes": 1052
+      },
+      {
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/src/libtinysparql/core/tracker-collation.c",
+        "sha256": "fb388c4b316061b9fc2d52b08972c8d85de3a3611aeba5ea1cc894361eea3133",
+        "bytes": 3806
+      },
+      {
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/src/libtinysparql/core/tracker-collation.h",
+        "sha256": "de1a9b21959e1adf24c7536b9bf56cda0206ee4cb25fe42c6b5a90c63fd03463",
+        "bytes": 1237
+      },
+      {
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/src/libtinysparql/core/tracker-db-interface-sqlite.c",
+        "sha256": "b073c58a2e63b9debda40193c6ea1a38663d21f2522df3e90a85bd0c836873c9",
+        "bytes": 102433
+      },
+      {
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/source-excerpts/src/libtinysparql/meson.build",
+        "sha256": "e70620841ece835f67d25c24b3b8c7803e1cc181dec6931aab3c71e9133a3489",
+        "bytes": 7863
+      },
+      {
+        "file": ".tools/runtime/native-license-review-2026-10-28/build-scope/tinysparql-dynamic.txt",
+        "sha256": "e05c116956b4f6c0113e6e5d5948beb2009f64d3a333c950b3b1ace0a3641cfd",
+        "bytes": 2091
+      }
+    ]
+  },
+  "trackerless_gtk_prototype": {
+    "evidence_date": "2026-10-28",
+    "tasks": [
+      "M5-05"
+    ],
+    "scope": "Project-only GTK 3.24.52 prototype with Tracker3 disabled and X11/Wayland enabled. Existing frozen debug smoke, synthetic download IPC; no production runtime replacement or final distribution clearance.",
+    "raw_directory": ".tools/runtime/gtk-trackerless-2026-10-28",
+    "gtk_source_archive": {
+      "file": ".tools/runtime/gtk-trackerless-2026-10-28/gtk-3.24.52.tar.xz",
+      "sha256": "80931fa472a77b9a164f6740e3c0b444fac6770054632d35a7ff9d679e5e7b9f",
+      "bytes": 13578032
+    },
+    "gtk_tree_archive_verification": {
+      "regular_files": 4832,
+      "bytes": 103461597,
+      "all_bytes_equal": true
+    },
+    "configure_options": {
+      "buildtype": "release",
+      "wrap_mode": "nodownload",
+      "prefix": "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/prefix-dual",
+      "libdir": "lib",
+      "x11_backend": true,
+      "wayland_backend": true,
+      "tracker3": false,
+      "introspection": false,
+      "demos": false,
+      "examples": false,
+      "tests": false,
+      "installed_tests": false
+    },
+    "build_targets": [
+      "gdk/libgdk-3.so.0.2420.32",
+      "gtk/libgtk-3.so.0.2420.32"
+    ],
+    "libraries": [
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0.2420.32",
+        "sha256": "5a1716f877290aa51b69445073b44109f14c56d8c916366dcfd2708c01d05ec2",
+        "bytes": 9512800
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0.2420.32",
+        "sha256": "d7084e4a6db28a5fa504c9ff1ff422384a919d336811828a2da8fabe7717166d",
+        "bytes": 1314536
+      }
+    ],
+    "x11_only_control": {
+      "compiled": true,
+      "ldd_returncode": 0,
+      "unresolved_symbol_diagnostics": 5,
+      "conclusion": "ldd exit status alone is insufficient; X11-only GDK cannot satisfy system WebKit/app Wayland symbol references."
+    },
+    "dual_backend_link_check": {
+      "unresolved_symbols": 0,
+      "missing_libraries": 0,
+      "observed_tinysparql_dependency": false
+    },
+    "compiled_tracker_scope": "gtksearchenginetracker3.c absent from generated object list; legacy gtksearchenginetracker.c remains as GDBus client, not TinySPARQL library linkage. Not a whole-source license audit.",
+    "loader_traces": [
+      {
+        "trace": {
+          "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-dual.511811",
+          "sha256": "2530133d221ac4464bd12571e29efd2c6bbad2fd7ca94a0f3cf8c35130b946bb",
+          "bytes": 159561
+        },
+        "program": "/home/user/Projects/animewallpaper/.tools/runtime/download-list-states-2026-10-28-gtk-trackerless/anime-wallpaper-smoke",
+        "local_gtk_gdk": [
+          "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+          "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+        ],
+        "initialized_library_count": 170,
+        "observed_tinysparql": false
+      },
+      {
+        "trace": {
+          "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-dual.511822",
+          "sha256": "7d814427859eada36688f06eb05052aabae05ae7473aead205b92d5469c90aba",
+          "bytes": 132188
+        },
+        "program": "/usr/lib/webkit2gtk-4.1/WebKitNetworkProcess",
+        "local_gtk_gdk": [
+          "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+          "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+        ],
+        "initialized_library_count": 140,
+        "observed_tinysparql": false
+      },
+      {
+        "trace": {
+          "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-dual.511825",
+          "sha256": "aab4f9ca1befd8e6a27e2b2c9250ddaad6de97af3109fecbdf35039e35b3ba61",
+          "bytes": 132730
+        },
+        "program": "/usr/lib/webkit2gtk-4.1/WebKitWebProcess",
+        "local_gtk_gdk": [
+          "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+          "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+        ],
+        "initialized_library_count": 141,
+        "observed_tinysparql": false
+      },
+      {
+        "trace": {
+          "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-wayland.512960",
+          "sha256": "368cec90d96959f6adf81f04ceb57fcc735ec817b1d12f975383220b95581d4f",
+          "bytes": 160976
+        },
+        "program": "/home/user/Projects/animewallpaper/.tools/runtime/download-list-states-2026-10-28-gtk-wayland/anime-wallpaper-smoke",
+        "local_gtk_gdk": [
+          "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+          "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+        ],
+        "initialized_library_count": 172,
+        "observed_tinysparql": false
+      },
+      {
+        "trace": {
+          "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-wayland.512972",
+          "sha256": "262d24a285756c9e19b6c8863fbd2a6485c8074d6618236633f1f35d2912a599",
+          "bytes": 132188
+        },
+        "program": "/usr/lib/webkit2gtk-4.1/WebKitNetworkProcess",
+        "local_gtk_gdk": [
+          "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+          "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+        ],
+        "initialized_library_count": 140,
+        "observed_tinysparql": false
+      },
+      {
+        "trace": {
+          "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-wayland.512974",
+          "sha256": "60b2396adbb3f13a8afc1d1f314577fa2801f5ad534fac6aac94ff70741e59cf",
+          "bytes": 132730
+        },
+        "program": "/usr/lib/webkit2gtk-4.1/WebKitWebProcess",
+        "local_gtk_gdk": [
+          "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+          "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+        ],
+        "initialized_library_count": 141,
+        "observed_tinysparql": false
+      }
+    ],
+    "native_scenarios": [
+      {
+        "report": {
+          "file": ".tools/runtime/download-list-states-2026-10-28-gtk-trackerless/report.json",
+          "sha256": "592817ab500ef6d15219c3c3b61028dd538452777fff8af6c947928c587d0916",
+          "bytes": 1878
+        },
+        "gdk_backend_requested": "x11",
+        "passed": true,
+        "assertions": 77,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 77,
+          "decoded": 0,
+          "stage": "download-list-states-complete",
+          "alert": "",
+          "connection": "synthetic-read-faults-real-empty-storage-no-downloads"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0,
+            "download_directory_permission": 0
+          }
+        },
+        "binary_sha256": "54678d7eb00fea91a8712755a344ecb441fab431fc70473ae806e91cde49ee5f"
+      },
+      {
+        "report": {
+          "file": ".tools/runtime/download-list-states-2026-10-28-gtk-wayland/report.json",
+          "sha256": "5991eae1b3981c063d669b351ef89c81cabbe9114d1b0311035aeecfe4684e74",
+          "bytes": 1786
+        },
+        "gdk_backend_requested": "wayland",
+        "passed": true,
+        "assertions": 77,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 77,
+          "decoded": 0,
+          "stage": "download-list-states-complete",
+          "alert": "",
+          "connection": "synthetic-read-faults-real-empty-storage-no-downloads"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0,
+            "download_directory_permission": 0
+          }
+        },
+        "binary_sha256": "54678d7eb00fea91a8712755a344ecb441fab431fc70473ae806e91cde49ee5f"
+      }
+    ],
+    "materials": [
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/download.json",
+        "sha256": "91feaabcdfbf549427674966c2d573a3bdde3f30c9dd6464a8343e2e1db2dfe1",
+        "bytes": 452
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/tools.json",
+        "sha256": "a6d524697a4c0d59635a04464be056968c5b1113765ebe59287dae3f3cf7f0a9",
+        "bytes": 1094
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/build-requirements.txt",
+        "sha256": "c928de10235bb3f842cd9348a3553b49c9960c4cef5e9268aa925299068ded6a",
+        "bytes": 185
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/glib-tools.json",
+        "sha256": "5ddffd148aef2440077276fdba8dc2a103817a3da55593baeda900f4364eb9a4",
+        "bytes": 2926
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/native-tools/materials.json",
+        "sha256": "905acf33c294f94dd1ece8a68339557d484e518250bc2b370d3a72396e03ce6e",
+        "bytes": 980
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/native-tools.ini",
+        "sha256": "c86bc8e86a9593650756bee4fc21c16f7e275986384b8d0ecd0e2d100dac4c8d",
+        "bytes": 391
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/wayland-protocols-1.49.json",
+        "sha256": "042ac458e17340862b37f6915b6e898bb86552eda09805d5f3b6084c39c40557",
+        "bytes": 661
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/wayland-protocols-Manifest",
+        "sha256": "988c548b65d14d81217ecff434957c2d74cc6e3180d3b0bb693d830142a52fd8",
+        "bytes": 315
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/source/gtk-3.24.52/COPYING",
+        "sha256": "b7993225104d90ddd8024fd838faf300bea5e83d91203eab98e29512acebd69c",
+        "bytes": 25383
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/source/gtk-3.24.52/meson_options.txt",
+        "sha256": "6516ceb655e624ae1b369b6184aa72ff73558f02a04f1c52d0fef775f828b4ff",
+        "bytes": 2438
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/source/gtk-3.24.52/meson.build",
+        "sha256": "31d068d5a98d572a89d89baa9aca010ee3960316f2cf867d6e3f271e83c4b0d2",
+        "bytes": 34786
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/source/gtk-3.24.52/gtk/meson.build",
+        "sha256": "a21f9f798159b043ae49163ad21b1115c1d6b5ebe02a3bebbeeeee836f22e9a5",
+        "bytes": 30142
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/source/gtk-3.24.52/gtk/gtksearchenginetracker.c",
+        "sha256": "70ec01e996aff82295fba26e897046a73d0d8322dc4dec3fe24a68d7e9c4d871",
+        "bytes": 16093
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/build-dual/config.h",
+        "sha256": "643595aef43142a517799fd8d6baf2857a61351ac5453bc9344035498f5bfca8",
+        "bytes": 2746
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/build-dual/meson-info/intro-buildoptions.json",
+        "sha256": "b07f14d990bc40cba2ea63a12d03e615ac33539f6ec40ded4d83332ca8eff8ab",
+        "bytes": 16090
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/build-dual/build.ninja",
+        "sha256": "69d52dca6c80a6cdf7f0af0777676f4da76fbdc57d9a09e5e1b157915abe4d6e",
+        "bytes": 2177011
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/configure.log",
+        "sha256": "22bfaabb5c18b8a05d68d9cfd44be9bf0f58e5ec4a21ef82556a338383badd86",
+        "bytes": 6045
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/configure-x11-missing-generators.log",
+        "sha256": "514631538ae6fb0eab8c9fe3564e51bae9d5504f7b53122e69427246bb4b6070",
+        "bytes": 7781
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/configure-x11.log",
+        "sha256": "9647584986bdd9435851e195072f7c2157acfc2057c1459c68078954c1f802e3",
+        "bytes": 15584
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/configure-protocols.log",
+        "sha256": "8cc6b77f61eff61a22a63b517987e7b44d75fad032dd5511fe9fe994f0217cfd",
+        "bytes": 1101
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/configure-dual.log",
+        "sha256": "143b0f62f966edbff53eae6a4fad97ad0a7cd77971f7006dc36ab1d0b15eb041",
+        "bytes": 16164
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/build-x11.log",
+        "sha256": "e4141bc5b4fd5fc468bfa771dd9282681797aadf89b0d6fbc3c013948b76cae0",
+        "bytes": 81262
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/build-dual.log",
+        "sha256": "db0b63f96369314e15e417de2817fb1e3bec195c8022c1f4ba11c1fa997a689d",
+        "bytes": 86885
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/ldd-x11.txt",
+        "sha256": "bf63a54556b5a429ac42ed34b2036eaaa5b2430b14d4513e30510500b306a540",
+        "bytes": 10039
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/ldd-dual.txt",
+        "sha256": "f407ea5e696a9ad42fb74be057b0cd6a787ffd573de06899e8ea16783e538ad8",
+        "bytes": 9595
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/readelf-dual-gtk.txt",
+        "sha256": "5e8ec08af8b9ac92f83c1f99782eb0f60674a3e0e91c3a2f6a80b6f01a59d6fc",
+        "bytes": 3225
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/readelf-dual-gdk.txt",
+        "sha256": "ea3e6c17a6b6073c70064ddf56d7d8c5ef4fad50ce75026e3a2a369e0da7d3c6",
+        "bytes": 3452
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/native-dual.log",
+        "sha256": "592817ab500ef6d15219c3c3b61028dd538452777fff8af6c947928c587d0916",
+        "bytes": 1878
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/native-wayland.log",
+        "sha256": "5991eae1b3981c063d669b351ef89c81cabbe9114d1b0311035aeecfe4684e74",
+        "bytes": 1786
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/native-wayland-preflight.log",
+        "sha256": "9d8f5c041bbc77f9af786c0b5f30ae7616d41ffd07f030245334b71144be9bf1",
+        "bytes": 613
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/measure_identity-wayland.py",
+        "sha256": "02c00bbb2ae6f94e72c7118cf0e1067e412cbcb94f7ac40322e47ff6987c5712",
+        "bytes": 54830
+      },
+      {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/measure_identity-wayland-initial.py",
+        "sha256": "6a43afba2a80a96525791b6d99b8936c520e12b40c286d5110c7ff2bed6f72c3",
+        "bytes": 54577
+      }
+    ],
+    "ordinary_release_unchanged": {
+      "file": ".tools/target/release/anime-wallpaper",
+      "sha256": "d0ab38728be412e65420d6d81f499e0ba346a24e41ea16853065bb9a69662dee",
+      "bytes": 27856440
+    },
+    "failures_retained": [
+      "Initial GTK configure lacked protocol data; X11 configure lacked GLib generators.",
+      "Incorrect Gentoo content-hash directory returned404, corrected to filename-hash directoryec.",
+      "Copied Wayland runner initially located repository relative to its new position; rejected output before creating it. Corrected root to same repository, original path constraints retained."
+    ],
+    "tooling": "Python3.14 venv with hash-pinned Meson1.9.1/Ninja1.13.0; source-based GLib2.90.1 generators via native file; command-local PATH/PKG_CONFIG_PATH/LD_LIBRARY_PATH; no meson install, host package/config mutation or system linker setup.",
+    "limitations": [
+      "Explicit LD_LIBRARY_PATH and loader diagnostics prototype only; standard collector continues rejecting overrides.",
+      "No Meson install performed: compiled prefix data/modules/locales are not assembled, physical chooser/IME/printing/portal/relocation and broader day-to-day validation remain.",
+      "Forced GDK Wayland synthetic DOM scene is not physical input, full Wayland validation or all daily workflows.",
+      "Other 28 installed-system original-text gaps and existing TinySPARQL conflict remain unchanged; no claim that this build resolves all license obligations or final package scope.",
+      "No final candidate/source freeze, production Release/package, AppImage/GNOME/macOS acceptance or real source-site/account writes."
+    ],
+    "native_chooser_and_module_followup": {
+      "scope": "Same frozen binary and isolated GTK, forced Wayland. Existing three-phase native directory chooser synthetic response + real local export/restart; paired GTK_PATH comparison.",
+      "hypothesis": "Compiled project prefix lacks host KDE modules; sole intervention GTK_PATH=/usr/lib/gtk-3.0 should load the two existing desktop modules, remove six warnings and preserve all three export phases.",
+      "result": "Supported for this machine/scope: both variants pass three phases; six warnings become zero; both modules initialize in all three app processes; observed initialization libraries still exclude TinySPARQL. No production environment or launcher change.",
+      "scenarios": [
+        {
+          "report": {
+            "file": ".tools/runtime/favorite-export-directory-2026-10-28-gtk-wayland/report.json",
+            "sha256": "160194117ae7f1ca9bcc572214f0fd64d15c0090e3c60a44542439018b815dc7",
+            "bytes": 4064
+          },
+          "requested_gdk_backend": "wayland",
+          "GTK_PATH": "unset",
+          "passed": true,
+          "phases": [
+            {
+              "mode": "favorites-export-directory-save",
+              "case": "favorites-export-directory-save",
+              "passed": true,
+              "exit_code": 0,
+              "timed_out": false,
+              "receipt": {
+                "passed": true,
+                "mode": "offline",
+                "posts": 3,
+                "decoded": 3,
+                "stage": "favorites-export-directory-save-complete",
+                "alert": "",
+                "connection": "native-export-directory-synthetic-response"
+              }
+            },
+            {
+              "mode": "favorites-export-directory-cancel",
+              "case": "favorites-export-directory-cancel",
+              "passed": true,
+              "exit_code": 0,
+              "timed_out": false,
+              "receipt": {
+                "passed": true,
+                "mode": "offline",
+                "posts": 3,
+                "decoded": 3,
+                "stage": "favorites-export-directory-cancel-complete",
+                "alert": "",
+                "connection": "native-export-directory-synthetic-response"
+              }
+            },
+            {
+              "mode": "favorites-export-directory-restore",
+              "case": "favorites-export-directory-restore",
+              "passed": true,
+              "exit_code": 0,
+              "timed_out": false,
+              "receipt": {
+                "passed": true,
+                "mode": "offline",
+                "posts": 3,
+                "decoded": 3,
+                "stage": "favorites-export-directory-restore-complete",
+                "alert": "",
+                "connection": "native-export-directory-synthetic-response"
+              }
+            }
+          ],
+          "audit": {
+            "passed": true,
+            "exports": {
+              "data/io.github.ChasYuan.animewallpaper/collection-exports/local-favorites-v1-1793191106418406786-2.json": "2c385ccaed3fe07806841944b26daef66c36e2e577927973211909742a73a9d7",
+              "data/io.github.ChasYuan.animewallpaper/collection-exports/local-favorites-v1-1793191108793902420-0.json": "2c385ccaed3fe07806841944b26daef66c36e2e577927973211909742a73a9d7",
+              "data/favorite-export-selection-smoke/local-favorites-v1-1793191106254918836-0.json": "2c385ccaed3fe07806841944b26daef66c36e2e577927973211909742a73a9d7",
+              "data/favorite-export-selection-smoke/local-favorites-v1-1793191106301164723-1.json": "2c385ccaed3fe07806841944b26daef66c36e2e577927973211909742a73a9d7"
+            },
+            "files": 4,
+            "external_files": 2,
+            "default_files": 2,
+            "items_per_file": 31,
+            "unknown_per_file": 15,
+            "original_files_and_sentinel_preserved": true,
+            "private_files_and_existing_directory_mode_preserved": true,
+            "database_integrity": "ok",
+            "no_account_sync_or_download_records": true
+          },
+          "module_warning_count": 6,
+          "loader_traces": [
+            {
+              "trace": {
+                "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-chooser.514285",
+                "sha256": "805fdab3317f8c26ff640715439f2f96044847997f818743e6774327d9a9e504",
+                "bytes": 168092
+              },
+              "program": "/home/user/Projects/animewallpaper/.tools/runtime/favorite-export-directory-2026-10-28-gtk-wayland/anime-wallpaper-smoke",
+              "local_gtk_gdk": [
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+              ],
+              "kde_modules": [],
+              "observed_tinysparql": false
+            },
+            {
+              "trace": {
+                "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-chooser.514297",
+                "sha256": "61abc95b778143a1ccb4e13235e276cb288118a00b1bde493d89d9b345ece888",
+                "bytes": 132188
+              },
+              "program": "/usr/lib/webkit2gtk-4.1/WebKitNetworkProcess",
+              "local_gtk_gdk": [
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+              ],
+              "kde_modules": [],
+              "observed_tinysparql": false
+            },
+            {
+              "trace": {
+                "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-chooser.514299",
+                "sha256": "b8b415afc8426b9331a8b927b83fb033fbac48ffe5f19a317b719e19eac45597",
+                "bytes": 132730
+              },
+              "program": "/usr/lib/webkit2gtk-4.1/WebKitWebProcess",
+              "local_gtk_gdk": [
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+              ],
+              "kde_modules": [],
+              "observed_tinysparql": false
+            },
+            {
+              "trace": {
+                "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-chooser.515365",
+                "sha256": "1a28b14ca76c2f7467d3318c3a76368230af111195923714a9328532251dbaa9",
+                "bytes": 168092
+              },
+              "program": "/home/user/Projects/animewallpaper/.tools/runtime/favorite-export-directory-2026-10-28-gtk-wayland/anime-wallpaper-smoke",
+              "local_gtk_gdk": [
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+              ],
+              "kde_modules": [],
+              "observed_tinysparql": false
+            },
+            {
+              "trace": {
+                "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-chooser.515379",
+                "sha256": "6824eee8d358989cee7ba39a581e0a85518d292983882dad754f82bedba2d41c",
+                "bytes": 132188
+              },
+              "program": "/usr/lib/webkit2gtk-4.1/WebKitNetworkProcess",
+              "local_gtk_gdk": [
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+              ],
+              "kde_modules": [],
+              "observed_tinysparql": false
+            },
+            {
+              "trace": {
+                "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-chooser.515381",
+                "sha256": "04d594c7d720d826e4ac7343f6ca0805392479cccdc926f904e22e9fc52e2535",
+                "bytes": 132730
+              },
+              "program": "/usr/lib/webkit2gtk-4.1/WebKitWebProcess",
+              "local_gtk_gdk": [
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+              ],
+              "kde_modules": [],
+              "observed_tinysparql": false
+            },
+            {
+              "trace": {
+                "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-chooser.516372",
+                "sha256": "c22dc51c75b72b25f3daba221295828db45584d5cde12e311a4b82768e6f9495",
+                "bytes": 161006
+              },
+              "program": "/home/user/Projects/animewallpaper/.tools/runtime/favorite-export-directory-2026-10-28-gtk-wayland/anime-wallpaper-smoke",
+              "local_gtk_gdk": [
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+              ],
+              "kde_modules": [],
+              "observed_tinysparql": false
+            },
+            {
+              "trace": {
+                "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-chooser.516384",
+                "sha256": "aef25b47397e1c427819de39e11082de9adac220b5441d27e2e49290475f3d4b",
+                "bytes": 132188
+              },
+              "program": "/usr/lib/webkit2gtk-4.1/WebKitNetworkProcess",
+              "local_gtk_gdk": [
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+              ],
+              "kde_modules": [],
+              "observed_tinysparql": false
+            },
+            {
+              "trace": {
+                "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-chooser.516386",
+                "sha256": "55b32636a03be99f5faa444f5ada8f277e0e1cdb7e5f39267a144b49d921bbd3",
+                "bytes": 132730
+              },
+              "program": "/usr/lib/webkit2gtk-4.1/WebKitWebProcess",
+              "local_gtk_gdk": [
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+              ],
+              "kde_modules": [],
+              "observed_tinysparql": false
+            }
+          ]
+        },
+        {
+          "report": {
+            "file": ".tools/runtime/favorite-export-directory-2026-10-28-gtk-wayland-modules/report.json",
+            "sha256": "2e99e89aeb4384a248a955ad8fcd34f3b8c717df61151b87735012dc02ac6682",
+            "bytes": 4064
+          },
+          "requested_gdk_backend": "wayland",
+          "GTK_PATH": "/usr/lib/gtk-3.0",
+          "passed": true,
+          "phases": [
+            {
+              "mode": "favorites-export-directory-save",
+              "case": "favorites-export-directory-save",
+              "passed": true,
+              "exit_code": 0,
+              "timed_out": false,
+              "receipt": {
+                "passed": true,
+                "mode": "offline",
+                "posts": 3,
+                "decoded": 3,
+                "stage": "favorites-export-directory-save-complete",
+                "alert": "",
+                "connection": "native-export-directory-synthetic-response"
+              }
+            },
+            {
+              "mode": "favorites-export-directory-cancel",
+              "case": "favorites-export-directory-cancel",
+              "passed": true,
+              "exit_code": 0,
+              "timed_out": false,
+              "receipt": {
+                "passed": true,
+                "mode": "offline",
+                "posts": 3,
+                "decoded": 3,
+                "stage": "favorites-export-directory-cancel-complete",
+                "alert": "",
+                "connection": "native-export-directory-synthetic-response"
+              }
+            },
+            {
+              "mode": "favorites-export-directory-restore",
+              "case": "favorites-export-directory-restore",
+              "passed": true,
+              "exit_code": 0,
+              "timed_out": false,
+              "receipt": {
+                "passed": true,
+                "mode": "offline",
+                "posts": 3,
+                "decoded": 3,
+                "stage": "favorites-export-directory-restore-complete",
+                "alert": "",
+                "connection": "native-export-directory-synthetic-response"
+              }
+            }
+          ],
+          "audit": {
+            "passed": true,
+            "exports": {
+              "data/io.github.ChasYuan.animewallpaper/collection-exports/local-favorites-v1-1793191152928498896-2.json": "2c385ccaed3fe07806841944b26daef66c36e2e577927973211909742a73a9d7",
+              "data/io.github.ChasYuan.animewallpaper/collection-exports/local-favorites-v1-1793191155336653088-0.json": "2c385ccaed3fe07806841944b26daef66c36e2e577927973211909742a73a9d7",
+              "data/favorite-export-selection-smoke/local-favorites-v1-1793191152763167092-0.json": "2c385ccaed3fe07806841944b26daef66c36e2e577927973211909742a73a9d7",
+              "data/favorite-export-selection-smoke/local-favorites-v1-1793191152809666044-1.json": "2c385ccaed3fe07806841944b26daef66c36e2e577927973211909742a73a9d7"
+            },
+            "files": 4,
+            "external_files": 2,
+            "default_files": 2,
+            "items_per_file": 31,
+            "unknown_per_file": 15,
+            "original_files_and_sentinel_preserved": true,
+            "private_files_and_existing_directory_mode_preserved": true,
+            "database_integrity": "ok",
+            "no_account_sync_or_download_records": true
+          },
+          "module_warning_count": 0,
+          "loader_traces": [
+            {
+              "trace": {
+                "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-chooser-modules.516620",
+                "sha256": "e537059883aab2fb2bc7cbab9baa0a7ac5efbc5274015fec7459bac8b1a45e4e",
+                "bytes": 169746
+              },
+              "program": "/home/user/Projects/animewallpaper/.tools/runtime/favorite-export-directory-2026-10-28-gtk-wayland-modules/anime-wallpaper-smoke",
+              "local_gtk_gdk": [
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+              ],
+              "kde_modules": [
+                "/usr/lib/gtk-3.0/modules/libcolorreload-gtk-module.so",
+                "/usr/lib/gtk-3.0/modules/libwindow-decorations-gtk-module.so"
+              ],
+              "observed_tinysparql": false
+            },
+            {
+              "trace": {
+                "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-chooser-modules.516632",
+                "sha256": "080ae1dbcb24736abafb6cdb960523fe568da83d9f545ca3848fe034e0305043",
+                "bytes": 132188
+              },
+              "program": "/usr/lib/webkit2gtk-4.1/WebKitNetworkProcess",
+              "local_gtk_gdk": [
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+              ],
+              "kde_modules": [],
+              "observed_tinysparql": false
+            },
+            {
+              "trace": {
+                "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-chooser-modules.516634",
+                "sha256": "9ebb21cfb527dbb809a909d9d739249206e9809223ffd3fa5ed1428ed5ab9c14",
+                "bytes": 132730
+              },
+              "program": "/usr/lib/webkit2gtk-4.1/WebKitWebProcess",
+              "local_gtk_gdk": [
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+              ],
+              "kde_modules": [],
+              "observed_tinysparql": false
+            },
+            {
+              "trace": {
+                "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-chooser-modules.517676",
+                "sha256": "45cc7bcdf2242706ebc01fb6ed97b15b94545924f09bc482a164e39f7b478d63",
+                "bytes": 169746
+              },
+              "program": "/home/user/Projects/animewallpaper/.tools/runtime/favorite-export-directory-2026-10-28-gtk-wayland-modules/anime-wallpaper-smoke",
+              "local_gtk_gdk": [
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+              ],
+              "kde_modules": [
+                "/usr/lib/gtk-3.0/modules/libcolorreload-gtk-module.so",
+                "/usr/lib/gtk-3.0/modules/libwindow-decorations-gtk-module.so"
+              ],
+              "observed_tinysparql": false
+            },
+            {
+              "trace": {
+                "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-chooser-modules.517688",
+                "sha256": "2725d7f27984a0861f1ee0d977b73bd746883ad2a91e5fe56dc756c530c8026d",
+                "bytes": 132188
+              },
+              "program": "/usr/lib/webkit2gtk-4.1/WebKitNetworkProcess",
+              "local_gtk_gdk": [
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+              ],
+              "kde_modules": [],
+              "observed_tinysparql": false
+            },
+            {
+              "trace": {
+                "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-chooser-modules.517690",
+                "sha256": "c4e26dd9501a8a003d28146dee678dc7d502408237f4084b0c4931a8b58f7fd7",
+                "bytes": 132730
+              },
+              "program": "/usr/lib/webkit2gtk-4.1/WebKitWebProcess",
+              "local_gtk_gdk": [
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+              ],
+              "kde_modules": [],
+              "observed_tinysparql": false
+            },
+            {
+              "trace": {
+                "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-chooser-modules.518702",
+                "sha256": "a4b3ca184ec54a7efd5c663439c170f3688f29554998e3d7f5ef6733e35c0314",
+                "bytes": 162660
+              },
+              "program": "/home/user/Projects/animewallpaper/.tools/runtime/favorite-export-directory-2026-10-28-gtk-wayland-modules/anime-wallpaper-smoke",
+              "local_gtk_gdk": [
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+              ],
+              "kde_modules": [
+                "/usr/lib/gtk-3.0/modules/libcolorreload-gtk-module.so",
+                "/usr/lib/gtk-3.0/modules/libwindow-decorations-gtk-module.so"
+              ],
+              "observed_tinysparql": false
+            },
+            {
+              "trace": {
+                "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-chooser-modules.518714",
+                "sha256": "44034e0e1a4fe33f3fd981003ab71898742caf30748535cf3365a5c0e2645646",
+                "bytes": 132188
+              },
+              "program": "/usr/lib/webkit2gtk-4.1/WebKitNetworkProcess",
+              "local_gtk_gdk": [
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+              ],
+              "kde_modules": [],
+              "observed_tinysparql": false
+            },
+            {
+              "trace": {
+                "file": ".tools/runtime/gtk-trackerless-2026-10-28/loader-chooser-modules.518716",
+                "sha256": "6b31bf3604daf44243e051033759606e56baa6e7e4205c8036eafe9f652afa5b",
+                "bytes": 132730
+              },
+              "program": "/usr/lib/webkit2gtk-4.1/WebKitWebProcess",
+              "local_gtk_gdk": [
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gdk/libgdk-3.so.0",
+                "/home/user/Projects/animewallpaper/.tools/runtime/gtk-trackerless-2026-10-28/build-dual/gtk/libgtk-3.so.0"
+              ],
+              "kde_modules": [],
+              "observed_tinysparql": false
+            }
+          ]
+        }
+      ],
+      "existing_host_modules": [
+        {
+          "path": "/usr/lib/gtk-3.0/modules/libcolorreload-gtk-module.so",
+          "sha256": "906d2011f9156cac1b89b28aeb384ffec25c25ebde92affe48a361c05fc496f3",
+          "bytes": 14056,
+          "owner": "kde-gtk-config",
+          "version": "6.8.1-1.1",
+          "package_license_declaration": "LGPL-2.0-or-later"
+        },
+        {
+          "path": "/usr/lib/gtk-3.0/modules/libwindow-decorations-gtk-module.so",
+          "sha256": "874d482bdee6f87accf33f54332514457737a9a830db7b5ba7a6f0988a3355e7",
+          "bytes": 14224,
+          "owner": "kde-gtk-config",
+          "version": "6.8.1-1.1",
+          "package_license_declaration": "LGPL-2.0-or-later"
+        }
+      ],
+      "installed_package_metadata": {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/kde-gtk-config-installed.txt",
+        "sha256": "be4f8f244a32120a6dcff76fe628cff2ceb7ebe091acfeb602b2503f50a844dd",
+        "bytes": 901
+      },
+      "gtk_module_lookup_source": {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/source/gtk-3.24.52/gtk/gtkmodules.c",
+        "sha256": "225190788f3ebde9f23e895ecc5a26f03c11a1bfc9fca6e41b3972f2a7df3370",
+        "bytes": 14696
+      },
+      "gtk_linux_prefix_source": {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/source/gtk-3.24.52/gtk/gtkprivate.c",
+        "sha256": "bdc65f63effa4525e3edcf4405e0be07a111d97452a6ec6340dfa15ea13a6596",
+        "bytes": 10933
+      },
+      "copied_runner": {
+        "file": ".tools/runtime/gtk-trackerless-2026-10-28/measure_favorite_export_directory-wayland.py",
+        "sha256": "3c338c33fec33d7e2c049ec88ca27ed7401d01900697d6e90f01497a79c4a031",
+        "bytes": 6550
+      },
+      "runner_change": "Only GDK_BACKEND x11 -> wayland. Existing output/data restrictions unchanged; source files copied/hashed by original runner as before.",
+      "install_plan": {
+        "material": {
+          "file": ".tools/runtime/gtk-trackerless-2026-10-28/build-dual/meson-info/intro-install_plan.json",
+          "sha256": "efc056321dbc2f0a0e54f98a8468d822268e73a94caae3e96845d1cc1ec2263f",
+          "bytes": 201451
+        },
+        "counts_by_group": {
+          "targets": 287,
+          "data": 12,
+          "configure": 11,
+          "headers": 397
+        },
+        "counts_by_tag": {
+          "devel": 410,
+          "runtime": 47,
+          "i18n": 238,
+          "unspecified": 12
+        },
+        "installed": false,
+        "conclusion": "47 runtime-tagged entries include two main libraries, emoji resources, utilities, input/print modules and accessibility library; 238 i18n entries also present. Selecting only two built libraries is not a complete runtime distribution plan. Linux data/lib/locale paths are compile-time constants; GTK_PATH addresses module search only, not all relocation/data paths."
+      },
+      "limitations": [
+        "Synthetic native response is not physical folder selection or manual IME/Portal acceptance.",
+        "System GTK module lookup is machine-specific and adds two dynamically initialized objects to review; package declaration does not replace per-file/source-level license review.",
+        "No runtime installation, application adoption, final license clearance or new ordinary candidate."
+      ],
+      "kde_module_source_scope": {
+        "retrieval": {
+          "url": "https://ftp.gwdg.de/pub/linux/kde/stable/plasma/6.8.1/kde-gtk-config-6.8.1.tar.xz",
+          "bytes": 79268,
+          "sha256": "072c5e85e26cea57b13683e724133b6886f4947fce29f65dec4cf56bbd59f4d7",
+          "official_checksum_url": "https://kde.org/info/sources/source-plasma-6.8.1/",
+          "official_sha256_match": true,
+          "pgp_signature_reverified": false
+        },
+        "canonical_upstream_archive_url": "https://download.kde.org/stable/plasma/6.8.1/kde-gtk-config-6.8.1.tar.xz",
+        "upstream_source_archive": {
+          "file": ".tools/runtime/gtk-trackerless-2026-10-28/kde-gtk-config-6.8.1.tar.xz",
+          "sha256": "072c5e85e26cea57b13683e724133b6886f4947fce29f65dec4cf56bbd59f4d7",
+          "bytes": 79268
+        },
+        "installed_package": "kde-gtk-config 6.8.1-1.1 x86_64_v3",
+        "package_declared_license": "LGPL-2.0-or-later",
+        "modules": [
+          {
+            "installed_path": "/usr/lib/gtk-3.0/modules/libcolorreload-gtk-module.so",
+            "member": "usr/lib/gtk-3.0/modules/libcolorreload-gtk-module.so",
+            "sha256": "906d2011f9156cac1b89b28aeb384ffec25c25ebde92affe48a361c05fc496f3",
+            "bytes": 14056,
+            "cache_member_installed_bytes_equal": true
+          },
+          {
+            "installed_path": "/usr/lib/gtk-3.0/modules/libwindow-decorations-gtk-module.so",
+            "member": "usr/lib/gtk-3.0/modules/libwindow-decorations-gtk-module.so",
+            "sha256": "874d482bdee6f87accf33f54332514457737a9a830db7b5ba7a6f0988a3355e7",
+            "bytes": 14224,
+            "cache_member_installed_bytes_equal": true
+          }
+        ],
+        "cached_package": {
+          "path": "/var/cache/pacman/pkg/kde-gtk-config-6.8.1-1.1-x86_64_v3.pkg.tar.zst",
+          "sha256": "34e42821807d73e97e414b8a2c5ff0ba9debe16352a461ad4fb2b8173c4abce1",
+          "bytes": 96723,
+          "signature_reverified": false
+        },
+        "raw_metadata": [
+          {
+            "file": ".tools/runtime/gtk-trackerless-2026-10-28/kde-gtk-config-PKGINFO.txt",
+            "sha256": "5bf94197499f4fcaaf2aeb8ad7c90f82fb3f2c1e1e99eab9ff162615a3fba4d1",
+            "bytes": 772
+          },
+          {
+            "file": ".tools/runtime/gtk-trackerless-2026-10-28/kde-gtk-config-BUILDINFO.txt",
+            "sha256": "c5d3bb406119ccfac5af9ded77dda84d465b57e75aa297ba3f36bb3641015046",
+            "bytes": 11740
+          }
+        ],
+        "upstream_module_license_expression": "GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL",
+        "module_build_scope": "Each CMakeLists defines one MODULE from reloader.c, links GTK3/GLib, and selects the installed module output filename. Same-version upstream source is an applicability lead, not a reproduction or proof of exact downstream source/patches.",
+        "materials": [
+          {
+            "file": ".tools/runtime/gtk-trackerless-2026-10-28/source/kde-gtk-config-6.8.1/color-reload-module/reloader.c",
+            "sha256": "3bf0cb45601c0ef0123ca2d0deda6bb72c300af93b0d802135c5160b15cafb39",
+            "bytes": 1246
+          },
+          {
+            "file": ".tools/runtime/gtk-trackerless-2026-10-28/source/kde-gtk-config-6.8.1/color-reload-module/CMakeLists.txt",
+            "sha256": "5e61805767c2d09d248a2f561c138f5411983e397cda6ac7646e9cae631e41fb",
+            "bytes": 380
+          },
+          {
+            "file": ".tools/runtime/gtk-trackerless-2026-10-28/source/kde-gtk-config-6.8.1/window-decorations-reload-module/reloader.c",
+            "sha256": "5d3716966dc106c9de4880a2049bbd1cf3c2175b7092e4cf612ce361d5bacf63",
+            "bytes": 3079
+          },
+          {
+            "file": ".tools/runtime/gtk-trackerless-2026-10-28/source/kde-gtk-config-6.8.1/window-decorations-reload-module/CMakeLists.txt",
+            "sha256": "070c193d1ecb47a42e5136d78bc018f5c94bed7449a25dc8893364144dd4a433",
+            "bytes": 403
+          },
+          {
+            "file": ".tools/runtime/gtk-trackerless-2026-10-28/source/kde-gtk-config-6.8.1/LICENSES/GPL-2.0-only.txt",
+            "sha256": "d1cf0896da7045d841fe45b0991cf35540bac1a17b5d11f4afcf8fcb950246b5",
+            "bytes": 17623
+          },
+          {
+            "file": ".tools/runtime/gtk-trackerless-2026-10-28/source/kde-gtk-config-6.8.1/LICENSES/GPL-3.0-only.txt",
+            "sha256": "2ca9503d76d1ffab14f599b4741382eec11face60ad1f0d7a41897809003a286",
+            "bytes": 34470
+          },
+          {
+            "file": ".tools/runtime/gtk-trackerless-2026-10-28/source/kde-gtk-config-6.8.1/LICENSES/LicenseRef-KDE-Accepted-GPL.txt",
+            "sha256": "ef839531eb65b0168f9aed14047c84be13e9ea38801a73bc18abe24dc93e6ac9",
+            "bytes": 662
+          }
+        ],
+        "package_integrity_tool": {
+          "result": {
+            "file": ".tools/runtime/gtk-trackerless-2026-10-28/kde-gtk-config-Qkk.txt",
+            "sha256": "c981d08eb3df81237ba220b42e6333f9b6882036a02eff6a88ca9be22c1a0ae3",
+            "bytes": 3787
+          },
+          "conclusion": "pacman -Qkk reports UID/GID mismatches for all26 entries in this environment. Not a clean package-integrity pass and not evidence of source/header tampering; the two relevant installed module byte comparisons against cached package members pass separately."
+        },
+        "scope_conclusion": "Two dynamically initialized GTK modules add one package outside the earlier static loader scope. Installed package license declaration and same-version upstream module headers differ; retain both, do not choose a branch or declare final distribution clearance. Earlier28 original-text gap count remains bound to its original static inventory.",
+        "not_performed": [
+          "No binary rebuild/link-map from exact CachyOS recipe",
+          "No package or upstream signature verification",
+          "No host/module/config change or module bundling",
+          "No application-license or legal compatibility conclusion"
+        ]
+      }
+    },
+    "actual_target_source_inventory": {
+      "file": ".tools/runtime/gtk-trackerless-2026-10-28/gtk-source-license-triage.json",
+      "sha256": "271d613a6df2454ff0ab8bb0ca5498bebab1d070273ed41ac0647ac7cb587422",
+      "bytes": 128924,
+      "original_C_source_count": 599,
+      "scope": "Actual Ninja command graph for the two built shared-library targets; original C files only. Generator inputs, included headers, bundled assets and all licensing obligations are not exhausted by this scan.",
+      "conclusion": "Triage inputs only; no absence/clearance claim from keyword matching."
+    }
+  }
+}

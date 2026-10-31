@@ -89,9 +89,9 @@
           if(card.dataset.jpegDownload==='true') seenJpeg.add(Number(card.dataset.postId));
           if(card.dataset.originalDownload==='true') {
             const bytes=Number(card.dataset.originalBytes);
-            if(!Number.isSafeInteger(bytes) || bytes<=0 || bytes>8*1024*1024) throw new Error('image-unavailable');
             const format=card.dataset.originalFormat==='png'?'png':['jpg','jpeg'].includes(card.dataset.originalFormat)?'jpeg':null;
             if(!format) throw new Error('image-unavailable');
+            if(!Number.isSafeInteger(bytes) || bytes<=0 || bytes>(format==='jpeg'?16:8)*1024*1024) throw new Error('image-unavailable');
             if(originalFormat==='all' || originalFormat===format) seenOriginal.set(Number(card.dataset.postId),bytes);
           }
         }

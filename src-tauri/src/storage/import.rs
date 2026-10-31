@@ -203,6 +203,92 @@ mod tests {
         db.import_favorites(json, expected).unwrap()
     }
     #[test]
+    fn imported_adjacent_large_ids_are_lossless_in_ipc_and_archive_and_remove_exactly_one() {
+        let mut db = database();
+        let left = 9_007_199_254_740_992u64;
+        let right = left + 1;
+        merge(
+            &mut db,
+            &archive(vec![
+                post(Site::Yandere, left),
+                post(Site::Yandere, right),
+                post(Site::Konachan, right),
+            ]),
+        );
+        let query = || super::favorites::FavoriteQuery {
+            site: Site::Yandere,
+            rating: crate::core::Rating::All,
+            tag: None,
+            before: None,
+            limit: 24,
+        };
+        let page = db.local_favorites(query()).unwrap();
+        let wire = serde_json::to_value(&page).unwrap();
+        assert_eq!(wire["items"][0]["postId"], left.to_string());
+        assert_eq!(wire["items"][1]["postId"], right.to_string());
+        let key: FavoriteKey = serde_json::from_value(
+            serde_json::json!({"site":"yandere","postId":right.to_string()}),
+        )
+        .unwrap();
+        db.remove_favorite(key).unwrap();
+        assert!(
+            db.is_favorite(FavoriteKey {
+                site: Site::Yandere,
+                post_id: left as i64
+            })
+            .unwrap()
+        );
+        assert!(
+            db.is_favorite(FavoriteKey {
+                site: Site::Konachan,
+                post_id: right as i64
+            })
+            .unwrap()
+        );
+        let bytes = db.favorite_archive().unwrap().bytes;
+        let decoded: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(decoded["items"][0]["postId"].as_u64(), Some(left));
+        let mut maximum = post(Site::Yandere, i64::MAX as u64);
+        maximum.aggregate_score = i64::MIN;
+        merge(&mut db, &archive(vec![maximum]));
+        let wire = serde_json::to_value(db.local_favorites(query()).unwrap()).unwrap();
+        assert_eq!(wire["items"][0]["postId"], i64::MAX.to_string());
+        assert_eq!(wire["items"][0]["aggregateScore"], i64::MIN.to_string());
+        let bytes = db.favorite_archive().unwrap().bytes;
+        let file: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(file["items"][0]["postId"].as_u64(), Some(i64::MAX as u64));
+        assert_eq!(file["items"][0]["aggregateScore"].as_i64(), Some(i64::MIN));
+        db.connection
+            .execute(
+                "UPDATE local_favorites SET favorite_id=favorite_id+9007199254740991",
+                [],
+            )
+            .unwrap();
+        let mut one = query();
+        one.limit = 1;
+        let first = db.local_favorites(one).unwrap();
+        let cursor = serde_json::to_value(first).unwrap()["nextBefore"].clone();
+        assert!(cursor.is_string());
+        let next: crate::storage::FavoriteQuery=serde_json::from_value(serde_json::json!({"site":"yandere","rating":"all","tag":null,"before":cursor,"limit":1})).unwrap();
+        assert_eq!(
+            db.local_favorites(next).unwrap().items[0].post_id,
+            left as i64
+        );
+        let batch: crate::storage::FavoriteBatch = serde_json::from_value(
+            serde_json::json!({"site":"yandere","postIds":[left.to_string(),i64::MAX.to_string()]}),
+        )
+        .unwrap();
+        assert_eq!(db.remove_favorites(batch).unwrap(), 2);
+        assert!(db.local_favorites(query()).unwrap().items.is_empty());
+        assert!(
+            db.is_favorite(FavoriteKey {
+                site: Site::Konachan,
+                post_id: right as i64
+            })
+            .unwrap()
+        );
+    }
+    #[test]
     fn merge_preserves_existing_and_cancelled_metadata_order_and_other_business_data() {
         let mut db = database();
         db.save_rating(Rating::Safe).unwrap();

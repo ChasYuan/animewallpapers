@@ -1,6 +1,45 @@
 # 文档历史快照
 
-这些文件保存2026-10-12整理前已有入口的全文，供查证旧决定、逐轮经过、命令和历史验收要求；它们不作为当前执行清单。当前入口为[README](../../README.md)、[TODO](../../TODO.md)、[开发日志](../DEVELOPMENT_LOG.md)与[验证索引](../validation/README.md)。
+这些文件保存重大文档整理前已有入口的全文，供查证旧决定、逐轮经过、命令和历史验收要求；它们不作为当前执行清单。当前入口为[README](../../README.md)、[STATUS](../../STATUS.md)、[TODO](../../TODO.md)、[开发日志](../DEVELOPMENT_LOG.md)与[验证索引](../validation/README.md)。
+
+## 2026-10-31 正式版仓库整理
+
+当前入口已统一到 1.0.1；开发日志、旧任务详情和审查文档压缩为结论，旧任务原文仍在本目录快照中。下述各节记录历史整理当时的文件去向，不保证仍为当前内容。日期验证证据与发行身份保留原位置。
+
+## 2026-10-31 改为日常试用迭代
+
+用户取消开发进度展示与默认工期汇报。日常入口改为精简的 STATUS／TODO／README，旧 M0–M5 和估算不再作为当前计划。整理前全文保留：[TODO](2026-10-31/TODO.before-iteration.md.txt)、[规则](2026-10-31/AGENTS.before-iteration.md.txt)、[README](2026-10-31/README.before-iteration.md.txt)、[STATUS](2026-10-31/STATUS.before-iteration.md.txt)；字节摘要见 [归档清单](2026-10-31/iteration-archive.json)。任务详情及领域证据原位置保留，既有 ID 可继续查询。
+
+## 2026-10-29架构与首版开发规范整理前原文
+
+[ARCHITECTURE完整原文](2026-10-29/ARCHITECTURE.before-delivery-rules.md.txt)逐字节保存本轮整理前版本；其中逐日记录及旧“待接入”用于追溯，不代表当前能力。当前[架构说明](../ARCHITECTURE.md)收敛为模块地图、调用链与不变式，修正迁移、受控写回、下载变体／目录和镜像容量的旧口径。原文与上一轮收尾快照delivery-state-after中的同文件核对一致；其他历史与专项证据未改。
+
+## 2026-10-28状态整理前原文
+
+本次把“当前状态”从 TODO 与多处叙述中拆出，新增 [STATUS](../../STATUS.md)；TODO 改为任务矩阵，任务长文移入 [TODO_DETAILS](../TODO_DETAILS.md)；验证索引改为由脚本生成，时间线原文保留为 [CHRONOLOGY](../validation/CHRONOLOGY.md)。
+
+| 原文件 | 完整快照 | 当前去向 |
+| --- | --- | --- |
+| TODO.md | [TODO.before-reorg.md.txt](2026-10-28/TODO.before-reorg.md.txt) | 矩阵＋任务卡；任务正文在 [TODO_DETAILS](../TODO_DETAILS.md) |
+| README.md | [README.before-reorg.md.txt](2026-10-28/README.before-reorg.md.txt) | 入口与命令文档 |
+| docs/TRIAL.md | [TRIAL.before-reorg.md.txt](2026-10-28/TRIAL.before-reorg.md.txt) | 使用说明 |
+| docs/validation/README.md | [validation-README.before-reorg.md.txt](2026-10-28/validation-README.before-reorg.md.txt) | 原文＝[CHRONOLOGY](../validation/CHRONOLOGY.md)；README 为生成索引 |
+| AGENTS.md | [AGENTS.before-reorg.md.txt](2026-10-28/AGENTS.before-reorg.md.txt) | 增加 STATUS 入口与快照规则 |
+| REFERENCE_REQUIREMENTS.md | [REFERENCE_REQUIREMENTS.before-reorg.md.txt](2026-10-28/REFERENCE_REQUIREMENTS.before-reorg.md.txt) | 新增写回值域决定 |
+
+逐文件摘要、操作与已知口径差异见 [PROVENANCE](2026-10-28/PROVENANCE.md)，机器可读清单见 [reorg-manifest.json](2026-10-28/reorg-manifest.json)，字节校验用同目录 `SHA256SUMS`。整理前/后的工作区快照在 `.tools/snapshots/2026-10-28-reorg-{before,after}`。
+
+## 2026-10-28额度交接整理前原文
+
+[TODO第2节](2026-10-28/TODO-section-2-before-quota-handoff.md.txt)保留26至27日多轮交接、过期暂停与恢复安排，当前TODO已合并为本窗口状态和唯一接续入口；任务ID、验收、阶段证据与既有工作区未删除。历史内容不是当前计划。
+
+## 2026-10-26交付审查整理前原文
+
+[TODO批次交接与历史估算](2026-10-26/TODO-handoff-before-review.md.txt)保留第2／7节整理前叙述；[10月13日审查](2026-10-26/DEVELOPMENT_REVIEW-2026-10-13.md.txt)保留当时源码与检查结论。当前TODO缩短接续入口并保留原任务／权重／验收；当前审查已重新核对工作树，不再以旧性能优先建议覆盖后续范围决定。原文相对路径仅供追溯。
+
+## 2026-10-18正式版计划调整前原文
+
+[TODO全文](2026-10-18/TODO.before-release-plan.md.txt)保留本轮整理前工作区版本，包括多轮额度暂停、诊断交接和旧22–38工作日估算。当前TODO已按用户“正式版优先、性能后续调优、可美化界面”的决定重排；旧入口和门槛不作为当前计划。已有代码、原始验证及阶段包未因整理修改。
 
 ## 2026-10-12整理前原文
 

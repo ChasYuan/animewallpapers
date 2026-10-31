@@ -13,6 +13,8 @@ import subprocess
 from check_desktop import require_unlocked_desktop
 
 PROTOCOL=b'ANIMEWALLPAPER_DOWNLOAD_HISTORY_SMOKE_V1'
+REFRESH_PROTOCOL=b'ANIMEWALLPAPER_DOWNLOAD_HISTORY_CLEAR_REFRESH_V1'
+FOCUS_PROTOCOL=b'ANIMEWALLPAPER_DOWNLOAD_HISTORY_REVIEW_FOCUS_V1'
 APP='io.github.ChasYuan.animewallpaper'
 
 
@@ -20,7 +22,7 @@ def require_binary(binary):
     with binary.open('rb') as source:
         if not os.fstat(source.fileno()).st_size:raise ValueError('history_smoke_binary_required')
         with mmap.mmap(source.fileno(),0,access=mmap.ACCESS_READ) as body:
-            if body.find(PROTOCOL)<0:raise ValueError('history_smoke_binary_required')
+            if any(body.find(marker)<0 for marker in (PROTOCOL,REFRESH_PROTOCOL,FOCUS_PROTOCOL)):raise ValueError('history_smoke_binary_required')
 
 
 def audit(output,restarted=False):
@@ -76,6 +78,7 @@ def run(binary,output):
     sources={}
     for name in ('scripts/measure_download_history.py','scripts/webview-download-history-smoke.js',
                  'src/lib/Downloads.svelte','src/lib/download-state.ts','src-tauri/src/downloads/manager/history.rs',
+                 'src-tauri/src/history_list_validation.rs',
                  'src-tauri/src/downloads/manager/history_smoke.rs','src-tauri/src/downloads/manager/recovery.rs','src-tauri/src/storage/download_tasks/history.rs',
                  'src-tauri/src/storage/download_tasks.rs','src-tauri/src/storage.rs','src-tauri/src/lib.rs'):
         saved=output/'source'/name;saved.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(name,saved)

@@ -1,0 +1,201 @@
+{
+  "date": "2026-10-17",
+  "tasks": [
+    "M3-01",
+    "M1-03"
+  ],
+  "passed": true,
+  "scope": "Explicit per-page favorites thumbnails using existing single-ID provider and controlled preview leases; original favorites metadata never refreshed or removed by thumbnail reads.",
+  "offline": {
+    "raw_directory": ".tools/runtime/favorite-previews-2026-10-17-d",
+    "passed": true,
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "d353e889658429b8912394472a187ec6caf1dcbea6477b36af23463eac597b7f",
+    "source_sha256": {
+      "scripts/measure_favorite_previews.py": "620f0d8cfb4d233c3de625bf9de38767ef349e790513bcfb15e2785c7733a0c6",
+      "scripts/webview-favorite-previews.js": "b883e4f235575b671c0d8e60112bb9affa4ed4e1dd4a4481fa13fce06e3bc60b",
+      "scripts/webview-favorite-previews-live.js": "a65e99ac83b9ad99607c383a1312129175196c73d457a43bcf003541f4429f24",
+      "src-tauri/src/lib.rs": "2444d20f3d866a5032c71efde271c225e644702ba85f83e712fd2c1caa323bb4",
+      "src-tauri/src/resources.rs": "3d1312094b7ebb84476fb650d7b93aff6f0f4cf108b012f19ffe0668b7511bb8",
+      "src-tauri/src/resources/favorites.rs": "b537e6dedc675109872b3b899905abb8c19958b7018e96328f17e24ef30c1b86",
+      "src-tauri/src/providers/lookup.rs": "2fbee0ed89488db1129232f8ffb701cf9b96f7db1a88428f8a612213d2135426",
+      "src-tauri/src/storage.rs": "e97265065f957b8ccf96c57aafd47db167a9f3b84f82ab949f67847c16aefeed",
+      "src-tauri/src/storage/favorites.rs": "c185055094a65c906b18cd5720f65904004f0b285f0f1c4179f1a008eeca9aaf",
+      "src-tauri/src/storage/ipc_integer.rs": "2742e78acd14e340e28c9e5f9a60735fc8ec710570e61afcfaeb733217b604d9",
+      "src-tauri/src/core.rs": "3bfb757f3a47cd5aa3a0e0bcff567c11bcd5307f8d42f05149bf58370fa5195d",
+      "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
+      "src/App.svelte": "9f9e9661508a2cf590c66a9272c80b8af468dd944a3d223b667b76c89307112a",
+      "src/lib/LocalFavorites.svelte": "6e2db5a62282fbe2523d3f04a725502c2205d59e197b69e5f4a5be5d84579dc3",
+      "src/lib/favorite-previews.ts": "77865505c14186d8606723c198fa228d4fe478e448b213a49ddc7d5504a3e4c4",
+      "src/lib/Preview.svelte": "db8e0ea727b7b82675c4816913bb81eca82acf1f570b77e21b2d4634edddd74c",
+      "src/lib/text.ts": "7e13fe3fa882723e4a426e98b6893444918b5361fa5e1024cb68002849462cd0",
+      "src/app.css": "080f06e7cb5ae3cce6b3aeca45439dd2c17ef73e39d4df16e9da15c665ea8f89"
+    },
+    "phases": [
+      {
+        "mode": "favorite-thumbnails",
+        "case": "favorite-thumbnails",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 2,
+          "decoded": 0,
+          "stage": "favorite-thumbnails-complete",
+          "alert": "",
+          "connection": "favorite-page-scoped-preview-native-webview"
+        }
+      },
+      {
+        "mode": "favorite-thumbnails-restore",
+        "case": "favorite-thumbnails-restore",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 2,
+          "decoded": 0,
+          "stage": "favorite-thumbnails-restore-complete",
+          "alert": "",
+          "connection": "favorite-page-scoped-preview-native-webview"
+        }
+      }
+    ],
+    "audit": {
+      "passed": true,
+      "favorites": 27,
+      "post_metadata": 27,
+      "cross_site_identity_preserved": true,
+      "remote_metadata_not_written": true,
+      "no_account_sync_download_or_view_history": true,
+      "integrity": "ok"
+    },
+    "source_unchanged": true
+  },
+  "single_safe_live": {
+    "raw_directory": ".tools/runtime/favorite-previews-live-2026-10-17-a",
+    "passed": true,
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "d353e889658429b8912394472a187ec6caf1dcbea6477b36af23463eac597b7f",
+    "source_sha256": {
+      "scripts/measure_favorite_previews.py": "620f0d8cfb4d233c3de625bf9de38767ef349e790513bcfb15e2785c7733a0c6",
+      "scripts/webview-favorite-previews.js": "b883e4f235575b671c0d8e60112bb9affa4ed4e1dd4a4481fa13fce06e3bc60b",
+      "scripts/webview-favorite-previews-live.js": "a65e99ac83b9ad99607c383a1312129175196c73d457a43bcf003541f4429f24",
+      "src-tauri/src/lib.rs": "2444d20f3d866a5032c71efde271c225e644702ba85f83e712fd2c1caa323bb4",
+      "src-tauri/src/resources.rs": "3d1312094b7ebb84476fb650d7b93aff6f0f4cf108b012f19ffe0668b7511bb8",
+      "src-tauri/src/resources/favorites.rs": "b537e6dedc675109872b3b899905abb8c19958b7018e96328f17e24ef30c1b86",
+      "src-tauri/src/providers/lookup.rs": "2fbee0ed89488db1129232f8ffb701cf9b96f7db1a88428f8a612213d2135426",
+      "src-tauri/src/storage.rs": "e97265065f957b8ccf96c57aafd47db167a9f3b84f82ab949f67847c16aefeed",
+      "src-tauri/src/storage/favorites.rs": "c185055094a65c906b18cd5720f65904004f0b285f0f1c4179f1a008eeca9aaf",
+      "src-tauri/src/storage/ipc_integer.rs": "2742e78acd14e340e28c9e5f9a60735fc8ec710570e61afcfaeb733217b604d9",
+      "src-tauri/src/core.rs": "3bfb757f3a47cd5aa3a0e0bcff567c11bcd5307f8d42f05149bf58370fa5195d",
+      "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
+      "src/App.svelte": "9f9e9661508a2cf590c66a9272c80b8af468dd944a3d223b667b76c89307112a",
+      "src/lib/LocalFavorites.svelte": "6e2db5a62282fbe2523d3f04a725502c2205d59e197b69e5f4a5be5d84579dc3",
+      "src/lib/favorite-previews.ts": "77865505c14186d8606723c198fa228d4fe478e448b213a49ddc7d5504a3e4c4",
+      "src/lib/Preview.svelte": "db8e0ea727b7b82675c4816913bb81eca82acf1f570b77e21b2d4634edddd74c",
+      "src/lib/text.ts": "7e13fe3fa882723e4a426e98b6893444918b5361fa5e1024cb68002849462cd0",
+      "src/app.css": "080f06e7cb5ae3cce6b3aeca45439dd2c17ef73e39d4df16e9da15c665ea8f89"
+    },
+    "phases": [
+      {
+        "mode": "favorite-thumbnails-live",
+        "case": "favorite-thumbnails-live",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "live",
+          "posts": 6,
+          "decoded": 1,
+          "stage": "favorite-thumbnails-live-complete",
+          "alert": "",
+          "connection": "favorite-single-safe-live-api-cdn-preview"
+        }
+      }
+    ],
+    "audit": {
+      "passed": true,
+      "favorites": 1,
+      "post_metadata": 1,
+      "cross_site_identity_preserved": false,
+      "remote_metadata_not_written": true,
+      "no_account_sync_download_or_view_history": true,
+      "integrity": "ok"
+    },
+    "source_unchanged": true
+  },
+  "limits": {
+    "page_items": 24,
+    "metadata_concurrency": 2,
+    "active_sessions": 1,
+    "one_attempt_per_page_key": true,
+    "urls_from_import_or_ipc": false,
+    "saved_thumbnail_urls": false
+  },
+  "limitations": [
+    "Synthetic DOM events in native KDE WebView; not physical keyboard/touchpad input, portal or final monitor presentation.",
+    "Live proof is one existing Safe yande.re post, not full collection or Konachan capability.",
+    "No new metadata contract; preview decoding/network/cache bounds reuse the existing pipeline. No long-term or competition budget claim.",
+    "M3-01 remains incomplete for full backup/recovery and applicable platform validation."
+  ],
+  "ordinary_release": {
+    "build_seconds": 29.89,
+    "audit": {
+      "sha256": "204021b48883ee888e56e1789b3a3bf5b0bca845cd8cbb9d91246235eafc7260",
+      "diagnostics_absent": true,
+      "production_commands_present": true
+    },
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "204021b48883ee888e56e1789b3a3bf5b0bca845cd8cbb9d91246235eafc7260",
+      "readiness": "own-pid-wm-state-normal",
+      "passed": true,
+      "duplicate_exit": 1,
+      "duplicate_refused": true,
+      "duplicate_page_started": null,
+      "first_survived": true,
+      "pending_unchanged": true,
+      "partial_preserved": true,
+      "lock_preserved": true,
+      "restart_ready": true,
+      "interrupted_paused": true,
+      "restart_partial_preserved": true
+    }
+  },
+  "checks": {
+    "ordinary_rust": 574,
+    "smoke_rust": 610,
+    "ignored_each": 12,
+    "frontend_files": 13,
+    "type_errors": 0,
+    "type_warnings": 0,
+    "rust_fmt": "passed",
+    "strict_clippy": "passed",
+    "validation_tools": {
+      "python": 100,
+      "node_provenance_groups": 1,
+      "passed": true
+    },
+    "logs": [
+      ".tools/runtime/favorite-previews-full-rust-final.log",
+      ".tools/runtime/favorite-previews-full-smoke.log",
+      ".tools/runtime/favorite-previews-full-frontend.log",
+      ".tools/runtime/favorite-previews-clippy-reservation-final.log"
+    ]
+  }
+}

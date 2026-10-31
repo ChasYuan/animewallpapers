@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validSnapshot,validateSnapshots,snapshotError,startupRecoveryError,validSummary,validRehearsal,validPreviewBackup,validPreviewRestore,validRecoveryProfile,validateRecoveryProfiles } from '../src/lib/snapshots.ts';
+import { validSnapshot,validateSnapshots,snapshotError,startupRecoveryError,validSummary,validRehearsal,validPreviewBackup,validPreviewRestore,validRecoveryProfile,validateRecoveryProfiles,recoveryProfileManifest,sameRecoveryProfile,snapshotManifest } from '../src/lib/snapshots.ts';
 import { text } from '../src/lib/text.ts';
 import { validSelectionStatus,validSelectionReview,selectionError,confirmSelection } from '../src/lib/recovery-selection.ts';
 test('确认回执丢失只发送一次并读回实际已提交选择，不显示未发生或成功',async()=>{
@@ -64,7 +64,22 @@ test('选择错误只显示集中安全文案，并明确失效选择没有打�
   assert.equal(startupRecoveryError({code:'recovery_selection_file',message:'secret'}),text.selectionStartup);
 });
 const item={formatVersion:1,id:'snapshot-1791840000000-1',createdAt:1791840000000,schemaVersion:13,bytes:4096,sha256:'a'.repeat(64),path:'/synthetic/database.sqlite3'};
+test('快照操作载荷保留完整创建基线，不发送路径或临时摘要',()=>{
+  assert.deepEqual(snapshotManifest({...item,summary:{localFavorites:1,searchHistory:0,viewHistory:0,savedSearches:0,mirrorRecords:0,syncRecords:0,downloadRecords:0}}),
+    {formatVersion:1,id:item.id,createdAt:item.createdAt,schemaVersion:13,bytes:4096,sha256:item.sha256});
+  assert.equal(snapshotError({code:'snapshot_changed',message:'/private'}),text.snapshotChanged);
+});
 const profile={formatVersion:1,id:'recovered-1791840000000-1',sourceId:item.id,sourceSha256:item.sha256,createdAt:item.createdAt,appIdentifier:'test.app',schemaVersion:18,databaseBytes:4096,databaseSha256:'b'.repeat(64),restoredCount:1,omittedCount:1,imageBytes:512,summary:{localFavorites:1,searchHistory:1,viewHistory:0,savedSearches:0,mirrorRecords:0,syncRecords:0,downloadRecords:2},sessionsRevoked:true,workPaused:true,path:'/synthetic/recovered/data/test.app'};
+test('副本核验与启动绑定完整列表基线，载荷不含路径且摘要独立复制',()=>{
+  const expected=recoveryProfileManifest(profile);
+  assert.equal(Object.hasOwn(expected,'path'),false);
+  assert.notEqual(expected.summary,profile.summary);
+  assert.equal(sameRecoveryProfile({...profile,includeImages:true},profile),true);
+  for(const changed of [{sourceId:'snapshot-2-1'},{createdAt:profile.createdAt+1},{schemaVersion:19},{appIdentifier:'another.app'},
+    {databaseBytes:8192},{restoredCount:0,omittedCount:2,imageBytes:0},{summary:{...profile.summary,localFavorites:2}},{path:'/other/profile'}]) {
+    assert.equal(sameRecoveryProfile({...profile,...changed},profile),false);
+  }
+});
 test('持久恢复副本必须绑定源快照、实际副本摘要与已撤销会话／暂停状态',()=>{
   assert.equal(validRecoveryProfile(profile),true);
   for(const bad of [{...profile,id:'../profile'},{...profile,sourceId:'../snapshot'},{...profile,sourceSha256:'secret'},{...profile,sessionsRevoked:false},{...profile,workPaused:false},{...profile,restoredCount:0},{...profile,omittedCount:1001},{...profile,databaseBytes:0},{...profile,imageBytes:128*1024*1024+1},{...profile,appIdentifier:'../app'},{...profile,path:'\0private'}]) assert.equal(validRecoveryProfile(bad),false);
@@ -82,6 +97,9 @@ test('含预览恢复演练必须说明未包含任务，结果与下载记录�
 test('预览备份限定数量／总字节且绑定数据库快照，不隐去未包含的任务',()=>{
   const receipt={id:item.id,databaseSha256:item.sha256,includedCount:2,omittedCount:3,bytes:2048,path:'/synthetic/preview-backup'};
   assert.equal(validPreviewBackup(receipt,item),true);
+  assert.equal(validPreviewBackup({...receipt,bytes:2*9343190},item),true);
+  assert.equal(validPreviewBackup({...receipt,includedCount:1,bytes:16*1024*1024+1},item),false);
+  assert.equal(validPreviewRestore({id:item.id,databaseSha256:item.sha256,restoredCount:2,omittedCount:0,bytes:2*9343190,summary:{localFavorites:1,searchHistory:0,viewHistory:0,savedSearches:0,mirrorRecords:0,syncRecords:0,downloadRecords:2},sessionsRevoked:true,workPaused:true,temporaryCopyRemoved:true},item),true);
   assert.equal(validPreviewBackup({...receipt,includedCount:0,bytes:0},item),true);
   for(const bad of [{...receipt,id:'snapshot-1-0'},{...receipt,databaseSha256:'b'.repeat(64)},{...receipt,includedCount:1001},{...receipt,omittedCount:999},{...receipt,bytes:0},{...receipt,bytes:128*1024*1024+1},{...receipt,bytes:NaN},{...receipt,path:'\0private'},{...receipt,includedCount:0}])assert.equal(validPreviewBackup(bad,item),false);
   assert.equal(snapshotError({code:'snapshot_backup_missing',message:'private'}),text.snapshotBackupMissing);

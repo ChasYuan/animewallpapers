@@ -1,0 +1,70 @@
+{
+  "date": "2026-10-31",
+  "scope": "下载与详情界面精简、主屏幕半面积窗口、首个AppImage",
+  "version": "1.0.0",
+  "appimage": {
+    "path": ".tools/releases/animewallpapers-1.0.0-appimage/animewallpapers_1.0.0_amd64.AppImage",
+    "bytes": 118839800,
+    "sha256": "d9595856a3870406bc3a293218d80bddc355d713e3e20c3e0f74be9bb051c511",
+    "embedded_binary_sha256": "dd13317b534105941c26358fccd50efac7cd9a5405bea418dddc1ad7336fcafb",
+    "native_before_bundle_sha256": "0002fa308aca22aa8668bd47c072cde183c9d7c1b5cad1008225d5a6176ac122"
+  },
+  "checks": {
+    "frontend_tools": "16 groups passed; final type check 0 errors/0 warnings and affected download/viewer groups passed",
+    "rust_default": {
+      "passed": 718,
+      "ignored": 13
+    },
+    "rust_all_features": {
+      "passed": 758,
+      "ignored": 13
+    },
+    "fmt": "passed",
+    "clippy_all_targets_all_features": "passed; existing vendor glib warnings retained",
+    "vendor": "passed",
+    "glib_release": 2,
+    "browser": "Synthetic IPC and images only; downloads and 1280x720 / 960x540 viewer inspected",
+    "appimage_fuse_identity": "passed on host; sandbox FUSE unavailable",
+    "appimage_extract_identity": "passed",
+    "fuse_startup": {
+      "running_after_15s": true,
+      "databases": [
+        "cache/io.github.ChasYuan.animewallpaper/previews-v1/index.sqlite3",
+        "data/io.github.ChasYuan.animewallpaper/wallpaper.sqlite3"
+      ]
+    },
+    "extract_startup": {
+      "running_after_15s": true,
+      "wrapper_termination_note": "Initial immediate quick_check encountered a transient database lock. A later read-only retry passed; no processes remained with the test XDG_DATA_HOME.",
+      "test_processes_stopped": 0,
+      "database_checks": {
+        "cache/io.github.ChasYuan.animewallpaper/previews-v1/index.sqlite3": "ok",
+        "data/io.github.ChasYuan.animewallpaper/wallpaper.sqlite3": "ok"
+      }
+    }
+  },
+  "minimum_observed_glibc": "2.44",
+  "limitations": [
+    "Native interaction, exact monitor geometry and high DPI not measured",
+    "System file opening and recovery child lifecycle in AppImage not exercised",
+    "Other Linux distributions and CPUs not validated",
+    "Existing TinySPARQL license conflict and system original-text gaps unresolved; not cleared for public distribution",
+    "No remote publication or real account writes"
+  ],
+  "screenshots": [
+    ".tools/runtime/appimage-downloads.png",
+    ".tools/runtime/appimage-viewer.png",
+    ".tools/runtime/appimage-viewer-narrow.png"
+  ],
+  "source_snapshot": ".tools/snapshots/2026-10-31-appimage-polish-2026-10-31",
+  "logs": [
+    ".tools/runtime/appimage-offline.log",
+    ".tools/runtime/appimage-check-final.log",
+    ".tools/runtime/appimage-clippy.log",
+    ".tools/runtime/appimage-rust-default.log",
+    ".tools/runtime/appimage-rust-all.log",
+    ".tools/runtime/appimage-build.log",
+    ".tools/runtime/appimage-bundle.log",
+    ".tools/runtime/appimage-glib-release.log"
+  ]
+}

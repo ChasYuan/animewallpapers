@@ -18,7 +18,7 @@ const MAX_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_SNAPSHOTS: usize = 8;
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SnapshotManifest {
     pub format_version: u32,
@@ -27,6 +27,37 @@ pub struct SnapshotManifest {
     pub schema_version: u32,
     pub bytes: u64,
     pub sha256: String,
+}
+pub(super) trait SnapshotSource {
+    fn snapshot_id(&self) -> &str;
+    fn matches(&self, manifest: &SnapshotManifest) -> bool;
+}
+impl SnapshotSource for SnapshotManifest {
+    fn snapshot_id(&self) -> &str {
+        &self.id
+    }
+    fn matches(&self, manifest: &SnapshotManifest) -> bool {
+        self == manifest
+    }
+}
+// 既有存储单元夹具按ID定位；生产入口必须携带完整快照基线。
+#[cfg(test)]
+impl SnapshotSource for str {
+    fn snapshot_id(&self) -> &str {
+        self
+    }
+    fn matches(&self, manifest: &SnapshotManifest) -> bool {
+        self == manifest.id
+    }
+}
+#[cfg(test)]
+impl SnapshotSource for String {
+    fn snapshot_id(&self) -> &str {
+        self
+    }
+    fn matches(&self, manifest: &SnapshotManifest) -> bool {
+        self == &manifest.id
+    }
 }
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -326,8 +357,15 @@ pub(super) fn list(root: &Path) -> Result<SnapshotList, AppError> {
         unreadable_count,
     })
 }
-pub(super) fn verify(root: &Path, id: &str) -> Result<SnapshotReceipt, AppError> {
+pub(super) fn verify(
+    root: &Path,
+    selected: &(impl SnapshotSource + ?Sized),
+) -> Result<SnapshotReceipt, AppError> {
+    let id = selected.snapshot_id();
     let mut found = receipt(root, id)?;
+    if !selected.matches(&found.manifest) {
+        return Err(error("snapshot_changed"));
+    }
     let path = Path::new(&found.path);
     if hash(path)? != found.manifest.sha256 {
         return Err(error("snapshot_corrupt"));
@@ -346,6 +384,9 @@ pub(super) fn verify(root: &Path, id: &str) -> Result<SnapshotReceipt, AppError>
         if hash(path)? != found.manifest.sha256 {
             return Err(error("snapshot_corrupt"));
         }
+    }
+    if receipt(root, id)?.manifest != found.manifest {
+        return Err(error("snapshot_changed"));
     }
     Ok(found)
 }
@@ -392,11 +433,14 @@ impl Drop for RehearsalCopy {
     }
 }
 
-pub(super) fn rehearse(root: &Path, id: &str) -> Result<SnapshotRehearsal, AppError> {
+pub(super) fn rehearse(
+    root: &Path,
+    selected: &(impl SnapshotSource + ?Sized),
+) -> Result<SnapshotRehearsal, AppError> {
     if !root.is_absolute() {
         return Err(error("snapshot_path"));
     }
-    let source = verify(root, id)?;
+    let source = verify(root, selected)?;
     let folder = root.join(format!(
         ".rehearsal-{}-{}",
         std::process::id(),
@@ -480,8 +524,8 @@ pub(super) fn rehearse(root: &Path, id: &str) -> Result<SnapshotRehearsal, AppEr
             .map_err(|_| error("snapshot_rehearsal_failed"))?;
         drop(database);
         // 演练期间源文件发生变化则不宣称该快照可恢复。
-        let confirmed = verify(root, id)?;
-        if confirmed.manifest.sha256 != source.manifest.sha256 {
+        let confirmed = verify(root, selected)?;
+        if confirmed.manifest != source.manifest {
             return Err(error("snapshot_corrupt"));
         }
         Ok(SnapshotRehearsal {
@@ -610,9 +654,9 @@ impl Storage {
     pub async fn rehearse_snapshot(
         &self,
         root: PathBuf,
-        id: String,
+        expected: SnapshotManifest,
     ) -> Result<SnapshotRehearsal, AppError> {
-        if !valid_id(&id) {
+        if !valid_id(&expected.id) {
             return Err(error("invalid_input"));
         }
         let permit = self
@@ -621,7 +665,7 @@ impl Storage {
             .try_acquire_owned()
             .map_err(|_| error("snapshot_busy"))?;
         match self
-            .request(super::Action::SnapshotRehearse(root, id, permit))
+            .request(super::Action::SnapshotRehearse(root, expected, permit))
             .await?
         {
             super::Response::Rehearsal(found) => Ok(found),
@@ -651,9 +695,9 @@ impl Storage {
     pub async fn verify_snapshot(
         &self,
         root: PathBuf,
-        id: String,
+        expected: SnapshotManifest,
     ) -> Result<SnapshotReceipt, AppError> {
-        if !valid_id(&id) {
+        if !valid_id(&expected.id) {
             return Err(error("invalid_input"));
         }
         let permit = self
@@ -662,7 +706,7 @@ impl Storage {
             .try_acquire_owned()
             .map_err(|_| error("snapshot_busy"))?;
         match self
-            .request(super::Action::SnapshotVerify(root, id, permit))
+            .request(super::Action::SnapshotVerify(root, expected, permit))
             .await?
         {
             super::Response::Snapshot(found) => Ok(found),
@@ -674,6 +718,115 @@ impl Storage {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn changed_selected_snapshot_is_rejected_before_copy_or_publication() {
+        let dir = Directory::new();
+        let root = dir.0.join("snapshots");
+        let mut database = Database::open(&dir.0.join("source.sqlite3")).unwrap();
+        let original = database.create_snapshot(&root).unwrap();
+        let metadata = root.join(&original.manifest.id).join("receipt.json");
+        let storage = Storage::start(dir.0.join("consumer")).unwrap();
+        for change_content in [false, true] {
+            let mut replacement = original.manifest.clone();
+            if !change_content {
+                replacement.created_at += 1;
+            }
+            if change_content {
+                let connection = Connection::open(&original.path).unwrap();
+                connection
+                    .execute("UPDATE settings SET rating='explicit'", [])
+                    .unwrap();
+                drop(connection);
+                replacement.sha256 = hash(Path::new(&original.path)).unwrap();
+                replacement.bytes = fs::metadata(&original.path).unwrap().len();
+            }
+            let receipt_bytes = serde_json::to_vec(&replacement).unwrap();
+            fs::write(&metadata, &receipt_bytes).unwrap();
+            assert_eq!(verify(&root, &replacement).unwrap().manifest, replacement);
+            let expected = original.manifest.clone();
+            assert_eq!(
+                storage
+                    .verify_snapshot(root.clone(), expected.clone())
+                    .await
+                    .unwrap_err()
+                    .code,
+                "snapshot_changed"
+            );
+            assert_eq!(
+                storage
+                    .rehearse_snapshot(root.clone(), expected.clone())
+                    .await
+                    .unwrap_err()
+                    .code,
+                "snapshot_changed"
+            );
+            assert_eq!(
+                storage
+                    .preview_backup(
+                        root.clone(),
+                        expected.clone(),
+                        Some(dir.0.join("saved-previews"))
+                    )
+                    .await
+                    .unwrap_err()
+                    .code,
+                "snapshot_changed"
+            );
+            assert_eq!(
+                storage
+                    .preview_backup(root.clone(), expected.clone(), None)
+                    .await
+                    .unwrap_err()
+                    .code,
+                "snapshot_changed"
+            );
+            assert_eq!(
+                storage
+                    .rehearse_preview_backup(root.clone(), expected.clone())
+                    .await
+                    .unwrap_err()
+                    .code,
+                "snapshot_changed"
+            );
+            let profiles = dir.0.join("new-profiles");
+            assert_eq!(
+                storage
+                    .create_recovery_profile(
+                        root.clone(),
+                        profiles.clone(),
+                        expected.clone(),
+                        "test.app".into()
+                    )
+                    .await
+                    .unwrap_err()
+                    .code,
+                "snapshot_changed"
+            );
+            assert_eq!(
+                storage
+                    .create_database_recovery_profile(
+                        root.clone(),
+                        profiles.clone(),
+                        expected,
+                        "test.app".into()
+                    )
+                    .await
+                    .unwrap_err()
+                    .code,
+                "snapshot_changed"
+            );
+            assert!(!profiles.exists());
+            assert!(!root.join(&replacement.id).join("preview-backup").exists());
+            assert_eq!(fs::read_dir(&root).unwrap().count(), 1);
+            assert_eq!(fs::read(&metadata).unwrap(), receipt_bytes);
+            assert_eq!(hash(Path::new(&original.path)).unwrap(), replacement.sha256);
+            storage
+                .rehearse_snapshot(root.clone(), replacement)
+                .await
+                .unwrap();
+            assert_eq!(fs::read_dir(&root).unwrap().count(), 1);
+        }
+    }
     #[test]
     fn rehearsal_upgrades_every_supported_version_without_changing_snapshots_or_business_ids() {
         let dir = Directory::new();
@@ -1141,12 +1294,13 @@ mod tests {
         let storage = Storage {
             sender,
             snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
+            exports: std::sync::Arc::new(tokio::sync::Semaphore::new(2)),
             identity: std::sync::Arc::new(()),
         };
         let copy = storage.clone();
         let path = root.clone();
-        let id = snapshot.manifest.id.clone();
-        let pending = tokio::spawn(async move { copy.rehearse_snapshot(path, id).await });
+        let expected = snapshot.manifest.clone();
+        let pending = tokio::spawn(async move { copy.rehearse_snapshot(path, expected).await });
         let request = tokio::time::timeout(std::time::Duration::from_secs(2), async {
             loop {
                 if let Ok(request) = receiver.try_recv() {
@@ -1189,6 +1343,7 @@ mod tests {
         let storage = Storage {
             sender,
             snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
+            exports: std::sync::Arc::new(tokio::sync::Semaphore::new(2)),
             identity: std::sync::Arc::new(()),
         };
         let copy = storage.clone();

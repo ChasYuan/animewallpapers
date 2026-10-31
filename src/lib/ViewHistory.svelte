@@ -1,55 +1,86 @@
 <script lang="ts">
   import { onMount, onDestroy, untrack, tick } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
-  import type { ViewEntry, ViewPage, Rating, Site } from './contracts';
+  import type { ViewEntry, ViewPage, Rating, Site, LocalInteger } from './contracts';
+  import { validateViewPage } from './history-page';
   import { text } from './text';
   import SavedPostViewer from './SavedPostViewer.svelte';
+  import { revealPanelPage } from './panel-page';
   import type { ConnectionPreference, Mode } from './contracts';
   let { initialSite, rating, mode, connection, onclose, onsearch }: { initialSite: Site; rating: Rating; mode: Mode; connection: ConnectionPreference; onclose: () => void; onsearch: (site: Site, tag: string) => void } = $props();
-  let opened = $state<{site: Site; postId: number} | null>(null);
+  let opened = $state<{site: Site; postId: LocalInteger} | null>(null);
   let site = $state<Site>(untrack(() => initialSite));
   let dialog: HTMLDialogElement;
   let items = $state<ViewEntry[]>([]);
-  let cursors = $state<(number | null)[]>([null]);
-  let nextBefore = $state<number | null>(null);
+  let cursors = $state<(LocalInteger | null)[]>([null]);
+  let nextBefore = $state<LocalInteger | null>(null);
   let busy = $state(false);
   let ready = $state(false);
   let confirming = $state(false);
   let error = $state('');
+  let notice = $state('');
+  let clearError = $state('');
+  let clearUnknown = $state(false);
   let revision = 0;
+  let pageKey = '';
   function message(cause: unknown) { return typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : text.viewHistoryFailed; }
-  async function load(reset = false, retain = false) {
+  async function load(reset = false, clearNotice = true, revealFirst = false) {
+    const origin = document.activeElement;
     if (reset) cursors = [null];
+    if (clearNotice) { notice = ''; clearError = ''; }
     const current = ++revision;
     opened = null;
-    busy = true; ready = false; confirming = false; error = ''; if (!retain) items = []; nextBefore = null;
+    const key = JSON.stringify([site, rating, cursors.at(-1)]);
+    if (key !== pageKey) { items = []; ready = false; pageKey = key; }
+    busy = true; confirming = false; error = ''; nextBefore = null;
     try {
-      const result = await invoke<ViewPage>('get_view_history', { query: { site, rating, before: cursors.at(-1), limit: 20 } });
-      if (current === revision) { items = result.items; nextBefore = result.nextBefore; ready = true; }
+      const query = { site, rating, before: cursors.at(-1) ?? null, limit: 20 };
+      const result = validateViewPage(await invoke<ViewPage>('get_view_history', { query }), query.site, query.rating, query.before);
+      if (current === revision) { items = result.items; nextBefore = result.nextBefore; ready = true; clearUnknown = false; }
     } catch (cause) { if (current === revision) error = message(cause); }
-    finally { if (current === revision) busy = false; }
+    finally {
+      if (current === revision) {
+        busy = false;
+        if (revealFirst) await revealPanelPage(dialog, '[data-status="view-history-error"], [data-status="view-history-empty"], .favorites-list > li', '[data-action="reopen-history-post"]', origin, () => current === revision);
+      }
+    }
   }
   async function finishViewer(viewed: boolean) {
     const key = opened;
+    const origin = document.activeElement;
     opened = null;
-    if (!viewed || !key) return;
-    const current = revision + 1;
-    await load(true, true);
+    if (!key) return;
+    const current = revision + (viewed ? 1 : 0);
+    if (viewed) await load(true);
     await tick();
-    if (current !== revision) return;
+    if (current !== revision || !dialog.open || (document.activeElement !== origin && document.activeElement !== document.body)) return;
     const button = dialog.querySelector<HTMLButtonElement>(`[data-view-post-id="${key.postId}"] [data-action="reopen-history-post"]`)
       ?? dialog.querySelector<HTMLButtonElement>('[data-action="refresh-view-history"]');
     button?.focus();
   }
   async function clear() {
-    if (busy || !confirming) return;
+    if (busy || !confirming || clearUnknown) return;
     const current = revision;
-    busy = true; error = '';
+    const origin = document.activeElement;
+    busy = true; confirming = false; error = ''; notice = ''; clearError = '';
     try {
       await invoke('clear_view_history');
-      if (current === revision) await load(true);
-    } catch (cause) { if (current === revision) error = message(cause); }
-    finally { if (current === revision) busy = false; }
+      if (current === revision) notice = text.viewHistoryCleared;
+    } catch (cause) {
+      if (current === revision) { clearError = message(cause); clearUnknown = true; notice = text.historyClearUnconfirmed; }
+    } finally {
+      // 清空两站记录的回执未知时，先读回当前范围，不能沿旧行再次清空。
+      if (current === revision) {
+        items = []; ready = false; pageKey = ''; await load(true, false);
+        const target = clearError ? '[data-status="view-history-clear-error"]' : error ? '[data-status="view-history-error"]' : '[data-status="view-history-cleared"]';
+        await revealPanelPage(dialog, target, 'button', origin, () => current + 1 === revision);
+      }
+    }
+  }
+  async function cancelClear() {
+    const current = revision, origin = document.activeElement;
+    confirming = false;
+    await revealPanelPage(dialog, '[data-action="review-clear-view-history"]', 'button', origin, () => current === revision && !confirming);
   }
   onMount(() => { dialog.showModal(); void load(); });
   onDestroy(() => { ++revision; });
@@ -58,27 +89,31 @@
 <dialog bind:this={dialog} class="favorites-panel" aria-labelledby="view-history-title" onclose={onclose}>
   <div class="panel-heading"><h2 id="view-history-title">{text.viewHistory}</h2><button class="circle-button" data-action="close-view-history" aria-label={text.close} onclick={() => dialog.close()}>×</button></div>
   <p class="notice">{text.viewHistoryHint}</p>
-  <label>{text.site}<select data-setting="view-history-site" bind:value={site} disabled={busy} onchange={() => load(true)}><option value="yandere">yande.re</option><option value="konachan">Konachan</option></select></label>
+  <label>{text.site}<select data-setting="view-history-site" bind:value={site} disabled={busy} onchange={() => load(true)}><option value="yandere">yande.re</option><option value="konachan" disabled>Konachan · 暂不可用</option></select></label>
   <span>{text.contentRating}：{text[rating]}</span>
-  <button data-action="refresh-view-history" disabled={busy} onclick={() => load(true)}>{text.refresh}</button>
-  <button data-action="review-clear-view-history" disabled={busy || !ready} onclick={() => { confirming = true; }}>{text.clearViewHistory}</button>
+  <button data-action="refresh-view-history" disabled={busy} onclick={() => load()}>{text.refresh}</button>
+  <button data-action="review-clear-view-history" disabled={busy || clearUnknown || !ready || !!error || items.length === 0} onclick={() => { confirming = true; }}>{text.clearViewHistory}</button>
   {#if confirming}<section class="favorite-batch-review">
     <p>{text.clearViewHistoryHint}</p>
     <button data-action="confirm-clear-view-history" disabled={busy} onclick={clear}>{text.clearViewHistory}</button>
-    <button data-action="cancel-clear-view-history" disabled={busy} onclick={() => { confirming = false; }}>{text.cancel}</button>
+    <button data-action="cancel-clear-view-history" disabled={busy} onclick={cancelClear}>{text.cancel}</button>
   </section>{/if}
-  {#if error}<p role="alert" class="error">{error}</p>{/if}
+  {#if error}<p role="alert" tabindex="-1" class="error" data-status="view-history-error">{error}</p>{/if}
+  {#if clearError}<p role="alert" tabindex="-1" class="error" data-status="view-history-clear-error">{clearError}</p>{/if}
+  {#if clearUnknown}<p class="notice" data-status="view-history-clear-unknown">{text.historyClearReadRequired}</p>{/if}
+  {#if notice}<p role="status" tabindex="-1" data-status={clearError ? 'view-history-clear-unconfirmed' : 'view-history-cleared'}>{notice}</p>{/if}
+  {#if error && ready}<p class="notice" data-status="view-history-stale">{text.historyListStale}</p>{/if}
   {#if opened}{#key `${opened.site}-${opened.postId}`}<SavedPostViewer selected={opened} {mode} {connection} {onsearch} onclose={finishViewer} />{/key}{/if}
-  {#if busy}<p role="status">{text.loading}</p>{:else if ready && items.length === 0}<p>{text.noViewHistory}</p>{/if}
+  {#if busy}<p role="status" data-status="view-history-loading">{text.loading}</p>{:else if ready && !error && items.length === 0}<p tabindex="-1" data-status="view-history-empty">{text.noViewHistory}</p>{/if}
   <ol class="favorites-list" aria-busy={busy}>
     {#each items as item (item.id)}<li data-view-history-id={item.id} data-view-post-id={item.post.postId}>
       <div><strong>{item.post.site} #{item.post.postId}</strong><p>{item.post.width} × {item.post.height} · {text[item.post.contentRating]} · {text.score} {item.post.aggregateScore}</p><p>{text.uploader}：{item.post.uploader}</p><p>{text.tags}：{item.post.tags.join(' · ') || text.noTags}</p></div>
-      <button data-action="reopen-history-post" disabled={busy || (opened !== null && opened.postId !== item.post.postId)} onclick={() => { if (!opened) opened = {site: item.post.site, postId: item.post.postId}; }}>{text.reopenPost}</button>
+      <button data-action="reopen-history-post" disabled={busy || !!error || (opened !== null && opened.postId !== item.post.postId)} onclick={() => { if (!busy && !error && !opened) opened = {site: item.post.site, postId: item.post.postId}; }}>{text.reopenPost}</button>
     </li>{/each}
   </ol>
   <nav aria-label={text.viewHistory}>
-    <button data-action="previous-view-history" disabled={busy || cursors.length === 1} onclick={() => { cursors = cursors.slice(0, -1); void load(); }}>{text.previous}</button>
+    <button data-action="previous-view-history" disabled={busy || cursors.length === 1} onclick={() => { cursors = cursors.slice(0, -1); void load(false, true, true); }}>{text.previous}</button>
     <span>{cursors.length}</span>
-    <button data-action="next-view-history" disabled={busy || nextBefore === null || cursors.length >= 10} onclick={() => { if (nextBefore !== null) { cursors = [...cursors, nextBefore]; void load(); } }}>{text.next}</button>
+    <button data-action="next-view-history" disabled={busy || nextBefore === null || cursors.length >= 10} onclick={() => { if (nextBefore !== null) { cursors = [...cursors, nextBefore]; void load(false, true, true); } }}>{text.next}</button>
   </nav>
 </dialog>

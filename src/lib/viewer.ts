@@ -3,14 +3,29 @@ export function canViewSample(variants: readonly ImageVariant[]): boolean {
   return canViewImage(variants, 'sample');
 }
 export function canViewImage(variants: readonly ImageVariant[], kind: ViewerVariant): boolean {
-  return variants.some(image => {
-    const {width,height,sizeBytes} = image;
-    return image.kind === kind && image.downloadAvailable === true
-      && (kind === 'original' ? ['jpg','jpeg','png'] : ['jpg','jpeg']).includes(image.format ?? '')
-      && typeof width === 'number' && typeof height === 'number' && typeof sizeBytes === 'number'
-      && [width,height,sizeBytes].every(Number.isSafeInteger) && width > 0 && height > 0 && width <= 4096 && height <= 4096
-      && width * height <= 16 * 1024 * 1024 && sizeBytes > 0 && sizeBytes <= 8 * 1024 * 1024;
-  });
+  return imageViewIssue(variants, kind) === null;
+}
+export type ImageViewIssue = 'missing' | 'metadata' | 'format' | 'budget' | 'unavailable';
+
+/** 与查看按钮共用判定；元数据只说明可请求，不代表正文已经通过校验。 */
+export function imageViewIssue(variants: readonly ImageVariant[], kind: ViewerVariant): ImageViewIssue | null {
+  const candidates = variants.filter(image => image.kind === kind);
+  if (!candidates.length) return 'missing';
+  const issue = (image: ImageVariant): ImageViewIssue | null => {
+    const {width,height,sizeBytes,format} = image;
+    if (format === null) return 'metadata';
+    if (!(kind === 'original' ? ['jpg','jpeg','png'] : ['jpg','jpeg']).includes(format)) return 'format';
+    if (typeof width !== 'number' || typeof height !== 'number' || typeof sizeBytes !== 'number'
+      || ![width,height,sizeBytes].every(Number.isSafeInteger) || width <= 0 || height <= 0 || sizeBytes <= 0) return 'metadata';
+    const largeOriginal = kind === 'original' && ['jpg','jpeg'].includes(format);
+    const bytes = (largeOriginal ? 16 : 8) * 1024 * 1024;
+    const dimension = largeOriginal ? 6144 : 4096;
+    const pixels = (largeOriginal ? 24 : 16) * 1024 * 1024;
+    if (width > dimension || height > dimension || width * height > pixels || sizeBytes > bytes) return 'budget';
+    return image.downloadAvailable === true ? null : 'unavailable';
+  };
+  const issues = candidates.map(issue);
+  return issues.includes(null) ? null : issues[0];
 }
 export interface Size { width: number; height: number }
 export interface Point { x: number; y: number }

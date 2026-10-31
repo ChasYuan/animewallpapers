@@ -45,20 +45,7 @@ jobs:
           export PATH="$PWD/.tools/npm-cli/node_modules/.bin:$PATH"
           echo "$PWD/.tools/npm-cli/node_modules/.bin" >> "$GITHUB_PATH"
           npm ci --ignore-scripts --no-audit --no-fund
-          npm run check
-          npm run test:grid
-          npm run test:search
-          npm run test:discovery
-          npm run test:account-check
-          npm run test:downloads
-          npm run test:snapshots
-          npm run test:completion
-          npm run test:saved-search
-          npm run test:pagination
-          npm run test:preview
-          npm run test:viewer
-          npm run test:performance
-          npm run test:validation
+          npm run check:offline
       - name: Rust format, static checks and offline tests
         run: |
           python3 scripts/verify_vendor.py

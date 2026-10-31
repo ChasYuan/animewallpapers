@@ -1,0 +1,483 @@
+{
+  "date": "2026-10-18",
+  "tasks": [
+    "M1-05",
+    "M5-04"
+  ],
+  "passed": true,
+  "budget_frozen": false,
+  "disposition": "stopped_no_visibility_growth_signal",
+  "hypothesis": "same load/decode/layout; only grid img computed visibility visible versus hidden",
+  "binary_sha256": "b5db8edbba91d4287dd624559eff41c136dc0b1a834c6d4b0f0a9ebd6789a46d",
+  "source_sha256": {
+    "scripts/measure_performance.py": "85fd9330f9510b9a194fcd738be88655bf7167ef57816353398fb4e97a0f15ab",
+    "scripts/measurement_preflight.py": "fced42867912ed4e83e822c4f75eecf3776f61dd59636d35b5c15c73025cdc3e",
+    "scripts/collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+    "scripts/check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+    "scripts/jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba",
+    "scripts/webview-stability.js": "76bf722f3a4a9424922bad1d74e08d17f09d89f6057d078ac0e408615ad02cb0",
+    "scripts/image-visibility-probe.js": "e81685c44e6e63548ac5917e530e883ee2b974bd4ed3059db1a38f638d8a75b4",
+    "src-tauri/src/lib.rs": "cea3d03bdac59ec60fc77d4107f8f24289e4ba2fd5ad10f405c83dbd6161c07e",
+    "src-tauri/src/image_visibility.rs": "da33c61c7daddefb3c4112ae6c62044692ad0ac948b2642f0bb72b2e9ed97fd7",
+    "src-tauri/src/resources.rs": "3e86ec58856b3beff95dd27395845207eb949518c6926414fc9a97df9c7c6624",
+    "src/lib/Preview.svelte": "db8e0ea727b7b82675c4816913bb81eca82acf1f570b77e21b2d4634edddd74c",
+    "src/lib/VirtualGrid.svelte": "1ecafe6616177fa8ea1bb6526a66c8d152fd145c5f5c01b906316bd68240c6f1",
+    "src/lib/preview-queue.ts": "d8c59584a679618689dab299be06a7d41806b0fa65a13a60aed913bae506bb65",
+    "src/lib/performance-diagnostics.ts": "e00324f912e289102d26e113679fd7fd4db86397b5b48f07b58ff00ec10abcba",
+    "src/app.css": "080f06e7cb5ae3cce6b3aeca45439dd2c17ef73e39d4df16e9da15c665ea8f89",
+    "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f"
+  },
+  "sources_unchanged": true,
+  "samplers_match": true,
+  "scope": "synthetic SVG grid, XWayland compatibility child, 4K160Hz / DPR1.5; CSS computed visibility not final presentation; no production strategy change",
+  "cases": [
+    {
+      "mode": "visible",
+      "duration_seconds": 60,
+      "raw_directory": ".tools/runtime/image-visibility-visible-short-2026-10-18",
+      "report_sha256": "c1d91892ccc06f2d552ad7c4257c2d753b7c8450eb0724e481ee03b297dad3aa",
+      "execution_passed": true,
+      "binary_sha256": "b5db8edbba91d4287dd624559eff41c136dc0b1a834c6d4b0f0a9ebd6789a46d",
+      "sampler_sources": {
+        "measure_performance.py": "85fd9330f9510b9a194fcd738be88655bf7167ef57816353398fb4e97a0f15ab",
+        "measurement_preflight.py": "fced42867912ed4e83e822c4f75eecf3776f61dd59636d35b5c15c73025cdc3e",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "observed": {
+        "checks": 2,
+        "images": 56,
+        "mismatches": 0,
+        "mode": "visible",
+        "protocol": "ANIMEWALLPAPER_IMAGE_VISIBILITY_V1"
+      },
+      "viewport": [
+        1544,
+        619,
+        1.5
+      ],
+      "resource_stats": {
+        "viewerSampleLeases": 0,
+        "viewerValidationActive": 0,
+        "memoryHits": 0,
+        "diskHits": 0,
+        "networkAttempts": 0,
+        "networkBytes": 0,
+        "activeLeases": 28,
+        "registeredResources": 1000,
+        "memoryCacheEntries": 0,
+        "memoryCacheBytes": 0,
+        "readSlotsInUse": 0,
+        "sharedReadRegistrations": 0,
+        "sharedReadsActive": 0,
+        "sharedReadMembers": 0,
+        "networkWaiting": 0,
+        "networkActive": 0,
+        "ipcAcquireRequests": 3919,
+        "ipcReleaseRequests": 3891,
+        "ipcPriorityRequests": 7836,
+        "offlineSvgReads": 3919,
+        "offlineJpegReads": 0
+      },
+      "resources": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 588640256,
+        "peak_pss_sum_bytes": 424799232,
+        "p95_cpu_percent_one_core": 67.3893306813764
+      },
+      "webview_process": [
+        {
+          "pid": 596987,
+          "start_ticks": 10080778,
+          "role": "webview",
+          "samples": 272,
+          "observed_duration_ms": 60474.469970703125,
+          "peak_rss_bytes": 288894976,
+          "peak_pss_bytes": 225754112,
+          "missing_pss_samples": 0,
+          "window_ms": 15118.617492675781,
+          "first_pss_median_bytes": 193828864,
+          "last_pss_median_bytes": 221780992,
+          "pss_delta_bytes": 27952128,
+          "cpu_p95_one_core": 49.44614785615325
+        }
+      ],
+      "webview_phase_trends": {
+        "whole": {
+          "points": 2,
+          "slope_bytes_per_minute": null,
+          "r_squared": null
+        },
+        "last_10min": {
+          "points": 2,
+          "slope_bytes_per_minute": null,
+          "r_squared": null
+        },
+        "last_5min": {
+          "points": 2,
+          "slope_bytes_per_minute": null,
+          "r_squared": null
+        }
+      },
+      "invalid_receipts": 0,
+      "database": {
+        "quick_check": "ok",
+        "foreign_key_errors": 0,
+        "local_favorites": 0,
+        "view_history": 0,
+        "search_history": 1,
+        "downloads": 0,
+        "sync_operations": 0
+      }
+    },
+    {
+      "mode": "hidden",
+      "duration_seconds": 60,
+      "raw_directory": ".tools/runtime/image-visibility-hidden-short-2026-10-18",
+      "report_sha256": "27b432b38562aa5a230a460c665f8415bca625fc1624004b30b271ae8ab4a0c7",
+      "execution_passed": true,
+      "binary_sha256": "b5db8edbba91d4287dd624559eff41c136dc0b1a834c6d4b0f0a9ebd6789a46d",
+      "sampler_sources": {
+        "measure_performance.py": "85fd9330f9510b9a194fcd738be88655bf7167ef57816353398fb4e97a0f15ab",
+        "measurement_preflight.py": "fced42867912ed4e83e822c4f75eecf3776f61dd59636d35b5c15c73025cdc3e",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "observed": {
+        "checks": 2,
+        "images": 56,
+        "mismatches": 0,
+        "mode": "hidden",
+        "protocol": "ANIMEWALLPAPER_IMAGE_VISIBILITY_V1"
+      },
+      "viewport": [
+        1544,
+        619,
+        1.5
+      ],
+      "resource_stats": {
+        "viewerSampleLeases": 0,
+        "viewerValidationActive": 0,
+        "memoryHits": 0,
+        "diskHits": 0,
+        "networkAttempts": 0,
+        "networkBytes": 0,
+        "activeLeases": 28,
+        "registeredResources": 1000,
+        "memoryCacheEntries": 0,
+        "memoryCacheBytes": 0,
+        "readSlotsInUse": 0,
+        "sharedReadRegistrations": 0,
+        "sharedReadsActive": 0,
+        "sharedReadMembers": 0,
+        "networkWaiting": 0,
+        "networkActive": 0,
+        "ipcAcquireRequests": 3919,
+        "ipcReleaseRequests": 3891,
+        "ipcPriorityRequests": 7836,
+        "offlineSvgReads": 3919,
+        "offlineJpegReads": 0
+      },
+      "resources": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 619556864,
+        "peak_pss_sum_bytes": 447068160,
+        "p95_cpu_percent_one_core": 62.43022224315463
+      },
+      "webview_process": [
+        {
+          "pid": 598061,
+          "start_ticks": 10087973,
+          "role": "webview",
+          "samples": 271,
+          "observed_duration_ms": 60400.381103515625,
+          "peak_rss_bytes": 304140288,
+          "peak_pss_bytes": 240565248,
+          "missing_pss_samples": 0,
+          "window_ms": 15100.095275878906,
+          "first_pss_median_bytes": 194672640,
+          "last_pss_median_bytes": 229284864,
+          "pss_delta_bytes": 34612224,
+          "cpu_p95_one_core": 44.84615959869551
+        }
+      ],
+      "webview_phase_trends": {
+        "whole": {
+          "points": 2,
+          "slope_bytes_per_minute": null,
+          "r_squared": null
+        },
+        "last_10min": {
+          "points": 2,
+          "slope_bytes_per_minute": null,
+          "r_squared": null
+        },
+        "last_5min": {
+          "points": 2,
+          "slope_bytes_per_minute": null,
+          "r_squared": null
+        }
+      },
+      "invalid_receipts": 0,
+      "database": {
+        "quick_check": "ok",
+        "foreign_key_errors": 0,
+        "local_favorites": 0,
+        "view_history": 0,
+        "search_history": 1,
+        "downloads": 0,
+        "sync_operations": 0
+      }
+    },
+    {
+      "mode": "visible",
+      "duration_seconds": 600,
+      "raw_directory": ".tools/runtime/image-visibility-visible-long-2026-10-18",
+      "report_sha256": "4b32cec2b3fea8145776293a47ee9116ed5219afeadb74652af1146e6d570505",
+      "execution_passed": true,
+      "binary_sha256": "b5db8edbba91d4287dd624559eff41c136dc0b1a834c6d4b0f0a9ebd6789a46d",
+      "sampler_sources": {
+        "measure_performance.py": "85fd9330f9510b9a194fcd738be88655bf7167ef57816353398fb4e97a0f15ab",
+        "measurement_preflight.py": "fced42867912ed4e83e822c4f75eecf3776f61dd59636d35b5c15c73025cdc3e",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "observed": {
+        "checks": 20,
+        "images": 560,
+        "mismatches": 0,
+        "mode": "visible",
+        "protocol": "ANIMEWALLPAPER_IMAGE_VISIBILITY_V1"
+      },
+      "viewport": [
+        1544,
+        619,
+        1.5
+      ],
+      "resource_stats": {
+        "viewerSampleLeases": 0,
+        "viewerValidationActive": 0,
+        "memoryHits": 0,
+        "diskHits": 0,
+        "networkAttempts": 0,
+        "networkBytes": 0,
+        "activeLeases": 28,
+        "registeredResources": 1000,
+        "memoryCacheEntries": 0,
+        "memoryCacheBytes": 0,
+        "readSlotsInUse": 0,
+        "sharedReadRegistrations": 0,
+        "sharedReadsActive": 0,
+        "sharedReadMembers": 0,
+        "networkWaiting": 0,
+        "networkActive": 0,
+        "ipcAcquireRequests": 38928,
+        "ipcReleaseRequests": 38900,
+        "ipcPriorityRequests": 78360,
+        "offlineSvgReads": 38928,
+        "offlineJpegReads": 0
+      },
+      "resources": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 638246912,
+        "peak_pss_sum_bytes": 467462144,
+        "p95_cpu_percent_one_core": 75.59394047564678
+      },
+      "webview_process": [
+        {
+          "pid": 602085,
+          "start_ticks": 10105683,
+          "role": "webview",
+          "samples": 2688,
+          "observed_duration_ms": 600762.970703125,
+          "peak_rss_bytes": 323502080,
+          "peak_pss_bytes": 260492288,
+          "missing_pss_samples": 0,
+          "window_ms": 150190.74267578125,
+          "first_pss_median_bytes": 233229312,
+          "last_pss_median_bytes": 252900352,
+          "pss_delta_bytes": 19671040,
+          "cpu_p95_one_core": 57.98949174308622
+        }
+      ],
+      "webview_phase_trends": {
+        "whole": {
+          "points": 20,
+          "slope_bytes_per_minute": 3057324.7019527433,
+          "r_squared": 0.6103939447212277
+        },
+        "last_10min": {
+          "points": 19,
+          "slope_bytes_per_minute": 2109391.071894888,
+          "r_squared": 0.8690306562776525
+        },
+        "last_5min": {
+          "points": 9,
+          "slope_bytes_per_minute": 2646383.4776517116,
+          "r_squared": 0.9191626796270562
+        }
+      },
+      "invalid_receipts": 0,
+      "database": {
+        "quick_check": "ok",
+        "foreign_key_errors": 0,
+        "local_favorites": 0,
+        "view_history": 0,
+        "search_history": 1,
+        "downloads": 0,
+        "sync_operations": 0
+      }
+    },
+    {
+      "mode": "hidden",
+      "duration_seconds": 600,
+      "raw_directory": ".tools/runtime/image-visibility-hidden-long-2026-10-18",
+      "report_sha256": "89abbaafc05e24b4000ec3927463712c2a8a93880fd9d7fb8f9a66a08cd7d172",
+      "execution_passed": true,
+      "binary_sha256": "b5db8edbba91d4287dd624559eff41c136dc0b1a834c6d4b0f0a9ebd6789a46d",
+      "sampler_sources": {
+        "measure_performance.py": "85fd9330f9510b9a194fcd738be88655bf7167ef57816353398fb4e97a0f15ab",
+        "measurement_preflight.py": "fced42867912ed4e83e822c4f75eecf3776f61dd59636d35b5c15c73025cdc3e",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "observed": {
+        "checks": 20,
+        "images": 560,
+        "mismatches": 0,
+        "mode": "hidden",
+        "protocol": "ANIMEWALLPAPER_IMAGE_VISIBILITY_V1"
+      },
+      "viewport": [
+        1544,
+        619,
+        1.5
+      ],
+      "resource_stats": {
+        "viewerSampleLeases": 0,
+        "viewerValidationActive": 0,
+        "memoryHits": 0,
+        "diskHits": 0,
+        "networkAttempts": 0,
+        "networkBytes": 0,
+        "activeLeases": 28,
+        "registeredResources": 1000,
+        "memoryCacheEntries": 0,
+        "memoryCacheBytes": 0,
+        "readSlotsInUse": 0,
+        "sharedReadRegistrations": 0,
+        "sharedReadsActive": 0,
+        "sharedReadMembers": 0,
+        "networkWaiting": 0,
+        "networkActive": 0,
+        "ipcAcquireRequests": 38929,
+        "ipcReleaseRequests": 38901,
+        "ipcPriorityRequests": 78360,
+        "offlineSvgReads": 38928,
+        "offlineJpegReads": 0
+      },
+      "resources": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 662253568,
+        "peak_pss_sum_bytes": 474959872,
+        "p95_cpu_percent_one_core": 67.04369418143575
+      },
+      "webview_process": [
+        {
+          "pid": 604969,
+          "start_ticks": 10166516,
+          "role": "webview",
+          "samples": 2681,
+          "observed_duration_ms": 600877.8745117188,
+          "peak_rss_bytes": 315142144,
+          "peak_pss_bytes": 252433408,
+          "missing_pss_samples": 0,
+          "window_ms": 150219.4686279297,
+          "first_pss_median_bytes": 225229824,
+          "last_pss_median_bytes": 245146624,
+          "pss_delta_bytes": 19916800,
+          "cpu_p95_one_core": 53.00263856611216
+        }
+      ],
+      "webview_phase_trends": {
+        "whole": {
+          "points": 20,
+          "slope_bytes_per_minute": 3058269.207573673,
+          "r_squared": 0.7694057780275142
+        },
+        "last_10min": {
+          "points": 19,
+          "slope_bytes_per_minute": 2414229.3137775664,
+          "r_squared": 0.940795140644441
+        },
+        "last_5min": {
+          "points": 9,
+          "slope_bytes_per_minute": 2800643.9730653167,
+          "r_squared": 0.9435547658877909
+        }
+      },
+      "invalid_receipts": 0,
+      "database": {
+        "quick_check": "ok",
+        "foreign_key_errors": 0,
+        "local_favorites": 0,
+        "view_history": 0,
+        "search_history": 1,
+        "downloads": 0,
+        "sync_operations": 0
+      }
+    }
+  ],
+  "comparison": {
+    "method": "same WebView PID/start identity within each run; own first/last quarter-window PSS medians; single sequential pair",
+    "visible_growth_bytes": 19671040,
+    "hidden_growth_bytes": 19916800,
+    "reduction_bytes": -245760,
+    "reduction_fraction": -0.012493492972410203,
+    "signal_threshold": "10MiB or 50% lower growth",
+    "signal_supported": false
+  },
+  "checks": {
+    "smoke_rust_passed": 625,
+    "ignored": 12,
+    "ordinary_rust": "587 passed/12 ignored from preceding cache delivery; no ordinary production Rust/frontend change",
+    "strict_clippy": "passed all-targets all-features",
+    "fmt": "passed",
+    "performance_tools": "64 Python + 7 allocator + 5 libpas + JS visibility probe passed",
+    "initial_test_failure": "new joined report test omitted existing stableUriImagesVerified=false; fixture corrected, strict validation retained"
+  },
+  "ordinary_release": {
+    "restored": true,
+    "build_seconds": 24.02,
+    "diagnostic_markers_absent": true,
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "0f5eedfb25c00ed01fa13566cc7179b40ce3b53f2ef7b6f610155271faa6b50a",
+      "readiness": "own-pid-wm-state-normal",
+      "passed": true,
+      "duplicate_exit": 1,
+      "duplicate_refused": true,
+      "duplicate_page_started": null,
+      "first_survived": true,
+      "pending_unchanged": true,
+      "partial_preserved": true,
+      "lock_preserved": true,
+      "restart_ready": true,
+      "interrupted_paused": true,
+      "restart_partial_preserved": true
+    }
+  },
+  "limitations": [
+    "No physical input or final-screen presentation evidence.",
+    "No long-term stable budget; both variants still grow.",
+    "Single sequential pairing; visibility may affect multiple internal engine paths.",
+    "No credentials, remote writes, daily data or host shared environment changes."
+  ]
+}

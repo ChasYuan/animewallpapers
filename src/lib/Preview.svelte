@@ -47,7 +47,9 @@
         // 同一个 DOM 图片负责加载、显式解码和展示，不另建重复图片。
         const displayedResource = import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1'
           ? window.__ANIMEWALLPAPER_RESOURCE_URI__?.(value) ?? value : value;
-        const source = convertFileSrc(displayedResource, 'preview');
+        const originalSource = convertFileSrc(displayedResource, 'preview');
+        const source = import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1'
+          ? window.__ANIMEWALLPAPER_TRANSPORT_SOURCE__?.(value, originalSource) ?? originalSource : originalSource;
         try {
           if (import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' && window.__ANIMEWALLPAPER_LOAD_IMAGE__)
             await window.__ANIMEWALLPAPER_LOAD_IMAGE__(target, source, signal);

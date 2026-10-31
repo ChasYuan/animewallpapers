@@ -1,0 +1,231 @@
+{
+  "passed": true,
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "bb67ad866999adb2388aa7fc92ef4534ebf50c9b9235d0f857fba9f8c5f28509",
+  "cli": {
+    "bytes": 30048544,
+    "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+    "sha256": "bb67ad866999adb2388aa7fc92ef4534ebf50c9b9235d0f857fba9f8c5f28509",
+    "version": "0.1.0"
+  },
+  "receipt": {
+    "passed": true,
+    "mode": "offline",
+    "posts": 7,
+    "decoded": 0,
+    "stage": "running-build-complete",
+    "alert": "",
+    "connection": "sha256:bb67ad866999adb2388aa7fc92ef4534ebf50c9b9235d0f857fba9f8c5f28509"
+  },
+  "path_replaced_before_help": true,
+  "exit_code": 0,
+  "failure": null,
+  "sources_sha256": {
+    "src-tauri/src/build_identity.rs": "0ea3742415f7d8bd8161966b0e5fc43859cacea5b868f7f7ff054933debceb9e",
+    "src-tauri/src/lib.rs": "450cfde2559078363495a3a80f6b4bc465a8766f3574c5a19a9ec1117fbc8c11",
+    "src-tauri/src/main.rs": "960b4e40b64c32ee2a829aac955945330fd71b83e5c2f0dc2fa03e5aac592b2f",
+    "src/App.svelte": "684ff795d5d0804730ec92cbec73c77c50c4e8928322e4002e16feddfbd90918",
+    "src/lib/build-identity.ts": "826a1b5bda997c71abb55ecad6612d49203ce0d4e71c9718d201b2e5e8771fcc",
+    "src/lib/text.ts": "c3a6eab912caaf984308c9f1dc46956704ded1ca1b9ee29ba4cff5c620e71678",
+    "src/app.css": "6c272839d741f9a51dd3bbef31a0c2d05a93e7b33a958f029686d79965fce533",
+    "scripts/webview-running-build.js": "97ffaf16f909f37f44de83c90248b0a870a6b96a6a8ca9ffb36dcc9f8042fdd1",
+    "scripts/measure_running_build.py": "e47496ece2869ff7fec88c06b8859c7405ab45f8bcd1b09c712007f1f3588d06",
+    "scripts/package_trial.py": "4a4c8a3d17426152ad5ad54662c1690b6461a44e3da8e7334ac5612fedfc7a9f",
+    "scripts/package_trial_test.py": "eaf679ab32dba2ed16e5e76c0ade24014fc78de1141522957c2572c610206b26"
+  },
+  "audit": {
+    "passed": true,
+    "original_sha256": "bb67ad866999adb2388aa7fc92ef4534ebf50c9b9235d0f857fba9f8c5f28509",
+    "replacement_sha256": "40ef5a085e0ca59a2593badf333e723d91e690f9d13955bcfe1557d381c34399",
+    "business_rows": {
+      "downloads": 0,
+      "local_favorites": 0,
+      "account_mirror": 0,
+      "sync_operations": 0
+    },
+    "quick_check": "ok",
+    "foreign_key_errors": 0
+  },
+  "scope": "M5-05/06: actual running binary identity, private --build-info probe and package/native binding; Linux only",
+  "limits": [
+    "Native smoke uses synthetic DOM input and a private executable path replacement; no physical keyboard/trackpad or real account/source writes.",
+    "Other platforms return unavailable; no AppImage/Mac claim.",
+    "Artifact identification does not establish reproduction of dirty source or a public release.",
+    "d-to-e update uses private seeded data and SIGTERM; no GUI close event, active recovery choice, real account/download, full relocation or cross-platform upgrade evidence."
+  ],
+  "ordinary_cli": {
+    "passed": true,
+    "ordinary_binary_sha256": "9d314bb3b0e746a9ef39cfabf7e7d26e996ae9196ee114153fb722f257b10d0f",
+    "cli": [
+      {
+        "arguments": [
+          "--build-info"
+        ],
+        "exit_code": 0,
+        "identity": {
+          "bytes": 27372072,
+          "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+          "sha256": "9d314bb3b0e746a9ef39cfabf7e7d26e996ae9196ee114153fb722f257b10d0f",
+          "version": "0.1.0"
+        }
+      },
+      {
+        "arguments": [
+          "--build-info",
+          "unexpected"
+        ],
+        "exit_code": 1,
+        "stdout_empty": true
+      }
+    ],
+    "corrupt_business_database_untouched": true,
+    "no_extra_files": true,
+    "no_gui_initialization": true
+  },
+  "package": {
+    "directory": "/home/user/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-18-e",
+    "archive": "/home/user/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-18-e.tar.gz",
+    "archive_sha256": "80c56665117ac19262abd9d69fbbe6c6cbffe61c502eb3f2a20ec8b602f61b7f",
+    "archive_bytes": 8083308,
+    "binary_sha256": "9d314bb3b0e746a9ef39cfabf7e7d26e996ae9196ee114153fb722f257b10d0f",
+    "files": 15
+  },
+  "package_audit": {
+    "passed": true,
+    "files": 15,
+    "hashes": 14,
+    "native_identity_matches_manifest": true,
+    "archive_files_equal_source_package": true,
+    "runtime_absent": true
+  },
+  "upgrade": {
+    "passed": true,
+    "scope": "在全新隔离安装目录更换本机阶段包；不移动runtime，不读取日常数据。; own-PID visible native windows, no physical input; test processes stopped with SIGTERM",
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "previous_sha256": "c3e5cefd36ee97c7fdbbc2d823a07144e21280f650cee73d8c9cd5171bedd150",
+    "candidate_sha256": "9d314bb3b0e746a9ef39cfabf7e7d26e996ae9196ee114153fb722f257b10d0f",
+    "phases": [
+      {
+        "name": "candidate",
+        "settings_favorite_preference_preserved": true,
+        "pending_paused_once": true,
+        "partial_preserved": true,
+        "runtime_identity_preserved": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0
+      },
+      {
+        "name": "candidate-restart",
+        "settings_favorite_preference_preserved": true,
+        "pending_paused_once": true,
+        "partial_preserved": true,
+        "runtime_identity_preserved": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0
+      }
+    ],
+    "source_packages_unchanged": true,
+    "backup_preserved": true,
+    "account_rows": 0,
+    "sync_rows": 0,
+    "not_tested": [
+      "GUI close event",
+      "full runtime relocation",
+      "active recovery-profile selection",
+      "real accounts or real downloads",
+      "physical input or cross-platform upgrade"
+    ]
+  },
+  "offline_checks": {
+    "rust_default": {
+      "passed": 608,
+      "ignored": 12
+    },
+    "rust_all_features": {
+      "passed": 646,
+      "ignored": 12
+    },
+    "build_identity_risk_tests": 5,
+    "build_identity_frontend_tests": 2,
+    "packaging_risk_tests": 9,
+    "running_build_validator_tests": 2,
+    "svelte": "0 errors, 0 warnings",
+    "frontend_full": "13 existing frontend files plus new identity model and full performance/validation tools passed",
+    "clippy": "all targets/all features -D warnings passed; existing vendor-glib warnings retained",
+    "fmt": "passed",
+    "normal_release": "passed"
+  },
+  "path_cli_2026_10_22": {
+    "scope": "普通P包仅CLI：原路径、Unicode／空格／美元目录和重命名本体，从另一Unicode工作目录运行；私有无效数据库／配置／缓存哨兵保留",
+    "report": {
+      "passed": true,
+      "scope": "在全新Unicode／空格路径核对普通CLI，移除显示／D-Bus地址环境变量，不启动GUI或业务存储。",
+      "source_binary_sha256": "ba00d3b7d300000ebb1f3193cff90c7020186b072475d2904489c962b23ca2cf",
+      "probes": [
+        {
+          "path_case": "original",
+          "identity": {
+            "bytes": 27492456,
+            "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+            "sha256": "ba00d3b7d300000ebb1f3193cff90c7020186b072475d2904489c962b23ca2cf",
+            "version": "0.1.0"
+          },
+          "stderr_bytes": 0,
+          "private_data_preserved": true
+        },
+        {
+          "path_case": "unicode_install",
+          "identity": {
+            "bytes": 27492456,
+            "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+            "sha256": "ba00d3b7d300000ebb1f3193cff90c7020186b072475d2904489c962b23ca2cf",
+            "version": "0.1.0"
+          },
+          "stderr_bytes": 0,
+          "private_data_preserved": true
+        },
+        {
+          "path_case": "renamed_copy",
+          "identity": {
+            "bytes": 27492456,
+            "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+            "sha256": "ba00d3b7d300000ebb1f3193cff90c7020186b072475d2904489c962b23ca2cf",
+            "version": "0.1.0"
+          },
+          "stderr_bytes": 0,
+          "private_data_preserved": true
+        }
+      ],
+      "native_gui": "not run; CLI/path success is not native startup, launcher, download or upgrade acceptance",
+      "source_and_copy_materials_preserved": true,
+      "private_data_preserved": true,
+      "display_and_dbus_environment_removed": true,
+      "files": 22
+    },
+    "raw_output": ".tools/runtime/trial-path-p-2026-10-21-b.log",
+    "source_snapshot": ".tools/runtime/trial-path-source-2026-10-22",
+    "sources_sha256": {
+      "scripts/measure_trial_paths.py": "0e6f0cbd64366f1e31459e8defdfb69f69d63ab0e471a4fa36d26914bafea32e",
+      "scripts/trial_paths_test.py": "dc537fb34b143993fffdb8366a8d7ac3c8274ae62eff050db7f0c1d24f9a8034",
+      "scripts/package_trial_test.py": "53c6308d7f14de1561da7a69e9720f41780569ccb1c2ee683ffde667aefed337",
+      "package.json": "d72480ac52ea58d5b9d542b18474ee8ed87513cf7e81596343b08d15bf5cdb32"
+    },
+    "checks": {
+      "risk_tests": 5,
+      "full_test_validation": "passed",
+      "source_package_files": 22
+    },
+    "limits": [
+      "只移除DISPLAY／WAYLAND_DISPLAY／DBUS_SESSION_BUS_ADDRESS环境变量，不声称创建网络／D-Bus命名空间隔离",
+      "未执行run.sh、GUI、下载核验或升级；当前锁屏阻碍未解除",
+      "P与普通target字节保留，未重新构建或改写旧包；package.json只追加工具测试入口",
+      "跨日2026-10-22整理，实际CLI批次目录保留2026-10-21名称"
+    ]
+  }
+}

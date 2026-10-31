@@ -6,7 +6,8 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
 use std::collections::HashSet;
 
-pub const MAX_MIRROR_ITEMS: usize = 10_000;
+// 与现有1000页×24条生产读取窗口匹配；保持逐页事务和分页有界。
+pub const MAX_MIRROR_ITEMS: usize = 24_000;
 pub const MAX_SCAN_PAGES: u32 = 1000;
 const MAX_ACCOUNTS: i64 = 20;
 const MAX_PAGE_BYTES: usize = 2 * 1024 * 1024;
@@ -77,6 +78,7 @@ pub struct MirrorEntry {
     pub my_vote: Option<i32>,
     pub favorite: Option<bool>,
     pub needs_verification: bool,
+    pub seen_in_current_scan: bool,
     pub post: Option<ViewedPost>,
 }
 pub struct MirrorQuery {
@@ -101,6 +103,7 @@ pub(crate) enum Action {
     Progress(MirrorSession),
     PauseScan(MirrorScan),
     LimitScan(MirrorScan),
+    ResumeScan(MirrorScan),
     CheckScan(MirrorScan),
     BeginVerification(MirrorSession, u64),
     Verify(MirrorVerification, RemoteVoteState),
@@ -335,6 +338,24 @@ pub(super) fn apply_verification(
     token: &MirrorVerification,
     state: &RemoteVoteState,
 ) -> Result<(), AppError> {
+    apply_verification_with(connection, token, state, false)
+}
+
+/// 前置读回只能证明写入前的基准；提交许可发布时，旧镜像同步转为待核验。
+pub(super) fn apply_verification_before_write(
+    connection: &Connection,
+    token: &MirrorVerification,
+    state: &RemoteVoteState,
+) -> Result<(), AppError> {
+    apply_verification_with(connection, token, state, true)
+}
+
+fn apply_verification_with(
+    connection: &Connection,
+    token: &MirrorVerification,
+    state: &RemoteVoteState,
+    pending_write: bool,
+) -> Result<(), AppError> {
     check_verification(connection, token)?;
     if state.account != token.session.account || state.post_id != token.post_id {
         return Err(invalid());
@@ -347,7 +368,7 @@ pub(super) fn apply_verification(
         "UPDATE account_mirror SET my_vote=COALESCE(?4,my_vote),favorite=COALESCE(?5,favorite),needs_verification=?6,observation_revision=?7
          WHERE site=?1 AND remote_user_id=?2 AND post_id=?3 AND observation_revision=?8",
         params![state.account.site.name(), state.account.remote_user_id as i64, state.post_id as i64,
-            state.my_vote, state.favorite, state.my_vote.is_none() || state.favorite.is_none(), next_revision, revision],
+            state.my_vote, state.favorite, pending_write || state.my_vote.is_none() || state.favorite.is_none(), next_revision, revision],
     ).map_err(storage_error)?;
     if changed != 1 {
         return Err(AppError::cancelled());
@@ -454,7 +475,7 @@ impl Database {
         if size > MAX_MIRROR_ITEMS as i64 {
             return Err(AppError::new(
                 "mirror_capacity",
-                "此账号镜像超过10000条上限，本页未提交，原镜像保留",
+                "此账号镜像超过24000条上限，本页未提交，原镜像保留",
             ));
         }
         for item in batch.items {
@@ -525,7 +546,10 @@ impl Database {
             Rating::Explicit => "explicit",
             Rating::All => "all",
         };
-        let mut statement = self.connection.prepare("SELECT post_id,my_vote,favorite,needs_verification,snapshot,snapshot_rating FROM account_mirror WHERE site=?1 AND remote_user_id=?2 AND post_id<?3 AND (?4=0 OR favorite=1) AND (?5='all' OR snapshot_rating=?5) ORDER BY post_id DESC LIMIT ?6").map_err(storage_error)?;
+        let mut statement = self.connection.prepare("SELECT post_id,my_vote,favorite,needs_verification,snapshot,snapshot_rating,
+            EXISTS(SELECT 1 FROM account_scans s JOIN account_scan_seen seen ON seen.scan_id=s.scan_id
+                WHERE s.site=?1 AND s.remote_user_id=?2 AND s.generation=?7 AND seen.post_id=account_mirror.post_id)
+            FROM account_mirror WHERE site=?1 AND remote_user_id=?2 AND post_id<?3 AND (?4=0 OR favorite=1) AND (?5='all' OR snapshot_rating=?5) ORDER BY post_id DESC LIMIT ?6").map_err(storage_error)?;
         let rows = statement
             .query_map(
                 params![
@@ -534,7 +558,8 @@ impl Database {
                     query.before.unwrap_or(MAX_ID + 1) as i64,
                     query.favorites_only,
                     filter,
-                    query.limit + 1
+                    query.limit + 1,
+                    session.generation
                 ],
                 |row| {
                     Ok((
@@ -544,14 +569,22 @@ impl Database {
                         row.get::<_, bool>(3)?,
                         row.get::<_, Option<String>>(4)?,
                         row.get::<_, String>(5)?,
+                        row.get::<_, bool>(6)?,
                     ))
                 },
             )
             .map_err(storage_error)?;
         let mut items = Vec::new();
         for row in rows {
-            let (post_id, my_vote, favorite, needs_verification, json, rating) =
-                row.map_err(storage_error)?;
+            let (
+                post_id,
+                my_vote,
+                favorite,
+                needs_verification,
+                json,
+                rating,
+                seen_in_current_scan,
+            ) = row.map_err(storage_error)?;
             if !(1..=MAX_ID as i64).contains(&post_id) {
                 return Err(corrupt());
             }
@@ -579,6 +612,7 @@ impl Database {
                 my_vote,
                 favorite,
                 needs_verification,
+                seen_in_current_scan,
                 post,
             });
         }
@@ -613,6 +647,18 @@ impl Database {
             Action::LimitScan(scan) => {
                 check_scan(&self.connection, &scan)?;
                 self.connection.execute("UPDATE account_scans SET state='limited' WHERE scan_id=?1 AND state='scanning'", [scan.id]).map_err(storage_error)?;
+                progress(&self.connection, scan.id).map(|p| Response::Progress(Some(p)))
+            }
+            Action::ResumeScan(scan) => {
+                current(&self.connection, &scan.session)?;
+                // 只接受同一内存许可的有限窗口，不能恢复重启／失败暂停或越过硬上限。
+                let changed = self.connection.execute(
+                    "UPDATE account_scans SET state='scanning' WHERE scan_id=?1 AND site=?2 AND remote_user_id=?3 AND generation=?4 AND state='limited' AND next_page<=?5 AND (SELECT count(*) FROM account_scan_seen WHERE scan_id=?1)<?6",
+                    params![scan.id,scan.session.account.site.name(),scan.session.account.remote_user_id as i64,scan.session.generation,MAX_SCAN_PAGES,MAX_MIRROR_ITEMS as i64],
+                ).map_err(storage_error)?;
+                if changed != 1 {
+                    return Err(AppError::cancelled());
+                }
                 progress(&self.connection, scan.id).map(|p| Response::Progress(Some(p)))
             }
             Action::PauseScan(scan) => {
@@ -778,6 +824,15 @@ impl Storage {
             _ => Err(corrupt()),
         }
     }
+    pub(crate) async fn resume_mirror_scan(
+        &self,
+        scan: MirrorScan,
+    ) -> Result<ScanProgress, AppError> {
+        match self.mirror_request(Action::ResumeScan(scan)).await? {
+            Response::Progress(Some(progress)) => Ok(progress),
+            _ => Err(corrupt()),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -881,6 +936,115 @@ mod tests {
                 .unwrap_err()
                 .code,
             "cancelled"
+        );
+    }
+
+    #[test]
+    fn current_scan_seen_membership_preserves_old_rows_across_partial_complete_and_new_session() {
+        let mut db = db();
+        let (session, _) = seed(&mut db);
+        assert!(
+            read(&db, &session)
+                .items
+                .iter()
+                .all(|item| item.seen_in_current_scan)
+        );
+        let scan = db
+            .begin_mirror_scan(session.clone(), ScanCoverage::Filtered)
+            .unwrap();
+        assert!(
+            read(&db, &session)
+                .items
+                .iter()
+                .all(|item| !item.seen_in_current_scan)
+        );
+        apply(&mut db, &scan, 1, true, &[3]);
+        db.mirror_action(Action::LimitScan(scan.clone())).unwrap();
+        let rows = read(&db, &session).items;
+        assert_eq!(
+            rows.iter()
+                .map(|item| (item.post_id, item.seen_in_current_scan))
+                .collect::<Vec<_>>(),
+            [(3, true), (2, false), (1, false)]
+        );
+        assert!(rows.iter().all(|item| item.my_vote == Some(3)
+            && item.favorite == Some(true)
+            && !item.needs_verification
+            && item.post.is_some()));
+        db.mirror_action(Action::ResumeScan(scan.clone())).unwrap();
+        apply(&mut db, &scan, 2, false, &[2]);
+        assert_eq!(
+            read(&db, &session)
+                .items
+                .iter()
+                .map(|item| (item.post_id, item.seen_in_current_scan))
+                .collect::<Vec<_>>(),
+            [(3, true), (2, true), (1, false)]
+        );
+        let new_session = db.attach_mirror(account(Site::Yandere, 101)).unwrap();
+        let rows = read(&db, &new_session).items;
+        assert_eq!(rows.len(), 3);
+        assert!(rows.iter().all(|item| !item.seen_in_current_scan));
+        assert!(
+            db.read_mirror(
+                session,
+                MirrorQuery {
+                    rating: Rating::All,
+                    favorites_only: false,
+                    before: None,
+                    limit: 24
+                }
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn current_scan_seen_cannot_borrow_same_id_from_other_site_account_or_generation() {
+        let mut db = db();
+        let (session, _) = seed(&mut db);
+        let scan = db
+            .begin_mirror_scan(session.clone(), ScanCoverage::Filtered)
+            .unwrap();
+        apply(&mut db, &scan, 1, true, &[3]);
+        let other = db.attach_mirror(account(Site::Konachan, 101)).unwrap();
+        let other_scan = db
+            .begin_mirror_scan(other.clone(), ScanCoverage::Filtered)
+            .unwrap();
+        apply(&mut db, &other_scan, 1, false, &[2]);
+        // 持久数据可有不同账号的相同代次；不能借用它的seen关系。
+        db.connection.execute("INSERT INTO account_scans(site,remote_user_id,generation,coverage,state) VALUES ('yandere',202,?1,'filtered','complete')",[session.generation]).unwrap();
+        let foreign = db.connection.last_insert_rowid();
+        db.connection
+            .execute(
+                "INSERT INTO account_scan_seen(scan_id,post_id) VALUES (?1,1)",
+                [foreign],
+            )
+            .unwrap();
+        let rows = read(&db, &session).items;
+        assert_eq!(
+            rows.iter()
+                .map(|item| (item.post_id, item.seen_in_current_scan))
+                .collect::<Vec<_>>(),
+            [(3, true), (2, false), (1, false)]
+        );
+        assert!(
+            read(&db, &other)
+                .items
+                .iter()
+                .all(|item| item.seen_in_current_scan)
+        );
+        db.connection
+            .execute(
+                "UPDATE account_scans SET generation=generation+1 WHERE scan_id=?1",
+                [scan.id],
+            )
+            .unwrap();
+        assert!(
+            read(&db, &session)
+                .items
+                .iter()
+                .all(|item| !item.seen_in_current_scan)
         );
     }
 
@@ -1410,8 +1574,8 @@ mod tests {
         let scan = db
             .begin_mirror_scan(session.clone(), ScanCoverage::Unfiltered)
             .unwrap();
-        db.connection.execute_batch("WITH RECURSIVE ids(id) AS (VALUES(1) UNION ALL SELECT id+1 FROM ids WHERE id<10000)
-            INSERT INTO account_mirror(site,remote_user_id,post_id,favorite) SELECT 'yandere',101,id,1 FROM ids;").unwrap();
+        db.connection.execute("WITH RECURSIVE ids(id) AS (VALUES(1) UNION ALL SELECT id+1 FROM ids WHERE id<?1)
+            INSERT INTO account_mirror(site,remote_user_id,post_id,favorite) SELECT 'yandere',101,id,1 FROM ids", [MAX_MIRROR_ITEMS as i64]).unwrap();
         assert_eq!(
             db.apply_mirror_batch(MirrorBatch {
                 scan: scan.clone(),
@@ -1419,7 +1583,11 @@ mod tests {
                 has_next: false,
                 items: vec![
                     item(&session.account, 1, ContentRating::Safe),
-                    item(&session.account, 10001, ContentRating::Safe)
+                    item(
+                        &session.account,
+                        MAX_MIRROR_ITEMS as u64 + 1,
+                        ContentRating::Safe
+                    )
                 ]
             })
             .unwrap_err()
@@ -1446,6 +1614,61 @@ mod tests {
     }
 
     #[test]
+    fn reading_past_previous_9984_boundary_commits_whole_page_without_dropping_old_records() {
+        let mut db = db();
+        let session = db.attach_mirror(account(Site::Yandere, 101)).unwrap();
+        let scan = db
+            .begin_mirror_scan(session.clone(), ScanCoverage::Filtered)
+            .unwrap();
+        db.connection.execute_batch("WITH RECURSIVE ids(id) AS (VALUES(1) UNION ALL SELECT id+1 FROM ids WHERE id<9984)
+            INSERT INTO account_mirror(site,remote_user_id,post_id,favorite) SELECT 'yandere',101,id,1 FROM ids;").unwrap();
+        db.connection.execute("INSERT INTO account_scan_seen(scan_id,post_id) SELECT ?1,post_id FROM account_mirror", [scan.id]).unwrap();
+        db.connection
+            .execute(
+                "UPDATE account_scans SET next_page=417 WHERE scan_id=?1",
+                [scan.id],
+            )
+            .unwrap();
+        let items = (9985..=10008)
+            .rev()
+            .map(|id| item(&session.account, id, ContentRating::Safe))
+            .collect();
+        let result = db
+            .apply_mirror_batch(MirrorBatch {
+                scan: scan.clone(),
+                page: 417,
+                has_next: true,
+                items,
+            })
+            .unwrap();
+        assert_eq!((result.seen, result.next_page), (10008, 418));
+        assert_eq!(result.state, ScanState::Scanning);
+        assert_eq!(
+            db.connection
+                .query_row("SELECT count(*) FROM account_mirror", [], |r| r
+                    .get::<_, i64>(0))
+                .unwrap(),
+            10008
+        );
+        assert_eq!(
+            db.connection
+                .query_row(
+                    "SELECT count(*) FROM account_mirror WHERE post_id<=9984 AND snapshot IS NULL",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )
+                .unwrap(),
+            9984
+        );
+        assert_eq!(
+            db.connection
+                .query_row("PRAGMA quick_check", [], |r| r.get::<_, String>(0))
+                .unwrap(),
+            "ok"
+        );
+    }
+
+    #[test]
     fn page_limit_is_not_completion_or_missing_verification() {
         let mut db = db();
         let (session, _) = seed(&mut db);
@@ -1467,6 +1690,74 @@ mod tests {
                 .iter()
                 .all(|i| !i.needs_verification)
         );
+    }
+
+    #[test]
+    fn resume_only_same_live_limited_scan_preserves_cursor_and_seen_without_replay() {
+        let mut db = db();
+        let session = db.attach_mirror(account(Site::Yandere, 101)).unwrap();
+        let scan = db
+            .begin_mirror_scan(session.clone(), ScanCoverage::Filtered)
+            .unwrap();
+        apply(&mut db, &scan, 1, true, &[10, 9]);
+        db.mirror_action(Action::LimitScan(scan.clone())).unwrap();
+        let resumed = db.mirror_action(Action::ResumeScan(scan.clone())).unwrap();
+        let Response::Progress(Some(resumed)) = resumed else {
+            panic!("缺少扫描进度")
+        };
+        assert_eq!((resumed.next_page, resumed.seen), (2, 2));
+        assert_eq!(resumed.state, ScanState::Scanning);
+        assert_eq!(resumed.coverage, ScanCoverage::Filtered);
+        assert!(db.mirror_action(Action::ResumeScan(scan.clone())).is_err());
+        let done = apply(&mut db, &scan, 2, false, &[8]);
+        assert_eq!((done.next_page, done.seen), (3, 3));
+        assert_eq!(done.state, ScanState::Complete);
+        assert!(db.mirror_action(Action::ResumeScan(scan)).is_err());
+        assert_eq!(read(&db, &session).items.len(), 3);
+    }
+
+    #[test]
+    fn resume_rejects_paused_replaced_restarted_and_hard_page_limit() {
+        for kind in ["paused", "replaced", "restarted", "page_limit"] {
+            let mut db = db();
+            let session = db.attach_mirror(account(Site::Yandere, 101)).unwrap();
+            let scan = db
+                .begin_mirror_scan(session.clone(), ScanCoverage::Filtered)
+                .unwrap();
+            apply(&mut db, &scan, 1, true, &[10]);
+            db.mirror_action(Action::LimitScan(scan.clone())).unwrap();
+            match kind {
+                "paused" => {
+                    db.connection
+                        .execute("UPDATE account_scans SET state='paused'", [])
+                        .unwrap();
+                }
+                "replaced" => {
+                    db.begin_mirror_scan(session, ScanCoverage::Filtered)
+                        .unwrap();
+                }
+                "restarted" => {
+                    db.attach_mirror(account(Site::Yandere, 101)).unwrap();
+                }
+                "page_limit" => {
+                    db.connection
+                        .execute("UPDATE account_scans SET next_page=1001", [])
+                        .unwrap();
+                }
+                _ => unreachable!(),
+            }
+            assert!(
+                db.mirror_action(Action::ResumeScan(scan)).is_err(),
+                "{kind}"
+            );
+            assert_eq!(
+                db.connection
+                    .query_row("SELECT count(*) FROM account_mirror", [], |row| row
+                        .get::<_, i64>(0))
+                    .unwrap(),
+                1
+            );
+        }
     }
 
     #[test]

@@ -1,30 +1,98 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Rating, SearchSpec } from '../src/lib/contracts.ts';
-import { restoredSearch, startupSearch } from '../src/lib/saved-search.ts';
+import { restoredSearch, startupSearch, savedNameDrafts, savedActionFocus, validateSavedSearches } from '../src/lib/saved-search.ts';
 
-test('启动优先首页，取消后恢复最近查询，无记录时保持默认；分级／页码始终受当前设置约束', () => {
-  const home: SearchSpec = { site: 'yandere', rating: 'explicit', page: 8, limit: 48, tags: ['tattoo'] };
-  home.direction = 'asc';
-  home.sort = 'score';
-  home.aggregateScore = { min: 3, max: 11 };
-  const recent: SearchSpec = { site: 'konachan', rating: 'all', page: 9, limit: 24 };
-  const selected = startupSearch({ homeSearch: home, lastSearch: recent, rating: 'safe' });
-  assert.equal(selected?.site, 'yandere');
-  assert.equal(selected?.rating, 'safe');
-  assert.equal(selected?.page, 1);
-  assert.equal(selected?.limit, 48);
-  assert.equal(selected?.direction, 'asc');
-  assert.equal(selected?.sort, 'score');
-  assert.deepEqual(selected?.aggregateScore, { min: 3, max: 11 });
-  if (selected?.aggregateScore) selected.aggregateScore.min = 9;
-  assert.equal(home.aggregateScore.min, 3);
-  assert.equal(startupSearch({ homeSearch: { ...home, sort: 'area' }, lastSearch: recent, rating: 'safe' })?.sort, 'area');
-  assert.equal(startupSearch({ homeSearch: { ...home, sort: 'ratio', direction: 'desc' }, lastSearch: recent, rating: 'safe' })?.sort, 'ratio');
-  selected?.tags?.push('landscape');
-  assert.deepEqual(home.tags, ['tattoo']);
-  assert.equal(startupSearch({ homeSearch: null, lastSearch: recent, rating: 'safe' })?.site, 'konachan');
-  assert.equal(startupSearch({ homeSearch: null, lastSearch: null, rating: 'all' }), null);
+test('大整数相邻规则保留独立草稿、当前操作与删除落点，不经Number往返', () => {
+  const first='9007199254740992',second='9007199254740993';
+  const before=[{id:first,name:'甲'},{id:second,name:'乙'}];
+  const drafts=savedNameDrafts(before,{[first]:'甲草稿',[second]:'乙草稿'},before);
+  assert.deepEqual(drafts,{[first]:'甲草稿',[second]:'乙草稿'});
+  assert.deepEqual(savedNameDrafts(before,drafts,[{id:first,name:'新甲'},before[1]],first),{[first]:'新甲',[second]:'乙草稿'});
+  assert.equal(savedActionFocus({kind:'rename',id:second,name:'新乙'},before,before),second);
+  assert.equal(savedActionFocus({kind:'delete',id:first},before,[before[1]]),second);
+});
+
+test('规则回执接受64位字符串／旧安全数字，拒绝舍入、重复、越界与多首页', () => {
+  const spec:SearchSpec={site:'yandere',rating:'all',page:1,limit:24};
+  const item={id:'9223372036854775807',name:'最大标识',spec,isHome:false};
+  assert.equal(validateSavedSearches([item])[0].id,item.id);
+  assert.equal(validateSavedSearches([{...item,id:'1'}])[0].id,1);
+  assert.equal(validateSavedSearches([{...item,id:1}])[0].id,1);
+  for (const id of [9007199254740992,0,-1,'01','1]','9223372036854775808'])
+    assert.throws(()=>validateSavedSearches([{...item,id}]));
+  assert.throws(()=>validateSavedSearches([{...item,id:1},{...item,id:'1'}]));
+  assert.throws(()=>validateSavedSearches([{...item,id:1,isHome:true},{...item,id:2,isHome:true}]));
+  assert.throws(()=>validateSavedSearches(Array.from({length:21},(_,id)=>({...item,id:id+1}))));
+});
+
+test('规则删除后跟随原相邻条目，末项回上一条，空列表定位反馈', () => {
+  const before = [1, 2, 3].map(id => ({id, name: String(id)}));
+  assert.equal(savedActionFocus({kind:'delete',id:2}, before, [before[0], before[2]]),3);
+  assert.equal(savedActionFocus({kind:'delete',id:3}, before, before.slice(0,2)),2);
+  assert.equal(savedActionFocus({kind:'delete',id:1}, before.slice(0,1), []),null);
+  assert.equal(savedActionFocus({kind:'delete',id:2}, before, [before[2],before[0]]),3);
+});
+
+test('新增只跟随唯一新身份，排序／重命名不按变动后的序号定位', () => {
+  const before = [{id:1,name:'甲'}, {id:2,name:'乙'}], third = {id:3,name:'丙'};
+  const spec:SearchSpec = {site:'yandere',rating:'all',page:1,limit:24};
+  assert.equal(savedActionFocus({kind:'create',name:'丙',spec},before,[third,...before]),3);
+  assert.equal(savedActionFocus({kind:'create',name:'丙',spec},before,before),null);
+  assert.equal(savedActionFocus({kind:'create',name:'丙',spec},before,[...before,third,{id:4,name:'丁'}]),null);
+  for (const action of [{kind:'move',id:2,direction:'up'},{kind:'rename',id:2,name:'新乙'},{kind:'replace',id:2,spec}] as const)
+    assert.equal(savedActionFocus(action,before,[before[1],before[0]]),2);
+});
+
+test('取消首页定位原首页，已消失或不安全身份不进入DOM选择器', () => {
+  const before = [{id:1,name:'甲',isHome:false},{id:2,name:'乙',isHome:true}];
+  assert.equal(savedActionFocus({kind:'setHome',id:null},before,before.map(item=>({...item,isHome:false}))),2);
+  assert.equal(savedActionFocus({kind:'setHome',id:1},before,before),1);
+  assert.equal(savedActionFocus({kind:'rename',id:2,name:'新乙'},before,[before[0]]),null);
+  for (const id of [0,-1,NaN,Infinity,1.5,Number.MAX_SAFE_INTEGER+1])
+    assert.equal(savedActionFocus({kind:'rename',id,name:'新'},[{id,name:'旧'}],[{id,name:'新'}]),null);
+});
+
+test('刷新、排序、首页与新增规则均保留其他名称草稿，包括空草稿', () => {
+  const previous = [{ id: 1, name: '甲' }, { id: 2, name: '乙' }];
+  const drafts = { 1: '甲的修改', 2: '' };
+  const next = [{ id: 2, name: '乙' }, { id: 1, name: '甲' }, { id: 3, name: '丙' }];
+  assert.deepEqual(savedNameDrafts(previous, drafts, next), { 1: '甲的修改', 2: '', 3: '丙' });
+  assert.deepEqual(drafts, { 1: '甲的修改', 2: '' });
+});
+test('只有成功重命名的本条接受服务端规范化，其他未提交名称保持', () => {
+  const previous = [{ id: 1, name: '甲' }, { id: 2, name: '乙' }];
+  assert.deepEqual(savedNameDrafts(previous, { 1: ' 新名称 ', 2: '另一草稿' }, [{ id: 1, name: '新名称' }, { id: 2, name: '乙' }], 1), { 1: '新名称', 2: '另一草稿' });
+});
+test('未编辑名称跟随权威刷新，已编辑名称不被外部变化覆盖，删除只去除对应草稿', () => {
+  const previous = [{ id: 1, name: '甲' }, { id: 2, name: '乙' }, { id: 3, name: '丙' }];
+  const next = [{ id: 1, name: '外部甲' }, { id: 2, name: '外部乙' }, { id: 4, name: '新条目' }];
+  assert.deepEqual(savedNameDrafts(previous, { 1: '甲', 2: '用户草稿', 3: '被移除', 4: '过期孤立草稿' }, next), { 1: '外部甲', 2: '用户草稿', 4: '新条目' });
+  assert.deepEqual(savedNameDrafts(previous, { 1: '草稿' }, []), {});
+});
+
+test('没有可用首页时显示yande.re当天总分排行，保留全局分级且不修改旧保存规则', () => {
+  const old: SearchSpec = { site: 'konachan', rating: 'explicit', page: 9, limit: 48, tags: ['tattoo'] };
+  for (const homeSearch of [old, null]) {
+    const selected = startupSearch({ homeSearch, lastSearch: old, rating: 'safe' });
+    assert.equal(selected?.site, 'yandere');
+    assert.equal(selected?.rating, 'safe');
+    assert.equal(selected?.page, 1);
+    assert.equal(selected?.limit, 24);
+    assert.equal(selected?.sort, 'score');
+    assert.equal(selected?.direction, 'desc');
+    assert.equal(selected?.discovery?.kind, 'rankedPeriod');
+    assert.deepEqual(selected?.tags, []);
+    assert.equal(old.site, 'konachan');
+  }
+});
+
+test('收藏筛选设为首页后启动恢复规则，当前分级优先且重置页码', () => {
+  const home: SearchSpec = {site:'yandere',rating:'explicit',page:8,limit:24,tags:['sky'],sort:'score',aggregateScore:{min:100}};
+  const selected = startupSearch({rating:'safe',homeSearch:home,lastSearch:null});
+  assert.equal(selected?.page,1); assert.equal(selected?.rating,'safe');
+  assert.equal(selected?.sort,'score'); assert.deepEqual(selected?.tags,['sky']);
+  assert.deepEqual(selected?.aggregateScore,{min:100}); assert.notEqual(selected?.tags,home.tags);
 });
 
 test('应用保存搜索始终服从当前分级，从第一页开始并保留站点／查询／限额', () => {

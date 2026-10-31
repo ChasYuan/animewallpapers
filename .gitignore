@@ -4,6 +4,7 @@ node_modules/
 src-tauri/gen/
 target/
 dist/
+/releases/*/
 .vite/
 .DS_Store
 __pycache__/

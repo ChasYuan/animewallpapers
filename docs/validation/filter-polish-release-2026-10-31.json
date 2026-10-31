@@ -1,0 +1,41 @@
+{
+  "date": "2026-10-31",
+  "stage": "ordinary-filter-polish-2026-10-31",
+  "version": "1.0.0",
+  "binary_sha256": "f3a31adfe14acb561001b7a7f644dc3e2ffaa5b4af11f2aa821edc6fa051ded9",
+  "bytes": 28332440,
+  "ordinary_release": true,
+  "build_log": ".tools/runtime/filter-polish/release-build.log",
+  "run": "scripts/run-trial.sh",
+  "selector": ".tools/ordinary/current",
+  "rollback": ".tools/ordinary/filter-polish-2026-10-31/rollback.sh",
+  "backup": {
+    "path": ".tools/ordinary/filter-polish-2026-10-31/before-trial",
+    "files": 649,
+    "databases": 5,
+    "integrity_check": "passed",
+    "sha256_inventory": "passed",
+    "scope": "trial-data的data/config/cache，含SQLite/WAL、应用内保存图片和恢复副本；外部下载目录文件不复制、不改动",
+    "locks": "launcher run.lock及全部.instance.lock均空闲；复制与切换期间持锁"
+  },
+  "rollback_rehearsal": {
+    "passed": true,
+    "source": "真实备份的隔离副本",
+    "restored_databases": 5,
+    "trial_only_setting_preserved": true,
+    "actual_user_data_rollback_executed": false
+  },
+  "checks": [
+    "普通Release构建通过；CLI与独立SHA256一致；无smoke和受控标记",
+    "检查点4项测试：WAL保留、双代数据、锁与摘要拒绝、异常回退、入口与篡改拒绝",
+    "既有打包启动器28项通过",
+    "启动／回退shell语法及diff检查通过"
+  ],
+  "prior_application_validation": "docs/validation/filter-polish-2026-10-31.json",
+  "limits": [
+    "用户原生试用待进行；本轮未启动真实账号或发送写回",
+    "新规则不能直接交给旧程序；须使用本阶段rollback.sh恢复升级前数据",
+    "回退后的试用增量留存不自动合并"
+  ],
+  "source_snapshot": "2026-10-31-filter-polish-release"
+}

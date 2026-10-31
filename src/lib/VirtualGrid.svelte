@@ -6,12 +6,38 @@
   import { text } from './text';
   import { CARD_HEIGHT, GRID_GAP, columnsFor, densityGeometry, gridWindow, resizedScrollTop, keyboardIndex, scrollToIndex } from './grid';
 
-  let { posts, loading, showInfo = true, density = 'standard', renderPreviews = true, leaseOnly = false, onselect, onpreviewready, onpreviewfailure }: { posts: Post[]; loading: boolean; showInfo?: boolean; density?: Density; renderPreviews?: boolean; leaseOnly?: boolean; onselect: (post: Post) => void; onpreviewready?: (post: Post, size: {width: number; height: number}, token: string) => void; onpreviewfailure?: (post: Post, kind: PreviewFailure, token: string) => void } = $props();
+  let { posts, loading, showInfo = true, density = 'standard', renderPreviews = true, leaseOnly = false, resetKey, onnearend, onnearstart, onposition, onselect, onpreviewready, onpreviewfailure }: { posts: Post[]; loading: boolean; resetKey?: number; onnearend?: () => void; onnearstart?: () => void; onposition?: (index: number) => void; showInfo?: boolean; density?: Density; renderPreviews?: boolean; leaseOnly?: boolean; onselect: (post: Post) => void; onpreviewready?: (post: Post, size: {width: number; height: number}, token: string) => void; onpreviewfailure?: (post: Post, kind: PreviewFailure, token: string) => void } = $props();
   let viewport: HTMLElement;
   let columns = $state(1);
   let height = $state(0);
   let scrollTop = $state(0);
   let frame = 0;
+  let motionFrame = 0, wheelTarget = 0, motionTime = 0;
+  function stopMotion() {
+    if (motionFrame) cancelAnimationFrame(motionFrame);
+    motionFrame = 0;
+  }
+  function smoothWheel(event: WheelEvent) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)
+      || matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('dialog[open]')) return;
+    // 小幅像素事件交给触控板的原生惯性；仅平滑离散滚轮。
+    if (event.deltaMode === 0 && Math.abs(event.deltaY) < 50) { stopMotion(); return; }
+    const delta = event.deltaY * (event.deltaMode === 1 ? 20 : event.deltaMode === 2 ? height : 1);
+    if (!delta) return;
+    event.preventDefault();
+    wheelTarget = Math.max(0, Math.min(viewport.scrollHeight - viewport.clientHeight, (motionFrame ? wheelTarget : viewport.scrollTop) + delta));
+    if (motionFrame) return;
+    motionTime = performance.now();
+    const advance = (now: number) => {
+      const remaining = wheelTarget - viewport.scrollTop;
+      const blend = 1 - Math.exp(-Math.min(now - motionTime, 50) / 55);
+      motionTime = now;
+      viewport.scrollTop += Math.abs(remaining) < 2 ? remaining : remaining * blend;
+      if (Math.abs(wheelTarget - viewport.scrollTop) < 2) { viewport.scrollTop = wheelTarget; motionFrame = 0; }
+      else motionFrame = requestAnimationFrame(advance);
+    };
+    motionFrame = requestAnimationFrame(advance);
+  }
   let measuredStride = CARD_HEIGHT + GRID_GAP;
   let activeIndex = $state(0);
   let focusRevision = 0;
@@ -25,6 +51,7 @@
   const tabIndex = $derived(activeIndex >= window.start && activeIndex < window.end ? activeIndex : window.visibleStart);
 
   async function focusIndex(index: number) {
+    stopMotion();
     const current = ++focusRevision;
     const origin = document.activeElement;
     activeIndex = Math.max(0, Math.min(posts.length - 1, index));
@@ -38,37 +65,74 @@
     (target ?? viewport).focus({ preventScroll: true });
   }
 
+  export async function restorePostFocus(post: Post) {
+    // 原生已恢复到卡片时保留原锚点；只补页面空白或列表容器，不覆盖主动移焦。
+    if (disposed || !viewport || (document.activeElement !== document.body && document.activeElement !== viewport)) return;
+    const index = posts.indexOf(post);
+    if (index >= 0) await focusIndex(index);
+  }
+
   function navigate(event: KeyboardEvent) {
     if (loading || event.isComposing || event.altKey || event.shiftKey || ((event.ctrlKey || event.metaKey) && event.key !== 'Home' && event.key !== 'End')) return;
     const target = event.target;
     if (!(target instanceof HTMLElement) || (target !== viewport && !target.matches('[data-grid-index]'))) return;
     const index = target === viewport ? window.visibleStart : activeIndex;
     const next = keyboardIndex(index, posts.length, columns, height, geometry.height + GRID_GAP, event.key, event.ctrlKey || event.metaKey);
-    if (next !== null) { event.preventDefault(); void focusIndex(next); }
+    if (next !== null) {
+      event.preventDefault();
+      void focusIndex(next).then(() => {
+        onposition?.(next);
+        if (next >= posts.length - columns && ['ArrowDown', 'PageDown', 'End'].includes(event.key)) onnearend?.();
+        if (next === 0 && ['ArrowUp', 'PageUp', 'Home'].includes(event.key)) onnearstart?.();
+      });
+    }
   }
 
   function scrolled() {
     if (frame) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
+      const movingDown = viewport.scrollTop > scrollTop, movingUp = viewport.scrollTop < scrollTop;
       scrollTop = viewport.scrollTop;
+      onposition?.(Math.floor(scrollTop / (geometry.height + GRID_GAP)) * columns);
+      if (movingDown && !loading && !document.querySelector('dialog[open]') && viewport.scrollHeight - scrollTop - height < geometry.height * 2) onnearend?.();
+      if (movingUp && !loading && !document.querySelector('dialog[open]') && scrollTop < geometry.height) onnearstart?.();
     });
   }
 
+  let previousPosts: Post[] = [];
+  let previousReset: number | undefined;
   $effect.pre(() => {
-    // 每次换页／查询替换数据时重开窗口，不保留旧图片失败状态。
-    void posts;
+    const next = posts, key = resetKey;
     untrack(() => {
-      ++focusRevision; activeIndex = 0; scrollTop = 0;
-      if (viewport) {
-        const restore = viewport.contains(document.activeElement);
-        viewport.scrollTop = 0;
-        if (restore) void focusIndex(0);
+      const reset = key === undefined || key !== previousReset || !previousPosts.length;
+      const anchorIndex = Math.floor(scrollTop / (geometry.height + GRID_GAP)) * columns;
+      const anchor = previousPosts[anchorIndex];
+      const nextIndex = anchor ? next.findIndex(post => post.previewToken === anchor.previewToken) : -1;
+      const removed = previousPosts[0] && next[0]?.previewToken !== previousPosts[0].previewToken;
+      if (reset) {
+        stopMotion();
+        ++focusRevision; activeIndex = 0; scrollTop = 0;
+        if (viewport) {
+          const restore = viewport.contains(document.activeElement);
+          viewport.scrollTop = 0;
+          if (restore) void focusIndex(0);
+        }
+      } else if (removed && viewport && nextIndex >= 0) {
+        stopMotion();
+        const target = Math.floor(nextIndex / columns) * (geometry.height + GRID_GAP) + scrollTop % (geometry.height + GRID_GAP);
+        const focusedPost = previousPosts[activeIndex];
+        activeIndex = Math.max(0, next.indexOf(focusedPost));
+        scrollTop = target;
+        void tick().then(() => { if (!disposed && viewport) viewport.scrollTop = target; });
       }
+      previousPosts = next; previousReset = key;
+      onposition?.(Math.floor(scrollTop / (geometry.height + GRID_GAP)) * columns);
     });
   });
 
   function measure() {
+      stopMotion();
       const focused = viewport.contains(document.activeElement) && document.activeElement instanceof HTMLElement
         ? document.activeElement.dataset.gridIndex : undefined;
       const focusGeneration = focusRevision;
@@ -89,12 +153,17 @@
   }
   $effect.pre(() => { void density; untrack(() => { if (viewport) measure(); }); });
   onMount(() => {
+    viewport.addEventListener('wheel', smoothWheel, { passive: false });
+    viewport.addEventListener('pointerdown', stopMotion);
     const observer = new ResizeObserver(measure);
     observer.observe(viewport);
     measure();
     return () => {
       disposed = true; ++focusRevision;
       observer.disconnect();
+      stopMotion();
+      viewport.removeEventListener('wheel', smoothWheel);
+      viewport.removeEventListener('pointerdown', stopMotion);
       if (frame) cancelAnimationFrame(frame);
     };
   });
@@ -104,7 +173,7 @@
 <div bind:this={viewport} class="grid-viewport" role="grid" aria-label="图片列表" aria-busy={loading}
   aria-describedby="grid-keyboard-hint"
   aria-rowcount={Math.ceil(posts.length / columns)} aria-colcount={columns}
-  tabindex={posts.length === 0 ? 0 : -1} onkeydown={navigate} onscroll={scrolled} data-total={posts.length} data-start={window.start} data-columns={columns} data-stride={geometry.height + GRID_GAP}>
+  tabindex={posts.length === 0 ? 0 : -1} onkeydown={navigate} onscroll={scrolled} onwheel={(event) => { if (event.deltaY < 0 && !loading && viewport.scrollTop === 0 && !document.querySelector('dialog[open]')) onnearstart?.(); if (event.deltaY > 0 && !loading && !document.querySelector('dialog[open]') && viewport.scrollHeight - viewport.scrollTop - height < geometry.height * 2) onnearend?.(); }} data-total={posts.length} data-start={window.start} data-columns={columns} data-stride={geometry.height + GRID_GAP}>
   <div class="grid-space" style:height={`${window.totalHeight}px`}>
     <div class="grid"
       style:gap={`${GRID_GAP}px`} style:transform={`translateY(${window.offset}px)`}>
@@ -113,7 +182,7 @@
         {#each row as post, column (post.previewToken)}
         {@const index = window.start + rowIndex * columns + column}
         <div class="post-card" role="gridcell" aria-colindex={column + 1} style:height={`${geometry.height}px`} data-post-id={post.postId} data-sample-download={post.imageVariants.some(variant=>variant.kind==='sample' && variant.downloadAvailable===true)} data-jpeg-download={post.imageVariants.some(variant=>variant.kind==='jpeg' && variant.downloadAvailable===true)} data-original-download={post.imageVariants.some(variant=>variant.kind==='original' && variant.downloadAvailable===true)} data-original-bytes={post.imageVariants.find(variant=>variant.kind==='original')?.sizeBytes ?? ''} data-original-format={post.imageVariants.find(variant=>variant.kind==='original')?.format ?? ''}>
-          <button class="preview" data-grid-index={index} tabindex={index === tabIndex ? 0 : -1} onfocus={() => { activeIndex = index; }} aria-label={`${text.imageView}：${post.site} #${post.postId}，${post.width} × ${post.height}`} onclick={() => onselect(post)}>
+          <button class="preview" disabled={loading} data-grid-index={index} tabindex={index === tabIndex ? 0 : -1} onfocus={() => { activeIndex = index; }} aria-label={`${text.imageView}：${post.site} #${post.postId}，${post.width} × ${post.height}`} onclick={() => onselect(post)}>
             {#if !renderPreviews}<span data-preview-placeholder aria-hidden="true"></span>
             {:else if leaseOnly}<Preview token={post.previewToken} alt={`${post.site} #${post.postId}`} leaseOnly
               onready={onpreviewready ? (size, token) => onpreviewready?.(post, size, token) : undefined}
