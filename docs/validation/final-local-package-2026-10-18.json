@@ -1,0 +1,201 @@
+{
+  "passed": true,
+  "package": {
+    "directory": "/home/shirushi/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-18-f",
+    "archive": "/home/shirushi/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-18-f.tar.gz",
+    "archive_sha256": "755c228616950f1677adbbe792a1fc642ca2cc73795f63ef0817e27edd6e9db7",
+    "archive_bytes": 8059749,
+    "binary_sha256": "c3d5524566718fc6628fbcb4a7b524893864bd0a1a24cda189490d120c94885e",
+    "files": 15
+  },
+  "files_checked": 15,
+  "manifest_hashes": 14,
+  "native_build": {
+    "bytes": 27309688,
+    "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+    "sha256": "c3d5524566718fc6628fbcb4a7b524893864bd0a1a24cda189490d120c94885e",
+    "version": "0.1.0"
+  },
+  "upgrade": {
+    "passed": true,
+    "scope": "在全新隔离安装目录更换本机阶段包；不移动runtime，不读取日常数据。; own-PID visible native windows, no physical input; test processes stopped with SIGTERM",
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "previous_sha256": "9d314bb3b0e746a9ef39cfabf7e7d26e996ae9196ee114153fb722f257b10d0f",
+    "candidate_sha256": "c3d5524566718fc6628fbcb4a7b524893864bd0a1a24cda189490d120c94885e",
+    "phases": [
+      {
+        "name": "candidate",
+        "settings_favorite_preference_preserved": true,
+        "pending_paused_once": true,
+        "partial_preserved": true,
+        "runtime_identity_preserved": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0
+      },
+      {
+        "name": "candidate-restart",
+        "settings_favorite_preference_preserved": true,
+        "pending_paused_once": true,
+        "partial_preserved": true,
+        "runtime_identity_preserved": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0
+      }
+    ],
+    "source_packages_unchanged": true,
+    "backup_preserved": true,
+    "account_rows": 0,
+    "sync_rows": 0,
+    "not_tested": [
+      "GUI close event",
+      "full runtime relocation",
+      "active recovery-profile selection",
+      "real accounts or real downloads",
+      "physical input or cross-platform upgrade"
+    ]
+  },
+  "limits": [
+    "Only current CachyOS/KDE/Wayland/x86_64 native ordinary Release; not an AppImage or public release.",
+    "Upgrade uses synthetic fixtures, visible own process and SIGTERM; not physical input, real accounts or complete recovery-profile acceptance."
+  ],
+  "final_g": {
+    "passed": true,
+    "package": {
+      "directory": "/home/shirushi/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-18-g",
+      "archive": "/home/shirushi/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-18-g.tar.gz",
+      "archive_sha256": "07d22302dac0c577cc95d315e23608486f7a5aa1603f56ed0c01d0b21f64a50a",
+      "archive_bytes": 8059699,
+      "binary_sha256": "a3ce1b26a2fb5f27222e1ab8af4d442f32f9b657400b3ddc1505a75b6aaf88ea",
+      "files": 15
+    },
+    "files_checked": 15,
+    "manifest_hashes": 14,
+    "native_build": {
+      "bytes": 27309200,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "a3ce1b26a2fb5f27222e1ab8af4d442f32f9b657400b3ddc1505a75b6aaf88ea",
+      "version": "0.1.0"
+    },
+    "upgrade": {
+      "passed": true,
+      "scope": "在全新隔离安装目录更换本机阶段包；不移动runtime，不读取日常数据。; own-PID visible native windows, no physical input; test processes stopped with SIGTERM",
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "previous_sha256": "c3d5524566718fc6628fbcb4a7b524893864bd0a1a24cda189490d120c94885e",
+      "candidate_sha256": "a3ce1b26a2fb5f27222e1ab8af4d442f32f9b657400b3ddc1505a75b6aaf88ea",
+      "phases": [
+        {
+          "name": "candidate",
+          "settings_favorite_preference_preserved": true,
+          "pending_paused_once": true,
+          "partial_preserved": true,
+          "runtime_identity_preserved": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0
+        },
+        {
+          "name": "candidate-restart",
+          "settings_favorite_preference_preserved": true,
+          "pending_paused_once": true,
+          "partial_preserved": true,
+          "runtime_identity_preserved": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0
+        }
+      ],
+      "source_packages_unchanged": true,
+      "backup_preserved": true,
+      "account_rows": 0,
+      "sync_rows": 0,
+      "not_tested": [
+        "GUI close event",
+        "full runtime relocation",
+        "active recovery-profile selection",
+        "real accounts or real downloads",
+        "physical input or cross-platform upgrade"
+      ]
+    },
+    "source_snapshot": {
+      "path": ".tools/runtime/final-g-source-2026-10-18",
+      "files_sha256": {
+        "package-lock.json": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
+        "package.json": "7867e88b8f5f1dfc7a3a6871e2b93f66338d878ea973d1d79177d75215b785b0",
+        "scripts/desktop_test.py": "af9567529c2fc59688a46d84ec78f6177763f2976f3139adb79ed56c97abf6c7",
+        "scripts/measure_identity.py": "2befa1602a6426aba4666f4b0616fb4e36b0288ac86c6ea9720596ebd641948e",
+        "scripts/measure_running_build.py": "e47496ece2869ff7fec88c06b8859c7405ab45f8bcd1b09c712007f1f3588d06",
+        "scripts/measure_trial_upgrade.py": "520ba89976176a05cb2b052bb346665b3c6060b953b0ef6d466285759d7d9268",
+        "scripts/package_trial.py": "17ec44c42e1c5ca78acb79d36b3dda7741e471d695cda94ce57396cd0d3f1659",
+        "scripts/package_trial_test.py": "0762363067059c0af0253dfc0c7e301c9f616b12a8bec56c7ae269617ec626ca",
+        "scripts/saved-search.test.ts": "dc29155edc70d05c15208c95eeb5a8c54958aa294966cc4898ef29ed0dd64329",
+        "scripts/webview-composition-input.js": "b4631f93dab026c38ebdee49c96ca72ca96ab5c70ca25d535800f472fe3c3643",
+        "scripts/webview-download-list-states.js": "cbb28a1f4d58882255d650ef6abc843f8d64084fbd4a866ebfa94b64dfff1b10",
+        "scripts/webview-query-save-order.js": "c2fdc445c6c4b40181c9adad7bbae5866c0eace969ab33e45e71189fe52a0135",
+        "scripts/webview-recovery-selection-smoke.js": "bca9f09d3133790e08454c473a76e8bca33eab6fcf7ba0bfc2c2d30520cb8953",
+        "scripts/webview-running-build.js": "97ffaf16f909f37f44de83c90248b0a870a6b96a6a8ca9ffb36dcc9f8042fdd1",
+        "scripts/webview-saved-drafts.js": "0dbf2d804564fa39167e5e5a70ee6fb955503e38459d22fa03d7b450f589f40c",
+        "scripts/webview-search-actions.js": "cd3cb71c9a2b3ee3b197d9780b6aea355da33e4711973a9a051e88e9e69ff613",
+        "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
+        "src-tauri/Cargo.toml": "8db0973017850cb802bc4fd1be7c6cc138524e17fc9cf0cfc1e1fe496450d806",
+        "src-tauri/src/build_identity.rs": "0ea3742415f7d8bd8161966b0e5fc43859cacea5b868f7f7ff054933debceb9e",
+        "src-tauri/src/download_list_validation.rs": "1d5cac1f53b44271591fc0916f9d30887f6a2e471914d0c2feef12063e46ac7f",
+        "src-tauri/src/input_validation.rs": "fb1f028591fc02a280c33cdc2362f29b980ebb2dae47298fdaf6cfbd497f4ec4",
+        "src-tauri/src/lib.rs": "83877099aaeaf13af0cd72739818a63b5e8fdee28831e9d14ff32892ea43b7a8",
+        "src-tauri/src/list_validation.rs": "224fe809d2a966bf96cf02e58974ea81c5c68c381e18b953ded6f98ad6ec4195",
+        "src-tauri/src/main.rs": "960b4e40b64c32ee2a829aac955945330fd71b83e5c2f0dc2fa03e5aac592b2f",
+        "src-tauri/src/query_save_validation.rs": "c90208836345c1be0ad9a77e5d59c697087a796dd8f377f8a8738209499bfa0d",
+        "src-tauri/src/resources.rs": "caef4c2ab0fa2dc5fbce75be4c1daf9093cf78ddf8c1ca165658aa18857d010c",
+        "src-tauri/src/resources/list_requests.rs": "029e45e13501bcec67fb2dd332e807e348252fb4fe82660ab5e1d95d8028efc2",
+        "src-tauri/src/saved_drafts_validation.rs": "79dbad66e768201bf4217aeb61b25ac8897621458ec958956fdc2b80713ddaf0",
+        "src-tauri/src/storage.rs": "07ccf340a94aa857ca9867ae999904290610224e0ed3f6f98c0c14392c9d8cc5",
+        "src/App.svelte": "222112b688317989cc3279722ec1035ef559c17ec04385783d6563cf2c5eba82",
+        "src/app.css": "f07e61d1b18814a8caca5283c4834c7da237e89b16133556bec2b827b8bfb3ae",
+        "src/lib/Downloads.svelte": "cbd85c5203d0b52aebb6ca40cd773b99bcd9680f018f440b3f66229b3dcc7b42",
+        "src/lib/TagSearch.svelte": "3386c046d4145b164a46a1eaee58b2fd3e7c1b76e61a7ae12fea1ff8c7f6fb34",
+        "src/lib/build-identity.ts": "826a1b5bda997c71abb55ecad6612d49203ce0d4e71c9718d201b2e5e8771fcc",
+        "src/lib/saved-search.ts": "7e705e3626d767558643f89fc2ce769e28d27d873c1830c11c613608541a6898",
+        "src/lib/text.ts": "aef8371101ab0a71dde711daa9ed92dc5e5787b7224c9486115213f512a977f5"
+      },
+      "scope": "Current relevant sources and lockfiles, in addition to each historical run snapshot; does not claim a clean Git revision or complete repository archive."
+    },
+    "integration_checks": {
+      "rust_ordinary": {
+        "passed": 613,
+        "ignored": 12
+      },
+      "rust_all_features": {
+        "passed": 651,
+        "ignored": 12
+      },
+      "strict_clippy": "passed all-targets/all-features; Rust scope unchanged since run",
+      "rust_fmt": "passed",
+      "svelte": "0 errors, 0 warnings after final UI change",
+      "frontend": "all frontend script groups passed after final UI change",
+      "native_caret": "14 checks passed; initial expected failing counterexample preserved",
+      "frozen_source_audit": "40 historical source checks passed",
+      "guidance_links": "TODO/TRIAL/CHANGELOG/validation index checked",
+      "git_diff_check": "passed"
+    }
+  },
+  "pause": {
+    "local_time": "2026-10-18 21:13 CST",
+    "five_hour_used_percent": 90,
+    "five_hour_remaining_percent": 10,
+    "weekly_used_percent": 44,
+    "weekly_remaining_percent": 56,
+    "development_paused": true,
+    "automatic_resume_scheduled": false,
+    "current_plan": "TODO.md section 2",
+    "progress_local_percent_approx": 65,
+    "progress_long_term_percent_approx": 50,
+    "remaining_effective_days": [
+      15,
+      26
+    ],
+    "estimate_confidence": "low"
+  }
+}

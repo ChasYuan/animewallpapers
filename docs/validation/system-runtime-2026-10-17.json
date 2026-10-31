@@ -1,0 +1,3436 @@
+{
+  "schema_version": 1,
+  "captured_at": "2026-10-17T07:22:12.252444+00:00",
+  "binary": ".tools/target/release/anime-wallpaper",
+  "binary_sha256": "f0ccb7686c726f4784b7648d2fa4bec6dd33ebd3449c33b78bdcb2d8a4bac3e9",
+  "collector_sha256": "7f5791f86fa1cb0316b7759269e4e57aae7e668417e2eebdf15df2e129375bfa",
+  "collection_passed": true,
+  "direct_needed": [
+    "libgdk-3.so.0",
+    "libgdk_pixbuf-2.0.so.0",
+    "libcairo.so.2",
+    "libgobject-2.0.so.0",
+    "libglib-2.0.so.0",
+    "libdbus-1.so.3",
+    "libwebkit2gtk-4.1.so.0",
+    "libgtk-3.so.0",
+    "libsoup-3.0.so.0",
+    "libgio-2.0.so.0",
+    "libjavascriptcoregtk-4.1.so.0",
+    "libgcc_s.so.1",
+    "libm.so.6",
+    "libc.so.6",
+    "ld-linux-x86-64.so.2"
+  ],
+  "direct_bindings": [
+    {
+      "needed": "libgdk-3.so.0",
+      "resolved": "/usr/lib/libgdk-3.so.0.2420.32",
+      "owners": [
+        "gtk3"
+      ]
+    },
+    {
+      "needed": "libgdk_pixbuf-2.0.so.0",
+      "resolved": "/usr/lib/libgdk_pixbuf-2.0.so.0.4400.8",
+      "owners": [
+        "gdk-pixbuf2"
+      ]
+    },
+    {
+      "needed": "libcairo.so.2",
+      "resolved": "/usr/lib/libcairo.so.2.11806.6",
+      "owners": [
+        "cairo"
+      ]
+    },
+    {
+      "needed": "libgobject-2.0.so.0",
+      "resolved": "/usr/lib/libgobject-2.0.so.0.9000.1",
+      "owners": [
+        "glib2"
+      ]
+    },
+    {
+      "needed": "libglib-2.0.so.0",
+      "resolved": "/usr/lib/libglib-2.0.so.0.9000.1",
+      "owners": [
+        "glib2"
+      ]
+    },
+    {
+      "needed": "libdbus-1.so.3",
+      "resolved": "/usr/lib/libdbus-1.so.3.38.3",
+      "owners": [
+        "dbus"
+      ]
+    },
+    {
+      "needed": "libwebkit2gtk-4.1.so.0",
+      "resolved": "/usr/lib/libwebkit2gtk-4.1.so.0.24.4",
+      "owners": [
+        "webkit2gtk-4.1"
+      ]
+    },
+    {
+      "needed": "libgtk-3.so.0",
+      "resolved": "/usr/lib/libgtk-3.so.0.2420.32",
+      "owners": [
+        "gtk3"
+      ]
+    },
+    {
+      "needed": "libsoup-3.0.so.0",
+      "resolved": "/usr/lib/libsoup-3.0.so.0.8.0",
+      "owners": [
+        "libsoup3"
+      ]
+    },
+    {
+      "needed": "libgio-2.0.so.0",
+      "resolved": "/usr/lib/libgio-2.0.so.0.9000.1",
+      "owners": [
+        "glib2"
+      ]
+    },
+    {
+      "needed": "libjavascriptcoregtk-4.1.so.0",
+      "resolved": "/usr/lib/libjavascriptcoregtk-4.1.so.0.11.8",
+      "owners": [
+        "webkit2gtk-4.1"
+      ]
+    },
+    {
+      "needed": "libgcc_s.so.1",
+      "resolved": "/usr/lib/libgcc_s.so.1",
+      "owners": [
+        "libgcc"
+      ]
+    },
+    {
+      "needed": "libm.so.6",
+      "resolved": "/usr/lib/libm.so.6",
+      "owners": [
+        "glibc"
+      ]
+    },
+    {
+      "needed": "libc.so.6",
+      "resolved": "/usr/lib/libc.so.6",
+      "owners": [
+        "glibc"
+      ]
+    },
+    {
+      "needed": "ld-linux-x86-64.so.2",
+      "resolved": "/usr/lib/ld-linux-x86-64.so.2",
+      "owners": [
+        "glibc"
+      ]
+    }
+  ],
+  "unbound_direct_needed": [],
+  "libraries": [
+    {
+      "soname": "libgdk-3.so.0",
+      "path": "/usr/lib/libgdk-3.so.0",
+      "resolved": "/usr/lib/libgdk-3.so.0.2420.32",
+      "bytes": 1095976,
+      "sha256": "a88dc36dbdf54ff5058ecd58289d043820d2878d386458c61057631e1aa46814",
+      "owners": [
+        "gtk3"
+      ]
+    },
+    {
+      "soname": "libgdk_pixbuf-2.0.so.0",
+      "path": "/usr/lib/libgdk_pixbuf-2.0.so.0",
+      "resolved": "/usr/lib/libgdk_pixbuf-2.0.so.0.4400.8",
+      "bytes": 322744,
+      "sha256": "5c07d4f397457cfb027059edda76aff275db838702d370384af66f211c46269b",
+      "owners": [
+        "gdk-pixbuf2"
+      ]
+    },
+    {
+      "soname": "libcairo.so.2",
+      "path": "/usr/lib/libcairo.so.2",
+      "resolved": "/usr/lib/libcairo.so.2.11806.6",
+      "bytes": 1764072,
+      "sha256": "585f8db9e8c930d10c12d6f235dccb23513ba37de7e3d42c5d05e585ff96c6fa",
+      "owners": [
+        "cairo"
+      ]
+    },
+    {
+      "soname": "libgobject-2.0.so.0",
+      "path": "/usr/lib/libgobject-2.0.so.0",
+      "resolved": "/usr/lib/libgobject-2.0.so.0.9000.1",
+      "bytes": 464992,
+      "sha256": "3c6010b8c4c6483ed639109a6154aa64b76349ea9cc2b80bfc3b75e61404d3b3",
+      "owners": [
+        "glib2"
+      ]
+    },
+    {
+      "soname": "libglib-2.0.so.0",
+      "path": "/usr/lib/libglib-2.0.so.0",
+      "resolved": "/usr/lib/libglib-2.0.so.0.9000.1",
+      "bytes": 1592776,
+      "sha256": "ba8385e7df96155348ddd165a202cb0140eb23bb80f7599f377251290d0e13b6",
+      "owners": [
+        "glib2"
+      ]
+    },
+    {
+      "soname": "libdbus-1.so.3",
+      "path": "/usr/lib/libdbus-1.so.3",
+      "resolved": "/usr/lib/libdbus-1.so.3.38.3",
+      "bytes": 358584,
+      "sha256": "accec52359b9195508051d2b4eda61a39659432c80d3590e8023bf5136de6f6c",
+      "owners": [
+        "dbus"
+      ]
+    },
+    {
+      "soname": "libwebkit2gtk-4.1.so.0",
+      "path": "/usr/lib/libwebkit2gtk-4.1.so.0",
+      "resolved": "/usr/lib/libwebkit2gtk-4.1.so.0.24.4",
+      "bytes": 98523984,
+      "sha256": "a8fd5d38e34994833410567fdf6d7734bdff8c219c587aa267a83390ee5b3801",
+      "owners": [
+        "webkit2gtk-4.1"
+      ]
+    },
+    {
+      "soname": "libgtk-3.so.0",
+      "path": "/usr/lib/libgtk-3.so.0",
+      "resolved": "/usr/lib/libgtk-3.so.0.2420.32",
+      "bytes": 8139352,
+      "sha256": "4aedfbf5b56bea8840596a24eef1f8b7de6706b5a351c13820a6a2b16dab5084",
+      "owners": [
+        "gtk3"
+      ]
+    },
+    {
+      "soname": "libsoup-3.0.so.0",
+      "path": "/usr/lib/libsoup-3.0.so.0",
+      "resolved": "/usr/lib/libsoup-3.0.so.0.8.0",
+      "bytes": 662104,
+      "sha256": "795c5e83d57231a1253b2039c7219689b541bdb7f49ed0297a52b9244718febd",
+      "owners": [
+        "libsoup3"
+      ]
+    },
+    {
+      "soname": "libgio-2.0.so.0",
+      "path": "/usr/lib/libgio-2.0.so.0",
+      "resolved": "/usr/lib/libgio-2.0.so.0.9000.1",
+      "bytes": 2083808,
+      "sha256": "a846ed7a84d60c5753d1026203cbedd8fb063f5b3d0e0d95812cc6f315a5e29e",
+      "owners": [
+        "glib2"
+      ]
+    },
+    {
+      "soname": "libjavascriptcoregtk-4.1.so.0",
+      "path": "/usr/lib/libjavascriptcoregtk-4.1.so.0",
+      "resolved": "/usr/lib/libjavascriptcoregtk-4.1.so.0.11.8",
+      "bytes": 40606216,
+      "sha256": "bc860bd641e66bf35c7be384cf9fec8e743811113410542ab45f0fe5fb71f1de",
+      "owners": [
+        "webkit2gtk-4.1"
+      ]
+    },
+    {
+      "soname": "libgcc_s.so.1",
+      "path": "/usr/lib/libgcc_s.so.1",
+      "resolved": "/usr/lib/libgcc_s.so.1",
+      "bytes": 219376,
+      "sha256": "571745fb27883c763315fab54a536906064c1df6804d1a7884713dac259da68d",
+      "owners": [
+        "libgcc"
+      ]
+    },
+    {
+      "soname": "libm.so.6",
+      "path": "/usr/lib/libm.so.6",
+      "resolved": "/usr/lib/libm.so.6",
+      "bytes": 1075616,
+      "sha256": "58b6b82e39d59d7810d402ba4ec34359fde058204fdb7cd5a269fda256a35421",
+      "owners": [
+        "glibc"
+      ]
+    },
+    {
+      "soname": "libc.so.6",
+      "path": "/usr/lib/libc.so.6",
+      "resolved": "/usr/lib/libc.so.6",
+      "bytes": 2440544,
+      "sha256": "071e34179e645b25f8a8c2e7108894dc665caa9f5f8c939cd579a75b6638bc3f",
+      "owners": [
+        "glibc"
+      ]
+    },
+    {
+      "soname": "ld-linux-x86-64.so.2",
+      "path": "/usr/lib64/ld-linux-x86-64.so.2",
+      "requested_path": "/lib64/ld-linux-x86-64.so.2",
+      "resolved": "/usr/lib/ld-linux-x86-64.so.2",
+      "bytes": 283632,
+      "sha256": "2a950d46575efa0210d22440988f5a6b4507ebddc6c86d9a42e6e7ef6f01463e",
+      "owners": [
+        "glibc"
+      ]
+    },
+    {
+      "soname": "libpango-1.0.so.0",
+      "path": "/usr/lib/libpango-1.0.so.0",
+      "resolved": "/usr/lib/libpango-1.0.so.0.5800.2",
+      "bytes": 507656,
+      "sha256": "3fb8cf2a735cc38de11a58bf3b8dfa6461c384fda9d52b2641657fb56159eeba",
+      "owners": [
+        "pango"
+      ]
+    },
+    {
+      "soname": "libfribidi.so.0",
+      "path": "/usr/lib/libfribidi.so.0",
+      "resolved": "/usr/lib/libfribidi.so.0.4.0",
+      "bytes": 145464,
+      "sha256": "7f3e7e164c2b1621a09d6f2f813a1152e41f85f9294bc83a89e9f925f1d2d2f7",
+      "owners": [
+        "fribidi"
+      ]
+    },
+    {
+      "soname": "libcairo-gobject.so.2",
+      "path": "/usr/lib/libcairo-gobject.so.2",
+      "resolved": "/usr/lib/libcairo-gobject.so.2.11806.6",
+      "bytes": 34616,
+      "sha256": "98dfe83d8f8b42ea8d9d415133bdb4c3bc5266b930c9b015bbdd95b90f7f6714",
+      "owners": [
+        "cairo"
+      ]
+    },
+    {
+      "soname": "libepoxy.so.0",
+      "path": "/usr/lib/libepoxy.so.0",
+      "resolved": "/usr/lib/libepoxy.so.0.0.0",
+      "bytes": 1169008,
+      "sha256": "a57f2bb2d3b3101930d22f09872b1f07c59644fcbca58cfdbef12701ed6a00e3",
+      "owners": [
+        "libepoxy"
+      ]
+    },
+    {
+      "soname": "libfontconfig.so.1",
+      "path": "/usr/lib/libfontconfig.so.1",
+      "resolved": "/usr/lib/libfontconfig.so.1.17.0",
+      "bytes": 550872,
+      "sha256": "fc3a03d0f608f688bf06e4cda7c55031eb3725a375a46994de28f766f364cc04",
+      "owners": [
+        "fontconfig"
+      ]
+    },
+    {
+      "soname": "libpangocairo-1.0.so.0",
+      "path": "/usr/lib/libpangocairo-1.0.so.0",
+      "resolved": "/usr/lib/libpangocairo-1.0.so.0.5800.2",
+      "bytes": 71688,
+      "sha256": "da272951a7856577ee8a9c11c3f43d621e42a49be82b81b1ecf8bd41b32e6d62",
+      "owners": [
+        "pango"
+      ]
+    },
+    {
+      "soname": "libxkbcommon.so.0",
+      "path": "/usr/lib/libxkbcommon.so.0",
+      "resolved": "/usr/lib/libxkbcommon.so.0.13.2",
+      "bytes": 440488,
+      "sha256": "f3bd4c6baa0e7ba9fbccf8446871100efe5b4677c1c0dc3063068a42dad7032d",
+      "owners": [
+        "libxkbcommon"
+      ]
+    },
+    {
+      "soname": "libwayland-client.so.0",
+      "path": "/usr/lib/libwayland-client.so.0",
+      "resolved": "/usr/lib/libwayland-client.so.0.26.0",
+      "bytes": 64264,
+      "sha256": "7628f449109d3d8502d740fd3be71cf11b1b901e245fc8040728155ab55686da",
+      "owners": [
+        "wayland"
+      ]
+    },
+    {
+      "soname": "libwayland-cursor.so.0",
+      "path": "/usr/lib/libwayland-cursor.so.0",
+      "resolved": "/usr/lib/libwayland-cursor.so.0.26.0",
+      "bytes": 31200,
+      "sha256": "8fcc85be60c73c89ef375181c2d5e4d0f878c8e57b2e92434cb3bc6128b78c64",
+      "owners": [
+        "wayland"
+      ]
+    },
+    {
+      "soname": "libwayland-egl.so.1",
+      "path": "/usr/lib/libwayland-egl.so.1",
+      "resolved": "/usr/lib/libwayland-egl.so.1.26.0",
+      "bytes": 14136,
+      "sha256": "71f41b7240af1c447a229962b80eb33e0538f6f98ef8f42a55e7524206e48ee2",
+      "owners": [
+        "wayland"
+      ]
+    },
+    {
+      "soname": "libX11.so.6",
+      "path": "/usr/lib/libX11.so.6",
+      "resolved": "/usr/lib/libX11.so.6.4.0",
+      "bytes": 1537664,
+      "sha256": "78ae0d184e434dad256a1cbd6d8fe569de9b9a4e131c6019c04da880d3544f1f",
+      "owners": [
+        "libx11"
+      ]
+    },
+    {
+      "soname": "libXi.so.6",
+      "path": "/usr/lib/libXi.so.6",
+      "resolved": "/usr/lib/libXi.so.6.1.0",
+      "bytes": 88120,
+      "sha256": "34c2caa0b94653c447c62fccb34ce87e6ad8bd2d3983a9ba8623286478ae7c43",
+      "owners": [
+        "libxi"
+      ]
+    },
+    {
+      "soname": "libXext.so.6",
+      "path": "/usr/lib/libXext.so.6",
+      "resolved": "/usr/lib/libXext.so.6.4.0",
+      "bytes": 97408,
+      "sha256": "0a7ec12ca5aa62835a61214560727bf09ba1513a571bfbd927d71b6940ac0172",
+      "owners": [
+        "libxext"
+      ]
+    },
+    {
+      "soname": "libXcursor.so.1",
+      "path": "/usr/lib/libXcursor.so.1",
+      "resolved": "/usr/lib/libXcursor.so.1.0.2",
+      "bytes": 51144,
+      "sha256": "2d81df2f3786a37fd6cfb42e9f8b76ab2c623e6b984af36c5bd3c93755262a3d",
+      "owners": [
+        "libxcursor"
+      ]
+    },
+    {
+      "soname": "libXdamage.so.1",
+      "path": "/usr/lib/libXdamage.so.1",
+      "resolved": "/usr/lib/libXdamage.so.1.1.0",
+      "bytes": 14208,
+      "sha256": "742ec5dab656d7555a2115b1741fe770faf4d71c1932548465287e8784e31e38",
+      "owners": [
+        "libxdamage"
+      ]
+    },
+    {
+      "soname": "libXfixes.so.3",
+      "path": "/usr/lib/libXfixes.so.3",
+      "resolved": "/usr/lib/libXfixes.so.3.1.0",
+      "bytes": 30600,
+      "sha256": "acdd8cba7153836c1e600ae0d2897f7da8d23813b9eade3fbcd3a2ede39f96a6",
+      "owners": [
+        "libxfixes"
+      ]
+    },
+    {
+      "soname": "libXcomposite.so.1",
+      "path": "/usr/lib/libXcomposite.so.1",
+      "resolved": "/usr/lib/libXcomposite.so.1.0.0",
+      "bytes": 14208,
+      "sha256": "8fb676cb7bc479cb9f5567cc51975d0198c063d1796e4a7661398df58d360f62",
+      "owners": [
+        "libxcomposite"
+      ]
+    },
+    {
+      "soname": "libXrandr.so.2",
+      "path": "/usr/lib/libXrandr.so.2",
+      "resolved": "/usr/lib/libXrandr.so.2.2.0",
+      "bytes": 55280,
+      "sha256": "fdb23890981b9ac3a89baa822446003da061e83934dda3ff1bd55895ee5c4755",
+      "owners": [
+        "libxrandr"
+      ]
+    },
+    {
+      "soname": "libXinerama.so.1",
+      "path": "/usr/lib/libXinerama.so.1",
+      "resolved": "/usr/lib/libXinerama.so.1.0.0",
+      "bytes": 14328,
+      "sha256": "fefab810515c27c7b21a31cc8a1784942d8103126bf9d2e8a2ebde0402290256",
+      "owners": [
+        "libxinerama"
+      ]
+    },
+    {
+      "soname": "libgmodule-2.0.so.0",
+      "path": "/usr/lib/libgmodule-2.0.so.0",
+      "resolved": "/usr/lib/libgmodule-2.0.so.0.9000.1",
+      "bytes": 22464,
+      "sha256": "09b7302fe1571d4cb61b88268c5ddf7a10873ff69d902019153a4f5f7a071bfe",
+      "owners": [
+        "glib2"
+      ]
+    },
+    {
+      "soname": "libglycin-2.so.0",
+      "path": "/usr/lib/libglycin-2.so.0",
+      "resolved": "/usr/lib/libglycin-2.so.0",
+      "bytes": 4759520,
+      "sha256": "76e47aad08b34e39bcac325d7c1353fba397e22433cb50dff033a5ef841b931c",
+      "owners": [
+        "glycin"
+      ]
+    },
+    {
+      "soname": "libz.so.1",
+      "path": "/usr/lib/libz.so.1",
+      "resolved": "/usr/lib/libz.so.1.3.1.zlib-ng",
+      "bytes": 223392,
+      "sha256": "63e814634983bfa53890b48cb56760ca38840fbcf91f66a51222eef85eaa08b7",
+      "owners": [
+        "zlib-ng-compat"
+      ]
+    },
+    {
+      "soname": "libpng16.so.16",
+      "path": "/usr/lib/libpng16.so.16",
+      "resolved": "/usr/lib/libpng16.so.16.59.0",
+      "bytes": 346136,
+      "sha256": "778b85f05e157b6ea5d3d257c28e19c6c19273db8c34fbc2344f26cdd073efdd",
+      "owners": [
+        "libpng"
+      ]
+    },
+    {
+      "soname": "libfreetype.so.6",
+      "path": "/usr/lib/libfreetype.so.6",
+      "resolved": "/usr/lib/libfreetype.so.6.20.7",
+      "bytes": 1243080,
+      "sha256": "e21271fcdb58bac3a87844265f5c45c3e93d28223f949a70858abe846b11fb9a",
+      "owners": [
+        "freetype2"
+      ]
+    },
+    {
+      "soname": "libXrender.so.1",
+      "path": "/usr/lib/libXrender.so.1",
+      "resolved": "/usr/lib/libXrender.so.1.3.0",
+      "bytes": 51344,
+      "sha256": "d6543fefd50efbc2483b7f4eecf7126f7ac7dcfad3f071e137213077e51681ea",
+      "owners": [
+        "libxrender"
+      ]
+    },
+    {
+      "soname": "libxcb.so.1",
+      "path": "/usr/lib/libxcb.so.1",
+      "resolved": "/usr/lib/libxcb.so.1.1.0",
+      "bytes": 178176,
+      "sha256": "a28eaad3641660452c0dd421d9d4fe9ab0564db5e7e4705e61cd791681b0e7c7",
+      "owners": [
+        "libxcb"
+      ]
+    },
+    {
+      "soname": "libxcb-render.so.0",
+      "path": "/usr/lib/libxcb-render.so.0",
+      "resolved": "/usr/lib/libxcb-render.so.0.0.0",
+      "bytes": 63464,
+      "sha256": "4e573672c4914aff5b369fb6ff26ff55a254997f915bdce2b249fec52d49165d",
+      "owners": [
+        "libxcb"
+      ]
+    },
+    {
+      "soname": "libxcb-shm.so.0",
+      "path": "/usr/lib/libxcb-shm.so.0",
+      "resolved": "/usr/lib/libxcb-shm.so.0.0.0",
+      "bytes": 14304,
+      "sha256": "e5582bbcdac51b9cb857ca42945ad334b65e4506300548ef4de0670cc12c44e1",
+      "owners": [
+        "libxcb"
+      ]
+    },
+    {
+      "soname": "libpixman-1.so.0",
+      "path": "/usr/lib/libpixman-1.so.0",
+      "resolved": "/usr/lib/libpixman-1.so.0.46.4",
+      "bytes": 1378352,
+      "sha256": "6be6a7644bb89d88130d05f3fa2e1fd0ce09aa88064f069c785c856f9556ff79",
+      "owners": [
+        "pixman"
+      ]
+    },
+    {
+      "soname": "libffi.so.8",
+      "path": "/usr/lib/libffi.so.8",
+      "resolved": "/usr/lib/libffi.so.8.5.0",
+      "bytes": 55528,
+      "sha256": "ea7da6217398e85e0a83ae367e70cde716ec626c782d29221907b893fc43866e",
+      "owners": [
+        "libffi"
+      ]
+    },
+    {
+      "soname": "libpcre2-8.so.0",
+      "path": "/usr/lib/libpcre2-8.so.0",
+      "resolved": "/usr/lib/libpcre2-8.so.0.16.1",
+      "bytes": 850224,
+      "sha256": "a12e07c72567e9c5bbc94320fe63afc80a1ecd5dbbf95bf992474ebdd749fd2d",
+      "owners": [
+        "pcre2"
+      ]
+    },
+    {
+      "soname": "libsystemd.so.0",
+      "path": "/usr/lib/libsystemd.so.0",
+      "resolved": "/usr/lib/libsystemd.so.0.45.0",
+      "bytes": 1340960,
+      "sha256": "3c155e06e7b765417184c3b93a23735742c8f9be4f7e32a670fce0da2ba46540",
+      "owners": [
+        "systemd-libs"
+      ]
+    },
+    {
+      "soname": "libharfbuzz.so.0",
+      "path": "/usr/lib/libharfbuzz.so.0",
+      "resolved": "/usr/lib/libharfbuzz.so.0.61460.0",
+      "bytes": 1527952,
+      "sha256": "ed4fdeb6e269b08a553273e3aa15984c23ac59218eedb01b191e1b08ab630251",
+      "owners": [
+        "harfbuzz"
+      ]
+    },
+    {
+      "soname": "libatk-1.0.so.0",
+      "path": "/usr/lib/libatk-1.0.so.0",
+      "resolved": "/usr/lib/libatk-1.0.so.0.26210.1",
+      "bytes": 161752,
+      "sha256": "594d35959878015b0f43ec80ddfd6e5abe6b4a51c2ca9c58fe2f95b69f05a52e",
+      "owners": [
+        "at-spi2-core"
+      ]
+    },
+    {
+      "soname": "libwebpmux.so.3",
+      "path": "/usr/lib/libwebpmux.so.3",
+      "resolved": "/usr/lib/libwebpmux.so.3.1.2",
+      "bytes": 51072,
+      "sha256": "9d9735daa3aafafd959c3c1c78af0e88110ef84d95ff694577c9d3d0edbfd5d1",
+      "owners": [
+        "libwebp"
+      ]
+    },
+    {
+      "soname": "libexpat.so.1",
+      "path": "/usr/lib/libexpat.so.1",
+      "resolved": "/usr/lib/libexpat.so.1.13.0",
+      "bytes": 223176,
+      "sha256": "fed5805d579adfeb84191d33c28efd6906df61581fa2c4b3b2879c3abc457d94",
+      "owners": [
+        "expat"
+      ]
+    },
+    {
+      "soname": "libicui18n.so.78",
+      "path": "/usr/lib/libicui18n.so.78",
+      "resolved": "/usr/lib/libicui18n.so.78.3",
+      "bytes": 3975728,
+      "sha256": "b431859c173611701d2d79f95086316395194f45eaa6ed0dad79e489f82fef9d",
+      "owners": [
+        "icu"
+      ]
+    },
+    {
+      "soname": "libjpeg.so.8",
+      "path": "/usr/lib/libjpeg.so.8",
+      "resolved": "/usr/lib/libjpeg.so.8.3.2",
+      "bytes": 686104,
+      "sha256": "d6cd94abf2b7a9aa59a0e056c83bbfdf8900fbf7101bfba8ea0ee1ca45958665",
+      "owners": [
+        "libjpeg-turbo"
+      ]
+    },
+    {
+      "soname": "libicuuc.so.78",
+      "path": "/usr/lib/libicuuc.so.78",
+      "resolved": "/usr/lib/libicuuc.so.78.3",
+      "bytes": 2406448,
+      "sha256": "a02f9e1ab2419219f990b416f981f20f779f5c6f301424c5d1948e52001c555c",
+      "owners": [
+        "icu"
+      ]
+    },
+    {
+      "soname": "libxml2.so.16",
+      "path": "/usr/lib/libxml2.so.16",
+      "resolved": "/usr/lib/libxml2.so.16.1.4",
+      "bytes": 1563592,
+      "sha256": "d5e78d2e770a0b0960f720682c447811b8643057d5c36a3495c82b000c2e65b9",
+      "owners": [
+        "libxml2"
+      ]
+    },
+    {
+      "soname": "libsqlite3.so.0",
+      "path": "/usr/lib/libsqlite3.so.0",
+      "resolved": "/usr/lib/libsqlite3.so.3.54.0",
+      "bytes": 1689272,
+      "sha256": "a8ab9ca044c116d5868c45172d6769f8eea3d389c560c5e1535cd974157444d3",
+      "owners": [
+        "sqlite"
+      ]
+    },
+    {
+      "soname": "libxslt.so.1",
+      "path": "/usr/lib/libxslt.so.1",
+      "resolved": "/usr/lib/libxslt.so.1.1.45",
+      "bytes": 264288,
+      "sha256": "dbfe7ee3f7e550be7c007ff546a4098d2495c554ea8e283c09d6a20449f971ed",
+      "owners": [
+        "libxslt"
+      ]
+    },
+    {
+      "soname": "liblcms2.so.2",
+      "path": "/usr/lib/liblcms2.so.2",
+      "resolved": "/usr/lib/liblcms2.so.2.0.19",
+      "bytes": 599104,
+      "sha256": "9f6c4f8aebfba8be49a4d271da1e8e405a7bc151af271632e617a6c7c4e7cf87",
+      "owners": [
+        "lcms2"
+      ]
+    },
+    {
+      "soname": "libgcrypt.so.20",
+      "path": "/usr/lib/libgcrypt.so.20",
+      "resolved": "/usr/lib/libgcrypt.so.20.8.9",
+      "bytes": 2353528,
+      "sha256": "d966780a123fcf63382809e4ee0b426289a6da13b32332cfca753f67390f3389",
+      "owners": [
+        "libgcrypt"
+      ]
+    },
+    {
+      "soname": "libgstallocators-1.0.so.0",
+      "path": "/usr/lib/libgstallocators-1.0.so.0",
+      "resolved": "/usr/lib/libgstallocators-1.0.so.0.2808.0",
+      "bytes": 34776,
+      "sha256": "28b4e457beccdc4698fd3aff585d84a09c50a9077ca4ebe16a1d8138e075cd4b",
+      "owners": [
+        "gst-plugins-base-libs"
+      ]
+    },
+    {
+      "soname": "libgstapp-1.0.so.0",
+      "path": "/usr/lib/libgstapp-1.0.so.0",
+      "resolved": "/usr/lib/libgstapp-1.0.so.0.2808.0",
+      "bytes": 100520,
+      "sha256": "f4b063dd7a135b5ad07622e00afad0b0dee951983e2cf1f6d3eec631f769b38b",
+      "owners": [
+        "gst-plugins-base-libs"
+      ]
+    },
+    {
+      "soname": "libgstbase-1.0.so.0",
+      "path": "/usr/lib/libgstbase-1.0.so.0",
+      "resolved": "/usr/lib/libgstbase-1.0.so.0.2808.0",
+      "bytes": 550864,
+      "sha256": "b94947f16769f9861604ab90aee32eb144f31414d2308ad5bb1fe9b99a4740a3",
+      "owners": [
+        "gstreamer"
+      ]
+    },
+    {
+      "soname": "libgstreamer-1.0.so.0",
+      "path": "/usr/lib/libgstreamer-1.0.so.0",
+      "resolved": "/usr/lib/libgstreamer-1.0.so.0.2808.0",
+      "bytes": 1514032,
+      "sha256": "951ee3fed50a353d77243915ba42633ca9b592c699ac0e08b455774c86bcd6e0",
+      "owners": [
+        "gstreamer"
+      ]
+    },
+    {
+      "soname": "libgstpbutils-1.0.so.0",
+      "path": "/usr/lib/libgstpbutils-1.0.so.0",
+      "resolved": "/usr/lib/libgstpbutils-1.0.so.0.2808.0",
+      "bytes": 276600,
+      "sha256": "0e3deda4262a80cef02f1368d3a53cb440419efc2ecdc632c6468c986147693f",
+      "owners": [
+        "gst-plugins-base-libs"
+      ]
+    },
+    {
+      "soname": "libgstaudio-1.0.so.0",
+      "path": "/usr/lib/libgstaudio-1.0.so.0",
+      "resolved": "/usr/lib/libgstaudio-1.0.so.0.2808.0",
+      "bytes": 563584,
+      "sha256": "8ebb4d0e24eee49a2fe7f98a1b87e84d514a6c4813a54b9a55c92621a2430fc0",
+      "owners": [
+        "gst-plugins-base-libs"
+      ]
+    },
+    {
+      "soname": "libgsttag-1.0.so.0",
+      "path": "/usr/lib/libgsttag-1.0.so.0",
+      "resolved": "/usr/lib/libgsttag-1.0.so.0.2808.0",
+      "bytes": 256104,
+      "sha256": "38e7c3483786172c0899d20bafb9b06499e1403de76f9d25b4250de5e036a7d1",
+      "owners": [
+        "gst-plugins-base-libs"
+      ]
+    },
+    {
+      "soname": "libgstvideo-1.0.so.0",
+      "path": "/usr/lib/libgstvideo-1.0.so.0",
+      "resolved": "/usr/lib/libgstvideo-1.0.so.0.2808.0",
+      "bytes": 903768,
+      "sha256": "ffb1c78114c9ba76007b6f452afb7b39264eb50b235e179ddb72e1f548a36200",
+      "owners": [
+        "gst-plugins-base-libs"
+      ]
+    },
+    {
+      "soname": "libgstgl-1.0.so.0",
+      "path": "/usr/lib/libgstgl-1.0.so.0",
+      "resolved": "/usr/lib/libgstgl-1.0.so.0.2808.0",
+      "bytes": 614104,
+      "sha256": "9518fa3828d77e633d8ce2159ef87619d91a6fbc67add8318fbf0d75a47aed85",
+      "owners": [
+        "gst-plugins-base-libs"
+      ]
+    },
+    {
+      "soname": "libgstfft-1.0.so.0",
+      "path": "/usr/lib/libgstfft-1.0.so.0",
+      "resolved": "/usr/lib/libgstfft-1.0.so.0.2808.0",
+      "bytes": 42880,
+      "sha256": "f6bb2dbb98c53ba2128c977f3e6b82a78a8b618ac832c3e14bbec2d7dac88568",
+      "owners": [
+        "gst-plugins-base-libs"
+      ]
+    },
+    {
+      "soname": "libwebpdemux.so.2",
+      "path": "/usr/lib/libwebpdemux.so.2",
+      "resolved": "/usr/lib/libwebpdemux.so.2.0.17",
+      "bytes": 22480,
+      "sha256": "4d3e76c72d977280ee2e6c7a6a1baefa84b856684ff6acfe3132cbc40008b3e9",
+      "owners": [
+        "libwebp"
+      ]
+    },
+    {
+      "soname": "libwebp.so.7",
+      "path": "/usr/lib/libwebp.so.7",
+      "resolved": "/usr/lib/libwebp.so.7.2.0",
+      "bytes": 923792,
+      "sha256": "de630a9ded74750635a9048d7b651e20cd9b3814ed88492d1201588366b8afa9",
+      "owners": [
+        "libwebp"
+      ]
+    },
+    {
+      "soname": "libjxl.so.0.12",
+      "path": "/usr/lib/libjxl.so.0.12",
+      "resolved": "/usr/lib/libjxl.so.0.12.0",
+      "bytes": 5638168,
+      "sha256": "a3037b16e2ef7c724720817f663331b36f81f48b9e022be905f0a09f6d1dfcd5",
+      "owners": [
+        "libjxl"
+      ]
+    },
+    {
+      "soname": "libavif.so.16",
+      "path": "/usr/lib/libavif.so.16",
+      "resolved": "/usr/lib/libavif.so.16.4.2",
+      "bytes": 346376,
+      "sha256": "c5d27ac4774a5b4da7c383328e1542f354f9eaa7858d834433a0eac39d68b8b6",
+      "owners": [
+        "libavif"
+      ]
+    },
+    {
+      "soname": "libharfbuzz-icu.so.0",
+      "path": "/usr/lib/libharfbuzz-icu.so.0",
+      "resolved": "/usr/lib/libharfbuzz-icu.so.0.61460.0",
+      "bytes": 14288,
+      "sha256": "9949151daa2edc202cf7a7d44a65224d92cb9f5a1221ccf3018559e13601b700",
+      "owners": [
+        "harfbuzz-icu"
+      ]
+    },
+    {
+      "soname": "libwayland-server.so.0",
+      "path": "/usr/lib/libwayland-server.so.0",
+      "resolved": "/usr/lib/libwayland-server.so.0.26.0",
+      "bytes": 92968,
+      "sha256": "d8d88bbd5cf02dcf54f8f16791870fc7768e20864fb4b5b1a7e6f7117c0be0c6",
+      "owners": [
+        "wayland"
+      ]
+    },
+    {
+      "soname": "libmanette-0.2.so.0",
+      "path": "/usr/lib/libmanette-0.2.so.0",
+      "resolved": "/usr/lib/libmanette-0.2.so.0",
+      "bytes": 334008,
+      "sha256": "2ed1c120659b1d872cde1789d8459cd6e72f79aaa009677a11c940d968308ebb",
+      "owners": [
+        "libmanette"
+      ]
+    },
+    {
+      "soname": "libseccomp.so.2",
+      "path": "/usr/lib/libseccomp.so.2",
+      "resolved": "/usr/lib/libseccomp.so.2.6.0",
+      "bytes": 206864,
+      "sha256": "5cd82027e6ab3dba31ee44200bb07f364a9f8e881d073fefbdf15a65cee8005c",
+      "owners": [
+        "libseccomp"
+      ]
+    },
+    {
+      "soname": "libenchant-2.so.2",
+      "path": "/usr/lib/libenchant-2.so.2",
+      "resolved": "/usr/lib/libenchant-2.so.2.8.21",
+      "bytes": 71632,
+      "sha256": "c48df94eba2cb56bcba1a3bb02aa3c1a7580f854039ec61b3772346fe4fed7c0",
+      "owners": [
+        "enchant"
+      ]
+    },
+    {
+      "soname": "libgbm.so.1",
+      "path": "/usr/lib/libgbm.so.1",
+      "resolved": "/usr/lib/libgbm.so.1.0.0",
+      "bytes": 18312,
+      "sha256": "b1b0be61fa5c286cc349644046b65d0bb2805d743e0ddc68f50fb219ffb10501",
+      "owners": [
+        "mesa"
+      ]
+    },
+    {
+      "soname": "libdrm.so.2",
+      "path": "/usr/lib/libdrm.so.2",
+      "resolved": "/usr/lib/libdrm.so.2.134.0",
+      "bytes": 100296,
+      "sha256": "014655a0b8cae1448a5d32ebb0761883b4509daf2085518bb7605dff775575da",
+      "owners": [
+        "libdrm"
+      ]
+    },
+    {
+      "soname": "libtasn1.so.6",
+      "path": "/usr/lib/libtasn1.so.6",
+      "resolved": "/usr/lib/libtasn1.so.6.6.5",
+      "bytes": 100376,
+      "sha256": "10048b9e24c8eb5fb30d6a2d72f50d222d8a85b833d8406f4e7151b18684a777",
+      "owners": [
+        "libtasn1"
+      ]
+    },
+    {
+      "soname": "libhyphen.so.0",
+      "path": "/usr/lib/libhyphen.so.0",
+      "resolved": "/usr/lib/libhyphen.so.0.4.0",
+      "bytes": 30592,
+      "sha256": "940dfde566b7fc9196007fdfab478f9a10d55058a06f59fa8f2fe5bf4ecbc5f6",
+      "owners": [
+        "hyphen"
+      ]
+    },
+    {
+      "soname": "libsecret-1.so.0",
+      "path": "/usr/lib/libsecret-1.so.0",
+      "resolved": "/usr/lib/libsecret-1.so.0.0.0",
+      "bytes": 313376,
+      "sha256": "7a4b7854013da16b6504f2d6341a31ffb241f7fb459e0afafce69a72ede66076",
+      "owners": [
+        "libsecret"
+      ]
+    },
+    {
+      "soname": "libstdc++.so.6",
+      "path": "/usr/lib/libstdc++.so.6",
+      "resolved": "/usr/lib/libstdc++.so.6.0.36",
+      "bytes": 3312696,
+      "sha256": "412e0fc561a10581aaff2d101206939a31fa12c696590d8d4a5ec3655953ffe0",
+      "owners": [
+        "libstdc++"
+      ]
+    },
+    {
+      "soname": "libpangoft2-1.0.so.0",
+      "path": "/usr/lib/libpangoft2-1.0.so.0",
+      "resolved": "/usr/lib/libpangoft2-1.0.so.0.5800.2",
+      "bytes": 128984,
+      "sha256": "564f8607ab9393fa0da68ac088dc2a88541c9d478224b8481dc10772caa3db1b",
+      "owners": [
+        "pango"
+      ]
+    },
+    {
+      "soname": "libatk-bridge-2.0.so.0",
+      "path": "/usr/lib/libatk-bridge-2.0.so.0",
+      "resolved": "/usr/lib/libatk-bridge-2.0.so.0.0.0",
+      "bytes": 265032,
+      "sha256": "64bd9911c282c0f114149b7c9b6b6fe7afde47ea98b2ff29b9383a99565af2ba",
+      "owners": [
+        "at-spi2-core"
+      ]
+    },
+    {
+      "soname": "libcloudproviders.so.0",
+      "path": "/usr/lib/libcloudproviders.so.0",
+      "resolved": "/usr/lib/libcloudproviders.so.0.4.1",
+      "bytes": 96304,
+      "sha256": "22be5da73ed0ac03400d6e1e50ee76183bd0b910a17392148333f201a368368a",
+      "owners": [
+        "libcloudproviders"
+      ]
+    },
+    {
+      "soname": "libtinysparql-3.0.so.0",
+      "path": "/usr/lib/libtinysparql-3.0.so.0",
+      "resolved": "/usr/lib/libtinysparql-3.0.so.0.1200.0",
+      "bytes": 875792,
+      "sha256": "b61583dcc2306fd29b3e40ccfe9414d09e69b977b767f21480d9f13b45e02452",
+      "owners": [
+        "tinysparql"
+      ]
+    },
+    {
+      "soname": "libpsl.so.5",
+      "path": "/usr/lib/libpsl.so.5",
+      "resolved": "/usr/lib/libpsl.so.5.3.5",
+      "bytes": 75640,
+      "sha256": "5c77653099a359403697bb3ce2d3d455c8ea44b5e5ea904f1e9d96ec9cc96081",
+      "owners": [
+        "libpsl"
+      ]
+    },
+    {
+      "soname": "libbrotlidec.so.1",
+      "path": "/usr/lib/libbrotlidec.so.1",
+      "resolved": "/usr/lib/libbrotlidec.so.1.2.0",
+      "bytes": 59264,
+      "sha256": "f747ed8ca1a29c53744f6e2b12dbd70d78838682a5914505b173c1ad50db4ca9",
+      "owners": [
+        "brotli"
+      ]
+    },
+    {
+      "soname": "libzstd.so.1",
+      "path": "/usr/lib/libzstd.so.1",
+      "resolved": "/usr/lib/libzstd.so.1.5.7",
+      "bytes": 1451976,
+      "sha256": "28305b9e5e67265edb2b72a6fbd1dcc501dab41816e650dec021a6644af59bbb",
+      "owners": [
+        "zstd"
+      ]
+    },
+    {
+      "soname": "libgssapi_krb5.so.2",
+      "path": "/usr/lib/libgssapi_krb5.so.2",
+      "resolved": "/usr/lib/libgssapi_krb5.so.2.2",
+      "bytes": 422176,
+      "sha256": "d34e47082433f2c2d76739a5dc4be34abafdee619e16cdcd9453cd6bf92466e4",
+      "owners": [
+        "krb5"
+      ]
+    },
+    {
+      "soname": "libnghttp2.so.14",
+      "path": "/usr/lib/libnghttp2.so.14",
+      "resolved": "/usr/lib/libnghttp2.so.14.29.5",
+      "bytes": 186408,
+      "sha256": "91c61845d03c19a251802a8292272301d8338538671ee117abcd6a4d37f13c5a",
+      "owners": [
+        "libnghttp2"
+      ]
+    },
+    {
+      "soname": "libmount.so.1",
+      "path": "/usr/lib/libmount.so.1",
+      "resolved": "/usr/lib/libmount.so.1.1.0",
+      "bytes": 428656,
+      "sha256": "06a0408375897c50516e384a0cc933f771536e1dfc7fadf2cf3f973c69f702ee",
+      "owners": [
+        "util-linux-libs"
+      ]
+    },
+    {
+      "soname": "libatomic.so.1",
+      "path": "/usr/lib/libatomic.so.1",
+      "resolved": "/usr/lib/libatomic.so.1.2.0",
+      "bytes": 34768,
+      "sha256": "240f24479e604d23db7ec81683a29496bdd6995d6a9007bf5c1915bc6edabdc6",
+      "owners": [
+        "libatomic"
+      ]
+    },
+    {
+      "soname": "libthai.so.0",
+      "path": "/usr/lib/libthai.so.0",
+      "resolved": "/usr/lib/libthai.so.0.3.2",
+      "bytes": 48192,
+      "sha256": "ff9a54b49cf07700969d27ae96d001e902187ab7c21d3ee0459fb44ec3aae973",
+      "owners": [
+        "libthai"
+      ]
+    },
+    {
+      "soname": "libbz2.so.1.0",
+      "path": "/usr/lib/libbz2.so.1.0",
+      "resolved": "/usr/lib/libbz2.so.1.0.8",
+      "bytes": 74720,
+      "sha256": "c208e149de372d9aca88f752849b33dea032b8054d1718d662666bd3bad33f8b",
+      "owners": [
+        "bzip2"
+      ]
+    },
+    {
+      "soname": "libXau.so.6",
+      "path": "/usr/lib/libXau.so.6",
+      "resolved": "/usr/lib/libXau.so.6.0.0",
+      "bytes": 14232,
+      "sha256": "7336830145541e30e97108e103d794be559bea610f09740a1941371334b6aef0",
+      "owners": [
+        "libxau"
+      ]
+    },
+    {
+      "soname": "libXdmcp.so.6",
+      "path": "/usr/lib/libXdmcp.so.6",
+      "resolved": "/usr/lib/libXdmcp.so.6.0.0",
+      "bytes": 26488,
+      "sha256": "812b1b8a5551862ada50da7badd503572e8b5a540082001895ead6ebd8386d30",
+      "owners": [
+        "libxdmcp"
+      ]
+    },
+    {
+      "soname": "libgraphite2.so.3",
+      "path": "/usr/lib/libgraphite2.so.3",
+      "resolved": "/usr/lib/libgraphite2.so.3.3.1",
+      "bytes": 137160,
+      "sha256": "70eebd2fda11b867ebff5a8e3bdf272875acdde0851d258c98b3b046b01b4fc7",
+      "owners": [
+        "graphite"
+      ]
+    },
+    {
+      "soname": "libicudata.so.78",
+      "path": "/usr/lib/libicudata.so.78",
+      "resolved": "/usr/lib/libicudata.so.78.3",
+      "bytes": 33112920,
+      "sha256": "d72003b08760852bee4c80cff32c1e6248ae6b1fda5bd313482733a4d5e70dc9",
+      "owners": [
+        "icu"
+      ]
+    },
+    {
+      "soname": "libgpg-error.so.0",
+      "path": "/usr/lib/libgpg-error.so.0",
+      "resolved": "/usr/lib/libgpg-error.so.0.42.1",
+      "bytes": 211128,
+      "sha256": "9e66ac0c97920d39e035718b1781b07921f35b5feea05f443c7a7271569b5260",
+      "owners": [
+        "libgpg-error"
+      ]
+    },
+    {
+      "soname": "libunwind.so.8",
+      "path": "/usr/lib/libunwind.so.8",
+      "resolved": "/usr/lib/libunwind.so.8.2.0",
+      "bytes": 79768,
+      "sha256": "4a9eb793441dfadd80854f77d56032527d2b3d0486dcd7dda476ce7e2ba94c40",
+      "owners": [
+        "libunwind"
+      ]
+    },
+    {
+      "soname": "libdw.so.1",
+      "path": "/usr/lib/libdw.so.1",
+      "resolved": "/usr/lib/libdw-0.196.so",
+      "bytes": 662568,
+      "sha256": "14a4563f6fce1ce85c449ee79f0d877984ecb16c71b18103b72b2b4f57dc8786",
+      "owners": [
+        "libelf"
+      ]
+    },
+    {
+      "soname": "liborc-0.4.so.0",
+      "path": "/usr/lib/liborc-0.4.so.0",
+      "resolved": "/usr/lib/liborc-0.4.so.0.44.0",
+      "bytes": 1457656,
+      "sha256": "913590d064a767d091c5ad182b818e52fe3de9bbe58139460105796675dd209a",
+      "owners": [
+        "orc"
+      ]
+    },
+    {
+      "soname": "libEGL.so.1",
+      "path": "/usr/lib/libEGL.so.1",
+      "resolved": "/usr/lib/libEGL.so.1.1.0",
+      "bytes": 67536,
+      "sha256": "d44db7a48ffea63977bc669dab547536ecb7c8f968f0afc4b52b6d368048ab4d",
+      "owners": [
+        "libglvnd"
+      ]
+    },
+    {
+      "soname": "libGLX.so.0",
+      "path": "/usr/lib/libGLX.so.0",
+      "resolved": "/usr/lib/libGLX.so.0.0.0",
+      "bytes": 137160,
+      "sha256": "497ec9ca5fb4b09455b532a272495d4546d48eb53a17cb4108edff21d5534905",
+      "owners": [
+        "libglvnd"
+      ]
+    },
+    {
+      "soname": "libX11-xcb.so.1",
+      "path": "/usr/lib/libX11-xcb.so.1",
+      "resolved": "/usr/lib/libX11-xcb.so.1.0.0",
+      "bytes": 13976,
+      "sha256": "c6f8b9dcd7124cef42fdd7eae38a66cccc8d4b06b976356ebc142dcd385ff07e",
+      "owners": [
+        "libx11"
+      ]
+    },
+    {
+      "soname": "libgudev-1.0.so.0",
+      "path": "/usr/lib/libgudev-1.0.so.0",
+      "resolved": "/usr/lib/libgudev-1.0.so.0.3.0",
+      "bytes": 47144,
+      "sha256": "7815e0318e6f39d744feefb64f551ce9d0bb138a1b72865ea3509062d6226952",
+      "owners": [
+        "libgudev"
+      ]
+    },
+    {
+      "soname": "libsharpyuv.so.0",
+      "path": "/usr/lib/libsharpyuv.so.0",
+      "resolved": "/usr/lib/libsharpyuv.so.0.1.2",
+      "bytes": 42896,
+      "sha256": "7a2d7df43192d772bb27aba96d9eceac7342ce138b507f99998f637eeda8c6b4",
+      "owners": [
+        "libwebp"
+      ]
+    },
+    {
+      "soname": "libjxl_cms.so.0.12",
+      "path": "/usr/lib/libjxl_cms.so.0.12",
+      "resolved": "/usr/lib/libjxl_cms.so.0.12.0",
+      "bytes": 202696,
+      "sha256": "c283b28b232a53914b03988a81ecd352f012e33ce6197a5f59438f5db7477bd4",
+      "owners": [
+        "libjxl"
+      ]
+    },
+    {
+      "soname": "libhwy.so.1",
+      "path": "/usr/lib/libhwy.so.1",
+      "resolved": "/usr/lib/libhwy.so.1.4.0",
+      "bytes": 59432,
+      "sha256": "5db7f863bf1859be459f9f4e22defac6798d0e30306c7c5c0d5e129717dcb84e",
+      "owners": [
+        "highway"
+      ]
+    },
+    {
+      "soname": "libbrotlienc.so.1",
+      "path": "/usr/lib/libbrotlienc.so.1",
+      "resolved": "/usr/lib/libbrotlienc.so.1.2.0",
+      "bytes": 960992,
+      "sha256": "dd19bedf12100d84f6a490af2017a49c8a5dff098dd4f2d03dea501ffaf47d56",
+      "owners": [
+        "brotli"
+      ]
+    },
+    {
+      "soname": "libyuv.so",
+      "path": "/usr/lib/libyuv.so",
+      "resolved": "/usr/lib/libyuv.so",
+      "bytes": 1337296,
+      "sha256": "0d028a10c1c546a1b72d8796288727a7c11c9aeceb33f145ca4514eb32cf731b",
+      "owners": [
+        "libyuv"
+      ]
+    },
+    {
+      "soname": "libdav1d.so.7",
+      "path": "/usr/lib/libdav1d.so.7",
+      "resolved": "/usr/lib/libdav1d.so.7.0.0",
+      "bytes": 2160584,
+      "sha256": "75bee9b8ce456a596730d5cea0bf90b5ff55722e7ed801803f4d8bd1892fe7a6",
+      "owners": [
+        "dav1d"
+      ]
+    },
+    {
+      "soname": "librav1e.so.0.8",
+      "path": "/usr/lib/librav1e.so.0.8",
+      "resolved": "/usr/lib/librav1e.so.0.8.1",
+      "bytes": 3239576,
+      "sha256": "98344d69457990651b4b01202e4cf157d137926b290436e4f67b82892146929d",
+      "owners": [
+        "rav1e"
+      ]
+    },
+    {
+      "soname": "libSvtAv1Enc.so.4",
+      "path": "/usr/lib/libSvtAv1Enc.so.4",
+      "resolved": "/usr/lib/libSvtAv1Enc.so.4.2.0",
+      "bytes": 7216816,
+      "sha256": "5d72449b4f87d31a6f144fb06a420dc9c9b1fbbe61f45e70c50286fa3649b9e8",
+      "owners": [
+        "svt-av1"
+      ]
+    },
+    {
+      "soname": "libaom.so.3",
+      "path": "/usr/lib/libaom.so.3",
+      "resolved": "/usr/lib/libaom.so.3.15.2",
+      "bytes": 8654688,
+      "sha256": "cc65e10c2e45f32fc2a1a91e2b0410d453be90206a3c10b65af70940f4eadbe1",
+      "owners": [
+        "aom"
+      ]
+    },
+    {
+      "soname": "libhidapi-hidraw.so.0",
+      "path": "/usr/lib/libhidapi-hidraw.so.0",
+      "resolved": "/usr/lib/libhidapi-hidraw.so.0.15.0",
+      "bytes": 26512,
+      "sha256": "9f082ed21b2bc6419c22ca926e96709c808188ce1c7558d46ca31aa36c988478",
+      "owners": [
+        "hidapi"
+      ]
+    },
+    {
+      "soname": "libevdev.so.2",
+      "path": "/usr/lib/libevdev.so.2",
+      "resolved": "/usr/lib/libevdev.so.2.3.0",
+      "bytes": 88144,
+      "sha256": "05979d49398a0b17e16c747d8f81c48d6408a4d3548708f64f3f8ab6eb4dc809",
+      "owners": [
+        "libevdev"
+      ]
+    },
+    {
+      "soname": "libtss2-esys.so.0",
+      "path": "/usr/lib/libtss2-esys.so.0",
+      "resolved": "/usr/lib/libtss2-esys.so.0.0.1",
+      "bytes": 682640,
+      "sha256": "4d85f12c9073e0c00882eae8e0bed0d5f4db51a860afadcd3f4a2bd12f569521",
+      "owners": [
+        "tpm2-tss"
+      ]
+    },
+    {
+      "soname": "libtss2-mu.so.0",
+      "path": "/usr/lib/libtss2-mu.so.0",
+      "resolved": "/usr/lib/libtss2-mu.so.0.0.1",
+      "bytes": 325608,
+      "sha256": "9b91479510338ba7dfc590a663a657a7d72a4a60d97ff97f44b00f5d4fff97db",
+      "owners": [
+        "tpm2-tss"
+      ]
+    },
+    {
+      "soname": "libtss2-rc.so.0",
+      "path": "/usr/lib/libtss2-rc.so.0",
+      "resolved": "/usr/lib/libtss2-rc.so.0.0.0",
+      "bytes": 31752,
+      "sha256": "03d5cb8489ad8412e761cb132f64b69a30ebeb7b67b276ef2606a4df80328bfe",
+      "owners": [
+        "tpm2-tss"
+      ]
+    },
+    {
+      "soname": "libtss2-tctildr.so.0",
+      "path": "/usr/lib/libtss2-tctildr.so.0",
+      "resolved": "/usr/lib/libtss2-tctildr.so.0.0.0",
+      "bytes": 30864,
+      "sha256": "d727fe1b5e1e8b5d659f8d173e01b5356d251be3691011372773b2d03e29a02f",
+      "owners": [
+        "tpm2-tss"
+      ]
+    },
+    {
+      "soname": "libatspi.so.0",
+      "path": "/usr/lib/libatspi.so.0",
+      "resolved": "/usr/lib/libatspi.so.0.0.1",
+      "bytes": 280928,
+      "sha256": "10aeee4a43fbc5dd86622fc23d9426415301b2426137a7ab340b064b1ee2ab6e",
+      "owners": [
+        "at-spi2-core"
+      ]
+    },
+    {
+      "soname": "libjson-glib-1.0.so.0",
+      "path": "/usr/lib/libjson-glib-1.0.so.0",
+      "resolved": "/usr/lib/libjson-glib-1.0.so.0.1000.8",
+      "bytes": 182304,
+      "sha256": "7c4e8eb47555ad2b2f122bfc7037b6de3a5317f33c3bb75405a8aad203bec58c",
+      "owners": [
+        "json-glib"
+      ]
+    },
+    {
+      "soname": "libunistring.so.5",
+      "path": "/usr/lib/libunistring.so.5",
+      "resolved": "/usr/lib/libunistring.so.5.2.1",
+      "bytes": 2062384,
+      "sha256": "9c87875051cffdbc4376ba6f81e8d697ec93125c9606c1d026d50817c1cfc939",
+      "owners": [
+        "libunistring"
+      ]
+    },
+    {
+      "soname": "libidn2.so.0",
+      "path": "/usr/lib/libidn2.so.0",
+      "resolved": "/usr/lib/libidn2.so.0.4.0",
+      "bytes": 137160,
+      "sha256": "d5ed33d85ffb9a8a8d592bb6418963c7752636725e19890e68aac517f93593d8",
+      "owners": [
+        "libidn2"
+      ]
+    },
+    {
+      "soname": "libbrotlicommon.so.1",
+      "path": "/usr/lib/libbrotlicommon.so.1",
+      "resolved": "/usr/lib/libbrotlicommon.so.1.2.0",
+      "bytes": 141264,
+      "sha256": "0a5a0d15264043c6cb99d3076501d4503bafde11eaea28f353e399b4ce6b2981",
+      "owners": [
+        "brotli"
+      ]
+    },
+    {
+      "soname": "libkrb5.so.3",
+      "path": "/usr/lib/libkrb5.so.3",
+      "resolved": "/usr/lib/libkrb5.so.3.3",
+      "bytes": 1054840,
+      "sha256": "8476242d0d92bce62dbe5421a4ce3efb5a87029a06ceec0373f263da3c523ea0",
+      "owners": [
+        "krb5"
+      ]
+    },
+    {
+      "soname": "libk5crypto.so.3",
+      "path": "/usr/lib/libk5crypto.so.3",
+      "resolved": "/usr/lib/libk5crypto.so.3.1",
+      "bytes": 211008,
+      "sha256": "6285765ef3634be251b55a35d0bb0f32984f8dd8414be99d247d1b36dbe4fcda",
+      "owners": [
+        "krb5"
+      ]
+    },
+    {
+      "soname": "libcom_err.so.2",
+      "path": "/usr/lib/libcom_err.so.2",
+      "resolved": "/usr/lib/libcom_err.so.2.1",
+      "bytes": 18376,
+      "sha256": "d08452c4fc1ff493f1ff2a5a37203672e60c040bae88c7f4081c9e87e987e5bc",
+      "owners": [
+        "e2fsprogs"
+      ]
+    },
+    {
+      "soname": "libkrb5support.so.0",
+      "path": "/usr/lib/libkrb5support.so.0",
+      "resolved": "/usr/lib/libkrb5support.so.0.1",
+      "bytes": 59640,
+      "sha256": "acad85ce0348ebad410afcf104ce69521c0b8a6315a19f3aac4cc11d657173af",
+      "owners": [
+        "krb5"
+      ]
+    },
+    {
+      "soname": "libkeyutils.so.1",
+      "path": "/usr/lib/libkeyutils.so.1",
+      "resolved": "/usr/lib/libkeyutils.so.1.10",
+      "bytes": 22480,
+      "sha256": "728c0221c28e6f463774c0e88f1b5c07d90678b81af5c3f7892683dc56dd9340",
+      "owners": [
+        "keyutils"
+      ]
+    },
+    {
+      "soname": "libresolv.so.2",
+      "path": "/usr/lib/libresolv.so.2",
+      "resolved": "/usr/lib/libresolv.so.2",
+      "bytes": 72000,
+      "sha256": "2d7d7eeb48ccdaacc79f0d74ea3d8633b08d27548b0df8b9cef3c78aff21bc9e",
+      "owners": [
+        "glibc"
+      ]
+    },
+    {
+      "soname": "libblkid.so.1",
+      "path": "/usr/lib/libblkid.so.1",
+      "resolved": "/usr/lib/libblkid.so.1.1.0",
+      "bytes": 297856,
+      "sha256": "a053f68d306dba9672de79f5f95e327401a94bb29ef3349f5f8e48d2ca003820",
+      "owners": [
+        "util-linux-libs"
+      ]
+    },
+    {
+      "soname": "libdatrie.so.1",
+      "path": "/usr/lib/libdatrie.so.1",
+      "resolved": "/usr/lib/libdatrie.so.1.4.1",
+      "bytes": 30672,
+      "sha256": "0ef322bbecbe10b855535ddf65fa6b43e6ac31d82021121247cfa46a20f4c51a",
+      "owners": [
+        "libdatrie"
+      ]
+    },
+    {
+      "soname": "liblzma.so.5",
+      "path": "/usr/lib/liblzma.so.5",
+      "resolved": "/usr/lib/liblzma.so.5.8.3",
+      "bytes": 215248,
+      "sha256": "b6d8fd9301c8cb98e38d2798fb2d0f179b61da12e0690c7fb39dcbf86fd3b6b0",
+      "owners": [
+        "xz"
+      ]
+    },
+    {
+      "soname": "libelf.so.1",
+      "path": "/usr/lib/libelf.so.1",
+      "resolved": "/usr/lib/libelf-0.196.so",
+      "bytes": 116824,
+      "sha256": "13d3e3cb54d6120d87a0569ac67be05c029f8cd2e4bf44e75936b2721c8e08af",
+      "owners": [
+        "libelf"
+      ]
+    },
+    {
+      "soname": "libGLdispatch.so.0",
+      "path": "/usr/lib/libGLdispatch.so.0",
+      "resolved": "/usr/lib/libGLdispatch.so.0.0.0",
+      "bytes": 460896,
+      "sha256": "88471395cd0f2674467bf2b6f86c12951baa5e2d00cfe1877f710727b497ab62",
+      "owners": [
+        "libglvnd"
+      ]
+    },
+    {
+      "soname": "libudev.so.1",
+      "path": "/usr/lib/libudev.so.1",
+      "resolved": "/usr/lib/libudev.so.1.7.15",
+      "bytes": 326752,
+      "sha256": "5e41a27ff6a9c8016b16f4b69b41a1d63d51973d0df2c6a895ab51ba006b880c",
+      "owners": [
+        "systemd-libs"
+      ]
+    },
+    {
+      "soname": "libcrypto.so.3",
+      "path": "/usr/lib/libcrypto.so.3",
+      "resolved": "/usr/lib/libcrypto.so.3",
+      "bytes": 6872600,
+      "sha256": "ecbe60559ed67946cf526aeba3fad8103f3a1de31ad389ca6684d201e10c63b3",
+      "owners": [
+        "openssl"
+      ]
+    },
+    {
+      "soname": "libtss2-sys.so.1",
+      "path": "/usr/lib/libtss2-sys.so.1",
+      "resolved": "/usr/lib/libtss2-sys.so.1.0.1",
+      "bytes": 137168,
+      "sha256": "b82b79e1ce24212d583e6a5c291d09fb91f88e9eed6c9955c3ae03b28896314f",
+      "owners": [
+        "tpm2-tss"
+      ]
+    }
+  ],
+  "virtual": [
+    "linux-vdso.so.1"
+  ],
+  "missing": [],
+  "unparsed": [],
+  "packages": [
+    {
+      "name": "aom",
+      "version": "3.15.2-1.1",
+      "license_declaration": "BSD-3-Clause",
+      "metadata_sha256": "5384cdece3dcc03a4a0e3cc821f7cd55a6b94dabbea7e2a9f4bfdbdeddd0b130",
+      "file_list_sha256": "4a8cae0b264db2354eeb05e2e8b32777bba5874a9648b4e3d1e6c61977a12cbd",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/aom/LICENSE",
+          "resolved": "/usr/share/licenses/aom/LICENSE",
+          "bytes": 1316,
+          "sha256": "4764a286d8b2faeaf42f4418e7d7a28d58fc8fd4d00a3d0a7f44b0a4099de7f2",
+          "binding": "license_root"
+        },
+        {
+          "path": "/usr/share/licenses/aom/PATENTS",
+          "resolved": "/usr/share/licenses/aom/PATENTS",
+          "bytes": 5701,
+          "sha256": "661fb8e504744e95587b556b94a58343448300606a41bea8c7a9b97125696e61",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "at-spi2-core",
+      "version": "2.62.1-1.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "4726326a8022167c3b9c36cc5669812cc6cfa26ccf8fc8277e8e308caa9f27da",
+      "file_list_sha256": "f8f05fbb97d760e3f23139c0bbeaeaf3adfd77d02da9194710a9774d8e71b451",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "brotli",
+      "version": "1.2.0-1.1",
+      "license_declaration": "MIT",
+      "metadata_sha256": "b24a6d58c6d882f2e8b5d6a77f0669a8e0bc04dba246bd0a698ebb5c7ac588ac",
+      "file_list_sha256": "616bb5d201d3dbffd6f36ef2745b62e631d8334f4f7a9a4a10a7416e07fd0435",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/brotli/LICENSE",
+          "resolved": "/usr/share/licenses/brotli/LICENSE",
+          "bytes": 1084,
+          "sha256": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "bzip2",
+      "version": "1.0.8-6.1",
+      "license_declaration": "BSD",
+      "metadata_sha256": "331d4a8436fdff141edb25f14210cc2d3754b2153408ff1415326e2778b03bd1",
+      "file_list_sha256": "e339c5e591d94533beda2d1f4cda6e6a303a7db3819326452dff5275e8e9a169",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/bzip2/LICENSE",
+          "resolved": "/usr/share/licenses/bzip2/LICENSE",
+          "bytes": 1896,
+          "sha256": "c6dbbf828498be844a89eaa3b84adbab3199e342eb5cb2ed2f0d4ba7ec0f38a3",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "cairo",
+      "version": "1.18.6-1.1",
+      "license_declaration": "LGPL-2.1-only OR MPL-1.1",
+      "metadata_sha256": "6eddca982026219c4d4f53ac3d2e5fb9bacb5b4a98ec504aa5e225b5dc9b17e1",
+      "file_list_sha256": "732e357710e10160ca2606fa8fff4de0e70a3422c5705411f1366786e1f062bb",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "dav1d",
+      "version": "1.5.4-1.1",
+      "license_declaration": "BSD-2-Clause",
+      "metadata_sha256": "6c2f06c4eee7426bcd0cfc06836f752d5ea9a7781059726f292add53e7c0549e",
+      "file_list_sha256": "1d423e2b918a9dcf460f78f9795c7b540b99976bb06b100a32ec39351e77673d",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/dav1d/COPYING",
+          "resolved": "/usr/share/licenses/dav1d/COPYING",
+          "bytes": 1317,
+          "sha256": "dd92c3c2247c5651606fc23a5e2d6a1ebc5ace9a3e49cbde0e12f05ad1cb1ee5",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "dbus",
+      "version": "1.16.2-1.1",
+      "license_declaration": "AFL-2.1 OR GPL-2.0-or-later",
+      "metadata_sha256": "79d34d19901778b0e659a571f25565e2a66693fcf9f7fc796ab848112e66295e",
+      "file_list_sha256": "121f705ce8ef0036212a0eed32603ebb1629629c80d3bfa71a44d3dd8ca6fef1",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/dbus/AFL-2.1.txt",
+          "resolved": "/usr/share/licenses/dbus/AFL-2.1.txt",
+          "bytes": 8948,
+          "sha256": "93bb4f7417aa775bab9026cc3d0af28aeb64451fc5a8ec651876785edd8eaf9b",
+          "binding": "license_root"
+        },
+        {
+          "path": "/usr/share/licenses/dbus/COPYING",
+          "resolved": "/usr/share/licenses/dbus/COPYING",
+          "bytes": 1134,
+          "sha256": "150e5d08e1cb5e62b65967d7931acad2c42d98ec1bbb584bebb01921cbc853c2",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "e2fsprogs",
+      "version": "1.47.4-1.1",
+      "license_declaration": "GPL  LGPL  MIT",
+      "metadata_sha256": "e46f5021e95a0e487629ec1e2d90fa1cbc4460a6a2faab59bbc57c45ca68eb7c",
+      "file_list_sha256": "1eaff15b8e5816f7abb0d0eb602be43853c62fbe8df0999f3a3e32371cc2cd80",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "enchant",
+      "version": "2.8.21-1.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "f621ef2aeac6ac266e5edcecbf2f5bfb136c940da1168ca3a130afc385769bdb",
+      "file_list_sha256": "3487e61841386829827e63593b893e110238cba82a1325160849f2e80a371778",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "expat",
+      "version": "2.9.0-1.1",
+      "license_declaration": "MIT",
+      "metadata_sha256": "4b8765fb34272a96493af2e590d27ef07892925d823a7d328a73cd5f123be614",
+      "file_list_sha256": "9d01212d68b8de06fe33fd843e4eb22b2d8d41a80e60e91b66a63bc645713c59",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/expat/COPYING",
+          "resolved": "/usr/share/licenses/expat/COPYING",
+          "bytes": 1144,
+          "sha256": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "fontconfig",
+      "version": "2:2.18.3-2.1",
+      "license_declaration": "HPND AND Unicode-DFS-2016",
+      "metadata_sha256": "760dd396d80f9789566cdfa8eebe2ec70f0193dd4864596369d9a770c2a5ce9a",
+      "file_list_sha256": "7b8ff37db4f93e52eb580abaf8d0a9a4ae31294a93095a09531c765e3d136bb6",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/fontconfig/COPYING",
+          "resolved": "/usr/share/licenses/fontconfig/COPYING",
+          "bytes": 8616,
+          "sha256": "51a51aa9823704fd90bccc616cdd17ebabb5b2b3e9cbde886ca02c7002288067",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "freetype2",
+      "version": "2.15.0-1.1",
+      "license_declaration": "FTL OR GPL-2.0-or-later",
+      "metadata_sha256": "b5c459369a1a5aa2667b627f9baf9532677978c16f57a3be8980177450eca76c",
+      "file_list_sha256": "d3ea86fafac00021050230861bb60529657cb3b61a4a90b5df5b2509bc0140d2",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/freetype2/FTL.TXT",
+          "resolved": "/usr/share/licenses/freetype2/FTL.TXT",
+          "bytes": 6743,
+          "sha256": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "fribidi",
+      "version": "1.0.17-1.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "30f05896863b5314c465fca545bb15a4b38e05eed156c72d5a47142c7fe0ba30",
+      "file_list_sha256": "e80538c1e4815f294c4d81d28b4073f48d4786949d3e6712384be8e3aaeb4e18",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "gdk-pixbuf2",
+      "version": "2.44.8-1.1",
+      "license_declaration": "LGPL-2.0-or-later",
+      "metadata_sha256": "96b2e882e9268c96fc1d809ea5501b1fd7a92d84c5d410ff2130d39470691ca8",
+      "file_list_sha256": "071508bc478a0fa8034c107fd4f204f1d8d49de0a919805cf3ba3065232ecb9d",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "glib2",
+      "version": "2.90.1-1.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "e8d36d59f93ca6fe51096b63a078550982c560c56c8eca147baed7ce6407017f",
+      "file_list_sha256": "1bff7a4230a85881036ade9a3527035c4c4c438f75ef59093916fa115f8d709e",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "glibc",
+      "version": "2.44+r50+g1848099f063e-3",
+      "license_declaration": "GPL-2.0-or-later  LGPL-2.1-or-later",
+      "metadata_sha256": "36b7de551b9c1f846fc4b310271cedd1bf61f6b583752174ec7577dfdccd4a34",
+      "file_list_sha256": "95f429a7a491dedb8fb58081eb29dc1ffabcf0b0234e785e55bdaf15819e9aa1",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "glycin",
+      "version": "2.2.3-1.1",
+      "license_declaration": "MPL-2.0 OR LGPL-2.1-or-later",
+      "metadata_sha256": "e96ef6297a41cfe84f5a6c7db435adf50772434cace92a913dee6814b80bb4b1",
+      "file_list_sha256": "c4ec64b3e64b5832124f6402cfe79a0db9be53982e5f6f7cd9fe5f520e507745",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "graphite",
+      "version": "1:1.3.15-1",
+      "license_declaration": "LGPL-2.1-or-later OR MPL-2.0 OR GPL-2.0-or-later",
+      "metadata_sha256": "b96314ca6a852880293ed93ced361704eb6e2650e7586e1ff0d7d20672479f60",
+      "file_list_sha256": "4e999bb80cef4fced47fab9bc54d15e72ffea2b43f6db8940df072c0e049427d",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/graphite/COPYING",
+          "resolved": "/usr/share/licenses/graphite/COPYING",
+          "bytes": 1235,
+          "sha256": "2c272829ff23f182c8bf7ea12fedea69b0ae148663123ed5240c117cb129c9c1",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "gst-plugins-base-libs",
+      "version": "1.28.8-1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "882d952391b2a088a90da277c0ba4505f67ea62f33d9f4695c2f8ba94372723c",
+      "file_list_sha256": "d81b702a4c082f434a29d0f37ff6388b4be52b586981e307a393a7c15bc8c529",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "gstreamer",
+      "version": "1.28.8-1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "fe523c84cf3c91bcf2c0dfd7f7b38394b18afbed2e44f44126b33f32dfa5dc9a",
+      "file_list_sha256": "c01bd489388f7519123caac8ce14dc3f5a4d4123e933a29a8d8d68fb884d94d8",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "gtk3",
+      "version": "1:3.24.52-2.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "9036df9c5410f8806e0f2b3560a65fd372ce7e10a7fc64216f552bd12d920a19",
+      "file_list_sha256": "fded46358112fb73b94ee52d2aa53f761157fc3f18dbacc07fcfda45a8bfa6ce",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "harfbuzz",
+      "version": "14.6.0-1.1",
+      "license_declaration": "MIT",
+      "metadata_sha256": "a64627323daf890c2c2b12a5956d9677ba016e30f0d098bf1cbfd3674dd6d1a8",
+      "file_list_sha256": "f27c1b8cb35a8f8f6abc811220f90c4799ae164f7727d13f7c7d2c3ac8511052",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/harfbuzz/COPYING",
+          "resolved": "/usr/share/licenses/harfbuzz/COPYING",
+          "bytes": 1971,
+          "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "harfbuzz-icu",
+      "version": "14.6.0-1.1",
+      "license_declaration": "MIT",
+      "metadata_sha256": "ecc7f8d430ad90b80ade9005c7c986baa900d787406e26c3a8bd7dff9c976ea5",
+      "file_list_sha256": "ecc254af6c3fc6655cf42a2e4ddd820a0631f330ece248d0eb8b7aa43473cd31",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/harfbuzz-icu/COPYING",
+          "resolved": "/usr/share/licenses/harfbuzz-icu/COPYING",
+          "bytes": 1971,
+          "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "hidapi",
+      "version": "0.15.0-1.1",
+      "license_declaration": "GPL3  BSD  custom",
+      "metadata_sha256": "7aa306e886aec05b986d7534b19f911160d62def67d3343d6b5eb5d330fed556",
+      "file_list_sha256": "f3a2b4dccab1a25e4b539b2062462149d4cd5273a347037c10b61f1d6a2a6948",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/hidapi/LICENSE-bsd.txt",
+          "resolved": "/usr/share/licenses/hidapi/LICENSE-bsd.txt",
+          "bytes": 1534,
+          "sha256": "30eb1bef29b46f8ba7ab8b416035dbd93cb034a45481dd97815b944284582cd2",
+          "binding": "license_root"
+        },
+        {
+          "path": "/usr/share/licenses/hidapi/LICENSE-gpl3.txt",
+          "resolved": "/usr/share/licenses/hidapi/LICENSE-gpl3.txt",
+          "bytes": 35147,
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "binding": "license_root"
+        },
+        {
+          "path": "/usr/share/licenses/hidapi/LICENSE-orig.txt",
+          "resolved": "/usr/share/licenses/hidapi/LICENSE-orig.txt",
+          "bytes": 264,
+          "sha256": "fb5436aa63d1b71a8dfbf74ecaf1a5b4e1ec4df7f80074d11fec99284f69ca5f",
+          "binding": "license_root"
+        },
+        {
+          "path": "/usr/share/licenses/hidapi/LICENSE.txt",
+          "resolved": "/usr/share/licenses/hidapi/LICENSE.txt",
+          "bytes": 530,
+          "sha256": "7d3b087c34f35d4d538e3bcddd1ff8f66e92f9ef336881999482800ddf840913",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "highway",
+      "version": "1.4.0-1.1",
+      "license_declaration": "Apache-2.0 OR BSD-3-Clause",
+      "metadata_sha256": "7e952c465dab5ae6c28b1768c3510500be48dd3b8bce3be1d9a2c708a9e8dce2",
+      "file_list_sha256": "5a3045409e634d486d23b25f09589b87b17eb5bd407fbcc657a72e5e3621c4dd",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/highway/LICENSE",
+          "resolved": "/usr/share/licenses/highway/LICENSE",
+          "bytes": 20785,
+          "sha256": "e340270d4f64384569a91d546acb5b094d69ce47f0c015db77abb74dc6f815af",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "hyphen",
+      "version": "2.8.9-1.1",
+      "license_declaration": "GPL-2.0-only OR LGPL-2.1-or-later OR MPL-1.1",
+      "metadata_sha256": "3bc0e8359c434e021514fef88bfd966be9e2a20bc4ed7ae97635bfefa0c23319",
+      "file_list_sha256": "3225bb6377883dc3a00865d828cc90ab789b29df2d175db2bd0e49fbfa4e279f",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/hyphen/LICENSE",
+          "resolved": "/usr/share/licenses/hyphen/LICENSE",
+          "bytes": 890,
+          "sha256": "8674da7542da10dec11e50a0d3cdad219a79de80f405bc54894fb20207944d94",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "icu",
+      "version": "78.3-1.1",
+      "license_declaration": "LicenseRef-Unicode-3.0  BSD-2-Clause  BSD-3-Clause  NAIST-2003",
+      "metadata_sha256": "257583cfd191d2b3093673dc2089138a1b9ad9f4e1f0f63973f662e91733b923",
+      "file_list_sha256": "d3e9fdb3f0f14158c311668ce0c559aea62f096627d1bf661fb773085c3481fd",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/icu/LICENSE",
+          "resolved": "/usr/share/licenses/icu/LICENSE",
+          "bytes": 27718,
+          "sha256": "e55522d81edc687a341a4411e0776e54ca654e90147f354a90458aaced4116af",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "json-glib",
+      "version": "1.10.8-1.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "edf69a38150b02393b9d344794fae48d47e1d966ab5dd1691398f6f8b050a10f",
+      "file_list_sha256": "837282daf68de5c86a09ea2a74142ab1f10f3e7c02ab4b826d1ff0da93859ab2",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "keyutils",
+      "version": "1.6.3-4.1",
+      "license_declaration": "GPL-2.0-or-later  LGPL-2.1-or-later",
+      "metadata_sha256": "8c8cd9a050b403ee0b77c4ae8d6c4ef48cf39f36a322fb4afd384fdfedc04a94",
+      "file_list_sha256": "8e424a2e7208acda4974f0f420204880b65afc238cba25f752afcec6a18c8f5e",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "krb5",
+      "version": "1.22.2-1.1",
+      "license_declaration": "custom",
+      "metadata_sha256": "3c1eba4e1581b91c813713ebeda52d80fe9e64c35455200732680ec67a94905a",
+      "file_list_sha256": "6a229d4ed59898bb46079dd0c4ef81914e3118d6f8a192e5923e1e90dc0f76e9",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/krb5/LICENSE",
+          "resolved": "/usr/share/licenses/krb5/LICENSE",
+          "bytes": 63690,
+          "sha256": "d37fcb886de2ad1c602f61c99c6893bcbd9a1949f54d9a6bb40d191204eb605e",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "lcms2",
+      "version": "2.19.1-1.1",
+      "license_declaration": "MIT",
+      "metadata_sha256": "327b4ef3dbf3c8ca495c82d33397dfb22ede71783aa32eee91ec6f3a5be80f33",
+      "file_list_sha256": "5313f5322ecfd5c80f64bc21f9b6c490ca0ec9352ef36dcfee0e49ac769e5b94",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/lcms2/LICENSE",
+          "resolved": "/usr/share/licenses/lcms2/LICENSE",
+          "bytes": 1080,
+          "sha256": "6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libatomic",
+      "version": "16.2.1+r23+gd564253eb6c8-1",
+      "license_declaration": "GPL-3.0-or-later WITH GCC-exception-3.1  GFDL-1.3-or-later",
+      "metadata_sha256": "632d48f8f09566af75476f094fd786d861b21f40a52353195f4a344e845801d6",
+      "file_list_sha256": "320eea7b52f7fa3d92eff4db17dd0909d9789098b5b63cdcbd5508b6dc5a2104",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libatomic/RUNTIME.LIBRARY.EXCEPTION",
+          "resolved": "/usr/share/licenses/libatomic/RUNTIME.LIBRARY.EXCEPTION",
+          "bytes": 3324,
+          "sha256": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libavif",
+      "version": "1.4.2-1.1",
+      "license_declaration": "LicenseRef-libavif",
+      "metadata_sha256": "8cb5b61bb228b2baf44376ff25a941c2c74a11285bd8f7f049e9e070639cb2da",
+      "file_list_sha256": "ac3d75569f333ec58705cfe367435be82251e98041941a1ce566eef67214838c",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libavif/LICENSE",
+          "resolved": "/usr/share/licenses/libavif/LICENSE",
+          "bytes": 20415,
+          "sha256": "165abf92cc04b39e80d29cadea7a6a7e8fddf59407d4ad2616507a7ebe8216f9",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libcloudproviders",
+      "version": "0.4.1-1.1",
+      "license_declaration": "LGPL-3.0-or-later",
+      "metadata_sha256": "93cdab4dc556873a2fdec50fb7e96daae35716bb65288ae284463e49defb45c8",
+      "file_list_sha256": "089116d1bbdffe556fdff0dc7cee7606b372d2170c292bc9d65ec8b26bce050c",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libdatrie",
+      "version": "0.2.14-1.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "b77a2c5c78b8f00b91ffab2edd869a10d1310f405879869904e911a9205b6dbf",
+      "file_list_sha256": "8ec7309011046e02be1fbd701ef019942ddb590ef98d4843ac89f64d001e2059",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libdrm",
+      "version": "2.4.134-1.1",
+      "license_declaration": "MIT",
+      "metadata_sha256": "07c581c425023178b120b28ea1ed2e55ac49ba0c79e88350fd2e74f1d529d49b",
+      "file_list_sha256": "212ef419855e25408870c5043bca90ee756e9a8ece62cf729a4fb5b7d5816408",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libdrm/COPYING",
+          "resolved": "/usr/share/licenses/libdrm/COPYING",
+          "bytes": 2388,
+          "sha256": "9631d4f694952e3e6ae5a05534c2e93e994e47d3413677a3a00e45c8cef6db93",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libelf",
+      "version": "0.196-1",
+      "license_declaration": "GPL-2.0-or-later OR LGPL-3.0-or-later",
+      "metadata_sha256": "871a1bcce90c9cc9b68f7b5b2558b00d14bd9c20e40a3d26d8806635a631f1d8",
+      "file_list_sha256": "ca85e1c929ccaac0982fec34a0a7c49a5185855dae4c7993afc5247df74d3802",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libepoxy",
+      "version": "1.5.10-3.1",
+      "license_declaration": "MIT",
+      "metadata_sha256": "ad47f331a38fb5790e75eeb15f518ed37694d0cd6ac79b278fd322860ae83178",
+      "file_list_sha256": "c6244212a4eef9eb1c69582a8cb4fae7f6e843c8871da90cd42f55388dcc993e",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libepoxy/COPYING",
+          "resolved": "/usr/share/licenses/libepoxy/COPYING",
+          "bytes": 2465,
+          "sha256": "8d5144666f9c4df9bbd69b8900086d5979259152a1060421cdcc0fb9061a1c12",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libevdev",
+      "version": "1.14.0-1.1",
+      "license_declaration": "MIT",
+      "metadata_sha256": "5abfe86b0948844dc71cc03703409e0fee3865b500646b0069ce5b66da7dfad8",
+      "file_list_sha256": "fa2923905ca4055353d8edc59e5374e15f3ff970d2709ef30538b6ffb8a477d0",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libevdev/COPYING",
+          "resolved": "/usr/share/licenses/libevdev/COPYING",
+          "bytes": 1499,
+          "sha256": "6f13de7ce28e4948ba95170e0723ee1254c1978ce1f127af82aeca597b567cb9",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libffi",
+      "version": "3.8.0-1.1",
+      "license_declaration": "MIT",
+      "metadata_sha256": "c083455dbbbbf0899ffab0baad05bc1adbe694dc6557efc3e1a98f16abf7d1f3",
+      "file_list_sha256": "e46fe377c12df4d68c988388548147e1c633c66ce794c3186905cdecb4285b85",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libffi/LICENSE",
+          "resolved": "/usr/share/licenses/libffi/LICENSE",
+          "bytes": 1132,
+          "sha256": "17b64dc60f3b6897a60f971e288b973f655c2edcdf08b25f3c3dd5549857881c",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libgcc",
+      "version": "16.2.1+r23+gd564253eb6c8-1",
+      "license_declaration": "GPL-3.0-or-later WITH GCC-exception-3.1  GFDL-1.3-or-later",
+      "metadata_sha256": "c834a10531a2b5ab06c2d398f30b8ec1673e894fd3d0dbc7a9d0214a2ff7f7f4",
+      "file_list_sha256": "a97f6b9d37d9ded64eb75e6c91503bb0bc60f804ecdfa0d2962188b64cdecda4",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libgcc/RUNTIME.LIBRARY.EXCEPTION",
+          "resolved": "/usr/share/licenses/libgcc/RUNTIME.LIBRARY.EXCEPTION",
+          "bytes": 3324,
+          "sha256": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libgcrypt",
+      "version": "1.12.4-1.1",
+      "license_declaration": "BSD-3-Clause  BSD-3-Clause OR GPL-2.0-only  GPL-2.0-or-later  LGPL-2.0-or-later  LGPL-2.1-or-later  X11  LicenseRef-scancode-public-domain  LicenseRef-OCB1",
+      "metadata_sha256": "c3c0565b32464c974d987e65b0a2844be06c7fce60625a29fa592432b9c58609",
+      "file_list_sha256": "060178aba5d6cc1e60a6f1e0fb31e3c7cd546bb67c2aee3fe8af8fcc233f4223",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libgcrypt/COPYING.LIB",
+          "resolved": "/usr/share/licenses/libgcrypt/COPYING.LIB",
+          "bytes": 26419,
+          "sha256": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+          "binding": "license_root"
+        },
+        {
+          "path": "/usr/share/licenses/libgcrypt/LICENSES",
+          "resolved": "/usr/share/licenses/libgcrypt/LICENSES",
+          "bytes": 16356,
+          "sha256": "2a047a5799926c3cd705ce6df4b560d67578061ad5019fbff2a4609a3f0090bd",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libglvnd",
+      "version": "1.7.0-3.1",
+      "license_declaration": "custom:BSD-like",
+      "metadata_sha256": "a83d0fb86986c1004aa01a79ef3d114c78efc8c33fc4b1f1853355395bfccb86",
+      "file_list_sha256": "e4b24eeb44b3d45eaeb8420f3421f0698fb41931c5c514c3fabeca62e9d15490",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libglvnd/LICENSE",
+          "resolved": "/usr/share/licenses/libglvnd/LICENSE",
+          "bytes": 1369,
+          "sha256": "1a99f7487849c41fc3520e0af3dfcf28a0df05e78956d9ec58c2c52b1f20a77d",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libgpg-error",
+      "version": "1.61-1.1",
+      "license_declaration": "LGPL-2.1-or-later  BSD-3-Clause OR LGPL-2.1-or-later  FSFULLR  GPL-2.0-or-later",
+      "metadata_sha256": "36ac09dfdd719b3f01832eadb85bca357219d19951ee572e1a4030fd7a1ac4cb",
+      "file_list_sha256": "4d1a453a3d8448c6185eb99cf81ba5667fa4451f92d5b68d1ddb6eaf5cf7792d",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libgpg-error/COPYING",
+          "resolved": "/usr/share/licenses/libgpg-error/COPYING",
+          "bytes": 18002,
+          "sha256": "231f7edcc7352d7734a96eef0b8030f77982678c516876fcb81e25b32d68564c",
+          "binding": "license_root"
+        },
+        {
+          "path": "/usr/share/licenses/libgpg-error/COPYING.LIB",
+          "resolved": "/usr/share/licenses/libgpg-error/COPYING.LIB",
+          "bytes": 26527,
+          "sha256": "a9bdde5616ecdd1e980b44f360600ee8783b1f99b8cc83a2beb163a0a390e861",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libgudev",
+      "version": "238-3.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "fb14d931031f4ca9c3cd4950b1f7e4dac844732695e2cae413204934b58a1372",
+      "file_list_sha256": "03804a4311af0afc5224b9ca0198bd534bb1e30c120f3d2a314c47fef6eafe41",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libidn2",
+      "version": "2.3.8-1.1",
+      "license_declaration": "GPL2  LGPL3",
+      "metadata_sha256": "24512dee9d2b4b85fb250a98a6e78847cbef78aca23a0a12a831f23b590b4619",
+      "file_list_sha256": "09546e3f1e44ad3565ddefc7fdfbb5f564cd77d7e92ad0ec377a38b695badae5",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libjpeg-turbo",
+      "version": "3.2.0-2",
+      "license_declaration": "BSD-3-Clause  IJG",
+      "metadata_sha256": "31ba55e06c4e352d7b3a346d668674829f6b47727a14b6f9e5ef909c88571d8e",
+      "file_list_sha256": "eb66197d006178b9dad8d7c054f04553ed6b5ca252540d443e283cd0c705f8b1",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libjpeg-turbo/LICENSE.md",
+          "resolved": "/usr/share/licenses/libjpeg-turbo/LICENSE.md",
+          "bytes": 6077,
+          "sha256": "ba6bceebcba0fdd35488477c2cca8c4632ce82c74dbfbc87d886ce6fc4433579",
+          "binding": "license_root"
+        },
+        {
+          "path": "/usr/share/licenses/libjpeg-turbo/README.ijg",
+          "resolved": "/usr/share/licenses/libjpeg-turbo/README.ijg",
+          "bytes": 12799,
+          "sha256": "75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libjxl",
+      "version": "0.12.0-1.1",
+      "license_declaration": "BSD-3-Clause",
+      "metadata_sha256": "e677699f68ea3cfe848ff771d26bd3e69a03c65e1566ea85f2479d46633052bb",
+      "file_list_sha256": "13b30693f0bb60dc70af282df92e3fb92c11e24057cc6c9a8d7c4ab79d67ef71",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libjxl/LICENSE",
+          "resolved": "/usr/share/licenses/libjxl/LICENSE",
+          "bytes": 1508,
+          "sha256": "8405932022a556380c2d8c272eff154a923feb197233f348ce5f7334fb0a5ede",
+          "binding": "license_root"
+        },
+        {
+          "path": "/usr/share/licenses/libjxl/PATENTS",
+          "resolved": "/usr/share/licenses/libjxl/PATENTS",
+          "bytes": 1333,
+          "sha256": "91915f8ae056a68a3c5bdf05d9f6f78bb6903e27a8ca3a8434c9e4ac87300575",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libmanette",
+      "version": "0.2.13-2.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "308747878301d9f17f5c9f8e5facd99c452d4d0d75bbd8bc95d48267b165d4b5",
+      "file_list_sha256": "e442c59e262766f2ee7dec96452632e5975c4242f1b772f3684dca6720f2eec8",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libnghttp2",
+      "version": "1.70.0-1.1",
+      "license_declaration": "MIT",
+      "metadata_sha256": "dca9fb80aeed49efdf3fab712eedcd7ade83055e45cbf37253fdd7eac40431f2",
+      "file_list_sha256": "87a092b763de5422a3a1e98654a9bc49fec98e387ab0037561d1a46c12cbe93e",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libnghttp2/COPYING",
+          "resolved": "/usr/share/licenses/libnghttp2/COPYING",
+          "bytes": 1156,
+          "sha256": "6b94f3abc1aabd0c72a7c7d92a77f79dda7c8a0cb3df839a97890b4116a2de2a",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libpng",
+      "version": "1.6.59-1.1",
+      "license_declaration": "libpng-2.0",
+      "metadata_sha256": "ca9806cde3063bd523cfff4db83041df12265c2ebab1bcbd3f057716ddb8b408",
+      "file_list_sha256": "d996d5f16e74b7fbf27f113a4da27adf3852e7616a5ddfefc67d2338bbac7a4a",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libpng/LICENSE",
+          "resolved": "/usr/share/licenses/libpng/LICENSE",
+          "bytes": 5345,
+          "sha256": "bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libpsl",
+      "version": "0.21.5-2.1",
+      "license_declaration": "MIT",
+      "metadata_sha256": "ed01e2fb6e68c891dbe0978a60dcce40dfee906bcdf070860b0281dbce3eb3b4",
+      "file_list_sha256": "33f8061bf08b8387fb197773002253e13cc6043d1db8698dc391475b4979948e",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libpsl/COPYING",
+          "resolved": "/usr/share/licenses/libpsl/COPYING",
+          "bytes": 1060,
+          "sha256": "322392e6001b2b3b0fca705dc9f11f26e12441188ecde50eb1d22909980b2925",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libseccomp",
+      "version": "2.6.0-1.1",
+      "license_declaration": "LGPL-2.1-only",
+      "metadata_sha256": "668eb64cd8e8442c5a47bdd2e276e1cbe39da4ae1c9fe69e9fb41eef60dc24cb",
+      "file_list_sha256": "7b54028be8dec32b1bd32d3018f86c3688a80b03ee9825893cfebb57e759f4c9",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libsecret",
+      "version": "0.21.8.2-1.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "f2907e3d3938d9efce95eb548242b9bfd794cff52652c0f65beb51638d8eba7d",
+      "file_list_sha256": "e77922f36574388888935b9c5d67b802bd67e34ae1ffbc66fe2eebfa04f0ff8a",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libsoup3",
+      "version": "3.8.0-1",
+      "license_declaration": "LGPL-2.0-or-later",
+      "metadata_sha256": "289fc455ebdce0917c1d1262dc1747513d59b89b3c17b7f8608ceae7a1790061",
+      "file_list_sha256": "5919417d8993027d2858331f006fcfc42ca518e60ff90a99792b4bf1ea51b60d",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libstdc++",
+      "version": "16.2.1+r23+gd564253eb6c8-1",
+      "license_declaration": "GPL-3.0-or-later WITH GCC-exception-3.1  GFDL-1.3-or-later",
+      "metadata_sha256": "8187a15c48ba9f0a13bd092b1a2850b7086fba080b642ff8606e599cb2e37026",
+      "file_list_sha256": "2317cd01465cc4a74f021fb198f8198d764670b4f1f3b60b5dbbcc8b2362ad4f",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libstdc++/RUNTIME.LIBRARY.EXCEPTION",
+          "resolved": "/usr/share/licenses/libstdc++/RUNTIME.LIBRARY.EXCEPTION",
+          "bytes": 3324,
+          "sha256": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libtasn1",
+      "version": "4.21.0-1.1",
+      "license_declaration": "GPL-3.0-or-later  LGPL-2.1-or-later  GFDL-1.3-or-later",
+      "metadata_sha256": "1931c91628331cab1d770691caa7a401b7a197c2e5c7cda1503c73a7acbe6419",
+      "file_list_sha256": "21a504ecc645e84d51c1283ceee933764c4556d115e3e74a42cd66f97bb184ea",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libtasn1/COPYING",
+          "resolved": "/usr/share/licenses/libtasn1/COPYING",
+          "bytes": 35149,
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libthai",
+      "version": "0.1.30-1.1",
+      "license_declaration": "LGPL-2.1-or-later",
+      "metadata_sha256": "8bed6910795a589c47dfcab7b01d812ff2216e7f6ad6440fa517863c869889a0",
+      "file_list_sha256": "7a4d0839a15ad28a343a0842c34bb39665898806cddf81225d74590c54746b0a",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libunistring",
+      "version": "1.4.2-1.1",
+      "license_declaration": "GPL-2.0-or-later  LGPL-3.0-or-later",
+      "metadata_sha256": "fb3535ecc2e6821a32e12841c9cf0a28de04d81dad24256647063a60855f9f17",
+      "file_list_sha256": "8b32e366db99d15d935f7c13fef9864b33055c017bef545fe41fa777f11a54b4",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libunwind",
+      "version": "1.8.3-1.1",
+      "license_declaration": "MIT",
+      "metadata_sha256": "2b2d9ca2ef4b405618c23dbc4a08cdf6c9ace5876e56ffd47466e98b68245f57",
+      "file_list_sha256": "2de50be37f312dfc0f8670773e1c5f922492c150d5f85c1531c9014790724ed6",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libunwind/COPYING",
+          "resolved": "/usr/share/licenses/libunwind/COPYING",
+          "bytes": 1063,
+          "sha256": "6a0dbbdaec2b3136b7bf045586f4212bdf74e7af688bf9dfe9154607cf5ec156",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libwebp",
+      "version": "1.6.0-2.1",
+      "license_declaration": "BSD-3-Clause",
+      "metadata_sha256": "bac92609e30190fd10be5390e4d3b67b01513843ad1db8f128d320ff8abb4855",
+      "file_list_sha256": "2f64fc36f4fef38bf307aa3f0946f6ca7be43eac2a4a9604dadb5b3e95a13419",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libwebp/COPYING",
+          "resolved": "/usr/share/licenses/libwebp/COPYING",
+          "bytes": 1496,
+          "sha256": "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libx11",
+      "version": "1.8.13-2.1",
+      "license_declaration": "MIT AND X11",
+      "metadata_sha256": "b2b3a39afaf4bfbc04e1c8be877f58a23a0a23ce2158fc31740ce74431b55380",
+      "file_list_sha256": "3121e227070c74a43e31f64bbb12e3b07fd83f9332df5854c69a61476002bc01",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libx11/COPYING",
+          "resolved": "/usr/share/licenses/libx11/COPYING",
+          "bytes": 45013,
+          "sha256": "eda0c2ed1cae0280c7fe79762eaad8ad31c044afc64e71e92ef2c6f3cd7bc395",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libxau",
+      "version": "1.0.12-1.1",
+      "license_declaration": "MIT-open-group",
+      "metadata_sha256": "28ae9b5dff5cd4959b6d4bcdbe55e9bc8b35a1cf1e427fe2a3f6ff81cbacdaf4",
+      "file_list_sha256": "1b5a58ab5c43d39e1d58bae6eba9f52dfca3b62a916df3234cf59433dd5a7772",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libxau/COPYING",
+          "resolved": "/usr/share/licenses/libxau/COPYING",
+          "bytes": 1148,
+          "sha256": "56abe29bb1d9806a9e04fa9f80fed2c0f18027594df3f098148d814aef6bddfa",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libxcb",
+      "version": "1.17.0-1.2",
+      "license_declaration": "X11",
+      "metadata_sha256": "793d22d5f7cce4d595b95c46de983a39babcc5c7988d2824e4bd1ebf55f91e68",
+      "file_list_sha256": "6fadb6c4e2eab245137e953d527762646c5ed782b9c2bfe7658cb8199bf18db3",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libxcb/COPYING",
+          "resolved": "/usr/share/licenses/libxcb/COPYING",
+          "bytes": 1337,
+          "sha256": "c5ffbfeaa501071ceeb97b7de2c0d703fdaa35de01c0fb6cbac1c28453a3e9fd",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libxcomposite",
+      "version": "0.4.7-1.1",
+      "license_declaration": "MIT  HPND-sell-variant",
+      "metadata_sha256": "fe8df87afa3f04efba8ae19080ab23ae56eb47a6d38fef38c65417223b4c4ca0",
+      "file_list_sha256": "7a84cb008419129720c74d758898a8e475affbb038719cbba29ac5838c9b67e1",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libxcomposite/COPYING",
+          "resolved": "/usr/share/licenses/libxcomposite/COPYING",
+          "bytes": 2217,
+          "sha256": "4ff0d7645aaf5b0402904190e841905a1569132f1d95509eaf0e739b852e2458",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libxcursor",
+      "version": "1.2.3-1.1",
+      "license_declaration": "HPND-sell-variant",
+      "metadata_sha256": "bc4d78a8c03e6aa52c804ce554a511c5aaafe09f393f8d15424aa2084aafdd9f",
+      "file_list_sha256": "8d885e2a89641451960f4919a354cd660161c10293013d0b7f425c8e8e388657",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libxcursor/COPYING",
+          "resolved": "/usr/share/licenses/libxcursor/COPYING",
+          "bytes": 1098,
+          "sha256": "ad2e9d279088c5d612fb0e506ea8bb7d9f01b411e7f4b97b64589c3cd48a68f1",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libxdamage",
+      "version": "1.1.7-1.1",
+      "license_declaration": "HPND-sell-variant",
+      "metadata_sha256": "8f8e8d862dc161c6b35768d03cea2a919f992f24fc10dc3ea63bb023a192f664",
+      "file_list_sha256": "1303e8eb567e446b726e757de8675e9217c4113d8775a9d68c1efea7259ae48d",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libxdamage/COPYING",
+          "resolved": "/usr/share/licenses/libxdamage/COPYING",
+          "bytes": 1135,
+          "sha256": "33effe928634be12e668465c3935c5570ff2787b970b15d9243d69df42302c57",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libxdmcp",
+      "version": "1.1.5-2.1",
+      "license_declaration": "MIT-open-group",
+      "metadata_sha256": "d71f5ba526a90919955b983a48ea2ac8e558a6c0a581879dbb8e34c0f3ba6da7",
+      "file_list_sha256": "4f5a561bdef6cb604a13c98c2085a66ae2c784d183249ae3e1026a5bd3c30aad",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libxdmcp/COPYING",
+          "resolved": "/usr/share/licenses/libxdmcp/COPYING",
+          "bytes": 1178,
+          "sha256": "8a3c3f35b0dbcb60a4e242b9e4394a352a65bb27deb2938ea1e2e62a626e16e9",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libxext",
+      "version": "1.3.7-1.1",
+      "license_declaration": "LicenseRef-libxext",
+      "metadata_sha256": "35173285e2ae22dfc206e836e187b9d099ae0c67aea76babf3c00600c8bf61a0",
+      "file_list_sha256": "920101993cc6ebb3f3cbf78f7c19044615cd90f97d2d62e9aff0637271248d48",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libxext/COPYING",
+          "resolved": "/usr/share/licenses/libxext/COPYING",
+          "bytes": 11101,
+          "sha256": "fd62910be4b13829d94e76c1447cf840953f0e225c4dc6c79349c84dd0557f22",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libxfixes",
+      "version": "6.0.2-1.1",
+      "license_declaration": "MIT  HPND-sell-variant",
+      "metadata_sha256": "afb12be67539e788136c74fb0f1ba43ba0fabc3d289b527aa88554775ac234bd",
+      "file_list_sha256": "883e26dacaf25aa6039f99941065fd120b3099b0eaba68c64112e56f30d511f1",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libxfixes/COPYING",
+          "resolved": "/usr/share/licenses/libxfixes/COPYING",
+          "bytes": 2211,
+          "sha256": "a07d8a5a6972638a745a03983207a1052881c24eea29021fdca7794bea8d7774",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libxi",
+      "version": "1.8.3-1.1",
+      "license_declaration": "MIT-open-group  SMLNJ  MIT",
+      "metadata_sha256": "566c07b2a5527f284ef7270912c58342ef991c27cef6bc41b95f1e31b0debdaf",
+      "file_list_sha256": "729aab72312600b4afb7b90c76015293aa2b1d4a3564a3f6f8a9f0f8e924776e",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libxi/COPYING",
+          "resolved": "/usr/share/licenses/libxi/COPYING",
+          "bytes": 4347,
+          "sha256": "9392174bc86e291369fd2f61f3ed325962735a5f5c585ce8d7ebd365e2a5639f",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libxinerama",
+      "version": "1.1.6-1.1",
+      "license_declaration": "MIT  MIT-open-group  X11",
+      "metadata_sha256": "d8574d7b824099e29ffdb7d138eaeb200208779f1f04171546f73a36276e1373",
+      "file_list_sha256": "4dbe0d7fcdb1b757d034c5f473eb6b799f15e99111e0db6f1f3c5987b3f9c58e",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libxinerama/COPYING",
+          "resolved": "/usr/share/licenses/libxinerama/COPYING",
+          "bytes": 3568,
+          "sha256": "1d4e533646e02aa0e4192eb5355c1a9dd5d01b00412f01fb73856f0e7a638a84",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libxkbcommon",
+      "version": "1.13.2-1.1",
+      "license_declaration": "MIT",
+      "metadata_sha256": "32d551da11d7c9a70a451f1249b268694313f3e136f918f6b8fea0723f03a73b",
+      "file_list_sha256": "69536f6662be7ab38565fc950ddf5e90af82decd4542843be570d060a41d7cea",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libxkbcommon/LICENSE",
+          "resolved": "/usr/share/licenses/libxkbcommon/LICENSE",
+          "bytes": 12820,
+          "sha256": "967e97b28658f0037bbe164a237bdfb0c3ec790e67f6c29372ea5b09306f61f3",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libxml2",
+      "version": "2.15.4-1.1",
+      "license_declaration": "MIT",
+      "metadata_sha256": "b00a09eaea1da4f9fbf46019f1050c1b7e753112b86b152369507633a2d006a3",
+      "file_list_sha256": "d740a77392deb9f4da083d0ff9e84e5625fc5477770ab04ab331a5a2b8d1f1c9",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libxml2/Copyright",
+          "resolved": "/usr/share/licenses/libxml2/Copyright",
+          "bytes": 1314,
+          "sha256": "5d4873884a890122a4b9b20ad56ac6f7da1d796a5bfcf04a427970ac96217626",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libxrandr",
+      "version": "1.5.5-1.1",
+      "license_declaration": "HPND-sell-variant",
+      "metadata_sha256": "7017b8e65fc4ba551e6543de182061504762e79ff1b04dd269aa6a0ae26035b1",
+      "file_list_sha256": "8306c7de714dbe2affe17db36d498e33f55c4643c125fd03d7cd9d3eaac383af",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libxrandr/COPYING",
+          "resolved": "/usr/share/licenses/libxrandr/COPYING",
+          "bytes": 3645,
+          "sha256": "73777e5be1cef2827d843e4b186803f050c66db472cf8076d88e2b5f71696e67",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libxrender",
+      "version": "0.9.12-1.1",
+      "license_declaration": "HPND-sell-variant",
+      "metadata_sha256": "ecddd1b5b5ef71099bea25e99582f5ee45ec008c7381b6bc3c41a1cacb0c5660",
+      "file_list_sha256": "f8127c6bfb6229646f0b9c27e73b9daba69986f009c7ee0163c8ce51763cd264",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libxrender/COPYING",
+          "resolved": "/usr/share/licenses/libxrender/COPYING",
+          "bytes": 2164,
+          "sha256": "bbe1db89c48816c48248796adac91defd8fbde1141b145f01511781ab87f29a1",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libxslt",
+      "version": "1.1.45-2.1",
+      "license_declaration": "MIT",
+      "metadata_sha256": "ddcc70edad0c7bd4f16b537c004808ed86d3a605d4bfae82c1f410f13d0cbd33",
+      "file_list_sha256": "4b546ef6a829379920e5b02fba4a37773d6602a3df1ccab894aafc55244fe57a",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libxslt/Copyright",
+          "resolved": "/usr/share/licenses/libxslt/Copyright",
+          "bytes": 2968,
+          "sha256": "7e48e290b6bfccc2ec1b297023a1d77f2fd87417f71fbb9f50aabef40a851819",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "libyuv",
+      "version": "r2921+644251f25-1.1",
+      "license_declaration": "custom",
+      "metadata_sha256": "a8c228b4829c014973f376001bdeb6d083bb75b7801bb134c48824e745558c60",
+      "file_list_sha256": "45549fd5fe72a00bbd0e8a55cc3e768d0e999ef91ea04275783c8282455e2039",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/libyuv/LICENSE",
+          "resolved": "/usr/share/licenses/libyuv/LICENSE",
+          "bytes": 1506,
+          "sha256": "2b2cc1180c7e6988328ad2033b04b80117419db9c4c584918bbb3cfec7e9364f",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "mesa",
+      "version": "3:26.2.4-1",
+      "license_declaration": "MIT AND BSD-3-Clause AND SGI-B-2.0",
+      "metadata_sha256": "11d9ce96244e8f6d1715b2d45410c3b27afe881f4b769f993d9eb5489ab81a7f",
+      "file_list_sha256": "8fe4eadede5f76ae2db9d79fdb3ec41e8232862779ff9b09e9cd03de1c3b1190",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/mesa/license.rst",
+          "resolved": "/usr/share/licenses/mesa/license.rst",
+          "bytes": 1816,
+          "sha256": "0d1a0472ecc81830e75c20d59b0ea02841e3db21255e0ebad97ab682c54d6615",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "openssl",
+      "version": "3.6.5-1.1",
+      "license_declaration": "Apache-2.0",
+      "metadata_sha256": "2404a27c4a3939f8d08f5c862b0066682fe5149d7565d33be270ce54dc9d2783",
+      "file_list_sha256": "0d05cef95eebdd8044519ed67743a51b72745478d523f5480e155130529def3e",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/openssl/LICENSE.txt",
+          "resolved": "/usr/share/licenses/openssl/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "orc",
+      "version": "0.4.44-1.1",
+      "license_declaration": "BSD-3-Clause",
+      "metadata_sha256": "94e1d55eaecc209bb55bf8805b0ad75ee5df1098702a924c0add9168f9648a59",
+      "file_list_sha256": "03aa1fbdc4e8a56069fa63b1e5e402f352bd9b600455c27f7d5c3124dafa1b3c",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/orc/COPYING",
+          "resolved": "/usr/share/licenses/orc/COPYING",
+          "bytes": 3124,
+          "sha256": "4f5dabb1b44bb6fc5cd53820b1f103147ad61b395a57903991325bd1b85d97bf",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "pango",
+      "version": "1:1.58.2-1.1",
+      "license_declaration": "LGPL-2.0-or-later",
+      "metadata_sha256": "1399677d3dfd3638e002790dd8193bafdd2d91cae940731d60343bb03dde0163",
+      "file_list_sha256": "3fcdb8824a49821a718d2004f52946d3856bfed6a192f6e555880b2f659ad45b",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "pcre2",
+      "version": "10.49-1.1",
+      "license_declaration": "BSD-2-Clause  BSD-3-Clause WITH PCRE2-exception",
+      "metadata_sha256": "17124617d3b44f9dc2c1cece9a92a0f7728a491e1203e121aaba695c84ccad09",
+      "file_list_sha256": "beada2a513aa63d877e88f842be10fa0c85fdb2c0589310dbb635c49beb68c49",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/pcre2/BSD-2-Clause.txt",
+          "resolved": "/usr/share/licenses/pcre2/BSD-2-Clause.txt",
+          "bytes": 1444,
+          "sha256": "5f216505c0f6ea3273caec89e766eef93cdeb7bbb0c429f9360116d7c938feeb",
+          "binding": "license_root"
+        },
+        {
+          "path": "/usr/share/licenses/pcre2/BSD-3-Clause.txt",
+          "resolved": "/usr/share/licenses/pcre2/BSD-3-Clause.txt",
+          "bytes": 1443,
+          "sha256": "91f6f2043c607e9db392ca6b4fafd56825a2d5ca741cb3a56d8f817d8d9a9753",
+          "binding": "license_root"
+        },
+        {
+          "path": "/usr/share/licenses/pcre2/PCRE2-exception.txt",
+          "resolved": "/usr/share/licenses/pcre2/PCRE2-exception.txt",
+          "bytes": 326,
+          "sha256": "0f4dc0103aae07a56554857b155898caad2f52ad81d095853b7ea2ee806fcc46",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "pixman",
+      "version": "0.46.4-1.1",
+      "license_declaration": "MIT",
+      "metadata_sha256": "88a9e47c06825aca5fa0b078997f0d179d3a25d9011b8d4fa64c95cc639a9009",
+      "file_list_sha256": "4618d474ba1719e7aefcd4ac3319e175eb2a5b2d83dd76a92bd069e4370e7973",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/pixman/COPYING",
+          "resolved": "/usr/share/licenses/pixman/COPYING",
+          "bytes": 2087,
+          "sha256": "fac9270f0987b96ff4533fca3548c633e02083cbba4a0172a3b149b2e4019793",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "rav1e",
+      "version": "0.8.1-3.1",
+      "license_declaration": "BSD-2-Clause",
+      "metadata_sha256": "7b4ea6c201a0ec8fc98ed81a6982c942c15e74cff0f0c745856601f4060c7bcf",
+      "file_list_sha256": "ce6347dfdcc13d414344b52aa30a5731c621202b9177f035416ef6b971b729fc",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/rav1e/LICENSE",
+          "resolved": "/usr/share/licenses/rav1e/LICENSE",
+          "bytes": 1332,
+          "sha256": "2dd0a109751e939dec3f80ddcfbc1ba91553f18c574399e85c159632182a2c0a",
+          "binding": "license_root"
+        },
+        {
+          "path": "/usr/share/licenses/rav1e/PATENTS",
+          "resolved": "/usr/share/licenses/rav1e/PATENTS",
+          "bytes": 5702,
+          "sha256": "7b14a70c194b19dbd0625e7eac839a63200f67484521ce5e8d8244b127e8907a",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "sqlite",
+      "version": "3.54.0-1",
+      "license_declaration": "LicenseRef-Sqlite",
+      "metadata_sha256": "318ea539b0890c09762e6166d6cf1d08d449e95a66fb8b2c6cb8257858a0feeb",
+      "file_list_sha256": "321f5e5590a923d2aaf142c80d835d50a275f82370a727e532f4adea38d001e5",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/sqlite/license.txt",
+          "resolved": "/usr/share/licenses/sqlite/license.txt",
+          "bytes": 3518,
+          "sha256": "4e57d9ac979f1c9872e69799c2597eeef4c6ce7224f3ede0bf9dc8d217b1e65d",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "svt-av1",
+      "version": "4.2.0-1",
+      "license_declaration": "BSD  custom: Alliance for Open Media Patent License 1.0",
+      "metadata_sha256": "8a54ae5002f06d12fa49790e37df6c504b975b3d74981a982f29649cc2b880ab",
+      "file_list_sha256": "76d9c956a4d2ded1885865c20edeb5849bfe201bf077244c3eed32cebefa5a3f",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/svt-av1/LICENSE.md",
+          "resolved": "/usr/share/licenses/svt-av1/LICENSE.md",
+          "bytes": 1709,
+          "sha256": "0acc2fcb27472bdc9aaf8b71f37055bbdac4f54671b7d922f241bd7fcd0dd3e6",
+          "binding": "license_root"
+        },
+        {
+          "path": "/usr/share/licenses/svt-av1/PATENTS.md",
+          "resolved": "/usr/share/licenses/svt-av1/PATENTS.md",
+          "bytes": 5767,
+          "sha256": "20678ab10402659106dc4c147c97b2a6e94b5c0695415e15a8f195ebc3547922",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "systemd-libs",
+      "version": "262-1",
+      "license_declaration": "LGPL-2.1-or-later  CC0-1.0  GPL-2.0-or-later WITH Linux-syscall-note",
+      "metadata_sha256": "52feb6c82dbf3a466ae352e37ad143930de517373e14291ff3ed24adf85a25fa",
+      "file_list_sha256": "ff8185d8c452f05e37045dc93fefed0e8a730d3b8704f9f4dd764fd865b6d8be",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "tinysparql",
+      "version": "3.12.0-1",
+      "license_declaration": "GPL-2.0-or-later",
+      "metadata_sha256": "2492f0ec3cd5ad149a16ba6fa14d665added51c9c945b49ea6f0ff56c7293b26",
+      "file_list_sha256": "9b1847b3ec365481b832868a661255773eaf4b614f283483c77f3901e72f08a6",
+      "license_path_gaps": [],
+      "license_files": [],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "tpm2-tss",
+      "version": "4.2.0-2.1",
+      "license_declaration": "BSD-2-Clause",
+      "metadata_sha256": "ccda32aa097a1485bc5b58e9d154eba9fdf8b36d9f5d03881cbf7e850a56af6d",
+      "file_list_sha256": "0ad6daf820a0ce1db9ce66aa64f70ed47cd8c4a529da0974ced8097cb87235fd",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/tpm2-tss/LICENSE",
+          "resolved": "/usr/share/licenses/tpm2-tss/LICENSE",
+          "bytes": 1236,
+          "sha256": "18c1bf4b1ba1fb2c4ffa7398c234d83c0d55475298e470ae1e5e3a8a8bd2e448",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "util-linux-libs",
+      "version": "2.42.4-1.1",
+      "license_declaration": "BSD-2-Clause  BSD-3-Clause  BSD-4-Clause-UC  GPL-2.0-only  GPL-2.0-or-later  GPL-3.0-or-later  ISC  LGPL-2.1-or-later  LicenseRef-PublicDomain",
+      "metadata_sha256": "ff820e2d48171a4f40eac2675cbf5cab21b84f4d23322bc639dd3f274a70585d",
+      "file_list_sha256": "1c020a1d85ed18a956f5e0c557b3b98f5026bc6c3683a87db3a47b310ee89fb8",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/util-linux-libs/COPYING.BSD-2-Clause",
+          "resolved": "/usr/share/licenses/util-linux-libs/COPYING.BSD-2-Clause",
+          "bytes": 1245,
+          "sha256": "527f738966ca396cd5a68c1509390de2a780c6b614d9ee57f7544a6161938ed1",
+          "binding": "license_root"
+        },
+        {
+          "path": "/usr/share/licenses/util-linux-libs/COPYING.BSD-3-Clause",
+          "resolved": "/usr/share/licenses/util-linux-libs/COPYING.BSD-3-Clause",
+          "bytes": 1391,
+          "sha256": "9b718a9460fed5952466421235bc79eb49d4e9eacc920d7a9dd6285ab8fd6c6d",
+          "binding": "license_root"
+        },
+        {
+          "path": "/usr/share/licenses/util-linux-libs/COPYING.BSD-4-Clause-UC",
+          "resolved": "/usr/share/licenses/util-linux-libs/COPYING.BSD-4-Clause-UC",
+          "bytes": 1824,
+          "sha256": "ba7640f00d93e72e92b94b9d71f25ec53bac2f1682f5c4adcccb0018359f60f8",
+          "binding": "license_root"
+        },
+        {
+          "path": "/usr/share/licenses/util-linux-libs/COPYING.ISC",
+          "resolved": "/usr/share/licenses/util-linux-libs/COPYING.ISC",
+          "bytes": 697,
+          "sha256": "e53348ce276358e9997014071c5294b36a18c4b34f32f00ee57b9acce0aafd63",
+          "binding": "license_root"
+        },
+        {
+          "path": "/usr/share/licenses/util-linux-libs/util-linux-BSD-2-Clause.txt",
+          "resolved": "/usr/share/licenses/util-linux-libs/util-linux-BSD-2-Clause.txt",
+          "bytes": 1389,
+          "sha256": "6ffedbc0f7878612d2b23589f1ff2ab15633e1df7963a5d9fc750ec5500c7e7a",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "wayland",
+      "version": "1.26.0-1.1",
+      "license_declaration": "MIT",
+      "metadata_sha256": "c34e508de43b979892cc3feb372700f61407f8e15bad9063c87948badbed8ee4",
+      "file_list_sha256": "392ee84db444d6283b814c39687fafb867c28841a38b1a69f083c477fa340bdd",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/wayland/COPYING",
+          "resolved": "/usr/share/licenses/wayland/COPYING",
+          "bytes": 1340,
+          "sha256": "6eefcb023622a463168a5c20add95fd24a38c7482622a9254a23b99b7c153061",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "webkit2gtk-4.1",
+      "version": "2.54.1-1",
+      "license_declaration": "AFL-2.0 OR GPL-2.0-or-later  Apache-2.0  Apache-2.0 WITH LLVM-exception  BSD-2-Clause  BSD-2-Clause-Views  BSD-3-Clause  BSD-Source-Code  BSL-1.0  bzip2-1.0.6  GPL-2.0-only  GPL-3.0-only WITH Autoconf-exception-3.0  GPL-3.0-or-later WITH Bison-exception-2.2  ICU  ISC  LGPL-2.1-only  LGPL-2.1-or-later  MIT  MPL-1.1  MPL-2.0  NCSA  NCSA OR MIT  OFL-1.1  SunPro  Unicode-TOU",
+      "metadata_sha256": "532e7e81b28581ce5be7f4550cc03d706f05157d12dfc73ac2e611597b97f034",
+      "file_list_sha256": "67c50c62bc2c89133499b1ebc7b811b441d4ca5b924303c6ae7ced6435b8494f",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/webkit2gtk-4.1/LICENSE",
+          "resolved": "/usr/share/licenses/webkit2gtk-4.1/LICENSE",
+          "bytes": 370091,
+          "sha256": "5c153df881ea63e0498143991d43c1e1e0118850111a59a1aed9b616af015d8e",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "xz",
+      "version": "5.8.3-1",
+      "license_declaration": "GPL  LGPL  custom",
+      "metadata_sha256": "f1d665c4c4662f3be6ea5dabfa53ff167f92bad3ccbfeb57165d5a5f8b2d216d",
+      "file_list_sha256": "010723cc047ef873829ee65c624c458c762550ffe0bf108471cdaeea6258e6ac",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/xz/COPYING",
+          "resolved": "/usr/share/doc/xz/COPYING",
+          "bytes": 3119,
+          "sha256": "616a3ad264ce29b8f1cb97e53037b139d406899ca8d1f799651e17bfa09830b8",
+          "binding": "same_package_listed_document"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "zlib-ng-compat",
+      "version": "2.3.3-2",
+      "license_declaration": "Zlib",
+      "metadata_sha256": "56aeb5bd82e34cf5c1703e0a3a05fc9e81e9ea79e3f967a504bb1764f7ddf627",
+      "file_list_sha256": "a7e4856d6c7f3c75f5825bca677465fa500ac1f826d7616c1bb1e3982ede972d",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/zlib-ng-compat/LICENSE.md",
+          "resolved": "/usr/share/licenses/zlib-ng-compat/LICENSE.md",
+          "bytes": 867,
+          "sha256": "6c9f0d975b41afaa34d22f55bb8986ce69e5cb7ad327cb2b28820cd425edf5ee",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    },
+    {
+      "name": "zstd",
+      "version": "1.5.7-4",
+      "license_declaration": "BSD-3-Clause  GPL-2.0-only",
+      "metadata_sha256": "77e14e19c1bd1ed3e62309796dcd3c152cadb52ba2f3593451aa6af210770240",
+      "file_list_sha256": "a2dc49096a3951ef74ecf1382286a263a2254e07a1f813255e926d544056520b",
+      "license_path_gaps": [],
+      "license_files": [
+        {
+          "path": "/usr/share/licenses/zstd/LICENSE",
+          "resolved": "/usr/share/licenses/zstd/LICENSE",
+          "bytes": 1549,
+          "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8",
+          "binding": "license_root"
+        }
+      ],
+      "license_file_scope": "Files listed by this installed package under /usr/share/licenses, including links to documents listed by the same package under /usr/share/doc; no legal completeness inference."
+    }
+  ],
+  "consistent_files": true,
+  "stable_package_versions_and_declarations": true,
+  "raw_directory": ".tools/runtime/system-runtime-2026-10-17-c",
+  "summary": {
+    "libraries": 143,
+    "packages": 96,
+    "package_license_files": 85,
+    "license_path_gaps": 0,
+    "packages_without_listed_license_file": [
+      "at-spi2-core",
+      "cairo",
+      "e2fsprogs",
+      "enchant",
+      "fribidi",
+      "gdk-pixbuf2",
+      "glib2",
+      "glibc",
+      "glycin",
+      "gst-plugins-base-libs",
+      "gstreamer",
+      "gtk3",
+      "json-glib",
+      "keyutils",
+      "libcloudproviders",
+      "libdatrie",
+      "libelf",
+      "libgudev",
+      "libidn2",
+      "libmanette",
+      "libseccomp",
+      "libsecret",
+      "libsoup3",
+      "libthai",
+      "libunistring",
+      "pango",
+      "systemd-libs",
+      "tinysparql"
+    ]
+  },
+  "limitations": [
+    "Installed CachyOS Linux loader resolution only; not AppImage, GNOME or macOS evidence.",
+    "DT_NEEDED/loader closure omits dlopen plugins, WebKit child executables, codecs, GPU drivers and runtime-only resources not resolved here.",
+    "Package declarations and installed file hashes are evidence, not license choice, legal review, complete attribution/source offer or permission to redistribute.",
+    "No package-specific original file is a gap here; shared license texts are not silently substituted. No network, install, upgrade or system configuration changes."
+  ],
+  "final_audit": {
+    "passed": true,
+    "direct_needed_bound": 15,
+    "library_and_license_hashes_rechecked": true,
+    "loader_alias_realpath_owner_verified": true,
+    "xz_target_listed_by_same_package": true,
+    "previous_partial_evidence": ".tools/runtime/system-runtime-2026-10-17-b",
+    "license_texts_2026_10_27": {
+      "date": "2026-10-27",
+      "tasks": [
+        "M5-05",
+        "M5-06"
+      ],
+      "schema_version": 2,
+      "initial_rejection": {
+        "snapshot": ".tools/trials/animewallpapers-local-trial-2026-10-26-d/system-runtime.json",
+        "code": "system_license_package_changed",
+        "output_created": false,
+        "changes": [
+          {
+            "name": "libatomic",
+            "previous": "16.2.1+r23+gd564253eb6c8-1",
+            "current": "16.2.1+r23+gd564253eb6c8-3"
+          },
+          {
+            "name": "libgcc",
+            "previous": "16.2.1+r23+gd564253eb6c8-1",
+            "current": "16.2.1+r23+gd564253eb6c8-3"
+          },
+          {
+            "name": "libstdc++",
+            "previous": "16.2.1+r23+gd564253eb6c8-1",
+            "current": "16.2.1+r23+gd564253eb6c8-3"
+          },
+          {
+            "name": "libsoup3",
+            "previous": "3.8.0-1",
+            "current": "3.8.1-1.1"
+          }
+        ],
+        "note": "仅只读观察，不是本轮安装／升级；旧包与旧快照原件保留。"
+      },
+      "fresh_runtime": {
+        "snapshot": ".tools/runtime/system-runtime-2026-10-27-license-source.json",
+        "raw": ".tools/runtime/system-runtime-2026-10-27-license-source-raw",
+        "summary": {
+          "libraries": 143,
+          "packages": 96,
+          "package_license_files": 85,
+          "license_path_gaps": 0,
+          "packages_without_listed_license_file": [
+            "at-spi2-core",
+            "cairo",
+            "e2fsprogs",
+            "enchant",
+            "fribidi",
+            "gdk-pixbuf2",
+            "glib2",
+            "glibc",
+            "glycin",
+            "gst-plugins-base-libs",
+            "gstreamer",
+            "gtk3",
+            "json-glib",
+            "keyutils",
+            "libcloudproviders",
+            "libdatrie",
+            "libelf",
+            "libgudev",
+            "libidn2",
+            "libmanette",
+            "libseccomp",
+            "libsecret",
+            "libsoup3",
+            "libthai",
+            "libunistring",
+            "pango",
+            "systemd-libs",
+            "tinysparql"
+          ],
+          "unique_license_texts": 82,
+          "license_bytes_before_deduplication": 910205
+        },
+        "binary_sha256": "1bee7a2e622f7911f875f195eaf8d4eb317a918655e59de044d9c472b64ed289",
+        "snapshot_sha256": "fac434dec024ce66c84acb109ceaa59caaa9a3190252dfb0db10d17b3f1340b3"
+      },
+      "final_archive": {
+        "file": "system-license-texts.tar.gz",
+        "bytes": 387744,
+        "sha256": "7940aa5501daa1db39316b6d8303a789a6343821465dd8efb9ab195998583657"
+      },
+      "raw_directories": [
+        ".tools/runtime/system-license-texts-2026-10-27-d",
+        ".tools/runtime/system-license-texts-2026-10-27-e"
+      ],
+      "two_captures_byte_identical": true,
+      "consumer_check": {
+        "passed": true,
+        "schema_version": 2,
+        "binding": {
+          "schema_version": 2,
+          "file": "system-license-texts.tar.gz",
+          "report": "system-license-texts.json",
+          "bytes": 387744,
+          "sha256": "7940aa5501daa1db39316b6d8303a789a6343821465dd8efb9ab195998583657",
+          "binary_sha256": "1bee7a2e622f7911f875f195eaf8d4eb317a918655e59de044d9c472b64ed289",
+          "runtime_snapshot_sha256": "fac434dec024ce66c84acb109ceaa59caaa9a3190252dfb0db10d17b3f1340b3",
+          "packages": 96,
+          "package_license_files": 85,
+          "unique_license_texts": 82,
+          "packages_without_listed_license_file": [
+            "at-spi2-core",
+            "cairo",
+            "e2fsprogs",
+            "enchant",
+            "fribidi",
+            "gdk-pixbuf2",
+            "glib2",
+            "glibc",
+            "glycin",
+            "gst-plugins-base-libs",
+            "gstreamer",
+            "gtk3",
+            "json-glib",
+            "keyutils",
+            "libcloudproviders",
+            "libdatrie",
+            "libelf",
+            "libgudev",
+            "libidn2",
+            "libmanette",
+            "libseccomp",
+            "libsecret",
+            "libsoup3",
+            "libthai",
+            "libunistring",
+            "pango",
+            "systemd-libs",
+            "tinysparql"
+          ],
+          "complete_license_review": false
+        },
+        "standalone_archive_byte_identical": true,
+        "inspection": {
+          "members": 277,
+          "uncompressed_bytes": 2143952,
+          "references_verified": 277,
+          "public_metadata_records": 96,
+          "all_metadata_fields_minimized": true
+        },
+        "consumer_source_sha256": "57003c5a2a4742953ebd418dc50dc608ee04eae8ff4738f4246c53c2dd22c4f1"
+      },
+      "checks": {
+        "archive_risk_tests": 15,
+        "package_trial_tests": 25,
+        "frontend_tools_groups": 16,
+        "type_errors": 0,
+        "type_warnings": 0
+      },
+      "metadata_policy": "只含包名／版本／许可声明与原始元数据摘要；完整-Qi的安装时间／反向依赖／可选安装状态不入材料。原始包清单只含包静态路径，不复制配置或用户文件正文。",
+      "schema1_local_history_only": {
+        "directories": [
+          ".tools/runtime/system-license-texts-2026-10-27-b",
+          ".tools/runtime/system-license-texts-2026-10-27-c"
+        ],
+        "archive": {
+          "file": "system-license-texts.tar.gz",
+          "bytes": 407320,
+          "sha256": "9a5c861691af6a35afaafa512289c7cbd77fa6d613b54eff84a3bbf6f7678969"
+        },
+        "status": "原件保留并加DO_NOT_PACKAGE.txt；打包器拒绝schema1，后续只接受新生成schema2。",
+        "initial_source_sha256": {
+          "scripts/package_system_license_texts.py": "39493292790b156cf56d565de74bfc1cf79b3942936da67d289eca90fdf7a7e6",
+          "scripts/system_license_texts_test.py": "3cc834e403ad38d561e3887739cce8a551c335e809d39b376117f677033da598",
+          "scripts/package_trial.py": "90eb3c1debc7252b52a1b63f47ed54789e13d034ce38817e29cc4f3844966bfa",
+          "scripts/package_trial_test.py": "e8c3be8ef87d39e35bb7930d09ed5cadb1e2e49f0cacb57466d1f2644c1ed00e",
+          "scripts/collect_system_runtime.py": "90d7fcc35f8165185fd857330ce95959fa63a629b5581ddf73793e76c1e80e92"
+        }
+      },
+      "source_sha256": {
+        "scripts/package_system_license_texts.py": "e3a9fd0a6ecae384856a18628274dec8556558e4d6fbc4422dd90b6fdfa61d84",
+        "scripts/system_license_texts_test.py": "0de9acd2abbc65675bc5034fc8b21b97f51a6eada50f3955e568f8e44d5b40b1",
+        "scripts/package_trial.py": "57003c5a2a4742953ebd418dc50dc608ee04eae8ff4738f4246c53c2dd22c4f1",
+        "scripts/package_trial_test.py": "4c7f0ac75c62393852f81750e6804dfb6c76eadc580b572b5fb27af32b0748cf",
+        "scripts/collect_system_runtime.py": "90d7fcc35f8165185fd857330ce95959fa63a629b5581ddf73793e76c1e80e92"
+      },
+      "limitations": [
+        "绑定现有普通程序1bee7a2e…ed289，未重建或包含本轮新UI／Rust代码，不能用于另一程序的材料。",
+        "DT_NEEDED／ldd候选闭包，不是进程实际映射、动态插件、WebKit子进程或跨平台证据。",
+        "28包未列原文、两项npm MIT原文及完整发行／源码提供审视仍缺；不以共享许可原文静默填充。",
+        "只归档包版本／清单／路径／原件字节，未推断许可选择或再分发许可结论。",
+        "本轮没有新应用阶段包、运行库二进制复制、程序业务启动或系统安装／更改。"
+      ]
+    }
+  }
+}

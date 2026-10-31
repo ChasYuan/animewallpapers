@@ -49,6 +49,8 @@ declare global {
     __ANIMEWALLPAPER_IMAGE_COHORT__?: (operation: 'begin' | 'read') => DetachedGridSnapshot;
     __ANIMEWALLPAPER_SET_RESOURCE_URI_MODE__?: (mode: MeasurementResourceUriMode) => MeasurementResourceUriMode;
     __ANIMEWALLPAPER_RESOURCE_URI__?: (resource: string) => string;
+    __ANIMEWALLPAPER_SET_TRANSPORT_ORIGIN__?: (origin: string | null) => void;
+    __ANIMEWALLPAPER_TRANSPORT_SOURCE__?: (resource: string, original: string) => string;
     __ANIMEWALLPAPER_SET_IMAGE_READY_MODE__?: (mode: ImageReadyMode) => ImageReadyStats;
     __ANIMEWALLPAPER_IMAGE_READY_STATS__?: () => ImageReadyStats;
     __ANIMEWALLPAPER_LOAD_IMAGE__?: (image: HTMLImageElement, source: string, signal: AbortSignal) => Promise<void>;
@@ -153,6 +155,14 @@ export function installPreviewDiagnostics(prepareLiveGrid: () => Promise<Perform
     return resourceUriMode = mode;
   };
   const resourceUri = (resource: string) => measurementResourceUri(resource,resourceUriMode);
+  let transportOrigin: string | null = null;
+  const configureTransport = (origin: string | null) => {
+    if (origin !== null && !/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(origin)) throw new Error('测量传输地址无效');
+    transportOrigin = origin;
+  };
+  const transportSource = (resource: string, original: string) => transportOrigin === null ? original : `${transportOrigin}/image/${encodeURIComponent(resource)}`;
+  Object.defineProperty(window, '__ANIMEWALLPAPER_SET_TRANSPORT_ORIGIN__', {value:configureTransport,configurable:true});
+  Object.defineProperty(window, '__ANIMEWALLPAPER_TRANSPORT_SOURCE__', {value:transportSource,configurable:true});
   Object.defineProperty(window, '__ANIMEWALLPAPER_SET_RESOURCE_URI_MODE__', {value:configureUri,configurable:true});
   Object.defineProperty(window, '__ANIMEWALLPAPER_RESOURCE_URI__', {value:resourceUri,configurable:true});
   let detached: ReturnType<typeof observeDetachedGrid> | undefined;
@@ -190,6 +200,8 @@ export function installPreviewDiagnostics(prepareLiveGrid: () => Promise<Perform
     if (window.__ANIMEWALLPAPER_SET_PREVIEW_MODE__ === configure) delete window.__ANIMEWALLPAPER_SET_PREVIEW_MODE__;
     if (window.__ANIMEWALLPAPER_SET_RESOURCE_URI_MODE__ === configureUri) delete window.__ANIMEWALLPAPER_SET_RESOURCE_URI_MODE__;
     if (window.__ANIMEWALLPAPER_RESOURCE_URI__ === resourceUri) delete window.__ANIMEWALLPAPER_RESOURCE_URI__;
+    if (window.__ANIMEWALLPAPER_SET_TRANSPORT_ORIGIN__ === configureTransport) delete window.__ANIMEWALLPAPER_SET_TRANSPORT_ORIGIN__;
+    if (window.__ANIMEWALLPAPER_TRANSPORT_SOURCE__ === transportSource) delete window.__ANIMEWALLPAPER_TRANSPORT_SOURCE__;
     detached?.dispose(); detached = undefined;
     if (window.__ANIMEWALLPAPER_DOM_COHORT__ === domCohort) delete window.__ANIMEWALLPAPER_DOM_COHORT__;
     detachedImages?.dispose(); detachedImages = undefined;

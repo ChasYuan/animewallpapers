@@ -1,0 +1,170 @@
+{
+  "passed": true,
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "phases": [
+    {
+      "mode": "recovery-profile-downloads-create",
+      "case": "recovery-profile-downloads-create",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "recovery-profile-downloads-create-complete",
+        "alert": "",
+        "connection": "persistent-copy-visible-ui-rust-image-validation"
+      }
+    },
+    {
+      "mode": "recovery-profile-downloads-launch",
+      "case": "recovery-profile-downloads-launch",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "recovery-profile-downloads-launch-complete",
+        "alert": "",
+        "connection": "persistent-copy-visible-ui-rust-image-validation"
+      }
+    },
+    {
+      "mode": "recovery-profile-downloads-relaunch",
+      "case": "recovery-profile-downloads-relaunch",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "recovery-profile-downloads-relaunch-complete",
+        "alert": "",
+        "connection": "persistent-copy-visible-ui-rust-image-validation"
+      }
+    }
+  ],
+  "scope": "copied public fixture only; synthetic DOM and own-PID native window; no physical input or final-pixel claim",
+  "binary_sha256": {
+    "smoke": "0adf90f6fbf84203a27bbe2c76bc584f03bf4c8078e6815bc8c7a0364dfb4340",
+    "old": "7282e81c3e4a6374e7a838af73fc887e3300451bfe9690904da025b5f3fce99d",
+    "current": "8fcb46874ddd174fd059510156ad8ab015b273fde36fe76df2b9b522a6a21227"
+  },
+  "source_sha256": {
+    "scripts/measure_large_original_startup.py": "75e1367eade15f988ffe416e26a6e72cd86ab5108ee073ead24435c245390b90",
+    "scripts/webview-recovery-profile-smoke.js": "103e9308e8992b5a911824f4f94339628390d9639534cf31b139423bec0bee80",
+    "src-tauri/src/storage/snapshots/profiles.rs": "3c626fdd4843fac2d192d7f37911a188c8277453321aee4cd89dc3e53ae86058",
+    "src-tauri/src/lib.rs": "90df0d37940a1b1a4f52a94b7c273e2177524270d38e5038e486553e22dc977a"
+  },
+  "ordinary": {
+    "current": {
+      "passed": true,
+      "own_pid_window_ready": true,
+      "records": [
+        {
+          "task_id": 1,
+          "state": "completed",
+          "needs_verification": 0,
+          "error_code": null
+        },
+        {
+          "task_id": 2,
+          "state": "completed",
+          "needs_verification": 0,
+          "error_code": null
+        }
+      ]
+    },
+    "old": {
+      "passed": true,
+      "own_pid_window_ready": true,
+      "records": [
+        {
+          "task_id": 1,
+          "state": "paused",
+          "needs_verification": 1,
+          "error_code": "download_integrity"
+        },
+        {
+          "task_id": 2,
+          "state": "paused",
+          "needs_verification": 1,
+          "error_code": "download_integrity"
+        }
+      ]
+    },
+    "current-return": {
+      "passed": true,
+      "own_pid_window_ready": true,
+      "records": [
+        {
+          "task_id": 1,
+          "state": "completed",
+          "needs_verification": 0,
+          "error_code": null
+        },
+        {
+          "task_id": 2,
+          "state": "completed",
+          "needs_verification": 0,
+          "error_code": null
+        }
+      ]
+    }
+  },
+  "business_records_preserved": true,
+  "image_sha256": "e666ec07c29983f080bd1768e8b3fe6ccd86dcfea8bb73a609e7e724c37300fe",
+  "image_bytes": 9343190,
+  "source_unchanged": true,
+  "code_unchanged": true,
+  "date": "2026-10-17",
+  "tasks": [
+    "M3-03",
+    "M5-02"
+  ],
+  "raw_directory": ".tools/runtime/original-large-startup-2026-10-17-c",
+  "earlier_attempts": [
+    {
+      "directory": ".tools/runtime/original-large-startup-2026-10-17-a",
+      "passed": true,
+      "scope": "initial method; before strict old rejection/business/source-freeze assertions"
+    },
+    {
+      "directory": ".tools/runtime/original-large-startup-2026-10-17-b",
+      "passed": false,
+      "reason": "normal startup moves current search to front with a new history_id; full query spec is preserved, assertion corrected for search_history only"
+    }
+  ],
+  "ordinary_release": {
+    "build_seconds": 23.47,
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "84f4ab56395abf48f42b0cdc765faf29b982c00307249b69619d0fa5043683aa",
+      "readiness": "own-pid-wm-state-normal",
+      "passed": true,
+      "duplicate_exit": 1,
+      "duplicate_refused": true,
+      "duplicate_page_started": null,
+      "first_survived": true,
+      "pending_unchanged": true,
+      "partial_preserved": true,
+      "lock_preserved": true,
+      "restart_ready": true,
+      "interrupted_paused": true,
+      "restart_partial_preserved": true
+    }
+  }
+}

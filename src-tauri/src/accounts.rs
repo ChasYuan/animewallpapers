@@ -1,5 +1,6 @@
 //! 账号只读协调基础：复用AuthSessions，给扫描与存储提交施加相同会话边界。
 //! 有界源站接入由providers/account_read提供；这里不处理凭据或源站写回。
+mod preview;
 pub mod sync;
 use crate::auth::{
     AccountIdentity, AccountRead, AuthSessions, IdentityEvidence, LoginAttempt, VoteEvidence,
@@ -13,6 +14,7 @@ use crate::storage::{
         MirrorVerification, ScanCoverage, ScanProgress, ScanState,
     },
 };
+pub(crate) use preview::AccountPreviewScope;
 use std::{future::Future, sync::Arc, time::Duration};
 use tokio::sync::{Mutex, Semaphore, SemaphorePermit, watch};
 
@@ -175,6 +177,13 @@ impl AccountCollections {
             read,
             scan,
         })
+    }
+    /// 恢复同一会话的窗口上限，不恢复失败／取消或进程重启前的扫描。
+    pub async fn resume_scan(&self, scan: &CollectionScan) -> Result<ScanProgress, AppError> {
+        let _permit = self.read_slot(scan.read.account().site)?;
+        let sessions = self.sessions.lock().await;
+        self.validate_scan(&sessions, scan)?;
+        self.storage.resume_mirror_scan(scan.scan.clone()).await
     }
     pub async fn mirror_page(
         &self,

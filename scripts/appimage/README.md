@@ -1,0 +1,24 @@
+# AppImage 构建
+
+正式产物进入 `releases/<版本>/`；构建、验证和源码下载仅使用 `.tools/appimage-build/`。两个 Containerfile 分别锁定 Ubuntu 22.04 与 Alpine 3.21 基础镜像摘要，不安装或替换宿主 GTK、glibc、FUSE 或系统编译工具。
+
+`podman.sh` 把 rootless Podman 的镜像存储、运行目录和临时目录限定在项目内。首次构建需要允许容器网络下载；应用编译、测试使用已有 Rust/npm 缓存和 `--network=none`。运行测试必须使用 `--userns=keep-id`，不能以容器 root 运行目录写权限测试。
+
+## 构建与审计顺序
+
+1. 把锁定源码、项目专用 Node/Rust 工具链、离线依赖缓存复制到 `work/`，只将这个工作副本挂载为 `/workspace`。
+2. `Containerfile` 使用官方 GTK 3.24.52 原档案，核验 SHA-256 后以 `tracker3=false` 构建，保留 X11/Wayland。此配置只影响容器。
+3. `Runtime.Containerfile` 从固定提交构建静态 musl AppImage runtime，核验 libfuse/squashfuse 源码哈希。禁用 libfuse 辅助程序安装，构建不需要创建设备节点。保留原始档案、实际配方和匹配 Alpine 源码补丁。
+4. 运行 `build-in-container.sh`：Rust 格式、完整默认／全特性测试、严格 Clippy、普通 Release AppImage。运行时路径通过 `LDAI_RUNTIME_FILE` 指定，工具采用免 FUSE 启动。
+5. `prepare_appdir.py` 替换 AppRun，去掉未使用的 GI typelib 和 TIFF/JBIG 链；删除库前检查反向依赖。`audit_bundle.py` 比对每个 ELF 的 `.text` 与容器原文件，拒绝未知来源、超过 GLIBC 2.35 的符号、私有 glibc ABI、包外链接及被排除的文件。非 ELF 资源也绑定来源。
+6. `collect_sources.py` 按审计中的精确 Ubuntu 源包版本下载 `.dsc`、上游档案和发行版补丁，保存包版权原文与引用的 common-licenses。另附 GTK、AppImage runtime、MPL Rust 和补丁 glib 对应源码。
+7. 把许可证装入 AppDir，再用 linuxdeploy 附带的 appimagetool 和自建 runtime 重打包；验证最终包的哈希、普通程序身份、解包内容和启动行为。
+8. 记录实际通过的基线／桌面验证及尚未覆盖的平台，生成交付清单与校验文件后移入全新版本目录。不能把完成编译等同于所有发行版验收。
+
+打包工具会把 WebKit 的 `/usr` 前缀改成相对路径；AppRun 进入包内 `usr/` 后启动，正式 WebKit 不能依赖开发环境变量覆盖。Ubuntu Xvfb 测试容器使用 `--init`，避免 `xvfb-run` 作为 PID 1 时丢失就绪信号。`probe_startup.py` 使用全新 XDG 目录、检查 WebKit 子进程和数据库，不关闭 WebKit 沙箱。
+
+## 库替换与重建
+
+AppImage 没有加密、签名强制或库替换限制。`./程序.AppImage --appimage-extract` 后，可替换 `squashfs-root/usr/lib/` 中兼容 ABI 的动态库，运行 `squashfs-root/AppRun`。GTK 使用 `Containerfile` 中的配置；发行版源包通过 `dpkg-source -x 文件.dsc` 展开，具体构建规则在源包 `debian/` 中。运行时可按随包 `Runtime.Containerfile` 和源码重建，再用 `appimagetool --runtime-file runtime-x86_64 AppDir 输出.AppImage` 替换。
+
+生成目录可以在确认不再需要编译缓存后单独清理；保留 `releases/` 正式包及其源码材料。不要用全局 Podman 清理命令删除其他项目的镜像，也不要清理宿主共享工具或用户业务数据。

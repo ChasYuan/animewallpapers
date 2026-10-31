@@ -26,11 +26,11 @@ impl Database {
         let mut statement = self
             .connection
             .prepare(&format!(
-                "{SELECT} WHERE {ELIGIBLE} AND task_id<?1 ORDER BY task_id DESC LIMIT 24"
+                "{SELECT} WHERE {ELIGIBLE} AND (?1 IS NULL OR task_id<?1) ORDER BY task_id DESC LIMIT 24"
             ))
             .map_err(storage_error)?;
         statement
-            .query_map([before.unwrap_or(i64::MAX)], read)
+            .query_map([before], read)
             .map_err(storage_error)?
             .collect::<rusqlite::Result<Vec<_>>>()
             .map_err(storage_error)

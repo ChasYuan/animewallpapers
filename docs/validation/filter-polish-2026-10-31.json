@@ -1,0 +1,63 @@
+{
+  "date": "2026-10-31",
+  "scope": "热门／最新入口、日周月年页签、简化账号登录、随机与手动日期筛选、应用标题",
+  "delivery": "源码增量；未替换现有 ordinary-scroll-home 普通试用包",
+  "offline": {
+    "frontend": "最终类型检查0错误0警告；前端13组通过，未受影响工具3组复用本轮完整16组结果",
+    "rust_default": {
+      "library_passed": 645,
+      "integration_passed": 73,
+      "ignored": 13,
+      "note": "默认完整运行的query_contract首次旧错误码断言失败，修复旧Discovery::Random拒绝路径后该30项组全部通过；其余已通过组复用",
+      "logs": [
+        ".tools/runtime/filter-polish/rust-default-final.log",
+        ".tools/runtime/filter-polish/query-final.log"
+      ]
+    },
+    "rust_all_features_library": {
+      "passed": 685,
+      "ignored": 13,
+      "log": ".tools/runtime/filter-polish/rust-all-final.log",
+      "note": "前次恢复目录锁测试报busy，本轮完整库复验通过，未改恢复模块；未重新运行全特性集成测试"
+    },
+    "fmt": "passed",
+    "strict_clippy_all_targets_all_features": "passed",
+    "vendor_warnings": "已有glib依赖警告保留，应用严格Clippy通过"
+  },
+  "live": {
+    "initial": ".tools/runtime/filter-polish-live-2026-10-31/report.json",
+    "followup": ".tools/runtime/filter-polish-live-followup-2026-10-31/report.json",
+    "requests": 10,
+    "year_pages": [
+      24,
+      24
+    ],
+    "tag_geometry_date_latest": 24,
+    "tag_geometry_date_random": 0,
+    "safe_random_batches": [
+      20,
+      23
+    ],
+    "limits": "匿名元数据，不含图片、账号、写回；随机空批不等于完整匹配集合为空，不证明随机均匀性或稳定分页"
+  },
+  "browser": {
+    "fixture": ".tools/runtime/filter-polish-preview.html",
+    "screenshot": ".tools/runtime/filter-polish/home.png",
+    "passed": [
+      "主标题animewallpapers，副标题yande.re",
+      "热门在最新前，无评分排行入口／规则说明／热门日期输入",
+      "切换年周期并选择2025，IPC为rankedPeriod year 2025-01-01",
+      "sky＋最小宽1920＋横图＋2026-01-01至10-30映射正确；切换random保留筛选",
+      "随机结果下一页禁用",
+      "账号登录标题、账号密码及精简按钮可见",
+      "1280×720浅色布局和选中态目视检查"
+    ],
+    "limits": "真实Svelte＋合成IPC和SVG，不是原生WebKit、实体输入、真实CDN或账号验证"
+  },
+  "compatibility": "未选日期不序列化dateRange；旧Calendar／Recent读取保留。新增年／random／日期规则不能交给旧版本解析，回退须使用升级前数据备份。",
+  "pending": [
+    "本批普通Release交付与原生窗口交互",
+    "新规则保存、默认主页及原生重启",
+    "窄窗／高DPI及系统深色本机复验"
+  ]
+}

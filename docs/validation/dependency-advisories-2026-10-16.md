@@ -43,3 +43,16 @@ rustls单独补丁的普通Release构建通过；使用升级后的匿名客户�
 接入glib后的KDE五阶段取消／保存／重启恢复／撤销／撤销后重启全部通过，实际WebView可见，合成GTK目录响应，真实Safe Sample445829B、SHA／数据库完整性及授权撤销核对通过；不等于实体选择或Portal验收。最后普通Release重新构建22.01秒，smoke和测量协议标记缺席，生产下载打开／Sample查看／恢复副本标记保留。原始GUI批次在`.tools/runtime/security-vendor-directory-2026-10-16`，[补丁机器摘要](dependency-remediation-2026-10-16.json)绑定当前公告查询、原版／补丁对照、TLS、KDE与普通产物证据。
 
 剩余proc-macro-error由glib-macros0.18.5及gtk3-macros0.18.2引入，为编译期停止维护提示，当前未替换宏框架，不等同已有可利用漏洞，也不把此项静默忽略。后续跟踪GTK3兼容维护方案；系统库、其他平台、未公开问题及整个安全交付仍在M5-05范围。
+
+
+## 2026-10-27公告刷新与兼容补丁
+
+同一425条范围与双生态阳性对照完整，初批6包命中／419无命中。新出现于本次查询的四包是rustls-webpki0.103.15、webpki-roots1.0.9、Tokio1.53.2及block-buffer0.10.4；不将“新增命中”解释为公告均刚发布，也未归因block-buffer在16日原始查询未记录的原因。原查询、七份公告详情保存在`.tools/runtime/dependency-advisories-2026-10-27`，旧批不改。
+
+按官方[证书链公告](https://rustsec.org/advisories/RUSTSEC-2026-0382.html)、[根证书公告](https://rustsec.org/advisories/RUSTSEC-2026-0381.html)与[Tokio公告](https://rustsec.org/advisories/RUSTSEC-2026-0386.html)，仅将三个版本分别更新为0.103.16、1.0.10、1.53.3。前两项处理emSign撤信路径，Tokio修复版提供不安全注册构造器并弃用旧安全构造器；不据此声称任何旧调用都已证明可利用。Cargo首次解析带来无关syn边变化，恢复原合法边后locked metadata与全检查通过，最终锁只改三包版本／校验和。四个相关发布包（含未改block-buffer）档案摘要与全部本地文件逐字节核对，VCS分别与官方固定提交绑定；未修改注册表源码或宿主库。
+
+更新后再次425条查询完整：3包命中／422无命中，三个补丁版无命中；glib两ID及已验证本地回移、proc-macro-error维护提示保持。block-buffer按[维护者公告](https://github.com/RustCrypto/utils/security/advisories/GHSA-qwgh-2vcv-g2f7)继续记录版本命中。当前0.10.4发布源码使用独立pos字段、不含ReadBuffer；任务专属离线小工程在优化模式以6种输入字节与5种输出长度测试两族捕获panic后的游标，共2项／11例通过。这支持“本次公告样例在当前布局未复现”的限定判断，**没有Miri、完整内存安全或全部可达性证明**；不为抹去ID跨版本替换整个摘要栈，不屏蔽命中。
+
+更新后普通Rust688／13忽略、完整前端／工具16组、类型0错误警告、格式／全目标全特性严格Clippy、glib来源及许可原件只读复现通过；许可339 Rust／86 npm、275份去重原文、2项缺原文／35仅锁证据不变。普通Release33.36秒、CLI身份一致、无smoke／受控写回标记，SHA `d0ab38728be412e65420d6d81f499e0ba346a24e41ea16853065bb9a69662dee`；旧普通1bee文件另保留，旧E/D／受控C不动，无阶段包或发布。
+
+同生产Provider的两张已知Safe #1270237／#1262252元数据及Sample CDN均HTTP200，366779／347805B完整正文、尺寸／解码／SHA通过。新依赖固定smoke在独立XDG完成Safe #1271463 Sample437664B保存／重启／损坏／缺失／明确重试／再重启六阶段，两任务、旧记录／目录保留、无第三任务／临时文件及库完整性通过。它们不是账号、实体输入、跨平台或完整安全发行验收。当前机器证据追加[修复摘要](dependency-remediation-2026-10-16.json) `security_refresh_2026_10_27`；原件在`dependency-security-2026-10-27`、`security-tls-2026-10-27`、`security-sample-recovery-2026-10-27`。

@@ -16,6 +16,7 @@ pub struct DownloadHistoryPage {
 struct Review {
     id: String,
     created_at: Instant,
+    issued_wall: SystemTime,
     records: DownloadHistoryReview,
 }
 #[derive(Default)]
@@ -67,6 +68,7 @@ impl Downloads {
             reviews.current = Some(Review {
                 id: id.clone(),
                 created_at: Instant::now(),
+                issued_wall: SystemTime::now(),
                 records,
             });
             Some(id)
@@ -104,7 +106,12 @@ impl Downloads {
             }
             reviews.current.take().ok_or_else(stale)?
         };
-        if review.created_at.elapsed() > REVIEW_LIFETIME {
+        if review.created_at.elapsed() >= REVIEW_LIFETIME
+            || !review
+                .issued_wall
+                .elapsed()
+                .is_ok_and(|elapsed| elapsed < REVIEW_LIFETIME)
+        {
             return Err(stale());
         }
         if !self.active.lock().expect("下载状态锁").is_empty() {
@@ -177,6 +184,47 @@ mod tests {
     }
     fn token(page: DownloadHistoryPage) -> String {
         page.review_id.unwrap()
+    }
+
+    #[tokio::test]
+    async fn wall_clock_expiry_or_preissue_time_does_not_clear_history_or_images() {
+        for reversed in [false, true] {
+            let fixture = Fixture::new();
+            let manager = fixture.manager();
+            let original = complete(&manager, 1).await;
+            let id = token(manager.review_history(None).await.unwrap());
+            manager
+                .history_reviews
+                .lock()
+                .unwrap()
+                .current
+                .as_mut()
+                .unwrap()
+                .issued_wall = if reversed {
+                SystemTime::now() + Duration::from_secs(3600)
+            } else {
+                SystemTime::now() - REVIEW_LIFETIME - Duration::from_secs(1)
+            };
+            assert_eq!(
+                manager.clear_history(&id).await.unwrap_err().code,
+                "download_history_stale"
+            );
+            assert_eq!(manager.page(None).await.unwrap().items.len(), 1);
+            assert_eq!(
+                fs::read(&original.destination).unwrap(),
+                b"dedicated-image-must-survive-history-cleanup"
+            );
+            assert_eq!(
+                manager.clear_history(&id).await.unwrap_err().code,
+                "download_history_stale"
+            );
+            let fresh = token(manager.review_history(None).await.unwrap());
+            assert_eq!(manager.clear_history(&fresh).await.unwrap(), 1);
+            assert_eq!(
+                fs::read(&original.destination).unwrap(),
+                b"dedicated-image-must-survive-history-cleanup"
+            );
+        }
     }
 
     #[tokio::test]

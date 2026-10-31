@@ -10,6 +10,7 @@ pub use history::DownloadHistoryReview;
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DownloadTask {
+    #[serde(serialize_with = "super::ipc_integer::serialize")]
     pub task_id: i64,
     pub site: Site,
     pub post_id: u64,
@@ -17,6 +18,7 @@ pub struct DownloadTask {
     pub variant: String,
     pub format: FileFormat,
     pub state: String,
+    #[serde(serialize_with = "super::ipc_integer::serialize")]
     pub revision: i64,
     pub expected_bytes: u64,
     pub committed_bytes: u64,
@@ -56,7 +58,11 @@ impl DownloadTask {
                 4096 * 4096,
             )),
             "sample" | "jpeg" | "original" if self.site == Site::Yandere => Ok((
-                crate::providers::sample::MAX_SAMPLE_BYTES as u64,
+                if self.variant == "original" && self.format == FileFormat::Jpeg {
+                    crate::providers::sample::MAX_ORIGINAL_JPEG_BYTES as u64
+                } else {
+                    crate::providers::sample::MAX_SAMPLE_BYTES as u64
+                },
                 crate::providers::sample::MAX_SAMPLE_DIMENSION,
                 crate::providers::sample::MAX_SAMPLE_PIXELS,
             )),
@@ -71,6 +77,7 @@ impl DownloadTask {
 #[serde(rename_all = "camelCase")]
 pub struct DownloadPage {
     pub items: Vec<DownloadTask>,
+    #[serde(serialize_with = "super::ipc_integer::serialize_option")]
     pub next_before: Option<i64>,
 }
 pub(crate) enum Action {
@@ -210,11 +217,11 @@ impl Database {
                 let mut stmt = self
                     .connection
                     .prepare(&format!(
-                        "{SELECT} WHERE task_id<?1 ORDER BY task_id DESC LIMIT ?2"
+                        "{SELECT} WHERE (?1 IS NULL OR task_id<?1) ORDER BY task_id DESC LIMIT ?2"
                     ))
                     .map_err(storage_error)?;
                 let mut items = stmt
-                    .query_map(params![before.unwrap_or(i64::MAX), limit + 1], read)
+                    .query_map(params![before, limit + 1], read)
                     .map_err(storage_error)?
                     .collect::<rusqlite::Result<Vec<_>>>()
                     .map_err(storage_error)?;
@@ -236,14 +243,29 @@ impl Database {
                 old.task_id
             }
             Action::Prepare(old, bytes, hash, w, h) => {
+                let current = self.download_get(old.task_id)?;
+                if current.revision != old.revision
+                    || current.state != "transferring"
+                    || current.site != old.site
+                    || current.post_id != old.post_id
+                    || current.variant != old.variant
+                    || current.format != old.format
+                    || current.destination != old.destination
+                {
+                    return Err(AppError::cancelled());
+                }
+                let (max_bytes, max_dimension, max_pixels) = current.file_limits()?;
                 if bytes == 0
-                    || bytes > crate::downloads::MAX_FILE_BYTES
+                    || bytes > max_bytes
                     || hash.len() != 64
                     || !hash
                         .bytes()
                         .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
                     || w == 0
                     || h == 0
+                    || w > max_dimension
+                    || h > max_dimension
+                    || u64::from(w) * u64::from(h) > max_pixels
                 {
                     return Err(invalid());
                 }
@@ -419,6 +441,137 @@ impl Storage {
 mod tests {
     use super::*;
     use crate::storage::{MIGRATIONS, migrate};
+    fn revision_snapshot(db: &Database) -> Vec<String> {
+        let mut statement = db
+            .connection
+            .prepare("SELECT * FROM downloads ORDER BY task_id")
+            .unwrap();
+        let columns = statement.column_count();
+        statement
+            .query_map([], |row| {
+                Ok((0..columns)
+                    .map(|column| format!("{:?}", row.get_ref(column).unwrap()))
+                    .collect::<Vec<_>>()
+                    .join("|"))
+            })
+            .unwrap()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap()
+    }
+    #[test]
+    fn download_revision_exhaustion_preserves_each_transition_without_real_coercion() {
+        for action in 0..3 {
+            let mut db = database();
+            let old = task(
+                &mut db,
+                Action::Create(Site::Yandere, 42, "/isolated/yandere-42-preview.jpg".into()),
+            );
+            db.connection
+                .execute(
+                    "UPDATE downloads SET revision=?1 WHERE task_id=?2",
+                    params![i64::MAX, old.task_id],
+                )
+                .unwrap();
+            let old = db.download_get(old.task_id).unwrap();
+            let before = revision_snapshot(&db);
+            let operation = match action {
+                0 => Action::Absent(old),
+                1 => Action::Prepare(old, 100, "a".repeat(64), 2, 2),
+                _ => Action::Finish(old, false, Some("cancelled".into())),
+            };
+            let result = db.download_action(operation);
+            assert_eq!(
+                revision_snapshot(&db),
+                before,
+                "action {action} mutated the exhausted row"
+            );
+            assert_eq!(result.unwrap_err().code, "storage");
+        }
+    }
+    #[test]
+    fn download_revision_exhaustion_rolls_back_startup_recovery_as_one_batch() {
+        for state in ["transferring", "completed"] {
+            let mut db = database();
+            for post in 1..=2 {
+                task(
+                    &mut db,
+                    Action::Create(
+                        Site::Yandere,
+                        post,
+                        format!("/isolated/yandere-{post}-preview.jpg"),
+                    ),
+                );
+            }
+            db.connection.execute("UPDATE downloads SET revision=?1,state=?2,needs_verification=0 WHERE task_id=2",params![i64::MAX,state]).unwrap();
+            let before = revision_snapshot(&db);
+            let result = recover(&db.connection);
+            assert_eq!(
+                revision_snapshot(&db),
+                before,
+                "startup recovery mutated {state} rows"
+            );
+            assert_eq!(result.unwrap_err().code, "storage");
+        }
+    }
+    #[test]
+    fn preparation_uses_authoritative_variant_format_and_dimension_limits_without_mutating_on_rejection()
+     {
+        let mut db = database();
+        for (index, (variant, format, maximum)) in [
+            ("preview", FileFormat::Jpeg, 512 * 1024),
+            ("sample", FileFormat::Jpeg, 8 * 1024 * 1024),
+            ("jpeg", FileFormat::Jpeg, 8 * 1024 * 1024),
+            ("original", FileFormat::Jpeg, 16 * 1024 * 1024),
+            ("original", FileFormat::Png, 8 * 1024 * 1024),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let initial = task(
+                &mut db,
+                Action::CreateFormat(
+                    Site::Yandere,
+                    (index + 1) as u64,
+                    format!("/test/{index}.{}", format.extension()),
+                    variant.into(),
+                    format,
+                ),
+            );
+            for (bytes, w, h) in [(maximum + 1, 1, 1), (1, 16385, 1), (1, 16384, 16384)] {
+                assert!(
+                    db.download_action(Action::Prepare(
+                        initial.clone(),
+                        bytes,
+                        "a".repeat(64),
+                        w,
+                        h
+                    ))
+                    .is_err()
+                );
+                let unchanged = db.download_get(initial.task_id).unwrap();
+                assert_eq!(unchanged.revision, initial.revision);
+                assert!(unchanged.sha256.is_none());
+            }
+            let mut forged = initial.clone();
+            forged.variant = if variant == "original" {
+                "sample"
+            } else {
+                "original"
+            }
+            .into();
+            assert_eq!(
+                db.download_action(Action::Prepare(forged, 1, "a".repeat(64), 1, 1))
+                    .unwrap_err()
+                    .code,
+                "cancelled"
+            );
+            let accepted = task(
+                &mut db,
+                Action::Prepare(initial, maximum, "a".repeat(64), 1, 1),
+            );
+            assert_eq!(accepted.expected_bytes, maximum);
+        }
+    }
     #[test]
     fn optional_task_read_distinguishes_absence_from_invalid_input_and_storage_failure() {
         let mut db = database();
@@ -518,7 +671,7 @@ mod tests {
         );
         assert!(original.task_id > 901);
         assert_eq!(original.filename().unwrap(), "yandere-22-original.jpg");
-        assert_eq!(original.file_limits().unwrap().0, 8 * 1024 * 1024);
+        assert_eq!(original.file_limits().unwrap().0, 16 * 1024 * 1024);
         assert!(
             db.download_action(Action::CreateVariant(
                 Site::Konachan,

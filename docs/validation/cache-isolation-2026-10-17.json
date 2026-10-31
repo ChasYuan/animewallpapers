@@ -1,0 +1,328 @@
+{
+  "date": "2026-10-17",
+  "tasks": [
+    "M1-03",
+    "M3-03",
+    "M5-02"
+  ],
+  "passed": true,
+  "implementation_checks_passed": true,
+  "status": "gui_receipt_contract_fixed_and_normal_fallback_passed_2026_10_18",
+  "checks": {
+    "ordinary_rust_passed": 587,
+    "smoke_rust_passed": 623,
+    "ignored_each": 12,
+    "frontend": "13 files passed; type check zero errors/warnings",
+    "cache_risk_tests": 18,
+    "deterministic_download_completion_red": "waker observed 0 permits instead of 1; .tools/runtime/download-completion-red.log",
+    "download_completion_green": "completion_wakes and 32-cycle initialization/two-slot regression passed",
+    "fmt": "passed",
+    "strict_clippy": "production fixes and strengthened cache test passed; final smoke-only stage/fallback addition compiled afterward, not re-Clippyed",
+    "validation_tools": "full unchanged suite plus 2 cache-isolation boundary tests passed"
+  },
+  "live": {
+    "a": "artifact marker too strict; rejected before window/network",
+    "b": {
+      "report": ".tools/runtime/cache-isolation-live-2026-10-17-b/normal/report.json",
+      "passed": false,
+      "cold_timeout_seconds": 150,
+      "last_stage": "cache-memory",
+      "receipt": null
+    },
+    "c": {
+      "report": ".tools/runtime/cache-isolation-live-2026-10-17-c/report.json",
+      "status": "completed_failed_timeout",
+      "last_observed_stage": "cache-cleanup; both memory loads reached release/cancel; no final receipt observed",
+      "normal_report": ".tools/runtime/cache-isolation-live-2026-10-17-c/normal/report.json",
+      "normal_report_sha256": "8647e23c4ae7a8f3603013482c26969f1d9da8bc680f6a8e8f9074d2cc75f7a5",
+      "result": {
+        "binary_sha256": "aa963b4170403a258ba3b9db357dd86a11cc7f8c544e489b933da95975f3e7fd",
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "scope": "jpeg-cache-only",
+        "passed": false,
+        "cold": {
+          "passed": false,
+          "exit_code": -15,
+          "timed_out": true,
+          "receipt": null
+        }
+      },
+      "fallback": "not_run; normal cold phase did not publish receipt"
+    }
+  },
+  "ordinary_release": {
+    "build_seconds": 25.55,
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "c7193ac90c95d58c34de948afc886d0491bb5c478d117db378afb0d3f50e9b8a",
+      "readiness": "own-pid-wm-state-normal",
+      "passed": true,
+      "duplicate_exit": 1,
+      "duplicate_refused": true,
+      "duplicate_page_started": null,
+      "first_survived": true,
+      "pending_unchanged": true,
+      "partial_preserved": true,
+      "lock_preserved": true,
+      "restart_ready": true,
+      "interrupted_paused": true,
+      "restart_partial_preserved": true
+    },
+    "restored": true
+  },
+  "limitations": [
+    "No physical input, long-term memory/performance budget or other-platform acceptance.",
+    "No claim of protection against continuous malicious same-UID races.",
+    "No credentials, remote writes, daily data, shared environment changes, commits/push/publication."
+  ],
+  "source_sha256": {
+    "src-tauri/src/resources/disk.rs": "bfc4421d420f2075ba26831c02bc913bf3049023ca417c5d3808b92f5dffe5ad",
+    "src-tauri/src/downloads.rs": "be6e8aa27316dd42a6bdc2dc64c7700e19a8508771614f7506f83f5938475464",
+    "src-tauri/src/downloads/tests.rs": "0a24c69bdc1f16b2a12ff92f745dab17818d9676d392d8a5ae56e07b6f5307d7",
+    "src-tauri/src/storage/startup.rs": "c3ce3d8dfe4bbef15905573583040aaeef02041814da3f07a74fe8026d196665",
+    "scripts/measure_cache_isolation.py": "513117860103364f4301e91055a845aa3f78d1aa81cc07a99458be9c725b5695",
+    "scripts/webview-cache-smoke.js": "77f2b7ac228826cb4e1c6c143168dbff970b8778fa87129b61cf894507889dd5"
+  },
+  "quota_at_stop": {
+    "five_hour_remaining_percent": 10,
+    "weekly_remaining_percent": 42
+  },
+  "followup_2026_10_18": {
+    "root_cause": "webview cache sample spread full PreviewReadStats; new optional fields violated deny_unknown_fields of PreviewCacheSample, so finish_smoke invoke rejected before producing receipt; cleanup was not blocked",
+    "red_log": ".tools/runtime/cache-smoke-receipt-red-2026-10-18.log",
+    "fix": "project only memoryHits/diskHits/networkAttempts/networkBytes; retain strict Rust DTO",
+    "script_contract_test": "actual script executed with extended resource stats; cold/warm/fallback passed",
+    "raw_report": ".tools/runtime/cache-isolation-live-2026-10-18-d/report.json",
+    "report_sha256": "365679aa25b58d4fcf5b9e6eec6a0168abc221a08676726c76d1e72fab37605a",
+    "binary_sha256": "17d85aab7846676f29952c5e52bff7e816447708bfba98b817b22180ea660a7b",
+    "cold": {
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 4,
+        "decoded": 4,
+        "stage": "cache-cold-complete",
+        "alert": "",
+        "connection": "cache-only",
+        "cache": {
+          "samples": [
+            {
+              "phase": "cold",
+              "decodeMs": 851.0,
+              "width": 300,
+              "height": 169,
+              "memoryHits": 0,
+              "diskHits": 0,
+              "networkAttempts": 1,
+              "networkBytes": 17816
+            },
+            {
+              "phase": "cold",
+              "decodeMs": 205.0,
+              "width": 252,
+              "height": 300,
+              "memoryHits": 0,
+              "diskHits": 0,
+              "networkAttempts": 1,
+              "networkBytes": 22205
+            },
+            {
+              "phase": "memory",
+              "decodeMs": 1.0,
+              "width": 300,
+              "height": 169,
+              "memoryHits": 1,
+              "diskHits": 0,
+              "networkAttempts": 0,
+              "networkBytes": 0
+            },
+            {
+              "phase": "memory",
+              "decodeMs": 2.0,
+              "width": 252,
+              "height": 300,
+              "memoryHits": 1,
+              "diskHits": 0,
+              "networkAttempts": 0,
+              "networkBytes": 0
+            }
+          ]
+        }
+      }
+    },
+    "warm": {
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 4,
+        "decoded": 4,
+        "stage": "cache-warm-complete",
+        "alert": "",
+        "connection": "cache-only",
+        "cache": {
+          "samples": [
+            {
+              "phase": "disk",
+              "decodeMs": 9.0,
+              "width": 300,
+              "height": 169,
+              "memoryHits": 0,
+              "diskHits": 1,
+              "networkAttempts": 0,
+              "networkBytes": 0
+            },
+            {
+              "phase": "disk",
+              "decodeMs": 6.0,
+              "width": 252,
+              "height": 300,
+              "memoryHits": 0,
+              "diskHits": 1,
+              "networkAttempts": 0,
+              "networkBytes": 0
+            },
+            {
+              "phase": "memory",
+              "decodeMs": 3.0,
+              "width": 300,
+              "height": 169,
+              "memoryHits": 1,
+              "diskHits": 0,
+              "networkAttempts": 0,
+              "networkBytes": 0
+            },
+            {
+              "phase": "memory",
+              "decodeMs": 3.0,
+              "width": 252,
+              "height": 300,
+              "memoryHits": 1,
+              "diskHits": 0,
+              "networkAttempts": 0,
+              "networkBytes": 0
+            }
+          ]
+        }
+      }
+    },
+    "fallback": {
+      "phase": {
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "live",
+          "posts": 4,
+          "decoded": 4,
+          "stage": "cache-cold-complete",
+          "alert": "",
+          "connection": "cache-only",
+          "cache": {
+            "samples": [
+              {
+                "phase": "cold",
+                "decodeMs": 740.0,
+                "width": 300,
+                "height": 169,
+                "memoryHits": 0,
+                "diskHits": 0,
+                "networkAttempts": 1,
+                "networkBytes": 17816
+              },
+              {
+                "phase": "cold",
+                "decodeMs": 202.0,
+                "width": 252,
+                "height": 300,
+                "memoryHits": 0,
+                "diskHits": 0,
+                "networkAttempts": 1,
+                "networkBytes": 22205
+              },
+              {
+                "phase": "memory",
+                "decodeMs": 1.0,
+                "width": 300,
+                "height": 169,
+                "memoryHits": 1,
+                "diskHits": 0,
+                "networkAttempts": 0,
+                "networkBytes": 0
+              },
+              {
+                "phase": "memory",
+                "decodeMs": 3.0,
+                "width": 252,
+                "height": 300,
+                "memoryHits": 1,
+                "diskHits": 0,
+                "networkAttempts": 0,
+                "networkBytes": 0
+              }
+            ]
+          }
+        }
+      },
+      "shared_inode_and_two_links": true,
+      "cache_files_unchanged": true,
+      "protected_index_unchanged": true,
+      "index_sha256": "bd231b1bab6e2ddf91913287fa6a59439004e1c79bfac3ac6026217969f41496",
+      "cache_file_count": 4
+    },
+    "normal_cache_unchanged": true,
+    "source_unchanged": true,
+    "binary_unchanged": true,
+    "checks": {
+      "ordinary_rust": 587,
+      "smoke_rust": 623,
+      "ignored_each": 12,
+      "frontend": "13 files and type check zero errors/warnings",
+      "tools": "full performance/validation groups plus actual JS script regression",
+      "strict_clippy": "all-targets all-features passed including prior final smoke supplement",
+      "fmt": "passed"
+    },
+    "ordinary_release": {
+      "build_seconds": 24.73,
+      "native": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "c7193ac90c95d58c34de948afc886d0491bb5c478d117db378afb0d3f50e9b8a",
+        "readiness": "own-pid-wm-state-normal",
+        "passed": true,
+        "duplicate_exit": 1,
+        "duplicate_refused": true,
+        "duplicate_page_started": null,
+        "first_survived": true,
+        "pending_unchanged": true,
+        "partial_preserved": true,
+        "lock_preserved": true,
+        "restart_ready": true,
+        "interrupted_paused": true,
+        "restart_partial_preserved": true
+      },
+      "diagnostic_markers_absent": true,
+      "production_commands_retained": true
+    }
+  },
+  "source_sha256_followup": {
+    "scripts/webview-cache-smoke.js": "569034cea852dddc82ff98d13952c242415323cd8f9af42573a888cd5eeb12ee",
+    "scripts/cache-smoke.test.mjs": "08b5ceef3836b10e6cee4b976656d12918db6fbf3e4f7a4f711ced78df0b332f",
+    "scripts/measure_preview_cache.py": "8be1a96c25ba7e664ab4ad910a3e8c42b387a45fc2aae4c23e25bdcd48181a8f",
+    "scripts/measure_cache_isolation.py": "513117860103364f4301e91055a845aa3f78d1aa81cc07a99458be9c725b5695"
+  }
+}

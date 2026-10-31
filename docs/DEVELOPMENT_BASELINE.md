@@ -1,8 +1,24 @@
 # 开发环境、工具链与数据目录
 
-整理基准：2026-10-12。当前优先本机原生试用，跨发行版AppImage／GNOME／Mac后移。此文件给出继续开发的环境与恢复边界，不重复逐轮验证；原始安装／版本经过见[历史快照](history/README.md)，验证见[索引](validation/README.md)。
+整理基准：2026-10-12。日常优先本机原生试用；2026-10-31 按用户要求新增隔离 AppImage 构建，GNOME／Mac 完整实机验收仍后移。此文件给出继续开发的环境与恢复边界，不重复逐轮验证；原始安装／版本经过见[历史快照](history/README.md)，验证见[索引](validation/README.md)。
 
-2026-10-14导航优化：版本表与桌面表各保留实际采集日期，本次没有重新采集或安装。已有环境的日常迭代直接用[README检查选择表](../README.md#按改动运行检查)；缺工具或环境变化才读安装段，GUI／性能交付才读测量段，清理／停用才读归属恢复段。以下候选场景和诊断参数不构成每轮必跑清单，当前任务从[TODO第2节](../TODO.md#2-下一轮起点)选择。
+## AppImage 1.0.1 隔离构建（2026-10-31）
+
+使用已有 `/usr/bin/podman`，通过 `scripts/appimage/podman.sh` 将 rootless 镜像、运行目录、临时目录全部限定在 `.tools/appimage-build/`；未安装或替换宿主系统包、共享工具链或桌面库。只把项目工作副本挂载为容器 `/workspace`，无宿主 home 或容器引擎 socket 挂载。构建工具复用项目 Node 26.11.1、npm 12.2.0、Rust 1.99.0 及离线缓存；Rust 使用 x86-64 通用 CPU 目标。
+
+Ubuntu 22.04 与 Alpine 3.21 基础镜像使用 Containerfile 中的固定摘要，实际安装包版本、构建日志和镜像身份保存于 `.tools/appimage-build/`。GTK 3.24.52 关闭 Tracker，AppImage runtime 从固定提交及匹配源包构建。应用编译／测试用 `--network=none --userns=keep-id`，源码下载单独联网；Xvfb 测试加 `--init`，不关闭 WebKit 沙箱。步骤和源码重建说明见 [构建说明](../scripts/appimage/README.md)。
+
+正式交付与源码保留在 `releases/1.0.1/`；构建缓存保留用于后续维护。清理时只删除已确认属于本项目的 `.tools/appimage-build/` 内容，先保留正式版本及需要的原始证据；不要运行全局容器清理或删除原有 `.tools/cargo`／`.tools/rustup`、旧包、试用数据。没有宿主配置变更需要恢复。
+
+2026-10-14导航优化：版本表与桌面表各保留实际采集日期，本次没有重新采集或安装。已有环境的日常迭代直接用[README检查选择表](DEVELOPMENT.md#按改动运行检查)；缺工具或环境变化才读安装段，GUI／性能交付才读测量段，清理／停用才读归属恢复段。以下候选场景和诊断参数不构成每轮必跑清单，当前任务从[TODO当前待办](../TODO.md#当前待办)选择。
+
+## 2026-10-28旧验证产物清理
+
+按用户要求整理当前开发状态，移除134份历史ELF测试程序副本（`anime-wallpaper-smoke`、`test-lib`、`download-transport-tests`、`file-writer-test`），保留最新path-whitespace固定smoke；26个无runtime的旧阶段包解压目录逐文件与对应压缩归档核对一致后移除。`.tools/runtime`与`.tools/trials`的`du -s -B1`合计减少47535710208字节（约44.27GiB）；文件明细、大小／时间与归档摘要在`.tools/cleanup/development-state-2026-10-28.json`，仅本机保存。
+
+全部阶段包压缩归档、E／D和带runtime的旧搜索包、受控写回a／b／c、普通Release、试用数据、隔离测试数据库／图片、报告、源码副本、截图及许可材料保留。Rust target（约111GiB）、工具链和依赖缓存未清，避免下轮全量重编译；runtime剩余约16GiB含数据库与证据，不按日期整目录删除。
+
+旧验证报告中的程序路径／摘要继续表示当时被测身份，不再保证可执行文件仍在。复测应按相应工具说明重新构建到新目录，使用新批次记录；当前源码不能复现旧二进制的逐字节身份。旧阶段包需要时从保留归档解压到新目录，不覆盖E／D或既有runtime。当前产物与下一项任务只见[TODO当前待办](../TODO.md#当前待办)。
 
 ## 已有本机基准
 
@@ -43,6 +59,19 @@
 
 ## 安装与日常运行
 
+2026-10-28定向核对发现宿主已为Node26.12.1／npm12.2.1，早期本轮检查实际复用该版本。现已从Node官方固定档案下载26.11.1（SHA256 `3883bfc73f9a680ca4eab04b196068aaaab1373ffa77d8fc1a4408222495b651`，与官方SHASUMS相符），从npm官方注册表下载12.2.0并校验其SHA512 integrity；均安全解压到项目专属目录，不运行安装脚本、不修改宿主。Node档案自带npm11.20.0，因此另保留`.tools/npm-12.2.0`，不把自带版本当作指定版本。安装回执在`.tools/runtime/pinned-node-2026-10-28/installation.json`。
+
+本机继续开发时，在仓库根目录的当前shell中先执行以下命令，使Node、npm及其构建子进程使用指定版本；不写shell配置：
+
+~~~bash
+export PATH="$PWD/.tools/pinned-node-bin:$PATH"
+export npm_config_cache="$PWD/.tools/npm-cache"
+node --version
+npm --version
+~~~
+
+该目录的node／npm／npx是分别指向本项目官方Node二进制及独立npm CLI的相对符号链接，未调用npm包中依赖安装布局的shell包装器。匹配26.11.1／12.2.0的完整离线16组通过，另内存重建前端与现有三份dist逐字节一致；不因此重做Rust或原生矩阵，不代表最终普通包已绑定。保留`.tools/node-v26.11.1-linux-x64`、`.tools/npm-12.2.0`、`.tools/pinned-node-bin`及对应下载供后续复用；清理时只删除这三个本项目目录和`.tools/downloads/node-v26.11.1-linux-x64.tar.xz`、`npm-12.2.0.tgz`，不处理宿主或共享工具。原始报告与回执继续保留。
+
 优先复用已有兼容环境。以下是新环境准备命令，不要求每轮执行，也不授予系统安装权限：
 
 ~~~bash
@@ -69,7 +98,9 @@ npm run rust -- fetch --locked --manifest-path src-tauri/Cargo.toml
 | .tools/target | Rust构建；普通Release为release/anime-wallpaper，smoke构建可能替换同路径 |
 | .tools/runtime/<批次> | 诊断日志、测试副本、专属XDG数据／图片缓存；归属／恢复／清理要求见对应报告 |
 | .tools/trial-data/{data,config,cache} | 仓库试用启动器数据，持久保留，不能当作可丢弃测试缓存 |
+| .tools/manual/2026-10-30/downloads | 本批原生目录选择与真实预览保存文件；与下载记录绑定，保留，不按临时缓存清理 |
 | .tools/trials/<快照>/runtime | 快照试用用户数据，与仓库启动器分开；更新程序保留runtime |
+| .tools/account-write/<批次> | 本机受控非smoke程序、固定图片清单与专用启动器；不是普通阶段包。--check不创建业务目录；具体写回获授权后才可启动独立runtime，不能作为临时测试数据随意清理 |
 | 常规Tauri应用数据／缓存目录 | 内部ID io.github.ChasYuan.animewallpaper；真实用户业务数据，不随工具／试用清理删除 |
 | src-tauri/migrations、Cargo.lock、package-lock.json、脚本 | 可复现配置，纳入Git；数据库、秘密、工具二进制、图片正文不提交 |
 
@@ -83,9 +114,21 @@ npm run rust -- clean --manifest-path src-tauri/Cargo.toml
 
 该命令会移除当前Release，试用前需重建；不删试用数据、已有工具或共享缓存。完全停用前核对.tools内每项归属和业务数据，不盲目rm整个目录，不全局自动卸载。具体批次临时文件／残留已记录在验证报告，本次整理不清理运行资源。
 
+### 本地恢复与历史工具前检
+
+2026-10-27的下载／启动恢复和大整数历史工具在运行前检查专用smoke协议、程序大小与复制摘要，输出必须是项目`.tools/runtime/`下尚不存在的直属批次目录。普通Release或缺少对应协议的旧smoke会被拒绝；不要用普通程序重试，也不要复用已有批次覆盖证据。Cargo测试可能改写共享debug程序，完整Rust检查结束后再构建并固定专用smoke副本；后续运行从该副本读取，不能根据共享路径名判断身份。debug构建仍需项目Vite服务，桌面预检须可确认解锁；受沙箱限制返回unknown时不能算可见运行通过。
+
+`measure_history_integer.py`只在自己的全新XDG内先生成25条查询／25条查看夹具，进程退出后修改该夹具的ID，再通过真实IPC／界面分页和两次重启审计原数字SQLite快照。不得指向日常数据库，输出也不能指向试用包runtime。仅在历史协议变化或相关回归需要时运行：
+
+~~~bash
+python3 scripts/measure_history_integer.py --binary .tools/runtime/<固定smoke批次>/anime-wallpaper-smoke --output .tools/runtime/history-integer-<新批次>
+~~~
+
+尖括号为需替换的路径占位，不能直接复制执行。本轮固定程序和成功批次见[历史无损整数证据](validation/history-list-states-2026-10-19.json)的`integer_wire_2026_10_27`；恢复工具误用与修复见[备份来源证据](validation/backup-list-partial-2026-10-19.json)。这类合成输入和专属数据检查不替代实体输入、普通Release日常使用或跨平台验收。
+
 ## 可见验证、性能与测试构建
 
-以下为场景入口，不是每轮必跑清单。环境未变化时复用已记录工具链；性能测量需记录本批实际显示模式与运行环境，可见验证仍需当批桌面前置检查。日常检查选择见 [README](../README.md#按改动运行检查)。
+以下为场景入口，不是每轮必跑清单。环境未变化时复用已记录工具链；性能测量需记录本批实际显示模式与运行环境，可见验证仍需当批桌面前置检查。日常检查选择见 [README](DEVELOPMENT.md#按改动运行检查)。
 
 测量前写清假设、单变量、匹配对照、判断与停止条件，检查脚本当前参数和已有报告；先短验方法与覆盖，必要时再长验。相同构建／采样器／列表／视口／后端与独立数据目录用于可比较对照，不混用不同批次推因果。2026-10-14异步缓存清除完成及unique／stable-offline对照已完成且未证实改善，后文保留复现方法，不作为默认接续动作。记录原始数据和代码／采样器来源，业务终态、资源释放、输入和呈现分别验收。
 
@@ -101,7 +144,11 @@ python3 scripts/check_desktop.py
 
 测试构建和正常产物必须区分：
 
+受控写回另用`account-write`＋命令级`VITE_ACCOUNT_WRITE=1`构建；正式准备须经Tauri入口同步重建前端。`prepare_account_write.py --binary ... --output .tools/account-write/<全新批次> --post-id ...`仅复制到独立目录并核对身份／非smoke／前端开关声明，V2还要求可恢复的0→3／3→0；其父目录须预先在项目内建立。专用`run.py --check`不启动业务目录；`--enable-controlled-session`只在具体记录写回已授权后使用，数据固定在本批runtime。当前C与范围见TRIAL，a／b旧V1快照已移除执行权限并由新启动器拒绝。特殊构建会暂占默认Release路径，准备后须恢复普通构建；不替换普通E／D或复制日常数据，不因每轮迭代重建受控材料。
+
 当前两种构建共用 `.tools/target/release/anime-wallpaper`，恢复普通产物只在测试构建覆盖该路径后需要；未启用测试特性的普通离线迭代无需例行构建／恢复。后续如分离测试 target 与启动路径，应同时调整测量脚本和试用入口；本轮未改动这些路径。
+
+2026-10-27保存搜索大整数复验可用`npm run tauri -- build --debug --no-bundle --features smoke-test -- --locked --offline`，然后`python3 scripts/measure_saved_integer.py --binary .tools/target/debug/anime-wallpaper --output .tools/runtime/saved-integer-<新批次>`；保留普通Release。工具在桌面／新目录前核对专有标记，仅修改本批种子进程退出后的固定甲／乙规则ID，再以相同固定程序验证操作和两次重启；拒绝其他夹具／路径，SQLite结构及原乙spec字节保持。该工具与合成事件不替代用户数据、实体输入或跨平台验收；相关风险已纳入test:validation。
 
 ~~~bash
 VITE_ANIMEWALLPAPER_PERFORMANCE=1 npm run tauri -- build --no-bundle --features smoke-test -- --locked --offline
@@ -194,6 +241,74 @@ python3 scripts/measure_download_space.py --pressure inodes --test-binary <同�
 
 ### 锁定公开依赖公告查询（2026-10-16）
 
-`python3 scripts/query_dependency_advisories.py --output .tools/runtime/dependency-advisories-<新批次>`使用已有锁与许可清单绑定，只向官方OSV查询公开注册表包名／版本，需要网络；`--details --output <已有完整批次>`仅补读命中公告，不重新查询版本。脚本保留原始响应及来源摘要，有界／分页／阳性对照失败不会视为无命中。离线风险测试纳入`npm run test:validation`，当前7组41项；本批仅完成审视，未修复依赖，不可作为安全发行确认。范围、命中分类及接续验收见[公告审视](validation/dependency-advisories-2026-10-16.md)。
+`python3 scripts/query_dependency_advisories.py --output .tools/runtime/dependency-advisories-<新批次>`使用已有锁与许可清单绑定，只向官方OSV查询公开注册表包名／版本，需要网络；`--details --output <已有完整批次>`仅补读命中公告，不重新查询版本。脚本保留原始响应及来源摘要，有界／分页／阳性对照失败不会视为无命中。离线风险测试纳入`npm run test:validation`；查询完成不等于依赖修复或安全发行确认。2026-10-27已按官方公告更新三个兼容补丁版并完成普通Release／TLS及隔离下载回归，工具与缓存均复用项目专属目录，无宿主安装或升级。范围、命中分类及接续验收见[公告审视](validation/dependency-advisories-2026-10-16.md)。
 
 2026-10-16明确变体像素验收：复用现有Pillow及smoke构建，`python3 scripts/measure_render_validation.py --variant original --post-id 1270411 --image-format png --output .tools/runtime/<全新批次>`；专用JPEG改`--variant jpeg --post-id 1270411`，原JPEG改original／1262252，Sample回归改sample／1270411。variant隐含显式匿名live读取，post必须是Safe公开ID，image-format仅original允许png；旧产物无专属协议在GUI前拒绝。每批新XDG，本地收藏夹具添加后移除，无账号或源站写回；只捕获本窗口合成PNG，不采集桌面。参考文件JPEG／Original带-source后缀，避免PNG原件与截图同名；采样器及实现源码／锁文件随最终批冻结。当前RGB PNG像素通过；透明／16位PNG仅离线解码，不冒称相应显示验收；普通Release恢复见日志。
+
+2026-10-16启动核验规模：普通前端＋smoke Release后，先执行`python3 scripts/measure_download_recovery_scale.py --count 100 --output .tools/runtime/download-recovery-scale-<新批次>`，方法通过才以同构建／同来源执行`--count 1000 --method <短验report.json> --output <另一专属目录>`。每次由应用初始化独立XDG空库后退出，再只填入本批生成的JPEG和完成记录；下一进程复用生产24条／250ms／单许可。仅smoke增加只读观察脚本／有界回执，不增加生产恢复hook。复用已有Pillow，无安装依赖；预检磁盘余量，不耗尽宿主空间。结束恢复普通Release，实际结果与限制见[启动核验规模](validation/download-writer-2026-10-12.md#生产节奏的百条与千条启动核验2026-10-16深夜)。
+
+2026-10-16来源证明核验复用宿主已有npm12.2.1附带sigstore5.0.0（只读`/usr/lib/node_modules/npm`），无安装／全局改动。官方TUF缓存仅本项目`.tools/runtime/sigstore-tuf-2026-10-16`，精确提交Git树／原文和原失败保留`.tools/runtime/rolldown-provenance-2026-10-16`；日常运行不依赖该工具。验证命令：`node scripts/verify_npm_provenance.mjs docs/licenses/upstream/rolldown-1.2.13-attestations.json package-lock.json /usr/lib/node_modules/npm .tools/runtime/sigstore-tuf-2026-10-16 --offline`。首次在线核验需去掉`--offline`并按网络权限流程执行；离线缓存不全／过期拒绝，不回退联网。其他主机应传实际已有npm目录；不自动安装工具。
+
+2026-10-17持续回环竞争方法：仅smoke构建（无需VITE测量桥）后，`python3 scripts/measure_competition_local.py --output .tools/runtime/competition-local-<新批次> --control --refresh-hz <实际模式>`，同构建另用新目录去掉`--control`运行双下载。固定千条SVG、两张生成JPEG、约14秒／正文、30秒浏览；仅本进程127.0.0.1、生产协调与单后台槽、专属XDG／只读桌面与进程树采样，不访问源站或用户数据。先方法短验；协议／源码／文件及库审计失败不进入长验。b实测匹配组来源保留runtime；结束恢复普通构建并检查测试命令剔除。无宿主工具安装或网络服务配置。
+
+2026-10-17较大原JPEG：`sample_probe <全新项目runtime目录> original 1270585 --large-original-jpeg`为独立16MiB正文调查，沿用20秒请求时限；应用当前JPEG原文件16MiB，其他保存／查看预算分别保留。真实详情与六阶段用`python3 scripts/measure_downloads.py --output <新runtime目录> --original --post-id 1270585 --recovery-faults --retry --detail-save`；该选项只在本批种入公开本地收藏后经实际详情按钮保存，200ms采样进程树，不操作日常记录。持久副本核验工具`measure_large_original_backup.py --output <该批目录>`，a失败且备份已发布时可显式`--resume`，只核验既有备份并保留独立b证据。固定版本源码／二进制／原图只在忽略的runtime保留，无系统变更；继续验证使用新目录／保留现有证据，不批量覆盖。
+
+2026-10-17系统依赖准备：`python3 scripts/collect_system_runtime.py --output <项目内全新JSON> --raw .tools/runtime/<全新目录>`。仅对本项目可信普通二进制复用/usr/bin/ldd、readelf及pacman -Q；不执行安装／网络。拒绝加载器覆盖与既有证据路径，局部环境，命令15秒／输出1MiB返回后检查，库512条／每库512MiB／总4GiB，许可文件每包256份／每份4MiB。返回后输出检查不是硬内存隔离。许可读取限/usr/share/licenses，根外记录未读。当前最终加载器名称别名绑定未过，工具尚不能单凭初始成功标志作为完整验收；原始输出／源码在system-runtime-2026-10-17-b。
+
+2026-10-18图片绘制路径诊断：测量构建可在`--scenario stability --instrumentation light --image-visibility visible|hidden`下比较网格img的CSS可见性；仅离线SVG、正常预览、独立URI及无其他干预，保留加载／decode和布局。每段读取当前图片计算样式／解码／正布局尺寸，缺项拒绝；旧产物在开窗前由`ANIMEWALLPAPER_IMAGE_VISIBILITY_V1`拒绝。先各60秒方法短验，匹配600秒须同固定副本及冻结采样器；隐藏组不是图片浏览验收，生产显示不受影响。范围／判断及停止条件见性能报告对应章节。
+
+2026-10-18容量验收：先`npm run rust -- build --release --locked --offline --manifest-path src-tauri/Cargo.toml --example backup_scale_probe`准备项目内生成器，配合smoke构建，运行`python3 scripts/measure_backup_scale.py --count 2 --refresh-hz <实际Hz> --output .tools/runtime/backup-scale-<全新批次>`；32MiB方法通过后count=8验精确128MiB。只向新建专属XDG写入生成JPEG及副本，检查源／归档／持久恢复SHA与独立inode；注释填充不模拟复杂像素或冷盘。普通产物不含该UI注入，结束后恢复普通Release。
+
+2026-10-18可执行映射观察：`measure_mapping_residency.py --binary <已冻结smoke副本> --duration-seconds 60 --refresh-hz <实际Hz> --output <全新目录>`，复用离线SVG light场景，每10秒仅对本次树中的固定目标WebView有界双扫描smaps；只保存计数，布局变化／字段缺项为未知，快照非原子，不改引擎。历史全树短验超成本；本批目标短验p95约80.73ms但4/6覆盖未过，未做600秒。最多一次35ms内布局变化后的完整重读，全部耗时计入100ms原门槛；不同布局不拼接，具体后续以TODO当前待办为准。
+
+2026-10-18大原JPEG面板：smoke构建配合已有backup_scale_probe，运行`python3 scripts/measure_large_download_ui.py --output .tools/runtime/backup-scale-download-ui-<新批次>`。仅本批生成两张16MiB JPEG及独立合成进度目录，验证UI清理取消／确认与图片SHA保留；产物预检要求两个专属协议，结束恢复普通Release。
+
+### 2026-10-18本机阶段打包
+
+复用现有项目环境，普通Release执行 `npm run tauri -- build --no-bundle -- --locked --offline`；随后 `python3 scripts/package_trial.py --binary .tools/target/release/anime-wallpaper --output .tools/trials/animewallpapers-local-trial-2026-10-18 --date 2026-10-18`。脚本只建新目录，不覆盖已有包；包含二进制、启动器、许可与manifest，ldd仅核对当前本机闭包，不证明跨发行版兼容。启动器进程内XDG指向包内runtime，复用原X11／DMABUF兼容变量，不修改宿主；包位于忽略目录，未提交／上传。旧包、共享环境、日常数据均保留。GUI验证数据在.tools/runtime的独立目录，包与摘要见TRIAL及local-trial-package证据。
+
+### 活动恢复副本的普通包升级（2026-10-19）
+
+仅针对该验收缺口执行：`python3 scripts/measure_trial_selection_upgrade.py --previous <旧普通包目录> --candidate <新普通包目录> --smoke <含恢复选择V4的冻结测试程序> --fixture <项目.tools/runtime中已核验的单Sample快照> --output .tools/runtime/trial-selection-upgrade-<新批次>`。工具只创建新安装目录，复用生产选择／返回UI准备、普通包启动器与本次PID窗口；分别等目标库历史推进和后台图片核验，再检查数据／选择绑定／目录身份与图片独立SHA／inode。不会迁移runtime或读日常数据，不等于实体操作验收。风险检查为`python3 scripts/trial_selection_upgrade_test.py`，纳入test:validation；本批方法与边界见final-local-package-2026-10-19证据。
+
+### 原生窗口关闭／在途下载（2026-10-19）
+
+需带smoke测试构建和解锁KDE桌面，运行`python3 scripts/measure_window_close.py --output .tools/runtime/window-close-<新批次>`。仅新XDG、Rust生成JPEG与127.0.0.1临时服务；先完成一项，再在第二项正文中调用本窗口GTK关闭，要求真实Tauri CloseRequested、mapped及退出码0，第二进程核验暂停／完整文件与偏好。不是实体标题栏、普通构建、正文写盘途中或源站验收。结束须恢复普通Release；工具风险测试为`python3 scripts/window_close_test.py`。来源与原始批次见window-close-2026-10-19证据，不作每轮默认测量。
+
+### 2026-10-22 C包运行库材料追加
+
+沿用已有宿主工具及项目环境，无安装／全局配置变更。新鲜原始采集 `.tools/runtime/system-runtime-2026-10-22-c.json` 已校验直接绑定，143库／96包／85个列明许可文件，列明路径错误0，28包无独立列明许可文件。`package_trial.py --system-runtime` 仅接受专用runtime路径下与同程序、当前采集器严格绑定的完整原始材料；原文字节随C包保存，系统库二进制与许可原文不打包。dlopen、WebKit子进程、GPU运行时对象、完整许可／其他系统兼容仍未覆盖，不将材料绑定当发行验收。详见[最终阶段证据](validation/final-local-package-2026-10-22.json) ordinary_c。用户随后主动暂停，未启动进一步动态对象调查。
+
+### 普通程序运行时对象来源（2026-10-23准备，当前环境未通过）
+
+`scripts/collect_runtime_objects.py --binary <项目.tools内已核验普通程序> --output .tools/runtime/runtime-objects-<全新批次>` 仅在映射／磁盘设备视图一致且桌面解锁时运行：独立XDG、固定普通副本、十次一秒可执行ELF映射，绑定设备／inode／磁盘字节和包声明，不读其他进程参数／环境／内存正文。12项工具风险纳入`test:validation`。不替代静态闭包、许可全文、真实日常使用或跨平台验收。
+
+普通22日C的首批观察因映射设备(0,35)与可见文件设备(0,38)不同而未通过；inode相同不推断等价。自进程普通和审批后对照相同，map_files访问errno1，未绕过；最终采集器先检查自身视图，拒绝时不创建输出或启动GUI。条件未变不重复运行，原始记录与限制追加[22日最终包证据](validation/final-local-package-2026-10-22.json)。旧包与日常数据未改写。
+
+
+2026-10-27运行库许可材料：新工具`package_system_license_texts.py`仅用现有Python标准库、包数据库与已有采集器，不安装依赖。输出限定项目`.tools/runtime/system-license-texts-*`，以原文字节SHA去重，普通tar成员／固定时间戳，可独立重现；完整原始包元数据只在本地核对，交付只含包名／版本／许可投影和原始摘要、包静态文件列表与同一运行库快照。`package_trial.py --include-system-license-texts`只能与同程序`--system-runtime`一起使用，生成前后核对原件，仍不复制系统库二进制或业务数据。
+
+本次旧26日D快照因4个宿主包版本已变化而拒绝，未改写旧证据。现有普通程序`1bee7a2e…ed289`的新快照／原始包元数据在`.tools/runtime/system-runtime-2026-10-27-license-source.json`及同名前缀`-raw/`；最终schema2材料在`system-license-texts-2026-10-27-d/`和`-e/`，同一277成员归档，两次字节一致；b/c的schema1含完整本机包元数据，仅保留本地历史并加禁用说明，打包器拒绝该协议。仅供继续审视，当前程序不含本轮新代码；未来重建后不得直接复用该快照。无系统安装、更改、运行库映射复验或新的应用阶段包，保留原件；后续清理只处理这些本轮专属目录，日常数据和共享缓存不动。
+
+
+### GTK隔离构建原型（2026-10-28）
+
+仅为M5-05技术备选；根目录`.tools/runtime/gtk-trackerless-2026-10-28`约249MiB，保留以便续查，不进入应用日常工具链。GTK3.24.52及GLib2.90.1档案与GNOME官方摘要相符；Wayland协议1.49来自Gentoo官方镜像，按冻结Manifest的BLAKE2B／SHA512核对，未声称验证上游PGP或固定Manifest提交。原件、来源、准备脚本及工具摘要在同目录。宿主Meson／Ninja和GLib生成器缺失，使用此目录`build-env`的Python3.14 venv，Meson1.9.1／Ninja1.13.0 wheel以哈希锁离线安装；GLib同版本官方源码生成器经`native-tools.ini`注入，不覆盖宿主pkg-config或/usr/bin。
+
+本批先以相同工具配置Wayland协议，仅使用生成的`build-protocols/meson-uninstalled` pkg-config文件指向原XML，未执行install。以下命令复用已核验来源和已配置目录；新建批次应先核验同目录`download.json`／`tools.json`／`glib-tools.json`／`wayland-protocols-1.49.json`并准备相应工具，不能照搬未知下载：
+
+```sh
+export PATH="$PWD/.tools/runtime/gtk-trackerless-2026-10-28/build-env/bin:$PATH"
+export PKG_CONFIG_PATH="$PWD/.tools/runtime/gtk-trackerless-2026-10-28/build-protocols/meson-uninstalled"
+meson setup .tools/runtime/gtk-trackerless-2026-10-28/build-dual .tools/runtime/gtk-trackerless-2026-10-28/source/gtk-3.24.52 --prefix "$PWD/.tools/runtime/gtk-trackerless-2026-10-28/prefix-dual" --native-file .tools/runtime/gtk-trackerless-2026-10-28/native-tools.ini --libdir lib --buildtype release --wrap-mode nodownload -Dtracker3=false -Dwayland_backend=true -Dx11_backend=true -Dgtk_doc=false -Dman=false -Dintrospection=false -Ddemos=false -Dexamples=false -Dtests=false -Dinstalled_tests=false
+ninja -C .tools/runtime/gtk-trackerless-2026-10-28/build-dual -j4 gdk/libgdk-3.so.0.2420.32 gtk/libgtk-3.so.0.2420.32
+```
+
+以上变量只应在任务子shell使用。实际已配置目录可直接执行ninja，不需wipe／重新下载。未执行`meson install`、ldconfig、系统包安装或全局配置修改，prefix目录并未组装。测试只对子进程设置`LD_LIBRARY_PATH=<root>/build-dual/gtk:<root>/build-dual/gdk`，并以`LD_DEBUG=libs LD_DEBUG_OUTPUT=<root>/loader-<批次>`绑定加载器记录；普通采集器继续拒绝覆盖，不将此原型冒充标准系统快照。ldd -r的返回码0也可能附未解析符号，必须检查正文；X11-only对照即有5处。
+
+现有冻结smoke `download-list-states-2026-10-28-integer-green/anime-wallpaper-smoke`先经原`measure_identity.py`检查X11；Wayland用同根目录的冻结副本，只将GDK_BACKEND改为wayland，并将副本的仓库根定位固定回本项目，原路径／产物／数据限制不变。首次副本根定位错误在创建输出前拒绝，原文件／日志保留。新数据分别在`download-list-states-2026-10-28-gtk-trackerless`及`...-gtk-wayland`，各77项、完整性／外键和五表零写入通过；这不是实体输入、全部Wayland／日常、真实账号或最终包验收。
+
+需要清理时先确认没有进程仍使用此原型，再仅移除上述本次专属目录中的build-env、build/build-x11/build-dual/build-protocols或其全部根目录；须先按证据需要保存report、来源、摘要、源码档案、脚本和日志。两个测试输出的程序／数据亦须按其报告核对后单独处理。无需卸载宿主组件或恢复全局变量，日常库、E／D、普通Release与共享缓存不得清理。当前完整原始材料保留，详情见[同一许可范围证据](validation/native-license-scope-2026-10-28.json)。
+
+
+同一原型补验原生目录选择器：冻结`measure_favorite_export_directory-wayland.py`只将原工具的GDK_BACKEND由x11改为wayland，保留所有路径／数据限制，经PYTHONPATH指向原scripts复用启动器。输出`favorite-export-directory-2026-10-28-gtk-wayland`及`...-modules`各三阶段通过；后者唯一增加本进程`GTK_PATH=/usr/lib/gtk-3.0`，两个已有KDE模块实际初始化，6条加载提示消失。此环境没有进入产品启动器；不以合成原生响应代替实体输入、IME或Portal验收。原型运行库数据／locale仍未安装，GTK_PATH不能解决所有编译前缀／重定位问题。两个模块的发行包字节、官方源档案和源码头不同许可表达式另存kde-module-license-report.json；该包在前次静态闭包外，是新增动态审视范围，未作为系统原文28项已解决。当前目录约250MiB，保留上述原件和检查证据，无共享环境恢复项。

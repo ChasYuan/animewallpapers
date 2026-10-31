@@ -2,6 +2,8 @@ pub mod account_read;
 pub mod collection_check;
 pub mod identity;
 pub mod lookup;
+#[cfg(test)]
+mod period_ranking_tests;
 pub mod popular;
 pub mod sample;
 mod tag_types;
@@ -38,7 +40,30 @@ pub fn list_url(spec: &SearchSpec) -> Result<Url, AppError> {
         .append_pair("page", &spec.page.to_string())
         .append_pair("limit", &spec.limit.to_string());
     let spec = spec.normalized()?;
+    let period_range = match spec.discovery {
+        crate::core::query::Discovery::RankedPeriod { period, date } => {
+            Some(crate::core::query::calendar_date_range(period, date))
+        }
+        _ => None,
+    };
     let mut tags = spec.tags;
+    if let Some(range) = &spec.date_range {
+        use crate::core::query::{civil_date, epoch_day};
+        tags.push(format!(
+            "date:{}..{}",
+            range
+                .min
+                .map(|d| civil_date(epoch_day(d)))
+                .unwrap_or_default(),
+            range
+                .max
+                .map(|d| civil_date(epoch_day(d)))
+                .unwrap_or_default()
+        ));
+    }
+    if let Some(range) = period_range {
+        tags.push(format!("date:{range}"));
+    }
     tags.extend(spec.excluded_tags.iter().map(|tag| format!("-{tag}")));
     if let Some(tag) = spec.rating.tag() {
         tags.push(tag.to_owned());
@@ -90,7 +115,11 @@ pub fn list_url(spec: &SearchSpec) -> Result<Url, AppError> {
         }
         tags.push("-flash".into());
     }
-    if spec.sort == crate::core::query::Sort::Score {
+    if spec.sort == crate::core::query::Sort::Random
+        || spec.discovery == (crate::core::query::Discovery::Random {})
+    {
+        tags.push("order:random".into());
+    } else if spec.sort == crate::core::query::Sort::Score {
         tags.push(
             if spec.direction == crate::core::query::Direction::Asc {
                 "order:score_asc"
@@ -237,6 +266,16 @@ where
     if spec.is_popular() {
         return Err(AppError::new("query_unverified", "热门网页回退尚未验证"));
     }
+    if spec.api_only() {
+        if preference == ConnectionPreference::Webpage {
+            return Err(AppError::new(
+                "webpage_unverified",
+                "时段评分排行请使用自动或API连接",
+            ));
+        }
+        // 日期筛选仅核验API契约；错误不静默退回另一种查询。
+        return api().await;
+    }
     if preference == ConnectionPreference::Webpage {
         if !webpage::verified(spec.site) {
             return Err(AppError::new(
@@ -281,6 +320,12 @@ pub async fn parse_body(
     // 把额度移入阻塞任务，调用方取消后也保持限额，直到解析确实完成。
     tauri::async_runtime::spawn_blocking(move || {
         let _permit = permit;
+        if spec.api_only() && connection != ConnectionPath::Api {
+            return Err(AppError::new(
+                "discovery_unavailable",
+                "时段评分排行需要源站API实时读取",
+            ));
+        }
         if spec.is_popular() {
             if connection != ConnectionPath::Api {
                 return Err(AppError::new(
@@ -364,7 +409,13 @@ pub async fn parse_body(
                 posts,
                 connection,
                 fallback_reason: None,
-                has_next: None,
+                has_next: if spec.sort == crate::core::query::Sort::Random
+                    || spec.discovery == (crate::core::query::Discovery::Random {})
+                {
+                    Some(false)
+                } else {
+                    None
+                },
             })
         }
     })
@@ -481,6 +532,35 @@ pub fn parse_api_list(body: &[u8], spec: &SearchSpec) -> Result<Vec<ParsedPost>,
         return Err(AppError::contract());
     }
     let page: RawApiPage = serde_json::from_slice(body).map_err(|_| AppError::contract())?;
+    if let crate::core::query::Discovery::RankedPeriod { period, date } = spec.discovery {
+        let (start, end) = crate::core::query::ranking_bounds(period, date);
+        if page.posts.iter().any(|post| {
+            post.created_at
+                .is_none_or(|value| value < start || value >= end)
+        }) || page
+            .posts
+            .windows(2)
+            .any(|pair| pair[0].score < pair[1].score)
+        {
+            return Err(AppError::new(
+                "ranking_contract",
+                "时段评分排行的上传日期或分数顺序不符合预期",
+            ));
+        }
+    }
+    if let Some(range) = &spec.date_range {
+        use crate::core::query::epoch_day;
+        if page.posts.iter().any(|post| {
+            post.created_at.is_none_or(|time| {
+                range.min.is_some_and(|date| time < epoch_day(date) * 86400)
+                    || range
+                        .max
+                        .is_some_and(|date| time >= (epoch_day(date) + 1) * 86400)
+            })
+        }) {
+            return Err(AppError::new("date_contract", "源站返回的日期超出所选范围"));
+        }
+    }
     let mut posts = parse_posts(page.posts, spec)?;
     for item in &mut posts {
         item.post.tag_types = item
@@ -511,6 +591,8 @@ pub async fn list_body(client: &Client, spec: &SearchSpec) -> Result<Vec<u8>, Ap
 #[derive(Deserialize)]
 struct RawPost {
     id: u64,
+    #[serde(default)]
+    created_at: Option<i64>,
     width: u32,
     height: u32,
     author: String,
@@ -695,6 +777,8 @@ pub fn parse_list(body: &[u8], spec: &SearchSpec) -> Result<Vec<ParsedPost>, App
 }
 
 fn parse_posts(raw: Vec<RawPost>, spec: &SearchSpec) -> Result<Vec<ParsedPost>, AppError> {
+    // Core Post数值直接经过JS；本地i64档案使用独立无损IPC，不在此截断或转换。
+    const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
     if raw.len() > spec.limit as usize {
         return Err(AppError::contract());
     }
@@ -702,6 +786,8 @@ fn parse_posts(raw: Vec<RawPost>, spec: &SearchSpec) -> Result<Vec<ParsedPost>, 
     let mut result = Vec::new();
     for p in raw {
         if p.id == 0
+            || p.id > MAX_SAFE_INTEGER
+            || p.score.unsigned_abs() > MAX_SAFE_INTEGER
             || p.width == 0
             || p.height == 0
             || p.author.len() > 512
@@ -825,6 +911,75 @@ mod tests {
     fn spec() -> SearchSpec {
         SearchSpec::new(Site::Yandere, Rating::All, 1, 24)
     }
+    fn numeric_contract_body(field: &str, value: serde_json::Value, api: bool) -> Vec<u8> {
+        let mut posts: serde_json::Value =
+            serde_json::from_slice(include_bytes!("../fixtures/yandere-safe.json")).unwrap();
+        posts.as_array_mut().unwrap().truncate(1);
+        posts[0][field] = value;
+        serde_json::to_vec(&if api {
+            serde_json::json!({"posts":posts,"tags":{}})
+        } else {
+            posts
+        })
+        .unwrap()
+    }
+    #[test]
+    fn source_ids_must_be_safe_numeric_ipc_in_api_and_html_parsing() {
+        for api in [false, true] {
+            for id in [9_007_199_254_740_992_u64, u64::MAX] {
+                let body = numeric_contract_body("id", serde_json::json!(id), api);
+                let result = if api {
+                    parse_api_list(&body, &spec())
+                } else {
+                    parse_list(&body, &spec())
+                };
+                assert!(result.is_err(), "accepted unsafe source id {id}");
+            }
+        }
+    }
+    #[test]
+    fn source_scores_must_be_safe_numeric_ipc_in_api_and_html_parsing() {
+        for api in [false, true] {
+            for score in [
+                9_007_199_254_740_992_i64,
+                -9_007_199_254_740_992,
+                i64::MIN,
+                i64::MAX,
+            ] {
+                let body = numeric_contract_body("score", serde_json::json!(score), api);
+                let result = if api {
+                    parse_api_list(&body, &spec())
+                } else {
+                    parse_list(&body, &spec())
+                };
+                assert!(result.is_err(), "accepted unsafe source score {score}");
+            }
+        }
+    }
+    #[test]
+    fn safe_source_integer_edges_are_preserved_without_changing_local_i64_contract() {
+        for api in [false, true] {
+            for score in [-9_007_199_254_740_991_i64, 9_007_199_254_740_991] {
+                let body = numeric_contract_body("score", serde_json::json!(score), api);
+                let result = if api {
+                    parse_api_list(&body, &spec())
+                } else {
+                    parse_list(&body, &spec())
+                }
+                .unwrap();
+                assert_eq!(result[0].post.aggregate_score, score);
+            }
+            let body =
+                numeric_contract_body("id", serde_json::json!(9_007_199_254_740_991_u64), api);
+            let result = if api {
+                parse_api_list(&body, &spec())
+            } else {
+                parse_list(&body, &spec())
+            }
+            .unwrap();
+            assert_eq!(result[0].post.post_id, 9_007_199_254_740_991);
+        }
+    }
     #[test]
     fn typed_api_preserves_queries_without_adding_account_fields_to_webpage() {
         let base = list_url(&spec()).unwrap();
@@ -916,7 +1071,10 @@ mod tests {
         for (field, invalid) in [
             ("md5", serde_json::json!("f".repeat(32))),
             ("file_ext", serde_json::json!("png")),
-            ("file_size", serde_json::json!(sample::MAX_SAMPLE_BYTES + 1)),
+            (
+                "file_size",
+                serde_json::json!(sample::MAX_ORIGINAL_JPEG_BYTES + 1),
+            ),
             (
                 "file_url",
                 serde_json::json!("https://other.invalid/private.jpg"),

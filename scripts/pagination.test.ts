@@ -1,12 +1,26 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_PAGE, Pagination } from '../src/lib/pagination.ts';
+import { MAX_PAGE, Pagination, mergePageWindow, type WindowPage } from '../src/lib/pagination.ts';
 import type { Page, Post, Site } from '../src/lib/contracts.ts';
 
 function post(id: number, site: Site = 'yandere', token = `fresh-${id}`): Post {
   return { site, postId: id, previewToken: token, width: 300, height: 200,
     uploader: '', contentRating: 'safe', aggregateScore: 0, tags: [], tagTypes: {}, sourceUrl: null, imageVariants: [] };
 }
+
+test('连续二十页仅保留五页，回滚补页去重且不修改旧窗口', () => {
+  let pages: WindowPage[] = [];
+  for (let page = 1; page <= 20; page++) {
+    pages = mergePageWindow(pages, {page,posts:Array.from({length:48},(_,i)=>post(page*100+i))});
+    assert.ok(pages.length <= 5); assert.ok(pages.flatMap(item=>item.posts).length <= 240);
+  }
+  assert.deepEqual(pages.map(item=>item.page),[16,17,18,19,20]);
+  const prior = pages;
+  pages = mergePageWindow(pages,{page:15,posts:[post(1500),post(1500),post(1600)]},true);
+  assert.deepEqual(pages.map(item=>item.page),[15,16,17,18,19]);
+  assert.deepEqual(pages[0].posts.map(item=>item.postId),[1500]);
+  assert.equal(prior[0].page,16);
+});
 function result(page: number, ids: number[], hasNext: boolean | null = null): Page {
   return { page, posts: ids.map((id) => post(id)), mode: 'live', connection: 'api', fallbackReason: null, hasNext };
 }

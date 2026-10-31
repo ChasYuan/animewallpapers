@@ -4,21 +4,25 @@ use serde::{Deserialize, Serialize};
 use std::{path::PathBuf, sync::mpsc, time::Duration};
 use tokio::sync::oneshot;
 pub(crate) mod download_directory;
+mod download_preferences;
 pub mod download_tasks;
 mod export;
 mod export_file;
 mod favorites;
 mod history;
 mod import;
+pub(crate) mod ipc_integer;
 mod lifecycle;
 pub mod mirror;
 mod searches;
 pub mod snapshots;
 mod startup;
+pub(crate) use startup::self_contained_journal;
 pub mod sync_queue;
 mod viewed;
+pub use download_preferences::DownloadPreference;
 pub use export_file::ExportReceipt;
-pub use favorites::{FavoriteBatch, FavoriteKey, FavoritePage, FavoriteQuery};
+pub use favorites::{FavoriteBatch, FavoriteKey, FavoritePage, FavoriteQuery, LocalFavorite};
 pub use history::{HistoryPage, HistoryQuery};
 pub use import::ImportReview;
 pub use searches::{SavedSearch, SavedSearchAction};
@@ -43,6 +47,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/016-download-original-jpeg.sql"),
     include_str!("../migrations/017-download-format.sql"),
     include_str!("../migrations/018-download-directory.sql"),
+    include_str!("../migrations/019-download-preference.sql"),
 ];
 
 fn storage_error(_: rusqlite::Error) -> AppError {
@@ -192,7 +197,9 @@ impl Database {
         mirror::recover(&mut connection)?;
         sync_queue::recover(&connection, None)?;
         download_tasks::recover(&connection)?;
-        Ok(Self { connection })
+        let database = Self { connection };
+        database.download_preference()?;
+        Ok(database)
     }
 
     pub fn settings(&self) -> Result<Settings, AppError> {
@@ -399,11 +406,21 @@ enum Action {
     #[cfg(test)]
     HoldWorker(mpsc::Sender<()>, mpsc::Receiver<()>),
     ReadDownloadDirectory,
+    ReadDownloadPreference,
+    SaveDownloadPreference(DownloadPreference),
     SaveDownloadDirectory(Option<download_directory::DirectoryIdentity>),
     SnapshotCreate(PathBuf, tokio::sync::OwnedSemaphorePermit),
     SnapshotList(PathBuf),
-    SnapshotVerify(PathBuf, String, tokio::sync::OwnedSemaphorePermit),
-    SnapshotRehearse(PathBuf, String, tokio::sync::OwnedSemaphorePermit),
+    SnapshotVerify(
+        PathBuf,
+        snapshots::SnapshotManifest,
+        tokio::sync::OwnedSemaphorePermit,
+    ),
+    SnapshotRehearse(
+        PathBuf,
+        snapshots::SnapshotManifest,
+        tokio::sync::OwnedSemaphorePermit,
+    ),
     Download(download_tasks::Action),
     Sync(sync_queue::Action),
     Mirror(mirror::Action),
@@ -411,6 +428,7 @@ enum Action {
     SaveRating(Rating),
     SaveDisplay(DisplayPreferences),
     SaveSearch(SearchSpec),
+    SaveSearchVersioned(SearchSpec, u64),
     ReadSavedSearches,
     ChangeSavedSearch(SavedSearchAction),
     IsFavorite(FavoriteKey),
@@ -423,7 +441,7 @@ enum Action {
     RecordView(crate::core::Post),
     ViewHistory(ViewQuery),
     ClearViewHistory,
-    ExportFavorites(PathBuf),
+    ExportFavorites(tokio::sync::OwnedSemaphorePermit),
     PreviewImport(String),
     ImportFavorites(String, ImportReview),
 }
@@ -432,6 +450,7 @@ enum Response {
     #[cfg(test)]
     WorkerReleased,
     DownloadDirectory(Option<download_directory::DirectoryIdentity>),
+    DownloadPreference(DownloadPreference),
     Snapshot(snapshots::SnapshotReceipt),
     Snapshots(snapshots::SnapshotList),
     Rehearsal(snapshots::SnapshotRehearsal),
@@ -448,7 +467,7 @@ enum Response {
     ViewRecorded,
     Views(ViewPage),
     ViewsCleared,
-    Exported(ExportReceipt),
+    FavoriteArchive(export::FavoriteArchive, tokio::sync::OwnedSemaphorePermit),
     ImportReviewed(ImportReview),
 }
 struct Request {
@@ -461,6 +480,7 @@ struct Request {
 pub struct Storage {
     sender: mpsc::SyncSender<Request>,
     snapshots: std::sync::Arc<tokio::sync::Semaphore>,
+    exports: std::sync::Arc<tokio::sync::Semaphore>,
     identity: std::sync::Arc<()>,
 }
 
@@ -504,6 +524,8 @@ impl Storage {
                     .as_ref()
                     .map_err(Clone::clone)
                     .and_then(|lease| Database::open(&lease.directory().join("wallpaper.sqlite3")));
+                // 只比较此actor已成功保存的UI代次；重开／恢复不会沿用旧进程水位。
+                let mut saved_search_generation = 0;
                 while let Ok(request) = receiver.recv() {
                     // 已发布快照的读取／演练不依赖当前数据库，坏库时仍保留恢复入口。
                     let result = match request.action {
@@ -516,11 +538,11 @@ impl Storage {
                         Action::SnapshotList(root) => {
                             snapshots::list(&root).map(Response::Snapshots)
                         }
-                        Action::SnapshotVerify(root, id, _permit) => {
-                            snapshots::verify(&root, &id).map(Response::Snapshot)
+                        Action::SnapshotVerify(root, expected, _permit) => {
+                            snapshots::verify(&root, &expected).map(Response::Snapshot)
                         }
-                        Action::SnapshotRehearse(root, id, _permit) => {
-                            snapshots::rehearse(&root, &id).map(Response::Rehearsal)
+                        Action::SnapshotRehearse(root, expected, _permit) => {
+                            snapshots::rehearse(&root, &expected).map(Response::Rehearsal)
                         }
                         action => match &mut database {
                             Ok(database) => match action {
@@ -553,10 +575,9 @@ impl Storage {
                                 Action::ImportFavorites(json, expected) => database
                                     .import_favorites(&json, expected)
                                     .map(Response::ImportReviewed),
-                                Action::ExportFavorites(directory) => database
+                                Action::ExportFavorites(permit) => database
                                     .favorite_archive()
-                                    .and_then(|archive| export_file::save(&directory, archive))
-                                    .map(Response::Exported),
+                                    .map(|archive| Response::FavoriteArchive(archive, permit)),
                                 Action::RecordView(post) => {
                                     database.record_view(post).map(|()| Response::ViewRecorded)
                                 }
@@ -590,6 +611,12 @@ impl Storage {
                                 Action::ReadSettings => database
                                     .settings()
                                     .map(|value| Response::Settings(Box::new(value))),
+                                Action::ReadDownloadPreference => database
+                                    .download_preference()
+                                    .map(Response::DownloadPreference),
+                                Action::SaveDownloadPreference(value) => database
+                                    .save_download_preference(value)
+                                    .map(Response::DownloadPreference),
                                 Action::SaveRating(rating) => database
                                     .save_rating(rating)
                                     .map(|value| Response::Settings(Box::new(value))),
@@ -599,6 +626,18 @@ impl Storage {
                                 Action::SaveSearch(spec) => database
                                     .save_search(spec)
                                     .map(|value| Response::Settings(Box::new(value))),
+                                Action::SaveSearchVersioned(spec, generation) => {
+                                    let result = if generation <= saved_search_generation {
+                                        database.settings()
+                                    } else {
+                                        database.save_search(spec)
+                                    };
+                                    if result.is_ok() {
+                                        saved_search_generation =
+                                            saved_search_generation.max(generation);
+                                    }
+                                    result.map(|value| Response::Settings(Box::new(value)))
+                                }
                                 Action::ReadSavedSearches => {
                                     database.saved_searches().map(Response::SavedSearches)
                                 }
@@ -619,6 +658,7 @@ impl Storage {
         Ok(Self {
             sender,
             snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
+            exports: std::sync::Arc::new(tokio::sync::Semaphore::new(2)),
             identity: std::sync::Arc::new(()),
         })
     }
@@ -651,6 +691,20 @@ impl Storage {
     }
     pub async fn save_search(&self, spec: SearchSpec) -> Result<Settings, AppError> {
         self.request_settings(Action::SaveSearch(spec)).await
+    }
+    /// UI保存必须携带已接受查询的代次；旧／重复提交不改缓存和历史。
+    pub async fn save_search_versioned(
+        &self,
+        spec: SearchSpec,
+        generation: u64,
+    ) -> Result<Settings, AppError> {
+        if !(1..=9_007_199_254_740_991).contains(&generation) {
+            return Err(AppError::new("invalid_input", "查询保存代次无效"));
+        }
+        let spec = spec.normalized()?;
+        spec.validate_list_capability()?;
+        self.request_settings(Action::SaveSearchVersioned(spec, generation))
+            .await
     }
     async fn request_settings(&self, action: Action) -> Result<Settings, AppError> {
         match self.request(action).await? {
@@ -731,10 +785,42 @@ impl Storage {
         }
     }
     pub async fn export_favorites(&self, directory: PathBuf) -> Result<ExportReceipt, AppError> {
-        match self.request(Action::ExportFavorites(directory)).await? {
-            Response::Exported(receipt) => Ok(receipt),
-            _ => Err(AppError::new("storage_contract", "收藏导出响应无效")),
-        }
+        self.export_with(move |archive| export_file::save(&directory, archive))
+            .await
+    }
+    pub(crate) async fn export_favorites_approved(
+        &self,
+        grant: std::sync::Arc<crate::downloads::directory::DirectoryGrant>,
+    ) -> Result<ExportReceipt, AppError> {
+        self.export_with(move |archive| export_file::save_approved(&grant, archive))
+            .await
+    }
+    async fn export_with<F>(&self, writer: F) -> Result<ExportReceipt, AppError>
+    where
+        F: FnOnce(export::FavoriteArchive) -> Result<ExportReceipt, AppError> + Send + 'static,
+    {
+        let permit = self
+            .exports
+            .clone()
+            .try_acquire_owned()
+            .map_err(|_| AppError::new("export_busy", "已有收藏导出尚未结束，请稍后再试"))?;
+        let Response::FavoriteArchive(archive, permit) =
+            self.request(Action::ExportFavorites(permit)).await?
+        else {
+            return Err(AppError::new("storage_contract", "收藏导出响应无效"));
+        };
+        // 许可从数据库构建快照起一直跟随实际文件线程；关闭调用不提前释放容量。
+        tokio::task::spawn_blocking(move || {
+            let _permit = permit;
+            writer(archive)
+        })
+        .await
+        .map_err(|_| {
+            AppError::new(
+                "export_commit_unknown",
+                "导出结果尚未确认，请先检查所选目录；未自动重试",
+            )
+        })?
     }
     pub async fn preview_import(&self, json: String) -> Result<ImportReview, AppError> {
         if json.len() > export::MAX_BYTES {
@@ -812,6 +898,77 @@ mod tests {
             )
             .unwrap();
     }
+    #[tokio::test]
+    async fn slow_export_does_not_block_sqlite_and_cancelled_call_keeps_actual_writer_capacity() {
+        let directory = TestDirectory::new();
+        let storage = Storage::start(directory.0.join("data")).unwrap();
+        let destination = directory.0.join("exports");
+        let mut releases = Vec::new();
+        let mut remaining = None;
+        for index in 0..2 {
+            let copy = storage.clone();
+            let output = destination.clone();
+            let (entered, ready) = mpsc::channel();
+            let (release, held) = mpsc::channel();
+            releases.push(release);
+            let pending = tokio::spawn(async move {
+                copy.export_with(move |archive| {
+                    entered.send(()).unwrap();
+                    held.recv_timeout(Duration::from_secs(5)).unwrap();
+                    export_file::save(&output, archive)
+                })
+                .await
+            });
+            tokio::task::spawn_blocking(move || {
+                ready.recv_timeout(Duration::from_secs(2)).unwrap()
+            })
+            .await
+            .unwrap();
+            tokio::time::timeout(Duration::from_millis(500), storage.settings())
+                .await
+                .unwrap()
+                .unwrap();
+            assert!(!destination.exists());
+            if index == 0 {
+                pending.abort();
+                assert!(pending.await.unwrap_err().is_cancelled());
+                assert_eq!(storage.exports.available_permits(), 1);
+            } else {
+                remaining = Some(pending);
+            }
+        }
+        assert_eq!(storage.exports.available_permits(), 0);
+        let forbidden = directory.0.join("not-created");
+        assert_eq!(
+            storage
+                .export_favorites(forbidden.clone())
+                .await
+                .unwrap_err()
+                .code,
+            "export_busy"
+        );
+        assert!(!forbidden.exists());
+        for release in releases {
+            release.send(()).unwrap();
+        }
+        remaining.unwrap().await.unwrap().unwrap();
+        tokio::time::timeout(Duration::from_secs(2), async {
+            while storage.exports.available_permits() != 2 {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+        let files: Vec<_> = std::fs::read_dir(destination).unwrap().collect();
+        assert_eq!(files.len(), 2);
+        for file in files {
+            let path = file.unwrap().path();
+            assert_eq!(path.extension(), Some(std::ffi::OsStr::new("json")));
+            let json: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+            assert_eq!(json["items"].as_array().unwrap().len(), 0);
+        }
+    }
 
     #[tokio::test]
     async fn unavailable_worker_never_opens_business_data_but_can_verify_published_snapshots() {
@@ -862,7 +1019,7 @@ mod tests {
             1
         );
         let verified = storage
-            .verify_snapshot(snapshots, receipt.manifest.id.clone())
+            .verify_snapshot(snapshots, receipt.manifest.clone())
             .await
             .unwrap();
         assert_eq!(verified.manifest.sha256, receipt.manifest.sha256);
@@ -1358,6 +1515,184 @@ mod tests {
         assert_eq!(storage.saved_searches().await.unwrap(), result);
     }
 
+    fn query_tag(tag: &str) -> SearchSpec {
+        let mut spec = SearchSpec::new(Site::Yandere, Rating::All, 2, 24);
+        spec.tags = vec![tag.into()];
+        spec
+    }
+
+    #[tokio::test]
+    async fn versioned_query_late_and_duplicate_saves_do_not_replace_settings_or_history() {
+        let directory = TestDirectory::new();
+        let storage = Storage::start(directory.0.join("query-versioned")).unwrap();
+        storage
+            .save_search_versioned(query_tag("newer"), 20)
+            .await
+            .unwrap();
+        for (tag, generation) in [("older", 10), ("duplicate", 20)] {
+            let result = storage
+                .save_search_versioned(query_tag(tag), generation)
+                .await
+                .unwrap();
+            assert_eq!(result.last_search.unwrap().tags, ["newer"]);
+        }
+        let history = storage
+            .search_history(HistoryQuery {
+                before: None,
+                limit: 20,
+            })
+            .await
+            .unwrap();
+        assert_eq!(history.items.len(), 1);
+        assert_eq!(history.items[0].spec.tags, ["newer"]);
+        assert_eq!(history.items[0].spec.page, 1);
+    }
+
+    #[tokio::test]
+    async fn versioned_query_invalid_generation_or_spec_never_poison_worker_watermark() {
+        let directory = TestDirectory::new();
+        let storage = Storage::start(directory.0.join("query-invalid")).unwrap();
+        for generation in [0, 9_007_199_254_740_992, u64::MAX] {
+            assert_eq!(
+                storage
+                    .save_search_versioned(query_tag("invalid"), generation)
+                    .await
+                    .unwrap_err()
+                    .code,
+                "invalid_input"
+            );
+        }
+        let mut invalid = query_tag("invalid");
+        invalid.tags = vec!["a".into(), "b".into(), "c".into()];
+        assert!(
+            storage
+                .save_search_versioned(invalid.clone(), 100)
+                .await
+                .is_err()
+        );
+        storage
+            .save_search_versioned(query_tag("valid"), 1)
+            .await
+            .unwrap();
+        assert!(storage.save_search_versioned(invalid, 1).await.is_err());
+        assert_eq!(
+            storage.settings().await.unwrap().last_search.unwrap().tags,
+            ["valid"]
+        );
+    }
+
+    #[tokio::test]
+    async fn versioned_query_failed_transaction_does_not_advance_generation() {
+        let directory = TestDirectory::new();
+        let path = directory.0.join("query-failed");
+        let storage = Storage::start(path.clone()).unwrap();
+        storage.settings().await.unwrap();
+        let external = Connection::open(path.join("wallpaper.sqlite3")).unwrap();
+        external.execute_batch("CREATE TRIGGER reject_query BEFORE UPDATE OF last_search ON settings BEGIN SELECT RAISE(ABORT, 'synthetic'); END;").unwrap();
+        assert_eq!(
+            storage
+                .save_search_versioned(query_tag("rejected"), 100)
+                .await
+                .unwrap_err()
+                .code,
+            "storage"
+        );
+        external
+            .execute_batch("DROP TRIGGER reject_query;")
+            .unwrap();
+        assert_eq!(
+            storage
+                .save_search_versioned(query_tag("recovered"), 1)
+                .await
+                .unwrap()
+                .last_search
+                .unwrap()
+                .tags,
+            ["recovered"]
+        );
+        assert_eq!(
+            storage
+                .search_history(HistoryQuery {
+                    before: None,
+                    limit: 20
+                })
+                .await
+                .unwrap()
+                .items
+                .len(),
+            1
+        );
+    }
+
+    #[tokio::test]
+    async fn versioned_query_clones_share_watermark_and_independent_workers_do_not() {
+        let directory = TestDirectory::new();
+        let first = Storage::start(directory.0.join("query-first")).unwrap();
+        let clone = first.clone();
+        first
+            .save_search_versioned(query_tag("first"), 20)
+            .await
+            .unwrap();
+        assert_eq!(
+            clone
+                .save_search_versioned(query_tag("stale"), 19)
+                .await
+                .unwrap()
+                .last_search
+                .unwrap()
+                .tags,
+            ["first"]
+        );
+        let second = Storage::start(directory.0.join("query-second")).unwrap();
+        assert_eq!(
+            second
+                .save_search_versioned(query_tag("second"), 1)
+                .await
+                .unwrap()
+                .last_search
+                .unwrap()
+                .tags,
+            ["second"]
+        );
+        assert_eq!(
+            first.settings().await.unwrap().last_search.unwrap().tags,
+            ["first"]
+        );
+    }
+
+    #[tokio::test]
+    async fn versioned_query_reopen_resets_watermark_and_preserves_business_data() {
+        let directory = TestDirectory::new();
+        let path = directory.0.join("query-reopen");
+        let storage = Storage::start(path.clone()).unwrap();
+        storage.save_rating(Rating::Safe).await.unwrap();
+        storage
+            .change_saved_search(SavedSearchAction::Create {
+                name: "保留".into(),
+                spec: query_tag("saved"),
+            })
+            .await
+            .unwrap();
+        storage
+            .save_search_versioned(query_tag("before"), 1000)
+            .await
+            .unwrap();
+        drop(storage);
+        let reopened = Storage::start(path).unwrap();
+        assert_eq!(reopened.settings().await.unwrap().rating, Rating::Safe);
+        assert_eq!(reopened.saved_searches().await.unwrap().len(), 1);
+        assert_eq!(
+            reopened
+                .save_search_versioned(query_tag("after"), 1)
+                .await
+                .unwrap()
+                .last_search
+                .unwrap()
+                .tags,
+            ["after"]
+        );
+    }
+
     #[test]
     fn saved_search_crud_order_and_reopen_preserve_identity_and_query() {
         use searches::MoveDirection;
@@ -1637,6 +1972,62 @@ mod tests {
     }
 
     #[test]
+    fn saved_search_large_identity_ipc_preserves_adjacent_rules_and_restart() {
+        let directory = TestDirectory::new();
+        let mut db = Database::open(&directory.database()).unwrap();
+        for name in ["甲", "乙"] {
+            db.change_saved_search(SavedSearchAction::Create {
+                name: name.into(),
+                spec: saved_spec(),
+            })
+            .unwrap();
+        }
+        let base = 9_007_199_254_740_992_i64;
+        db.connection
+            .execute("UPDATE saved_searches SET search_id=search_id+?1", [base])
+            .unwrap();
+        let rows = db.saved_searches().unwrap();
+        let wire = serde_json::to_value(&rows).unwrap();
+        assert_eq!(wire[0]["id"], (base + 1).to_string());
+        assert_eq!(wire[1]["id"], (base + 2).to_string());
+        for id in [base + 1, base + 2, i64::MAX] {
+            for kind in ["delete", "setHome"] {
+                assert!(
+                    serde_json::from_value::<SavedSearchAction>(
+                        serde_json::json!({"kind":kind,"id":id})
+                    )
+                    .is_err()
+                );
+            }
+        }
+        let action: SavedSearchAction = serde_json::from_value(
+            serde_json::json!({"kind":"rename","id":wire[0]["id"],"name":"新甲"}),
+        )
+        .unwrap();
+        db.change_saved_search(action).unwrap();
+        let action: SavedSearchAction =
+            serde_json::from_value(serde_json::json!({"kind":"setHome","id":wire[1]["id"]}))
+                .unwrap();
+        db.change_saved_search(action).unwrap();
+        drop(db);
+        let mut db = Database::open(&directory.database()).unwrap();
+        let rows = db.saved_searches().unwrap();
+        assert_eq!(rows[0].id, base + 1);
+        assert_eq!(rows[0].name, "新甲");
+        assert_eq!(rows[1].id, base + 2);
+        assert_eq!(rows[1].name, "乙");
+        assert!(rows[1].is_home);
+        let action: SavedSearchAction =
+            serde_json::from_value(serde_json::json!({"kind":"delete","id":wire[0]["id"]}))
+                .unwrap();
+        let remaining = db.change_saved_search(action).unwrap();
+        assert_eq!(remaining.len(), 1);
+        assert_eq!(remaining[0].id, base + 2);
+        assert!(remaining[0].is_home);
+        assert_eq!(remaining[0].spec, saved_spec());
+    }
+
+    #[test]
     fn home_search_tracks_identity_updates_and_reopens_with_global_rating() {
         use searches::MoveDirection;
         let directory = TestDirectory::new();
@@ -1881,6 +2272,7 @@ mod tests {
         let storage = Storage {
             sender,
             snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
+            exports: std::sync::Arc::new(tokio::sync::Semaphore::new(2)),
             identity: std::sync::Arc::new(()),
         };
         assert_eq!(storage.settings().await.unwrap_err().code, "busy");

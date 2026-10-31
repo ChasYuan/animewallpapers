@@ -1,0 +1,288 @@
+{
+  "date": "2026-10-21",
+  "before": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "0a11b9cdd452e779cba27d5690e7ad985aa08911c28f35955a154a8a4c2e89fb",
+    "passed": false,
+    "timed_out": false,
+    "exit_code": 1,
+    "receipt": {
+      "passed": false,
+      "mode": "offline",
+      "posts": 2,
+      "decoded": 0,
+      "stage": "import-lost-receipt",
+      "alert": "{\"message\":\"lost-receipt-kept-old-list\",\"rows\":0}",
+      "connection": "real-isolated-import-transaction-synthetic-lost-receipt-and-preview-fault"
+    },
+    "audit": {
+      "passed": false,
+      "failure": "import_unrelated_records_changed"
+    }
+  },
+  "before_audit_recheck": {
+    "passed": true,
+    "integrity": "ok",
+    "foreign_key_errors": 0,
+    "favorites": 3,
+    "metadata_exact": true,
+    "cross_site_separate": true,
+    "unrelated_counts": {
+      "account_mirror": 0,
+      "sync_operations": 0,
+      "downloads": 0,
+      "download_directory_permission": 0,
+      "view_history": 0,
+      "saved_searches": 0
+    },
+    "startup_search_preserved": true
+  },
+  "audit_correction": "首次审计误要求启动查询0行；原始数据库只有正常All/最新空查询1行，已校正为精确核对这行，其他业务仍要求0。保留原始失败。",
+  "first_after": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "a7f2a38642ca12ffc6295ca5c137a12e33599f0d5191bcdb51c7f1f89589df5e",
+    "passed": false,
+    "timed_out": false,
+    "exit_code": 1,
+    "receipt": {
+      "passed": false,
+      "mode": "offline",
+      "posts": 8,
+      "decoded": 0,
+      "stage": "import-read-only-retry",
+      "alert": "{\"message\":\"仅供布局测试\",\"rows\":2,\"review\":\"文件条数：3 · 新增收藏：0 · 已有收藏保留：3\"}",
+      "connection": "real-isolated-import-transaction-synthetic-lost-receipt-and-preview-fault"
+    },
+    "audit": {
+      "passed": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "favorites": 3,
+      "metadata_exact": true,
+      "cross_site_separate": true,
+      "unrelated_counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "download_directory_permission": 0,
+        "view_history": 0,
+        "saved_searches": 0
+      },
+      "startup_search_preserved": true
+    }
+  },
+  "first_after_tool_failure": "前8项业务断言已过，resize_layout_smoke未将新场景列入允许模式；仅补smoke有界窗口场景，生产权限未改。",
+  "final": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "a983683f5c9daec4ae590f69fb462ef4a430197442c9c00f824d4d5eda155807",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 21,
+      "decoded": 0,
+      "stage": "import-readback-complete",
+      "alert": "",
+      "connection": "real-isolated-import-transaction-synthetic-lost-receipt-and-preview-fault"
+    },
+    "audit": {
+      "passed": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "favorites": 3,
+      "metadata_exact": true,
+      "cross_site_separate": true,
+      "unrelated_counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "download_directory_permission": 0,
+        "view_history": 0,
+        "saved_searches": 0
+      },
+      "startup_search_preserved": true
+    }
+  },
+  "sources": {
+    "snapshot": ".tools/runtime/import-readback-source-2026-10-21",
+    "sha256": {
+      "src/lib/LocalFavorites.svelte": "b14ca68a3ab9a1edf912a0b199dfbc9d684ee62245f81f7fa80cb5f7ae00f5e9",
+      "src/lib/favorite-import.ts": "53988aab8705258e0cb5db98ffb3752ace291ee91f1f728f5859d83ffa799ad0",
+      "src/lib/text.ts": "d89269398f077613f3a1927094e0ec42e43e67ecdb1b399059e92a6a3e1504e2",
+      "src/lib/contracts.ts": "0b2c00437a8ab541566d8b80ce4fdfcc0db5f09333bb4c16e615d199c6a49877",
+      "src-tauri/src/lib.rs": "99c5e13d0ed5dd7cb346753fba57e0d4b75e7745774fffe89d8a665f651f693c",
+      "src-tauri/src/favorite_import_validation.rs": "f3bd39db0cddb8bdfb430bb99f607111302ec80da21e53165312e8077ce74bd0",
+      "src-tauri/src/storage/import.rs": "fd03f16bcaa3f36d839f12b3a23f066b6fa7b25ebc392413e6cae160dca86824",
+      "scripts/webview-import-readback.js": "71cb58b5140ace8cc9a1c34fd8bd1d9a52d2c43f0b5c96044735670110d8714e",
+      "scripts/measure_identity.py": "098f567967e545ebe96cbd6840eb1df0656a770ef173980b166e84b1765de1d0",
+      "scripts/desktop_test.py": "4da5c8d029618492c34ca23c73920e0577ed9b8b9abba6aab5afbfcfae61dd28",
+      "scripts/favorite-import.test.ts": "b225cc90c58ae95305b6cd1a71f69c767ea72d81113b3e68b11a54216e8b054e",
+      "scripts/measure_local_integer.py": "94c49e8932e513acbce37ec37e3de81e062b6643f9fe0df115bcb2bdc54a4985",
+      "package.json": "56526aa8160b99449e29b967d05e8efcc4790d8aec1ade78c46c8ec92906bb25"
+    }
+  },
+  "scope": "独立XDG/真实SQLite事务及合成File/DataTransfer；合成丢失提交回执和只读审阅故障；21项原生。非实体文件门户、真实存储故障、掉电或其他平台。",
+  "tasks": [
+    "M3-01",
+    "M5-02",
+    "M5-03"
+  ],
+  "checks": {
+    "model_tests": 3,
+    "desktop_tool_tests": 28,
+    "full_frontend_and_tools": "passed; import-readback-full-front/full-tools-2026-10-21.log",
+    "svelte": "0 errors / 0 warnings",
+    "fmt": "passed",
+    "strict_clippy": "passed; existing vendor glib warnings retained",
+    "rust_all_features": {
+      "passed": 663,
+      "failed": 0,
+      "ignored": 13
+    },
+    "rust_ordinary": {
+      "passed": 622,
+      "failed": 0,
+      "ignored": 13
+    }
+  },
+  "integer_regression": {
+    "passed": true,
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "a983683f5c9daec4ae590f69fb462ef4a430197442c9c00f824d4d5eda155807",
+    "source_sha256": {
+      "scripts/measure_local_integer.py": "94c49e8932e513acbce37ec37e3de81e062b6643f9fe0df115bcb2bdc54a4985",
+      "scripts/webview-local-integer.js": "3c40fa794eca3696b30a57d1ef1728f9d65e58ffaf5674ff85fb4cf33e2cf032",
+      "src-tauri/src/lib.rs": "99c5e13d0ed5dd7cb346753fba57e0d4b75e7745774fffe89d8a665f651f693c",
+      "src-tauri/src/storage.rs": "07ccf340a94aa857ca9867ae999904290610224e0ed3f6f98c0c14392c9d8cc5",
+      "src-tauri/src/storage/favorites.rs": "c185055094a65c906b18cd5720f65904004f0b285f0f1c4179f1a008eeca9aaf",
+      "src-tauri/src/storage/import.rs": "fd03f16bcaa3f36d839f12b3a23f066b6fa7b25ebc392413e6cae160dca86824",
+      "src-tauri/src/storage/ipc_integer.rs": "2742e78acd14e340e28c9e5f9a60735fc8ec710570e61afcfaeb733217b604d9",
+      "src-tauri/src/storage/export.rs": "d224f57b548a4695c12ee6725075097cb72d7df8bb6be684da413fb0599c6603",
+      "src/lib/LocalFavorites.svelte": "b14ca68a3ab9a1edf912a0b199dfbc9d684ee62245f81f7fa80cb5f7ae00f5e9",
+      "src/lib/favorite-import.ts": "53988aab8705258e0cb5db98ffb3752ace291ee91f1f728f5859d83ffa799ad0",
+      "src/lib/SavedPostViewer.svelte": "7f120910874a277cff31903b697817869c22d9c4e34b7cec57b9ef685b1e1625",
+      "src/lib/local-integer.ts": "5050df7d35e27745456b3b31e4d5499592ff26eec89d59e9cb3c25ea873d1653",
+      "src/lib/contracts.ts": "0b2c00437a8ab541566d8b80ce4fdfcc0db5f09333bb4c16e615d199c6a49877",
+      "src/lib/text.ts": "d89269398f077613f3a1927094e0ec42e43e67ecdb1b399059e92a6a3e1504e2",
+      "scripts/local-integer.test.ts": "49c74dc5b258d70560ea7a0141f04fe6314f6cda03f9198df5751fc56d37749b"
+    },
+    "phases": [
+      {
+        "mode": "local-integer-import",
+        "case": "local-integer-import",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 3,
+          "decoded": 0,
+          "stage": "local-integer-import-complete",
+          "alert": "",
+          "connection": "lossless-local-id-v1-file-native-ipc"
+        }
+      },
+      {
+        "mode": "local-integer-restore",
+        "case": "local-integer-restore",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 3,
+          "decoded": 0,
+          "stage": "local-integer-restore-complete",
+          "alert": "",
+          "connection": "lossless-local-id-v1-file-native-ipc"
+        }
+      }
+    ],
+    "audit": {
+      "passed": true,
+      "v1_full_range_numeric_file_preserved": true,
+      "original_archive_sha256": "5fcf03e621a57355e937535b0c3229ccb9814902f52874c34272f39400ffede0",
+      "remaining_archive_sha256": "029a3ee731444a00f868810b697046a40325ec75261e920feacaffde775266ef",
+      "remaining_favorites": 23,
+      "retained_post_metadata": 27,
+      "other_site_same_id_preserved": true,
+      "private_files": true,
+      "database_integrity": "ok",
+      "account_sync_download_view_unchanged": true
+    },
+    "source_unchanged": true
+  },
+  "ordinary_release": {
+    "status": "O package/ordinary marker check/N->O isolated upgrade passed",
+    "report": "final-local-package-2026-10-21.json"
+  },
+  "feedback_2026_10_27": {
+    "change": "导入审阅只定位说明，不自动确认；取消返回文件入口；提交／未知／失败及导出目录读回／文件结果按当前代次定位。关闭及主动移焦优先，继续沿原事务／不覆盖文件语义。",
+    "result": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "b71d69a531d94efe76f46235934c8f21917757667123f8d817d16117339a5ff2",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 27,
+        "decoded": 0,
+        "stage": "import-readback-complete",
+        "alert": "",
+        "connection": "real-isolated-import-transaction-synthetic-lost-receipt-and-preview-fault"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "favorites": 3,
+        "metadata_exact": true,
+        "cross_site_separate": true,
+        "unrelated_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "download_directory_permission": 0,
+          "view_history": 0,
+          "saved_searches": 0
+        },
+        "startup_search_preserved": true
+      }
+    },
+    "source_sha256": {
+      "src/lib/LocalFavorites.svelte": "9f6d3f4ff68bbddfa43cdd965e30bc4ea820c572c271843ca82ffff4b980cac0",
+      "scripts/webview-import-readback.js": "3ad9ad0e2ab83d721b821cc7f21c18ef3ebf13550ac7572ba9758e301990b104",
+      "scripts/webview-export-directory-state.js": "96a9946ae1d5eb675483dd4f772f82f354f12c91d68ff49608df2f7e18476b5b"
+    },
+    "checks": [
+      "Svelte type0errors/warnings",
+      "viewer tests passed",
+      "changed JS syntax and diff-check passed"
+    ],
+    "limits": [
+      "KDE/X11 debug smoke、合成JSON／隔离真实SQLite与文件；非实体文件选择器或磁盘故障。",
+      "无真实账号、源站写回、日常数据或新阶段包。"
+    ]
+  }
+}

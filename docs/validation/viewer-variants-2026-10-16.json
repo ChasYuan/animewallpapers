@@ -856,5 +856,71 @@
     "apng_rejected_offline_test": true,
     "transparent_png_native_render": "not tested; live PNG samples are RGB"
   },
-  "final_static_png_replay_present": true
+  "final_static_png_replay_present": true,
+  "capability_reasons_2026_10_28": {
+    "passed": true,
+    "batch": ".tools/runtime/image-tag-search-2026-10-28-variants-b",
+    "report": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "bf4a16117f8fe2e3b5a5d50992c30d859be16376ab48522e66acf39b1dcd50fb",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 32,
+        "decoded": 0,
+        "stage": "image-tag-search-complete",
+        "alert": "",
+        "connection": "offline-image-tag-focus"
+      },
+      "audit": {
+        "passed": true,
+        "counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0
+        },
+        "favorites": [
+          [
+            "yandere",
+            1270237
+          ]
+        ],
+        "history": [
+          [
+            "yandere",
+            1270237
+          ]
+        ]
+      }
+    },
+    "coverage": [
+      "版本展开区域分别说明查看／保存能力，未改变既有4列元数据表",
+      "查看按钮共用missing／metadata／format／budget／unavailable判定；原文件JPEG与PNG预算保留",
+      "离线提示、预览与实时声明不足、可提交保存而非已保存",
+      "400宽请求窗口的浅深主题、图片舞台≥120px、展开不多加载图片／网络尝试0",
+      "相关详情标签原21项与只读库审计继续通过，合计32项"
+    ],
+    "checks": {
+      "viewer_group": "22项（其中viewer几何／能力9项）",
+      "downloads": 25,
+      "preview": "passed",
+      "desktop_tools": 41,
+      "type_errors": 0,
+      "type_warnings": 0,
+      "rust_fmt": "passed",
+      "strict_clippy": "passed"
+    },
+    "limitations": [
+      "format／budget等精确分类由前端单测覆盖，原生本批只覆盖实际夹具声明",
+      "variants-a验证脚本误把合成账号重开当实时路径；该入口被设计为离线。保留原false报告，不修改其离线保护",
+      "非真实CDN正文／实体输入／跨平台验收，无普通包更新"
+    ],
+    "source_snapshot": ".tools/runtime/image-tag-search-2026-10-28-variants-b/sources"
+  }
 }

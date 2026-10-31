@@ -458,5 +458,564 @@
     "system-library and cross-platform security review",
     "four installed license text gaps and 35 lock-only packages",
     "complete app security acceptance"
-  ]
+  ],
+  "security_refresh_2026_10_27": {
+    "passed": true,
+    "task": "M5-05",
+    "initial": {
+      "schema_version": 1,
+      "complete": true,
+      "queried_at_utc": "2026-10-27T10:25:55.727806+00:00",
+      "api": "https://api.osv.dev/v1/querybatch",
+      "documentation": "https://google.github.io/osv.dev/post-v1-querybatch/",
+      "sampler_sha256": "2845f5551d113ff2e7f1e9b13edea72b78c103323b4168906b8dfa9175a4533a",
+      "inventory_sha256": "8774389915def50566fb9c359f43e48db648c555c785795b27244fbb44829bfc",
+      "inputs": {
+        "cargo_lock_sha256": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
+        "package_lock_sha256": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
+        "cargo_metadata_sha256": "807ed78a1ed46a541f8575e3807acaf894c66528dde023a6011050f41b114cfa",
+        "cargo_metadata_filename": "license-metadata-security-vendor-2026-10-16.json"
+      },
+      "skipped_non_public_or_unbound": 0,
+      "records": 425,
+      "scope": "version query snapshot only; all-features/build/test and lock-only optional packages included; excludes system GTK/WebKit/SQLite native runtime, unpublished vulnerabilities, reachability and other-target Cargo packages",
+      "positive_controls": [
+        {
+          "package": {
+            "ecosystem": "crates.io",
+            "name": "time"
+          },
+          "version": "0.1.44",
+          "ids": [
+            "GHSA-wcg3-cvx6-7396",
+            "RUSTSEC-2020-0071"
+          ]
+        },
+        {
+          "package": {
+            "ecosystem": "npm",
+            "name": "lodash"
+          },
+          "version": "4.17.11",
+          "ids": [
+            "GHSA-29mw-wpgm-hmr9",
+            "GHSA-35jh-r3h4-6jhm",
+            "GHSA-f23m-r3pf-42rh",
+            "GHSA-jf85-cpcp-j695",
+            "GHSA-p6mc-m468-83gw",
+            "GHSA-r5fr-rjxr-66jc",
+            "GHSA-xxjr-mmjv-4gpg"
+          ]
+        }
+      ],
+      "matched": [
+        {
+          "package": {
+            "ecosystem": "crates.io",
+            "name": "block-buffer"
+          },
+          "version": "0.10.4",
+          "scope": "cargo-all-features-build-test-included",
+          "ids": [
+            "GHSA-qwgh-2vcv-g2f7"
+          ]
+        },
+        {
+          "package": {
+            "ecosystem": "crates.io",
+            "name": "glib"
+          },
+          "version": "0.18.5",
+          "scope": "cargo-all-features-build-test-included",
+          "local_patch": {
+            "name": "glib",
+            "version": "0.18.5",
+            "origin": "crates.io",
+            "crate_sha256": "233daaf6e83ae6a12a52055f568f9d7cf4671dabb78ff9560ab6da230ce00ee5",
+            "upstream_fix": "https://github.com/gtk-rs/gtk-rs-core/commit/b5a4071e439bef2b5eea76c3aa25e5ae84839e34",
+            "advisory": "RUSTSEC-2024-0429",
+            "local_fix_verified": true,
+            "provenance_sha256": "79103a478052c090be0f814dff9f6ee85e3714463fdd2d2591d1eefd05cc86bd",
+            "files": 121,
+            "manifest_sha256": "bcd52d812b4c111864ae8e88ba6c0a8311eb0cf781b5e81634950b4619592132"
+          },
+          "ids": [
+            "GHSA-wrw7-89jp-8q8g",
+            "RUSTSEC-2024-0429"
+          ]
+        },
+        {
+          "package": {
+            "ecosystem": "crates.io",
+            "name": "proc-macro-error"
+          },
+          "version": "1.0.4",
+          "scope": "cargo-all-features-build-test-included",
+          "ids": [
+            "RUSTSEC-2024-0370"
+          ]
+        },
+        {
+          "package": {
+            "ecosystem": "crates.io",
+            "name": "rustls-webpki"
+          },
+          "version": "0.103.15",
+          "scope": "cargo-all-features-build-test-included",
+          "ids": [
+            "RUSTSEC-2026-0382"
+          ]
+        },
+        {
+          "package": {
+            "ecosystem": "crates.io",
+            "name": "tokio"
+          },
+          "version": "1.53.2",
+          "scope": "cargo-all-features-build-test-included",
+          "ids": [
+            "RUSTSEC-2026-0386"
+          ]
+        },
+        {
+          "package": {
+            "ecosystem": "crates.io",
+            "name": "webpki-roots"
+          },
+          "version": "1.0.9",
+          "scope": "cargo-all-features-build-test-included",
+          "ids": [
+            "RUSTSEC-2026-0381"
+          ]
+        }
+      ],
+      "matched_records": 6,
+      "no_match_records": 419,
+      "responses": [
+        {
+          "file": "response-0-0.json",
+          "sha256": "f929da4ad9164c7891577b8307e6464a523b2306d7eefa604f9fba727a179332",
+          "queries": 100
+        },
+        {
+          "file": "response-0-1.json",
+          "sha256": "da12e80e91986380bf0ef83530c4c4e72800696f0c8c0af8a0d528c13f0d163b",
+          "queries": 100
+        },
+        {
+          "file": "response-0-2.json",
+          "sha256": "65c5ead86a22e710d8a27bd4a3589d25e3a115c0750c680dc551642291eb0cf1",
+          "queries": 100
+        },
+        {
+          "file": "response-0-3.json",
+          "sha256": "186b2a040b86a22dd97c25adf1e7bbc4f657c2d87c3a0a2f9e6dc0faa8c30087",
+          "queries": 100
+        },
+        {
+          "file": "response-0-4.json",
+          "sha256": "39c60b15a7023caa52ed57cce48ce674c29b244419832afd1ca6c8846b92dd4c",
+          "queries": 27
+        }
+      ]
+    },
+    "after": {
+      "schema_version": 1,
+      "complete": true,
+      "queried_at_utc": "2026-10-27T10:33:09.999898+00:00",
+      "api": "https://api.osv.dev/v1/querybatch",
+      "documentation": "https://google.github.io/osv.dev/post-v1-querybatch/",
+      "sampler_sha256": "2845f5551d113ff2e7f1e9b13edea72b78c103323b4168906b8dfa9175a4533a",
+      "inventory_sha256": "365493350ff801fc0e45b98e2cdd2c70d21ee9d43ea569c9d2f2842954ae58c5",
+      "inputs": {
+        "cargo_lock_sha256": "01f663117471c74707d118f284174718e1525d31fbfc31dd0ab004f3a037ec14",
+        "package_lock_sha256": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
+        "cargo_metadata_sha256": "47adc44f96da5e89623d6102b90ecbd505b3d3a7988e168fdd330070af31d7e5",
+        "cargo_metadata_filename": "license-metadata-security-2026-10-27.json"
+      },
+      "skipped_non_public_or_unbound": 0,
+      "records": 425,
+      "scope": "version query snapshot only; all-features/build/test and lock-only optional packages included; excludes system GTK/WebKit/SQLite native runtime, unpublished vulnerabilities, reachability and other-target Cargo packages",
+      "positive_controls": [
+        {
+          "package": {
+            "ecosystem": "crates.io",
+            "name": "time"
+          },
+          "version": "0.1.44",
+          "ids": [
+            "GHSA-wcg3-cvx6-7396",
+            "RUSTSEC-2020-0071"
+          ]
+        },
+        {
+          "package": {
+            "ecosystem": "npm",
+            "name": "lodash"
+          },
+          "version": "4.17.11",
+          "ids": [
+            "GHSA-29mw-wpgm-hmr9",
+            "GHSA-35jh-r3h4-6jhm",
+            "GHSA-f23m-r3pf-42rh",
+            "GHSA-jf85-cpcp-j695",
+            "GHSA-p6mc-m468-83gw",
+            "GHSA-r5fr-rjxr-66jc",
+            "GHSA-xxjr-mmjv-4gpg"
+          ]
+        }
+      ],
+      "matched": [
+        {
+          "package": {
+            "ecosystem": "crates.io",
+            "name": "block-buffer"
+          },
+          "version": "0.10.4",
+          "scope": "cargo-all-features-build-test-included",
+          "ids": [
+            "GHSA-qwgh-2vcv-g2f7"
+          ]
+        },
+        {
+          "package": {
+            "ecosystem": "crates.io",
+            "name": "glib"
+          },
+          "version": "0.18.5",
+          "scope": "cargo-all-features-build-test-included",
+          "local_patch": {
+            "name": "glib",
+            "version": "0.18.5",
+            "origin": "crates.io",
+            "crate_sha256": "233daaf6e83ae6a12a52055f568f9d7cf4671dabb78ff9560ab6da230ce00ee5",
+            "upstream_fix": "https://github.com/gtk-rs/gtk-rs-core/commit/b5a4071e439bef2b5eea76c3aa25e5ae84839e34",
+            "advisory": "RUSTSEC-2024-0429",
+            "local_fix_verified": true,
+            "provenance_sha256": "79103a478052c090be0f814dff9f6ee85e3714463fdd2d2591d1eefd05cc86bd",
+            "files": 121,
+            "manifest_sha256": "bcd52d812b4c111864ae8e88ba6c0a8311eb0cf781b5e81634950b4619592132"
+          },
+          "ids": [
+            "GHSA-wrw7-89jp-8q8g",
+            "RUSTSEC-2024-0429"
+          ]
+        },
+        {
+          "package": {
+            "ecosystem": "crates.io",
+            "name": "proc-macro-error"
+          },
+          "version": "1.0.4",
+          "scope": "cargo-all-features-build-test-included",
+          "ids": [
+            "RUSTSEC-2024-0370"
+          ]
+        }
+      ],
+      "matched_records": 3,
+      "no_match_records": 422,
+      "responses": [
+        {
+          "file": "response-0-0.json",
+          "sha256": "f929da4ad9164c7891577b8307e6464a523b2306d7eefa604f9fba727a179332",
+          "queries": 100
+        },
+        {
+          "file": "response-0-1.json",
+          "sha256": "da12e80e91986380bf0ef83530c4c4e72800696f0c8c0af8a0d528c13f0d163b",
+          "queries": 100
+        },
+        {
+          "file": "response-0-2.json",
+          "sha256": "944db654f4a1bde30f0266bfad6de1f77f99d4db288b2d45764262cb91b25686",
+          "queries": 100
+        },
+        {
+          "file": "response-0-3.json",
+          "sha256": "944db654f4a1bde30f0266bfad6de1f77f99d4db288b2d45764262cb91b25686",
+          "queries": 100
+        },
+        {
+          "file": "response-0-4.json",
+          "sha256": "39c60b15a7023caa52ed57cce48ce674c29b244419832afd1ca6c8846b92dd4c",
+          "queries": 27
+        }
+      ]
+    },
+    "package_sources": [
+      {
+        "name": "block-buffer",
+        "version": "0.10.4",
+        "archive_sha256": "3078c7629b62d3f0439517fa394996acacc5cbc91c5a20d8c658e77abd503a71",
+        "source_members_checked": 10,
+        "vcs": {
+          "git": {
+            "sha1": "6d35952d3d3b124bc1049ad6fb406b42b1ce4bfe"
+          },
+          "path_in_vcs": "block-buffer"
+        }
+      },
+      {
+        "name": "rustls-webpki",
+        "version": "0.103.16",
+        "archive_sha256": "4443b1b6d39d7c663139942cc4558262562d2c84123bb6282ef177009ca8b281",
+        "source_members_checked": 36,
+        "vcs": {
+          "git": {
+            "sha1": "8ecdcc76f56b68fda67a6adf7976f5eed5006a4c"
+          },
+          "path_in_vcs": ""
+        }
+      },
+      {
+        "name": "webpki-roots",
+        "version": "1.0.10",
+        "archive_sha256": "1c1c8e20c8a38fc7d65abfe74eb7280e4aa667e8eec8bc84996d2874810748d9",
+        "source_members_checked": 12,
+        "vcs": {
+          "git": {
+            "sha1": "70760478b9d3ea729b22faa0b5324da38a297c1c"
+          },
+          "path_in_vcs": "webpki-roots"
+        }
+      },
+      {
+        "name": "tokio",
+        "version": "1.53.3",
+        "archive_sha256": "ce3335fa71841cda333a58d7615b03901380ecf09d59b3296d21f8bbac0dde4e",
+        "source_members_checked": 564,
+        "vcs": {
+          "git": {
+            "sha1": "a85c3f5baa298a6b554fd3700daf0342289881af"
+          },
+          "path_in_vcs": "tokio"
+        }
+      }
+    ],
+    "ordinary_release": {
+      "bytes": 27856440,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "d0ab38728be412e65420d6d81f499e0ba346a24e41ea16853065bb9a69662dee",
+      "version": "0.1.0"
+    },
+    "ordinary_checks": {
+      "sha256": "d0ab38728be412e65420d6d81f499e0ba346a24e41ea16853065bb9a69662dee",
+      "bytes": 27856440,
+      "smoke_marker_absent": true,
+      "write_control_marker_absent": true,
+      "old_binary_preserved": true
+    },
+    "smoke": {
+      "sha256": "a2597bb150fc8b0e326170939be27afe7b8613219d2a08386cc846dfa521798d",
+      "source": ".tools/target/debug/anime-wallpaper",
+      "frozen": ".tools/runtime/dependency-security-2026-10-27/anime-wallpaper-smoke"
+    },
+    "tls": {
+      "applicationChanged": false,
+      "bodyLimitBytes": 8388608,
+      "capturedAtUnixSeconds": 1793097448,
+      "largeOriginalJpegPrototype": false,
+      "method": "Rust anonymous HTTPS GET; no redirects/credentials/remote writes; fresh ID+Safe API v2 then validated files.yande.re variant URL; 8s connect/20s request; 2MiB metadata/8MiB body; bounded full format-specific decode",
+      "results": [
+        {
+          "bodyHttpStatus": 200,
+          "bodyVerified": true,
+          "decoded": {
+            "bytes": 366779,
+            "height": 844,
+            "md5Verified": false,
+            "sha256": "663c2b5743721b20e0cb22b0f015e396e1d20c07173e87895df31d439225a1dd",
+            "width": 1500
+          },
+          "elapsedMs": 2472,
+          "metadataHttpStatus": 200,
+          "metadataSha256": "626e2ebcc24cf4649ca2d5ba998347974637ed684a44dbeb0a5b6fc5b1fe0e91",
+          "observedVariantRoute": "sample",
+          "postId": 1270237,
+          "receivedBytes": 366779,
+          "sample": {
+            "declaredBytes": 366779,
+            "height": 844,
+            "url": "https://files.yande.re/sample/d5d819909679bd91f251356f09e6bd94/yande.re%201270237%20sample%20animal_ears%20asian_clothes%20bandages%20halloween%20heterochromia%20jingran%20kitsune%20rover_%28male%29%20suoming%20tagme%20tattoo%20witch%20wuthering_waves.jpg",
+            "width": 1500
+          }
+        },
+        {
+          "bodyHttpStatus": 200,
+          "bodyVerified": true,
+          "decoded": {
+            "bytes": 347805,
+            "height": 1429,
+            "md5Verified": false,
+            "sha256": "c2a27248c855f0ee31637d1f8851b0b1ce76c05e18819c910e0b201c1b02363d",
+            "width": 1200
+          },
+          "elapsedMs": 757,
+          "metadataHttpStatus": 200,
+          "metadataSha256": "4ba0cd761c556f06c6ca7aaf30b1aaaa2037071ff293466b870ff0a93ffa1175",
+          "observedVariantRoute": "sample",
+          "postId": 1262252,
+          "receivedBytes": 347805,
+          "sample": {
+            "declaredBytes": 347805,
+            "height": 1429,
+            "url": "https://files.yande.re/sample/164f89cf965aa313076c1c5448a76d9a/yande.re%201262252%20sample%20asuka_minato%20bloomers%20otome_domain%20palette_qualia%20pantyhose%20seifuku%20skirt_lift%20tatekawa_mako%20trap.jpg",
+            "width": 1200
+          }
+        }
+      ],
+      "variant": "sample"
+    },
+    "native_sample_recovery": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "a2597bb150fc8b0e326170939be27afe7b8613219d2a08386cc846dfa521798d",
+      "phases": [
+        {
+          "phase": "downloads-sample-live",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 1,
+            "decoded": 1,
+            "stage": "downloads-sample-live-complete",
+            "alert": "",
+            "connection": "sample-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-sample-restore",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 1,
+            "decoded": 0,
+            "stage": "downloads-sample-restore-complete",
+            "alert": "",
+            "connection": "sample-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-sample-damaged",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 1,
+            "decoded": 0,
+            "stage": "downloads-sample-damaged-complete",
+            "alert": "",
+            "connection": "sample-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-sample-missing",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 1,
+            "decoded": 0,
+            "stage": "downloads-sample-missing-complete",
+            "alert": "",
+            "connection": "sample-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-sample-retry",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 2,
+            "decoded": 0,
+            "stage": "downloads-sample-retry-complete",
+            "alert": "",
+            "connection": "sample-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-sample-retry-restore",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 2,
+            "decoded": 0,
+            "stage": "downloads-sample-retry-restore-complete",
+            "alert": "",
+            "connection": "sample-save-visible-dom"
+          }
+        }
+      ],
+      "passed": true,
+      "variant": "sample",
+      "format": "jpeg",
+      "file_audit": {
+        "passed": true,
+        "database_integrity": "ok",
+        "task_count": 2,
+        "variant": "sample",
+        "format": "jpeg",
+        "bytes": 437664,
+        "sha256": "89acdb750e79c4d8eb0333fb2d82adac6c5b862864867735d871ab9a7b928ae1",
+        "original_record_preserved": true,
+        "original_destination_preserved": true,
+        "repeated_request_created_no_third_task": true,
+        "temporary_files_remaining": 0
+      }
+    },
+    "block_buffer": {
+      "osv_match_retained": true,
+      "source_version": "0.10.4",
+      "source_vcs": "6d35952d3d3b124bc1049ad6fb406b42b1ce4bfe",
+      "probe": "dependency-security-2026-10-27/block-buffer-probe",
+      "source_sha256": "33bd180b4a619a99af460cc083242b23d0bf153924722b8b70d6140f0101f7b6",
+      "release_tests": 2,
+      "cases": 11,
+      "miri": false,
+      "conclusion": "公告聚焦inline游标／ReadBuffer；0.10.4采用独立pos字段且不含ReadBuffer，优化模式两个对照族未复现。有限结构分析与样例对照，不等于全面内存安全／不可利用性证明，不改写公告范围或屏蔽版本命中。"
+    },
+    "checks": {
+      "rust_default": {
+        "passed": 688,
+        "ignored": 13
+      },
+      "frontend_tools": "16 groups, type 0 errors and warnings",
+      "fmt_strict_clippy": "passed",
+      "vendor_origin": "121 original files and two-line fix passed",
+      "licenses": {
+        "rust": 339,
+        "npm": 86,
+        "unique_texts": 275,
+        "missing_texts": 2,
+        "lock_only": 35,
+        "read_only_reproduction": "passed"
+      }
+    },
+    "limitations": [
+      "只更新三个兼容补丁版本；恢复Cargo解析器改变的无关syn边后locked metadata／完整检查通过，无宿主／共享环境或账号操作",
+      "新增命中不等于公告均新发布；保留16日原始查询，不推断block-buffer早批未命中的原因",
+      "glib本地回移与proc-macro-error维护提示保留，系统库／其他平台／未公开问题和完整安全发行未关闭",
+      "旧E/D及受控C未重建，普通旧1bee程序已另存ordinary-before；无新阶段包、推送或发布",
+      "TLS两张已知Safe元数据／CDN均200并完整解码，原生Safe1271463 Sample437664B六阶段、两任务／无第三任务及原文件目录保留；非真实账号或实体选择器验收"
+    ]
+  }
 }

@@ -8,6 +8,7 @@
   const previewMode = __STABILITY_PREVIEW_MODE__;
   const resourceUriMode = __STABILITY_RESOURCE_URI_MODE__;
   const imageReadyMode = __STABILITY_IMAGE_READY_MODE__;
+  const imageVisibility = __STABILITY_VISIBILITY_PROBE__;
   const domCohortEnabled = __STABILITY_DOM_COHORT__;
   const imageCohortEnabled = __STABILITY_IMAGE_COHORT__;
   const nativeFramesEnabled = __STABILITY_NATIVE_FRAMES__;
@@ -117,6 +118,16 @@
     if (previewMode === 'normal') {
       await window.__ANIMEWALLPAPER_SET_PREVIEW_MODE__('placeholder');
       await wait(queueIdle, 'image-ready-setup');
+      if (imageVisibility.enabled) {
+        if (live || liveGrid || workflow || coverageGoal || resourceUriMode !== 'unique' || webCacheProbeEnabled || imageReadyMode !== 'default' || cacheModel !== 'default') throw new Error('image-visibility-scope');
+        imageVisibility.configure();
+      }
+      const transport = await invoke('get_transport_probe');
+      if (transport.origin !== null) {
+        if (live || liveGrid || workflow || coverageGoal || resourceUriMode !== 'unique' || webCacheProbeEnabled || imageReadyMode !== 'default') throw new Error('transport-scope');
+        window.__ANIMEWALLPAPER_SET_TRANSPORT_ORIGIN__(transport.origin);
+        report.transportProbe = transport.report;
+      }
       if (imageReadyMode !== 'default') {
         if (live || liveGrid || workflow || coverageGoal || resourceUriMode !== 'unique' || webCacheProbeEnabled) throw new Error('image-ready-scope');
         if (typeof window.__ANIMEWALLPAPER_SET_IMAGE_READY_MODE__ !== 'function' || typeof window.__ANIMEWALLPAPER_IMAGE_READY_STATS__ !== 'function') throw new Error('image-ready-unavailable');
@@ -315,6 +326,10 @@
       await wait(queueIdle, 'segment-queue');
       sampleQueue('settled');
       report.resourceStats = await invoke('preview_read_stats');
+      if (imageVisibility.enabled) {
+        report.imageVisibility = imageVisibility.observe([...document.querySelectorAll('.post-card img')]);
+        if (report.imageVisibility.mismatches !== 0) throw new Error('image-visibility-mismatch');
+      }
       if (report.imageReady) report.imageReady.current = window.__ANIMEWALLPAPER_IMAGE_READY_STATS__();
       if (domCohortEnabled) report.domCohort = window.__ANIMEWALLPAPER_DOM_COHORT__('read');
       if (imageCohortEnabled) report.imageCohort = window.__ANIMEWALLPAPER_IMAGE_COHORT__('read');
@@ -327,6 +342,10 @@
       if (live) report.live.cacheSamples = [report.resourceStats];
       if (longTaskObserver) {observeTasks(longTaskObserver.takeRecords());longTaskObserver.disconnect();longTaskObserver = null;}
       report.passed = true;
+      if (report.transportProbe) {
+        report.transportProbe = (await invoke('get_transport_probe')).report;
+        if (!report.transportProbe || report.transportProbe.completed === 0 || report.transportProbe.active !== 0) throw new Error('transport-accounting');
+      }
       await invoke('checkpoint_performance',{index,report});
       // IPC已完成才释放本段，下一段最多仍保留10000个时间戳。
       report.phases = []; report.passed = false;
@@ -361,7 +380,8 @@
       : ['ready-timeout','ui-error','preview-failed',...previewFailures.map(kind => `preview-${kind}`)].includes(error?.message)
       ? `${waitingStage}-${error.message}`
       : ['list-size','hidden','grid-state','frame-limit','favorite-state','coverage-state','coverage-incomplete','cache-configuration',
-        'queue-diagnostics-unavailable','queue-sample-limit','live-grid-state','live-grid-incomplete'].includes(error?.message)
+        'queue-diagnostics-unavailable','queue-sample-limit','live-grid-state','live-grid-incomplete',
+        'image-visibility-scope','image-visibility-mode','image-visibility-observation','image-visibility-mismatch'].includes(error?.message)
         ? error.message : 'stability-failed';
   }
   longTaskObserver?.disconnect();

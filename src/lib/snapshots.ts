@@ -1,4 +1,4 @@
-import type { DatabaseSnapshot, DatabaseSnapshots, SnapshotSummary, SnapshotRehearsal, SnapshotPreviewBackup, SnapshotPreviewRestore, RecoveryProfile, RecoveryProfiles } from './contracts';
+import type { DatabaseSnapshot, DatabaseSnapshots, SnapshotManifest, SnapshotSummary, SnapshotRehearsal, SnapshotPreviewBackup, SnapshotPreviewRestore, RecoveryProfile, RecoveryProfileManifest, RecoveryProfiles } from './contracts';
 import { text } from './text.ts';
 
 export function validSnapshot(item: DatabaseSnapshot): boolean {
@@ -9,6 +9,9 @@ export function validSnapshot(item: DatabaseSnapshot): boolean {
     && typeof item.sha256==='string' && /^[0-9a-f]{64}$/.test(item.sha256)
     && typeof item.path==='string' && item.path.length>0 && item.path.length<=4096 && !item.path.includes('\0')
     && (item.summary===undefined || validSummary(item.summary));
+}
+export function snapshotManifest(item:DatabaseSnapshot):SnapshotManifest {
+  return {formatVersion:item.formatVersion,id:item.id,createdAt:item.createdAt,schemaVersion:item.schemaVersion,bytes:item.bytes,sha256:item.sha256};
 }
 export function validSummary(summary:SnapshotSummary):boolean {
   return typeof summary==='object'&&summary!==null&&['localFavorites','searchHistory','viewHistory','savedSearches','mirrorRecords','syncRecords','downloadRecords'].every(key=>{
@@ -39,6 +42,20 @@ export function validateRecoveryProfiles(result:RecoveryProfiles):void {
     ||![result.incompleteCount,result.unreadableCount].every(value=>Number.isSafeInteger(value)&&value>=0&&value<=16)
     ||result.items.length+result.incompleteCount+result.unreadableCount>16) throw new Error('recovery_profile_contract');
 }
+/** 绑定列表中选中的完整创建基线；IPC不接收副本路径。 */
+export function recoveryProfileManifest(profile:RecoveryProfile):RecoveryProfileManifest {
+  return {formatVersion:profile.formatVersion,id:profile.id,sourceId:profile.sourceId,sourceSha256:profile.sourceSha256,
+    createdAt:profile.createdAt,appIdentifier:profile.appIdentifier,schemaVersion:profile.schemaVersion,
+    databaseBytes:profile.databaseBytes,databaseSha256:profile.databaseSha256,restoredCount:profile.restoredCount,
+    omittedCount:profile.omittedCount,imageBytes:profile.imageBytes,includeImages:profile.includeImages??true,
+    sessionsRevoked:profile.sessionsRevoked,workPaused:profile.workPaused,summary:{
+      localFavorites:profile.summary.localFavorites,searchHistory:profile.summary.searchHistory,viewHistory:profile.summary.viewHistory,
+      savedSearches:profile.summary.savedSearches,mirrorRecords:profile.summary.mirrorRecords,syncRecords:profile.summary.syncRecords,downloadRecords:profile.summary.downloadRecords}};
+}
+export function sameRecoveryProfile(result:RecoveryProfile,expected:RecoveryProfile):boolean {
+  return validRecoveryProfile(result)&&result.path===expected.path
+    && JSON.stringify(recoveryProfileManifest(result))===JSON.stringify(recoveryProfileManifest(expected));
+}
 export function validRehearsal(result:SnapshotRehearsal,item:DatabaseSnapshot):boolean {
   return result.id===item.id && result.sha256===item.sha256 && result.sourceSchemaVersion===item.schemaVersion
     && Number.isSafeInteger(result.restoredSchemaVersion) && result.restoredSchemaVersion>=item.schemaVersion && result.restoredSchemaVersion<=1000
@@ -49,7 +66,8 @@ export function validPreviewBackup(result:SnapshotPreviewBackup,item:DatabaseSna
     && [result.includedCount,result.omittedCount].every(value=>Number.isSafeInteger(value)&&value>=0&&value<=1000)
     && result.includedCount+result.omittedCount<=1000
     && Number.isSafeInteger(result.bytes)&&result.bytes>=0&&result.bytes<=128*1024*1024
-    && (result.includedCount===0?result.bytes===0:result.bytes>0&&result.bytes<=result.includedCount*512*1024)
+    // 回执可包含Sample／专用JPEG／原文件；逐项变体预算由Rust验证，总量仍至多128MiB。
+    && (result.includedCount===0?result.bytes===0:result.bytes>0&&result.bytes<=result.includedCount*16*1024*1024)
     && typeof result.path==='string'&&result.path.length>0&&result.path.length<=4096&&!result.path.includes('\0');
 }
 export function validPreviewRestore(result:SnapshotPreviewRestore,item:DatabaseSnapshot):boolean {
@@ -70,6 +88,7 @@ export function snapshotError(cause: unknown): string {
     case 'snapshot_capacity':return text.snapshotCapacity;
     case 'snapshot_limit':return text.snapshotLimit;
     case 'snapshot_corrupt':return text.snapshotCorrupt;
+    case 'snapshot_changed':return text.snapshotChanged;
     case 'snapshot_path':return text.snapshotPath;
     case 'snapshot_unknown':return text.snapshotUnknown;
     case 'snapshot_rehearsal_failed':return text.snapshotRehearsalFailed;

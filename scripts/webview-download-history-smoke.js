@@ -1,4 +1,5 @@
-// 仅隔离smoke产物：不联网，只通过可见界面清理本批合成下载记录，图片文件由Python独立核对。
+// ANIMEWALLPAPER_DOWNLOAD_HISTORY_CLEAR_REFRESH_V1：隔离smoke产物，零网络，图片文件独立核对。
+// ANIMEWALLPAPER_DOWNLOAD_HISTORY_REVIEW_FOCUS_V1：审阅定位说明，确认保持明确操作，取消／结果定位。
 (async () => {
   const mode = '__DOWNLOAD_HISTORY_MODE__';
   const invoke = window.__TAURI_INTERNALS__.invoke;
@@ -12,14 +13,16 @@
     await wait(()=>button('review-download-history') && !button('review-download-history').disabled);
     button('review-download-history').click();
     await wait(()=>document.querySelector('[data-status="download-history-review"]'));
+    await wait(()=>document.activeElement===document.getElementById('download-history-review-title'));
     assert(button('choose-download-directory').disabled);
     assert([...document.querySelectorAll('[data-action="verify-download"]')].every(node=>node.disabled));
   };
   const confirm = async () => {
     button('confirm-clear-download-history').scrollIntoView({block:'nearest'});
+    button('confirm-clear-download-history').focus();
     button('confirm-clear-download-history').click();
     await wait(()=>!document.querySelector('[data-status="download-history-review"]'));
-    await wait(()=>button('review-download-history') && !button('review-download-history').disabled);
+    await wait(()=>button('refresh-downloads') && !button('refresh-downloads').disabled);
   };
   let passed=false, stage=mode+'-start';
   try {
@@ -46,10 +49,18 @@
       await wait(()=>!document.querySelector('.download-panel[open]'));
       await pause(200);assert((await rows()).length===3);
       button('downloads').click();
+      stage=mode+'-verify-result';
+      await wait(()=>document.querySelector('[data-download-id="2"] [data-action="verify-download"]:not(:disabled)'));
+      const verify=document.querySelector('[data-download-id="2"] [data-action="verify-download"]');
+      verify.focus();verify.click();
+      await wait(()=>document.querySelector('[data-status="download-opened"]')?.textContent.includes('yandere #2'));
+      await wait(()=>document.activeElement===document.querySelector('[data-status="download-opened"]'));
+      assert((await rows()).some(task=>task.postId===2 && task.state==='completed' && !task.needsVerification));
       stage=mode+'-cancel';
       await review();assert(JSON.stringify(reviewed())==='[1,2]');
       button('cancel-clear-download-history').click();
       await wait(()=>!document.querySelector('[data-status="download-history-review"]'));
+      await wait(()=>document.activeElement===button('review-download-history'));
       assert((await rows()).length===3);
       stage=mode+'-exact-batch';
       await review();assert(JSON.stringify(reviewed())==='[1,2]');
@@ -58,7 +69,15 @@
       assert(panel.scrollWidth<=panel.clientWidth+1 && panel.getBoundingClientRect().left>=0 && panel.getBoundingClientRect().right<=innerWidth);
       await invoke('configure_download_history_smoke',{step:1});
       assert(JSON.stringify(reviewed())==='[1,2]');
+      stage=mode+'-clear-refresh-failure';
+      await invoke('history_list_smoke_control',{control:'failure'});
       await confirm();
+      await wait(()=>document.querySelector('[data-status="download-list-error"]'));
+      await wait(()=>document.activeElement===document.querySelector('[data-status="download-list-error"]'));
+      assert(!document.querySelector('[data-download-id]') && !document.querySelector('[data-status="download-list-empty"]'));
+      assert(button('review-download-history').disabled);
+      await invoke('history_list_smoke_control',{control:'pass'});
+      await wait(()=>!document.querySelector('[data-status="download-list-error"]') && document.querySelectorAll('[data-download-id]').length===2);
       const after=await rows();assert(after.length===2 && after.some(task=>task.postId===3) && after.some(task=>task.postId===4));
       assert(document.querySelector('[data-status="download-opened"]')?.textContent.includes('条数：2'));
       stage=mode+'-stale';
@@ -67,8 +86,20 @@
       await confirm();
       assert((await rows()).length===2);
       assert(document.querySelector('.download-panel [role="alert"]')?.textContent.includes('审阅已失效'));
-      stage=mode+'-clear-current';
-      await review();assert(JSON.stringify(reviewed())==='[4]');await confirm();
+      await wait(()=>document.activeElement===document.querySelector('[data-status="download-operation-error"]'));
+      stage=mode+'-clear-current-lost-receipt';
+      await review();assert(JSON.stringify(reviewed())==='[4]');
+      await invoke('history_list_smoke_control',{control:'loseClearAndRead'});
+      await confirm();
+      await wait(()=>document.querySelector('[data-status="download-list-error"]'));
+      await wait(()=>document.activeElement===document.querySelector('[data-status="download-operation-error"]'));
+      assert(document.querySelector('[data-download-id="4"]'));
+      assert(button('review-download-history').disabled);
+      assert([...document.querySelectorAll('[data-action="verify-download"], [data-action="open-download-file"]')].every(node=>node.disabled));
+      assert(!document.querySelector('[data-status="download-opened"]'));
+      // 只读恢复不得重发清理，旧已完成行随后消失，未决行与文件保留。
+      await invoke('history_list_smoke_control',{control:'pass'});
+      await wait(()=>!document.querySelector('[data-status="download-list-error"]')&&!document.querySelector('[data-download-id="4"]')&&!button('refresh-downloads').disabled);
       const final=await rows();assert(final.length===1 && final[0].postId===3 && final[0].needsVerification);
     }
     passed=true;stage=mode+'-complete';

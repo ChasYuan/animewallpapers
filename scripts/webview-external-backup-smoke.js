@@ -1,5 +1,6 @@
 // 专属XDG内真实Sample的外部目录备份；不恢复到当前业务库或源目录。
 (async()=>{
+ const snapshotManifest=({formatVersion,id,createdAt,schemaVersion,bytes,sha256})=>({formatVersion,id,createdAt,schemaVersion,bytes,sha256});
   const mode='__BACKUP_MODE__',invoke=window.__TAURI_INTERNALS__.invoke;
   const button=action=>document.querySelector(`[data-action="${action}"]`);
   const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -57,9 +58,9 @@
         await wait(()=>document.querySelector(`[data-snapshot-id="${second.id}"] [data-action="backup-snapshot-previews"]`)?.disabled===false);
         document.querySelector(`[data-snapshot-id="${second.id}"] [data-action="backup-snapshot-previews"]`).click();
         await wait(()=>document.querySelector('.snapshot-panel [role="alert"]')?.textContent.includes('尚未授权或已变化'));
-        let denied=false;try{await invoke('create_snapshot_preview_backup',{id:second.id});}catch(error){denied=error?.code==='snapshot_backup_directory_denied';}
+        let denied=false;try{await invoke('create_snapshot_preview_backup',{expected:snapshotManifest(second)});}catch(error){denied=error?.code==='snapshot_backup_directory_denied';}
         assert(denied);
-        const backup=await invoke('verify_snapshot_preview_backup',{id:first.id});assert(backup.includedCount===1);
+        const backup=await invoke('verify_snapshot_preview_backup',{expected:snapshotManifest(first)});assert(backup.includedCount===1);
       }else throw new Error('external_backup_assertion');
       assert((await invoke('preview_read_stats')).networkAttempts===0);
     }

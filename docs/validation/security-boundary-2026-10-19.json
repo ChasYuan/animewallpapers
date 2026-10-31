@@ -1,0 +1,182 @@
+{
+  "date": "2026-10-19",
+  "tasks": [
+    "M1-05",
+    "M5-02",
+    "M5-03"
+  ],
+  "hypothesis": "同一测试窗口切换本地协议页面到回环HTTP页面时，来源改变应使自定义get_settings在进入Rust处理函数前被拒绝；已在主窗口显示的预览不能在远程页加载。",
+  "method": "空XDG；测试构建中的临时固定HTML协议、15秒循环截止及2秒socket超时的回环HTTP服务与单一测试窗口；主窗口、同一子窗口本地页正对照、同窗HTTP负对照，Rust入口计数与浏览器图片load/error分别观察。",
+  "initial": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "fdbb53b3a409278a805d9a469a50d4f2e3c13076e37290212eb1e330225bba3b",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 4,
+      "decoded": 0,
+      "stage": "security-boundary-complete",
+      "alert": "",
+      "connection": "actual-loopback-remote-acl-denial-main-positive-control"
+    },
+    "audit": {
+      "passed": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "local_favorites": 0,
+        "download_directory_permission": 0,
+        "saved_searches": 0,
+        "view_history": 0
+      }
+    }
+  },
+  "protocol_observation_gap": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "e70fae941619d219ee49e31e056b5c60ddc9fae0139704399f33e42b8b62a086",
+    "passed": false,
+    "timed_out": false,
+    "exit_code": 1,
+    "receipt": {
+      "passed": false,
+      "mode": "offline",
+      "posts": 2,
+      "decoded": 0,
+      "stage": "security-boundary-preview-protocol-denial",
+      "alert": "{\"message\":\"security-boundary-assertion\",\"state\":{\"served\":true,\"result\":\"deniedByAcl\",\"settingsCalls\":3,\"protocolDenials\":0,\"localControl\":true,\"windowPresent\":true}}",
+      "connection": "actual-loopback-remote-acl-denial-main-positive-control"
+    },
+    "audit": {
+      "passed": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "local_favorites": 0,
+        "download_directory_permission": 0,
+        "saved_searches": 0,
+        "view_history": 0
+      }
+    }
+  },
+  "final": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "5bf84bef47af2bbc30e1a903b58de7e0aed0a8ea8e1e090f739dacceb5433f03",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 5,
+      "decoded": 0,
+      "stage": "security-boundary-complete",
+      "alert": "{\"previewResult\":\"error\",\"protocolDenials\":0,\"localControl\":true,\"remoteIpc\":\"deniedByAcl\",\"settingsDelta\":2}",
+      "connection": "actual-loopback-remote-acl-denial-main-positive-control"
+    },
+    "audit": {
+      "passed": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "local_favorites": 0,
+        "download_directory_permission": 0,
+        "saved_searches": 0,
+        "view_history": 0
+      }
+    },
+    "security_observation": {
+      "previewResult": "error",
+      "protocolDenials": 0,
+      "localControl": true,
+      "remoteIpc": "deniedByAcl",
+      "settingsDelta": 2
+    }
+  },
+  "explanation": "早期4项通过IPC；增加图片子项时误要求Rust拒绝计数必须增加，实际请求没有进入Rust，故工具失败。补齐浏览器加载结果后，同窗IPC来源对照、本地主窗口正对照与远程预览error均通过。protocolDenials=0明确不记为已实测Rust标签拒绝。",
+  "static_review": {
+    "capabilities": "仅main-local、permissions为空、无remote配置；自定义本地命令在无AppManifest时不由空权限列表限制，描述已修正，未增加权限。",
+    "application_markup": "当前src未发现raw HTML注入、字符串执行、window.open、location导航或href入口；外部链接经受控token/LinkTarget交给Rust系统浏览器。",
+    "preview": "生产handler只接受main标签、GET且无query，再校验活动租约；成功响应固定媒体MIME、no-store、nosniff，错误响应固定文本。此处Rust标签条件是源码审视，远程页实测在进入handler前失败。",
+    "links": "既有external_url拒绝file/javascript/凭据/本机地址/非默认端口/控制字符，platform以单独参数启动系统打开器；复用本窗口M批完整离线测试覆盖，未启动外部浏览器。"
+  },
+  "tauri_provenance": {
+    "tauri": "2.12.2",
+    "crate_checksum_matches_lock": true,
+    "crate_sha256": "d061d042ccd2df9c9f1508c1e63d835278c0a4c8801eb41764080e51f2eaaf34",
+    "verified_sources_sha256": {
+      "src/webview/mod.rs": "b5319b171c09a8e652d75585be39d92b387df370340ca90b58141b501c17009a",
+      "src/ipc/authority.rs": "e0d98da404549cc74fe4c5a7b038a3b45f8886fe11a38fb690e9a13e0ce5e6d8",
+      "src/webview/webview_window.rs": "5cf28b52b0ed7179926b1087df08d8765bf2c31805fb532f9260908a57422230",
+      "src/app.rs": "ef71e5c2da6696f9bef817f5f32d34c7710b678ca7ec8a00e539527bca5ad1d4"
+    }
+  },
+  "sources_sha256": {
+    "src-tauri/src/security_validation.rs": "27c40fa5c5c8833fa0f755489413cf9f53a5708a081bcc9fea836008af9206a7",
+    "src-tauri/src/lib.rs": "2dac8f5af1d850e8327dc7ab315e4d611ec8256c5294c95430fa2759336a180e",
+    "src-tauri/capabilities/main.json": "6f371e76faccd42f329bed5d7c9436a143118b712ea6384f275047808715bca5",
+    "src-tauri/tauri.conf.json": "18edaaa144b85b252fa2993658b06d6c5ae067474b032309b33039df7071a7af",
+    "src-tauri/build.rs": "487059eaf8a947b80f20a9aacac038a5047b2ad69d2401b827376c67d6fe847f",
+    "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
+    "scripts/webview-security-boundary.js": "557e9ec27a329b3a94e01987a64d12048f25b4a8d0994f0fb2c12bc69294d872",
+    "scripts/measure_identity.py": "32f8ef772dfa17572c6caefa450834e1593ead8eb9f92842b73fa2fa054e0e2f",
+    "scripts/desktop_test.py": "b6cacfc5d7d423d599b8fea0b3fe7dcf586c18e5838e2080f091686c5a03390a",
+    "src-tauri/src/core/links.rs": "7593e16162e223514ad5091ef876638cd69096a64c3e220b914c6c681cf9c9b9",
+    "src-tauri/src/platform.rs": "e484a1d0eb5c5bbf40e8622c97860e23eac6e0987aec0b45e74f7df2cce60a41"
+  },
+  "source_snapshot": ".tools/runtime/security-boundary-source-2026-10-19",
+  "checks": {
+    "native": 5,
+    "rust_focused": 3,
+    "desktop_tools": 22,
+    "fmt": "passed",
+    "clippy": "all targets/all features -D warnings passed; existing vendor warnings retained",
+    "ordinary_release": "rebuilt; test markers excluded by ordinary build",
+    "ordinary_marker_scan": "ELF ordinary-release preflight and three new security probe markers absent",
+    "rust_all_features": {
+      "passed": 663,
+      "ignored": 13
+    }
+  },
+  "ordinary_running_build": {
+    "bytes": 27455616,
+    "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+    "sha256": "355d15f7e8975e12ef1b94a08f778e15683b0e8f02a54eecb035a8e234db4702",
+    "version": "0.1.0"
+  },
+  "references": [
+    {
+      "title": "Tauri capabilities: local custom commands and remote API access",
+      "url": "https://v2.tauri.app/security/capabilities/"
+    },
+    {
+      "title": "Tauri permissions",
+      "url": "https://v2.tauri.app/security/permissions/"
+    }
+  ],
+  "limits": [
+    "仅当前Linux/KDE/Xwayland/WebKit与Tauri2.12.2；不是完整安全审计、真实认证、未来登录窗口或跨平台验收。",
+    "回环HTTP测试页和受控本地协议仅smoke构建可用；本批仅更正capability描述，未改变生产权限或网络契约。",
+    "未实测顶层main窗口被导航后的资源加载、恶意网页/图片所有变种、任意本地协议或系统浏览器安全。"
+  ]
+}

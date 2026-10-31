@@ -12,6 +12,12 @@ pub enum Capture {
     Sample,
     Jpeg,
     Original,
+    AccountWideLight,
+    AccountWideDark,
+    AccountNarrowLight,
+    AccountNarrowDark,
+    DownloadNarrowLight,
+    DownloadNarrowDark,
 }
 
 impl Capture {
@@ -26,7 +32,39 @@ impl Capture {
             Self::Sample => "sample",
             Self::Jpeg => "jpeg",
             Self::Original => "original",
+            Self::AccountWideLight => "account-wide-light",
+            Self::AccountWideDark => "account-wide-dark",
+            Self::AccountNarrowLight => "account-narrow-light",
+            Self::AccountNarrowDark => "account-narrow-dark",
+            Self::DownloadNarrowLight => "download-narrow-light",
+            Self::DownloadNarrowDark => "download-narrow-dark",
         }
+    }
+}
+
+fn capture_allowed(mode: &str, capture: Capture) -> bool {
+    let download = matches!(
+        capture,
+        Capture::DownloadNarrowLight | Capture::DownloadNarrowDark
+    );
+    let account = matches!(
+        capture,
+        Capture::AccountWideLight
+            | Capture::AccountWideDark
+            | Capture::AccountNarrowLight
+            | Capture::AccountNarrowDark
+    );
+    if mode == "download-list-states" {
+        download
+    } else if mode == "account-previews" {
+        account
+    } else {
+        !account
+            && !download
+            && matches!(
+                mode,
+                "viewer-render" | "viewer-render-live" | "viewer-variant"
+            )
     }
 }
 
@@ -164,7 +202,9 @@ pub async fn save_render_reference(
             "image/png" => crate::core::image::FileFormat::Png,
             _ => return Err(failure()),
         };
-        if after.post_id != post.post_id || body.len() > 8 * 1024 * 1024 {
+        let selected = selected.unwrap_or(ViewerVariant::Sample);
+        let budget = crate::resources::viewer::budget(selected, format);
+        if after.post_id != post.post_id || body.len() > budget.bytes {
             return Err(failure());
         }
         let root = window
@@ -181,10 +221,10 @@ pub async fn save_render_reference(
             )
             .into_dimensions()
             .map_err(|_| failure())?;
-            if !valid_size(width, height) {
+            if !budget.allows(body.len() as u64, width, height) {
                 return Err(failure());
             }
-            crate::downloads::validate_image_bytes(&body, format, (width, height))?;
+            crate::resources::viewer::validate_body(&body, format, (width, height), selected)?;
             let metadata = std::fs::symlink_metadata(&root).map_err(|_| failure())?;
             if !metadata.is_dir() || metadata.file_type().is_symlink() {
                 return Err(failure());
@@ -246,10 +286,7 @@ pub async fn capture_render_validation(
     geometry: Geometry,
 ) -> Result<Receipt, AppError> {
     if window.label() != "main"
-        || !matches!(
-            std::env::var("ANIMEWALLPAPER_SMOKE").as_deref(),
-            Ok("viewer-render" | "viewer-render-live" | "viewer-variant")
-        )
+        || !std::env::var("ANIMEWALLPAPER_SMOKE").is_ok_and(|mode| capture_allowed(&mode, capture))
         || !geometry.valid()
     {
         return Err(failure());
@@ -426,12 +463,35 @@ mod tests {
 
     #[test]
     fn pixel_budget_and_capture_names_are_closed() {
+        assert!(capture_allowed(
+            "download-list-states",
+            Capture::DownloadNarrowLight
+        ));
+        assert!(!capture_allowed("download-list-states", Capture::Viewer));
+        assert!(!capture_allowed(
+            "account-previews",
+            Capture::DownloadNarrowDark
+        ));
+        assert!(!capture_allowed(
+            "viewer-render",
+            Capture::DownloadNarrowDark
+        ));
+        assert!(!capture_allowed("ordinary", Capture::DownloadNarrowLight));
+        assert!(capture_allowed(
+            "account-previews",
+            Capture::AccountWideLight
+        ));
+        assert!(!capture_allowed("account-previews", Capture::Viewer));
+        assert!(!capture_allowed("viewer-render", Capture::AccountWideLight));
+        assert!(!capture_allowed("ordinary", Capture::AccountWideLight));
         for size in [(0, 1), (1, 0), (4097, 1), (1, 4097)] {
             assert!(!valid_size(size.0, size.1));
         }
         assert!(valid_size(4096, 4096));
         assert!(serde_json::from_str::<Capture>("\"../other\"").is_err());
         assert!(serde_json::from_str::<Capture>("\"viewer\"").is_ok());
+        assert!(serde_json::from_str::<Capture>("\"downloadnarrowlight\"").is_ok());
+        assert!(serde_json::from_str::<Capture>("\"downloadNarrowLight\"").is_err());
         let mut geometry = geometry();
         assert!(geometry.valid());
         geometry.x = f64::NAN;

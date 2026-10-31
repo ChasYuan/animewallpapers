@@ -7,6 +7,7 @@ const MAX_HISTORY: usize = 100;
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchHistory {
+    #[serde(serialize_with = "super::ipc_integer::serialize")]
     pub id: i64,
     pub spec: SearchSpec,
 }
@@ -25,6 +26,51 @@ mod tests {
         let mut spec = SearchSpec::new(Site::Yandere, Rating::All, 2, 24);
         spec.tags = vec![tag.into()];
         spec
+    }
+    #[test]
+    fn large_history_ids_and_cursor_round_trip_without_rewriting_stored_specs() {
+        let mut db = database();
+        db.save_search(spec("one")).unwrap();
+        db.save_search(spec("two")).unwrap();
+        let base = 9_007_199_254_740_992_i64;
+        db.connection
+            .execute("UPDATE search_history SET history_id=history_id+?1", [base])
+            .unwrap();
+        let stored = db
+            .connection
+            .query_row(
+                "SELECT spec FROM search_history ORDER BY history_id DESC LIMIT 1",
+                [],
+                |row| row.get::<_, String>(0),
+            )
+            .unwrap();
+        let first = db
+            .search_history(HistoryQuery {
+                before: None,
+                limit: 1,
+            })
+            .unwrap();
+        let wire = serde_json::to_value(&first).unwrap();
+        assert_eq!(wire["items"][0]["id"], (base + 2).to_string());
+        assert_eq!(wire["nextBefore"], (base + 2).to_string());
+        let query: HistoryQuery =
+            serde_json::from_value(serde_json::json!({"before":wire["nextBefore"],"limit":1}))
+                .unwrap();
+        assert_eq!(db.search_history(query).unwrap().items[0].id, base + 1);
+        assert!(
+            serde_json::from_value::<HistoryQuery>(serde_json::json!({"before":base+2,"limit":1}))
+                .is_err()
+        );
+        assert_eq!(
+            db.connection
+                .query_row(
+                    "SELECT spec FROM search_history ORDER BY history_id DESC LIMIT 1",
+                    [],
+                    |row| row.get::<_, String>(0)
+                )
+                .unwrap(),
+            stored
+        );
     }
     #[test]
     fn history_caps_promotes_and_pages_without_duplicates() {
@@ -153,6 +199,7 @@ mod tests {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct HistoryQuery {
+    #[serde(default, deserialize_with = "super::ipc_integer::deserialize_option")]
     pub before: Option<i64>,
     pub limit: u32,
 }
@@ -168,6 +215,7 @@ impl HistoryQuery {
 #[serde(rename_all = "camelCase")]
 pub struct HistoryPage {
     pub items: Vec<SearchHistory>,
+    #[serde(serialize_with = "super::ipc_integer::serialize_option")]
     pub next_before: Option<i64>,
 }
 

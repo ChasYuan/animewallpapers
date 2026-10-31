@@ -1,0 +1,129 @@
+{
+  "date": "2026-10-18",
+  "tasks": [
+    "M2-01",
+    "M2-09",
+    "M5-06"
+  ],
+  "passed": true,
+  "scope": "Explicit user action switches offline example to live using existing load(true), query/rating and connection preference; restart stays offline. Native UI uses synthetic list/save backend and has no real source traffic.",
+  "source_archive": ".tools/runtime/live-entry-layout-2026-10-18-a/source",
+  "sources_sha256": {
+    "src/App.svelte": "c340838e324f2c3eb4f055045854f064227b44dbcd7b0f8af28305c2c1b87454",
+    "src/app.css": "6fee72ff3835e0f1964446a18c15a0de9e064a88d7ece3d13ae7e3defdc8e678",
+    "src/lib/text.ts": "1db6a8d1aea844d15dc18f86575572170930ee53d75e9ec64edfd5e8ad879930",
+    "scripts/webview-download-preference.js": "be6d585fcf37ce4dba3da023820bc3ca2d49601759a44251d54e17bab6bcad84",
+    "scripts/package_trial.py": "a4b4e2784687b880403259eba8fd165e0d7e4de71d3c754c11e8eae78c38fcfc",
+    "scripts/measure_trial_upgrade.py": "520ba89976176a05cb2b052bb346665b3c6060b953b0ef6d466285759d7d9268",
+    "scripts/release-info.mjs": "6c349aefdacdf1a12934de7309c9f81f79c42f74dd7e2912bd0d00350cbcafa1",
+    "package.json": "0aa8f14b1c8298f2b9ebc04c364408dd959742f58190b3b4ef7fd9d095cc0502"
+  },
+  "layout_report": ".tools/runtime/live-entry-layout-2026-10-18-a/report.json",
+  "layout_cases": 18,
+  "dialog_checks": 36,
+  "mode_and_preference_report": ".tools/runtime/download-preference-live-entry-2026-10-18-a/report.json",
+  "mode_and_preference": {
+    "passed": true,
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "bb8fb24e956c7297da60dc38fb0067eafe2e2f8b0349c4148266ddc8806801fe",
+    "source_sha256": {
+      "scripts/measure_download_preference.py": "e63f959e15707d877fbfe730295480a55528911fe3705cc66e412b7fd0afb555",
+      "scripts/webview-download-preference.js": "be6d585fcf37ce4dba3da023820bc3ca2d49601759a44251d54e17bab6bcad84",
+      "src/lib/download-preference.ts": "292b418058b6a291838199a2870f7924c72e62871362180c67477ebce2c53de8",
+      "src/lib/Downloads.svelte": "d5e07da0aaea5134bd6a424b5488e9c3df527d2d58118d4bf764b2805cce6024",
+      "src/lib/ImageViewer.svelte": "38f06b70c9c20110c6e584de78b8214df0d710096ca700b811aa5dd0b4f20087",
+      "src/lib/contracts.ts": "0b2c00437a8ab541566d8b80ce4fdfcc0db5f09333bb4c16e615d199c6a49877",
+      "src/lib/text.ts": "1db6a8d1aea844d15dc18f86575572170930ee53d75e9ec64edfd5e8ad879930",
+      "src-tauri/src/lib.rs": "dd5129858e03660e6adf9f27177288af0641f2417ddf0dce5d4571986586ddfc",
+      "src-tauri/src/storage.rs": "fe433599ead2276ae47ef38b125b5e5621acb9b1f24f8c99474060cd2adbfe72",
+      "src-tauri/src/storage/download_preferences.rs": "f48faa8d6b5bdfd3e79c32307a465c13bc82b3ad57d1f3d3f55ecd03ee51d660",
+      "src-tauri/migrations/019-download-preference.sql": "eb1dc24ed7bbbe158d9ffe9836b9119e1cc7bf37dea63e4cc5911326fc09696b"
+    },
+    "phases": [
+      {
+        "mode": "download-preference",
+        "case": "download-preference",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 4,
+          "decoded": 0,
+          "stage": "download-preference-complete",
+          "alert": "",
+          "connection": "synthetic-save-routing-real-preference-storage"
+        },
+        "routes": [
+          "sample",
+          "sample",
+          "preview",
+          "jpeg"
+        ]
+      },
+      {
+        "mode": "download-preference-restart",
+        "case": "download-preference-restart",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 1,
+          "decoded": 0,
+          "stage": "download-preference-restart-complete",
+          "alert": "",
+          "connection": "synthetic-save-routing-real-preference-storage"
+        },
+        "routes": [
+          "jpeg"
+        ]
+      }
+    ],
+    "scope": "默认保存偏好／重启／不可用提示的本机功能冒烟；保存路由采用合成替身，不联网。",
+    "audit": {
+      "passed": true,
+      "schema": 19,
+      "preference": "jpeg",
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "real_downloads": 0
+    },
+    "sources_unchanged": true
+  },
+  "package": {
+    "directory": "/home/shirushi/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-18-d",
+    "archive": "/home/shirushi/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-18-d.tar.gz",
+    "archive_sha256": "c59a876a20dec189d7809df759e1e38e9162d2abb1f12c961418677c44f9dc93",
+    "archive_bytes": 8067847,
+    "binary_sha256": "c3e5cefd36ee97c7fdbbc2d823a07144e21280f650cee73d8c9cd5171bedd150",
+    "files": 15
+  },
+  "package_audit": {
+    "files": 15,
+    "manifest_bound_files": 14,
+    "all_archive_digests_match": true,
+    "runtime_absent": true
+  },
+  "upgrade_report": ".tools/runtime/trial-upgrade-2026-10-18-d/report.json",
+  "upgrade_passed": true,
+  "ordinary_release_seconds": 24.43,
+  "checks": {
+    "svelte": "0 errors, 0 warnings",
+    "frontend_test_files": 13,
+    "full_validation_tools": true,
+    "package_preflight_tests": 5,
+    "reuse": "Rust business source unchanged from account-samples: ordinary598/smoke636, each12 ignored, strict Clippy and format passed"
+  },
+  "limitations": [
+    "physical input, real source access and all first-release acceptance remain pending",
+    "same-path program replacement uses synthetic state and SIGTERM; no complete runtime relocation or active recovery-profile upgrade proof",
+    "local package, not published; historical b/c packages preserved"
+  ],
+  "progress": "small daily-flow closure within existing UI package; no extra weight; ~65% local/~50% long term, 15-26 effective workdays, low confidence"
+}

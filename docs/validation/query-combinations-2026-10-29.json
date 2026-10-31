@@ -1,0 +1,1397 @@
+{
+  "blockedPaths": [
+    false,
+    false
+  ],
+  "capturedAtUnix": 1793235278,
+  "limitations": "Two pages per rating, current deployment and one combination only; does not prove a stable snapshot, all queries, GUI behavior or Konachan. API/webpage equality is not assumed under remote changes.",
+  "method": "Fixed SearchSpec, production URL builders/parsers, sequential anonymous HTTPS GET; at most16 metadata requests, 2MiB/body and20s/request; no redirects, credentials, images, database or writes. First failure stops that path; no retries or challenge bypass.",
+  "passed": false,
+  "results": [
+    {
+      "bodyBytes": 6490,
+      "bodySha256": "a52bdda887bdebe4717882c5b849b01daa3ac0db7743632501b7af56ef59b58e",
+      "hasNext": null,
+      "httpStatus": 200,
+      "matchesAllConditions": true,
+      "mime": "application/json; charset=utf-8",
+      "passed": true,
+      "path": "api",
+      "posts": [
+        {
+          "height": 2783,
+          "id": 306529,
+          "rating": "questionable",
+          "score": 300,
+          "width": 2000
+        },
+        {
+          "height": 4000,
+          "id": 376276,
+          "rating": "questionable",
+          "score": 300,
+          "width": 2820
+        },
+        {
+          "height": 5677,
+          "id": 527553,
+          "rating": "questionable",
+          "score": 300,
+          "width": 4013
+        }
+      ],
+      "scoreDescending": true,
+      "spec": {
+        "aggregateScore": {
+          "max": 300,
+          "min": 10
+        },
+        "aspectRatio": {
+          "max": 2.0,
+          "min": 0.5
+        },
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [
+          "monochrome"
+        ],
+        "height": {
+          "max": 6000,
+          "min": 1000
+        },
+        "limit": 3,
+        "page": 1,
+        "rating": "questionable",
+        "site": "yandere",
+        "sort": "score",
+        "tags": [
+          "thighhighs"
+        ],
+        "width": {
+          "max": 6000,
+          "min": 1200
+        }
+      },
+      "url": "https://yande.re/post.json?page=1&limit=3&tags=thighhighs+-monochrome+rating%3Aquestionable+score%3A10..300+ratio%3A0.5..2+width%3A1200..6000+height%3A1000..6000+-flash+order%3Ascore&api_version=2&include_tags=1"
+    },
+    {
+      "bodyBytes": 50953,
+      "bodySha256": "28d8aae6ab72017e47c031fdaf968b21f9c2924f94d2590cee08779d7377df56",
+      "hasNext": true,
+      "httpStatus": 200,
+      "matchesAllConditions": true,
+      "mime": "text/html; charset=utf-8",
+      "passed": true,
+      "path": "webpage",
+      "posts": [
+        {
+          "height": 4093,
+          "id": 656637,
+          "rating": "questionable",
+          "score": 300,
+          "width": 2894
+        },
+        {
+          "height": 4000,
+          "id": 376276,
+          "rating": "questionable",
+          "score": 300,
+          "width": 2820
+        },
+        {
+          "height": 1920,
+          "id": 350823,
+          "rating": "questionable",
+          "score": 300,
+          "width": 1357
+        }
+      ],
+      "scoreDescending": true,
+      "spec": {
+        "aggregateScore": {
+          "max": 300,
+          "min": 10
+        },
+        "aspectRatio": {
+          "max": 2.0,
+          "min": 0.5
+        },
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [
+          "monochrome"
+        ],
+        "height": {
+          "max": 6000,
+          "min": 1000
+        },
+        "limit": 3,
+        "page": 1,
+        "rating": "questionable",
+        "site": "yandere",
+        "sort": "score",
+        "tags": [
+          "thighhighs"
+        ],
+        "width": {
+          "max": 6000,
+          "min": 1200
+        }
+      },
+      "url": "https://yande.re/post?page=1&limit=3&tags=thighhighs+-monochrome+rating%3Aquestionable+score%3A10..300+ratio%3A0.5..2+width%3A1200..6000+height%3A1000..6000+-flash+order%3Ascore"
+    },
+    {
+      "bodyBytes": 6232,
+      "bodySha256": "8618aecf4b0e1170f09658dfe6b913694fcda29e7f3a0c4eb29608657ed85e8b",
+      "hasNext": null,
+      "httpStatus": 200,
+      "matchesAllConditions": true,
+      "mime": "application/json; charset=utf-8",
+      "passed": true,
+      "path": "api",
+      "posts": [
+        {
+          "height": 2030,
+          "id": 123739,
+          "rating": "questionable",
+          "score": 300,
+          "width": 3304
+        },
+        {
+          "height": 3051,
+          "id": 297252,
+          "rating": "questionable",
+          "score": 300,
+          "width": 1895
+        },
+        {
+          "height": 1920,
+          "id": 350823,
+          "rating": "questionable",
+          "score": 300,
+          "width": 1357
+        }
+      ],
+      "scoreDescending": true,
+      "spec": {
+        "aggregateScore": {
+          "max": 300,
+          "min": 10
+        },
+        "aspectRatio": {
+          "max": 2.0,
+          "min": 0.5
+        },
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [
+          "monochrome"
+        ],
+        "height": {
+          "max": 6000,
+          "min": 1000
+        },
+        "limit": 3,
+        "page": 2,
+        "rating": "questionable",
+        "site": "yandere",
+        "sort": "score",
+        "tags": [
+          "thighhighs"
+        ],
+        "width": {
+          "max": 6000,
+          "min": 1200
+        }
+      },
+      "url": "https://yande.re/post.json?page=2&limit=3&tags=thighhighs+-monochrome+rating%3Aquestionable+score%3A10..300+ratio%3A0.5..2+width%3A1200..6000+height%3A1000..6000+-flash+order%3Ascore&api_version=2&include_tags=1"
+    },
+    {
+      "bodyBytes": 52485,
+      "bodySha256": "983fe2bdd2d5189cae4b4b834edb94c98cdd3f15ea2abb178f4d2981f75741fd",
+      "hasNext": true,
+      "httpStatus": 200,
+      "matchesAllConditions": true,
+      "mime": "text/html; charset=utf-8",
+      "passed": true,
+      "path": "webpage",
+      "posts": [
+        {
+          "height": 1920,
+          "id": 350823,
+          "rating": "questionable",
+          "score": 300,
+          "width": 1357
+        },
+        {
+          "height": 5437,
+          "id": 386112,
+          "rating": "questionable",
+          "score": 300,
+          "width": 3856
+        },
+        {
+          "height": 5677,
+          "id": 527553,
+          "rating": "questionable",
+          "score": 300,
+          "width": 4013
+        }
+      ],
+      "scoreDescending": true,
+      "spec": {
+        "aggregateScore": {
+          "max": 300,
+          "min": 10
+        },
+        "aspectRatio": {
+          "max": 2.0,
+          "min": 0.5
+        },
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [
+          "monochrome"
+        ],
+        "height": {
+          "max": 6000,
+          "min": 1000
+        },
+        "limit": 3,
+        "page": 2,
+        "rating": "questionable",
+        "site": "yandere",
+        "sort": "score",
+        "tags": [
+          "thighhighs"
+        ],
+        "width": {
+          "max": 6000,
+          "min": 1200
+        }
+      },
+      "url": "https://yande.re/post?page=2&limit=3&tags=thighhighs+-monochrome+rating%3Aquestionable+score%3A10..300+ratio%3A0.5..2+width%3A1200..6000+height%3A1000..6000+-flash+order%3Ascore"
+    },
+    {
+      "bodyBytes": 6510,
+      "bodySha256": "f8d6f9a83103fa4443a00aeb4cc5b895ce7f2ffd79e528b6981c40bb51ec8c87",
+      "hasNext": null,
+      "httpStatus": 200,
+      "matchesAllConditions": true,
+      "mime": "application/json; charset=utf-8",
+      "passed": true,
+      "path": "api",
+      "posts": [
+        {
+          "height": 1200,
+          "id": 377844,
+          "rating": "explicit",
+          "score": 300,
+          "width": 1725
+        },
+        {
+          "height": 3500,
+          "id": 632364,
+          "rating": "explicit",
+          "score": 300,
+          "width": 2333
+        },
+        {
+          "height": 1695,
+          "id": 622589,
+          "rating": "explicit",
+          "score": 300,
+          "width": 1200
+        }
+      ],
+      "scoreDescending": true,
+      "spec": {
+        "aggregateScore": {
+          "max": 300,
+          "min": 10
+        },
+        "aspectRatio": {
+          "max": 2.0,
+          "min": 0.5
+        },
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [
+          "monochrome"
+        ],
+        "height": {
+          "max": 6000,
+          "min": 1000
+        },
+        "limit": 3,
+        "page": 1,
+        "rating": "explicit",
+        "site": "yandere",
+        "sort": "score",
+        "tags": [
+          "thighhighs"
+        ],
+        "width": {
+          "max": 6000,
+          "min": 1200
+        }
+      },
+      "url": "https://yande.re/post.json?page=1&limit=3&tags=thighhighs+-monochrome+rating%3Aexplicit+score%3A10..300+ratio%3A0.5..2+width%3A1200..6000+height%3A1000..6000+-flash+order%3Ascore&api_version=2&include_tags=1"
+    },
+    {
+      "bodyBytes": 50356,
+      "bodySha256": "51c245eb288decd6b6153170eedcfba2bd8d3b8b7396ceead00846e2accf8160",
+      "hasNext": true,
+      "httpStatus": 200,
+      "matchesAllConditions": true,
+      "mime": "text/html; charset=utf-8",
+      "passed": true,
+      "path": "webpage",
+      "posts": [
+        {
+          "height": 3307,
+          "id": 451189,
+          "rating": "explicit",
+          "score": 300,
+          "width": 5788
+        },
+        {
+          "height": 1949,
+          "id": 1090809,
+          "rating": "explicit",
+          "score": 300,
+          "width": 1378
+        },
+        {
+          "height": 1887,
+          "id": 300516,
+          "rating": "explicit",
+          "score": 300,
+          "width": 2797
+        }
+      ],
+      "scoreDescending": true,
+      "spec": {
+        "aggregateScore": {
+          "max": 300,
+          "min": 10
+        },
+        "aspectRatio": {
+          "max": 2.0,
+          "min": 0.5
+        },
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [
+          "monochrome"
+        ],
+        "height": {
+          "max": 6000,
+          "min": 1000
+        },
+        "limit": 3,
+        "page": 1,
+        "rating": "explicit",
+        "site": "yandere",
+        "sort": "score",
+        "tags": [
+          "thighhighs"
+        ],
+        "width": {
+          "max": 6000,
+          "min": 1200
+        }
+      },
+      "url": "https://yande.re/post?page=1&limit=3&tags=thighhighs+-monochrome+rating%3Aexplicit+score%3A10..300+ratio%3A0.5..2+width%3A1200..6000+height%3A1000..6000+-flash+order%3Ascore"
+    },
+    {
+      "bodyBytes": 6462,
+      "bodySha256": "cbe6832f204dcae2e67f3022cae070ea11ec54b5808e055e819562648b2cfb3e",
+      "hasNext": null,
+      "httpStatus": 200,
+      "matchesAllConditions": true,
+      "mime": "application/json; charset=utf-8",
+      "passed": true,
+      "path": "api",
+      "posts": [
+        {
+          "height": 1200,
+          "id": 377844,
+          "rating": "explicit",
+          "score": 300,
+          "width": 1725
+        },
+        {
+          "height": 1500,
+          "id": 463354,
+          "rating": "explicit",
+          "score": 300,
+          "width": 2000
+        },
+        {
+          "height": 1949,
+          "id": 1090809,
+          "rating": "explicit",
+          "score": 300,
+          "width": 1378
+        }
+      ],
+      "scoreDescending": true,
+      "spec": {
+        "aggregateScore": {
+          "max": 300,
+          "min": 10
+        },
+        "aspectRatio": {
+          "max": 2.0,
+          "min": 0.5
+        },
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [
+          "monochrome"
+        ],
+        "height": {
+          "max": 6000,
+          "min": 1000
+        },
+        "limit": 3,
+        "page": 2,
+        "rating": "explicit",
+        "site": "yandere",
+        "sort": "score",
+        "tags": [
+          "thighhighs"
+        ],
+        "width": {
+          "max": 6000,
+          "min": 1200
+        }
+      },
+      "url": "https://yande.re/post.json?page=2&limit=3&tags=thighhighs+-monochrome+rating%3Aexplicit+score%3A10..300+ratio%3A0.5..2+width%3A1200..6000+height%3A1000..6000+-flash+order%3Ascore&api_version=2&include_tags=1"
+    },
+    {
+      "bodyBytes": 52075,
+      "bodySha256": "a0aabf6f8d06eb1668245b9504418f359c605cade211e3dc0639e9c3d9c1b303",
+      "hasNext": true,
+      "httpStatus": 200,
+      "matchesAllConditions": true,
+      "mime": "text/html; charset=utf-8",
+      "passed": true,
+      "path": "webpage",
+      "posts": [
+        {
+          "height": 1324,
+          "id": 1144371,
+          "rating": "explicit",
+          "score": 300,
+          "width": 2000
+        },
+        {
+          "height": 1949,
+          "id": 1090809,
+          "rating": "explicit",
+          "score": 300,
+          "width": 1378
+        },
+        {
+          "height": 1695,
+          "id": 622589,
+          "rating": "explicit",
+          "score": 300,
+          "width": 1200
+        }
+      ],
+      "scoreDescending": true,
+      "spec": {
+        "aggregateScore": {
+          "max": 300,
+          "min": 10
+        },
+        "aspectRatio": {
+          "max": 2.0,
+          "min": 0.5
+        },
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [
+          "monochrome"
+        ],
+        "height": {
+          "max": 6000,
+          "min": 1000
+        },
+        "limit": 3,
+        "page": 2,
+        "rating": "explicit",
+        "site": "yandere",
+        "sort": "score",
+        "tags": [
+          "thighhighs"
+        ],
+        "width": {
+          "max": 6000,
+          "min": 1200
+        }
+      },
+      "url": "https://yande.re/post?page=2&limit=3&tags=thighhighs+-monochrome+rating%3Aexplicit+score%3A10..300+ratio%3A0.5..2+width%3A1200..6000+height%3A1000..6000+-flash+order%3Ascore"
+    },
+    {
+      "bodyBytes": 6197,
+      "bodySha256": "a80df44bb48f0d6f10799d60e60ff2761ba6c8bd6919b63506c55c162e43dde0",
+      "hasNext": null,
+      "httpStatus": 200,
+      "matchesAllConditions": true,
+      "mime": "application/json; charset=utf-8",
+      "passed": true,
+      "path": "api",
+      "posts": [
+        {
+          "height": 1244,
+          "id": 365235,
+          "rating": "safe",
+          "score": 299,
+          "width": 2048
+        },
+        {
+          "height": 4000,
+          "id": 315739,
+          "rating": "safe",
+          "score": 296,
+          "width": 2041
+        },
+        {
+          "height": 2500,
+          "id": 330598,
+          "rating": "safe",
+          "score": 294,
+          "width": 2083
+        }
+      ],
+      "scoreDescending": true,
+      "spec": {
+        "aggregateScore": {
+          "max": 300,
+          "min": 10
+        },
+        "aspectRatio": {
+          "max": 2.0,
+          "min": 0.5
+        },
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [
+          "monochrome"
+        ],
+        "height": {
+          "max": 6000,
+          "min": 1000
+        },
+        "limit": 3,
+        "page": 1,
+        "rating": "safe",
+        "site": "yandere",
+        "sort": "score",
+        "tags": [
+          "thighhighs"
+        ],
+        "width": {
+          "max": 6000,
+          "min": 1200
+        }
+      },
+      "url": "https://yande.re/post.json?page=1&limit=3&tags=thighhighs+-monochrome+rating%3Asafe+score%3A10..300+ratio%3A0.5..2+width%3A1200..6000+height%3A1000..6000+-flash+order%3Ascore&api_version=2&include_tags=1"
+    },
+    {
+      "bodyBytes": 50757,
+      "bodySha256": "5432d0e02e00a8355f4ee22be93dbe96d446e204a96e839c06b74a66e0809ab2",
+      "hasNext": true,
+      "httpStatus": 200,
+      "matchesAllConditions": true,
+      "mime": "text/html; charset=utf-8",
+      "passed": true,
+      "path": "webpage",
+      "posts": [
+        {
+          "height": 1244,
+          "id": 365235,
+          "rating": "safe",
+          "score": 299,
+          "width": 2048
+        },
+        {
+          "height": 4000,
+          "id": 315739,
+          "rating": "safe",
+          "score": 296,
+          "width": 2041
+        },
+        {
+          "height": 2500,
+          "id": 330598,
+          "rating": "safe",
+          "score": 294,
+          "width": 2083
+        }
+      ],
+      "scoreDescending": true,
+      "spec": {
+        "aggregateScore": {
+          "max": 300,
+          "min": 10
+        },
+        "aspectRatio": {
+          "max": 2.0,
+          "min": 0.5
+        },
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [
+          "monochrome"
+        ],
+        "height": {
+          "max": 6000,
+          "min": 1000
+        },
+        "limit": 3,
+        "page": 1,
+        "rating": "safe",
+        "site": "yandere",
+        "sort": "score",
+        "tags": [
+          "thighhighs"
+        ],
+        "width": {
+          "max": 6000,
+          "min": 1200
+        }
+      },
+      "url": "https://yande.re/post?page=1&limit=3&tags=thighhighs+-monochrome+rating%3Asafe+score%3A10..300+ratio%3A0.5..2+width%3A1200..6000+height%3A1000..6000+-flash+order%3Ascore"
+    },
+    {
+      "bodyBytes": 5393,
+      "bodySha256": "cf2d3c5fb31d47b6d9e0bcbbed4ee07a5a92579985dd5af1b9c2d0807fe28290",
+      "hasNext": null,
+      "httpStatus": 200,
+      "matchesAllConditions": true,
+      "mime": "application/json; charset=utf-8",
+      "passed": true,
+      "path": "api",
+      "posts": [
+        {
+          "height": 2683,
+          "id": 336945,
+          "rating": "safe",
+          "score": 293,
+          "width": 3677
+        },
+        {
+          "height": 1600,
+          "id": 438467,
+          "rating": "safe",
+          "score": 292,
+          "width": 2265
+        },
+        {
+          "height": 6000,
+          "id": 251552,
+          "rating": "safe",
+          "score": 291,
+          "width": 4260
+        }
+      ],
+      "scoreDescending": true,
+      "spec": {
+        "aggregateScore": {
+          "max": 300,
+          "min": 10
+        },
+        "aspectRatio": {
+          "max": 2.0,
+          "min": 0.5
+        },
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [
+          "monochrome"
+        ],
+        "height": {
+          "max": 6000,
+          "min": 1000
+        },
+        "limit": 3,
+        "page": 2,
+        "rating": "safe",
+        "site": "yandere",
+        "sort": "score",
+        "tags": [
+          "thighhighs"
+        ],
+        "width": {
+          "max": 6000,
+          "min": 1200
+        }
+      },
+      "url": "https://yande.re/post.json?page=2&limit=3&tags=thighhighs+-monochrome+rating%3Asafe+score%3A10..300+ratio%3A0.5..2+width%3A1200..6000+height%3A1000..6000+-flash+order%3Ascore&api_version=2&include_tags=1"
+    },
+    {
+      "bodyBytes": 50458,
+      "bodySha256": "0171c9ee724b082f8baa08576b996f2f74fc11c028a680557c1218c22bc09b41",
+      "hasNext": true,
+      "httpStatus": 200,
+      "matchesAllConditions": true,
+      "mime": "text/html; charset=utf-8",
+      "passed": true,
+      "path": "webpage",
+      "posts": [
+        {
+          "height": 2683,
+          "id": 336945,
+          "rating": "safe",
+          "score": 293,
+          "width": 3677
+        },
+        {
+          "height": 1600,
+          "id": 438467,
+          "rating": "safe",
+          "score": 292,
+          "width": 2265
+        },
+        {
+          "height": 6000,
+          "id": 251552,
+          "rating": "safe",
+          "score": 291,
+          "width": 4260
+        }
+      ],
+      "scoreDescending": true,
+      "spec": {
+        "aggregateScore": {
+          "max": 300,
+          "min": 10
+        },
+        "aspectRatio": {
+          "max": 2.0,
+          "min": 0.5
+        },
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [
+          "monochrome"
+        ],
+        "height": {
+          "max": 6000,
+          "min": 1000
+        },
+        "limit": 3,
+        "page": 2,
+        "rating": "safe",
+        "site": "yandere",
+        "sort": "score",
+        "tags": [
+          "thighhighs"
+        ],
+        "width": {
+          "max": 6000,
+          "min": 1200
+        }
+      },
+      "url": "https://yande.re/post?page=2&limit=3&tags=thighhighs+-monochrome+rating%3Asafe+score%3A10..300+ratio%3A0.5..2+width%3A1200..6000+height%3A1000..6000+-flash+order%3Ascore"
+    },
+    {
+      "bodyBytes": 5852,
+      "bodySha256": "f3de10e011426a670bec0958b6659d2e173b57f7b668e3ab5f5ca3568a350ba3",
+      "hasNext": null,
+      "httpStatus": 200,
+      "matchesAllConditions": true,
+      "mime": "application/json; charset=utf-8",
+      "passed": true,
+      "path": "api",
+      "posts": [
+        {
+          "height": 4000,
+          "id": 376276,
+          "rating": "questionable",
+          "score": 300,
+          "width": 2820
+        },
+        {
+          "height": 2783,
+          "id": 306529,
+          "rating": "questionable",
+          "score": 300,
+          "width": 2000
+        },
+        {
+          "height": 3030,
+          "id": 314381,
+          "rating": "explicit",
+          "score": 300,
+          "width": 1914
+        }
+      ],
+      "scoreDescending": true,
+      "spec": {
+        "aggregateScore": {
+          "max": 300,
+          "min": 10
+        },
+        "aspectRatio": {
+          "max": 2.0,
+          "min": 0.5
+        },
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [
+          "monochrome"
+        ],
+        "height": {
+          "max": 6000,
+          "min": 1000
+        },
+        "limit": 3,
+        "page": 1,
+        "rating": "all",
+        "site": "yandere",
+        "sort": "score",
+        "tags": [
+          "thighhighs"
+        ],
+        "width": {
+          "max": 6000,
+          "min": 1200
+        }
+      },
+      "url": "https://yande.re/post.json?page=1&limit=3&tags=thighhighs+-monochrome+score%3A10..300+ratio%3A0.5..2+width%3A1200..6000+height%3A1000..6000+-flash+order%3Ascore&api_version=2&include_tags=1"
+    },
+    {
+      "bodyBytes": 50485,
+      "bodySha256": "7ebe062be6b5b5cc2bf0073c4dcc4be492c56cc3b316b3ee10aceea710a09b94",
+      "hasNext": true,
+      "httpStatus": 200,
+      "matchesAllConditions": true,
+      "mime": "text/html; charset=utf-8",
+      "passed": true,
+      "path": "webpage",
+      "posts": [
+        {
+          "height": 1358,
+          "id": 336366,
+          "rating": "explicit",
+          "score": 300,
+          "width": 1920
+        },
+        {
+          "height": 4500,
+          "id": 900365,
+          "rating": "questionable",
+          "score": 300,
+          "width": 6000
+        },
+        {
+          "height": 1920,
+          "id": 350823,
+          "rating": "questionable",
+          "score": 300,
+          "width": 1357
+        }
+      ],
+      "scoreDescending": true,
+      "spec": {
+        "aggregateScore": {
+          "max": 300,
+          "min": 10
+        },
+        "aspectRatio": {
+          "max": 2.0,
+          "min": 0.5
+        },
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [
+          "monochrome"
+        ],
+        "height": {
+          "max": 6000,
+          "min": 1000
+        },
+        "limit": 3,
+        "page": 1,
+        "rating": "all",
+        "site": "yandere",
+        "sort": "score",
+        "tags": [
+          "thighhighs"
+        ],
+        "width": {
+          "max": 6000,
+          "min": 1200
+        }
+      },
+      "url": "https://yande.re/post?page=1&limit=3&tags=thighhighs+-monochrome+score%3A10..300+ratio%3A0.5..2+width%3A1200..6000+height%3A1000..6000+-flash+order%3Ascore"
+    },
+    {
+      "bodyBytes": 6353,
+      "bodySha256": "d9c856c1879dcc216b423b65583cee8a9eb83573981606255a4c1eb5a72a5f78",
+      "hasNext": null,
+      "httpStatus": 200,
+      "matchesAllConditions": true,
+      "mime": "application/json; charset=utf-8",
+      "passed": true,
+      "path": "api",
+      "posts": [
+        {
+          "height": 1920,
+          "id": 350823,
+          "rating": "questionable",
+          "score": 300,
+          "width": 1357
+        },
+        {
+          "height": 3500,
+          "id": 632364,
+          "rating": "explicit",
+          "score": 300,
+          "width": 2333
+        },
+        {
+          "height": 1500,
+          "id": 463354,
+          "rating": "explicit",
+          "score": 300,
+          "width": 2000
+        }
+      ],
+      "scoreDescending": true,
+      "spec": {
+        "aggregateScore": {
+          "max": 300,
+          "min": 10
+        },
+        "aspectRatio": {
+          "max": 2.0,
+          "min": 0.5
+        },
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [
+          "monochrome"
+        ],
+        "height": {
+          "max": 6000,
+          "min": 1000
+        },
+        "limit": 3,
+        "page": 2,
+        "rating": "all",
+        "site": "yandere",
+        "sort": "score",
+        "tags": [
+          "thighhighs"
+        ],
+        "width": {
+          "max": 6000,
+          "min": 1200
+        }
+      },
+      "url": "https://yande.re/post.json?page=2&limit=3&tags=thighhighs+-monochrome+score%3A10..300+ratio%3A0.5..2+width%3A1200..6000+height%3A1000..6000+-flash+order%3Ascore&api_version=2&include_tags=1"
+    },
+    {
+      "bodyBytes": 51373,
+      "bodySha256": "f6c2fed6b0335338496ab8fd14c3251b9287fb61b8b5e1bcb74abcf5e7fd8a5f",
+      "hasNext": true,
+      "httpStatus": 200,
+      "matchesAllConditions": true,
+      "mime": "text/html; charset=utf-8",
+      "passed": true,
+      "path": "webpage",
+      "posts": [
+        {
+          "height": 1200,
+          "id": 377844,
+          "rating": "explicit",
+          "score": 300,
+          "width": 1725
+        },
+        {
+          "height": 1949,
+          "id": 1090809,
+          "rating": "explicit",
+          "score": 300,
+          "width": 1378
+        },
+        {
+          "height": 3051,
+          "id": 297252,
+          "rating": "questionable",
+          "score": 300,
+          "width": 1895
+        }
+      ],
+      "scoreDescending": true,
+      "spec": {
+        "aggregateScore": {
+          "max": 300,
+          "min": 10
+        },
+        "aspectRatio": {
+          "max": 2.0,
+          "min": 0.5
+        },
+        "direction": "desc",
+        "discovery": {
+          "kind": "latest"
+        },
+        "excludedTags": [
+          "monochrome"
+        ],
+        "height": {
+          "max": 6000,
+          "min": 1000
+        },
+        "limit": 3,
+        "page": 2,
+        "rating": "all",
+        "site": "yandere",
+        "sort": "score",
+        "tags": [
+          "thighhighs"
+        ],
+        "width": {
+          "max": 6000,
+          "min": 1200
+        }
+      },
+      "url": "https://yande.re/post?page=2&limit=3&tags=thighhighs+-monochrome+score%3A10..300+ratio%3A0.5..2+width%3A1200..6000+height%3A1000..6000+-flash+order%3Ascore"
+    }
+  ],
+  "date": "2026-10-29",
+  "tasks": [
+    "M2-02",
+    "M2-10",
+    "M2-01"
+  ],
+  "passedScope": "Individual-page query conditions and score order only; stable/cross-path-complete pagination NOT passed.",
+  "capturedAtUtc": "2026-10-29T00:54:38+00:00",
+  "sourceEvidence": {
+    "runtimeReport": ".tools/runtime/query-combinations-2026-10-29/report.json",
+    "sha256": "3af3e0fcb13b49ebe176c14f85313181dd93d664ca24f483b5e05e55dc62fd6d",
+    "probeBinarySha256": "646e9f4873c884fd359ff1c0d6174ad18663751669f1030299d24bda0ee23996",
+    "sourceSha256": {
+      "src-tauri/examples/query_combination_probe.rs": "5d33fc3241b3a3108e1364448a67b3ee5a9eeb70c9b3a932e730789b517e27a3",
+      "src-tauri/src/providers.rs": "e87dd63815f9e46fccd6e9aca5ad9320950837527fb1e92c95c4b4728b902ff7",
+      "src-tauri/src/providers/webpage.rs": "62c319c11c62ba17a3efdd5e8d638e437095a6cdbe5bd758df6afb54bda85019",
+      "src-tauri/src/core/query.rs": "f3ea8fab78b7f61895aa30627cb68a0c5859ebc9cef1e5a69eac7f9e2f6ebe62",
+      "src/lib/pagination.ts": "9de642e16413b63f76ed78ef040ff4b9f142624e865259658b9a655bbfa6f6de"
+    }
+  },
+  "crossPageChecks": [
+    {
+      "rating": "questionable",
+      "path": "api",
+      "sixDistinctPosts": true,
+      "scoreDescendingAcrossPages": true
+    },
+    {
+      "rating": "questionable",
+      "path": "webpage",
+      "sixDistinctPosts": false,
+      "scoreDescendingAcrossPages": true
+    },
+    {
+      "rating": "explicit",
+      "path": "api",
+      "sixDistinctPosts": false,
+      "scoreDescendingAcrossPages": true
+    },
+    {
+      "rating": "explicit",
+      "path": "webpage",
+      "sixDistinctPosts": false,
+      "scoreDescendingAcrossPages": true
+    },
+    {
+      "rating": "safe",
+      "path": "api",
+      "sixDistinctPosts": true,
+      "scoreDescendingAcrossPages": true
+    },
+    {
+      "rating": "safe",
+      "path": "webpage",
+      "sixDistinctPosts": true,
+      "scoreDescendingAcrossPages": true
+    },
+    {
+      "rating": "all",
+      "path": "api",
+      "sixDistinctPosts": true,
+      "scoreDescendingAcrossPages": true
+    },
+    {
+      "rating": "all",
+      "path": "webpage",
+      "sixDistinctPosts": true,
+      "scoreDescendingAcrossPages": true
+    }
+  ],
+  "stablePaginationPassed": false,
+  "crossPathObservations": [
+    {
+      "rating": "questionable",
+      "page": 1,
+      "sameIdsInThisBatch": false
+    },
+    {
+      "rating": "questionable",
+      "page": 2,
+      "sameIdsInThisBatch": false
+    },
+    {
+      "rating": "explicit",
+      "page": 1,
+      "sameIdsInThisBatch": false
+    },
+    {
+      "rating": "explicit",
+      "page": 2,
+      "sameIdsInThisBatch": false
+    },
+    {
+      "rating": "safe",
+      "page": 1,
+      "sameIdsInThisBatch": true
+    },
+    {
+      "rating": "safe",
+      "page": 2,
+      "sameIdsInThisBatch": true
+    },
+    {
+      "rating": "all",
+      "page": 1,
+      "sameIdsInThisBatch": false
+    },
+    {
+      "rating": "all",
+      "page": 2,
+      "sameIdsInThisBatch": false
+    }
+  ],
+  "frontendPaginationReplay": {
+    "scope": "Production frontend Pagination model replay of sanitized observed IDs only; no GUI, IPC or additional network.",
+    "checks": [
+      {
+        "rating": "questionable",
+        "path": "api",
+        "page": 1,
+        "received": 3,
+        "duplicates": 0,
+        "visible": 3,
+        "canNext": true,
+        "passed": true
+      },
+      {
+        "rating": "questionable",
+        "path": "api",
+        "page": 2,
+        "received": 3,
+        "duplicates": 0,
+        "visible": 3,
+        "canNext": true,
+        "passed": true
+      },
+      {
+        "rating": "questionable",
+        "path": "webpage",
+        "page": 1,
+        "received": 3,
+        "duplicates": 0,
+        "visible": 3,
+        "canNext": true,
+        "passed": true
+      },
+      {
+        "rating": "questionable",
+        "path": "webpage",
+        "page": 2,
+        "received": 3,
+        "duplicates": 1,
+        "visible": 2,
+        "canNext": true,
+        "passed": true
+      },
+      {
+        "rating": "explicit",
+        "path": "api",
+        "page": 1,
+        "received": 3,
+        "duplicates": 0,
+        "visible": 3,
+        "canNext": true,
+        "passed": true
+      },
+      {
+        "rating": "explicit",
+        "path": "api",
+        "page": 2,
+        "received": 3,
+        "duplicates": 1,
+        "visible": 2,
+        "canNext": true,
+        "passed": true
+      },
+      {
+        "rating": "explicit",
+        "path": "webpage",
+        "page": 1,
+        "received": 3,
+        "duplicates": 0,
+        "visible": 3,
+        "canNext": true,
+        "passed": true
+      },
+      {
+        "rating": "explicit",
+        "path": "webpage",
+        "page": 2,
+        "received": 3,
+        "duplicates": 1,
+        "visible": 2,
+        "canNext": true,
+        "passed": true
+      },
+      {
+        "rating": "safe",
+        "path": "api",
+        "page": 1,
+        "received": 3,
+        "duplicates": 0,
+        "visible": 3,
+        "canNext": true,
+        "passed": true
+      },
+      {
+        "rating": "safe",
+        "path": "api",
+        "page": 2,
+        "received": 3,
+        "duplicates": 0,
+        "visible": 3,
+        "canNext": true,
+        "passed": true
+      },
+      {
+        "rating": "safe",
+        "path": "webpage",
+        "page": 1,
+        "received": 3,
+        "duplicates": 0,
+        "visible": 3,
+        "canNext": true,
+        "passed": true
+      },
+      {
+        "rating": "safe",
+        "path": "webpage",
+        "page": 2,
+        "received": 3,
+        "duplicates": 0,
+        "visible": 3,
+        "canNext": true,
+        "passed": true
+      },
+      {
+        "rating": "all",
+        "path": "api",
+        "page": 1,
+        "received": 3,
+        "duplicates": 0,
+        "visible": 3,
+        "canNext": true,
+        "passed": true
+      },
+      {
+        "rating": "all",
+        "path": "api",
+        "page": 2,
+        "received": 3,
+        "duplicates": 0,
+        "visible": 3,
+        "canNext": true,
+        "passed": true
+      },
+      {
+        "rating": "all",
+        "path": "webpage",
+        "page": 1,
+        "received": 3,
+        "duplicates": 0,
+        "visible": 3,
+        "canNext": true,
+        "passed": true
+      },
+      {
+        "rating": "all",
+        "path": "webpage",
+        "page": 2,
+        "received": 3,
+        "duplicates": 0,
+        "visible": 3,
+        "canNext": true,
+        "passed": true
+      }
+    ]
+  },
+  "checks": {
+    "fmt": "passed",
+    "strictClippyExample": "passed",
+    "realHttp": "16/16 HTTP200, 48 returned observations, individual-page conditions and total-score order passed",
+    "imageRequests": 0,
+    "credentials": false,
+    "sourceWrites": 0,
+    "guiRun": false
+  },
+  "references": [
+    "https://yande.re/help/cheatsheet",
+    "https://yande.re/post",
+    "https://yande.re/post.json"
+  ],
+  "documentationAccess": "Web page-retrieval tool returned404 for help; actual deployment evidence comes from the recorded anonymous production-Provider GETs, not a help-page inference.",
+  "decision": "Retain limited score-order browsing and existing frontend duplicate removal/notice/continuation; do not infer stable identity ordering within ties, a complete snapshot, cross-path ID equality or complete collection recovery. No production query syntax or capabilities changed.",
+  "queryFiltersPassed": true,
+  "originalProbePassedForIndividualPages": true,
+  "status": "query_filters_passed_but_stable_pagination_not_passed"
+}

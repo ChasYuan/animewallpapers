@@ -24,6 +24,36 @@ pub mod resume;
 pub const MAX_FILE_BYTES: u64 = 256 * 1024 * 1024;
 pub const CHUNK_BYTES: usize = 64 * 1024;
 const QUEUE_CHUNKS: usize = 4;
+/// IPC先以安全数字／规范字符串无损解码，再检查本地任务身份为正。
+pub(crate) fn validate_ipc_task_id(id: i64) -> Result<(), AppError> {
+    if id > 0 {
+        Ok(())
+    } else {
+        Err(AppError::new("invalid_input", "下载任务标识无效"))
+    }
+}
+#[cfg(test)]
+pub(crate) fn large_jpeg_fixture() -> (&'static [u8], (u32, u32)) {
+    static BODY: LazyLock<Vec<u8>> = LazyLock::new(|| {
+        let mut seed = 20261017u32;
+        let image = image::RgbImage::from_fn(2400, 2000, |_, _| {
+            image::Rgb(std::array::from_fn(|_| {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                (seed >> 24) as u8
+            }))
+        });
+        let mut bytes = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, 90)
+            .encode_image(&image::DynamicImage::ImageRgb8(image))
+            .unwrap();
+        assert!(
+            bytes.len() > crate::providers::sample::MAX_SAMPLE_BYTES
+                && bytes.len() <= crate::providers::sample::MAX_ORIGINAL_JPEG_BYTES
+        );
+        bytes
+    });
+    (BODY.as_slice(), (2400, 2000))
+}
 static WORKERS: LazyLock<Arc<Semaphore>> = LazyLock::new(|| Arc::new(Semaphore::new(2)));
 static NEXT: AtomicU64 = AtomicU64::new(1);
 
@@ -152,7 +182,6 @@ impl FileTransaction {
             .name("download-file".into())
             .spawn(move || {
                 // 许可跟随真实写盘线程，不因异步调用方取消而提前归还。
-                let _permit = permit;
                 let result = worker(
                     directory,
                     grant,
@@ -165,7 +194,7 @@ impl FileTransaction {
                         ready: ready_tx,
                     },
                 );
-                let _ = completed_tx.send(result);
+                complete_file_worker(permit, completed_tx, result);
             })
             .map_err(|_| io_error())?;
         // 等待初始化时也由 RAII 持有发送端；start future 被丢弃会通知线程取消。
@@ -178,8 +207,14 @@ impl FileTransaction {
             written_bytes,
             terminal_error: None,
         };
-        ready_rx.await.map_err(|_| io_error())??;
-        Ok(transaction)
+        let error = match ready_rx.await {
+            Ok(Ok(())) => return Ok(transaction),
+            Ok(Err(error)) => error,
+            Err(_) => io_error(),
+        };
+        // 初始化失败也等待实际文件线程收尾，再返回原始错误。
+        let _ = transaction.cancel().await;
+        Err(error)
     }
     pub(crate) fn written_counter(&self) -> Arc<AtomicU64> {
         self.written_bytes.clone()
@@ -268,6 +303,16 @@ impl FileTransaction {
             )),
         }
     }
+}
+
+fn complete_file_worker(
+    permit: tokio::sync::OwnedSemaphorePermit,
+    completed: oneshot::Sender<Result<FileReceipt, AppError>>,
+    result: Result<FileReceipt, AppError>,
+) {
+    // worker返回后文件析构／清理均已结束；完成通知不能先于容量恢复。
+    drop(permit);
+    let _ = completed.send(result);
 }
 impl Drop for FileTransaction {
     fn drop(&mut self) {

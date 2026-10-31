@@ -1,0 +1,87 @@
+{
+  "date": "2026-10-17",
+  "tasks": [
+    "M1-01",
+    "M2-10"
+  ],
+  "passed": true,
+  "implementation_checks_passed": true,
+  "status": "completed_live_metadata",
+  "scope": "Source Post numeric IPC only: reject IDs outside 1..=9007199254740991 and scores outside +/-9007199254740991 in shared API/HTML parsing. Core DTO types, local SQLite/v1 complete i64 and lossless local IPC unchanged.",
+  "red": {
+    "log": ".tools/runtime/source-numeric-red.log",
+    "log_sha256": "b723904b441534690429d644487ac5a1ef087a315739682014f823b408f56442",
+    "failed_new_tests": 2,
+    "javascript_wire_decimal": "9007199254740993",
+    "javascript_received_decimal": "9007199254740992",
+    "javascript_number_is_safe": false
+  },
+  "checks": {
+    "ordinary_rust": 579,
+    "smoke_rust": 615,
+    "ignored_each": 12,
+    "related_frontend_pagination_and_viewer": "passed",
+    "unchanged_frontend_full_13_files": "reused from viewer navigation delivery",
+    "python_validation": 109,
+    "node_provenance_groups": 1,
+    "rust_fmt": "passed",
+    "strict_all_targets_all_features_clippy": "passed"
+  },
+  "ordinary_release": {
+    "build_seconds": 29.79,
+    "audit": {
+      "sha256": "7012694383319464cc77084e8603b23f7aa2c2e0cdb10ae4b5892139473bcd63",
+      "diagnostics_absent": true,
+      "production_commands_present": true
+    },
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "7012694383319464cc77084e8603b23f7aa2c2e0cdb10ae4b5892139473bcd63",
+      "readiness": "own-pid-wm-state-normal",
+      "passed": true,
+      "duplicate_exit": 1,
+      "duplicate_refused": true,
+      "duplicate_page_started": null,
+      "first_survived": true,
+      "pending_unchanged": true,
+      "partial_preserved": true,
+      "lock_preserved": true,
+      "restart_ready": true,
+      "interrupted_paused": true,
+      "restart_partial_preserved": true
+    }
+  },
+  "live_metadata": {
+    "status": "passed",
+    "report": ".tools/runtime/source-numeric-live-2026-10-17-b/report.json",
+    "report_sha256": "3e4044dfe519c62a601a6d96a33db4df877b7cd393cef2c210b9a506f1beb474",
+    "result": {
+      "bodyVerified": false,
+      "elapsedMs": 685,
+      "metadataContractVerified": true,
+      "metadataHttpStatus": 200,
+      "metadataOnly": true,
+      "metadataSha256": "626e2ebcc24cf4649ca2d5ba998347974637ed684a44dbeb0a5b6fc5b1fe0e91",
+      "parsedAggregateScore": 9,
+      "parsedPostId": 1270237,
+      "postId": 1270237
+    },
+    "directory_entries": [
+      "report.json"
+    ],
+    "sandbox_attempt": ".tools/runtime/source-numeric-live-2026-10-17-a/report.json",
+    "sandbox_attempt_result": "metadata_network; approved network retry succeeded"
+  },
+  "limitations": [
+    "Synthetic numeric range contracts are not evidence of the site maximum value.",
+    "One normal Safe metadata read passed; no CDN request or body was made.",
+    "No remote writes, accounts, daily data, dependency or database format changes."
+  ],
+  "source_sha256": {
+    "src-tauri/src/providers.rs": "e87dd63815f9e46fccd6e9aca5ad9320950837527fb1e92c95c4b4728b902ff7",
+    "src-tauri/examples/sample_probe.rs": "0f6fe257e2ecd7b8b068fc2337b242a99b9118ff688a3de073e692a1c2b3b382"
+  }
+}

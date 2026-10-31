@@ -21,5 +21,93 @@
       "display"
     ]
   },
-  "scope": "测试构建固定三种故障，原生资源协议/IPC/界面分类；零HTTP请求，不是源站真实故障验收"
+  "scope": "测试构建固定三种故障，原生资源协议/IPC/界面分类；零HTTP请求，不是源站真实故障验收",
+  "viewer_retry_2026_10_27": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "54398e45c3fabf6e0feb6411046312255160ed2787b96593c26223febf66f64c",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 12,
+      "decoded": 0,
+      "stage": "viewer-preview-retry-complete",
+      "alert": "",
+      "connection": "offline-preview-retry-real-leases-synthetic-faults"
+    },
+    "audit": {
+      "passed": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "local_favorites": 0
+      },
+      "view_history": [
+        [
+          "yandere",
+          1270237
+        ],
+        [
+          "yandere",
+          1270235
+        ]
+      ]
+    },
+    "red": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "ac8b6cfba781def8c2daf6634fccdc69d7dabc317ff8d310dfc8377f49750978",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "viewer-preview-network-failure",
+        "alert": "{\"message\":\"viewer-preview-assertion\",\"current\":1270237,\"failure\":\"network\",\"leases\":3}",
+        "connection": "offline-preview-retry-real-leases-synthetic-faults"
+      }
+    },
+    "sources_sha256": {
+      "src/lib/ImageViewer.svelte": "89f1bdad12d78956d4833cf0b30ecdb0d2726e191b799c5c11208faf43a4a67d",
+      "src/lib/Preview.svelte": "db8e0ea727b7b82675c4816913bb81eca82acf1f570b77e21b2d4634edddd74c",
+      "src/lib/preview.ts": "5ce539a5d7787f1dc0699809e2bffe3dd92d25cfc8a4a95f04328e39b22dce9d",
+      "src/lib/panel-page.ts": "9ebf3aedab534e16c6a094ce333c811e207737f340094618738b90e39e9934e3",
+      "src/lib/text.ts": "cffc2cc2dc89da7a26012dd69e5e1289925c7bb1816dfaf3b0b635eb5451bcf1",
+      "src-tauri/src/viewer_preview_validation.rs": "63a111b885ae347bf3698cba2aced104101f868d20a215487d5a4502b8a2e6dd",
+      "src-tauri/src/lib.rs": "ef792fc430196c1652302a8915035dedea75f763e988aee0b407be758cad0ec3",
+      "scripts/webview-viewer-preview-retry.js": "a59762c3600e8d0fa06cb288daf39b2323f95898f1b84032035c1b2404fe53f5",
+      "scripts/measure_identity.py": "3c9ad7850fcae7f8cff6f3dade8dd9c462e460ee2577479b5b737d9510261649",
+      "scripts/desktop_test.py": "2d24862afc25cc4732d26234638b995dba9c0c3d50ffa4eed13a0cdf102ebbf4"
+    },
+    "scope": "详情基础预览失败的明确重读、失败／恢复焦点、400x500窄窗与真实租约取消；仅三张离线SVG和合成故障。",
+    "checks": {
+      "svelte": "0 errors/0 warnings",
+      "preview_tests": "passed",
+      "pagination_focus": 17,
+      "desktop_tools": 38,
+      "strict_clippy": "all-targets/all-features passed",
+      "frontend_tools": "16 groups passed; Svelte 0 errors/0 warnings",
+      "rust_full": {
+        "passed": 691,
+        "ignored": 13
+      }
+    },
+    "limits": [
+      "no real CDN transient failure or physical input/cross-platform verification",
+      "ordinary Release d0ab and stage packages unchanged"
+    ]
+  }
 }

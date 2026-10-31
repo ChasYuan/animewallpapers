@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-17",
+  "tasks": [
+    "M3-03",
+    "M3-05",
+    "M1-05"
+  ],
+  "passed": true,
+  "scope": "仅30秒千条合成SVG网格／生成JPEG限速回环正文；生产下载协调／写盘与单后台网络槽；非CDN／实体输入／最终呈现／长期稳定或完整预算",
+  "binary_sha256": "36d7a8105aed7b7f0d220f2d8c45527360dcd1615e02d7cede060ca2d954922f",
+  "source_sha256": {
+    "scripts/measure_competition_local.py": "bfc868f94baaf03f91887806824525b4d3dc0fb9e6f0780139b53eafc28472f0",
+    "scripts/webview-competition-local.js": "60e01b612f34f5743179868c50b9d08d46711e7384bf7b87400280b329f417af",
+    "scripts/measure_performance.py": "4676bf5fcf7ac8a02382f0cf019035d0d63c3ee06bbf447fdc3b123f6f5f5a2b",
+    "scripts/check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+    "scripts/collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+    "src-tauri/src/lib.rs": "60979558c43a18551b83b598e955b94c7b1cefacc12506ba7d62574d145e27b2",
+    "src-tauri/src/competition.rs": "74ba54eabf68fa812e6fbfdb286bc12bf6b58bef5defa015fad475179fec7605",
+    "src-tauri/src/resources.rs": "1a45a92613fcf90e334e1393bf25a332b0e44bb609626ab0a3fdad51366aa146",
+    "src-tauri/src/resources/competition.rs": "f1c669166fe27955bed0ab7d777d2cbf514ee791fa1088ebfed7bf9b01a46179",
+    "src-tauri/src/providers/sample.rs": "c51ca6ff20d930926e4e2da061a4e177622dabd039d942686fbb964411b62fa6",
+    "src-tauri/src/downloads/manager.rs": "4d1d8a8d172d324fe504af09bcd29a672f92845a11d3258cf075a0a579d15c2b",
+    "src-tauri/src/downloads.rs": "5feb53269cf5bf592ee2cc8f95b55ac1544d81d7a137a0d84fbc5d3805e5c1bd",
+    "src/lib/Preview.svelte": "2f8d0de4f36cd6d404a955b69aee7ee0cd7bcdb96a5ab0d3d0f74bfdf426bb42",
+    "src/lib/VirtualGrid.svelte": "1ecafe6616177fa8ea1bb6526a66c8d152fd145c5f5c01b906316bd68240c6f1",
+    "src/lib/preview-queue.ts": "d8c59584a679618689dab299be06a7d41806b0fa65a13a60aed913bae506bb65",
+    "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f"
+  },
+  "cases": [
+    {
+      "name": "control",
+      "raw_directory": ".tools/runtime/competition-local-control-2026-10-17-b",
+      "passed": true,
+      "fixture": {
+        "taskIds": [],
+        "bytes": 367493,
+        "sha256": "c0d7e2913c10e40d7b98090adb525aad77474f4e45026f3d861288c03606ad71"
+      },
+      "samples": 290,
+      "dual_active_span_ms": null,
+      "server": {
+        "requests": [],
+        "failed": false
+      },
+      "operations": [
+        {
+          "name": "page",
+          "elapsedMs": 5.0,
+          "active": 0
+        },
+        {
+          "name": "settings-open",
+          "elapsedMs": 1.0,
+          "active": 0
+        },
+        {
+          "name": "settings-close",
+          "elapsedMs": 0.0,
+          "active": 0
+        },
+        {
+          "name": "activity",
+          "elapsedMs": 5.0,
+          "active": 0
+        }
+      ],
+      "frames": {
+        "interval_count": 1802,
+        "p50_ms": 17.0,
+        "p95_ms": 18.0,
+        "p99_ms": 18.0,
+        "max_ms": 19.0,
+        "over_50_ms": 0,
+        "over_1_5_budget": 1800,
+        "estimated_missed_callbacks": 3588
+      },
+      "resources": {
+        "samples": 59,
+        "pss_missing": 0,
+        "pss_peak_bytes": 357568512,
+        "cpu_p95_percent": 86.64634773876007
+      },
+      "audit": {
+        "passed": true,
+        "completed": 0,
+        "integrity": "ok",
+        "foreign_keys": "ok",
+        "file_sha256": null
+      },
+      "source_unchanged": true
+    },
+    {
+      "name": "downloads",
+      "raw_directory": ".tools/runtime/competition-local-downloads-2026-10-17-b",
+      "passed": true,
+      "fixture": {
+        "taskIds": [
+          1,
+          2
+        ],
+        "bytes": 367493,
+        "sha256": "c0d7e2913c10e40d7b98090adb525aad77474f4e45026f3d861288c03606ad71"
+      },
+      "samples": 290,
+      "dual_active_span_ms": 13914.0,
+      "server": {
+        "requests": [
+          {
+            "startedMs": 10,
+            "finishedMs": 14005,
+            "bytes": 367493
+          },
+          {
+            "startedMs": 14016,
+            "finishedMs": 28011,
+            "bytes": 367493
+          }
+        ],
+        "failed": false
+      },
+      "operations": [
+        {
+          "name": "page",
+          "elapsedMs": 1.0,
+          "active": 2
+        },
+        {
+          "name": "settings-open",
+          "elapsedMs": 0.0,
+          "active": 2
+        },
+        {
+          "name": "settings-close",
+          "elapsedMs": 0.0,
+          "active": 2
+        },
+        {
+          "name": "activity",
+          "elapsedMs": 3.0,
+          "active": 2
+        }
+      ],
+      "frames": {
+        "interval_count": 1802,
+        "p50_ms": 17.0,
+        "p95_ms": 18.0,
+        "p99_ms": 18.0,
+        "max_ms": 24.0,
+        "over_50_ms": 0,
+        "over_1_5_budget": 1799,
+        "estimated_missed_callbacks": 3590
+      },
+      "resources": {
+        "samples": 59,
+        "pss_missing": 0,
+        "pss_peak_bytes": 357666816,
+        "cpu_p95_percent": 86.55016062349549
+      },
+      "audit": {
+        "passed": true,
+        "completed": 2,
+        "integrity": "ok",
+        "foreign_keys": "ok",
+        "file_sha256": "c0d7e2913c10e40d7b98090adb525aad77474f4e45026f3d861288c03606ad71"
+      },
+      "source_unchanged": true
+    }
+  ],
+  "earlier_failure": {
+    "path": ".tools/runtime/competition-local-downloads-2026-10-17-a",
+    "stage": "competition-scroll-download-timeout",
+    "tasks": "两条network暂停，无成功文件",
+    "cause": "生成JPEG367493B，45块固定600ms间隔为26.4秒，超过20秒生产请求上限；修订仅测试限速至每条约14秒，生产上限未变",
+    "failed_metrics_limitation": "初版失败时未附加局部进度；b已修复以保留失败回执，不伪造a样本"
+  },
+  "ordinary_release": {
+    "build_seconds": 23.21,
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "267be5b055d7440525f7e119e7d1e028749e67a8d03d1d3a0437088b52a22b3e",
+      "readiness": "own-pid-wm-state-normal",
+      "passed": true,
+      "duplicate_exit": 1,
+      "duplicate_refused": true,
+      "duplicate_page_started": null,
+      "first_survived": true,
+      "pending_unchanged": true,
+      "partial_preserved": true,
+      "lock_preserved": true,
+      "restart_ready": true,
+      "interrupted_paused": true,
+      "restart_partial_preserved": true
+    },
+    "raw_directory": ".tools/runtime/competition-ordinary-native-2026-10-17",
+    "production_commands_present": true,
+    "competition_scale_diagnostics_absent": true
+  },
+  "checks": {
+    "rust_ordinary_passed": 558,
+    "rust_smoke_passed": 592,
+    "ignored_each": 12,
+    "rust_fmt": "passed",
+    "strict_clippy": "passed",
+    "frontend_groups": 11,
+    "type_check_errors": 0,
+    "type_check_warnings": 0,
+    "python_validation_tests": 78,
+    "node_provenance_group": 1,
+    "competition_rust_tests": 2
+  }
+}

@@ -10,6 +10,9 @@ export function nextIdentityCheck(): number {
 export function identityError(cause: unknown): string {
   const code = typeof cause === 'object' && cause !== null && 'code' in cause ? cause.code : '';
   switch (code) {
+    case 'collection_changed': return text.accountPaginationChanged;
+    case 'collection_restart_required': return text.accountReadRestart;
+    case 'collection_unvoted_unverified': return text.accountUnvotedUnverified;
     case 'credentials_rejected': return text.accountRejected;
     case 'invalid_credentials_input': return text.accountInputInvalid;
     case 'auth_unverified': return text.accountSiteUnavailable;

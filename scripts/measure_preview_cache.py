@@ -75,7 +75,7 @@ def run_phase(binary, output, phase):
         log.seek(0)
         receipts = [json.loads(line.removeprefix("M0_SMOKE ")) for line in log if line.startswith("M0_SMOKE ")]
     receipt = receipts[0] if len(receipts) == 1 else None
-    return {"passed": process.returncode == 0 and not timed_out and valid_receipt(receipt, "cold" if phase == "cold" else "disk"),
+    return {"passed": process.returncode == 0 and not timed_out and valid_receipt(receipt, "cold" if phase in ("cold", "fallback") else "disk"),
             "exit_code": process.returncode, "timed_out": timed_out, "receipt": receipt}
 
 

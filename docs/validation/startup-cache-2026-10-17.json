@@ -1,0 +1,950 @@
+{
+  "date": "2026-10-17",
+  "tasks": [
+    "M1-05",
+    "M5-02"
+  ],
+  "passed": true,
+  "filesystem": "Btrfs (stat -f -c %T dedicated fixture root)",
+  "scope": "Same fixed Release/database source per size, only per-file page-cache precondition varies; Database::open/private preflight, not physical cold disk or GUI startup.",
+  "sources": [
+    {
+      "raw_directory": ".tools/runtime/startup-cache-method-2026-10-17-a",
+      "passed": true,
+      "binary_sha256": "4b442e38f5017ef2661f479e9e11dfdde5953443fa350552b39a2ebbca6c1917",
+      "source_sha256": {
+        "src-tauri/examples/startup_cache_probe.rs": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a",
+        "scripts/measure_startup_cache.py": "7b52a422778337363151e3ca2bc1a4ca0f17f57731a8ed77eb315d504fcd7f5d",
+        "src-tauri/src/storage.rs": "e97265065f957b8ccf96c57aafd47db167a9f3b84f82ab949f67847c16aefeed",
+        "src-tauri/src/storage/startup.rs": "eca90969b9e03bb507995db53046ee585aeffcb3e5e6e2132ed3c0263fade3ea",
+        "src-tauri/src/storage/mirror.rs": "4b6176cefba34d4baa1e7978e3483f763c1580c4848b2cc04a162ca4f1c5224d",
+        "src-tauri/src/storage/sync_queue.rs": "3ab822d80883347a5b82e75cf9fd7d4fa6ca3dabcbe51bbd5eaf3f3a5503972b",
+        "src-tauri/src/storage/download_tasks.rs": "d3684cffd469f8e7bc5f004abde9e7d6f4dae80581a1da6e9051f2dab93387e2",
+        "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f"
+      },
+      "kernel": "7.2.9-2-cachyos",
+      "machine": "x86_64",
+      "cases": [
+        {
+          "payload_mib": 1,
+          "source_bytes": 1204224,
+          "allocated_bytes": 1204224,
+          "sha256": "f30272e2022bd2ca1c935d73ad22d4da1862e88ef11d2b039c85140a8d0fa251",
+          "samples": [
+            {
+              "pair": 0,
+              "mode": "warm",
+              "pre_open_residency": {
+                "pages": 294,
+                "resident_pages": 294,
+                "resident_fraction": 1.0,
+                "bytes": 1204224,
+                "page_size": 4096
+              },
+              "probe": {
+                "integrity": "ok",
+                "openMs": 4.080275,
+                "passed": true,
+                "payloadBytesPreserved": true,
+                "payloadMiB": 1,
+                "settingsSafe": true,
+                "sidecarAndTemporaryResidue": false,
+                "sourceBytes": 1204224,
+                "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+              }
+            },
+            {
+              "pair": 0,
+              "mode": "file-cache-nonresident",
+              "pre_open_residency": {
+                "pages": 294,
+                "resident_pages": 0,
+                "resident_fraction": 0.0,
+                "bytes": 1204224,
+                "page_size": 4096
+              },
+              "probe": {
+                "integrity": "ok",
+                "openMs": 4.904329,
+                "passed": true,
+                "payloadBytesPreserved": true,
+                "payloadMiB": 1,
+                "settingsSafe": true,
+                "sidecarAndTemporaryResidue": false,
+                "sourceBytes": 1204224,
+                "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+              }
+            },
+            {
+              "pair": 1,
+              "mode": "file-cache-nonresident",
+              "pre_open_residency": {
+                "pages": 294,
+                "resident_pages": 0,
+                "resident_fraction": 0.0,
+                "bytes": 1204224,
+                "page_size": 4096
+              },
+              "probe": {
+                "integrity": "ok",
+                "openMs": 4.761928,
+                "passed": true,
+                "payloadBytesPreserved": true,
+                "payloadMiB": 1,
+                "settingsSafe": true,
+                "sidecarAndTemporaryResidue": false,
+                "sourceBytes": 1204224,
+                "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+              }
+            },
+            {
+              "pair": 1,
+              "mode": "warm",
+              "pre_open_residency": {
+                "pages": 294,
+                "resident_pages": 294,
+                "resident_fraction": 1.0,
+                "bytes": 1204224,
+                "page_size": 4096
+              },
+              "probe": {
+                "integrity": "ok",
+                "openMs": 4.185106,
+                "passed": true,
+                "payloadBytesPreserved": true,
+                "payloadMiB": 1,
+                "settingsSafe": true,
+                "sidecarAndTemporaryResidue": false,
+                "sourceBytes": 1204224,
+                "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+              }
+            },
+            {
+              "pair": 2,
+              "mode": "warm",
+              "pre_open_residency": {
+                "pages": 294,
+                "resident_pages": 294,
+                "resident_fraction": 1.0,
+                "bytes": 1204224,
+                "page_size": 4096
+              },
+              "probe": {
+                "integrity": "ok",
+                "openMs": 3.819934,
+                "passed": true,
+                "payloadBytesPreserved": true,
+                "payloadMiB": 1,
+                "settingsSafe": true,
+                "sidecarAndTemporaryResidue": false,
+                "sourceBytes": 1204224,
+                "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+              }
+            },
+            {
+              "pair": 2,
+              "mode": "file-cache-nonresident",
+              "pre_open_residency": {
+                "pages": 294,
+                "resident_pages": 0,
+                "resident_fraction": 0.0,
+                "bytes": 1204224,
+                "page_size": 4096
+              },
+              "probe": {
+                "integrity": "ok",
+                "openMs": 4.865368,
+                "passed": true,
+                "payloadBytesPreserved": true,
+                "payloadMiB": 1,
+                "settingsSafe": true,
+                "sidecarAndTemporaryResidue": false,
+                "sourceBytes": 1204224,
+                "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+              }
+            }
+          ],
+          "median_open_ms": {
+            "warm": 4.080275,
+            "file-cache-nonresident": 4.865368
+          },
+          "max_open_ms": 4.904329,
+          "within_candidate_1s": true
+        }
+      ],
+      "scope": "Fixed Release Database::open including private preflight, same deterministic incompressible SQLite source per size; mincore pre-open snapshot only, not physical cold disk/GUI startup, no frozen budget.",
+      "source_unchanged": true
+    },
+    {
+      "raw_directory": ".tools/runtime/startup-cache-scale-2026-10-17-a",
+      "passed": true,
+      "binary_sha256": "4b442e38f5017ef2661f479e9e11dfdde5953443fa350552b39a2ebbca6c1917",
+      "source_sha256": {
+        "src-tauri/examples/startup_cache_probe.rs": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a",
+        "scripts/measure_startup_cache.py": "7b52a422778337363151e3ca2bc1a4ca0f17f57731a8ed77eb315d504fcd7f5d",
+        "src-tauri/src/storage.rs": "e97265065f957b8ccf96c57aafd47db167a9f3b84f82ab949f67847c16aefeed",
+        "src-tauri/src/storage/startup.rs": "eca90969b9e03bb507995db53046ee585aeffcb3e5e6e2132ed3c0263fade3ea",
+        "src-tauri/src/storage/mirror.rs": "4b6176cefba34d4baa1e7978e3483f763c1580c4848b2cc04a162ca4f1c5224d",
+        "src-tauri/src/storage/sync_queue.rs": "3ab822d80883347a5b82e75cf9fd7d4fa6ca3dabcbe51bbd5eaf3f3a5503972b",
+        "src-tauri/src/storage/download_tasks.rs": "d3684cffd469f8e7bc5f004abde9e7d6f4dae80581a1da6e9051f2dab93387e2",
+        "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f"
+      },
+      "kernel": "7.2.9-2-cachyos",
+      "machine": "x86_64",
+      "cases": [
+        {
+          "payload_mib": 32,
+          "source_bytes": 33755136,
+          "allocated_bytes": 33755136,
+          "sha256": "f52ff57af455553b274a2a2a56525209baa42b3c0278b617760fc0e73485da96",
+          "samples": [
+            {
+              "pair": 0,
+              "mode": "warm",
+              "pre_open_residency": {
+                "pages": 8241,
+                "resident_pages": 8241,
+                "resident_fraction": 1.0,
+                "bytes": 33755136,
+                "page_size": 4096
+              },
+              "probe": {
+                "integrity": "ok",
+                "openMs": 52.299073,
+                "passed": true,
+                "payloadBytesPreserved": true,
+                "payloadMiB": 32,
+                "settingsSafe": true,
+                "sidecarAndTemporaryResidue": false,
+                "sourceBytes": 33755136,
+                "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+              }
+            },
+            {
+              "pair": 0,
+              "mode": "file-cache-nonresident",
+              "pre_open_residency": {
+                "pages": 8241,
+                "resident_pages": 0,
+                "resident_fraction": 0.0,
+                "bytes": 33755136,
+                "page_size": 4096
+              },
+              "probe": {
+                "integrity": "ok",
+                "openMs": 56.99388,
+                "passed": true,
+                "payloadBytesPreserved": true,
+                "payloadMiB": 32,
+                "settingsSafe": true,
+                "sidecarAndTemporaryResidue": false,
+                "sourceBytes": 33755136,
+                "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+              }
+            },
+            {
+              "pair": 1,
+              "mode": "file-cache-nonresident",
+              "pre_open_residency": {
+                "pages": 8241,
+                "resident_pages": 0,
+                "resident_fraction": 0.0,
+                "bytes": 33755136,
+                "page_size": 4096
+              },
+              "probe": {
+                "integrity": "ok",
+                "openMs": 51.865561,
+                "passed": true,
+                "payloadBytesPreserved": true,
+                "payloadMiB": 32,
+                "settingsSafe": true,
+                "sidecarAndTemporaryResidue": false,
+                "sourceBytes": 33755136,
+                "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+              }
+            },
+            {
+              "pair": 1,
+              "mode": "warm",
+              "pre_open_residency": {
+                "pages": 8241,
+                "resident_pages": 8241,
+                "resident_fraction": 1.0,
+                "bytes": 33755136,
+                "page_size": 4096
+              },
+              "probe": {
+                "integrity": "ok",
+                "openMs": 47.564255,
+                "passed": true,
+                "payloadBytesPreserved": true,
+                "payloadMiB": 32,
+                "settingsSafe": true,
+                "sidecarAndTemporaryResidue": false,
+                "sourceBytes": 33755136,
+                "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+              }
+            },
+            {
+              "pair": 2,
+              "mode": "warm",
+              "pre_open_residency": {
+                "pages": 8241,
+                "resident_pages": 8241,
+                "resident_fraction": 1.0,
+                "bytes": 33755136,
+                "page_size": 4096
+              },
+              "probe": {
+                "integrity": "ok",
+                "openMs": 54.25614899999999,
+                "passed": true,
+                "payloadBytesPreserved": true,
+                "payloadMiB": 32,
+                "settingsSafe": true,
+                "sidecarAndTemporaryResidue": false,
+                "sourceBytes": 33755136,
+                "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+              }
+            },
+            {
+              "pair": 2,
+              "mode": "file-cache-nonresident",
+              "pre_open_residency": {
+                "pages": 8241,
+                "resident_pages": 0,
+                "resident_fraction": 0.0,
+                "bytes": 33755136,
+                "page_size": 4096
+              },
+              "probe": {
+                "integrity": "ok",
+                "openMs": 57.656732000000005,
+                "passed": true,
+                "payloadBytesPreserved": true,
+                "payloadMiB": 32,
+                "settingsSafe": true,
+                "sidecarAndTemporaryResidue": false,
+                "sourceBytes": 33755136,
+                "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+              }
+            }
+          ],
+          "median_open_ms": {
+            "warm": 52.299073,
+            "file-cache-nonresident": 56.99388
+          },
+          "max_open_ms": 57.656732000000005,
+          "within_candidate_1s": true
+        },
+        {
+          "payload_mib": 61,
+          "source_bytes": 64204800,
+          "allocated_bytes": 64204800,
+          "sha256": "7b86b884fb230858e3d65a5dc2b16054e5387b5214661cc2481fff626ab1bc5b",
+          "samples": [
+            {
+              "pair": 0,
+              "mode": "warm",
+              "pre_open_residency": {
+                "pages": 15675,
+                "resident_pages": 15675,
+                "resident_fraction": 1.0,
+                "bytes": 64204800,
+                "page_size": 4096
+              },
+              "probe": {
+                "integrity": "ok",
+                "openMs": 93.169302,
+                "passed": true,
+                "payloadBytesPreserved": true,
+                "payloadMiB": 61,
+                "settingsSafe": true,
+                "sidecarAndTemporaryResidue": false,
+                "sourceBytes": 64204800,
+                "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+              }
+            },
+            {
+              "pair": 0,
+              "mode": "file-cache-nonresident",
+              "pre_open_residency": {
+                "pages": 15675,
+                "resident_pages": 0,
+                "resident_fraction": 0.0,
+                "bytes": 64204800,
+                "page_size": 4096
+              },
+              "probe": {
+                "integrity": "ok",
+                "openMs": 96.898006,
+                "passed": true,
+                "payloadBytesPreserved": true,
+                "payloadMiB": 61,
+                "settingsSafe": true,
+                "sidecarAndTemporaryResidue": false,
+                "sourceBytes": 64204800,
+                "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+              }
+            },
+            {
+              "pair": 1,
+              "mode": "file-cache-nonresident",
+              "pre_open_residency": {
+                "pages": 15675,
+                "resident_pages": 0,
+                "resident_fraction": 0.0,
+                "bytes": 64204800,
+                "page_size": 4096
+              },
+              "probe": {
+                "integrity": "ok",
+                "openMs": 95.720902,
+                "passed": true,
+                "payloadBytesPreserved": true,
+                "payloadMiB": 61,
+                "settingsSafe": true,
+                "sidecarAndTemporaryResidue": false,
+                "sourceBytes": 64204800,
+                "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+              }
+            },
+            {
+              "pair": 1,
+              "mode": "warm",
+              "pre_open_residency": {
+                "pages": 15675,
+                "resident_pages": 15675,
+                "resident_fraction": 1.0,
+                "bytes": 64204800,
+                "page_size": 4096
+              },
+              "probe": {
+                "integrity": "ok",
+                "openMs": 87.642222,
+                "passed": true,
+                "payloadBytesPreserved": true,
+                "payloadMiB": 61,
+                "settingsSafe": true,
+                "sidecarAndTemporaryResidue": false,
+                "sourceBytes": 64204800,
+                "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+              }
+            },
+            {
+              "pair": 2,
+              "mode": "warm",
+              "pre_open_residency": {
+                "pages": 15675,
+                "resident_pages": 15675,
+                "resident_fraction": 1.0,
+                "bytes": 64204800,
+                "page_size": 4096
+              },
+              "probe": {
+                "integrity": "ok",
+                "openMs": 88.98120700000001,
+                "passed": true,
+                "payloadBytesPreserved": true,
+                "payloadMiB": 61,
+                "settingsSafe": true,
+                "sidecarAndTemporaryResidue": false,
+                "sourceBytes": 64204800,
+                "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+              }
+            },
+            {
+              "pair": 2,
+              "mode": "file-cache-nonresident",
+              "pre_open_residency": {
+                "pages": 15675,
+                "resident_pages": 0,
+                "resident_fraction": 0.0,
+                "bytes": 64204800,
+                "page_size": 4096
+              },
+              "probe": {
+                "integrity": "ok",
+                "openMs": 136.870033,
+                "passed": true,
+                "payloadBytesPreserved": true,
+                "payloadMiB": 61,
+                "settingsSafe": true,
+                "sidecarAndTemporaryResidue": false,
+                "sourceBytes": 64204800,
+                "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+              }
+            }
+          ],
+          "median_open_ms": {
+            "warm": 88.98120700000001,
+            "file-cache-nonresident": 96.898006
+          },
+          "max_open_ms": 136.870033,
+          "within_candidate_1s": true
+        }
+      ],
+      "scope": "Fixed Release Database::open including private preflight, same deterministic incompressible SQLite source per size; mincore pre-open snapshot only, not physical cold disk/GUI startup, no frozen budget.",
+      "source_unchanged": true
+    }
+  ],
+  "cases": [
+    {
+      "payload_mib": 1,
+      "source_bytes": 1204224,
+      "allocated_bytes": 1204224,
+      "sha256": "f30272e2022bd2ca1c935d73ad22d4da1862e88ef11d2b039c85140a8d0fa251",
+      "samples": [
+        {
+          "pair": 0,
+          "mode": "warm",
+          "pre_open_residency": {
+            "pages": 294,
+            "resident_pages": 294,
+            "resident_fraction": 1.0,
+            "bytes": 1204224,
+            "page_size": 4096
+          },
+          "probe": {
+            "integrity": "ok",
+            "openMs": 4.080275,
+            "passed": true,
+            "payloadBytesPreserved": true,
+            "payloadMiB": 1,
+            "settingsSafe": true,
+            "sidecarAndTemporaryResidue": false,
+            "sourceBytes": 1204224,
+            "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+          }
+        },
+        {
+          "pair": 0,
+          "mode": "file-cache-nonresident",
+          "pre_open_residency": {
+            "pages": 294,
+            "resident_pages": 0,
+            "resident_fraction": 0.0,
+            "bytes": 1204224,
+            "page_size": 4096
+          },
+          "probe": {
+            "integrity": "ok",
+            "openMs": 4.904329,
+            "passed": true,
+            "payloadBytesPreserved": true,
+            "payloadMiB": 1,
+            "settingsSafe": true,
+            "sidecarAndTemporaryResidue": false,
+            "sourceBytes": 1204224,
+            "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+          }
+        },
+        {
+          "pair": 1,
+          "mode": "file-cache-nonresident",
+          "pre_open_residency": {
+            "pages": 294,
+            "resident_pages": 0,
+            "resident_fraction": 0.0,
+            "bytes": 1204224,
+            "page_size": 4096
+          },
+          "probe": {
+            "integrity": "ok",
+            "openMs": 4.761928,
+            "passed": true,
+            "payloadBytesPreserved": true,
+            "payloadMiB": 1,
+            "settingsSafe": true,
+            "sidecarAndTemporaryResidue": false,
+            "sourceBytes": 1204224,
+            "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+          }
+        },
+        {
+          "pair": 1,
+          "mode": "warm",
+          "pre_open_residency": {
+            "pages": 294,
+            "resident_pages": 294,
+            "resident_fraction": 1.0,
+            "bytes": 1204224,
+            "page_size": 4096
+          },
+          "probe": {
+            "integrity": "ok",
+            "openMs": 4.185106,
+            "passed": true,
+            "payloadBytesPreserved": true,
+            "payloadMiB": 1,
+            "settingsSafe": true,
+            "sidecarAndTemporaryResidue": false,
+            "sourceBytes": 1204224,
+            "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+          }
+        },
+        {
+          "pair": 2,
+          "mode": "warm",
+          "pre_open_residency": {
+            "pages": 294,
+            "resident_pages": 294,
+            "resident_fraction": 1.0,
+            "bytes": 1204224,
+            "page_size": 4096
+          },
+          "probe": {
+            "integrity": "ok",
+            "openMs": 3.819934,
+            "passed": true,
+            "payloadBytesPreserved": true,
+            "payloadMiB": 1,
+            "settingsSafe": true,
+            "sidecarAndTemporaryResidue": false,
+            "sourceBytes": 1204224,
+            "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+          }
+        },
+        {
+          "pair": 2,
+          "mode": "file-cache-nonresident",
+          "pre_open_residency": {
+            "pages": 294,
+            "resident_pages": 0,
+            "resident_fraction": 0.0,
+            "bytes": 1204224,
+            "page_size": 4096
+          },
+          "probe": {
+            "integrity": "ok",
+            "openMs": 4.865368,
+            "passed": true,
+            "payloadBytesPreserved": true,
+            "payloadMiB": 1,
+            "settingsSafe": true,
+            "sidecarAndTemporaryResidue": false,
+            "sourceBytes": 1204224,
+            "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+          }
+        }
+      ],
+      "median_open_ms": {
+        "warm": 4.080275,
+        "file-cache-nonresident": 4.865368
+      },
+      "max_open_ms": 4.904329,
+      "within_candidate_1s": true
+    },
+    {
+      "payload_mib": 32,
+      "source_bytes": 33755136,
+      "allocated_bytes": 33755136,
+      "sha256": "f52ff57af455553b274a2a2a56525209baa42b3c0278b617760fc0e73485da96",
+      "samples": [
+        {
+          "pair": 0,
+          "mode": "warm",
+          "pre_open_residency": {
+            "pages": 8241,
+            "resident_pages": 8241,
+            "resident_fraction": 1.0,
+            "bytes": 33755136,
+            "page_size": 4096
+          },
+          "probe": {
+            "integrity": "ok",
+            "openMs": 52.299073,
+            "passed": true,
+            "payloadBytesPreserved": true,
+            "payloadMiB": 32,
+            "settingsSafe": true,
+            "sidecarAndTemporaryResidue": false,
+            "sourceBytes": 33755136,
+            "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+          }
+        },
+        {
+          "pair": 0,
+          "mode": "file-cache-nonresident",
+          "pre_open_residency": {
+            "pages": 8241,
+            "resident_pages": 0,
+            "resident_fraction": 0.0,
+            "bytes": 33755136,
+            "page_size": 4096
+          },
+          "probe": {
+            "integrity": "ok",
+            "openMs": 56.99388,
+            "passed": true,
+            "payloadBytesPreserved": true,
+            "payloadMiB": 32,
+            "settingsSafe": true,
+            "sidecarAndTemporaryResidue": false,
+            "sourceBytes": 33755136,
+            "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+          }
+        },
+        {
+          "pair": 1,
+          "mode": "file-cache-nonresident",
+          "pre_open_residency": {
+            "pages": 8241,
+            "resident_pages": 0,
+            "resident_fraction": 0.0,
+            "bytes": 33755136,
+            "page_size": 4096
+          },
+          "probe": {
+            "integrity": "ok",
+            "openMs": 51.865561,
+            "passed": true,
+            "payloadBytesPreserved": true,
+            "payloadMiB": 32,
+            "settingsSafe": true,
+            "sidecarAndTemporaryResidue": false,
+            "sourceBytes": 33755136,
+            "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+          }
+        },
+        {
+          "pair": 1,
+          "mode": "warm",
+          "pre_open_residency": {
+            "pages": 8241,
+            "resident_pages": 8241,
+            "resident_fraction": 1.0,
+            "bytes": 33755136,
+            "page_size": 4096
+          },
+          "probe": {
+            "integrity": "ok",
+            "openMs": 47.564255,
+            "passed": true,
+            "payloadBytesPreserved": true,
+            "payloadMiB": 32,
+            "settingsSafe": true,
+            "sidecarAndTemporaryResidue": false,
+            "sourceBytes": 33755136,
+            "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+          }
+        },
+        {
+          "pair": 2,
+          "mode": "warm",
+          "pre_open_residency": {
+            "pages": 8241,
+            "resident_pages": 8241,
+            "resident_fraction": 1.0,
+            "bytes": 33755136,
+            "page_size": 4096
+          },
+          "probe": {
+            "integrity": "ok",
+            "openMs": 54.25614899999999,
+            "passed": true,
+            "payloadBytesPreserved": true,
+            "payloadMiB": 32,
+            "settingsSafe": true,
+            "sidecarAndTemporaryResidue": false,
+            "sourceBytes": 33755136,
+            "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+          }
+        },
+        {
+          "pair": 2,
+          "mode": "file-cache-nonresident",
+          "pre_open_residency": {
+            "pages": 8241,
+            "resident_pages": 0,
+            "resident_fraction": 0.0,
+            "bytes": 33755136,
+            "page_size": 4096
+          },
+          "probe": {
+            "integrity": "ok",
+            "openMs": 57.656732000000005,
+            "passed": true,
+            "payloadBytesPreserved": true,
+            "payloadMiB": 32,
+            "settingsSafe": true,
+            "sidecarAndTemporaryResidue": false,
+            "sourceBytes": 33755136,
+            "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+          }
+        }
+      ],
+      "median_open_ms": {
+        "warm": 52.299073,
+        "file-cache-nonresident": 56.99388
+      },
+      "max_open_ms": 57.656732000000005,
+      "within_candidate_1s": true
+    },
+    {
+      "payload_mib": 61,
+      "source_bytes": 64204800,
+      "allocated_bytes": 64204800,
+      "sha256": "7b86b884fb230858e3d65a5dc2b16054e5387b5214661cc2481fff626ab1bc5b",
+      "samples": [
+        {
+          "pair": 0,
+          "mode": "warm",
+          "pre_open_residency": {
+            "pages": 15675,
+            "resident_pages": 15675,
+            "resident_fraction": 1.0,
+            "bytes": 64204800,
+            "page_size": 4096
+          },
+          "probe": {
+            "integrity": "ok",
+            "openMs": 93.169302,
+            "passed": true,
+            "payloadBytesPreserved": true,
+            "payloadMiB": 61,
+            "settingsSafe": true,
+            "sidecarAndTemporaryResidue": false,
+            "sourceBytes": 64204800,
+            "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+          }
+        },
+        {
+          "pair": 0,
+          "mode": "file-cache-nonresident",
+          "pre_open_residency": {
+            "pages": 15675,
+            "resident_pages": 0,
+            "resident_fraction": 0.0,
+            "bytes": 64204800,
+            "page_size": 4096
+          },
+          "probe": {
+            "integrity": "ok",
+            "openMs": 96.898006,
+            "passed": true,
+            "payloadBytesPreserved": true,
+            "payloadMiB": 61,
+            "settingsSafe": true,
+            "sidecarAndTemporaryResidue": false,
+            "sourceBytes": 64204800,
+            "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+          }
+        },
+        {
+          "pair": 1,
+          "mode": "file-cache-nonresident",
+          "pre_open_residency": {
+            "pages": 15675,
+            "resident_pages": 0,
+            "resident_fraction": 0.0,
+            "bytes": 64204800,
+            "page_size": 4096
+          },
+          "probe": {
+            "integrity": "ok",
+            "openMs": 95.720902,
+            "passed": true,
+            "payloadBytesPreserved": true,
+            "payloadMiB": 61,
+            "settingsSafe": true,
+            "sidecarAndTemporaryResidue": false,
+            "sourceBytes": 64204800,
+            "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+          }
+        },
+        {
+          "pair": 1,
+          "mode": "warm",
+          "pre_open_residency": {
+            "pages": 15675,
+            "resident_pages": 15675,
+            "resident_fraction": 1.0,
+            "bytes": 64204800,
+            "page_size": 4096
+          },
+          "probe": {
+            "integrity": "ok",
+            "openMs": 87.642222,
+            "passed": true,
+            "payloadBytesPreserved": true,
+            "payloadMiB": 61,
+            "settingsSafe": true,
+            "sidecarAndTemporaryResidue": false,
+            "sourceBytes": 64204800,
+            "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+          }
+        },
+        {
+          "pair": 2,
+          "mode": "warm",
+          "pre_open_residency": {
+            "pages": 15675,
+            "resident_pages": 15675,
+            "resident_fraction": 1.0,
+            "bytes": 64204800,
+            "page_size": 4096
+          },
+          "probe": {
+            "integrity": "ok",
+            "openMs": 88.98120700000001,
+            "passed": true,
+            "payloadBytesPreserved": true,
+            "payloadMiB": 61,
+            "settingsSafe": true,
+            "sidecarAndTemporaryResidue": false,
+            "sourceBytes": 64204800,
+            "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+          }
+        },
+        {
+          "pair": 2,
+          "mode": "file-cache-nonresident",
+          "pre_open_residency": {
+            "pages": 15675,
+            "resident_pages": 0,
+            "resident_fraction": 0.0,
+            "bytes": 64204800,
+            "page_size": 4096
+          },
+          "probe": {
+            "integrity": "ok",
+            "openMs": 136.870033,
+            "passed": true,
+            "payloadBytesPreserved": true,
+            "payloadMiB": 61,
+            "settingsSafe": true,
+            "sidecarAndTemporaryResidue": false,
+            "sourceBytes": 64204800,
+            "sourceSha256": "abcdf2ff2c7e9ba1f416ebcf676ced7329bb69136deef7f856f2f5b4deb17f5a"
+          }
+        }
+      ],
+      "median_open_ms": {
+        "warm": 88.98120700000001,
+        "file-cache-nonresident": 96.898006
+      },
+      "max_open_ms": 136.870033,
+      "within_candidate_1s": true
+    }
+  ],
+  "checks": {
+    "rust_fmt": "passed",
+    "all_targets_all_features_clippy": "passed",
+    "python_validation": 109,
+    "node_provenance_groups": 1,
+    "ordinary_binary_retained": "bbc52e114097807c89a79e75cb5bbaa8e3fc1164ef69aab9ea3b8e768273cf82"
+  },
+  "official_methods": [
+    "https://man7.org/linux/man-pages/man2/posix_fadvise.2.html",
+    "https://man7.org/linux/man-pages/man2/mincore.2.html"
+  ],
+  "limitations": [
+    "mincore is a pre-open residency snapshot; residency can change after observation.",
+    "Only each newly generated file is advised after fsync; no global cache clear, kernel/sysctl or host configuration change.",
+    "Three observations per condition are not p95/p99; 1s remains a local candidate threshold, not frozen application budget.",
+    "Deterministic noncompressible synthetic payload with byte/inode/mtime/sidecar integrity; not dense real business data, disk power cycle or GUI end-to-end startup.",
+    "No production code, schema or global dependencies changed."
+  ]
+}

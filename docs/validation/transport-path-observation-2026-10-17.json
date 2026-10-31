@@ -1,0 +1,1980 @@
+{
+  "date": "2026-10-17",
+  "tasks": [
+    "M1-05",
+    "M5-04"
+  ],
+  "hypothesis": "custom URI response path materially contributes more WebView PSS growth than matched loopback HTTP",
+  "fixed": {
+    "sources": {
+      "scripts/measure_performance.py": "cf42d56c5200254681fcc049dd5ab3a931a6e87a50e4f0054943827c6584f9db",
+      "scripts/check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+      "scripts/inspect_process_memory.py": "e91d548e14c46a83999b68492381fe74443eec0ecc5502cf07b40dd04ff20883",
+      "scripts/jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba",
+      "scripts/webview-stability.js": "259a681b9ff2439fdfdde3320a666c9a7b5c5ed5c218c6a1a0ceaf6cf3ce819a",
+      "src-tauri/src/lib.rs": "4a363faf6daa75cc8842006a3db478ce20ea4b19a70620909b7754b5b280c74f",
+      "src-tauri/src/resources.rs": "6b738b158c7377ae76b7cd4628a535b04c36ed1544185bac77461168d6a0995d",
+      "src-tauri/src/transport_probe.rs": "85f67a70c1c235b62e6d50aa20fc1948bcaf39e7d433445b095d863ca9fb8ea1",
+      "src/lib/Preview.svelte": "db8e0ea727b7b82675c4816913bb81eca82acf1f570b77e21b2d4634edddd74c",
+      "src/lib/performance-diagnostics.ts": "e00324f912e289102d26e113679fd7fd4db86397b5b48f07b58ff00ec10abcba",
+      "src-tauri/tauri.conf.json": "18edaaa144b85b252fa2993658b06d6c5ae067474b032309b33039df7071a7af",
+      "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
+      "package-lock.json": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801"
+    },
+    "binary_sha256": "dc008285afc10a8f49699f2e6d7b0db04a425f34377e4d433567909000e9d60f",
+    "short_groups": [
+      "transport-custom-short-2026-10-17",
+      "transport-loopback-short-2026-10-17"
+    ],
+    "purpose": "fixed 600s custom/loopback pair after short method validation"
+  },
+  "groups": {
+    "custom-short": {
+      "raw_directory": ".tools/runtime/transport-custom-short-2026-10-17",
+      "report_sha256": "ee9252ec66bf928412cd8da75172c61a348c6dd2b3d75ae6acebb74f531afff8",
+      "passed": true,
+      "sampler_sources": {
+        "measure_performance.py": "cf42d56c5200254681fcc049dd5ab3a931a6e87a50e4f0054943827c6584f9db",
+        "measurement_preflight.py": "fced42867912ed4e83e822c4f75eecf3776f61dd59636d35b5c15c73025cdc3e",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "database": {
+        "passed": true,
+        "quick_check_ok": true,
+        "foreign_keys_ok": true,
+        "favorites_remaining": 0,
+        "view_records": 0,
+        "query_records": 1,
+        "sync_operations": 0
+      },
+      "transport": {
+        "mode": "custom",
+        "last": null,
+        "scope": "loopback uses original active offline lease and SVG body; transport path includes network process and thread scheduling, no CDN or production change"
+      },
+      "read_counts": {
+        "requested": "svg",
+        "actual": "svg",
+        "measured_checkpoints": 2,
+        "last_reads": [
+          3918,
+          0
+        ],
+        "scope": "自生成格式对照；JPEG图案与SVG不同，不代表真实源站性能"
+      },
+      "resource_summary": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 598458368,
+        "peak_pss_sum_bytes": 367856640,
+        "p95_cpu_percent_one_core": 67.53842139286336
+      },
+      "processes": {
+        "processes": [
+          {
+            "pid": 177927,
+            "start_ticks": 3807935,
+            "role": "app",
+            "samples": 274,
+            "observed_duration_ms": 60601.343017578125,
+            "peak_rss_bytes": 256262144,
+            "peak_pss_bytes": 127804416,
+            "missing_pss_samples": 0,
+            "window_ms": 15150.335754394531,
+            "first_pss_median_bytes": 121315328,
+            "last_pss_median_bytes": 121462784,
+            "pss_delta_bytes": 147456,
+            "cpu_p95_one_core": 18.054517502311157
+          },
+          {
+            "pid": 177938,
+            "start_ticks": 3807941,
+            "role": "network",
+            "samples": 273,
+            "observed_duration_ms": 60380.48974609375,
+            "peak_rss_bytes": 66179072,
+            "peak_pss_bytes": 33012736,
+            "missing_pss_samples": 0,
+            "window_ms": 15095.122436523438,
+            "first_pss_median_bytes": 32776192,
+            "last_pss_median_bytes": 32777216,
+            "pss_delta_bytes": 1024,
+            "cpu_p95_one_core": 0.0
+          },
+          {
+            "pid": 177941,
+            "start_ticks": 3807942,
+            "role": "webview",
+            "samples": 273,
+            "observed_duration_ms": 60380.48974609375,
+            "peak_rss_bytes": 282255360,
+            "peak_pss_bytes": 213559296,
+            "missing_pss_samples": 0,
+            "window_ms": 15095.122436523438,
+            "first_pss_median_bytes": 186446848,
+            "last_pss_median_bytes": 207751168,
+            "pss_delta_bytes": 21304320,
+            "cpu_p95_one_core": 49.70498262754198
+          }
+        ],
+        "missing_detail_samples": 0,
+        "scope": "按PID与启动时钟隔离；各进程自身观察期首尾窗口，包含启动与退出边界，不与滚动整树窗口直接相加"
+      },
+      "process_phases": {
+        "processes": [
+          {
+            "pid": 177927,
+            "start_ticks": 3807935,
+            "role": "app",
+            "segments": [
+              {
+                "index": 1,
+                "start_epoch_ms": 1792198410024.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 121286656,
+                "peak_pss_bytes": 121376768,
+                "cpu_p95_one_core": 18.07071474606074
+              },
+              {
+                "index": 2,
+                "start_epoch_ms": 1792198440045.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 121536512,
+                "peak_pss_bytes": 121552896,
+                "cpu_p95_one_core": 18.028454625243228
+              }
+            ],
+            "pss_trends": {
+              "whole": {
+                "points": 2,
+                "slope_bytes_per_minute": null,
+                "r_squared": null
+              },
+              "last_10min": {
+                "points": 2,
+                "slope_bytes_per_minute": null,
+                "r_squared": null
+              },
+              "last_5min": {
+                "points": 2,
+                "slope_bytes_per_minute": null,
+                "r_squared": null
+              }
+            },
+            "absent_segments": 0
+          },
+          {
+            "pid": 177938,
+            "start_ticks": 3807941,
+            "role": "network",
+            "segments": [
+              {
+                "index": 1,
+                "start_epoch_ms": 1792198410024.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32777216,
+                "peak_pss_bytes": 32798720,
+                "cpu_p95_one_core": 0.0
+              },
+              {
+                "index": 2,
+                "start_epoch_ms": 1792198440045.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32777216,
+                "peak_pss_bytes": 32777216,
+                "cpu_p95_one_core": 0.0
+              }
+            ],
+            "pss_trends": {
+              "whole": {
+                "points": 2,
+                "slope_bytes_per_minute": null,
+                "r_squared": null
+              },
+              "last_10min": {
+                "points": 2,
+                "slope_bytes_per_minute": null,
+                "r_squared": null
+              },
+              "last_5min": {
+                "points": 2,
+                "slope_bytes_per_minute": null,
+                "r_squared": null
+              }
+            },
+            "absent_segments": 0
+          },
+          {
+            "pid": 177941,
+            "start_ticks": 3807942,
+            "role": "webview",
+            "segments": [
+              {
+                "index": 1,
+                "start_epoch_ms": 1792198410024.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 193722368,
+                "peak_pss_bytes": 199186432,
+                "cpu_p95_one_core": 49.71125533709408
+              },
+              {
+                "index": 2,
+                "start_epoch_ms": 1792198440045.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 208336896,
+                "peak_pss_bytes": 213559296,
+                "cpu_p95_one_core": 49.406143544142346
+              }
+            ],
+            "pss_trends": {
+              "whole": {
+                "points": 2,
+                "slope_bytes_per_minute": null,
+                "r_squared": null
+              },
+              "last_10min": {
+                "points": 2,
+                "slope_bytes_per_minute": null,
+                "r_squared": null
+              },
+              "last_5min": {
+                "points": 2,
+                "slope_bytes_per_minute": null,
+                "r_squared": null
+              }
+            },
+            "absent_segments": 0
+          }
+        ],
+        "missing_detail_samples": 0,
+        "scope": "仅完整滚动帧时段，按PID/启动时钟隔离；缺项不填零，至少6个中位数才估计趋势，不自动判定泄漏"
+      },
+      "max_frame_p95_ms": 18.0,
+      "max_frame_p99_ms": 18.0,
+      "max_frame_ms": 20.0,
+      "over_50_ms": 0
+    },
+    "loopback-short": {
+      "raw_directory": ".tools/runtime/transport-loopback-short-2026-10-17",
+      "report_sha256": "70b568315b18db960ae10cd73ba46212320f80a0cf3790929b55f674791b7ea0",
+      "passed": true,
+      "sampler_sources": {
+        "measure_performance.py": "cf42d56c5200254681fcc049dd5ab3a931a6e87a50e4f0054943827c6584f9db",
+        "measurement_preflight.py": "fced42867912ed4e83e822c4f75eecf3776f61dd59636d35b5c15c73025cdc3e",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "database": {
+        "passed": true,
+        "quick_check_ok": true,
+        "foreign_keys_ok": true,
+        "favorites_remaining": 0,
+        "view_records": 0,
+        "query_records": 1,
+        "sync_operations": 0
+      },
+      "transport": {
+        "mode": "loopback",
+        "last": {
+          "active": 0,
+          "bytes": 1269039,
+          "completed": 3918,
+          "denied": 1,
+          "disconnected": 0,
+          "protocol": "ANIMEWALLPAPER_TRANSPORT_PROBE_V1",
+          "requests": 3919
+        },
+        "scope": "loopback uses original active offline lease and SVG body; transport path includes network process and thread scheduling, no CDN or production change"
+      },
+      "read_counts": {
+        "requested": "svg",
+        "actual": "svg",
+        "measured_checkpoints": 2,
+        "last_reads": [
+          3918,
+          0
+        ],
+        "scope": "自生成格式对照；JPEG图案与SVG不同，不代表真实源站性能"
+      },
+      "resource_summary": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 605872128,
+        "peak_pss_sum_bytes": 378846208,
+        "p95_cpu_percent_one_core": 76.31979450192968
+      },
+      "processes": {
+        "processes": [
+          {
+            "pid": 178488,
+            "start_ticks": 3814050,
+            "role": "app",
+            "samples": 274,
+            "observed_duration_ms": 60591.297607421875,
+            "peak_rss_bytes": 240250880,
+            "peak_pss_bytes": 119285760,
+            "missing_pss_samples": 0,
+            "window_ms": 15147.824401855469,
+            "first_pss_median_bytes": 113370112,
+            "last_pss_median_bytes": 113435648,
+            "pss_delta_bytes": 65536,
+            "cpu_p95_one_core": 22.327371539616703
+          },
+          {
+            "pid": 178598,
+            "start_ticks": 3814057,
+            "role": "network",
+            "samples": 273,
+            "observed_duration_ms": 60367.835205078125,
+            "peak_rss_bytes": 70922240,
+            "peak_pss_bytes": 35099648,
+            "missing_pss_samples": 0,
+            "window_ms": 15091.958801269531,
+            "first_pss_median_bytes": 35004416,
+            "last_pss_median_bytes": 34947072,
+            "pss_delta_bytes": -57344,
+            "cpu_p95_one_core": 9.013625609403151
+          },
+          {
+            "pid": 178609,
+            "start_ticks": 3814058,
+            "role": "webview",
+            "samples": 273,
+            "observed_duration_ms": 60367.835205078125,
+            "peak_rss_bytes": 300163072,
+            "peak_pss_bytes": 230422528,
+            "missing_pss_samples": 0,
+            "window_ms": 15091.958801269531,
+            "first_pss_median_bytes": 189753344,
+            "last_pss_median_bytes": 220649472,
+            "pss_delta_bytes": 30896128,
+            "cpu_p95_one_core": 53.405982320586254
+          }
+        ],
+        "missing_detail_samples": 0,
+        "scope": "按PID与启动时钟隔离；各进程自身观察期首尾窗口，包含启动与退出边界，不与滚动整树窗口直接相加"
+      },
+      "process_phases": {
+        "processes": [
+          {
+            "pid": 178488,
+            "start_ticks": 3814050,
+            "role": "app",
+            "segments": [
+              {
+                "index": 1,
+                "start_epoch_ms": 1792198471171.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113341440,
+                "peak_pss_bytes": 113987584,
+                "cpu_p95_one_core": 18.148204572094443
+              },
+              {
+                "index": 2,
+                "start_epoch_ms": 1792198501191.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113476608,
+                "peak_pss_bytes": 113492992,
+                "cpu_p95_one_core": 22.21497283476269
+              }
+            ],
+            "pss_trends": {
+              "whole": {
+                "points": 2,
+                "slope_bytes_per_minute": null,
+                "r_squared": null
+              },
+              "last_10min": {
+                "points": 2,
+                "slope_bytes_per_minute": null,
+                "r_squared": null
+              },
+              "last_5min": {
+                "points": 2,
+                "slope_bytes_per_minute": null,
+                "r_squared": null
+              }
+            },
+            "absent_segments": 0
+          },
+          {
+            "pid": 178598,
+            "start_ticks": 3814057,
+            "role": "network",
+            "segments": [
+              {
+                "index": 1,
+                "start_epoch_ms": 1792198471171.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35004416,
+                "peak_pss_bytes": 35032064,
+                "cpu_p95_one_core": 9.023385578940307
+              },
+              {
+                "index": 2,
+                "start_epoch_ms": 1792198501191.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 34951168,
+                "peak_pss_bytes": 34979840,
+                "cpu_p95_one_core": 8.98913152866181
+              }
+            ],
+            "pss_trends": {
+              "whole": {
+                "points": 2,
+                "slope_bytes_per_minute": null,
+                "r_squared": null
+              },
+              "last_10min": {
+                "points": 2,
+                "slope_bytes_per_minute": null,
+                "r_squared": null
+              },
+              "last_5min": {
+                "points": 2,
+                "slope_bytes_per_minute": null,
+                "r_squared": null
+              }
+            },
+            "absent_segments": 0
+          },
+          {
+            "pid": 178609,
+            "start_ticks": 3814058,
+            "role": "webview",
+            "segments": [
+              {
+                "index": 1,
+                "start_epoch_ms": 1792198471171.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 194509824,
+                "peak_pss_bytes": 203484160,
+                "cpu_p95_one_core": 53.913225665596
+              },
+              {
+                "index": 2,
+                "start_epoch_ms": 1792198501191.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 221550592,
+                "peak_pss_bytes": 230422528,
+                "cpu_p95_one_core": 49.528572637237055
+              }
+            ],
+            "pss_trends": {
+              "whole": {
+                "points": 2,
+                "slope_bytes_per_minute": null,
+                "r_squared": null
+              },
+              "last_10min": {
+                "points": 2,
+                "slope_bytes_per_minute": null,
+                "r_squared": null
+              },
+              "last_5min": {
+                "points": 2,
+                "slope_bytes_per_minute": null,
+                "r_squared": null
+              }
+            },
+            "absent_segments": 0
+          }
+        ],
+        "missing_detail_samples": 0,
+        "scope": "仅完整滚动帧时段，按PID/启动时钟隔离；缺项不填零，至少6个中位数才估计趋势，不自动判定泄漏"
+      },
+      "max_frame_p95_ms": 18.0,
+      "max_frame_p99_ms": 18.0,
+      "max_frame_ms": 19.0,
+      "over_50_ms": 0
+    },
+    "custom-long": {
+      "raw_directory": ".tools/runtime/transport-custom-long-2026-10-17",
+      "report_sha256": "e77b3bd6ef461863f3d30ce73a5ebbb95c3bdc325666a8293c236c7c8e51dd65",
+      "passed": true,
+      "sampler_sources": {
+        "measure_performance.py": "cf42d56c5200254681fcc049dd5ab3a931a6e87a50e4f0054943827c6584f9db",
+        "measurement_preflight.py": "fced42867912ed4e83e822c4f75eecf3776f61dd59636d35b5c15c73025cdc3e",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "database": {
+        "passed": true,
+        "quick_check_ok": true,
+        "foreign_keys_ok": true,
+        "favorites_remaining": 0,
+        "view_records": 0,
+        "query_records": 1,
+        "sync_operations": 0
+      },
+      "transport": {
+        "mode": "custom",
+        "last": null,
+        "scope": "loopback uses original active offline lease and SVG body; transport path includes network process and thread scheduling, no CDN or production change"
+      },
+      "read_counts": {
+        "requested": "svg",
+        "actual": "svg",
+        "measured_checkpoints": 20,
+        "last_reads": [
+          38929,
+          0
+        ],
+        "scope": "自生成格式对照；JPEG图案与SVG不同，不代表真实源站性能"
+      },
+      "resource_summary": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 633188352,
+        "peak_pss_sum_bytes": 409517056,
+        "p95_cpu_percent_one_core": 72.07818767821131
+      },
+      "processes": {
+        "processes": [
+          {
+            "pid": 187110,
+            "start_ticks": 3835163,
+            "role": "app",
+            "samples": 2710,
+            "observed_duration_ms": 601141.9353027344,
+            "peak_rss_bytes": 240914432,
+            "peak_pss_bytes": 119164928,
+            "missing_pss_samples": 0,
+            "window_ms": 150285.4838256836,
+            "first_pss_median_bytes": 113325056,
+            "last_pss_median_bytes": 113705984,
+            "pss_delta_bytes": 380928,
+            "cpu_p95_one_core": 18.082892758285368
+          },
+          {
+            "pid": 187122,
+            "start_ticks": 3835168,
+            "role": "network",
+            "samples": 2709,
+            "observed_duration_ms": 600921.1762695312,
+            "peak_rss_bytes": 66396160,
+            "peak_pss_bytes": 33036288,
+            "missing_pss_samples": 0,
+            "window_ms": 150230.2940673828,
+            "first_pss_median_bytes": 32813056,
+            "last_pss_median_bytes": 32813056,
+            "pss_delta_bytes": 0,
+            "cpu_p95_one_core": 0.0
+          },
+          {
+            "pid": 187125,
+            "start_ticks": 3835169,
+            "role": "webview",
+            "samples": 2709,
+            "observed_duration_ms": 600921.1762695312,
+            "peak_rss_bytes": 331833344,
+            "peak_pss_bytes": 262993920,
+            "missing_pss_samples": 0,
+            "window_ms": 150230.2940673828,
+            "first_pss_median_bytes": 224630784,
+            "last_pss_median_bytes": 256370688,
+            "pss_delta_bytes": 31739904,
+            "cpu_p95_one_core": 54.244995215795285
+          }
+        ],
+        "missing_detail_samples": 0,
+        "scope": "按PID与启动时钟隔离；各进程自身观察期首尾窗口，包含启动与退出边界，不与滚动整树窗口直接相加"
+      },
+      "process_phases": {
+        "processes": [
+          {
+            "pid": 187110,
+            "start_ticks": 3835163,
+            "role": "app",
+            "segments": [
+              {
+                "index": 1,
+                "start_epoch_ms": 1792198682300.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113144832,
+                "peak_pss_bytes": 113233920,
+                "cpu_p95_one_core": 18.10066311844059
+              },
+              {
+                "index": 2,
+                "start_epoch_ms": 1792198712321.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113308672,
+                "peak_pss_bytes": 113341440,
+                "cpu_p95_one_core": 18.049530058563544
+              },
+              {
+                "index": 3,
+                "start_epoch_ms": 1792198742345.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113370112,
+                "peak_pss_bytes": 113402880,
+                "cpu_p95_one_core": 18.00923640604262
+              },
+              {
+                "index": 4,
+                "start_epoch_ms": 1792198772365.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113370112,
+                "peak_pss_bytes": 113402880,
+                "cpu_p95_one_core": 18.087826027149003
+              },
+              {
+                "index": 5,
+                "start_epoch_ms": 1792198802388.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113385472,
+                "peak_pss_bytes": 113418240,
+                "cpu_p95_one_core": 18.061300786699462
+              },
+              {
+                "index": 6,
+                "start_epoch_ms": 1792198832410.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113438720,
+                "peak_pss_bytes": 113471488,
+                "cpu_p95_one_core": 18.064043329047603
+              },
+              {
+                "index": 7,
+                "start_epoch_ms": 1792198862433.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113447936,
+                "peak_pss_bytes": 113480704,
+                "cpu_p95_one_core": 18.07124091562019
+              },
+              {
+                "index": 8,
+                "start_epoch_ms": 1792198892455.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113480704,
+                "peak_pss_bytes": 113501184,
+                "cpu_p95_one_core": 18.030012930399828
+              },
+              {
+                "index": 9,
+                "start_epoch_ms": 1792198922475.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113509376,
+                "peak_pss_bytes": 113525760,
+                "cpu_p95_one_core": 18.0757256674208
+              },
+              {
+                "index": 10,
+                "start_epoch_ms": 1792198952497.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113562624,
+                "peak_pss_bytes": 113603584,
+                "cpu_p95_one_core": 18.081665071931763
+              },
+              {
+                "index": 11,
+                "start_epoch_ms": 1792198982520.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113566720,
+                "peak_pss_bytes": 113595392,
+                "cpu_p95_one_core": 18.09145170890202
+              },
+              {
+                "index": 12,
+                "start_epoch_ms": 1792199012543.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113583104,
+                "peak_pss_bytes": 113603584,
+                "cpu_p95_one_core": 18.106789325593027
+              },
+              {
+                "index": 13,
+                "start_epoch_ms": 1792199042571.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113595392,
+                "peak_pss_bytes": 113628160,
+                "cpu_p95_one_core": 18.098087380464122
+              },
+              {
+                "index": 14,
+                "start_epoch_ms": 1792199072595.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113640448,
+                "peak_pss_bytes": 113660928,
+                "cpu_p95_one_core": 18.09693844063347
+              },
+              {
+                "index": 15,
+                "start_epoch_ms": 1792199102623.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113660928,
+                "peak_pss_bytes": 113710080,
+                "cpu_p95_one_core": 18.105353184997337
+              },
+              {
+                "index": 16,
+                "start_epoch_ms": 1792199132646.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113681408,
+                "peak_pss_bytes": 113705984,
+                "cpu_p95_one_core": 18.093939454018606
+              },
+              {
+                "index": 17,
+                "start_epoch_ms": 1792199162668.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113693696,
+                "peak_pss_bytes": 113726464,
+                "cpu_p95_one_core": 18.065766245325126
+              },
+              {
+                "index": 18,
+                "start_epoch_ms": 1792199192695.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113734656,
+                "peak_pss_bytes": 113767424,
+                "cpu_p95_one_core": 18.09967846806286
+              },
+              {
+                "index": 19,
+                "start_epoch_ms": 1792199222719.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113763328,
+                "peak_pss_bytes": 113812480,
+                "cpu_p95_one_core": 18.08512049510363
+              },
+              {
+                "index": 20,
+                "start_epoch_ms": 1792199252740.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113775616,
+                "peak_pss_bytes": 113808384,
+                "cpu_p95_one_core": 18.100145061628258
+              }
+            ],
+            "pss_trends": {
+              "whole": {
+                "points": 20,
+                "slope_bytes_per_minute": 55280.62233786941,
+                "r_squared": 0.9567297810848259
+              },
+              "last_10min": {
+                "points": 19,
+                "slope_bytes_per_minute": 50790.22766198329,
+                "r_squared": 0.9922705220882655
+              },
+              "last_5min": {
+                "points": 9,
+                "slope_bytes_per_minute": 49793.855127337796,
+                "r_squared": 0.9873412932176338
+              }
+            },
+            "absent_segments": 0
+          },
+          {
+            "pid": 187122,
+            "start_ticks": 3835168,
+            "role": "network",
+            "segments": [
+              {
+                "index": 1,
+                "start_epoch_ms": 1792198682300.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32813056,
+                "peak_pss_bytes": 32823296,
+                "cpu_p95_one_core": 0.0
+              },
+              {
+                "index": 2,
+                "start_epoch_ms": 1792198712321.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32813056,
+                "peak_pss_bytes": 32813056,
+                "cpu_p95_one_core": 0.0
+              },
+              {
+                "index": 3,
+                "start_epoch_ms": 1792198742345.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32813056,
+                "peak_pss_bytes": 32813056,
+                "cpu_p95_one_core": 0.0
+              },
+              {
+                "index": 4,
+                "start_epoch_ms": 1792198772365.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32813056,
+                "peak_pss_bytes": 32813056,
+                "cpu_p95_one_core": 0.0
+              },
+              {
+                "index": 5,
+                "start_epoch_ms": 1792198802388.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32811008,
+                "peak_pss_bytes": 32813056,
+                "cpu_p95_one_core": 0.0
+              },
+              {
+                "index": 6,
+                "start_epoch_ms": 1792198832410.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32812032,
+                "peak_pss_bytes": 32812032,
+                "cpu_p95_one_core": 0.0
+              },
+              {
+                "index": 7,
+                "start_epoch_ms": 1792198862433.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32813056,
+                "peak_pss_bytes": 32813056,
+                "cpu_p95_one_core": 0.0
+              },
+              {
+                "index": 8,
+                "start_epoch_ms": 1792198892455.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32813056,
+                "peak_pss_bytes": 32813056,
+                "cpu_p95_one_core": 0.0
+              },
+              {
+                "index": 9,
+                "start_epoch_ms": 1792198922475.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32813056,
+                "peak_pss_bytes": 32813056,
+                "cpu_p95_one_core": 0.0
+              },
+              {
+                "index": 10,
+                "start_epoch_ms": 1792198952497.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32813056,
+                "peak_pss_bytes": 32813056,
+                "cpu_p95_one_core": 0.0
+              },
+              {
+                "index": 11,
+                "start_epoch_ms": 1792198982520.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32813056,
+                "peak_pss_bytes": 32813056,
+                "cpu_p95_one_core": 0.0
+              },
+              {
+                "index": 12,
+                "start_epoch_ms": 1792199012543.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32813056,
+                "peak_pss_bytes": 32813056,
+                "cpu_p95_one_core": 0.0
+              },
+              {
+                "index": 13,
+                "start_epoch_ms": 1792199042571.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32813056,
+                "peak_pss_bytes": 32813056,
+                "cpu_p95_one_core": 0.0
+              },
+              {
+                "index": 14,
+                "start_epoch_ms": 1792199072595.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32813056,
+                "peak_pss_bytes": 32813056,
+                "cpu_p95_one_core": 0.0
+              },
+              {
+                "index": 15,
+                "start_epoch_ms": 1792199102623.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32813056,
+                "peak_pss_bytes": 32813056,
+                "cpu_p95_one_core": 0.0
+              },
+              {
+                "index": 16,
+                "start_epoch_ms": 1792199132646.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32813056,
+                "peak_pss_bytes": 32813056,
+                "cpu_p95_one_core": 0.0
+              },
+              {
+                "index": 17,
+                "start_epoch_ms": 1792199162668.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32813056,
+                "peak_pss_bytes": 32813056,
+                "cpu_p95_one_core": 0.0
+              },
+              {
+                "index": 18,
+                "start_epoch_ms": 1792199192695.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32813056,
+                "peak_pss_bytes": 32813056,
+                "cpu_p95_one_core": 0.0
+              },
+              {
+                "index": 19,
+                "start_epoch_ms": 1792199222719.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32813056,
+                "peak_pss_bytes": 32813056,
+                "cpu_p95_one_core": 0.0
+              },
+              {
+                "index": 20,
+                "start_epoch_ms": 1792199252740.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 32813056,
+                "peak_pss_bytes": 32813056,
+                "cpu_p95_one_core": 0.0
+              }
+            ],
+            "pss_trends": {
+              "whole": {
+                "points": 20,
+                "slope_bytes_per_minute": 47.698158087930985,
+                "r_squared": 0.07940144066991077
+              },
+              "last_10min": {
+                "points": 19,
+                "slope_bytes_per_minute": 61.03259283182624,
+                "r_squared": 0.11201382739796913
+              },
+              "last_5min": {
+                "points": 9,
+                "slope_bytes_per_minute": 0.0,
+                "r_squared": 0
+              }
+            },
+            "absent_segments": 0
+          },
+          {
+            "pid": 187125,
+            "start_ticks": 3835169,
+            "role": "webview",
+            "segments": [
+              {
+                "index": 1,
+                "start_epoch_ms": 1792198682300.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 197092352,
+                "peak_pss_bytes": 204204032,
+                "cpu_p95_one_core": 49.70105066553115
+              },
+              {
+                "index": 2,
+                "start_epoch_ms": 1792198712321.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 218871808,
+                "peak_pss_bytes": 224724992,
+                "cpu_p95_one_core": 49.602286387686554
+              },
+              {
+                "index": 3,
+                "start_epoch_ms": 1792198742345.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 225290240,
+                "peak_pss_bytes": 233027584,
+                "cpu_p95_one_core": 53.813564145008726
+              },
+              {
+                "index": 4,
+                "start_epoch_ms": 1792198772365.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 226920448,
+                "peak_pss_bytes": 255408128,
+                "cpu_p95_one_core": 53.733553977932914
+              },
+              {
+                "index": 5,
+                "start_epoch_ms": 1792198802388.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 241029120,
+                "peak_pss_bytes": 251865088,
+                "cpu_p95_one_core": 53.53007300685536
+              },
+              {
+                "index": 6,
+                "start_epoch_ms": 1792198832410.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 242992128,
+                "peak_pss_bytes": 254624768,
+                "cpu_p95_one_core": 49.747966625382546
+              },
+              {
+                "index": 7,
+                "start_epoch_ms": 1792198862433.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 242833408,
+                "peak_pss_bytes": 244442112,
+                "cpu_p95_one_core": 49.46238457328696
+              },
+              {
+                "index": 8,
+                "start_epoch_ms": 1792198892455.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 242657280,
+                "peak_pss_bytes": 245852160,
+                "cpu_p95_one_core": 49.7027401109855
+              },
+              {
+                "index": 9,
+                "start_epoch_ms": 1792198922475.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 244963328,
+                "peak_pss_bytes": 249358336,
+                "cpu_p95_one_core": 53.60054515305062
+              },
+              {
+                "index": 10,
+                "start_epoch_ms": 1792198952497.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 246683648,
+                "peak_pss_bytes": 248907776,
+                "cpu_p95_one_core": 54.01618554542134
+              },
+              {
+                "index": 11,
+                "start_epoch_ms": 1792198982520.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 248141824,
+                "peak_pss_bytes": 250550272,
+                "cpu_p95_one_core": 53.93238817504046
+              },
+              {
+                "index": 12,
+                "start_epoch_ms": 1792199012543.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 248489984,
+                "peak_pss_bytes": 252532736,
+                "cpu_p95_one_core": 54.000729792376866
+              },
+              {
+                "index": 13,
+                "start_epoch_ms": 1792199042571.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 248571904,
+                "peak_pss_bytes": 250423296,
+                "cpu_p95_one_core": 54.27561469186985
+              },
+              {
+                "index": 14,
+                "start_epoch_ms": 1792199072595.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 248739840,
+                "peak_pss_bytes": 250664960,
+                "cpu_p95_one_core": 54.32084501195573
+              },
+              {
+                "index": 15,
+                "start_epoch_ms": 1792199102623.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 248592384,
+                "peak_pss_bytes": 250738688,
+                "cpu_p95_one_core": 54.289243616713776
+              },
+              {
+                "index": 16,
+                "start_epoch_ms": 1792199132646.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 249772032,
+                "peak_pss_bytes": 256333824,
+                "cpu_p95_one_core": 58.44054682351214
+              },
+              {
+                "index": 17,
+                "start_epoch_ms": 1792199162668.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 252565504,
+                "peak_pss_bytes": 262993920,
+                "cpu_p95_one_core": 54.35009141242351
+              },
+              {
+                "index": 18,
+                "start_epoch_ms": 1792199192695.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 256985088,
+                "peak_pss_bytes": 261007360,
+                "cpu_p95_one_core": 58.662988190700496
+              },
+              {
+                "index": 19,
+                "start_epoch_ms": 1792199222719.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 257447936,
+                "peak_pss_bytes": 261056512,
+                "cpu_p95_one_core": 58.37893656275526
+              },
+              {
+                "index": 20,
+                "start_epoch_ms": 1792199252740.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 256940032,
+                "peak_pss_bytes": 258906112,
+                "cpu_p95_one_core": 58.814688847237484
+              }
+            ],
+            "pss_trends": {
+              "whole": {
+                "points": 20,
+                "slope_bytes_per_minute": 4254158.005298517,
+                "r_squared": 0.7242506164562952
+              },
+              "last_10min": {
+                "points": 19,
+                "slope_bytes_per_minute": 3378928.4593007383,
+                "r_squared": 0.8100927485600716
+              },
+              "last_5min": {
+                "points": 9,
+                "slope_bytes_per_minute": 2694176.0063399915,
+                "r_squared": 0.835497824373697
+              }
+            },
+            "absent_segments": 0
+          }
+        ],
+        "missing_detail_samples": 0,
+        "scope": "仅完整滚动帧时段，按PID/启动时钟隔离；缺项不填零，至少6个中位数才估计趋势，不自动判定泄漏"
+      },
+      "max_frame_p95_ms": 18.0,
+      "max_frame_p99_ms": 18.0,
+      "max_frame_ms": 22.0,
+      "over_50_ms": 0
+    },
+    "loopback-long": {
+      "raw_directory": ".tools/runtime/transport-loopback-long-2026-10-17",
+      "report_sha256": "bdba6b533e5df8d1d80c7ea1fab2b1afce7249ebb694ed8f95f8e91d631b4750",
+      "passed": true,
+      "sampler_sources": {
+        "measure_performance.py": "cf42d56c5200254681fcc049dd5ab3a931a6e87a50e4f0054943827c6584f9db",
+        "measurement_preflight.py": "fced42867912ed4e83e822c4f75eecf3776f61dd59636d35b5c15c73025cdc3e",
+        "collect_environment.py": "9f9a4ba3c8c00750c3a31d6a7fb3b7142e1034f0527932f691d4bd0ac7ede469",
+        "check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+        "jsc_gc.py": "b6c33d502ef27d9c96d7609d7688278bc5e8342fcb7e932c618e5379ba28fdba"
+      },
+      "database": {
+        "passed": true,
+        "quick_check_ok": true,
+        "foreign_keys_ok": true,
+        "favorites_remaining": 0,
+        "view_records": 0,
+        "query_records": 1,
+        "sync_operations": 0
+      },
+      "transport": {
+        "mode": "loopback",
+        "last": {
+          "active": 0,
+          "bytes": 12609397,
+          "completed": 38929,
+          "denied": 0,
+          "disconnected": 0,
+          "protocol": "ANIMEWALLPAPER_TRANSPORT_PROBE_V1",
+          "requests": 38929
+        },
+        "scope": "loopback uses original active offline lease and SVG body; transport path includes network process and thread scheduling, no CDN or production change"
+      },
+      "read_counts": {
+        "requested": "svg",
+        "actual": "svg",
+        "measured_checkpoints": 20,
+        "last_reads": [
+          38929,
+          0
+        ],
+        "scope": "自生成格式对照；JPEG图案与SVG不同，不代表真实源站性能"
+      },
+      "resource_summary": {
+        "max_processes": 3,
+        "peak_rss_sum_bytes": 638558208,
+        "peak_pss_sum_bytes": 412450816,
+        "p95_cpu_percent_one_core": 81.08156063219622
+      },
+      "processes": {
+        "processes": [
+          {
+            "pid": 189942,
+            "start_ticks": 3895343,
+            "role": "app",
+            "samples": 2710,
+            "observed_duration_ms": 600991.6254882812,
+            "peak_rss_bytes": 240873472,
+            "peak_pss_bytes": 119728128,
+            "missing_pss_samples": 0,
+            "window_ms": 150247.9063720703,
+            "first_pss_median_bytes": 113901568,
+            "last_pss_median_bytes": 114270208,
+            "pss_delta_bytes": 368640,
+            "cpu_p95_one_core": 18.090837386884463
+          },
+          {
+            "pid": 189957,
+            "start_ticks": 3895350,
+            "role": "network",
+            "samples": 2709,
+            "observed_duration_ms": 600768.5534667969,
+            "peak_rss_bytes": 71127040,
+            "peak_pss_bytes": 35279872,
+            "missing_pss_samples": 0,
+            "window_ms": 150192.13836669922,
+            "first_pss_median_bytes": 35093504,
+            "last_pss_median_bytes": 35015680,
+            "pss_delta_bytes": -77824,
+            "cpu_p95_one_core": 9.015365369364522
+          },
+          {
+            "pid": 189960,
+            "start_ticks": 3895350,
+            "role": "webview",
+            "samples": 2709,
+            "observed_duration_ms": 600768.5534667969,
+            "peak_rss_bytes": 332378112,
+            "peak_pss_bytes": 263406592,
+            "missing_pss_samples": 0,
+            "window_ms": 150192.13836669922,
+            "first_pss_median_bytes": 231539712,
+            "last_pss_median_bytes": 254385152,
+            "pss_delta_bytes": 22845440,
+            "cpu_p95_one_core": 58.45594967077156
+          }
+        ],
+        "missing_detail_samples": 0,
+        "scope": "按PID与启动时钟隔离；各进程自身观察期首尾窗口，包含启动与退出边界，不与滚动整树窗口直接相加"
+      },
+      "process_phases": {
+        "processes": [
+          {
+            "pid": 189942,
+            "start_ticks": 3895343,
+            "role": "app",
+            "segments": [
+              {
+                "index": 1,
+                "start_epoch_ms": 1792199284100.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113750016,
+                "peak_pss_bytes": 114460672,
+                "cpu_p95_one_core": 18.127076552987372
+              },
+              {
+                "index": 2,
+                "start_epoch_ms": 1792199314122.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113885184,
+                "peak_pss_bytes": 113917952,
+                "cpu_p95_one_core": 18.108860381679463
+              },
+              {
+                "index": 3,
+                "start_epoch_ms": 1792199344149.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113909760,
+                "peak_pss_bytes": 113942528,
+                "cpu_p95_one_core": 18.09024290547102
+              },
+              {
+                "index": 4,
+                "start_epoch_ms": 1792199374170.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113950720,
+                "peak_pss_bytes": 113983488,
+                "cpu_p95_one_core": 18.07308034380632
+              },
+              {
+                "index": 5,
+                "start_epoch_ms": 1792199404192.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 113967104,
+                "peak_pss_bytes": 113999872,
+                "cpu_p95_one_core": 18.066302979618282
+              },
+              {
+                "index": 6,
+                "start_epoch_ms": 1792199434212.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 114008064,
+                "peak_pss_bytes": 114049024,
+                "cpu_p95_one_core": 18.06921951194555
+              },
+              {
+                "index": 7,
+                "start_epoch_ms": 1792199464233.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 114016256,
+                "peak_pss_bytes": 114049024,
+                "cpu_p95_one_core": 18.094076631925827
+              },
+              {
+                "index": 8,
+                "start_epoch_ms": 1792199494254.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 114032640,
+                "peak_pss_bytes": 114065408,
+                "cpu_p95_one_core": 18.077328021353612
+              },
+              {
+                "index": 9,
+                "start_epoch_ms": 1792199524276.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 114049024,
+                "peak_pss_bytes": 114081792,
+                "cpu_p95_one_core": 18.064273543609833
+              },
+              {
+                "index": 10,
+                "start_epoch_ms": 1792199554299.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 114094080,
+                "peak_pss_bytes": 114126848,
+                "cpu_p95_one_core": 18.08456751552003
+              },
+              {
+                "index": 11,
+                "start_epoch_ms": 1792199584322.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 114118656,
+                "peak_pss_bytes": 114151424,
+                "cpu_p95_one_core": 18.11157884430747
+              },
+              {
+                "index": 12,
+                "start_epoch_ms": 1792199614342.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 114147328,
+                "peak_pss_bytes": 114167808,
+                "cpu_p95_one_core": 18.12838468594903
+              },
+              {
+                "index": 13,
+                "start_epoch_ms": 1792199644362.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 114159616,
+                "peak_pss_bytes": 114184192,
+                "cpu_p95_one_core": 18.105674356326993
+              },
+              {
+                "index": 14,
+                "start_epoch_ms": 1792199674382.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 114192384,
+                "peak_pss_bytes": 114225152,
+                "cpu_p95_one_core": 18.094449624877125
+              },
+              {
+                "index": 15,
+                "start_epoch_ms": 1792199704402.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 114221056,
+                "peak_pss_bytes": 114253824,
+                "cpu_p95_one_core": 18.08502711681821
+              },
+              {
+                "index": 16,
+                "start_epoch_ms": 1792199734422.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 114225152,
+                "peak_pss_bytes": 114257920,
+                "cpu_p95_one_core": 18.08745854106472
+              },
+              {
+                "index": 17,
+                "start_epoch_ms": 1792199764442.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 114253824,
+                "peak_pss_bytes": 114286592,
+                "cpu_p95_one_core": 18.0925671367463
+              },
+              {
+                "index": 18,
+                "start_epoch_ms": 1792199794462.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 114284544,
+                "peak_pss_bytes": 114321408,
+                "cpu_p95_one_core": 18.066105759796834
+              },
+              {
+                "index": 19,
+                "start_epoch_ms": 1792199824483.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 114300928,
+                "peak_pss_bytes": 114333696,
+                "cpu_p95_one_core": 18.09254013166418
+              },
+              {
+                "index": 20,
+                "start_epoch_ms": 1792199854503.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 114362368,
+                "peak_pss_bytes": 114395136,
+                "cpu_p95_one_core": 18.097395886419257
+              }
+            ],
+            "pss_trends": {
+              "whole": {
+                "points": 20,
+                "slope_bytes_per_minute": 52905.96633030084,
+                "r_squared": 0.9726971159446895
+              },
+              "last_10min": {
+                "points": 19,
+                "slope_bytes_per_minute": 49577.2040873745,
+                "r_squared": 0.9942958016846474
+              },
+              "last_5min": {
+                "points": 9,
+                "slope_bytes_per_minute": 50005.947116931035,
+                "r_squared": 0.9695328699913951
+              }
+            },
+            "absent_segments": 0
+          },
+          {
+            "pid": 189957,
+            "start_ticks": 3895350,
+            "role": "network",
+            "segments": [
+              {
+                "index": 1,
+                "start_epoch_ms": 1792199284100.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35167232,
+                "peak_pss_bytes": 35251200,
+                "cpu_p95_one_core": 9.031563018806635
+              },
+              {
+                "index": 2,
+                "start_epoch_ms": 1792199314122.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35093504,
+                "peak_pss_bytes": 35113984,
+                "cpu_p95_one_core": 9.029266575159468
+              },
+              {
+                "index": 3,
+                "start_epoch_ms": 1792199344149.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35097600,
+                "peak_pss_bytes": 35113984,
+                "cpu_p95_one_core": 8.998900689843063
+              },
+              {
+                "index": 4,
+                "start_epoch_ms": 1792199374170.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35097600,
+                "peak_pss_bytes": 35113984,
+                "cpu_p95_one_core": 9.018592319349594
+              },
+              {
+                "index": 5,
+                "start_epoch_ms": 1792199404192.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35036160,
+                "peak_pss_bytes": 35052544,
+                "cpu_p95_one_core": 9.017983934220396
+              },
+              {
+                "index": 6,
+                "start_epoch_ms": 1792199434212.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35036160,
+                "peak_pss_bytes": 35056640,
+                "cpu_p95_one_core": 9.01215278900534
+              },
+              {
+                "index": 7,
+                "start_epoch_ms": 1792199464233.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35036160,
+                "peak_pss_bytes": 35052544,
+                "cpu_p95_one_core": 9.014055499561517
+              },
+              {
+                "index": 8,
+                "start_epoch_ms": 1792199494254.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35036160,
+                "peak_pss_bytes": 35052544,
+                "cpu_p95_one_core": 9.003741536527954
+              },
+              {
+                "index": 9,
+                "start_epoch_ms": 1792199524276.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35032064,
+                "peak_pss_bytes": 35052544,
+                "cpu_p95_one_core": 9.023064871123113
+              },
+              {
+                "index": 10,
+                "start_epoch_ms": 1792199554299.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35032064,
+                "peak_pss_bytes": 35048448,
+                "cpu_p95_one_core": 9.012041439157022
+              },
+              {
+                "index": 11,
+                "start_epoch_ms": 1792199584322.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35032064,
+                "peak_pss_bytes": 35048448,
+                "cpu_p95_one_core": 9.023632700085574
+              },
+              {
+                "index": 12,
+                "start_epoch_ms": 1792199614342.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35036160,
+                "peak_pss_bytes": 35052544,
+                "cpu_p95_one_core": 9.027249868510305
+              },
+              {
+                "index": 13,
+                "start_epoch_ms": 1792199644362.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35032064,
+                "peak_pss_bytes": 35052544,
+                "cpu_p95_one_core": 9.025932388006936
+              },
+              {
+                "index": 14,
+                "start_epoch_ms": 1792199674382.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35032064,
+                "peak_pss_bytes": 35048448,
+                "cpu_p95_one_core": 9.006212336643575
+              },
+              {
+                "index": 15,
+                "start_epoch_ms": 1792199704402.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35019776,
+                "peak_pss_bytes": 35044352,
+                "cpu_p95_one_core": 9.009137612342702
+              },
+              {
+                "index": 16,
+                "start_epoch_ms": 1792199734422.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35015680,
+                "peak_pss_bytes": 35036160,
+                "cpu_p95_one_core": 9.016693384437277
+              },
+              {
+                "index": 17,
+                "start_epoch_ms": 1792199764442.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35019776,
+                "peak_pss_bytes": 35036160,
+                "cpu_p95_one_core": 8.97178793024332
+              },
+              {
+                "index": 18,
+                "start_epoch_ms": 1792199794462.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35021824,
+                "peak_pss_bytes": 35038208,
+                "cpu_p95_one_core": 8.99849673801587
+              },
+              {
+                "index": 19,
+                "start_epoch_ms": 1792199824483.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35009536,
+                "peak_pss_bytes": 35046400,
+                "cpu_p95_one_core": 8.997521200760445
+              },
+              {
+                "index": 20,
+                "start_epoch_ms": 1792199854503.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 35013632,
+                "peak_pss_bytes": 35034112,
+                "cpu_p95_one_core": 9.003775098407043
+              }
+            ],
+            "pss_trends": {
+              "whole": {
+                "points": 20,
+                "slope_bytes_per_minute": -10374.448045640644,
+                "r_squared": 0.6186310598302747
+              },
+              "last_10min": {
+                "points": 19,
+                "slope_bytes_per_minute": -7812.8918276967015,
+                "r_squared": 0.6597519817749024
+              },
+              "last_5min": {
+                "points": 9,
+                "slope_bytes_per_minute": -5935.2207742309365,
+                "r_squared": 0.7808461182802668
+              }
+            },
+            "absent_segments": 0
+          },
+          {
+            "pid": 189960,
+            "start_ticks": 3895350,
+            "role": "webview",
+            "segments": [
+              {
+                "index": 1,
+                "start_epoch_ms": 1792199284100.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 197558272,
+                "peak_pss_bytes": 201208832,
+                "cpu_p95_one_core": 53.94711192437007
+              },
+              {
+                "index": 2,
+                "start_epoch_ms": 1792199314122.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 210744320,
+                "peak_pss_bytes": 219145216,
+                "cpu_p95_one_core": 49.75726236240941
+              },
+              {
+                "index": 3,
+                "start_epoch_ms": 1792199344149.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 231961600,
+                "peak_pss_bytes": 238748672,
+                "cpu_p95_one_core": 49.754382515498065
+              },
+              {
+                "index": 4,
+                "start_epoch_ms": 1792199374170.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 236282880,
+                "peak_pss_bytes": 263406592,
+                "cpu_p95_one_core": 53.77142635059795
+              },
+              {
+                "index": 5,
+                "start_epoch_ms": 1792199404192.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 240272384,
+                "peak_pss_bytes": 249807872,
+                "cpu_p95_one_core": 49.634427550958556
+              },
+              {
+                "index": 6,
+                "start_epoch_ms": 1792199434212.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 242631680,
+                "peak_pss_bytes": 254641152,
+                "cpu_p95_one_core": 54.1133357007912
+              },
+              {
+                "index": 7,
+                "start_epoch_ms": 1792199464233.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 243938304,
+                "peak_pss_bytes": 247075840,
+                "cpu_p95_one_core": 53.85701476954249
+              },
+              {
+                "index": 8,
+                "start_epoch_ms": 1792199494254.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 242471936,
+                "peak_pss_bytes": 245498880,
+                "cpu_p95_one_core": 53.81306098752563
+              },
+              {
+                "index": 9,
+                "start_epoch_ms": 1792199524276.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 244331520,
+                "peak_pss_bytes": 247927808,
+                "cpu_p95_one_core": 54.03794003682201
+              },
+              {
+                "index": 10,
+                "start_epoch_ms": 1792199554299.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 244192256,
+                "peak_pss_bytes": 246100992,
+                "cpu_p95_one_core": 54.18026967795364
+              },
+              {
+                "index": 11,
+                "start_epoch_ms": 1792199584322.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 245003264,
+                "peak_pss_bytes": 248534016,
+                "cpu_p95_one_core": 58.33783525575903
+              },
+              {
+                "index": 12,
+                "start_epoch_ms": 1792199614342.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 247055360,
+                "peak_pss_bytes": 250414080,
+                "cpu_p95_one_core": 54.158504829507756
+              },
+              {
+                "index": 13,
+                "start_epoch_ms": 1792199644362.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 246903808,
+                "peak_pss_bytes": 249631744,
+                "cpu_p95_one_core": 54.287282735282616
+              },
+              {
+                "index": 14,
+                "start_epoch_ms": 1792199674382.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 246944768,
+                "peak_pss_bytes": 248951808,
+                "cpu_p95_one_core": 58.22242215686183
+              },
+              {
+                "index": 15,
+                "start_epoch_ms": 1792199704402.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 247809024,
+                "peak_pss_bytes": 252085248,
+                "cpu_p95_one_core": 58.429517495727936
+              },
+              {
+                "index": 16,
+                "start_epoch_ms": 1792199734422.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 248947712,
+                "peak_pss_bytes": 251024384,
+                "cpu_p95_one_core": 62.48903763910941
+              },
+              {
+                "index": 17,
+                "start_epoch_ms": 1792199764442.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 249467904,
+                "peak_pss_bytes": 259712000,
+                "cpu_p95_one_core": 58.83178502952836
+              },
+              {
+                "index": 18,
+                "start_epoch_ms": 1792199794462.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 254602240,
+                "peak_pss_bytes": 257047552,
+                "cpu_p95_one_core": 62.86677289118706
+              },
+              {
+                "index": 19,
+                "start_epoch_ms": 1792199824483.0,
+                "samples": 136,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 255785984,
+                "peak_pss_bytes": 259435520,
+                "cpu_p95_one_core": 63.07149845150993
+              },
+              {
+                "index": 20,
+                "start_epoch_ms": 1792199854503.0,
+                "samples": 135,
+                "missing_pss_samples": 0,
+                "pss_median_bytes": 255929344,
+                "peak_pss_bytes": 257588224,
+                "cpu_p95_one_core": 62.82916338908827
+              }
+            ],
+            "pss_trends": {
+              "whole": {
+                "points": 20,
+                "slope_bytes_per_minute": 3876983.394287229,
+                "r_squared": 0.6475852938149017
+              },
+              "last_10min": {
+                "points": 19,
+                "slope_bytes_per_minute": 2977435.183707848,
+                "r_squared": 0.6956165116316041
+              },
+              "last_5min": {
+                "points": 9,
+                "slope_bytes_per_minute": 2635444.2971852603,
+                "r_squared": 0.8531621262390443
+              }
+            },
+            "absent_segments": 0
+          }
+        ],
+        "missing_detail_samples": 0,
+        "scope": "仅完整滚动帧时段，按PID/启动时钟隔离；缺项不填零，至少6个中位数才估计趋势，不自动判定泄漏"
+      },
+      "max_frame_p95_ms": 18.0,
+      "max_frame_p99_ms": 18.0,
+      "max_frame_ms": 22.0,
+      "over_50_ms": 0
+    }
+  },
+  "ordinary_release": {
+    "sha256": "c96c5fca25c0c578ccaf3d3e29c1908a64b57fdbf17a293205b22045161b9056",
+    "diagnostic_markers_absent": true,
+    "production_commands_present": true
+  },
+  "comparison": {
+    "custom_webview_delta_bytes": 31739904,
+    "loopback_webview_delta_bytes": 22845440,
+    "decrease_bytes": 8894464,
+    "decrease_fraction": 0.2802297070589754,
+    "continuation_threshold_bytes": 10485760,
+    "continuation_threshold_fraction": 0.5,
+    "threshold_met": false,
+    "conclusion": "stop hypothesis; no production transport change; resource budget remains unproven"
+  },
+  "checks": {
+    "smoke_rust_passed": 597,
+    "ignored": 12,
+    "types_errors": 0,
+    "types_warnings": 0,
+    "preview_tests": 25,
+    "statistics_tests": 74,
+    "strict_clippy": "passed",
+    "ordinary_build_seconds": 23.77,
+    "post_measurement_guards": "Only rejects u64 overflow/unknown receipt fields and compares final counters against last checkpoint; targeted tests and strict checks, no change to fixed measured binary or sampling loop."
+  },
+  "limitations": [
+    "Single sequential matched pair with generated SVG; transport includes network process and thread scheduling; no claim of per-object cause.",
+    "rAF is callback timing, not physical input or final display presentation.",
+    "No CDN, real account/download competition, platform expansion, memory-pressure intervention or production change."
+  ]
+}

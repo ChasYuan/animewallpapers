@@ -1,0 +1,144 @@
+{
+  "date": "2026-10-31",
+  "version": "1.0.1",
+  "scope": "glibc baseline, exclusion of TinySPARQL and unused TIFF/JBIG, matching license/source materials and versioned formal AppImage",
+  "appimage": {
+    "path": "releases/1.0.1/animewallpapers-1.0.1-x86_64.AppImage",
+    "bytes": 85539320,
+    "sha256": "093a195db7462ae1e28fc6fd0550e3398afae3e32c999c66738acbb10c924cef",
+    "embedded_binary_sha256": "4cc8a9e0621720231f7720cbe3452f4e230d65b65ab24d759518d449e0ae0f20"
+  },
+  "third_party_sources": {
+    "path": "releases/1.0.1/third-party-sources-1.0.1.tar.zst",
+    "bytes": 450476805,
+    "sha256": "5d6850b0bf93ebd5b22599897491387a13ce362c1438169079425afbddf46edc"
+  },
+  "bundle_audit": {
+    "elf_files": 168,
+    "ubuntu_binary_and_resource_packages": 142,
+    "ubuntu_source_packages": 86,
+    "maximum_glibc": "2.35",
+    "maximum_glibcxx": "3.4.30",
+    "failures": [],
+    "excluded": [
+      "TinySPARQL",
+      "Tracker typelib",
+      "TIFF loader",
+      "JBIG"
+    ]
+  },
+  "checks": {
+    "frontend_tools": "16 groups passed; type check 0 errors/0 warnings",
+    "rust_default": {
+      "passed": 720,
+      "failed": 0,
+      "ignored": 13
+    },
+    "rust_all_features": {
+      "passed": 760,
+      "failed": 0,
+      "ignored": 13
+    },
+    "fmt": "passed",
+    "strict_clippy": "passed; pre-existing vendor warnings retained",
+    "packaging_tests": 4,
+    "ubuntu_22_04_xvfb_extract": {
+      "mode": "extract",
+      "backend": "x11",
+      "image_sha256": "093a195db7462ae1e28fc6fd0550e3398afae3e32c999c66738acbb10c924cef",
+      "alive_after_20s": true,
+      "processes": [
+        "WebKitNetworkPr",
+        "animewallpapers",
+        "anime-wallpaper",
+        "WebKitWebProces"
+      ],
+      "unreadable_process_maps": [],
+      "tracker_loaded": false,
+      "window_created": true,
+      "window_visible": true,
+      "database_checks": {
+        "data/io.github.ChasYuan.animewallpaper/wallpaper.sqlite3": "ok",
+        "cache/io.github.ChasYuan.animewallpaper/previews-v1/index.sqlite3": "ok"
+      },
+      "image_unchanged": true,
+      "passed": true
+    },
+    "kde_wayland_fuse": {
+      "mode": "fuse",
+      "backend": "wayland",
+      "alive_after_20s": true,
+      "processes": [
+        "anime-wallpaper",
+        "WebKitWebProces",
+        "WebKitNetworkPr"
+      ],
+      "unreadable_process_maps": [],
+      "tracker_loaded": false,
+      "database_checks": {
+        "cache/io.github.ChasYuan.animewallpaper/previews-v1/index.sqlite3": "ok",
+        "data/io.github.ChasYuan.animewallpaper/wallpaper.sqlite3": "ok"
+      },
+      "passed": true
+    },
+    "kde_x11_extract": {
+      "mode": "extract",
+      "backend": "x11",
+      "alive_after_20s": true,
+      "processes": [
+        "animewallpapers",
+        "WebKitWebProces",
+        "anime-wallpaper",
+        "WebKitNetworkPr"
+      ],
+      "unreadable_process_maps": [],
+      "tracker_loaded": false,
+      "database_checks": {
+        "cache/io.github.ChasYuan.animewallpaper/previews-v1/index.sqlite3": "ok",
+        "data/io.github.ChasYuan.animewallpaper/wallpaper.sqlite3": "ok"
+      },
+      "passed": true
+    },
+    "extracted_payload": {
+      "entries": 517,
+      "differences": [],
+      "ordinary_release_markers_verified": true,
+      "identity": {
+        "bytes": 27122025,
+        "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+        "sha256": "4cc8a9e0621720231f7720cbe3452f4e230d65b65ab24d759518d449e0ae0f20",
+        "version": "1.0.1"
+      },
+      "image_sha256": "093a195db7462ae1e28fc6fd0550e3398afae3e32c999c66738acbb10c924cef",
+      "runtime_version": "AppImage runtime version: fedfad51acc2860b2916a1eef32ba4a500ff31ef"
+    },
+    "frontend_runtime_modules": [
+      "svelte@5.57.2",
+      "@tauri-apps/api@2.12.2"
+    ],
+    "test_harness_disabled_webkit_sandbox": false,
+    "gtk_hook_source": "Exact GTK plugin script is embedded in pinned Tauri CLI 2.12.1; upstream MIT and Tauri licenses retained"
+  },
+  "limitations": [
+    "GNOME desktop and other distributions not exercised",
+    "High DPI, native IME, download/system-open and recovery-window interactions in this AppImage not exhaustively exercised",
+    "No real-account write or remote publication"
+  ],
+  "source_snapshot": ".tools/snapshots/2026-10-31-appimage-1.0.1-formal",
+  "evidence_directory": ".tools/appimage-build/work/.tools/release-evidence",
+  "host_probe_directory": ".tools/appimage-build",
+  "build_images": {
+    "builder": "899fd0a5eb65bb07d64c90cfd18abcbf57c7a4f4c312d16385738a19df763899",
+    "runtime": "f62923a9dd0a4cc80389c467d23821941143d4af852c4209e3824bc1529da0b9",
+    "test": "f7362aa958c3a2483a9dd67d339900e5600bfe4bbbf69116e6b6f3858724a9e4"
+  },
+  "initial_failures_resolved": [
+    "Use non-root mapped user for write-permission tests",
+    "Build frontend before all-feature compile",
+    "Remove obsolete container Broadway module",
+    "Enter AppDir/usr for patched release WebKit paths",
+    "Use init for Xvfb ready-signal handling",
+    "Exclude unused TIFF/JBIG after complete plugin dependency audit"
+  ],
+  "no_host_package_changes": true
+}
