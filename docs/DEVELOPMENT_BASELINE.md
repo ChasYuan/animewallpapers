@@ -326,3 +326,9 @@ ninja -C .tools/runtime/gtk-trackerless-2026-10-28/build-dual -j4 gdk/libgdk-3.s
 用户随后确认清理旧安装入口；该桌面文件与项目 `src-tauri/icons/icon.png` 已不在原路径，保留这些删除，不自动重建入口或恢复图标。当前 Linux 配置与程序实际引用的 `128x128.png` 等图标仍在，重新打开同一普通试用版后原生标题栏确认使用 tile。
 
 诊断时的桌面入口原文、替换稿与摘要位于 `.tools/runtime/kde-titlebar-icon-2026-10-31/`；它们是历史副本，不作为恢复用户已删除入口的自动步骤。将来如明确要求恢复旧安装入口，先重新核对用户当前安装位置与图标路径，不能直接复制旧副本。实际原生标题栏截图核验见 [证据](validation/linux-kde-titlebar-icon-2026-10-31.json)。
+
+## 1.0.2 正式交付构建（2026-10-31）
+
+复用项目专用 rootless Podman 环境、Ubuntu 22.04 builder `ef733e23ce68`（含 libsecret-tools 0.20.5-2）和测试镜像；源码、工具、依赖缓存及 target 均在 `.tools/appimage-build/work`。编译／测试／来源审计均无网络，未安装宿主包或修改 sysctl。既有源码缓存足够覆盖 86 个精确 Ubuntu 源包；最终 169 ELF 含新增钱包助手。
+
+保留 `.tools/appimage-build/work/.tools/release-evidence` 的最终 AppDir、原始日志、许可／源码材料、解包及探测证据；`releases/1.0.2` 是正式交付，不作为临时目录清理。构建／探测容器均 --rm，未留下新服务。旧缓存和旧包保留；没有为继续开发修改共享工具或宿主桌面配置。初次封装 xz 不受工具支持，正式封装采用其支持的 zstd，不更换工具或系统组件。

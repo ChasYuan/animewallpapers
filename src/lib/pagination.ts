@@ -2,6 +2,13 @@ import type { ConnectionPath, Mode, Page, Post, Site } from './contracts';
 
 export const MAX_PAGE = 1000;
 
+export function parsePageInput(value: string, last: number | null = null): number | null {
+  const input = value.trim();
+  if (!/^\d{1,4}$/.test(input)) return null;
+  const page = Number(input);
+  return page >= 1 && page <= Math.min(last ?? MAX_PAGE, MAX_PAGE) ? page : null;
+}
+
 export interface WindowPage { page: number; posts: Post[] }
 
 /** 以可见图片占比确定浏览页；触底时让末尾不足一屏的页也能成为当前页。 */

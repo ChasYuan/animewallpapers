@@ -1,6 +1,12 @@
 # 本机升级、备份与恢复
 
-适用：2026-10-31本机个人自用1.0.0、已验rc.1／rc.2及既有阶段包（CachyOS／KDE／Wayland／x86_64原生）。不是跨发行版安装或任意降级保证；[当前试用入口](TRIAL.md)、[隐私与数据范围](PRIVACY.md)。
+适用：1.0.2 Linux x86_64 本机个人正式 AppImage，以及文中标明的旧本机阶段包。不是跨发行版安装或任意降级保证；[当前试用入口](TRIAL.md)、[隐私与数据范围](PRIVACY.md)。
+
+## 1.0.2 AppImage 升级入口
+
+先正常退出旧版本和恢复窗口，备份正式数据 `~/.local/share/io.github.ChasYuan.animewallpaper/`（自定义 XDG 时按实际目录），另存外部下载文件。保留旧包与升级前完整备份，然后核对 `releases/1.0.2/SHA256SUMS`，启动 `animewallpapers-1.0.2-x86_64.AppImage`；无 FUSE 时加 `--appimage-extract-and-run`。
+
+正式 AppImage 沿用正式数据，不自动导入仓库 `.tools/trial-data`。记住登录保存在系统钱包，钱包与本地数据库分别备份。1.0.2 保存的投稿者查询无法由 1.0.1 的严格解析器读取，回退须恢复升级前备份，并另外保留试用后数据，详见下文。后续“包内 runtime／run.sh”段落仅对应旧普通试用归档。
 
 ## 升级前
 

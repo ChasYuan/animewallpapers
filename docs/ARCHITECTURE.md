@@ -76,13 +76,13 @@
 
 ## 当前交付与后续平台
 
-2026-10-31 用户要求准备首个对外交付 AppImage，现启用 `bundle.active=true`、目标 `appimage`，版本仍为 1.0.0。构建基线仍为 CachyOS／KDE／Wayland／x86_64；本机产物不代表旧发行版兼容性通过。原生 Release 与 [run-trial.sh](../scripts/run-trial.sh) 保留。应用标识保持兼容，AppImage 默认使用系统用户数据目录，仓库试用仍隔离在 `.tools/trial-data`，不会自动迁移或覆盖试用数据。主窗口按主屏幕比例、约一半屏幕面积初始化，使用逻辑尺寸适配高 DPI。
+当前正式交付为 1.0.2 Linux x86_64 本机个人 AppImage，`bundle.active=true`、目标 `appimage`。使用项目隔离 Ubuntu 22.04 构建基线和 GTK 3.24.52（关闭 Tracker），最低 GLIBC 2.35／GLIBCXX 3.4.30；Ubuntu Xvfb 和 KDE Wayland/FUSE、X11/免 FUSE 启动有本版证据，不外推其他平台。原生普通 Release 与 [run-trial.sh](../scripts/run-trial.sh) 保留。AppImage 使用系统用户数据目录，仓库试用仍隔离在 `.tools/trial-data`，不会自动迁移或覆盖。主窗口按主屏幕比例、约一半屏幕面积初始化，使用逻辑尺寸适配高 DPI。
 
 普通、account-write受控和smoke-test构建分清。普通命令已提供当前图片显式审阅／确认，不读取受控环境变量；account-write继续限定专用启动器及单图范围，smoke只在诊断构建存在。受控丢回执开关只在account-write编译：成功评分3后匹配指定图片原子单次丢回执，恢复0不受影响；普通恢复进程不携带受控变量，固定校验程序身份并与受控窗口共用独立数据锁。普通详情和账号“按图片ID查看”复用既有单图读取与Viewer，实际发送共用账号／持久协调器；不绕过受控启动器／普通打包保护。构建、浏览器合成、原生可见、实体输入、真实账号和跨平台分别记录证据。
 
-正式 1.0.0 已交付，后续按反馈提供普通试用程序，附启动方法、已知限制、数据位置及回退说明；验证范围按 [README](DEVELOPMENT.md#按改动运行检查) 选择，当前待验证事项见 [TODO](../TODO.md)。
+正式 1.0.2 已交付，后续按反馈提供普通试用程序，附启动方法、已知限制、数据位置及回退说明；验证范围按 [README](DEVELOPMENT.md#按改动运行检查) 选择，当前待验证事项见 [TODO](../TODO.md)。
 
-Konachan、GNOME、macOS ARM64、安全存储、壁纸及其他后移项保留原决定，恢复时逐项确认契约与平台证据。AppImage 已纳入本轮交付范围，跨发行版验证另行记录。自建 GTK 原型未采用；远端 CI／签名公证／公开发布未执行不宣称通过。包身份与当前选择分别由 [manifest](releases/manifest.json) 和 [STATUS](../STATUS.md)维护。
+Konachan、GNOME、macOS ARM64、壁纸及其他后移项仍按明确需求推进。Linux 安全存储已接入 Secret Service，真实账号与钱包边界仍待验；GTK 使用隔离构建且关闭 Tracker。跨发行版、远端 CI、签名公证与公开发布未执行不宣称通过。包身份与当前选择分别由 [manifest](releases/manifest.json) 和 [STATUS](../STATUS.md)维护。
 
 ## 1.0.2 登录与浏览恢复
 

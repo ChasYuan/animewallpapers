@@ -21,7 +21,7 @@
   const appInfo = __APP_INFO__;
   import { formatTagSearch, imageTagQuery, type TagQuery } from './lib/search';
   import { parseSearchSyntax } from './lib/search-syntax';
-  import { MAX_PAGE, Pagination, mergePageWindow, pageAtPosition, pageLinks } from './lib/pagination';
+  import { MAX_PAGE, Pagination, mergePageWindow, pageAtPosition, pageLinks, parsePageInput } from './lib/pagination';
   import { restoredSearch, startupSearch, savedNameDrafts, savedActionFocus, validateSavedSearches } from './lib/saved-search';
   import type { LocalInteger } from './lib/contracts';
   import { revealPanelPage } from './lib/panel-page';
@@ -385,6 +385,17 @@
   const knownLastPage = $derived(mode === 'offline' || legacyPopular ? 1 : !loading && !forwardAvailable ? lastNonEmptyPage : null);
   const numberedPages = $derived(pageLinks(visiblePage, knownLastPage));
   const hasFollowingPage = $derived(visiblePage < (lastNonEmptyPage ?? visiblePage) || forwardAvailable && visiblePage < MAX_PAGE);
+  let pageInput = $state('');
+  let pageJumpError = $state('');
+  async function jumpToPage(event: SubmitEvent) {
+    event.preventDefault();
+    if (loading || clearingPreviews || navigationBusy) return;
+    const target = parsePageInput(pageInput, knownLastPage);
+    if (target === null) { pageJumpError = `${text.pageRange} 1–${knownLastPage ?? MAX_PAGE}`; return; }
+    pageJumpError = '';
+    await goToPage(target);
+    pageInput = '';
+  }
   async function goToPage(target: number) {
     if (loading || clearingPreviews || navigationBusy || !settingsReady || selectedIndex !== null || target < 1 || target > MAX_PAGE || target === visiblePage) return;
     const loaded = pageWindow.find(item => item.page === target && item.posts.length > 0);
@@ -816,6 +827,11 @@
         {:else}<button data-page={target} class:current-page={target === visiblePage} aria-current={target === visiblePage ? 'page' : undefined} aria-label={`${text.pageNumber} ${target}`} disabled={loading || clearingPreviews || navigationBusy || target === visiblePage} onclick={() => goToPage(target)}>{target}</button>{/if}
       {/each}
       <button data-action="next-page" disabled={loading || clearingPreviews || navigationBusy || !hasFollowingPage || !!error} onclick={() => goToPage(visiblePage + 1)}>{text.next}</button>
+      <form class="page-jump" onsubmit={jumpToPage} novalidate>
+        <label><span>{text.jumpToPage}</span><input data-setting="jump-page" aria-label={text.jumpToPage} aria-invalid={!!pageJumpError} aria-describedby={pageJumpError ? 'page-jump-error' : undefined} inputmode="numeric" maxlength="4" placeholder={String(visiblePage)} bind:value={pageInput} oninput={() => { pageJumpError = ''; }} disabled={loading || clearingPreviews || navigationBusy} /></label>
+        <button data-action="jump-page" disabled={loading || clearingPreviews || navigationBusy}>{text.jump}</button>
+      </form>
+      {#if pageJumpError}<span id="page-jump-error" class="error" role="alert">{pageJumpError}</span>{/if}
     </nav>
   </footer>
 </main>
