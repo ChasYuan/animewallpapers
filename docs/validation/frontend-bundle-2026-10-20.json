@@ -1,0 +1,3063 @@
+{
+  "date": "2026-10-20",
+  "tasks": [
+    "M5-05",
+    "M5-06"
+  ],
+  "passed": true,
+  "method": "Node26.11.1；锁定Vite8.3.4/rolldown1.2.13只在内存重建，现有dist逐文件/字节及inode/mtime/ctime保留；现有普通N包只读--build-info，不启动业务数据。",
+  "report": {
+    "schemaVersion": 1,
+    "verifiedAt": "2026-10-20T15:48:25.106Z",
+    "release": {
+      "version": "0.1.0",
+      "name": "animewallpapers",
+      "identifier": "io.github.ChasYuan.animewallpaper"
+    },
+    "binary": {
+      "bytes": 27480744,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "e03bc109c1bf76acf02402e98e9ad60e30a478c759ccf8d3b018c074f810c7c6",
+      "version": "0.1.0"
+    },
+    "sourceSha256": {
+      "package.json": "bb911e1c598fccd4381a6edd380e3a57cb3dc083b52baafc4b2ac92bf0fa2664",
+      "package-lock.json": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
+      "src-tauri/Cargo.toml": "8db0973017850cb802bc4fd1be7c6cc138524e17fc9cf0cfc1e1fe496450d806",
+      "src-tauri/tauri.conf.json": "18edaaa144b85b252fa2993658b06d6c5ae067474b032309b33039df7071a7af",
+      "vite.config.ts": "82c74438e56345a5769f21ef8f8e9ce3e7e198ea04f063c52480d3b1ee289f26",
+      "scripts/release-info.mjs": "6c349aefdacdf1a12934de7309c9f81f79c42f74dd7e2912bd0d00350cbcafa1",
+      "scripts/verify_npm_provenance.mjs": "a43436f63130b5049976222713daa0559bb9373bd3a6c51ae1a5f56d422c16a3",
+      "scripts/audit_frontend_bundle.mjs": "6144091314e230d3798c79d34d87e030fb4de87f2eb882de6fb671c93b97e234"
+    },
+    "frontend": {
+      "files": {
+        "assets/index-Cj5kpoZa.js": {
+          "bytes": 278498,
+          "sha256": "b6b8d1c5ee71b053b8e13aee117faa9dc367d2c7ea1005503618381066dedb8c"
+        },
+        "assets/index-DCin70dn.css": {
+          "bytes": 18918,
+          "sha256": "7d28c39e79e8e0d4a82f2585ed803e5f942571d7e646a4fd18ff38186dacb0f4"
+        },
+        "index.html": {
+          "bytes": 394,
+          "sha256": "1f1c0d91025d1d04b1849512f8d90ab2987dad2ea0d88e0011ed2e4c61191256"
+        }
+      },
+      "chunks": [
+        {
+          "file": "assets/index-Cj5kpoZa.js",
+          "modules": [
+            {
+              "kind": "project",
+              "id": "index.html",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/@tauri-apps/api/core.js",
+              "packagePath": "node_modules/@tauri-apps/api",
+              "renderedLength": 3526
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/@tauri-apps/api/external/tslib/tslib.es6.js",
+              "packagePath": "node_modules/@tauri-apps/api",
+              "renderedLength": 1038
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/attachments/index.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/constants.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 219
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/index-client.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 1130
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/constants.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 1264
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/context.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 1380
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dev/assign.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dev/console-log.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dev/debug.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dev/elements.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dev/equality.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 1457
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dev/hmr.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dev/inspect.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dev/legacy.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dev/ownership.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dev/tracing.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 300
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/async.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/await.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/boundary.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 8707
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/branches.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 3053
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/css-props.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/each.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 10828
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/html.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/if.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 842
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/key.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 424
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/slot.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/snippet.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/svelte-component.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/svelte-element.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/svelte-head.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/css.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/actions.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/attachments.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/attributes.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 3871
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/document.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/input.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 2278
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/media.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/navigator.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/props.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/select.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 3573
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/shared.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 764
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/size.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/this.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 1233
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/universal.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/window.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/class.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 839
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/custom-element.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 4518
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/customizable-select.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/events.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 3754
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/misc.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 439
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/style.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 998
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/transitions.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/hydration.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 1373
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/legacy/event-modifiers.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/legacy/lifecycle.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/legacy/misc.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/operations.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 3706
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/reconciler.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 521
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/task.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 489
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/template.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 1548
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/error-handling.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 1936
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/errors.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 6161
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/hydratable.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/index.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/legacy.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 102
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/loop.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/proxy.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 6697
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/reactivity/async.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 2767
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/reactivity/batch.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 17197
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/reactivity/deriveds.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 5836
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/reactivity/effects.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 8294
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/reactivity/equality.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 346
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/reactivity/props.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 2440
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/reactivity/sources.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 4936
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/reactivity/status.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 407
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/reactivity/store.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 337
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/reactivity/utils.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 313
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/render.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 4116
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/runtime.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 11171
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/timing.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/validate.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/warnings.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 3530
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/disclose-version.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 180
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/flags/index.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 161
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/shared/attributes.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 3126
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/shared/clone.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/shared/dev.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 1152
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/shared/errors.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 955
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/shared/utils.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 825
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/shared/validate.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/legacy/legacy-client.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 2142
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/reactivity/create-subscriber.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 627
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/store/shared/index.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/store/utils.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/utils.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 1248
+            },
+            {
+              "kind": "project",
+              "id": "src/app.css",
+              "renderedLength": 0
+            },
+            {
+              "kind": "project",
+              "id": "src/App.svelte",
+              "renderedLength": 82949
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/account-check.ts",
+              "renderedLength": 1257
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/account-samples.ts",
+              "renderedLength": 1292
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/AccountCheck.svelte",
+              "renderedLength": 11448
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/AccountCheck.svelte",
+              "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+              "renderedLength": 0
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/AccountRead.svelte",
+              "renderedLength": 31932
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/AccountRead.svelte",
+              "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+              "renderedLength": 0
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/aspect-range.ts",
+              "renderedLength": 804
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/build-identity.ts",
+              "renderedLength": 648
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/completion.ts",
+              "renderedLength": 3242
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/DatabaseSnapshots.svelte",
+              "renderedLength": 29711
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/DatabaseSnapshots.svelte",
+              "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+              "renderedLength": 0
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/dimensions.ts",
+              "renderedLength": 902
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/discovery.ts",
+              "renderedLength": 2104
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/download-preference.ts",
+              "renderedLength": 1294
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/download-state.ts",
+              "renderedLength": 6890
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/Downloads.svelte",
+              "renderedLength": 28056
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/Downloads.svelte",
+              "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+              "renderedLength": 0
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/favorite-previews.ts",
+              "renderedLength": 1641
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/grid.ts",
+              "renderedLength": 2801
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/ImageViewer.svelte",
+              "renderedLength": 36248
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/local-integer.ts",
+              "renderedLength": 1105
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/LocalFavorites.svelte",
+              "renderedLength": 33809
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/pagination.ts",
+              "renderedLength": 1845
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/preview-queue.ts",
+              "renderedLength": 2862
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/Preview.svelte",
+              "renderedLength": 4314
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/preview.ts",
+              "renderedLength": 1886
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/query-order.ts",
+              "renderedLength": 453
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/recovery-selection.ts",
+              "renderedLength": 2846
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/RecoverySelection.svelte",
+              "renderedLength": 15205
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/RecoverySelection.svelte",
+              "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+              "renderedLength": 0
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/retry-post.ts",
+              "renderedLength": 359
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/saved-post-request.ts",
+              "renderedLength": 264
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/saved-search.ts",
+              "renderedLength": 1057
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/SavedPostViewer.svelte",
+              "renderedLength": 3906
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/score-range.ts",
+              "renderedLength": 781
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/search.ts",
+              "renderedLength": 1193
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/SearchHistory.svelte",
+              "renderedLength": 8957
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/site-profiles.ts",
+              "renderedLength": 334
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/snapshots.ts",
+              "renderedLength": 8064
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/sync-history.ts",
+              "renderedLength": 2367
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/SyncHistory.svelte",
+              "renderedLength": 12461
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/SyncHistory.svelte",
+              "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+              "renderedLength": 0
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/TagSearch.svelte",
+              "renderedLength": 9026
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/TagSearch.svelte",
+              "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+              "renderedLength": 0
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/text.ts",
+              "renderedLength": 27572
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/viewer.ts",
+              "renderedLength": 2732
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/ViewHistory.svelte",
+              "renderedLength": 11302
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/VirtualGrid.svelte",
+              "renderedLength": 12196
+            },
+            {
+              "kind": "project",
+              "id": "src/main.ts",
+              "renderedLength": 145
+            },
+            {
+              "kind": "virtual",
+              "id": "virtual:vite/modulepreload-polyfill.js",
+              "renderedLength": 1205
+            }
+          ]
+        }
+      ],
+      "moduleCount": 149
+    },
+    "packages": [
+      {
+        "name": "@tauri-apps/api",
+        "version": "2.12.2",
+        "packagePath": "node_modules/@tauri-apps/api",
+        "manifestSha256": "076234ae3c8acdc611eba40b26e188478e8b4699c6552d006508b7717855ffbd",
+        "moduleEntries": 2,
+        "renderedModuleEntries": 2
+      },
+      {
+        "name": "svelte",
+        "version": "5.57.2",
+        "packagePath": "node_modules/svelte",
+        "manifestSha256": "ff172e5c3bca15a8840bdce0818fd96c7ff26fbc076f0f247bd9cb30d985eb53",
+        "moduleEntries": 94,
+        "renderedModuleEntries": 52
+      }
+    ],
+    "builder": {
+      "node": "26.11.1",
+      "packages": [
+        {
+          "name": "vite",
+          "version": "8.3.4",
+          "packagePath": "node_modules/vite",
+          "manifestSha256": "260a0a7a96a35e1b657480014c0f3b592b70061e42099edefc8fe97972f05fd4"
+        },
+        {
+          "name": "rolldown",
+          "version": "1.2.13",
+          "packagePath": "node_modules/rolldown",
+          "manifestSha256": "2b7a7eb200cef2191475439e441690ac69aaf85e6677c699e7916efa2af7e8a7"
+        },
+        {
+          "name": "@sveltejs/vite-plugin-svelte",
+          "version": "7.3.1",
+          "packagePath": "node_modules/@sveltejs/vite-plugin-svelte",
+          "manifestSha256": "c12c58f945517825eb264fdb22474d5fbdcdb5be924e9ce0a22089ae9a1d6824"
+        }
+      ]
+    },
+    "reproducibleDist": true,
+    "distWritten": false,
+    "distPreserved": true,
+    "scope": "Rebuilt module graph and byte-identical existing dist observed with this ordinary Linux build identity; not a cryptographic attestation of embedded assets or a complete license/legal determination. Virtual/generated code and native/system libraries require separate review."
+  },
+  "ordinary_n_artifact_and_dist_match_recorded_build": true,
+  "observed_npm_graph_package_names": [
+    "@tauri-apps/api",
+    "svelte"
+  ],
+  "specific_dependency_observations": {
+    "is-reference": {
+      "present_in_observed_npm_module_graph": false,
+      "missing_license_text_status": "retained; not resolved by this graph observation"
+    },
+    "locate-character": {
+      "present_in_observed_npm_module_graph": false,
+      "missing_license_text_status": "retained; not resolved by this graph observation"
+    }
+  },
+  "generated_code_observation": "唯一虚拟模块为virtual:vite/modulepreload-polyfill.js，renderedLength1205；单独保留，不能把generated/virtual代码当作无第三方贡献。Vite清单/锁版本与摘要在builder记录，许可原文已在既有完整归档。",
+  "checks": {
+    "tool_risk_tests": 8,
+    "full_test_validation": "passed; .tools/runtime/frontend-bundle-full-tools-2026-10-20.log",
+    "svelte": "0 errors / 0 warnings",
+    "syntax": "passed"
+  },
+  "sources": {
+    "snapshot": ".tools/runtime/frontend-bundle-source-2026-10-20",
+    "sha256": {
+      "scripts/audit_frontend_bundle.mjs": "6144091314e230d3798c79d34d87e030fb4de87f2eb882de6fb671c93b97e234",
+      "scripts/frontend-bundle.test.mjs": "2ab3ada6ff3f34ab9dbdf45ef6728f7c9c7ee061330c5c68483435197b7b91df",
+      "package.json": "bb911e1c598fccd4381a6edd380e3a57cb3dc083b52baafc4b2ac92bf0fa2664"
+    }
+  },
+  "initial_attempt": {
+    "status": "blocked_by_sandbox",
+    "reason": "Node spawnSync普通程序--build-info返回EPERM；未创建报告目录，随后按正常审批执行同一只读操作成功。",
+    "log": ".tools/runtime/frontend-bundle-audit-2026-10-20-n.log"
+  },
+  "limits": [
+    "不是嵌入资源的密码学证明，也不是整个原生程序/系统库或完整许可判断",
+    "模块图未出现两个MIT包，不等于补齐其独立许可原文或消除所有发行义务",
+    "renderedLength是打包器模块统计，不是最终最小化字节或许可覆盖比例",
+    "限定当前普通N构建/三份dist；未验证其他平台/配置，未改写N包或运行数据"
+  ],
+  "preserved_frontend_assets": {
+    "path": ".tools/runtime/frontend-bundle-n-assets-2026-10-20",
+    "files": 3,
+    "sha256_match": "ordinary N frontend_files in final-local-package-2026-10-20.json",
+    "method": "Before frontend import-flow edits, rebuild N frontend in memory and preserve only bytes matching all three recorded asset hashes; current dist and old package untouched."
+  },
+  "followup_2026_10_21_o": {
+    "schemaVersion": 1,
+    "verifiedAt": "2026-10-20T16:33:21.389Z",
+    "release": {
+      "version": "0.1.0",
+      "name": "animewallpapers",
+      "identifier": "io.github.ChasYuan.animewallpaper"
+    },
+    "binary": {
+      "bytes": 27482056,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "d97d058cf38516ea6561efbc76c6253ab60745dd72848d745d6b917322c5d666",
+      "version": "0.1.0"
+    },
+    "sourceSha256": {
+      "package.json": "f3d96f286a3828fb66cd2d25470b003af49df437780741e0616ebd7ab10f1ab1",
+      "package-lock.json": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
+      "src-tauri/Cargo.toml": "8db0973017850cb802bc4fd1be7c6cc138524e17fc9cf0cfc1e1fe496450d806",
+      "src-tauri/tauri.conf.json": "18edaaa144b85b252fa2993658b06d6c5ae067474b032309b33039df7071a7af",
+      "vite.config.ts": "82c74438e56345a5769f21ef8f8e9ce3e7e198ea04f063c52480d3b1ee289f26",
+      "scripts/release-info.mjs": "6c349aefdacdf1a12934de7309c9f81f79c42f74dd7e2912bd0d00350cbcafa1",
+      "scripts/verify_npm_provenance.mjs": "a43436f63130b5049976222713daa0559bb9373bd3a6c51ae1a5f56d422c16a3",
+      "scripts/audit_frontend_bundle.mjs": "6144091314e230d3798c79d34d87e030fb4de87f2eb882de6fb671c93b97e234"
+    },
+    "frontend": {
+      "files": {
+        "assets/index-BePxLXt3.js": {
+          "bytes": 282418,
+          "sha256": "02cba418586e5d23440f164179cf2518028160c06d151973292c9996ac1c8b47"
+        },
+        "assets/index-DCin70dn.css": {
+          "bytes": 18918,
+          "sha256": "7d28c39e79e8e0d4a82f2585ed803e5f942571d7e646a4fd18ff38186dacb0f4"
+        },
+        "index.html": {
+          "bytes": 394,
+          "sha256": "2b0a9b85d6dfbf897e4cf2b48c6151c3db5929cc9b3d1f91b9d809eee4499881"
+        }
+      },
+      "chunks": [
+        {
+          "file": "assets/index-BePxLXt3.js",
+          "modules": [
+            {
+              "kind": "project",
+              "id": "index.html",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/@tauri-apps/api/core.js",
+              "packagePath": "node_modules/@tauri-apps/api",
+              "renderedLength": 3526
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/@tauri-apps/api/external/tslib/tslib.es6.js",
+              "packagePath": "node_modules/@tauri-apps/api",
+              "renderedLength": 1038
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/attachments/index.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/constants.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 219
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/index-client.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 1130
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/constants.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 1264
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/context.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 1380
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dev/assign.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dev/console-log.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dev/debug.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dev/elements.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dev/equality.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 1457
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dev/hmr.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dev/inspect.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dev/legacy.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dev/ownership.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dev/tracing.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 300
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/async.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/await.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/boundary.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 8707
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/branches.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 3053
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/css-props.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/each.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 10828
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/html.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/if.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 842
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/key.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 424
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/slot.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/snippet.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/svelte-component.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/svelte-element.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/blocks/svelte-head.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/css.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/actions.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/attachments.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/attributes.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 3871
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/document.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/input.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 2278
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/media.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/navigator.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/props.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/select.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 3573
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/shared.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 764
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/size.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/this.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 1233
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/universal.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/window.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/class.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 839
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/custom-element.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 4518
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/customizable-select.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/events.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 3754
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/misc.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 439
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/style.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 998
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/elements/transitions.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/hydration.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 1373
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/legacy/event-modifiers.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/legacy/lifecycle.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/legacy/misc.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/operations.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 3706
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/reconciler.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 521
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/task.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 489
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/dom/template.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 1548
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/error-handling.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 1936
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/errors.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 6161
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/hydratable.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/index.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/legacy.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 102
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/loop.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/proxy.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 6697
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/reactivity/async.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 2767
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/reactivity/batch.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 17197
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/reactivity/deriveds.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 5836
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/reactivity/effects.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 8294
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/reactivity/equality.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 346
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/reactivity/props.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 2440
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/reactivity/sources.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 4936
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/reactivity/status.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 407
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/reactivity/store.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 337
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/reactivity/utils.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 313
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/render.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 4116
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/runtime.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 11171
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/timing.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/validate.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/client/warnings.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 3530
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/disclose-version.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 180
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/flags/index.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 161
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/shared/attributes.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 3126
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/shared/clone.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/shared/dev.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 1152
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/shared/errors.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 955
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/shared/utils.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 825
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/internal/shared/validate.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/legacy/legacy-client.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 2142
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/reactivity/create-subscriber.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 627
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/store/shared/index.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/store/utils.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 0
+            },
+            {
+              "kind": "npm",
+              "id": "node_modules/svelte/src/utils.js",
+              "packagePath": "node_modules/svelte",
+              "renderedLength": 1248
+            },
+            {
+              "kind": "project",
+              "id": "src/app.css",
+              "renderedLength": 0
+            },
+            {
+              "kind": "project",
+              "id": "src/App.svelte",
+              "renderedLength": 82949
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/account-check.ts",
+              "renderedLength": 1257
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/account-samples.ts",
+              "renderedLength": 1292
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/AccountCheck.svelte",
+              "renderedLength": 11448
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/AccountCheck.svelte",
+              "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+              "renderedLength": 0
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/AccountRead.svelte",
+              "renderedLength": 31932
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/AccountRead.svelte",
+              "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+              "renderedLength": 0
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/aspect-range.ts",
+              "renderedLength": 804
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/build-identity.ts",
+              "renderedLength": 648
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/completion.ts",
+              "renderedLength": 3242
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/DatabaseSnapshots.svelte",
+              "renderedLength": 29711
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/DatabaseSnapshots.svelte",
+              "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+              "renderedLength": 0
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/dimensions.ts",
+              "renderedLength": 902
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/discovery.ts",
+              "renderedLength": 2104
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/download-preference.ts",
+              "renderedLength": 1294
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/download-state.ts",
+              "renderedLength": 6890
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/Downloads.svelte",
+              "renderedLength": 28056
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/Downloads.svelte",
+              "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+              "renderedLength": 0
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/favorite-import.ts",
+              "renderedLength": 1247
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/favorite-previews.ts",
+              "renderedLength": 1641
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/grid.ts",
+              "renderedLength": 2801
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/ImageViewer.svelte",
+              "renderedLength": 36248
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/local-integer.ts",
+              "renderedLength": 1105
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/LocalFavorites.svelte",
+              "renderedLength": 38187
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/pagination.ts",
+              "renderedLength": 1845
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/preview-queue.ts",
+              "renderedLength": 2862
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/Preview.svelte",
+              "renderedLength": 4314
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/preview.ts",
+              "renderedLength": 1886
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/query-order.ts",
+              "renderedLength": 453
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/recovery-selection.ts",
+              "renderedLength": 2846
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/RecoverySelection.svelte",
+              "renderedLength": 15205
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/RecoverySelection.svelte",
+              "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+              "renderedLength": 0
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/retry-post.ts",
+              "renderedLength": 359
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/saved-post-request.ts",
+              "renderedLength": 264
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/saved-search.ts",
+              "renderedLength": 1057
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/SavedPostViewer.svelte",
+              "renderedLength": 3906
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/score-range.ts",
+              "renderedLength": 781
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/search.ts",
+              "renderedLength": 1193
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/SearchHistory.svelte",
+              "renderedLength": 8957
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/site-profiles.ts",
+              "renderedLength": 334
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/snapshots.ts",
+              "renderedLength": 8064
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/sync-history.ts",
+              "renderedLength": 2367
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/SyncHistory.svelte",
+              "renderedLength": 12461
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/SyncHistory.svelte",
+              "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+              "renderedLength": 0
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/TagSearch.svelte",
+              "renderedLength": 9026
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/TagSearch.svelte",
+              "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+              "renderedLength": 0
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/text.ts",
+              "renderedLength": 28218
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/viewer.ts",
+              "renderedLength": 2732
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/ViewHistory.svelte",
+              "renderedLength": 11302
+            },
+            {
+              "kind": "project",
+              "id": "src/lib/VirtualGrid.svelte",
+              "renderedLength": 12196
+            },
+            {
+              "kind": "project",
+              "id": "src/main.ts",
+              "renderedLength": 145
+            },
+            {
+              "kind": "virtual",
+              "id": "virtual:vite/modulepreload-polyfill.js",
+              "renderedLength": 1205
+            }
+          ]
+        }
+      ],
+      "moduleCount": 150
+    },
+    "packages": [
+      {
+        "name": "@tauri-apps/api",
+        "version": "2.12.2",
+        "packagePath": "node_modules/@tauri-apps/api",
+        "manifestSha256": "076234ae3c8acdc611eba40b26e188478e8b4699c6552d006508b7717855ffbd",
+        "moduleEntries": 2,
+        "renderedModuleEntries": 2
+      },
+      {
+        "name": "svelte",
+        "version": "5.57.2",
+        "packagePath": "node_modules/svelte",
+        "manifestSha256": "ff172e5c3bca15a8840bdce0818fd96c7ff26fbc076f0f247bd9cb30d985eb53",
+        "moduleEntries": 94,
+        "renderedModuleEntries": 52
+      }
+    ],
+    "builder": {
+      "node": "26.11.1",
+      "packages": [
+        {
+          "name": "vite",
+          "version": "8.3.4",
+          "packagePath": "node_modules/vite",
+          "manifestSha256": "260a0a7a96a35e1b657480014c0f3b592b70061e42099edefc8fe97972f05fd4"
+        },
+        {
+          "name": "rolldown",
+          "version": "1.2.13",
+          "packagePath": "node_modules/rolldown",
+          "manifestSha256": "2b7a7eb200cef2191475439e441690ac69aaf85e6677c699e7916efa2af7e8a7"
+        },
+        {
+          "name": "@sveltejs/vite-plugin-svelte",
+          "version": "7.3.1",
+          "packagePath": "node_modules/@sveltejs/vite-plugin-svelte",
+          "manifestSha256": "c12c58f945517825eb264fdb22474d5fbdcdb5be924e9ce0a22089ae9a1d6824"
+        }
+      ]
+    },
+    "reproducibleDist": true,
+    "distWritten": false,
+    "distPreserved": true,
+    "scope": "Rebuilt module graph and byte-identical existing dist observed with this ordinary Linux build identity; not a cryptographic attestation of embedded assets or a complete license/legal determination. Virtual/generated code and native/system libraries require separate review."
+  },
+  "p_delivery_2026_10_21": {
+    "audit": {
+      "schemaVersion": 1,
+      "verifiedAt": "2026-10-21T15:53:19.916Z",
+      "release": {
+        "version": "0.1.0",
+        "name": "animewallpapers",
+        "identifier": "io.github.ChasYuan.animewallpaper"
+      },
+      "binary": {
+        "bytes": 27492456,
+        "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+        "sha256": "ba00d3b7d300000ebb1f3193cff90c7020186b072475d2904489c962b23ca2cf",
+        "version": "0.1.0"
+      },
+      "sourceSha256": {
+        "package.json": "f3d96f286a3828fb66cd2d25470b003af49df437780741e0616ebd7ab10f1ab1",
+        "package-lock.json": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
+        "src-tauri/Cargo.toml": "8db0973017850cb802bc4fd1be7c6cc138524e17fc9cf0cfc1e1fe496450d806",
+        "src-tauri/tauri.conf.json": "18edaaa144b85b252fa2993658b06d6c5ae067474b032309b33039df7071a7af",
+        "vite.config.ts": "82c74438e56345a5769f21ef8f8e9ce3e7e198ea04f063c52480d3b1ee289f26",
+        "scripts/release-info.mjs": "6c349aefdacdf1a12934de7309c9f81f79c42f74dd7e2912bd0d00350cbcafa1",
+        "scripts/verify_npm_provenance.mjs": "a43436f63130b5049976222713daa0559bb9373bd3a6c51ae1a5f56d422c16a3",
+        "scripts/audit_frontend_bundle.mjs": "6144091314e230d3798c79d34d87e030fb4de87f2eb882de6fb671c93b97e234"
+      },
+      "frontend": {
+        "files": {
+          "assets/index-CSOhP4L6.js": {
+            "bytes": 285056,
+            "sha256": "0baefe39e165fa01092c394fa0e6d59ec0130fbaf86a4723e523833d1b0365c1"
+          },
+          "assets/index-DCin70dn.css": {
+            "bytes": 18918,
+            "sha256": "7d28c39e79e8e0d4a82f2585ed803e5f942571d7e646a4fd18ff38186dacb0f4"
+          },
+          "index.html": {
+            "bytes": 394,
+            "sha256": "ba985c22e9de9c91474e58a27acc2d4448e8444a7f6346f51f0b7f31bf150913"
+          }
+        },
+        "chunks": [
+          {
+            "file": "assets/index-CSOhP4L6.js",
+            "modules": [
+              {
+                "kind": "project",
+                "id": "index.html",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/@tauri-apps/api/core.js",
+                "packagePath": "node_modules/@tauri-apps/api",
+                "renderedLength": 3526
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/@tauri-apps/api/external/tslib/tslib.es6.js",
+                "packagePath": "node_modules/@tauri-apps/api",
+                "renderedLength": 1038
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/attachments/index.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/constants.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 219
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/index-client.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 1130
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/constants.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 1264
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/context.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 1380
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dev/assign.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dev/console-log.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dev/debug.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dev/elements.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dev/equality.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 1457
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dev/hmr.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dev/inspect.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dev/legacy.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dev/ownership.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dev/tracing.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 300
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/blocks/async.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/blocks/await.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/blocks/boundary.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 8707
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/blocks/branches.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 3053
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/blocks/css-props.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/blocks/each.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 10828
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/blocks/html.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/blocks/if.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 842
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/blocks/key.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 424
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/blocks/slot.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/blocks/snippet.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/blocks/svelte-component.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/blocks/svelte-element.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/blocks/svelte-head.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/css.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/actions.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/attachments.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/attributes.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 3871
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/document.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/input.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 2278
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/media.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/navigator.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/props.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/select.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 3573
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/shared.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 764
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/size.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/this.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 1233
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/universal.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/bindings/window.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/class.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 839
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/custom-element.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 4518
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/customizable-select.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/events.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 3754
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/misc.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 439
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/style.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 998
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/elements/transitions.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/hydration.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 1373
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/legacy/event-modifiers.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/legacy/lifecycle.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/legacy/misc.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/operations.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 3706
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/reconciler.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 521
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/task.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 489
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/dom/template.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 1548
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/error-handling.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 1936
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/errors.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 6161
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/hydratable.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/index.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/legacy.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 102
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/loop.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/proxy.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 6697
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/reactivity/async.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 2767
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/reactivity/batch.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 17197
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/reactivity/deriveds.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 5836
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/reactivity/effects.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 8294
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/reactivity/equality.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 346
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/reactivity/props.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 2440
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/reactivity/sources.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 4936
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/reactivity/status.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 407
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/reactivity/store.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 337
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/reactivity/utils.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 313
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/render.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 4116
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/runtime.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 11171
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/timing.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/validate.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/client/warnings.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 3530
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/disclose-version.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 180
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/flags/index.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 161
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/shared/attributes.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 3126
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/shared/clone.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/shared/dev.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 1152
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/shared/errors.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 955
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/shared/utils.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 825
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/internal/shared/validate.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/legacy/legacy-client.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 2142
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/reactivity/create-subscriber.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 627
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/store/shared/index.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/store/utils.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 0
+              },
+              {
+                "kind": "npm",
+                "id": "node_modules/svelte/src/utils.js",
+                "packagePath": "node_modules/svelte",
+                "renderedLength": 1248
+              },
+              {
+                "kind": "project",
+                "id": "src/app.css",
+                "renderedLength": 0
+              },
+              {
+                "kind": "project",
+                "id": "src/App.svelte",
+                "renderedLength": 84767
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/account-check.ts",
+                "renderedLength": 1257
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/account-samples.ts",
+                "renderedLength": 1292
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/AccountCheck.svelte",
+                "renderedLength": 11448
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/AccountCheck.svelte",
+                "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+                "renderedLength": 0
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/AccountRead.svelte",
+                "renderedLength": 31932
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/AccountRead.svelte",
+                "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+                "renderedLength": 0
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/aspect-range.ts",
+                "renderedLength": 804
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/build-identity.ts",
+                "renderedLength": 648
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/completion.ts",
+                "renderedLength": 3242
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/DatabaseSnapshots.svelte",
+                "renderedLength": 29711
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/DatabaseSnapshots.svelte",
+                "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+                "renderedLength": 0
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/dimensions.ts",
+                "renderedLength": 902
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/discovery.ts",
+                "renderedLength": 2104
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/download-preference.ts",
+                "renderedLength": 1294
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/download-state.ts",
+                "renderedLength": 6890
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/Downloads.svelte",
+                "renderedLength": 28056
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/Downloads.svelte",
+                "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+                "renderedLength": 0
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/favorite-import.ts",
+                "renderedLength": 1247
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/favorite-previews.ts",
+                "renderedLength": 1641
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/grid.ts",
+                "renderedLength": 2801
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/ImageViewer.svelte",
+                "renderedLength": 36248
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/local-integer.ts",
+                "renderedLength": 1105
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/LocalFavorites.svelte",
+                "renderedLength": 38187
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/pagination.ts",
+                "renderedLength": 1845
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/preview-queue.ts",
+                "renderedLength": 2862
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/Preview.svelte",
+                "renderedLength": 4314
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/preview.ts",
+                "renderedLength": 1886
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/query-order.ts",
+                "renderedLength": 453
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/recovery-selection.ts",
+                "renderedLength": 2846
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/RecoverySelection.svelte",
+                "renderedLength": 15205
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/RecoverySelection.svelte",
+                "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+                "renderedLength": 0
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/retry-post.ts",
+                "renderedLength": 359
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/saved-post-request.ts",
+                "renderedLength": 264
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/saved-search.ts",
+                "renderedLength": 1057
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/SavedPostViewer.svelte",
+                "renderedLength": 3906
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/score-range.ts",
+                "renderedLength": 781
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/search.ts",
+                "renderedLength": 1193
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/SearchHistory.svelte",
+                "renderedLength": 10186
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/site-profiles.ts",
+                "renderedLength": 334
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/snapshots.ts",
+                "renderedLength": 8064
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/sync-history.ts",
+                "renderedLength": 2367
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/SyncHistory.svelte",
+                "renderedLength": 12461
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/SyncHistory.svelte",
+                "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+                "renderedLength": 0
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/TagSearch.svelte",
+                "renderedLength": 9805
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/TagSearch.svelte",
+                "querySha256": "a36792fe2067fc805c0872c21088759cb4318f0c6f62951f17ab190d38cbcdf8",
+                "renderedLength": 0
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/text.ts",
+                "renderedLength": 28478
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/viewer.ts",
+                "renderedLength": 2732
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/ViewHistory.svelte",
+                "renderedLength": 12530
+              },
+              {
+                "kind": "project",
+                "id": "src/lib/VirtualGrid.svelte",
+                "renderedLength": 12196
+              },
+              {
+                "kind": "project",
+                "id": "src/main.ts",
+                "renderedLength": 145
+              },
+              {
+                "kind": "virtual",
+                "id": "virtual:vite/modulepreload-polyfill.js",
+                "renderedLength": 1205
+              }
+            ]
+          }
+        ],
+        "moduleCount": 150
+      },
+      "packages": [
+        {
+          "name": "@tauri-apps/api",
+          "version": "2.12.2",
+          "packagePath": "node_modules/@tauri-apps/api",
+          "manifestSha256": "076234ae3c8acdc611eba40b26e188478e8b4699c6552d006508b7717855ffbd",
+          "moduleEntries": 2,
+          "renderedModuleEntries": 2
+        },
+        {
+          "name": "svelte",
+          "version": "5.57.2",
+          "packagePath": "node_modules/svelte",
+          "manifestSha256": "ff172e5c3bca15a8840bdce0818fd96c7ff26fbc076f0f247bd9cb30d985eb53",
+          "moduleEntries": 94,
+          "renderedModuleEntries": 52
+        }
+      ],
+      "builder": {
+        "node": "26.11.1",
+        "packages": [
+          {
+            "name": "vite",
+            "version": "8.3.4",
+            "packagePath": "node_modules/vite",
+            "manifestSha256": "260a0a7a96a35e1b657480014c0f3b592b70061e42099edefc8fe97972f05fd4"
+          },
+          {
+            "name": "rolldown",
+            "version": "1.2.13",
+            "packagePath": "node_modules/rolldown",
+            "manifestSha256": "2b7a7eb200cef2191475439e441690ac69aaf85e6677c699e7916efa2af7e8a7"
+          },
+          {
+            "name": "@sveltejs/vite-plugin-svelte",
+            "version": "7.3.1",
+            "packagePath": "node_modules/@sveltejs/vite-plugin-svelte",
+            "manifestSha256": "c12c58f945517825eb264fdb22474d5fbdcdb5be924e9ce0a22089ae9a1d6824"
+          }
+        ]
+      },
+      "reproducibleDist": true,
+      "distWritten": false,
+      "distPreserved": true,
+      "scope": "Rebuilt module graph and byte-identical existing dist observed with this ordinary Linux build identity; not a cryptographic attestation of embedded assets or a complete license/legal determination. Virtual/generated code and native/system libraries require separate review."
+    },
+    "sandbox_first_attempt": ".tools/runtime/frontend-bundle-audit-p-2026-10-21.log",
+    "approved_attempt": ".tools/runtime/frontend-bundle-audit-p-approved-2026-10-21.log",
+    "scope": "普通P内存重建前端三文件逐字节一致、原dist身份时间属性保留；仅CLI身份，无GUI或业务数据，不关闭两个MIT原文缺项"
+  },
+  "current_source_scope_2026_10_28": {
+    "tasks": [
+      "M5-05"
+    ],
+    "raw_directory": ".tools/runtime/frontend-bundle-audit-2026-10-28-pinned-node",
+    "report_sha256": "b6736349a53bfc99f89e951af22cbbaf2156cd7e63ad3033eb732430ec3aee4e",
+    "scope_kind": "frontend-only",
+    "binary_bound": false,
+    "source_input_count": 70,
+    "source_sha256": {
+      "index.html": "f279af9e7fa8c3df8f7805fec9543c3b223c5a1751192af726f2baea7c815b64",
+      "package-lock.json": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
+      "package.json": "fa698f41dd74b9ce163d42281200ac7b8c4dacc0ac4113a9184e8b0369f1a19c",
+      "scripts/audit_frontend_bundle.mjs": "dc793123ff88fec9fb096c7924b0f84483d8f1960520af5ec2bfac9c33aece62",
+      "scripts/release-info.mjs": "6c349aefdacdf1a12934de7309c9f81f79c42f74dd7e2912bd0d00350cbcafa1",
+      "scripts/verify_npm_provenance.mjs": "a43436f63130b5049976222713daa0559bb9373bd3a6c51ae1a5f56d422c16a3",
+      "src-tauri/Cargo.toml": "d503f0ab9d6cd637d9d277f882496f118c203be66907ec9376e099a7105a61f2",
+      "src-tauri/tauri.conf.json": "18edaaa144b85b252fa2993658b06d6c5ae067474b032309b33039df7071a7af",
+      "src/App.svelte": "04e940fe0614ecb649e0563e68dead9023b5f2a73aba099e0f040bb5417a1ff7",
+      "src/app.css": "8c8798c0c6cb80cf46114eb8e27a26659af78829b293e1261565818aee9e2d78",
+      "src/lib/AccountCheck.svelte": "15947e92060614cd4cfef8f7de0ca4a0bcfe5d134229feb3145d02a9acadf0dd",
+      "src/lib/AccountRead.svelte": "643f7b0b6f09d82c1905425bea9259f50378655e16c60608d418c0a7565aad63",
+      "src/lib/AccountVote.svelte": "2d2f8c97f6372e179ecc662db90e3b1727ea1505d8adeaeae3e93122b4dd96b4",
+      "src/lib/DatabaseSnapshots.svelte": "74dc7f36dea41e1c71071847b68ec925ba9daa97b09581541934e6743ced8a59",
+      "src/lib/Downloads.svelte": "91748c1d1e8bd8526bd2c17decf49c5625ef9e7bc16730adee4931b5c10a5d12",
+      "src/lib/ImageViewer.svelte": "ecb07e9832be06db5a1f240700e935566e41a9f0597ac3527bffbc92047ad4ee",
+      "src/lib/LocalFavorites.svelte": "a1877af2359c887e4f26b43265a715043333611bce80f69e8120cf730064ba2c",
+      "src/lib/Preview.svelte": "db8e0ea727b7b82675c4816913bb81eca82acf1f570b77e21b2d4634edddd74c",
+      "src/lib/RecoverySelection.svelte": "e476fd3f45c46a1f310a6342fc715cd8a1b0b4a46069bc36cbd948dcef8f0af6",
+      "src/lib/SavedPostViewer.svelte": "be8d9a232ebacda67e0d2fcae05ff6c97b321226dc3ed5ae9b2ee85accb3fde5",
+      "src/lib/SearchHistory.svelte": "be5f5366d3108e8bdbc5a4eabde6973fdfe188c067501ef857ca0eae9a6dbb66",
+      "src/lib/SyncHistory.svelte": "7d283221fa8f0059de6b22dfc26049e0660dfec09efeedd157270198336112bb",
+      "src/lib/TagSearch.svelte": "39c625751936b9774f28851833b8843e0858f80e329be6115585f6b94341fc2c",
+      "src/lib/ViewHistory.svelte": "6bc3aea56b09a9f918ff3049e9cca9fca73d28ce2bbd6e52f2b067bc4ba91bde",
+      "src/lib/ViewerAccountScore.svelte": "acabf3db02b343e470339a08b492dbc47fa17553444b26888591880873360776",
+      "src/lib/VirtualGrid.svelte": "0c3d0a78a3511789a6b94239837f0c5252c2a24fa92f234bb272103bbf3cb8b0",
+      "src/lib/account-check.ts": "1397ba6c8c4360e42feb2749e290759231ec814e4db8056ee9c6094cd04078c1",
+      "src/lib/account-continuation.ts": "11b9d101626c9de8781997e175c84bca2181e225b2ef9285809c8d222851b927",
+      "src/lib/account-pagination.ts": "1ea228b9e5235a55a04ed0b0c8bea3fce1bb99e70c6733f2aebc589ed8b2e7e1",
+      "src/lib/account-samples.ts": "8a2189d5ae465210a23ee01c1ec14f56bcbea0d5c320d9fd68d8a3d09db6f556",
+      "src/lib/account-vote.ts": "e6000bc375e9688c740e157c39d828e60bee39dc7ab67edaa20ee340da5cd4f1",
+      "src/lib/aspect-range.ts": "2b604670b91105eaa380457bf077cadf79dc2a3e7cc737cea49d033542f7bdd3",
+      "src/lib/build-identity.ts": "826a1b5bda997c71abb55ecad6612d49203ce0d4e71c9718d201b2e5e8771fcc",
+      "src/lib/completion.ts": "004c3aaf746920a89c8f14cf81c939077b376adec69c2b915e172373d7f2f4a8",
+      "src/lib/contracts.ts": "d53b98eeec5469b0237f1b8b41a73813e41702a8fdce165eb0a367d9c5ee9c02",
+      "src/lib/dimensions.ts": "e54528ba87386a5d3c64313ee7e76055404cdbc0d841668c5efbd3e032bad354",
+      "src/lib/discovery.ts": "76a99a34c005c09d3fcd722ac9a103fafce8d58b41569e9cb52ef4d0b9e35e0d",
+      "src/lib/download-preference.ts": "eaea38f75f2b865a91de4a6c3835f2373867d911ff4b441b3cc7dfe804c89c57",
+      "src/lib/download-state.ts": "b6e195478aa0498ea6891e4d1ab75bb5a85bd6b5471b8a2cf6c76bf4a7dcf502",
+      "src/lib/favorite-import.ts": "53988aab8705258e0cb5db98ffb3752ace291ee91f1f728f5859d83ffa799ad0",
+      "src/lib/favorite-previews.ts": "b541b3e4892e67fbb010755e1e3dfe101392fe50fd71cd4be974b1335b8a7cfe",
+      "src/lib/form-composition.ts": "fa7589519b6992687ffa9b916b4e48b20cd572cc7fe55aff5461d0409e8879a4",
+      "src/lib/grid.ts": "1cdc0d5bb05b33020325736beb139a8a9c1aa32b118d432350a206a81a3f75bb",
+      "src/lib/history-page.ts": "ff57c6cab3f4b2031ffafb5060df31f750953714b1cae4fdf6a46f98cf5316ff",
+      "src/lib/image-loading-diagnostics.ts": "9458ff07b3dc9d304b12d298cae4a5773f364023b58a58f867fde40d494f7181",
+      "src/lib/list-focus.ts": "d30576ca06618e1942b5529b40b9900839801e213059dadac8045865bc7b336b",
+      "src/lib/local-integer.ts": "ad2f8fec987b27e9932940e2d72119547050183c0660e04fcda08ac9ab764134",
+      "src/lib/mutation-receipt.ts": "0648812381ba47455a64ea5a45bb3dfd0307cdc90478ac2fb507a364d33c9692",
+      "src/lib/pagination.ts": "9de642e16413b63f76ed78ef040ff4b9f142624e865259658b9a655bbfa6f6de",
+      "src/lib/panel-page.ts": "9ebf3aedab534e16c6a094ce333c811e207737f340094618738b90e39e9934e3",
+      "src/lib/performance-diagnostics.ts": "e00324f912e289102d26e113679fd7fd4db86397b5b48f07b58ff00ec10abcba",
+      "src/lib/preview-queue.ts": "d8c59584a679618689dab299be06a7d41806b0fa65a13a60aed913bae506bb65",
+      "src/lib/preview.ts": "5ce539a5d7787f1dc0699809e2bffe3dd92d25cfc8a4a95f04328e39b22dce9d",
+      "src/lib/query-order.ts": "070fb7500c5a3ba4caf8db301a8b19a15dca8ddc6fb0a605842d349cddbc943c",
+      "src/lib/recovery-selection.ts": "976f048b2a22c4a2dfc34ca58d1e3e547302ad415129082115d4ea469f7020d7",
+      "src/lib/retry-post.ts": "c6c656b2e3fc302727d7b9ef7b436edfc4cc6f12dcd72f512589b75998bec494",
+      "src/lib/saved-post-request.ts": "d40bb141035c14ffc161812f0a4f42ec2381c4f307d19e1276c379a746cd2b93",
+      "src/lib/saved-search.ts": "22f32851f408f0074c68ebf4a0c5cda345ae18d511e31667f916f081bf39a5cb",
+      "src/lib/score-range.ts": "332d1a79beb3562707c34c1fea938873f3da2eb50847841efbdc65092c2f3eac",
+      "src/lib/search.ts": "d874b3d89939ed8e3a4234d4077eec51f7a3f11cd5200805b1ce9a959e37acb5",
+      "src/lib/settings-persistence.ts": "50fb64b2ff63575b2f6f067bf1489047c3e3038a4180f0508e9088699e04e3c9",
+      "src/lib/site-profiles.ts": "8221f18f1d35514414350f9a7a9ec6568846864f70bdf967d2c2bbefe8e59aa0",
+      "src/lib/snapshots.ts": "2fc3765775d825c7ea67bac8cced36c7aa91857f6ab59f5126db37da7ac1776f",
+      "src/lib/sync-history.ts": "270ca2ebcbfa3bf88f2d33f76c0e9ae944c4223ac0a2979bdda15914e299203f",
+      "src/lib/text.ts": "d7d7b08784f30e1983d4ffceb72bda4d7a8876ce76a8fc314b71c10aad155600",
+      "src/lib/viewer-account.ts": "ef023c7d1fe9c962510c8f0d619fe7acc40fbc94680ecc541feca9eec94299ad",
+      "src/lib/viewer.ts": "791ec16d083ca6533b038d623ffe8b203ec3db7b1b417c07b3212b57176e74a6",
+      "src/main.ts": "53bfa62a825c471177161ab5433557dc4510a99e565838c2bb12491645b61b1f",
+      "src/vite-env.d.ts": "f27d64f2dd323b09b84ff58d75f609286d13c45639c0d3eceffd604041e0e4d4",
+      "vite.config.ts": "82c74438e56345a5769f21ef8f8e9ce3e7e198ea04f063c52480d3b1ee289f26"
+    },
+    "frontend_files": {
+      "assets/index-BnXZeH2U.js": {
+        "bytes": 363218,
+        "sha256": "f227d05629566259e1aa3fb5e4febd403865464f70416f4adf5d3bff4c9392a0"
+      },
+      "assets/index-BmAFxoIV.css": {
+        "bytes": 22996,
+        "sha256": "c5545ea9c33147edf366f40b1a234edd90df83888f6ec5a54894dd0aa00bd79d"
+      },
+      "index.html": {
+        "bytes": 394,
+        "sha256": "a1edda096dba17f29c1f46cbdd35382a4065c46284055fa5b06498fb12eb6927"
+      }
+    },
+    "module_count": 164,
+    "runtime_packages": [
+      {
+        "name": "@tauri-apps/api",
+        "version": "2.12.2",
+        "packagePath": "node_modules/@tauri-apps/api",
+        "manifestSha256": "076234ae3c8acdc611eba40b26e188478e8b4699c6552d006508b7717855ffbd",
+        "moduleEntries": 2,
+        "renderedModuleEntries": 2
+      },
+      {
+        "name": "svelte",
+        "version": "5.57.2",
+        "packagePath": "node_modules/svelte",
+        "manifestSha256": "ff172e5c3bca15a8840bdce0818fd96c7ff26fbc076f0f247bd9cb30d985eb53",
+        "moduleEntries": 94,
+        "renderedModuleEntries": 53
+      }
+    ],
+    "builder": {
+      "node": "26.11.1",
+      "packages": [
+        {
+          "name": "vite",
+          "version": "8.3.4",
+          "packagePath": "node_modules/vite",
+          "manifestSha256": "260a0a7a96a35e1b657480014c0f3b592b70061e42099edefc8fe97972f05fd4"
+        },
+        {
+          "name": "rolldown",
+          "version": "1.2.13",
+          "packagePath": "node_modules/rolldown",
+          "manifestSha256": "2b7a7eb200cef2191475439e441690ac69aaf85e6677c699e7916efa2af7e8a7"
+        },
+        {
+          "name": "@sveltejs/vite-plugin-svelte",
+          "version": "7.3.1",
+          "packagePath": "node_modules/@sveltejs/vite-plugin-svelte",
+          "manifestSha256": "c12c58f945517825eb264fdb22474d5fbdcdb5be924e9ce0a22089ae9a1d6824"
+        }
+      ]
+    },
+    "dist_byte_identical_and_preserved": true,
+    "missing_original_packages_absent_from_graph": [
+      "is-reference 3.0.3",
+      "locate-character 3.0.0"
+    ],
+    "interpretation": "Only the current source/lock/configuration frontend outputs were observed. No normal executable was built or bound. These two independent-original-text gaps remain in the dependency inventory; repeat package binding for the final native candidate. Virtual/generated code and library distribution need separate review.",
+    "tool_risk_tests": 9,
+    "tool_changes": [
+      "frontend-only mode does not execute or imply an ordinary binary",
+      "all src and index.html/configuration are hashed before and after rebuilding",
+      "controlled write binaries are rejected by ordinary-binary inspection before CLI execution"
+    ],
+    "previous_environment_report": {
+      "raw_directory": ".tools/runtime/frontend-bundle-audit-2026-10-28-final-source",
+      "report_sha256": "f642ce4232028f86e512cc72bda7d8b96be6e2ad0672eaf784bf17ef79adee11",
+      "node": "26.12.1",
+      "same_source_and_dist": true
+    },
+    "matching_node_recheck": {
+      "node": "26.11.1",
+      "npm": "12.2.0",
+      "installation": ".tools/runtime/pinned-node-2026-10-28/installation.json",
+      "offline_log": "/tmp/animewallpaper-final-pinned-matching-offline.log",
+      "groups": 16,
+      "exit_code": 0,
+      "lock_and_dependencies_changed": false,
+      "host_modified": false
+    }
+  }
+}

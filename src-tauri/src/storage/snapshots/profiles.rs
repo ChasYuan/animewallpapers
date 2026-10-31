@@ -10,7 +10,7 @@ fn includes_images(value: &bool) -> bool {
     *value
 }
 
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Manifest {
     pub format_version: u32,
@@ -249,21 +249,23 @@ impl Drop for Build {
 pub(super) fn create(
     snapshots: &Path,
     root: &Path,
-    source_id: &str,
+    selected: &(impl SnapshotSource + ?Sized),
     app: &str,
 ) -> Result<Profile, AppError> {
-    create_with_images(snapshots, root, source_id, app, true)
+    create_with_images(snapshots, root, selected, app, true)
 }
 fn create_with_images(
     snapshots: &Path,
     root: &Path,
-    source_id: &str,
+    selected: &(impl SnapshotSource + ?Sized),
     app: &str,
     include_images: bool,
 ) -> Result<Profile, AppError> {
+    let source_id = selected.snapshot_id();
     if !valid_id(source_id) || !identifier(app) || !root.is_absolute() {
         return Err(failure("invalid_input"));
     }
+    super::verify(snapshots, selected)?;
     private_directory(root)?;
     let existing = list(root, app)?;
     if existing.items.len()
@@ -305,9 +307,9 @@ fn create_with_images(
     }
     let path = outer.join("data").join(app);
     let prepared = if include_images {
-        files::prepare_copy(snapshots, source_id, path.clone(), "wallpaper.sqlite3")?
+        files::prepare_copy(snapshots, selected, path.clone(), "wallpaper.sqlite3")?
     } else {
-        files::prepare_database_copy(snapshots, source_id, path.clone(), "wallpaper.sqlite3")?
+        files::prepare_database_copy(snapshots, selected, path.clone(), "wallpaper.sqlite3")?
     };
     let report = &prepared.report;
     let manifest = Manifest {
@@ -374,7 +376,19 @@ fn activate(
     id: &str,
     app: &str,
 ) -> Result<(PathBuf, crate::instance::InstanceGuard), AppError> {
+    activate_checked(root, id, app, None)
+}
+#[cfg(target_os = "linux")]
+fn activate_checked(
+    root: &Path,
+    id: &str,
+    app: &str,
+    expected: Option<&Manifest>,
+) -> Result<(PathBuf, crate::instance::InstanceGuard), AppError> {
     let profile = read(root, id, app)?;
+    if expected.is_some_and(|expected| expected != &profile.manifest) {
+        return Err(failure("recovery_profile_changed"));
+    }
     let guard = crate::instance::InstanceGuard::acquire(Path::new(&profile.path))
         .map_err(|_| failure("recovery_profile_busy"))?;
     let outer = root.join(id);
@@ -391,7 +405,9 @@ fn activate(
             return Err(failure("recovery_profile_changed"));
         }
     } else {
-        verify(root, id, app)?;
+        if verify(root, id, app)?.manifest != profile.manifest {
+            return Err(failure("recovery_profile_changed"));
+        }
         let mut output = new_file(&marker)?;
         output
             .write_all(expected.as_bytes())
@@ -401,12 +417,63 @@ fn activate(
             .and_then(|f| f.sync_all())
             .map_err(|_| failure("snapshot_unknown"))?;
     }
+    if read(root, id, app)?.manifest != profile.manifest {
+        return Err(failure("recovery_profile_changed"));
+    }
     Ok((outer, guard))
 }
-pub(super) fn launch(root: &Path, id: &str, app: &str, executable: &Path) -> Result<(), AppError> {
+#[cfg(target_os = "linux")]
+fn recovery_launch_command(
+    executable: &Path,
+    read: impl Fn(&str) -> Option<std::ffi::OsString>,
+) -> Result<std::process::Command, AppError> {
+    // 恢复窗口拥有独立挂载；父窗口退出不会使子窗口的库和资源路径失效。
+    let appdir = read("APPDIR").map(PathBuf::from);
+    if appdir
+        .as_ref()
+        .is_some_and(|root| root.is_absolute() && executable.starts_with(root))
+        && read("APPIMAGE").is_some()
+    {
+        let image = read("APPIMAGE")
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute() && path.is_file())
+            .ok_or_else(|| failure("recovery_profile_launch"))?;
+        let mut command = std::process::Command::new(image);
+        crate::platform::restore_desktop_environment(&mut command, &read);
+        // 新挂载重建库路径，但系统处理器仍应回到最初桌面的 XDG 环境。
+        // launch 随后会把子应用的 XDG 目录设为恢复副本，不能把它们当成桌面目录。
+        if read("ANIMEWALLPAPER_DESKTOP_ENV_V1").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            command.env("ANIMEWALLPAPER_DESKTOP_ENV_V1", "1");
+            for key in [
+                "XDG_DATA_HOME",
+                "XDG_CONFIG_HOME",
+                "XDG_CACHE_HOME",
+                "GDK_BACKEND",
+                "WEBKIT_DISABLE_DMABUF_RENDERER",
+            ] {
+                let backup = format!("ANIMEWALLPAPER_DESKTOP_{key}");
+                if let Some(value) = read(&backup) {
+                    command.env(backup, value);
+                }
+            }
+        }
+        command.arg("--appimage-extract-and-run");
+        Ok(command)
+    } else {
+        Ok(std::process::Command::new(executable))
+    }
+}
+
+pub(super) fn launch(
+    root: &Path,
+    expected: &Manifest,
+    app: &str,
+    executable: &Path,
+) -> Result<(), AppError> {
+    let id = expected.id.as_str();
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = (root, id, app, executable);
+        let _ = (root, id, expected, app, executable);
         Err(failure("recovery_profile_platform"))
     }
     #[cfg(target_os = "linux")]
@@ -418,6 +485,8 @@ pub(super) fn launch(root: &Path, id: &str, app: &str, executable: &Path) -> Res
         let mode = match std::env::var("ANIMEWALLPAPER_SMOKE").as_deref() {
             Ok(
                 "recovery-profile-launch"
+                | "backup-write-states"
+                | "recovery-profile-downloads-launch"
                 | "startup-recovery-corrupt"
                 | "startup-recovery-future"
                 | "startup-recovery-truncated"
@@ -431,11 +500,15 @@ pub(super) fn launch(root: &Path, id: &str, app: &str, executable: &Path) -> Res
             Ok("startup-recovery-database" | "startup-recovery-database-corrupt-backup") => {
                 "launch"
             }
-            Ok("recovery-profile-relaunch" | "startup-recovery-database-reopen") => "relaunch",
+            Ok(
+                "recovery-profile-relaunch"
+                | "recovery-profile-downloads-relaunch"
+                | "startup-recovery-database-reopen",
+            ) => "relaunch",
             _ => return Err(failure("recovery_profile_platform")),
         };
-        let (outer, guard) = activate(root, id, app)?;
-        let mut command = std::process::Command::new(executable);
+        let (outer, guard) = activate_checked(root, id, app, Some(expected))?;
+        let mut command = recovery_launch_command(executable, |key| std::env::var_os(key))?;
         command
             .env("XDG_DATA_HOME", outer.join("data"))
             .env("XDG_CONFIG_HOME", outer.join("config"))
@@ -450,7 +523,13 @@ pub(super) fn launch(root: &Path, id: &str, app: &str, executable: &Path) -> Res
                 .env(
                     "ANIMEWALLPAPER_SMOKE",
                     if read(root, id, app)?.manifest.include_images {
-                        "recovery-profile-opened"
+                        if std::env::var("ANIMEWALLPAPER_SMOKE")
+                            .is_ok_and(|mode| mode.starts_with("recovery-profile-downloads-"))
+                        {
+                            "recovery-profile-downloads-opened"
+                        } else {
+                            "recovery-profile-opened"
+                        }
                     } else {
                         "recovery-database-opened"
                     },
@@ -495,7 +574,13 @@ pub(crate) fn child_status(
         || reports[0]["passed"] != true
         || reports[0]["stage"]
             != if profile.manifest.include_images {
-                "recovery-profile-opened-complete"
+                if std::env::var("ANIMEWALLPAPER_SMOKE")
+                    .is_ok_and(|mode| mode.starts_with("recovery-profile-downloads-"))
+                {
+                    "recovery-profile-downloads-opened-complete"
+                } else {
+                    "recovery-profile-opened-complete"
+                }
             } else {
                 "recovery-database-opened-complete"
             }
@@ -509,21 +594,36 @@ impl Storage {
         &self,
         snapshots: PathBuf,
         root: PathBuf,
-        id: String,
+        expected: SnapshotManifest,
         app: String,
     ) -> Result<Profile, AppError> {
-        self.run_preview_task(move || create_with_images(&snapshots, &root, &id, &app, false))
+        self.run_preview_task(move || create_with_images(&snapshots, &root, &expected, &app, false))
             .await
     }
     pub async fn launch_recovery_profile(
         &self,
         root: PathBuf,
-        id: String,
+        expected: Manifest,
         app: String,
         executable: PathBuf,
     ) -> Result<(), AppError> {
-        self.run_preview_task(move || launch(&root, &id, &app, &executable))
+        self.run_preview_task(move || launch(&root, &expected, &app, &executable))
             .await
+    }
+    pub async fn verify_recovery_profile(
+        &self,
+        root: PathBuf,
+        expected: Manifest,
+        app: String,
+    ) -> Result<Profile, AppError> {
+        self.run_preview_task(move || {
+            let profile = verify(&root, &expected.id, &app)?;
+            if profile.manifest != expected {
+                return Err(failure("recovery_profile_changed"));
+            }
+            Ok(profile)
+        })
+        .await
     }
     pub async fn recovery_profiles(
         &self,
@@ -545,10 +645,10 @@ impl Storage {
         &self,
         snapshots: PathBuf,
         root: PathBuf,
-        id: String,
+        expected: SnapshotManifest,
         app: String,
     ) -> Result<Profile, AppError> {
-        self.run_preview_task(move || create(&snapshots, &root, &id, &app))
+        self.run_preview_task(move || create(&snapshots, &root, &expected, &app))
             .await
     }
 }
@@ -557,6 +657,53 @@ impl Storage {
 mod tests {
     use super::*;
     const APP: &str = "test.animewallpaper";
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn appimage_recovery_uses_independent_runtime_and_rejects_missing_image() {
+        let fixture = Fixture::new();
+        let appdir = fixture.directory.join("mount");
+        let binary = appdir.join("usr/bin/anime-wallpaper");
+        let image = fixture.directory.join("application.AppImage");
+        fs::write(&image, b"test image path").unwrap();
+        let read = |key: &str| match key {
+            "APPDIR" => Some(appdir.as_os_str().to_owned()),
+            "APPIMAGE" => Some(image.as_os_str().to_owned()),
+            "ANIMEWALLPAPER_DESKTOP_ENV_V1" => Some("1".into()),
+            "ANIMEWALLPAPER_DESKTOP_XDG_DATA_HOME" => Some("/original/desktop-data".into()),
+            _ => None,
+        };
+        let command = recovery_launch_command(&binary, read).unwrap();
+        assert_eq!(command.get_program(), image.as_os_str());
+        let environment = command
+            .get_envs()
+            .collect::<std::collections::BTreeMap<_, _>>();
+        assert_eq!(
+            environment.get(std::ffi::OsStr::new("ANIMEWALLPAPER_DESKTOP_XDG_DATA_HOME")),
+            Some(&Some(std::ffi::OsStr::new("/original/desktop-data")))
+        );
+        assert_eq!(
+            command.get_args().collect::<Vec<_>>(),
+            ["--appimage-extract-and-run"]
+        );
+        fs::remove_file(&image).unwrap();
+        assert!(recovery_launch_command(&binary, read).is_err());
+        assert_eq!(
+            recovery_launch_command(&binary, |key| {
+                (key == "APPDIR").then(|| appdir.as_os_str().to_owned())
+            })
+            .unwrap()
+            .get_program(),
+            binary.as_os_str()
+        );
+        let ordinary = fixture.directory.join("ordinary");
+        assert_eq!(
+            recovery_launch_command(&ordinary, read)
+                .unwrap()
+                .get_program(),
+            ordinary.as_os_str()
+        );
+    }
+
     struct Fixture {
         directory: PathBuf,
         snapshots: PathBuf,
@@ -639,7 +786,7 @@ mod tests {
             .create_database_recovery_profile(
                 f.snapshots.clone(),
                 f.profiles.clone(),
-                f.source.manifest.id.clone(),
+                f.source.manifest.clone(),
                 APP.into(),
             )
             .await
@@ -838,21 +985,26 @@ mod tests {
                 .len(),
             1
         );
-        let id = f.source.manifest.id.clone();
+        let expected = f.source.manifest.clone();
         storage
-            .verify_snapshot(f.snapshots.clone(), id.clone())
+            .verify_snapshot(f.snapshots.clone(), expected.clone())
             .await
             .unwrap();
         storage
-            .rehearse_snapshot(f.snapshots.clone(), id.clone())
+            .rehearse_snapshot(f.snapshots.clone(), expected.clone())
             .await
             .unwrap();
         storage
-            .rehearse_preview_backup(f.snapshots.clone(), id.clone())
+            .rehearse_preview_backup(f.snapshots.clone(), expected.clone())
             .await
             .unwrap();
         let copy = storage
-            .create_recovery_profile(f.snapshots.clone(), f.profiles.clone(), id, APP.into())
+            .create_recovery_profile(
+                f.snapshots.clone(),
+                f.profiles.clone(),
+                expected,
+                APP.into(),
+            )
             .await
             .unwrap();
         assert_eq!(copy.manifest.restored_count, 1);
@@ -883,14 +1035,14 @@ mod tests {
         let storage = Storage::start(f.directory.clone()).unwrap();
         assert_eq!(storage.settings().await.unwrap_err().code, "database_newer");
         storage
-            .verify_snapshot(f.snapshots.clone(), f.source.manifest.id.clone())
+            .verify_snapshot(f.snapshots.clone(), f.source.manifest.clone())
             .await
             .unwrap();
         let profile = storage
             .create_recovery_profile(
                 f.snapshots.clone(),
                 f.profiles.clone(),
-                f.source.manifest.id.clone(),
+                f.source.manifest.clone(),
                 APP.into(),
             )
             .await
@@ -915,7 +1067,7 @@ mod tests {
                 .create_recovery_profile(
                     missing,
                     f.profiles.clone(),
-                    f.source.manifest.id.clone(),
+                    f.source.manifest.clone(),
                     APP.into()
                 )
                 .await
@@ -935,14 +1087,14 @@ mod tests {
         let storage = Storage::start(f.directory.clone()).unwrap();
         let failed = storage.settings().await.is_err();
         let checked = storage
-            .verify_snapshot(f.snapshots.clone(), f.source.manifest.id.clone())
+            .verify_snapshot(f.snapshots.clone(), f.source.manifest.clone())
             .await
             .is_ok();
         let result = storage
             .create_recovery_profile(
                 f.snapshots.clone(),
                 f.profiles.clone(),
-                f.source.manifest.id.clone(),
+                f.source.manifest.clone(),
                 APP.into(),
             )
             .await;
@@ -1060,11 +1212,82 @@ mod tests {
         assert!(moved.join("receipt.json").exists());
     }
     #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn selected_profile_metadata_changes_are_rejected_before_activation() {
+        let f = Fixture::new();
+        let profile = f.create();
+        let storage = Storage::start(f.directory.join("consumer")).unwrap();
+        let receipt = f.profiles.join(&profile.manifest.id).join("receipt.json");
+        let marker = receipt.with_file_name("activation.receipt");
+        let original = fs::read(&receipt).unwrap();
+        for changed in [
+            Manifest {
+                source_id: "snapshot-1-1".into(),
+                ..profile.manifest.clone()
+            },
+            Manifest {
+                created_at: profile.manifest.created_at + 1,
+                ..profile.manifest.clone()
+            },
+            Manifest {
+                source_sha256: "c".repeat(64),
+                ..profile.manifest.clone()
+            },
+        ] {
+            let altered = serde_json::to_vec(&changed).unwrap();
+            fs::write(&receipt, &altered).unwrap();
+            // 新基线本身有效；失败来自与列表选择不符，而非损坏文件。
+            assert_eq!(
+                verify(&f.profiles, &changed.id, APP).unwrap().manifest,
+                changed
+            );
+            assert_eq!(
+                storage
+                    .verify_recovery_profile(
+                        f.profiles.clone(),
+                        profile.manifest.clone(),
+                        APP.into()
+                    )
+                    .await
+                    .unwrap_err()
+                    .code,
+                "recovery_profile_changed"
+            );
+            let error = activate_checked(&f.profiles, &changed.id, APP, Some(&profile.manifest))
+                .err()
+                .unwrap();
+            assert_eq!(error.code, "recovery_profile_changed");
+            assert!(!marker.exists());
+            assert_eq!(fs::read(&receipt).unwrap(), altered);
+        }
+        fs::write(&receipt, &original).unwrap();
+        let confirmed = storage
+            .verify_recovery_profile(f.profiles.clone(), profile.manifest.clone(), APP.into())
+            .await
+            .unwrap();
+        assert_eq!(confirmed.manifest, profile.manifest);
+        let (_, guard) = activate_checked(
+            &f.profiles,
+            &profile.manifest.id,
+            APP,
+            Some(&profile.manifest),
+        )
+        .unwrap();
+        drop(guard);
+        assert_eq!(fs::read(receipt).unwrap(), original);
+    }
+    #[cfg(target_os = "linux")]
     #[test]
     fn activation_binds_initial_baseline_and_reopens_legitimately_changed_copy_after_exit() {
         let f = Fixture::new();
         let profile = f.create();
-        let (_, guard) = activate(&f.profiles, &profile.manifest.id, APP).unwrap();
+        let (_, guard) = activate_checked(
+            &f.profiles,
+            &profile.manifest.id,
+            APP,
+            Some(&profile.manifest),
+        )
+        .unwrap();
         assert!(
             matches!(activate(&f.profiles,&profile.manifest.id,APP),Err(error) if error.code=="recovery_profile_busy")
         );
@@ -1074,7 +1297,13 @@ mod tests {
         database.save_rating(crate::core::Rating::Explicit).unwrap();
         drop(database);
         assert!(verify(&f.profiles, &profile.manifest.id, APP).is_err());
-        let (_, guard) = activate(&f.profiles, &profile.manifest.id, APP).unwrap();
+        let (_, guard) = activate_checked(
+            &f.profiles,
+            &profile.manifest.id,
+            APP,
+            Some(&profile.manifest),
+        )
+        .unwrap();
         drop(guard);
         let marker = f
             .profiles

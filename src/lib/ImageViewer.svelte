@@ -2,12 +2,17 @@
   import { onMount, untrack } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
   import Preview from './Preview.svelte';
-  import type { ConnectionPath, Post, ViewerVariant } from './contracts';
+  import ViewerAccountScore from './ViewerAccountScore.svelte';
+  import Downloads from './Downloads.svelte';
+  import type { ConnectionPath, DownloadPreference, DownloadTask, ImageVariant, Post, ViewerVariant } from './contracts';
+  import { downloadPreferenceLabel, preferredDownloadAvailable, preferredDownloadCommand, validDownloadPreference } from './download-preference';
   import { text } from './text';
   import { imageTagQuery } from './search';
-  import { canViewImage, canViewSample, clampView, fittedSize, fitView, MAX_ZOOM, panBy, wheelZoom, zoomAt, type Size } from './viewer';
+  import { revealPanelPage } from './panel-page';
+  import { validDownloadSubmission, downloadSubmissionError } from './download-state';
+  import { canViewImage, canViewSample, imageViewIssue, clampView, fittedSize, fitView, MAX_ZOOM, panBy, wheelZoom, zoomAt, type Size } from './viewer';
 
-  let { posts, initialIndex, onclose, onsearch, canSearch, connection = null, fallbackReason = null }: { posts: Post[]; initialIndex: number; onclose: () => void; onsearch: (tag: string) => void; canSearch: boolean; connection?: ConnectionPath | null; fallbackReason?: string | null } = $props();
+  let { posts, initialIndex, onclose, onsearch, canSearch, connection = null, fallbackReason = null, onaccountchange }: { posts: Post[]; initialIndex: number; onclose: () => void; onsearch: (tag: string) => void; canSearch: boolean; connection?: ConnectionPath | null; fallbackReason?: string | null; onaccountchange?: () => void } = $props();
   let index = $state(untrack(() => initialIndex));
   let dialog: HTMLDialogElement;
   let surface: HTMLDivElement;
@@ -23,29 +28,101 @@
   let highReady = $state(false);
   let highError = $state('');
   let previewSize = $state<Size>({width:0,height:0});
+  let previewAttempt = $state(0);
+  let previewPhase = $state<'idle' | 'retrying' | 'failed' | 'restored'>('idle');
+  let previewOrigin: Element | null = null;
+  let previewClosed = false;
+  function currentPreview(token: string, attempt: number) {
+    return !previewClosed && token === post?.previewToken && attempt === previewAttempt;
+  }
+  async function revealPreviewFeedback(origin: Element | null, token: string, attempt: number) {
+    await revealPanelPage(dialog, '[data-status="viewer-preview-feedback"]', 'button:not(:disabled)', origin,
+      () => currentPreview(token, attempt) && !closeRequested && previewPhase !== 'retrying');
+  }
+  function previewReady(size: Size, token: string, attempt: number) {
+    if (!currentPreview(token, attempt)) return;
+    previewSize = size; if (!highReady) imageSize = size;
+    const retried = previewPhase === 'retrying', origin = previewOrigin;
+    previewOrigin = null; previewPhase = retried ? 'restored' : 'idle';
+    void recordView(token);
+    if (retried) void revealPreviewFeedback(origin, token, attempt);
+  }
+  function previewFailed(token: string, attempt: number) {
+    if (!currentPreview(token, attempt)) return;
+    const retried = previewPhase === 'retrying', origin = previewOrigin;
+    previewOrigin = null; previewPhase = 'failed';
+    if (retried) void revealPreviewFeedback(origin, token, attempt);
+  }
+  function retryPreview() {
+    if (closeRequested || previewPhase !== 'failed') return;
+    previewOrigin = document.activeElement; previewPhase = 'retrying'; ++previewAttempt;
+  }
   const sampleViewAvailable = $derived(canViewSample(post.imageVariants));
   const jpegViewAvailable = $derived(canViewImage(post.imageVariants, 'jpeg'));
   const originalViewAvailable = $derived(canViewImage(post.imageVariants, 'original'));
-  function requestImage(kind: ViewerVariant) { if (requestedVariant !== null) return; highError = ''; requestedVariant = kind; }
-  $effect.pre(() => { void post.previewToken; requestedVariant = null; highReady = false; highError = ''; previewSize = {width:0,height:0}; });
+  function viewHint(variants: ImageVariant[], kind: ViewerVariant) {
+    if (connection === null) return text.variantPathUnknown;
+    if (connection === 'offline') return text.variantOffline;
+    const issue = imageViewIssue(variants, kind);
+    return issue === null ? text.variantViewReady : ({missing:text.variantMissing,metadata:text.variantMetadata,format:text.variantUnsupported,budget:text.variantViewBudget,unavailable:text.variantUnavailable})[issue];
+  }
+  function requestImage(kind: ViewerVariant) { highReady = false; highError = ''; requestedVariant = kind; imageSize = previewSize; reset(); }
+  $effect.pre(() => { void post.previewToken; requestedVariant = connection !== null && connection !== 'offline' && canViewSample(post.imageVariants) ? 'sample' : null; highReady = false; highError = ''; previewSize = {width:0,height:0}; previewPhase = 'idle'; previewOrigin = null; });
   function returnPreview() { requestedVariant = null; highReady = false; highError = ''; imageSize = previewSize; reset(); }
   let linkBusy = $state(false);
   let saveBusy = $state(false);
   let saveMessage = $state('');
+  let saveState = $state<'idle' | 'queued' | 'unknown' | 'rejected'>('idle');
+  let saveRevision = 0;
+  let downloadsOpen = $state(false);
+  let saveTask = $state<DownloadTask | null>(null);
+  let preference = $state<DownloadPreference | null>(null);
+  let preferenceError = $state('');
+  let preferenceReading = $state(false);
+  let preferenceClosed = false;
+  let preferenceRevision = 0;
+  const preferredAvailable = $derived(preference !== null && preferredDownloadAvailable(preference, post.imageVariants, connection));
+  async function loadPreference(focusOrigin?: Element | null) {
+    const current = ++preferenceRevision;
+    preference = null; preferenceError = ''; preferenceReading = true;
+    try {
+      const value = await invoke<unknown>('get_download_preference');
+      if (!validDownloadPreference(value)) throw new Error('invalid_download_preference');
+      if (!preferenceClosed && current === preferenceRevision) { preference = value; preferenceError = ''; }
+    } catch { if (!preferenceClosed && current === preferenceRevision) { preference = null; preferenceError = text.downloadPreferenceReadFailed; } }
+    finally { if (!preferenceClosed && current === preferenceRevision) {
+      preferenceReading = false;
+      if (focusOrigin !== undefined) await revealPanelPage(dialog, preferenceError ? '[data-status="viewer-preference-error"]' : preferredAvailable ? '[data-action="save-preferred"]' : connection === null || connection === 'offline' ? '[data-action="close-viewer"]' : '[data-preferred-unavailable]', 'button', focusOrigin, () => !preferenceClosed && current === preferenceRevision && !closeRequested);
+    } }
+  }
   async function saveImage(kind:'preview'|'sample'|'jpeg'|'original') {
-    if (saveBusy) return;
-    const token = post.previewToken;
+    if (saveBusy || closeRequested) return;
+    const selected = post, token = selected.previewToken, current = saveRevision, origin = document.activeElement;
     saveBusy = true; saveMessage = '';
-    try { await invoke(kind==='original'?'save_post_original':kind==='jpeg'?'save_post_jpeg':kind==='sample'?'save_post_sample':'save_post_preview', { token }); if (post.previewToken === token) saveMessage = kind==='original'?text.saveOriginalQueued:kind==='jpeg'?text.saveJpegQueued:kind==='sample'?text.saveSampleQueued:text.savePreviewQueued; }
-    catch (cause) { if (post.previewToken === token) saveMessage = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : text.downloadFailed; }
-    finally { saveBusy = false; }
+    saveState = 'idle'; saveTask = null;
+    try {
+      const result = await invoke<unknown>(preferredDownloadCommand(kind), { token });
+      if (!validDownloadSubmission(result,{site:selected.site,postId:selected.postId,variant:kind})) throw new Error('download_submission_receipt');
+      if (!previewClosed && current === saveRevision && post.previewToken === token) {
+        saveState = 'queued'; saveTask = result; saveMessage = `${kind==='original'?text.saveOriginalQueued:kind==='jpeg'?text.saveJpegQueued:kind==='sample'?text.saveSampleQueued:text.savePreviewQueued} #${result.taskId}`;
+      }
+    }
+    catch (cause) { if (!previewClosed && current === saveRevision && post.previewToken === token) {
+      const failure = downloadSubmissionError(cause); saveState = failure.unknown ? 'unknown' : 'rejected'; saveMessage = failure.message;
+    } }
+    finally {
+      saveBusy = false;
+      await revealPanelPage(dialog,'[data-save-status]','button',origin,
+        ()=>!previewClosed && current === saveRevision && post?.previewToken === token && !closeRequested && !!saveMessage);
+    }
   }
   function savePreview() {return saveImage('preview');}
   function saveSample() {return saveImage('sample');}
   function saveJpeg() {return saveImage('jpeg');}
   function saveOriginal() {return saveImage('original');}
+  function savePreferred() { if (preference !== null && preferredAvailable && !closeRequested) return saveImage(preference); }
   const sampleAvailable=$derived(post.imageVariants.some(variant=>variant.kind==='sample' && variant.downloadAvailable===true));
-  $effect(() => { void post.previewToken; saveMessage = ''; });
+  $effect(() => { void post.previewToken; ++saveRevision; saveMessage = ''; saveState = 'idle'; saveTask = null; });
   let linkMessage = $state('');
   async function openLink(target: 'post' | 'source') {
     if (linkBusy) return;
@@ -58,25 +135,36 @@
   $effect(() => { void post.previewToken; linkMessage = ''; });
   let favorite = $state<boolean | null>(null);
   let favoriteBusy = $state(false);
+  let favoriteReading = $state(false);
   let favoriteError = $state('');
   let favoriteRevision = 0;
+  let favoriteReadRevision = 0;
   let viewBusy = $state(false);
   let closeRequested = $state(false);
   let pendingWrites = $state(0);
+  let pendingIndex = $state<number | null>(null);
   let closeError = $state('');
   let pendingTag = $state<string | null>(null);
   function writeFailed() {
+    pendingIndex = null;
     if (closeRequested) { closeRequested = false; pendingTag = null; closeError = text.closeWriteFailed; }
   }
   let viewError = $state('');
   let recordedToken = '';
   function requestClose(tag: string | null = null) {
+    pendingIndex = null;
     pendingTag = tag;
     if (pendingWrites > 0) closeRequested = true;
     else dialog.close();
   }
   function tagLabel(kind: string | undefined) {
     return kind === 'general' ? text.tagGeneral : kind === 'artist' ? text.tagArtist : kind === 'copyright' ? text.tagCopyright : kind === 'character' ? text.tagCharacter : text.tagTypeUnknown;
+  }
+  function fileSize(bytes: number | null | undefined) {
+    if (bytes == null) return text.variantUnknown;
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
   const artists = $derived(post.tags.filter(tag => post.tagTypes[tag] === 'artist'));
   function tagAllowed(tag: string) {
@@ -93,15 +181,37 @@
   }
   $effect(() => { if (closeRequested && pendingWrites === 0) dialog.close(); });
   $effect(() => {
+    if (!closeRequested && pendingWrites === 0 && pendingIndex !== null) {
+      const next = pendingIndex;
+      pendingIndex = null;
+      untrack(() => showIndex(next));
+    }
+  });
+  $effect(() => {
     const key = { site: post.site, postId: post.postId };
     const revision = ++favoriteRevision;
     favorite = null; favoriteBusy = false; favoriteError = '';
     viewBusy = false; viewError = ''; recordedToken = '';
-    void invoke<boolean>('is_local_favorite', { key }).then((value) => {
-      if (revision === favoriteRevision) favorite = value;
-    }).catch(() => { if (revision === favoriteRevision) favoriteError = text.favoriteReadFailed; });
+    void readFavorite(key, revision);
     return () => { ++favoriteRevision; };
   });
+  async function readFavorite(key: {site: Post['site']; postId: number}, revision: number) {
+    const request = ++favoriteReadRevision;
+    favorite = null; favoriteReading = true; favoriteError = '';
+    try {
+      const value = await invoke<unknown>('is_local_favorite', { key });
+      if (typeof value !== 'boolean') throw new Error('favorite_contract');
+      if (revision === favoriteRevision && request === favoriteReadRevision) favorite = value;
+    } catch {
+      if (revision === favoriteRevision && request === favoriteReadRevision) favoriteError = text.favoriteReadFailed;
+    } finally {
+      if (revision === favoriteRevision && request === favoriteReadRevision) favoriteReading = false;
+    }
+  }
+  function retryFavorite() {
+    if (favoriteBusy || favoriteReading || closeRequested) return;
+    void readFavorite({site:post.site, postId:post.postId}, favoriteRevision);
+  }
   async function recordView(token: string) {
     if (token !== post.previewToken || viewBusy || recordedToken === token) return;
     const revision = favoriteRevision;
@@ -125,7 +235,7 @@
       if (revision === favoriteRevision) favorite = value;
     } catch (cause) {
       writeFailed();
-      if (revision === favoriteRevision) favoriteError = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : text.favoriteWriteFailed;
+      if (revision === favoriteRevision) { favorite = null; favoriteError = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : text.favoriteWriteFailed; }
     } finally { --pendingWrites; if (revision === favoriteRevision) favoriteBusy = false; }
   }
   function stopDrag() {
@@ -134,13 +244,27 @@
   }
   function reset() { stopDrag(); view = fitView(); }
   function zoom(value: number) { stopDrag(); view = zoomAt(view, value, { x: 0, y: 0 }, fitted, viewport); }
-  function move(delta: number) {
-    if (closeRequested) return;
-    const next = Math.max(0, Math.min(posts.length - 1, index + delta));
+  function showIndex(next: number) {
     if (next === index) return;
     reset(); imageSize = { width: 0, height: 0 }; index = next;
   }
+  function move(delta: number) {
+    if (closeRequested) return;
+    const next = Math.max(0, Math.min(posts.length - 1, (pendingIndex ?? index) + delta));
+    if (pendingWrites > 0) pendingIndex = next === index ? null : next;
+    else showIndex(next);
+  }
   function navigate(event: KeyboardEvent) {
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+    const target = event.target;
+    if (target instanceof Element && (target.closest('dialog') !== dialog
+      || target.closest('input, textarea, select, [role="textbox"], [role="combobox"], [role="slider"], [role="spinbutton"]')
+      || target instanceof HTMLElement && target.isContentEditable)) return;
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 's') {
+      event.preventDefault();
+      if (!event.repeat) void savePreferred();
+      return;
+    }
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.shiftKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
       event.preventDefault(); stopDrag();
@@ -156,6 +280,7 @@
   }
   onMount(() => {
     dialog.showModal();
+    void loadPreference();
     const resize = new ResizeObserver(() => {
       viewport = { width: surface.clientWidth, height: surface.clientHeight };
       stopDrag(); view = clampView(view, fittedSize(imageSize, viewport), viewport);
@@ -188,6 +313,9 @@
     surface.addEventListener('pointercancel', end);
     surface.addEventListener('lostpointercapture', end);
     return () => {
+      previewClosed = true;
+      preferenceClosed = true;
+      ++preferenceRevision;
       stopDrag(); resize.disconnect();
       surface.removeEventListener('wheel', wheel);
       surface.removeEventListener('pointerdown', down);
@@ -212,66 +340,87 @@
       data-zoom={view.zoom} data-pan-x={view.x} data-pan-y={view.y}>
       <div class="viewer-image" style:transform={`translate(${view.x}px, ${view.y}px) scale(${view.zoom})`}>
         {#key post.previewToken}
-        <div class="viewer-layer" style:visibility={highReady ? 'hidden' : 'visible'}><Preview token={post.previewToken} alt={`${post.site} #${post.postId}`} priority="visible" onready={(size, token) => { if (token === post.previewToken) { previewSize = size; if (!highReady) imageSize = size; void recordView(token); } }} /></div>
+        <div class="viewer-layer" style:visibility={highReady ? 'hidden' : 'visible'}>{#key previewAttempt}
+          {@const attempt = previewAttempt}
+          <Preview token={post.previewToken} alt={`${post.site} #${post.postId}`} priority="visible"
+            onready={(size, token) => previewReady(size, token, attempt)} onfailure={(_, token) => previewFailed(token, attempt)} />
+        {/key}</div>
         {#if requestedVariant !== null}
           {@const quality = requestedVariant}
-          <div class="viewer-layer" style:visibility={highReady ? 'visible' : 'hidden'}><Preview viewerVariant={quality} token={post.previewToken} alt={`${post.site} #${post.postId} ${quality}`} priority="visible" onready={(size, token) => { if (token === post.previewToken && requestedVariant === quality) { imageSize = size; highReady = true; reset(); } }} onfailure={(_, token) => { if (token === post.previewToken && requestedVariant === quality) { requestedVariant = null; highReady = false; highError = quality === 'sample' ? text.sampleViewFailed : text.viewerImageFailed; } }} /></div>
+          {#key quality}
+          <div class="viewer-layer" style:visibility={highReady ? 'visible' : 'hidden'}><Preview viewerVariant={quality} token={post.previewToken} alt={`${post.site} #${post.postId} ${quality}`} priority="visible" onready={(size, token) => { if (token === post.previewToken && requestedVariant === quality) { imageSize = size; highReady = true; void recordView(token); reset(); } }} onfailure={(_, token) => { if (token === post.previewToken && requestedVariant === quality) { requestedVariant = null; highReady = false; highError = quality === 'sample' ? text.sampleViewFailed : text.viewerImageFailed; } }} /></div>
+          {/key}
         {/if}
         {/key}
       </div>
     </div>
-    <button class="circle-button image-previous" aria-label={text.previousImage} disabled={index === 0} onclick={() => move(-1)}>‹</button>
-    <button class="circle-button image-next" aria-label={text.nextImage} disabled={index === posts.length - 1} onclick={() => move(1)}>›</button>
+    <button class="circle-button image-previous" aria-label={text.previousImage} disabled={closeRequested || (pendingIndex ?? index) === 0} onclick={() => move(-1)}>‹</button>
+    <button class="circle-button image-next" aria-label={text.nextImage} disabled={closeRequested || (pendingIndex ?? index) === posts.length - 1} onclick={() => move(1)}>›</button>
   </div>
+  <section class="viewer-details" aria-label={text.imageDetails}>
   <div class="viewer-controls" aria-label={text.viewControls}>
-    <button data-action="view-sample" disabled={!sampleViewAvailable || requestedVariant !== null || closeRequested || connection === null || connection === 'offline'} onclick={() => requestImage('sample')}>{requestedVariant === 'sample' && !highReady ? text.sampleViewLoading : text.sampleView}</button>
-    <button data-action="view-jpeg" disabled={!jpegViewAvailable || requestedVariant !== null || closeRequested || connection === null || connection === 'offline'} onclick={() => requestImage('jpeg')}>{requestedVariant === 'jpeg' && !highReady ? text.viewerImageLoading : text.jpegView}</button>
-    <button data-action="view-original" disabled={!originalViewAvailable || requestedVariant !== null || closeRequested || connection === null || connection === 'offline'} onclick={() => requestImage('original')}>{requestedVariant === 'original' && !highReady ? text.viewerImageLoading : text.originalView}</button>
+    <button class:quality-active={requestedVariant === 'sample'} data-action="view-sample" title={closeRequested ? text.saving : viewHint(post.imageVariants, 'sample')} disabled={!sampleViewAvailable || requestedVariant === 'sample' || closeRequested || connection === null || connection === 'offline'} onclick={() => requestImage('sample')}>{requestedVariant === 'sample' && !highReady ? text.sampleViewLoading : text.sampleView}</button>
+    <button class:quality-active={requestedVariant === 'jpeg'} data-action="view-jpeg" title={closeRequested ? text.saving : viewHint(post.imageVariants, 'jpeg')} disabled={!jpegViewAvailable || requestedVariant === 'jpeg' || closeRequested || connection === null || connection === 'offline'} onclick={() => requestImage('jpeg')}>{requestedVariant === 'jpeg' && !highReady ? text.viewerImageLoading : text.jpegView}</button>
+    <button class:quality-active={requestedVariant === 'original'} data-action="view-original" title={closeRequested ? text.saving : viewHint(post.imageVariants, 'original')} disabled={!originalViewAvailable || requestedVariant === 'original' || closeRequested || connection === null || connection === 'offline'} onclick={() => requestImage('original')}>{requestedVariant === 'original' && !highReady ? text.viewerImageLoading : text.originalView}</button>
     <button data-action="view-preview" disabled={requestedVariant === null} onclick={returnPreview}>{text.sampleViewPreview}</button>
     <button data-action="zoom-out" disabled={!ready || view.zoom === 1} onclick={() => zoom(view.zoom / 1.25)}>{text.zoomOut}</button>
     <button data-action="fit-image" disabled={!ready} onclick={reset}>{text.fitImage}</button>
     <button data-action="zoom-in" disabled={!ready || view.zoom === MAX_ZOOM} onclick={() => zoom(view.zoom * 1.25)}>{text.zoomIn}</button>
     <span>{Math.round(view.zoom * 100)}% · {text.relativeFit}</span>
-    <span class="notice">{text.zoomHint}</span>
   </div>
-  <p class="notice">{text.viewerImageBudgetHint}</p>
   {#if highError}<p class="notice" role="status" data-sample-error>{highError}</p>{/if}
-  <p class="viewer-artists notice" data-artist-tags>{text.artistTags}：{artists.length ? artists.join('、') : text.artistUnconfirmed}</p>
-  <div class="viewer-tags" aria-label={text.tags}>
-    {#each post.tags as tag}<button class="tag-chip" disabled={closeRequested || !tagAllowed(tag)} onclick={() => searchImageTag(tag)} aria-label={`${text.searchTag}：${tag}`}>{tag}<small>{tagLabel(post.tagTypes[tag])}</small></button>{:else}<span>{text.noTags}</span>{/each}
-  </div>
+  {#key `${post.site}:${post.postId}`}<ViewerAccountScore site={post.site} postId={post.postId} disabled={closeRequested} {onaccountchange} />{/key}
+  {#if artists.length}<p class="viewer-artists notice" data-artist-tags>{text.artistTags} · {artists.map(tag => tag.replaceAll('_', ' ')).join('、')}</p>{/if}
   <div class="viewer-links" aria-label={text.webLinks}>
-    <button data-action="save-preview" disabled={saveBusy || closeRequested || connection === null || connection === 'offline'} onclick={savePreview}>{saveBusy ? text.savePreviewBusy : text.savePreview}</button>
-    <button data-action="save-sample" disabled={saveBusy || closeRequested || connection === null || connection === 'offline' || !sampleAvailable} onclick={saveSample}>{text.saveSample}</button>
-    <button data-action="save-jpeg" disabled={saveBusy || closeRequested || connection === null || connection === 'offline' || !post.imageVariants.some(variant=>variant.kind==='jpeg' && variant.downloadAvailable===true)} onclick={saveJpeg}>{text.saveJpeg}</button>
-    <button data-action="save-original" disabled={saveBusy || closeRequested || connection === null || connection === 'offline' || !post.imageVariants.some(variant=>variant.kind==='original' && variant.downloadAvailable===true)} onclick={saveOriginal}>{text.saveOriginal}</button>
-    <span role="status" data-save-status>{saveMessage}</span>
     <button data-action="open-post-link" disabled={linkBusy || closeRequested || connection === null || connection === 'offline'} onclick={() => openLink('post')}>{text.postLink}</button>
     <button data-action="open-source-link" disabled={linkBusy || closeRequested || !post.sourceUrl || connection === null || connection === 'offline'} onclick={() => openLink('source')}>{text.sourceLink}</button>
-    <span class="notice" data-source-url>{post.sourceUrl ?? text.sourceUnavailable}</span>
+
     <span role="status">{linkMessage}</span>
   </div>
   {#key post.previewToken}<details class="viewer-variants" data-file-variants>
-    <summary>{text.fileVariants}</summary>
-    <p class="notice">{text.variantHint}</p>
-    <p class="notice">{text.previewSaveHint}</p>
+    <summary>{text.viewerDownloadMenu}</summary>
+    <div class="output-actions">
+      <button class="primary-button" data-action="save-preferred" disabled={saveBusy || closeRequested || !preferredAvailable} onclick={() => { void savePreferred(); }} title={text.savePreferredShortcut}>{text.savePreferred}{preference !== null ? `（${downloadPreferenceLabel(preference)}）` : ''}</button>
+      <button data-action="toggle-favorite" aria-pressed={favorite === null ? undefined : favorite} disabled={favorite === null || favoriteBusy || closeRequested} onclick={toggleFavorite}>{favoriteBusy ? text.saving : favoriteReading ? text.loading : favorite ? text.removeLocalFavorite : text.localFavorite}</button>
+    </div>
+    <div class="manual-save-actions" role="group" aria-label={text.chooseSaveVersion}>
+      <button data-action="save-preview" disabled={saveBusy || closeRequested || connection === null || connection === 'offline'} onclick={savePreview}>{saveBusy ? text.savePreviewBusy : text.savePreview}</button>
+      <button data-action="save-sample" disabled={saveBusy || closeRequested || connection === null || connection === 'offline' || !sampleAvailable} onclick={saveSample}>{text.saveSample}</button>
+      <button data-action="save-jpeg" disabled={saveBusy || closeRequested || connection === null || connection === 'offline' || !post.imageVariants.some(variant=>variant.kind==='jpeg' && variant.downloadAvailable===true)} onclick={saveJpeg}>{text.saveJpeg}</button>
+      <button data-action="save-original" disabled={saveBusy || closeRequested || connection === null || connection === 'offline' || !post.imageVariants.some(variant=>variant.kind==='original' && variant.downloadAvailable===true)} onclick={saveOriginal}>{text.saveOriginal}</button>
+    </div>
     <div class="variant-table"><table>
       <thead><tr><th>{text.variantKind}</th><th>{text.variantDimensions}</th><th>{text.variantFormat}</th><th>{text.variantBytes}</th></tr></thead>
       <tbody>{#each post.imageVariants as variant}<tr data-variant-kind={variant.kind}>
         <th scope="row">{variant.kind === 'preview' ? text.variantPreview : variant.kind === 'sample' ? text.variantSample : variant.kind === 'jpeg' ? text.variantJpeg : text.variantOriginal}</th>
         <td>{variant.width ?? text.variantUnknown} × {variant.height ?? text.variantUnknown}</td>
-        <td>{variant.format?.toUpperCase() ?? text.variantUnknown}</td><td>{variant.sizeBytes ?? text.variantUnknown}</td>
+        <td>{variant.format?.toUpperCase() ?? text.variantUnknown}</td><td>{fileSize(variant.sizeBytes)}</td>
       </tr>{/each}</tbody>
     </table></div>
+
   </details>{/key}
-  <div class="viewer-bottom">
-    <div><strong>{post.site} #{post.postId} · {index + 1} / {posts.length}</strong><p class="notice" data-viewer-resolution>{highReady ? requestedVariant === 'original' ? text.originalViewShown : requestedVariant === 'jpeg' ? text.jpegViewShown : text.sampleViewShown : text.previewOnly}</p>{#if connection}<p class="notice" data-reopen-connection={connection}>{text.activeConnection}：{connection === 'offline' ? text.offline : text[connection]}{fallbackReason ? ` · ${text.fallback}` : ''}</p>{/if}</div>
-    <div class="output-actions">
-      <button data-action="toggle-favorite" aria-pressed={favorite === true} disabled={favorite === null || favoriteBusy || closeRequested} onclick={toggleFavorite}>{favoriteBusy ? text.saving : favorite ? text.removeLocalFavorite : text.localFavorite}</button>
-    </div>
+  </section>
+  <div class="viewer-footer">
+  <div class="viewer-tags" aria-label={text.tags}>
+    {#each post.tags as tag}<button class="tag-chip" title={tagLabel(post.tagTypes[tag])} data-tag-type={post.tagTypes[tag] ?? 'unknown'} disabled={closeRequested || !tagAllowed(tag)} onclick={() => searchImageTag(tag)} aria-label={`${text.searchTag}：${tag}`}>{tag.replaceAll('_', ' ')}</button>{:else}<span>{text.noTags}</span>{/each}
   </div>
-  {#if favoriteError}<p role="alert" class="error">{favoriteError}</p>{/if}
+  <div class="viewer-bottom">
+    <div><strong>{post.site} #{post.postId} · {index + 1} / {posts.length}</strong><p class="notice" data-viewer-resolution>{highReady ? requestedVariant === 'original' ? text.originalViewShown : requestedVariant === 'jpeg' ? text.jpegViewShown : text.sampleViewShown : text.previewOnly}</p><span role="status" tabindex="-1" data-save-status data-save-result={saveState}>{saveMessage}</span>{#if saveState === 'queued' || saveState === 'unknown'}<button data-action="viewer-downloads" aria-haspopup="dialog" disabled={saveBusy || closeRequested} onclick={() => { downloadsOpen = true; }}>{text.viewerDownloads}</button>{/if}</div>
+
+  </div>
+  </div>
+  {#if previewPhase !== 'idle'}<div class="viewer-feedback" tabindex="-1" data-status="viewer-preview-feedback">
+    {#if previewPhase === 'failed'}<p class="error" role="alert">{text.previewRetryFailed}</p><button data-action="retry-viewer-preview" disabled={closeRequested} onclick={retryPreview}>{text.retryPreview}</button>
+    {:else if previewPhase === 'retrying'}<p role="status" data-status="viewer-preview-loading">{text.previewRetrying}</p>
+    {:else}<p role="status" data-status="viewer-preview-restored">{text.previewRestored}</p>{/if}
+  </div>{/if}
+  {#if preferenceReading}<p class="viewer-feedback notice" role="status" data-status="viewer-preference-loading">{text.downloadPreferenceLoading}</p>
+  {:else if preferenceError}<div class="viewer-feedback" data-status="viewer-preference-error"><span role="status">{preferenceError}</span><button data-action="reload-viewer-download-preference" disabled={closeRequested} onclick={() => { void loadPreference(document.activeElement); }}>{text.downloadPreferenceReload}</button></div>
+  {:else if preference !== null && !preferredAvailable && connection !== null && connection !== 'offline'}<p class="viewer-feedback notice" tabindex="-1" data-preferred-unavailable>{text.downloadPreferredUnavailable}</p>{/if}
+  {#if favoriteError}<div class="viewer-feedback"><p role="alert" class="error">{favoriteError}</p><button data-action="retry-favorite-state" disabled={favoriteReading || favoriteBusy || closeRequested} onclick={retryFavorite}>{text.retryFavoriteRead}</button></div>{/if}
   {#if closeRequested}<p role="status">{text.saving}</p>{/if}
+  {#if pendingIndex !== null}<p role="status" data-status="viewer-navigation-wait">{text.viewerNavigationWaiting} {pendingIndex + 1} / {posts.length}</p>{/if}
   {#if closeError}<p role="alert" class="error">{closeError}</p>{/if}
   {#if viewError}<p role="alert" class="error">{viewError}<button data-action="retry-view-history" disabled={viewBusy} onclick={() => recordView(post.previewToken)}>{text.retryViewRecord}</button></p>{/if}
 </dialog>
+{#if downloadsOpen}<Downloads initialTask={saveTask} mode={connection === 'offline' ? 'offline' : 'live'} connection={connection === 'offline' ? 'auto' : connection ?? 'auto'} onclose={() => { downloadsOpen = false; void loadPreference(); }} />{/if}

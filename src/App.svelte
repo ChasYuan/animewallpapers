@@ -7,7 +7,6 @@
   import SearchHistory from './lib/SearchHistory.svelte';
   import ViewHistory from './lib/ViewHistory.svelte';
   import TagSearch from './lib/TagSearch.svelte';
-  import AccountCheck from './lib/AccountCheck.svelte';
   import AccountRead from './lib/AccountRead.svelte';
   import Downloads from './lib/Downloads.svelte';
   import DatabaseSnapshots from './lib/DatabaseSnapshots.svelte';
@@ -16,38 +15,55 @@
   import type { PreviewFailure } from './lib/preview';
   import type { ConnectionPath, ConnectionPreference, DisplayPreferences, Mode, Page, Post, Rating, SavedSearch, SavedSearchAction, SearchSpec, Settings, Site } from './lib/contracts';
   import { text } from './lib/text';
-  import { parseTagSearch, formatTagSearch, imageTagQuery, type TagQuery } from './lib/search';
-  import { MAX_PAGE, Pagination } from './lib/pagination';
-  import { restoredSearch, startupSearch } from './lib/saved-search';
+  import { runningBuild, type RunningBuild } from './lib/build-identity';
+  import { confirmPreference, savedRating, savedDisplay, sameDisplay } from './lib/settings-persistence';
+  const appInfo = __APP_INFO__;
+  import { formatTagSearch, imageTagQuery, type TagQuery } from './lib/search';
+  import { parseSearchSyntax } from './lib/search-syntax';
+  import { MAX_PAGE, Pagination, mergePageWindow } from './lib/pagination';
+  import { restoredSearch, startupSearch, savedNameDrafts, savedActionFocus, validateSavedSearches } from './lib/saved-search';
+  import type { LocalInteger } from './lib/contracts';
+  import { revealPanelPage } from './lib/panel-page';
+  import { revealListResult, revealListPending } from './lib/list-focus';
+  import { guardFormComposition } from './lib/form-composition';
   import { orderLabel } from './lib/query-order';
   import { parseScoreRange, scoreRangeLabel } from './lib/score-range';
   import { parseDimensionRange, dimensionsLabel } from './lib/dimensions';
   import { parseAspectRange, aspectRangeLabel } from './lib/aspect-range';
-  import { copyDiscovery, dateInput, discoveryLabel, popularDiscovery, siteToday, type PopularPeriod } from './lib/discovery';
+  import { periodTabs, parseDateRange, formatDate, copyDiscovery, dateInput, discoveryLabel, rankedDiscovery, rankingToday, type PopularPeriod } from './lib/discovery';
   import type { Discovery } from './lib/contracts';
 
   let site = $state<Site>('yandere');
-  let accountOpen = $state(false);
   let accountReadOpen = $state(false);
   let downloadsOpen = $state(false);
   let snapshotsOpen = $state(false);
   let rating = $state<Rating>('all');
-  let mode = $state<Mode>('offline');
+  let mode = $state<Mode>('live');
   let connection = $state<ConnectionPreference>('auto');
   let activeConnection = $state<ConnectionPath | null>(null);
   let fallbackReason = $state<string | null>(null);
   let canNext = $state(false);
+  let forwardAvailable = false;
   let received = $state(0);
   let duplicates = $state(0);
   let page = $state(1);
   let posts = $state<Post[]>([]);
+  let pageWindow = $state<{ page: number; posts: Post[] }[]>([]);
+  let visiblePage = $state(1);
+  let gridRevision = $state(0);
+  let resourceGeneration = 0;
+  let appendFailed = $state(false);
+  let prependFailed = false;
   let performancePreviewMode = $state<'normal' | 'placeholder' | 'lease-only'>('normal');
   let loading = $state(false);
+  let pendingList = $state(0);
+  let listStopped = $state(false);
   let error = $state('');
   let settingsReady = $state(false);
   let settingsRestored = false;
   let savingRating = $state(false);
   let settingsError = $state('');
+  let settingsNotice = $state('');
   let startupRecovery = $state(false);
   let startupReason = $state('');
   let clearingPreviews = $state(false);
@@ -55,16 +71,43 @@
   let display = $state<DisplayPreferences>({ showInfo: true, theme: 'system', density: 'standard' });
   let savingDisplay = $state(false);
   let displayError = $state('');
+  let displayNotice = $state('');
   let selectedIndex = $state<number | null>(null);
+  let grid = $state<{ restorePostFocus: (post: Post) => Promise<void> }>();
+  async function finishGridViewer() {
+    const post = selectedIndex === null ? null : posts[selectedIndex];
+    const current = generation;
+    selectedIndex = null;
+    await tick();
+    if (!disposed && current === generation && post) await grid?.restorePostFocus(post);
+  }
   let favoritesOpen = $state(false);
   let historyOpen = $state(false);
   let viewHistoryOpen = $state(false);
+  let libraryOpen = $state(false);
   let searchInput = $state('');
   let query = $state<TagQuery>({ tags: [], excludedTags: [] });
+  type FilterKind = 'width' | 'height' | 'aspect' | 'date' | 'score';
+  let filters = $state<FilterKind[]>([]);
+  // 新增条件仅提供用户选定的三项；旧规则中的比例／总分仍可查看、修改和移除。
+  const filterKinds: FilterKind[] = ['width', 'height', 'date'];
+  const filterLabels = { width: text.filterWidth, height: text.filterHeight, aspect: text.filterAspect, date: text.filterDate, score: text.filterScore };
+  function showFilter(kind: FilterKind, enabled: boolean) {
+    filters = enabled ? [...new Set([...filters, kind])] : filters.filter(item => item !== kind);
+  }
+  function removeFilter(kind: FilterKind) {
+    showFilter(kind, false);
+    if (kind === 'width') { widthMin = ''; widthMax = ''; }
+    if (kind === 'height') { heightMin = ''; heightMax = ''; }
+    if (kind === 'aspect') { aspectMin = ''; aspectMax = ''; }
+    if (kind === 'date') { dateMin = ''; dateMax = ''; }
+    if (kind === 'score') { scoreMin = ''; scoreMax = ''; }
+  }
   let scoreRange = $state<SearchSpec['aggregateScore']>(null);
   let scoreMin = $state('');
   let scoreMax = $state('');
   function restoreScoreRange(range: SearchSpec['aggregateScore']) {
+    showFilter('score', !!range);
     scoreRange = range ? { ...range } : null;
     scoreMin = range?.min == null ? '' : String(range.min);
     scoreMax = range?.max == null ? '' : String(range.max);
@@ -73,6 +116,7 @@
   let heightRange = $state<SearchSpec['height']>(null);
   let widthMin = $state(''), widthMax = $state(''), heightMin = $state(''), heightMax = $state('');
   function restoreDimensions(spec: Pick<SearchSpec, 'width' | 'height'>) {
+    showFilter('width', !!spec.width); showFilter('height', !!spec.height);
     widthRange = spec.width ? { ...spec.width } : null;
     heightRange = spec.height ? { ...spec.height } : null;
     widthMin = spec.width?.min == null ? '' : String(spec.width.min);
@@ -83,38 +127,61 @@
   let aspectRange = $state<SearchSpec['aspectRatio']>(null);
   let aspectMin = $state(''), aspectMax = $state('');
   function restoreAspect(range: SearchSpec['aspectRatio']) {
+    showFilter('aspect', !!range);
     aspectRange = range ? { ...range } : null;
     aspectMin = range?.min == null ? '' : String(range.min);
     aspectMax = range?.max == null ? '' : String(range.max);
   }
+  let dateRange = $state<SearchSpec['dateRange']>(null);
+  let dateMin = $state(''), dateMax = $state('');
+  function restoreDates(range: SearchSpec['dateRange']) {
+    showFilter('date', !!range);
+    dateRange = range ? { min: range.min ? { ...range.min } : null, max: range.max ? { ...range.max } : null } : null;
+    dateMin = formatDate(range?.min); dateMax = formatDate(range?.max);
+  }
+  let periodOffset = $state(0);
+  function selectPeriod(value: string) { popularDate = value; changePopular(); }
+  function selectPeriodKind() { periodOffset = 0; selectPeriod(periodTabs(popularPeriod === 'recent' ? 'day' : popularPeriod)[0].value); }
+  function selectShape(value: string) {
+    aspectMin = value === 'landscape' ? '1.001' : value === 'square' ? '1' : '';
+    aspectMax = value === 'portrait' ? '0.999' : value === 'square' ? '1' : '';
+  }
   let queryLimit = $state(24);
   let direction = $state<'asc' | 'desc'>('desc');
-  let sort = $state<NonNullable<SearchSpec['sort']>>('latest');
-  let discovery = $state<Discovery>({ kind: 'latest' });
-  const popular = $derived(discovery.kind === 'recent' || discovery.kind === 'calendar');
-  let popularPeriod = $state<PopularPeriod>('recent');
-  let popularDate = $state(siteToday());
+  let sort = $state<NonNullable<SearchSpec['sort']>>('score');
+  let discovery = $state<Discovery>(rankedDiscovery('day', rankingToday()));
+  const legacyPopular = $derived(discovery.kind === 'recent' || discovery.kind === 'calendar');
+  const popular = $derived(legacyPopular || discovery.kind === 'rankedPeriod');
+  let popularPeriod = $state<PopularPeriod>('day');
+  let popularDate = $state(rankingToday());
+  const periods = $derived(periodTabs(popularPeriod === 'recent' ? 'day' : popularPeriod, periodOffset));
+
   function restoreDiscovery(value?: Discovery) {
     discovery = copyDiscovery(value);
-    popularPeriod = discovery.kind === 'calendar' ? discovery.period : 'recent';
+    popularPeriod = discovery.kind === 'calendar' || discovery.kind === 'rankedPeriod' ? discovery.period : discovery.kind === 'recent' ? 'recent' : 'day';
     popularDate = dateInput(discovery);
   }
-  function openDiscovery(next: 'latest' | 'popular' | 'score') {
+  function openDiscovery(next: 'latest' | 'popular') {
     if (!settingsReady || clearingPreviews) return;
     if (next === 'popular') {
-      try { discovery = popularDiscovery(popularPeriod, popularDate); }
+      try {
+        const period = popularPeriod === 'recent' ? 'day' : popularPeriod;
+        discovery = rankedDiscovery(period, popularDate);
+        popularPeriod = period;
+      }
       catch { searchError = text.popularDateInvalid; return; }
     } else discovery = { kind: 'latest' };
-    queryLimit = next === 'popular' ? 40 : 24;
+    queryLimit = 24;
     query = { tags: [], excludedTags: [] }; searchInput = ''; searchError = '';
-    restoreScoreRange(null); restoreDimensions({}); restoreAspect(null);
-    sort = next === 'score' ? 'score' : 'latest'; direction = 'desc';
+    restoreScoreRange(null); restoreDimensions({}); restoreAspect(null); restoreDates(null);
+    sort = next === 'latest' ? 'latest' : 'score'; direction = 'desc';
     if (next === 'popular') mode = 'live';
     void load(true);
   }
   function changePopular() {
-    try { discovery = popularDiscovery(popularPeriod, popularDate); }
+    try { discovery = rankedDiscovery(popularPeriod === 'recent' ? 'day' : popularPeriod, popularDate); }
     catch { searchError = text.popularDateInvalid; return; }
+    sort = 'score'; direction = 'desc'; queryLimit = 24;
     searchError = ''; void load(true);
   }
   let searchError = $state('');
@@ -122,12 +189,59 @@
   let savedSearches = $state<SavedSearch[]>([]);
   let savedSearchesReady = $state(false);
   let savedSearchesBusy = $state(false);
+  let savedSearchesReading = $state(false);
   let savedSearchesError = $state('');
+  let savedSearchesConfirmed = $state(false);
+  let savedWriteError = $state('');
+  let savedNotice = $state('');
+  let savedFeedbackRevision = 0;
   let savedName = $state('');
-  let savedDrafts = $state<Record<number, string>>({});
+  let savedDrafts = $state<Record<string, string>>({});
+  const savedDirtyCount = $derived(savedSearches.filter(item => savedDrafts[item.id] !== item.name).length);
   let savedDialog = $state<HTMLDialogElement>();
   let settingsDialog = $state<HTMLDialogElement>();
   let helpDialog = $state<HTMLDialogElement>();
+  let buildIdentity = $state<RunningBuild | null>(null);
+  let buildIdentityBusy = $state(false), buildIdentityError = $state('');
+  async function readBuildIdentity() {
+    if (buildIdentityBusy || !isTauri()) return;
+    buildIdentityBusy = true; buildIdentityError = '';
+    try {
+      const identity = runningBuild(await invoke<unknown>('get_running_build'));
+      if (!identity) throw new Error('invalid_build_identity');
+      if (!disposed) buildIdentity = identity;
+    } catch { if (!disposed) buildIdentityError = text.buildIdentityFailed; }
+    finally { if (!disposed) buildIdentityBusy = false; }
+  }
+  function openHelp() {
+    helpDialog?.showModal();
+    if (!buildIdentity) void readBuildIdentity();
+  }
+  let tagSearch = $state<TagSearch>();
+  const appliedFilters = $derived([
+    formatTagSearch(query), scoreRangeLabel(scoreRange),
+    dimensionsLabel({ width: widthRange, height: heightRange }), aspectRangeLabel(aspectRange),
+    dateRange ? `${formatDate(dateRange.min) || "…"}～${formatDate(dateRange.max) || "…"}` : "",
+  ].filter(Boolean));
+  const searchDraftChanged = $derived(searchInput !== formatTagSearch(query)
+    || scoreMin !== String(scoreRange?.min ?? '') || scoreMax !== String(scoreRange?.max ?? '')
+    || widthMin !== String(widthRange?.min ?? '') || widthMax !== String(widthRange?.max ?? '')
+    || heightMin !== String(heightRange?.min ?? '') || heightMax !== String(heightRange?.max ?? '')
+    || dateMin !== formatDate(dateRange?.min) || dateMax !== formatDate(dateRange?.max)
+    || aspectMin !== String(aspectRange?.min ?? '') || aspectMax !== String(aspectRange?.max ?? ''));
+  async function restoreSearchDraft() {
+    searchInput = formatTagSearch(query); searchError = '';
+    restoreScoreRange(scoreRange); restoreDimensions({ width: widthRange, height: heightRange }); restoreAspect(aspectRange); restoreDates(dateRange);
+    await tick(); tagSearch?.focusInput();
+  }
+  async function clearSearchFilters() {
+    if (!settingsReady || clearingPreviews || popular || site !== 'yandere') return;
+    query = { tags: [], excludedTags: [] };
+    searchInput = ''; searchError = '';
+    restoreScoreRange(null); restoreDimensions({}); restoreAspect(null); restoreDates(null);
+    void load(true);
+    await tick(); tagSearch?.focusInput();
+  }
   const profile = $derived(siteProfiles[site]);
   let disposed = false;
   let performancePreviewFailure = $state<((post: Post, kind: PreviewFailure, token: string) => void) | undefined>();
@@ -136,50 +250,94 @@
   const pagination = new Pagination();
   const ratingOptions: Rating[] = ['all', 'safe', 'questionable', 'explicit'];
 
-  async function load(reset = false) {
+  async function load(reset = false, focusOrigin?: Element | null, append = false, prepend = false) {
     selectedIndex = null;
     if (reset) { page = 1; activeConnection = null; pagination.reset(); }
     // 同一查询后续页固定首个成功路径，自动切换时从第一页重新读取。
-    const selectedConnection = page > 1 && connection === 'auto' && activeConnection !== null && activeConnection !== 'offline'
+    const selectedConnection = (append || page > 1) && connection === 'auto' && activeConnection !== null && activeConnection !== 'offline'
       ? activeConnection : connection;
     const current = ++generation;
-    pagination.begin({ generation: current, page, site, mode, finite: popular,
+    pagination.begin({ generation: current, page, site, mode, finite: legacyPopular,
       path: mode === 'offline' ? 'offline' : selectedConnection === 'auto' ? null : selectedConnection });
-    posts = [];
+    if (!append) { posts = []; pageWindow = []; ++gridRevision; visiblePage = page; resourceGeneration = current; forwardAvailable = false; }
+    appendFailed = false;
     canNext = false; received = 0; duplicates = 0;
     fallbackReason = null;
-    error = '';
+    error = ''; listStopped = false;
     if (!isTauri()) { error = text.browserNotice; return; }
-    loading = true;
+    loading = true; pendingList = current;
+    if (focusOrigin !== undefined) void revealListPending(focusOrigin, () => !disposed && current === generation && loading);
     try {
-      const spec: SearchSpec = { site, rating, page, limit: queryLimit, sort, direction, discovery: copyDiscovery(discovery), aggregateScore: scoreRange, width: widthRange, height: heightRange, aspectRatio: aspectRange, ...query };
+      const spec: SearchSpec = { site, rating, page, limit: queryLimit, dateRange, sort, direction, discovery: copyDiscovery(discovery), aggregateScore: scoreRange, width: widthRange, height: heightRange, aspectRatio: aspectRange, ...query };
       const result = await invoke<Page>('list_posts', {
-        spec, mode, generation: current, connection: selectedConnection,
+        spec, mode, generation: resourceGeneration, connection: selectedConnection,
+        retainTokens: append ? posts.map(post => post.previewToken) : null,
       });
       if (current === generation) {
+        pendingList = 0; loading = false;
         const accepted = pagination.accept(current, result);
         if (!accepted) return;
-        posts = accepted.posts; received = accepted.received;
-        duplicates = accepted.duplicates; canNext = accepted.canNext;
+        const previousLastPage = pageWindow.at(-1)?.page ?? 0;
+        pageWindow = mergePageWindow(append ? pageWindow : [], { page, posts: accepted.posts }, prepend);
+        page = pageWindow[pageWindow.length - 1].page;
+        posts = pageWindow.flatMap(item => item.posts); received = accepted.received;
+        duplicates = accepted.duplicates;
+        if (!prepend) forwardAvailable = accepted.canNext;
+        else if (page < previousLastPage) forwardAvailable = true;
+        canNext = forwardAvailable;
         activeConnection = result.connection;
         fallbackReason = result.fallbackReason;
         // 仅保存被当前代次接受的成功查询，失败及未提交草稿不覆盖旧记录。
         if (settingsRestored) {
           querySaveError = '';
-          try { await invoke('save_search', { spec }); }
+          try { await invoke('save_search', { spec, generation: current }); }
           catch { if (!disposed && current === generation) querySaveError = text.querySaveFailed; }
         }
       }
     } catch (cause) {
       if (current === generation) {
         if (typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === 'restart_query') {
-          await load(true); return;
+          await load(true, focusOrigin); return;
         }
+        appendFailed = append; prependFailed = prepend;
         error = cause instanceof Error && cause.message === 'pagination_contract' ? text.paginationContract
           : typeof cause === 'object' && cause !== null && 'message' in cause
           ? String(cause.message) : String(cause);
       }
-    } finally { if (current === generation) loading = false; }
+    } finally { if (current === generation) {
+      loading = false; pendingList = 0;
+      if (focusOrigin !== undefined) await revealListResult(focusOrigin, () => !disposed && current === generation && !loading);
+    } }
+  }
+  function changePage(delta: -1 | 1) {
+    if (loading || clearingPreviews || !settingsReady || delta === -1 && page === 1 || delta === 1 && (!canNext || !!error || page >= MAX_PAGE)) return;
+    if (delta === 1) { void loadNext(); return; }
+    void loadPrevious();
+  }
+  async function loadNext() {
+    if (loading || clearingPreviews || !settingsReady || selectedIndex !== null || !canNext || error || page >= MAX_PAGE) return;
+    ++page;
+    await load(false, undefined, true);
+  }
+  async function loadPrevious() {
+    if (loading || clearingPreviews || !settingsReady || selectedIndex !== null || error || (pageWindow[0]?.page ?? 1) <= 1) return;
+    page = pageWindow[0].page - 1;
+    await load(false, undefined, true, true);
+  }
+  function retryAppend() {
+    if (!loading && appendFailed) void load(false, undefined, true, prependFailed);
+  }
+  function gridPosition(index: number) {
+    const post = posts[index];
+    visiblePage = pageWindow.find(item => item.posts.includes(post))?.page ?? page;
+  }
+  async function stopList() {
+    if (!pendingList) return;
+    const requested = resourceGeneration, current = ++generation, origin = document.activeElement;
+    pendingList = 0; loading = false; listStopped = true; error = '';
+    try { await invoke('cancel_list_request', { generation: requested }); }
+    catch { if (!disposed && current === generation) error = text.stopListFailed; }
+    finally { await revealListResult(origin, () => !disposed && current === generation && !loading); }
   }
   async function initialize() {
     if (isTauri()) {
@@ -195,7 +353,7 @@
           queryLimit = initialSearch.limit;
           direction = initialSearch.direction ?? 'desc';
           sort = initialSearch.sort ?? 'latest';
-          restoreDiscovery(initialSearch.discovery);
+          restoreDiscovery(initialSearch.discovery); restoreDates(initialSearch.dateRange);
           query = { tags: initialSearch.tags ?? [], excludedTags: initialSearch.excludedTags ?? [] };
           restoreScoreRange(initialSearch.aggregateScore);
           restoreDimensions(initialSearch);
@@ -213,13 +371,22 @@
     await load();
   }
   async function ratingChanged() {
-    // 过滤立即生效；保存失败独立呈现，不伪称持久化成功。
+    // 过滤立即生效；保存与只读核对不改变当前选择或再次发起搜索。
     void load(true);
+    await saveRating();
+  }
+  async function saveRating() {
+    if (!isTauri() || savingRating || !settingsReady) return;
+    const requested = rating;
     savingRating = true;
-    settingsError = '';
-    try { await invoke<Settings>('save_rating', { rating }); }
-    catch { if (!disposed) settingsError = text.settingsSaveFailed; }
-    finally { if (!disposed) savingRating = false; }
+    settingsError = ''; settingsNotice = '';
+    const result = await confirmPreference(requested, () => invoke('save_rating', { rating: requested }),
+      () => invoke('get_settings'), savedRating, (left,right) => left === right);
+    if (!disposed) {
+      settingsError = result === 'different' ? text.settingsSaveDifferent : result === 'unknown' ? text.settingsSaveFailed : '';
+      settingsNotice = result === 'readBack' ? text.settingsReadBack : '';
+      savingRating = false;
+    }
   }
   async function clearPreviews() {
     if (!isTauri() || clearingPreviews) return;
@@ -232,25 +399,34 @@
     finally { if (!disposed) { clearingPreviews = false; await load(true); } }
   }
   async function displayChanged() {
-    if (!isTauri() || savingDisplay) return;
+    if (!isTauri() || savingDisplay || !settingsReady) return;
+    const requested = { ...display };
     savingDisplay = true;
-    displayError = '';
-    try { await invoke<Settings>('save_display', { display: { ...display } }); }
-    catch { if (!disposed) displayError = text.displaySaveFailed; }
-    finally { if (!disposed) savingDisplay = false; }
+    displayError = ''; displayNotice = '';
+    const result = await confirmPreference(requested, () => invoke('save_display', { display: requested }),
+      () => invoke('get_settings'), savedDisplay, sameDisplay);
+    if (!disposed) {
+      displayError = result === 'different' ? text.displaySaveDifferent : result === 'unknown' ? text.displaySaveFailed : '';
+      displayNotice = result === 'readBack' ? text.settingsReadBack : '';
+      savingDisplay = false;
+    }
   }
   function search(event?: SubmitEvent) {
     event?.preventDefault();
-    if (popular) return;
     try {
-      const nextQuery = parseTagSearch(searchInput);
-      const nextRange = parseScoreRange(scoreMin, scoreMax);
-      const nextWidth = parseDimensionRange(widthMin, widthMax), nextHeight = parseDimensionRange(heightMin, heightMax);
-      const nextAspect = parseAspectRange(aspectMin, aspectMax);
-      query = nextQuery; restoreAspect(nextAspect); restoreScoreRange(nextRange); restoreDimensions({ width: nextWidth, height: nextHeight });
+      const syntax = parseSearchSyntax(searchInput);
+      const nextQuery = { tags: syntax.tags, excludedTags: syntax.excludedTags };
+      const nextRange = syntax.aggregateScore ?? parseScoreRange(scoreMin, scoreMax);
+      const nextWidth = syntax.width ?? parseDimensionRange(widthMin, widthMax), nextHeight = syntax.height ?? parseDimensionRange(heightMin, heightMax);
+      const nextDates = parseDateRange(dateMin, dateMax);
+      const nextAspect = syntax.aspectRatio ?? parseAspectRange(aspectMin, aspectMax);
+      if (popular) { restoreDiscovery(); queryLimit = 24; sort = 'latest'; direction = 'desc'; }
+      if (syntax.sort) { sort = syntax.sort; direction = syntax.direction ?? 'desc'; }
+      if (syntax.rating && syntax.rating !== rating) { rating = syntax.rating; void saveRating(); }
+      query = nextQuery; restoreDates(nextDates); restoreAspect(nextAspect); restoreScoreRange(nextRange); restoreDimensions({ width: nextWidth, height: nextHeight });
     }
     catch (cause) {
-      searchError = cause instanceof Error && cause.message === 'aspect_range' ? text.aspectInvalid : cause instanceof Error && cause.message === 'dimension_range' ? text.dimensionInvalid : cause instanceof Error && cause.message === 'score_range' ? text.scoreRangeInvalid : cause instanceof Error && cause.message === 'limit' ? text.searchLimit : text.searchInvalid;
+      searchError = cause instanceof Error && cause.message === 'discovery_date' ? text.popularDateInvalid : cause instanceof Error && cause.message === 'aspect_range' ? text.aspectInvalid : cause instanceof Error && cause.message === 'dimension_range' ? text.dimensionInvalid : cause instanceof Error && cause.message === 'score_range' ? text.scoreRangeInvalid : cause instanceof Error && cause.message === 'limit' ? text.searchLimit : text.searchInvalid;
       return;
     }
     searchError = '';
@@ -260,7 +436,7 @@
   function siteChanged() {
     restoreDiscovery(); queryLimit = 24;
     restoreScoreRange(null);
-    restoreDimensions({}); restoreAspect(null);
+    restoreDimensions({}); restoreAspect(null); restoreDates(null);
     // 换站点回到其最新列表；不把 yande.re 的已验证搜索能力套给其他站。
     searchInput = ''; query = { tags: [], excludedTags: [] }; searchError = ''; direction = 'desc'; sort = 'latest';
     void load(true);
@@ -270,6 +446,7 @@
     let selectedQuery: TagQuery;
     try { selectedQuery = imageTagQuery(selectedSite, tag); }
     catch { searchError = text.searchInvalid; return; }
+    const origin = document.activeElement;
     selectedIndex = null; favoritesOpen = false; viewHistoryOpen = false;
     // 热门不支持标签；点图中标签时明确转入普通搜索。
     if (popular) { restoreDiscovery(); queryLimit = 24; sort = 'latest'; direction = 'desc'; }
@@ -277,40 +454,90 @@
     restoreScoreRange(scoreRange);
     restoreDimensions({ width: widthRange, height: heightRange }); restoreAspect(aspectRange);
     searchInput = formatTagSearch(query);
-    void load(true);
+    void load(true, origin);
   }
-  function currentSearch(): SearchSpec { return { site, rating, page: 1, limit: queryLimit, sort, direction, discovery: copyDiscovery(discovery), aggregateScore: scoreRange ? { ...scoreRange } : null, width: widthRange ? { ...widthRange } : null, height: heightRange ? { ...heightRange } : null, aspectRatio: aspectRange ? { ...aspectRange } : null, tags: [...query.tags], excludedTags: [...query.excludedTags] }; }
-  function sortChanged() { if (sort === 'ratio') direction = 'desc'; void load(true); }
-  function acceptSaved(searches: SavedSearch[]) {
+  function currentSearch(): SearchSpec { return { site, rating, page: 1, limit: queryLimit, dateRange, sort, direction, discovery: copyDiscovery(discovery), aggregateScore: scoreRange ? { ...scoreRange } : null, width: widthRange ? { ...widthRange } : null, height: heightRange ? { ...heightRange } : null, aspectRatio: aspectRange ? { ...aspectRange } : null, tags: [...query.tags], excludedTags: [...query.excludedTags] }; }
+  function sortChanged() { if (sort === 'ratio' || sort === 'random') direction = 'desc'; void load(true); }
+  function acceptSaved(searches: SavedSearch[], renamedId?: LocalInteger) {
+    savedDrafts = savedNameDrafts(savedSearches, savedDrafts, searches, renamedId);
     savedSearches = searches;
-    savedDrafts = Object.fromEntries(searches.map((item) => [item.id, item.name]));
+  }
+  async function restoreSavedName(item: SavedSearch, input?: HTMLInputElement | null) {
+    if (savedSearchesBusy) return;
+    const origin = document.activeElement;
+    savedDrafts[item.id] = item.name;
+    await tick();
+    if (!disposed && savedDialog?.open && input?.isConnected
+      && (document.activeElement === origin || document.activeElement === document.body)) input.focus({ preventScroll: true });
+  }
+  async function readSavedState() {
+    savedSearchesConfirmed = false; savedSearchesError = '';
+    try {
+      const result = validateSavedSearches(await invoke<SavedSearch[]>('get_saved_searches'));
+      if (!disposed) { acceptSaved(result); savedSearchesReady = true; savedSearchesConfirmed = true; }
+    } catch { if (!disposed) savedSearchesError = text.savedReadFailed; }
   }
   async function readSavedSearches() {
     if (!isTauri() || savedSearchesBusy) return;
-    savedSearchesBusy = true; savedSearchesError = '';
-    try {
-      const result = await invoke<SavedSearch[]>('get_saved_searches');
-      if (!disposed) { acceptSaved(result); savedSearchesReady = true; }
-    } catch { if (!disposed) savedSearchesError = text.savedReadFailed; }
-    finally { if (!disposed) savedSearchesBusy = false; }
+    const current = ++savedFeedbackRevision, origin = document.activeElement;
+    savedSearchesBusy = true; savedSearchesReading = true; savedWriteError = ''; savedNotice = '';
+    try { await readSavedState(); }
+    finally { if (!disposed) {
+      savedSearchesBusy = false; savedSearchesReading = false;
+      if (savedSearchesConfirmed) savedNotice = `${text.savedRefreshed} · ${savedSearches.length} ${text.count}`;
+      await revealSavedFeedback(current, origin);
+    } }
+  }
+  async function revealSavedFeedback(current: number, origin: Element | null, id: LocalInteger | null = null) {
+    if (!savedDialog) return;
+    await revealPanelPage(savedDialog, id === null ? '[data-status="saved-feedback"]' : `[data-saved-id="${id}"]`,
+      '[data-action="apply-saved"]:not(:disabled)', origin, () => !disposed && current === savedFeedbackRevision && !savedSearchesBusy);
+  }
+  function savedActionLabel(action: SavedSearchAction): string {
+    switch (action.kind) {
+      case 'create': return text.saveCurrentSearch;
+      case 'rename': return text.renameSearch;
+      case 'replace': return text.replaceSearch;
+      case 'delete': return text.removeSearch;
+      case 'move': return action.direction === 'up' ? text.moveUp : text.moveDown;
+      case 'setHome': return action.id === null ? text.cancelHomeSearch : text.setHomeSearch;
+    }
   }
   async function changeSaved(action: SavedSearchAction) {
-    if (!savedSearchesReady || savedSearchesBusy || !isTauri()) return;
-    savedSearchesBusy = true; savedSearchesError = '';
+    if (!savedSearchesConfirmed || savedSearchesBusy || !isTauri()) return;
+    const current = ++savedFeedbackRevision, origin = document.activeElement, previous = [...savedSearches];
+    let target: LocalInteger | null = null;
+    savedSearchesBusy = true; savedSearchesConfirmed = false; savedSearchesError = ''; savedWriteError = ''; savedNotice = '';
     try {
-      const result = await invoke<SavedSearch[]>('change_saved_search', { action });
-      if (!disposed) { acceptSaved(result); if (action.kind === 'create') savedName = ''; }
+      const result = validateSavedSearches(await invoke<SavedSearch[]>('change_saved_search', { action }));
+      if (!disposed) {
+        target = savedActionFocus(action, previous, result);
+        const changed = action.kind === 'delete' ? previous.find(item => item.id === action.id)
+          : result.find(item => item.id === target);
+        acceptSaved(result, action.kind === 'rename' ? action.id : undefined); savedSearchesConfirmed = true;
+        if (action.kind === 'create') savedName = '';
+        savedNotice = `${text.savedActionDone} · ${savedActionLabel(action)}${changed ? ` · ${changed.name}` : ''}`;
+      }
     } catch (cause) {
-      if (!disposed) savedSearchesError = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : text.savedWriteFailed;
-    } finally { if (!disposed) savedSearchesBusy = false; }
+      if (!disposed) {
+        savedWriteError = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : text.savedWriteFailed;
+        // 无法由失败回执判断事务是否提交，只读核对；保留未确认的名称草稿。
+        savedSearchesReading = true; await readSavedState();
+      }
+    } finally { if (!disposed) {
+      savedSearchesBusy = false; savedSearchesReading = false;
+      await revealSavedFeedback(current, origin, savedWriteError ? null : target);
+    } }
   }
   function applySaved(item: SavedSearch) {
-    if (clearingPreviews || savedSearchesBusy || !settingsReady) return;
+    if (clearingPreviews || !savedSearchesConfirmed || savedSearchesBusy || !settingsReady) return;
     savedDialog?.close();
     applySearch(item.spec);
   }
   function applySearch(original: SearchSpec) {
     if (clearingPreviews || !settingsReady) return;
+    const origin = document.activeElement;
+    if (original.site !== 'yandere') return;
     const spec = restoredSearch(original, rating);
     site = spec.site;
     queryLimit = spec.limit;
@@ -319,10 +546,10 @@
     restoreDiscovery(spec.discovery);
     query = { tags: spec.tags ?? [], excludedTags: spec.excludedTags ?? [] };
     restoreScoreRange(spec.aggregateScore);
-    restoreDimensions(spec); restoreAspect(spec.aspectRatio);
+    restoreDimensions(spec); restoreAspect(spec.aspectRatio); restoreDates(spec.dateRange);
     searchInput = formatTagSearch(query); searchError = '';
     historyOpen = false;
-    void load(true);
+    void load(true, origin);
   }
   $effect(() => { document.documentElement.dataset.theme = display.theme; });
   onMount(() => {
@@ -379,109 +606,137 @@
   {#if snapshotsOpen}<DatabaseSnapshots recoveryOnly onclose={()=>{snapshotsOpen=false;}} />{/if}
 {:else}
 <header class="app-header">
-  <div class="brand"><h1>{profile.name}</h1><p>{profile.title}</p></div>
+  <div class="brand"><h1>animewallpapers</h1><p>{profile.name}</p></div>
   <div class="header-tools">
-    <TagSearch bind:value={searchInput} {site} {mode} {connection} disabled={!settingsReady || clearingPreviews || popular || site !== 'yandere' || !isTauri()} onsearch={search} />
-    <button class="circle-button" aria-label={text.help} onclick={() => helpDialog?.showModal()}>?</button>
-    <button class="circle-button" data-action="settings" aria-label={text.settings} onclick={() => settingsDialog?.showModal()}>⚙</button>
-    <button class="circle-button account-button" data-action="account" aria-label={text.accountCheck} title={text.accountCheck} disabled={!isTauri()} onclick={() => { accountOpen = true; }}>♙</button>
-    <button data-action="account-collections" disabled={!isTauri()} onclick={() => { accountReadOpen = true; }}>{text.accountReadTitle}</button>
-    <button data-action="downloads" disabled={!isTauri()} onclick={() => { downloadsOpen = true; }}>{text.downloads}</button>
+    <TagSearch bind:this={tagSearch} bind:value={searchInput} {site} {mode} {connection} disabled={!settingsReady || clearingPreviews || site !== 'yandere' || !isTauri()} onsearch={search} />
+    <button class="circle-button" aria-label={text.help} onclick={openHelp}>?</button>
+    <button class="circle-button" data-action="settings" aria-label={text.settings} title={text.settings} onclick={() => settingsDialog?.showModal()}>⚙</button>
+    <button class="circle-button account-button" aria-label={text.accountMenu} title={text.accountMenu} data-action="account-collections" disabled={!isTauri()} onclick={() => { accountReadOpen = true; }}><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></button>
+    <button class="circle-button" aria-label={text.downloads} title={text.downloads} data-action="downloads" disabled={!isTauri()} onclick={() => { downloadsOpen = true; }}>↓</button>
   </div>
 </header>
 <main>
   <section class="browse-heading" aria-label="发现入口">
     <div class="home-entries">
-      <button class="home-entry" class:active={!popular && sort === 'latest'} data-action="latest" disabled={!settingsReady || clearingPreviews} onclick={() => openDiscovery('latest')}>{text.newest}</button>
       {#if site === 'yandere'}
-        <button class="home-entry" class:active={popular} data-action="popular" disabled={!isTauri() || !settingsReady || clearingPreviews} onclick={() => openDiscovery('popular')}>{text.popular}</button>
-        <button class="home-entry" class:active={!popular && sort === 'score'} data-action="score-ranking" disabled={!isTauri() || !settingsReady || clearingPreviews} onclick={() => openDiscovery('score')}>{text.scoreRanking}</button>
+        <button class="home-entry" class:active={popular} aria-pressed={popular} data-action="popular" disabled={!isTauri() || !settingsReady || clearingPreviews} onclick={() => openDiscovery('popular')}>{text.popular}</button>
+        <button class="home-entry" class:active={!popular} aria-pressed={!popular} data-action="latest" disabled={!settingsReady || clearingPreviews} onclick={() => openDiscovery('latest')}>{text.newest}</button>
       {:else}
         {#each profile.entries as entry}<span title={text.discoveryPending}><button class="home-entry" disabled>{entry}<small>{text.pending}</small></button></span>{/each}
       {/if}
     </div>
     <span class="badge">{mode === 'offline' ? text.offline : text.live}</span>
   </section>
-  <section class="toolbar" aria-label="浏览选项">
-    <label>{text.site}<select data-setting="site" bind:value={site} disabled={!settingsReady || clearingPreviews} onchange={siteChanged}><option value="yandere">yande.re</option><option value="konachan">Konachan</option></select></label>
-    <label>{text.sortBy}<select data-setting="sort" bind:value={sort} disabled={!settingsReady || clearingPreviews || popular || site !== 'yandere'} onchange={sortChanged}><option value="latest">{text.postOrder}</option><option value="score">{text.score}</option><option value="area">{text.pixelArea}</option><option value="ratio">{text.aspectRatioOrder}</option></select></label>
-    <label>{text.sortDirection}<select data-setting="direction" bind:value={direction} disabled={!settingsReady || clearingPreviews || popular || site !== 'yandere'} onchange={() => load(true)}><option value="desc">{orderLabel({sort, direction:'desc'})}</option><option value="asc" disabled={sort === 'ratio'}>{orderLabel({sort, direction:'asc'})}</option></select></label>
+  <section class="toolbar browse-toolbar" aria-label="浏览选项">
+    <div class="filter-controls">
+    <label>{text.site}<select data-setting="site" bind:value={site} disabled={!settingsReady || clearingPreviews} onchange={siteChanged}><option value="yandere">yande.re</option><option value="konachan" disabled>Konachan · 暂不可用</option></select></label>
+    {#if !popular}
+    <label>{text.sortBy}<select data-setting="sort" bind:value={sort} disabled={!settingsReady || clearingPreviews || popular || site !== 'yandere'} onchange={sortChanged}><option value="latest">{text.postOrder}</option><option value="score">{text.score}</option><option value="random">{text.random}</option></select></label>
+    {#if sort !== 'random'}<label>{text.sortDirection}<select data-setting="direction" bind:value={direction} disabled={!settingsReady || clearingPreviews || popular || site !== 'yandere'} onchange={() => load(true)}><option value="desc">{orderLabel({sort, direction:'desc'})}</option><option value="asc" disabled={sort === 'ratio'}>{orderLabel({sort, direction:'asc'})}</option></select></label>{/if}
+    {/if}
     <label>{text.contentRating}<select data-setting="rating" bind:value={rating} disabled={!settingsReady || savingRating || clearingPreviews} onchange={ratingChanged}>{#each ratingOptions as value}<option value={value}>{text[value]}</option>{/each}</select></label>
-    <button onclick={() => load()} disabled={loading || !settingsReady || clearingPreviews}>{loading ? text.loading : text.refresh}</button>
-    <button data-action="saved-searches" onclick={() => savedDialog?.showModal()} disabled={!isTauri()}>{text.savedSearches}</button>
-    <button data-action="search-history" onclick={() => { historyOpen = true; }} disabled={!isTauri() || !settingsReady || clearingPreviews}>{text.searchHistory}</button>
-    <button data-action="view-history" onclick={() => { viewHistoryOpen = true; }} disabled={!isTauri() || !settingsReady || clearingPreviews}>{text.viewHistory}</button>
-    <button data-action="local-favorites" onclick={() => { favoritesOpen = true; }} disabled={!isTauri()}>{text.localFavorite}</button>
-  </section>
-  {#if savedSearches.length > 0}<nav class="saved-shortcuts" aria-label={text.savedSearches}>
-    {#each savedSearches as item (item.id)}<button data-saved-search={item.id} disabled={!settingsReady || clearingPreviews || savedSearchesBusy} onclick={() => applySaved(item)}>{item.name}</button>{/each}
-  </nav>{/if}
-  {#if popular}
+    {#if popular}
     <form class="toolbar" onsubmit={(event) => { event.preventDefault(); changePopular(); }}>
-      <label>{text.popularPeriod}<select data-setting="popular-period" bind:value={popularPeriod} onchange={changePopular} disabled={clearingPreviews}>
-        <option value="recent">{text.popularRecent}</option><option value="day">{text.popularDay}</option><option value="week">{text.popularWeek}</option><option value="month">{text.popularMonth}</option>
+      <label>{text.popularPeriod}<select data-setting="popular-period" bind:value={popularPeriod} onchange={selectPeriodKind} disabled={clearingPreviews}>
+        {#if discovery.kind === 'recent'}<option value="recent" disabled>{text.popularRecent}</option>{/if}<option value="day">{text.popularDay}</option><option value="week">{text.popularWeek}</option><option value="month">{text.popularMonth}</option><option value="year">{text.popularYear}</option>
       </select></label>
-      {#if popularPeriod !== 'recent'}<label>{text.popularDate}<input data-setting="popular-date" type="date" min="1970-01-01" max="9999-12-31" bind:value={popularDate} disabled={clearingPreviews} /></label><button disabled={clearingPreviews}>{text.applyFilter}</button>{/if}
+
     </form>
-    <p data-status="discovery">{discoveryLabel({ discovery })}</p>
-    <p class="notice">{text.popularScope} {discovery.kind === 'recent' ? text.popularRecentHint : text.popularCalendarHint}</p>
+    {/if}
+    <button data-action="refresh-list" onclick={() => load(false, document.activeElement)} disabled={loading || !settingsReady || clearingPreviews}>{loading ? text.loading : sort === 'random' ? text.randomBatch : text.refresh}</button>
+    {#if pendingList}<button data-action="stop-list" onclick={stopList}>{text.stopList}</button>{/if}
+    </div>
+    <details class="library-menu" bind:open={libraryOpen}><summary>{text.localLibrary}</summary><div class="library-actions" role="group" aria-label={text.localLibrary}>
+    <button data-action="saved-searches" onclick={() => { libraryOpen = false; savedDialog?.showModal(); }} disabled={!isTauri()}>{text.savedSearches}</button>
+    <button data-action="search-history" onclick={() => { libraryOpen = false; historyOpen = true; }} disabled={!isTauri() || !settingsReady || clearingPreviews}>{text.searchHistory}</button>
+    <button data-action="view-history" onclick={() => { libraryOpen = false; viewHistoryOpen = true; }} disabled={!isTauri() || !settingsReady || clearingPreviews}>{text.viewHistory}</button>
+    <button data-action="local-favorites" onclick={() => { libraryOpen = false; favoritesOpen = true; }} disabled={!isTauri()}>{text.localFavorite}</button>
+    </div></details>
+  </section>
+  <nav class="saved-shortcuts" aria-label={text.savedSearches}>
+    <button data-action="browse-saved" disabled={!isTauri()} onclick={() => savedDialog?.showModal()}>{text.savedSearches} ＋</button>
+    {#each savedSearches as item (item.id)}<button data-saved-search={item.id} disabled={item.spec.site !== 'yandere' || !settingsReady || !savedSearchesConfirmed || clearingPreviews || savedSearchesBusy} onclick={() => applySaved(item)} class:home-shortcut={item.isHome}>{item.isHome ? '⌂ ' : ''}{item.name}</button>{/each}
+  </nav>
+  {#if popular}
+
+    <nav class="period-tabs" aria-label={text.popularPeriod}>
+      <button disabled={periodOffset === 0 || clearingPreviews} onclick={() => { periodOffset = Math.max(0, periodOffset - 8); }}>{text.newerPeriods}</button>
+      {#each periods as period}
+        <button class:active={periodTabs(popularPeriod === 'recent' ? 'day' : popularPeriod, 0, popularDate)[0]?.value === period.value} aria-pressed={periodTabs(popularPeriod === 'recent' ? 'day' : popularPeriod, 0, popularDate)[0]?.value === period.value} disabled={clearingPreviews} onclick={() => selectPeriod(period.value)}>{period.label}</button>
+      {/each}
+      <button disabled={periods.length < 8 || periods.at(-1)?.value === '1970-01-01' || clearingPreviews} onclick={() => { periodOffset += 8; }}>{text.olderPeriods}</button>
+    </nav>
     {#if mode === 'offline'}<p class="notice">{text.popularOfflineHint}</p>{/if}
   {:else}
   <details class="advanced-filters" data-action="advanced-filters">
-  <summary>{text.advancedFilters}{scoreRange || widthRange || heightRange || aspectRange ? ` · ${text.activeFilters}` : ''}</summary>
-  <form class="toolbar score-filter" aria-label={text.scoreFilter} onsubmit={search}>
-    <label>{text.scoreMinimum}<input data-setting="score-min" inputmode="numeric" maxlength="12" bind:value={scoreMin} placeholder={text.unlimited} disabled={!settingsReady || clearingPreviews || site !== 'yandere'} /></label>
-    <label>{text.scoreMaximum}<input data-setting="score-max" inputmode="numeric" maxlength="12" bind:value={scoreMax} placeholder={text.unlimited} disabled={!settingsReady || clearingPreviews || site !== 'yandere'} /></label>
-    <button type="submit" data-action="apply-score" disabled={!settingsReady || clearingPreviews || site !== 'yandere'}>{text.applyFilter}</button>
-    <span class="notice" data-status="score-range">{scoreRangeLabel(scoreRange) || text.scoreRangeHint}</span>
-  </form>
-  <form class="toolbar score-filter" aria-label={text.dimensionFilter} onsubmit={search}>
-    <label>{text.widthMinimum}<input data-setting="width-min" inputmode="numeric" maxlength="6" bind:value={widthMin} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || site !== 'yandere'} /></label>
+  <summary>{text.advancedFilters}{scoreRange || widthRange || heightRange || aspectRange || dateRange ? ` · ${text.activeFilters}` : ''}</summary>
+  <form use:guardFormComposition class="toolbar score-filter" aria-label={text.dimensionFilter} onsubmit={search}>
+    <label>{text.addFilter}<select value="" onchange={event => { const kind = filterKinds.find(item => item === event.currentTarget.value); if (kind) showFilter(kind, true); event.currentTarget.value = ""; }}><option value="">{text.addFilter}</option>{#each filterKinds.filter(kind => !filters.includes(kind)) as kind}<option value={kind}>{filterLabels[kind]}</option>{/each}</select></label>
+    <span class="notice">{text.optionalFilters}</span>
+{#if filters.includes("width")}<fieldset class="filter-condition"><legend>{filterLabels.width}</legend>    <label>{text.widthMinimum}<input data-setting="width-min" inputmode="numeric" maxlength="6" bind:value={widthMin} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || site !== 'yandere'} /></label>
     <label>{text.widthMaximum}<input data-setting="width-max" inputmode="numeric" maxlength="6" bind:value={widthMax} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || site !== 'yandere'} /></label>
-    <label>{text.heightMinimum}<input data-setting="height-min" inputmode="numeric" maxlength="6" bind:value={heightMin} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || site !== 'yandere'} /></label>
+<button type="button" onclick={() => removeFilter("width")} aria-label={`${text.removeFilter}：${filterLabels.width}`}>{text.removeFilter}</button></fieldset>{/if}
+{#if filters.includes("height")}<fieldset class="filter-condition"><legend>{filterLabels.height}</legend>    <label>{text.heightMinimum}<input data-setting="height-min" inputmode="numeric" maxlength="6" bind:value={heightMin} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || site !== 'yandere'} /></label>
     <label>{text.heightMaximum}<input data-setting="height-max" inputmode="numeric" maxlength="6" bind:value={heightMax} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || site !== 'yandere'} /></label>
+<button type="button" onclick={() => removeFilter("height")} aria-label={`${text.removeFilter}：${filterLabels.height}`}>{text.removeFilter}</button></fieldset>{/if}
+{#if filters.includes("aspect")}<fieldset class="filter-condition"><legend>{filterLabels.aspect}</legend>    <label>{text.orientation}<select data-setting="orientation" value={aspectMin === '1.001' && !aspectMax ? 'landscape' : aspectMax === '0.999' && !aspectMin ? 'portrait' : aspectMin === '1' && aspectMax === '1' ? 'square' : 'all'} onchange={event => selectShape(event.currentTarget.value)}><option value="all">{text.allShapes}</option><option value="landscape">{text.landscape}</option><option value="portrait">{text.portrait}</option><option value="square">{text.square}</option></select></label>
+    <label>{text.aspectMinimum}<input data-setting="aspect-min" inputmode="decimal" maxlength="7" bind:value={aspectMin} placeholder={text.unlimited} /></label>
+    <label>{text.aspectMaximum}<input data-setting="aspect-max" inputmode="decimal" maxlength="7" bind:value={aspectMax} placeholder={text.unlimited} /></label>
+<button type="button" onclick={() => removeFilter("aspect")} aria-label={`${text.removeFilter}：${filterLabels.aspect}`}>{text.removeFilter}</button></fieldset>{/if}
+{#if filters.includes("date")}<fieldset class="filter-condition"><legend>{filterLabels.date}</legend>    <label>{text.dateFrom}<input data-setting="date-min" type="date" min="1970-01-01" max="9999-12-31" bind:value={dateMin} /></label>
+    <label>{text.dateTo}<input data-setting="date-max" type="date" min="1970-01-01" max="9999-12-31" bind:value={dateMax} /></label>
+<button type="button" onclick={() => removeFilter("date")} aria-label={`${text.removeFilter}：${filterLabels.date}`}>{text.removeFilter}</button></fieldset>{/if}
+    {#if filters.includes("score")}<fieldset class="filter-condition"><legend>{text.filterScore}</legend><input aria-label={text.scoreMinimum} inputmode="numeric" bind:value={scoreMin} placeholder={text.unlimited} /><input aria-label={text.scoreMaximum} inputmode="numeric" bind:value={scoreMax} placeholder={text.unlimited} /><button type="button" onclick={() => removeFilter("score")}>{text.removeFilter}</button></fieldset>{/if}
     <button type="submit" data-action="apply-dimensions" disabled={!isTauri() || !settingsReady || clearingPreviews || site !== 'yandere'}>{text.applyFilter}</button>
-    <span class="notice" data-status="dimensions">{dimensionsLabel({ width: widthRange, height: heightRange })}</span>
   </form>
-  <p class="notice">{text.dimensionHint}</p>
-  <form class="toolbar score-filter" aria-label={text.aspectFilter} onsubmit={search}>
-    <label>{text.aspectMinimum}<input data-setting="aspect-min" inputmode="decimal" maxlength="7" bind:value={aspectMin} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || site !== 'yandere'} /></label>
-    <label>{text.aspectMaximum}<input data-setting="aspect-max" inputmode="decimal" maxlength="7" bind:value={aspectMax} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || site !== 'yandere'} /></label>
-    <button type="submit" data-action="apply-aspect" disabled={!isTauri() || !settingsReady || clearingPreviews || site !== 'yandere'}>{text.applyFilter}</button>
-    <span class="notice" data-status="aspect">{aspectRangeLabel(aspectRange)}</span>
-  </form>
-  <p class="notice">{text.aspectHint}</p>
-  {#if sort === 'area'}<p class="notice" data-status="area-scope">{text.areaHint}</p>{/if}
-  {#if sort === 'ratio'}<p class="notice" data-status="ratio-scope">{text.ratioHint}</p>{/if}
   </details>
+  {#if appliedFilters.length || searchDraftChanged || searchError}
+    <section class="search-summary" aria-label={text.searchSummary} data-status="search-summary">
+      {#if appliedFilters.length}<p data-status="applied-filters"><strong>{text.appliedFilters}</strong>：{appliedFilters.join(' · ')}</p>{/if}
+      {#if searchDraftChanged}<p class="notice" role="status" data-status="search-draft">{text.searchDraftHint}</p>{/if}
+      <div class="actions">
+        <button data-action="restore-search-draft" disabled={!searchDraftChanged && !searchError || !settingsReady || clearingPreviews} onclick={restoreSearchDraft}>{text.restoreSearchDraft}</button>
+        <button data-action="clear-search-filters" disabled={!settingsReady || clearingPreviews || site !== 'yandere'} onclick={clearSearchFilters}>{text.clearSearchFilters}</button>
+      </div>
+    </section>
   {/if}
-  <div class="browse-status"><p class="notice">{mode === 'offline' ? text.offlineNotice : text.liveNotice}</p>
-  {#if activeConnection && !loading && !error}<p class="notice connection-status" data-connection={activeConnection}>{text.activeConnection}：{activeConnection === 'offline' ? text.offline : text[activeConnection]}{fallbackReason ? ` · ${text.fallback}` : ''}</p>{/if}</div>
-  {#if error}<p role="alert" class="error">{error}</p>{/if}
+  {/if}
+  {#if mode === 'offline' && site === 'yandere'}
+    <div class="offline-entry" data-status="offline-entry">
+      <p class="notice">{text.offlineEntryHint}</p>
+      <button class="primary-button" data-action="go-live" disabled={!isTauri() || !settingsReady || loading || clearingPreviews} onclick={() => { mode = 'live'; void load(true); }}>{text.goLive}</button>
+    </div>
+  {/if}
+  <div class="browse-status">
+  {#if activeConnection && fallbackReason && !loading && !error}<p class="notice connection-status" data-connection={activeConnection}>{text.activeConnection}：{activeConnection === 'offline' ? text.offline : text[activeConnection]}{fallbackReason ? ` · ${text.fallback}` : ''}</p>{/if}</div>
+  {#if appendFailed}<button data-action="retry-next-page" disabled={loading} onclick={retryAppend}>{text.retryReopen}</button>{/if}
+  {#if error}<p role="alert" class="error" data-status="list-error" tabindex="-1">{error}</p>{/if}
   {#if searchError}<p role="alert" class="error">{searchError}</p>{/if}
   {#if querySaveError}<p role="alert" class="error">{querySaveError}</p>{/if}
-  <p class="notice">{text.queryRestoreHint}</p>
-  {#if !popular}<p class="notice search-status">{site === 'yandere' ? mode === 'offline' ? text.offlineSearchHint : text.searchHint : text.searchUnavailable}{formatTagSearch(query) ? ` · ${text.currentSearch}：${formatTagSearch(query)}` : ''}</p>{/if}
-  {#if settingsError}<p role="alert" class="error">{settingsError}</p>{/if}
+  {#if settingsError}<p role="alert" class="error" data-status="rating-save-error">{settingsError}</p><button data-action="retry-save-rating" disabled={savingRating} onclick={() => { void saveRating(); }}>{text.settingsRetrySave}</button>{/if}
+  {#if settingsNotice}<p role="status" class="notice" data-status="rating-save-readback">{settingsNotice}</p>{/if}
   {#if cacheError}<p role="alert" class="error">{cacheError}</p>{/if}
-  <VirtualGrid {posts} {loading} showInfo={display.showInfo} density={display.density} renderPreviews={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE !== '1' || performancePreviewMode !== 'placeholder'} leaseOnly={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' && performancePreviewMode === 'lease-only'} onselect={(post) => { selectedIndex = posts.indexOf(post); }} onpreviewready={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' ? performancePreviewReady : undefined} onpreviewfailure={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' ? performancePreviewFailure : undefined} />
-  {#if !loading && !error && duplicates > 0}<p class="notice" role="status" data-status="duplicates">{text.duplicates}：{duplicates} {text.count}{posts.length === 0 ? ` · ${text.duplicatePage}${canNext ? text.duplicateNext : ''}` : ''}</p>{/if}
-  {#if !loading && !error && received === 0}<p>{text.empty}</p>{/if}
-  {#if popular && !loading && !error}<p class="notice" data-status="popular-end">{text.popularEnd}</p>{/if}
+  {#if listStopped}<p class="notice" role="status" data-status="list-stopped" tabindex="-1">{text.listStopped}</p>{/if}
+  <VirtualGrid bind:this={grid} {posts} {loading} resetKey={gridRevision} onnearend={loadNext} onnearstart={loadPrevious} onposition={gridPosition} showInfo={display.showInfo} density={display.density} renderPreviews={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE !== '1' || performancePreviewMode !== 'placeholder'} leaseOnly={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' && performancePreviewMode === 'lease-only'} onselect={(post) => { selectedIndex = posts.indexOf(post); }} onpreviewready={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' ? performancePreviewReady : undefined} onpreviewfailure={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' ? performancePreviewFailure : undefined} />
+  {#if !loading && !error && duplicates > 0}<p class="notice" role="status" data-status="duplicates" tabindex="-1">{text.duplicates}：{duplicates} {text.count}{posts.length === 0 ? ` · ${text.duplicatePage}${canNext ? text.duplicateNext : ''}` : ''}</p>{/if}
+  {#if !loading && !error && !listStopped && received === 0}<p data-status="empty-list" tabindex="-1">{sort === 'random' ? text.randomEmpty : text.empty}</p>{/if}
+  {#if legacyPopular && !loading && !error && !listStopped}<p class="notice" data-status="popular-end">{text.popularEnd}</p>{/if}
   {#if !loading && !error && mode === 'live' && page === MAX_PAGE}<p class="notice">{text.pageLimit}</p>{/if}
-  <footer><span>第 {page} 页 · {posts.length} {text.count}</span><div><button data-action="previous-page" disabled={loading || clearingPreviews || page === 1} onclick={() => { page--; void load(); }}>{text.previous}</button><button data-action="next-page" disabled={loading || clearingPreviews || !canNext || !!error} onclick={() => { page++; void load(); }}>{text.next}</button></div></footer>
+  <footer><span>第 {visiblePage} 页 · {pageWindow.length > 1 ? `已加载 ${pageWindow[0].page}–${pageWindow[pageWindow.length - 1].page} 页 · ` : ''}{posts.length} {text.count}{loading ? ` · ${text.loading}` : ''}</span><div><button data-action="previous-page" disabled={loading || clearingPreviews || (pageWindow[0]?.page ?? page) === 1} onclick={() => changePage(-1)}>{text.previous}</button><button data-action="next-page" disabled={loading || clearingPreviews || !canNext || !!error} onclick={() => changePage(1)}>{text.next}</button></div></footer>
 </main>
 
 <dialog bind:this={settingsDialog} class="settings-panel" aria-labelledby="settings-title">
   <div class="panel-heading"><h2 id="settings-title">{text.settings}</h2><button class="circle-button" aria-label={text.close} onclick={() => settingsDialog?.close()}>×</button></div>
   <p class="notice">{text.settingsHint}</p>
+  <section class="device-support"><h3>{text.supportedDevices}</h3><p>{text.supportedDeviceCurrent}</p><p class="notice">{text.supportedDevicePending}</p></section>
   <label>{text.data}<select data-setting="mode" bind:value={mode} disabled={!settingsReady || clearingPreviews} onchange={() => load(true)}><option value="offline">{text.offline}</option><option value="live">{text.live}</option></select></label>
   <label>{text.connection}<select data-setting="connection" bind:value={connection} disabled={mode === 'offline' || clearingPreviews} onchange={() => load(true)}><option value="auto">{text.auto}</option><option value="api">{text.api}</option><option value="webpage">{text.webpage}</option></select></label>
   <label class="checkbox-label"><input data-setting="show-info" type="checkbox" bind:checked={display.showInfo} disabled={!settingsReady || savingDisplay || !isTauri()} onchange={displayChanged} />{text.showInfo}</label>
   <label>{text.theme}<select data-setting="theme" bind:value={display.theme} disabled={!settingsReady || savingDisplay || !isTauri()} onchange={displayChanged}><option value="system">{text.systemTheme}</option><option value="light">{text.lightTheme}</option><option value="dark">{text.darkTheme}</option></select></label>
   <label>{text.density}<select data-setting="density" bind:value={display.density} disabled={!settingsReady || savingDisplay || !isTauri()} onchange={displayChanged}><option value="compact">{text.compact}</option><option value="standard">{text.standard}</option><option value="spacious">{text.spacious}</option></select></label>
   <p class="notice">{text.displayPreference}</p>
-  {#if displayError}<p role="alert" class="error">{displayError}</p>{/if}
+  {#if displayError}<p role="alert" class="error" data-status="display-save-error">{displayError}</p><button data-action="retry-save-display" disabled={savingDisplay} onclick={() => { void displayChanged(); }}>{text.settingsRetrySave}</button>{/if}
+  {#if displayNotice}<p role="status" class="notice" data-status="display-save-readback">{displayNotice}</p>{/if}
   <button data-action="clear-previews" onclick={clearPreviews} disabled={loading || !settingsReady || clearingPreviews || !isTauri()}>{clearingPreviews ? text.clearingPreviews : text.clearPreviews}</button>
   {#if cacheError}<p class="error">{cacheError}</p>{/if}
   <p class="notice">{text.themeHint}</p>
@@ -489,36 +744,59 @@
 </dialog>
 <dialog bind:this={helpDialog} class="help-panel" aria-labelledby="help-title">
   <div class="panel-heading"><h2 id="help-title">{text.help}</h2><button class="circle-button" aria-label={text.close} onclick={() => helpDialog?.close()}>×</button></div>
-  <p>{text.helpBody}</p><p>{text.gridKeyboardHint}</p><p class="notice">{text.helpLimit}</p>
+  <p class="about-version" data-app-version={appInfo.version}><strong>{appInfo.name}</strong> · {appInfo.version}</p>
+  {#if buildIdentityBusy}<p class="notice" role="status" data-status="build-identity-loading">{text.buildIdentityLoading}</p>{/if}
+  {#if buildIdentityError}<p class="error" role="alert" data-status="build-identity-error">{buildIdentityError}</p><button data-action="retry-build-identity" disabled={buildIdentityBusy} onclick={readBuildIdentity}>{text.retryBuildIdentity}</button>{/if}
+  {#if buildIdentity}
+    <details class="program-identity" data-running-build={buildIdentity.sha256}>
+      <summary>{text.buildIdentity} · {buildIdentity.sha256.slice(0, 12)}</summary>
+      <p class="notice">{text.buildIdentityHint}</p>
+      <p>{text.programVersion}：<span data-program-version>{buildIdentity.version}</span></p>
+      <code data-program-sha256>{buildIdentity.sha256}</code>
+    </details>
+    {#if buildIdentity.version !== appInfo.version}<p class="error" role="alert" data-status="build-version-mismatch">{text.buildVersionMismatch}</p>{/if}
+  {/if}
+  <h3>{text.helpBrowsing}</h3>
+  <p>{text.helpBody}</p><p>{text.gridKeyboardHint}</p>
+  <details class="help-section"><summary>{text.helpAvailableScope}</summary><p class="notice">{text.helpLimit}</p></details>
+  <details class="help-section" data-help="privacy"><summary>{text.privacyTitle}</summary><p>{text.privacyLocal}</p><p>{text.privacyNetwork}</p><p>{text.privacyAccount}</p><p class="notice">{text.privacySharing}</p></details>
+  <details class="help-section" data-help="recovery"><summary>{text.upgradeRecoveryTitle}</summary><p>{text.upgradeBackup}</p><p>{text.upgradeRestore}</p><p class="notice">{text.upgradeExternalFiles}</p></details>
 </dialog>
-<dialog bind:this={savedDialog} class="saved-panel" aria-labelledby="saved-title">
+<dialog bind:this={savedDialog} class="saved-panel" aria-labelledby="saved-title" onclose={() => { ++savedFeedbackRevision; }}>
   <div class="panel-heading"><h2 id="saved-title">{text.savedSearches}</h2><button class="circle-button" data-action="close-saved" aria-label={text.close} onclick={() => savedDialog?.close()}>×</button></div>
   <p class="notice">{text.savedHint}</p>
-  <form onsubmit={(event) => { event.preventDefault(); void changeSaved({ kind: 'create', name: savedName, spec: currentSearch() }); }}>
-    <label>{text.searchName}<input data-setting="saved-name" bind:value={savedName} maxlength="120" disabled={!savedSearchesReady || savedSearchesBusy} /></label>
-    <button data-action="create-saved" type="submit" disabled={!savedSearchesReady || savedSearchesBusy || loading || !!error || savedSearches.length >= 20}>{text.saveCurrentSearch}</button>
+  <form use:guardFormComposition onsubmit={(event) => { event.preventDefault(); void changeSaved({ kind: 'create', name: savedName, spec: currentSearch() }); }}>
+    <label>{text.searchName}<input data-setting="saved-name" bind:value={savedName} maxlength="120" disabled={!savedSearchesConfirmed || savedSearchesBusy} /></label>
+    <button data-action="create-saved" type="submit" disabled={!savedSearchesConfirmed || savedSearchesBusy || loading || !!error || savedSearches.length >= 20}>{text.saveCurrentSearch}</button>
   </form>
-  {#if savedSearchesError}<p role="alert" class="error">{savedSearchesError}</p>{/if}
+  <div tabindex="-1" data-status="saved-feedback">
+  {#if savedNotice}<p class="notice" role="status" data-status="saved-result">{savedNotice}</p>{/if}
+  {#if savedSearchesError || savedWriteError}<p role="alert" class="error" data-status="saved-error">{savedSearchesError || savedWriteError}</p>{#if savedSearchesReady && !savedSearchesConfirmed}<p class="notice" data-status="saved-stale">{text.savedStateStale}</p>{/if}{/if}
+  {#if savedWriteError}<p class="notice" role="status" data-status="saved-write-error">{text.savedWriteUnconfirmed}</p>{/if}
+  {#if !savedSearchesBusy && !savedSearchesConfirmed}<p class="notice" data-status="saved-unknown">{text.savedReadRequired}</p>{/if}
+  {#if savedSearchesBusy}<p role="status" data-status="saved-loading">{savedSearchesReading ? text.loading : text.saving}</p>{/if}
+  </div>
+  {#if savedDirtyCount}<p class="notice" role="status" data-status="saved-drafts">{savedDirtyCount} · {text.savedDraftHint}</p>{/if}
   <button data-action="reload-saved" disabled={savedSearchesBusy} onclick={readSavedSearches}>{text.refresh}</button>
-  {#if savedSearchesReady && savedSearches.length === 0}<p>{text.noSavedSearches}</p>{/if}
-  <ol class="saved-list">
+  {#if savedSearchesConfirmed && !savedSearchesBusy && savedSearches.length === 0}<p data-status="saved-empty">{text.noSavedSearches}</p>{/if}
+  <ol class="saved-list" aria-busy={savedSearchesBusy}>
     {#each savedSearches as item, index (item.id)}<li data-saved-id={item.id}>
-      <label>{text.searchName}<input bind:value={savedDrafts[item.id]} maxlength="120" disabled={savedSearchesBusy} /></label>
+      <label>{text.searchName}<input data-setting="saved-rename-name" bind:value={savedDrafts[item.id]} maxlength="120" disabled={savedSearchesBusy} /></label>
+      {#if savedDrafts[item.id] !== item.name}<div class="saved-name-draft" data-saved-name-draft><p class="notice">{text.savedStoredName}：{item.name}</p><button data-action="restore-saved-name" disabled={savedSearchesBusy} onclick={event => restoreSavedName(item, event.currentTarget.closest('li')?.querySelector('input'))}>{text.restoreSavedName}</button></div>{/if}
       <p class="notice">{siteProfiles[item.spec.site].name} · {formatTagSearch({ tags: item.spec.tags ?? [], excludedTags: item.spec.excludedTags ?? [] }) || discoveryLabel(item.spec)} · {text[item.spec.rating]} · {item.spec.discovery?.kind === 'recent' || item.spec.discovery?.kind === 'calendar' ? text.scoreDescending : orderLabel(item.spec)}{item.spec.aggregateScore ? ` · ${scoreRangeLabel(item.spec.aggregateScore)}` : ''}{dimensionsLabel(item.spec) ? ` · ${dimensionsLabel(item.spec)}` : ''}{item.spec.aspectRatio ? ` · ${aspectRangeLabel(item.spec.aspectRatio)}` : ''}</p>
       <div class="saved-actions">
-        <button data-action="home-saved" aria-pressed={item.isHome} disabled={savedSearchesBusy} onclick={() => changeSaved({ kind: 'setHome', id: item.isHome ? null : item.id })}>{item.isHome ? text.cancelHomeSearch : text.setHomeSearch}</button>
-        <button data-action="apply-saved" disabled={!settingsReady || savedSearchesBusy || clearingPreviews} onclick={() => applySaved(item)}>{text.applySearch}</button>
-        <button data-action="rename-saved" disabled={savedSearchesBusy} onclick={() => changeSaved({ kind: 'rename', id: item.id, name: savedDrafts[item.id] })}>{text.renameSearch}</button>
-        <button data-action="replace-saved" disabled={savedSearchesBusy || loading || !!error} onclick={() => changeSaved({ kind: 'replace', id: item.id, spec: currentSearch() })}>{text.replaceSearch}</button>
-        <button data-action="move-saved-up" disabled={savedSearchesBusy || index === 0} onclick={() => changeSaved({ kind: 'move', id: item.id, direction: 'up' })}>{text.moveUp}</button>
-        <button data-action="move-saved-down" disabled={savedSearchesBusy || index === savedSearches.length - 1} onclick={() => changeSaved({ kind: 'move', id: item.id, direction: 'down' })}>{text.moveDown}</button>
-        <button data-action="delete-saved" disabled={savedSearchesBusy} onclick={() => changeSaved({ kind: 'delete', id: item.id })}>{text.removeSearch}</button>
+        <button data-action="apply-saved" disabled={item.spec.site !== 'yandere' || !savedSearchesConfirmed || !settingsReady || savedSearchesBusy || clearingPreviews} onclick={() => applySaved(item)}>{text.applySearch}</button>
+        <button data-action="home-saved" disabled={item.spec.site !== 'yandere' || !savedSearchesConfirmed || savedSearchesBusy} onclick={() => changeSaved({ kind: 'setHome', id: item.isHome ? null : item.id })}>{item.isHome ? text.cancelHomeSearch : text.setHomeSearch}</button>
+        <button data-action="rename-saved" disabled={!savedSearchesConfirmed || savedSearchesBusy} onclick={() => changeSaved({ kind: 'rename', id: item.id, name: savedDrafts[item.id] })}>{text.renameSearch}</button>
+        <button data-action="replace-saved" disabled={!savedSearchesConfirmed || savedSearchesBusy || loading || !!error} onclick={() => changeSaved({ kind: 'replace', id: item.id, spec: currentSearch() })}>{text.replaceSearch}</button>
+        <button data-action="move-saved-up" disabled={!savedSearchesConfirmed || savedSearchesBusy || index === 0} onclick={() => changeSaved({ kind: 'move', id: item.id, direction: 'up' })}>{text.moveUp}</button>
+        <button data-action="move-saved-down" disabled={!savedSearchesConfirmed || savedSearchesBusy || index === savedSearches.length - 1} onclick={() => changeSaved({ kind: 'move', id: item.id, direction: 'down' })}>{text.moveDown}</button>
+        <button data-action="delete-saved" disabled={!savedSearchesConfirmed || savedSearchesBusy} onclick={() => changeSaved({ kind: 'delete', id: item.id })}>{text.removeSearch}</button>
       </div>
     </li>{/each}
   </ol>
 </dialog>
-{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={site === 'yandere'} onsearch={(tag) => applyImageTag(site, tag)} onclose={() => { selectedIndex = null; }} />{/if}
-{#if accountOpen}<AccountCheck initialSite={site} onclose={() => { accountOpen = false; }} />{/if}
+{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={site === 'yandere'} onsearch={(tag) => applyImageTag(site, tag)} onclose={finishGridViewer} />{/if}
 {#if accountReadOpen}<AccountRead initialSite={site} {rating} onsearch={applyImageTag} onclose={() => { accountReadOpen = false; }} />{/if}
 {#if downloadsOpen}<Downloads {mode} {connection} onclose={() => { downloadsOpen = false; }} />{/if}
 {#if snapshotsOpen}<DatabaseSnapshots onclose={()=>{snapshotsOpen=false;}} />{/if}

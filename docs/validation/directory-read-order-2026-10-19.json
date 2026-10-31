@@ -1,0 +1,308 @@
+{
+  "date": "2026-10-19",
+  "tasks": [
+    "M3-02",
+    "M3-03",
+    "M5-02"
+  ],
+  "passed": true,
+  "red": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "5c93acd94b95ca2bbaad148a8951b812170e403ba3344e19c73fd8bd27a54c6c",
+    "passed": false,
+    "timed_out": false,
+    "exit_code": 1,
+    "receipt": {
+      "passed": false,
+      "mode": "offline",
+      "posts": 1,
+      "decoded": 0,
+      "stage": "directory-read-old-reply",
+      "alert": "{\"message\":\"directory-read-assertion\",\"rememberDisabled\":false,\"remembered\":\"true\"}",
+      "connection": "isolated-real-directory-preferences-held-old-reply"
+    },
+    "audit": {
+      "passed": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "local_favorites": 0,
+        "download_directory_permission": 0
+      }
+    }
+  },
+  "green": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "af2fc2bad9d281bde678ba586faeea93ecccb45f3b84839bed737c76cac56830",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 7,
+      "decoded": 0,
+      "stage": "directory-read-order-complete",
+      "alert": "",
+      "connection": "isolated-real-directory-preferences-held-old-reply"
+    },
+    "audit": {
+      "passed": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "local_favorites": 0,
+        "download_directory_permission": 0
+      }
+    }
+  },
+  "fix": "下载目录偏好读取绑定目录操作代次；切换目录和记住操作推进代次，旧回执不能改写当前external／remembered／restoreError。",
+  "method": "独立XDG，创建并明确记住固定私有测试目录，挂起已取得的旧偏好；界面切回默认目录并读到新状态后精确释放旧回执。另验关闭旧面板、后端切回默认、重开新面板及旧回执隔离。",
+  "checks": {
+    "native": 7,
+    "desktop_tools": 19,
+    "download_frontend_tests": 17,
+    "svelte": "0 errors / 0 warnings",
+    "strict_clippy_all_features": "passed",
+    "fmt": "passed"
+  },
+  "source_snapshot": ".tools/runtime/directory-read-source-2026-10-19",
+  "source_sha256": {
+    "src/lib/Downloads.svelte": "0e9d481f7d8e21c2a6749ff00259105cd1af88a1c782092f44e8a3edfe6467c0",
+    "src-tauri/src/lib.rs": "83f722212335aefd375122781873f47c0af6ee5ac35717245b15e401b412c2e0",
+    "src-tauri/src/directory_read_validation.rs": "2536ba252e06dfb32a0050b8c59597ef2b3d9dfccc44e3592c5f625d36c2af32",
+    "scripts/webview-directory-read-order.js": "0149bf5de82bbb14ffc303d6069d4d13edcdb2d69d46b418915abafbed5eb3c4",
+    "scripts/measure_identity.py": "4ce0ca3c2286517b17acf6695ae23c2d789f0aa2e20b3578c3d62e31401ee0ed",
+    "scripts/desktop_test.py": "70380b3c959a77d22c8fd136302a9471be7c57d7002baa1394561b8da7eeec95"
+  },
+  "limits": [
+    "非原生选择器／实体输入或实际打开目录证据",
+    "无源站／CDN／真实账号或日常数据",
+    "默认目录撤销后的许可0行与业务0行、完整性／外键审计通过；原生反例后端已正确撤销，错误仅在前端",
+    "普通j包保留，target当前诊断构建，后续集成恢复普通Release"
+  ],
+  "unknown_state_followup_2026_10_20": {
+    "date": "2026-10-20",
+    "tasks": [
+      "M3-02",
+      "M3-03",
+      "M5-02"
+    ],
+    "method": "真实隔离目录与SQLite许可；smoke钩子仅挂起/拒绝读取或真实提交后丢失记住/撤销回执；不操作原生选择器。",
+    "before": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "2b58760ee907076d0cad2bab9bf6feec364a62f0380be758ec68627668ae2d15",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 6,
+        "decoded": 0,
+        "stage": "directory-read-initial-failure",
+        "alert": "{\"message\":\"directory-read-assertion\",\"rememberDisabled\":true,\"remembered\":\"false\"}",
+        "connection": "isolated-real-directory-preferences-held-old-reply"
+      },
+      "audit": {
+        "passed": false,
+        "failure": "directory_read_unexpected_rows"
+      }
+    },
+    "first_after": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "43e764a9329970a34e42478605c4869ee4346f10628f470a0bd1c86032e30343",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 11,
+        "decoded": 0,
+        "stage": "directory-write-lost-readback",
+        "alert": "{\"message\":\"directory-read-assertion\",\"rememberDisabled\":true,\"remembered\":null}",
+        "connection": "isolated-real-directory-preferences-held-old-reply"
+      },
+      "audit": {
+        "passed": false,
+        "failure": "directory_read_unexpected_rows"
+      }
+    },
+    "first_after_failure": "测试等待在Svelte更新前提前完成；修正为等本次directory-error及操作结束。此失败保留，未改生产实现掩盖。",
+    "final": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "995ea60a80258da48e2483593f0b9331795af2eb0baa114eca40866e825bea5b",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 15,
+        "decoded": 0,
+        "stage": "directory-read-order-complete",
+        "alert": "",
+        "connection": "isolated-real-directory-preferences-held-old-reply"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "fix": "目录路径及偏好读回全部验证成功才恢复已确认状态；读取未知无aria-pressed，暂停记住和打开，保留原位只读重试。提交回执失败读回真实状态，失败不沿用旧值，也不推断未提交。切换/取消目录后同样读回，旧代次与关闭保护保留。",
+    "checks": {
+      "downloads_model": 18,
+      "desktop_tools": 24,
+      "svelte": "0 errors / 0 warnings",
+      "fmt": "passed",
+      "strict_clippy": "passed; existing vendor glib warnings retained"
+    },
+    "source_snapshot": ".tools/runtime/directory-read-unknown-final2-source-2026-10-20",
+    "source_sha256": {
+      "src/lib/Downloads.svelte": "a3d6b52224bd02954ecd6c266e20dea2529601657c08a0b567fed57be9707a04",
+      "src/lib/download-preference.ts": "eaea38f75f2b865a91de4a6c3835f2373867d911ff4b441b3cc7dfe804c89c57",
+      "src/lib/text.ts": "28c5de820ba1b5afd8f1c5f67b7457de98674633ce740a77e76b498a4cd04500",
+      "scripts/downloads.test.ts": "36019d01c7e248ff8cc3e36ca88a3f9edcf48ce146b1721f4a41dd61c738a5de",
+      "src-tauri/src/lib.rs": "cba9c4285d62d5246d8f6f2a47f676396df34547c64fd482d2fbf8b7f345c2b5",
+      "src-tauri/src/directory_read_validation.rs": "15a27e820b277b750b90f17ad063d5c1bcc888468ad1c9428c904bd8dc723935",
+      "scripts/webview-directory-read-order.js": "8d7d59276726aabcfcb532c391b0c9a9ab3276d0cdbb9d0ae645bbce6fadd671",
+      "scripts/measure_identity.py": "db590405a2dc45d6c7d776a504a3465e8cd0e8093cf7c60ed069841f827f579e",
+      "scripts/desktop_test.py": "4a477ea9c7537b2be0d18d535fde01c39e848147ffdaeb9d20f621f243f6c284"
+    },
+    "limitations": [
+      "合成IPC故障，不是实际磁盘失败或实体选择器验收",
+      "没有真实账号、源站、系统打开或跨平台验收"
+    ],
+    "ordinary_release_and_package": {
+      "report": "final-local-package-2026-10-20.json",
+      "batch": "N",
+      "ordinary_sha256": "e03bc109c1bf76acf02402e98e9ad60e30a478c759ccf8d3b018c074f810c7c6",
+      "status": "built/packaged/isolated M->N upgrade passed"
+    }
+  },
+  "canonical_path_2026_10_22": {
+    "scope": "M3-01/02，Linux真实目录规范化后复核UTF-8／3500字节；许可签发前拒绝不支持的路径，原下载／导出选择保持",
+    "red": {
+      "log": ".tools/runtime/canonical-directory-red-2026-10-22.log",
+      "passed": 1,
+      "failed": 2,
+      "cause": "短UTF-8别名解析到非UTF-8或超长规范路径仍获许可"
+    },
+    "green": {
+      "filesystem_tests": 3,
+      "persistent_permission_test": 1,
+      "downloads_model_tests": 18,
+      "types": "0 errors / 0 warnings",
+      "full_frontend_and_tools": "passed",
+      "strict_clippy": "passed; existing vendor glib 34 warnings",
+      "persistent_permission": "real SQLite: previous current/remembered directory preserved after rejected canonical selection",
+      "rust_ordinary": {
+        "passed": 626,
+        "ignored": 13
+      },
+      "rust_all_features": {
+        "passed": 667,
+        "ignored": 13
+      },
+      "ordinary_release": "build passed; no post-build CLI/marker/native verification before quota pause"
+    },
+    "source_snapshot": ".tools/runtime/canonical-directory-final-source-2026-10-22",
+    "sources_sha256": {
+      "src-tauri/src/downloads/directory.rs": "9cb96b5006b550aa1b1af82a9d0f9228bc13cad36a28fb8a8ef80e0885d83d50",
+      "src-tauri/src/downloads/manager.rs": "aa82c188419c8a7f360996e9547bd2770d0173dac8ed29edb36fc4dda59771f6",
+      "src-tauri/src/lib.rs": "63c5b1530cd74a6427a901893e9e0e1c0075c85e5d41d6c126cbf509f8fb3f05",
+      "src/lib/download-state.ts": "774586ca9cb90cc35707ecce44b14716843115a91e60bbaa224d9b0aea22f7c1",
+      "src/lib/text.ts": "6b2da9d8cf4f50909bbcbac335485ab47dd1fdd4dc94b6d514cc5dbe6aa6b157",
+      "scripts/downloads.test.ts": "8e4f9dfde73fe942c9f5d4d5136cf739e7a1868a157d34df19d1958a196ea769",
+      "scripts/measure_trial_paths.py": "0e6f0cbd64366f1e31459e8defdfb69f69d63ab0e471a4fa36d26914bafea32e",
+      "scripts/trial_paths_test.py": "dc537fb34b143993fffdb8366a8d7ac3c8274ae62eff050db7f0c1d24f9a8034",
+      "scripts/package_trial.py": "344437a68f6a67849c30425484923ad961dac2df71a1b8ce0b1a8ec79248584f",
+      "scripts/package_trial_test.py": "53c6308d7f14de1561da7a69e9720f41780569ccb1c2ee683ffde667aefed337",
+      "package.json": "d72480ac52ea58d5b9d542b18474ee8ed87513cf7e81596343b08d15bf5cdb32",
+      "package-lock.json": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
+      "src-tauri/Cargo.toml": "8db0973017850cb802bc4fd1be7c6cc138524e17fc9cf0cfc1e1fe496450d806",
+      "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
+      "docs/ARCHITECTURE.md": "97d90ce7d83698d1032280ea14f09baa834e8d6aa0d4d591dc7e44482d8bf23c",
+      "CHANGELOG.md": "7af0092080fd48a3d8bf812f432342d4c268d1b10c91ac34584b50b1ba4f4be6"
+    },
+    "limits": [
+      "真实原生选择器／GUI未验，沿用桌面locked阻碍，不修改锁屏或机械重试",
+      "仅本轮Linux目录和SQLite夹具，无账号／源站或日常数据",
+      "最后普通Release已构建，未生成新包或运行其CLI／标志检查／模块审视；旧P不含最后目录修复"
+    ],
+    "initial_source_snapshot": ".tools/runtime/canonical-directory-source-2026-10-22"
+  },
+  "feedback_2026_10_27": {
+    "change": "下载目录重新读取、选择／默认／记住与系统打开后的结果定位；重新读取清除旧操作错误；显式busy操作显示等待，不因每秒后台轮询闪烁。",
+    "result": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "f1a897505ccc13530d1f59f21926615660b0973cac064de7149f1de22731d2c0",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 24,
+        "decoded": 0,
+        "stage": "directory-read-order-complete",
+        "alert": "",
+        "connection": "isolated-real-directory-preferences-held-old-reply"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "checks": [
+      "type0errors/warnings",
+      "18 download unit tests",
+      "36 desktop and17 download validator tests",
+      "changed JS syntax and diff-check"
+    ],
+    "limits": [
+      "隔离真实目录与本地授权、挂起／丢失回执；非原生选择器或系统应用实际呈现。"
+    ]
+  }
+}

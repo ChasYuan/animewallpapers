@@ -1,0 +1,117 @@
+{
+  "date": "2026-10-18",
+  "tasks": [
+    "M5-05",
+    "M5-06"
+  ],
+  "passed": true,
+  "scope": "Local native stage package and same-path program replacement only; no full P0, arbitrary directory relocation, account or platform acceptance",
+  "current_source_sha256": {
+    "src/App.svelte": "bf1abb0129488868b7c14468374cb6434e72b554d93b59a9ceb93ceb1c0f0368",
+    "src/lib/text.ts": "2f3283be9e5bbfdfed878b7b2f730ec96d0c286c24f99b0a4a2d5b40837cbd28",
+    "src/app.css": "3650024e37db2c21486ccc19840ec5792e379b0a18f81d208c7aa671d71b98ab",
+    "src/vite-env.d.ts": "f27d64f2dd323b09b84ff58d75f609286d13c45639c0d3eceffd604041e0e4d4",
+    "vite.config.ts": "82c74438e56345a5769f21ef8f8e9ce3e7e198ea04f063c52480d3b1ee289f26",
+    "scripts/release-info.mjs": "6c349aefdacdf1a12934de7309c9f81f79c42f74dd7e2912bd0d00350cbcafa1",
+    "scripts/release-info.test.mjs": "bfc38ec6d5502f85ced021a01bcba58e6e3dd9b8ebac43f50fcb1e340c8ac685",
+    "scripts/package_trial.py": "bfcc969cae81b912a0b6e940a1d4e249ae68aca96cb5f11b5c9adf0a26b626d9",
+    "scripts/package_trial_test.py": "9e4b3bf174afda5dc5ff6dd6a09ff703a5b8e6fafbe88785577a208864a74c95",
+    "scripts/measure_trial_upgrade.py": "8223b2a9f2ebc2e28fdccc0e94093918c235aab91a403c99c0fb51e45cd991c6",
+    "scripts/trial_upgrade_test.py": "90362d2ca2650be24be61493517584413b48d18554c8ef12a1d7d073215a6fa2",
+    "scripts/webview-layout-smoke.js": "abe4774c0741e48c55fdcb8b5122b614a5aafd3c35b9cbcfb8fb02043034f750",
+    "docs/PRIVACY.md": "736ec3b5164f017ccd3510dd62ad44ec316aa8331f32c4fef69af5fe12f5c970",
+    "docs/UPGRADE_RECOVERY.md": "3c79db0a1eb0048c1e42339fe2a1d75da0747ad1590ef31eaa4f4b3913d58803",
+    "CHANGELOG.md": "564aee3bfddd14ed29536fb151b8998ad6107758798059e967d85254d551671b"
+  },
+  "package": {
+    "directory": "/home/user/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-18-c",
+    "archive": "/home/user/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-18-c.tar.gz",
+    "archive_sha256": "1e23d5a6b14176803c48098d455d022cb86d1d5779f1e3f17eeba2e0d728c556",
+    "archive_bytes": 8032433,
+    "binary_sha256": "78dc447786fcb392844c5b9a4c65f6acb3ddb36b0f7586bb5fd3430585c204a7",
+    "files": 15
+  },
+  "package_audit": {
+    "archive_files": 15,
+    "manifest_bound_files": 14,
+    "runtime_absent": true,
+    "digests_verified": true,
+    "known_launcher_verified": true,
+    "version": "0.1.0"
+  },
+  "layout": {
+    "report": ".tools/runtime/release-guide-layout-2026-10-18-b/report.json",
+    "binary_sha256": "7160820b0d6a13a6e9c20806ac2e331bdefa30ce8cfeb9eaedc7d4c0879ecb1b",
+    "cases": 18,
+    "panel_checks": 36,
+    "help_sections_expanded": 3,
+    "passed": true
+  },
+  "upgrade": {
+    "report": ".tools/runtime/trial-upgrade-2026-10-18-a/report.json",
+    "passed": true,
+    "scope": "在全新隔离安装目录更换本机阶段包；不移动runtime，不读取日常数据。; own-PID visible native windows, no physical input; test processes stopped with SIGTERM",
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "previous_sha256": "27a89cb00f37ac64c4a212143d8c6b06126b7f01d50e3932cc8a68e9747a4ba6",
+    "candidate_sha256": "78dc447786fcb392844c5b9a4c65f6acb3ddb36b0f7586bb5fd3430585c204a7",
+    "phases": [
+      {
+        "name": "candidate",
+        "settings_favorite_preference_preserved": true,
+        "pending_paused_once": true,
+        "partial_preserved": true,
+        "runtime_identity_preserved": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0
+      },
+      {
+        "name": "candidate-restart",
+        "settings_favorite_preference_preserved": true,
+        "pending_paused_once": true,
+        "partial_preserved": true,
+        "runtime_identity_preserved": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0
+      }
+    ],
+    "source_packages_unchanged": true,
+    "backup_preserved": true,
+    "account_rows": 0,
+    "sync_rows": 0,
+    "not_tested": [
+      "GUI close event",
+      "full runtime relocation",
+      "active recovery-profile selection",
+      "real accounts or real downloads",
+      "physical input or cross-platform upgrade"
+    ]
+  },
+  "checks": {
+    "svelte": "0 errors, 0 warnings",
+    "frontend_test_files": 13,
+    "release_info_tests": 4,
+    "package_preflight_tests": 4,
+    "upgrade_manifest_tests": 5,
+    "full_validation_tools": true,
+    "rust_ordinary_reused": "589 passed / 12 ignored, unchanged Rust business source from earlier UI delivery",
+    "license_archive_check": {
+      "packages": 425,
+      "local": 380,
+      "supplement": 7,
+      "missing_installed": 3,
+      "not_installed": 35
+    },
+    "ordinary_release_seconds": 27.63,
+    "syntax_diff": true
+  },
+  "limitations": [
+    "first help layout batch toggled already-open sections closed on the second theme; b only opens closed sections and retains strict three-open-section assertion",
+    "package includes core offline guides and license materials; repository traceability links require the source tree",
+    "version guard checks source declarations, not binary-to-source reproducibility",
+    "trial processes stopped with SIGTERM, not a physical GUI close event",
+    "application release license, three installed license texts, 35 uninstalled platform package texts and complete platform/security acceptance remain pending"
+  ]
+}

@@ -408,10 +408,13 @@
       // Esc也应保留尚未完成的写入。
       const cancelled=new Event('cancel',{cancelable:true});viewer().dispatchEvent(cancelled);
       if(!cancelled.defaultPrevented || !viewer()) throw new Error('Esc未阻止提前关闭');
-      await waitFor(()=>viewer()?.querySelector('[role="alert"]') && !viewer().querySelector('[data-action="toggle-favorite"]').disabled);
+      await waitFor(()=>viewer()?.querySelector('[role="alert"]') && viewer().querySelector('[data-action="retry-favorite-state"]'));
+      if(!viewer().querySelector('[data-action="toggle-favorite"]').disabled) throw new Error('收藏写入未知仍可继续切换');
       if(!viewer().textContent.includes('已暂停自动关闭') || !selected()) throw new Error('失败被关闭隐藏或原行消失');
       const afterFailure=await window.__TAURI_INTERNALS__.invoke('get_local_favorites',{query:{site:'yandere',rating:'all',tag:null,before:null,limit:48}});
       if(!afterFailure.items.some(item=>String(item.postId)===oldId)) throw new Error('失败取消删除了原收藏');
+      viewer().querySelector('[data-action="retry-favorite-state"]').click();
+      await waitFor(()=>!viewer().querySelector('[data-action="toggle-favorite"]').disabled);
       viewer().querySelector('[data-action="toggle-favorite"]').click();await new Promise(requestAnimationFrame);
       viewer().querySelector('[data-action="close-viewer"]').click();
       await waitFor(()=>!viewer() && !selected() && favorites().querySelector('ol').getAttribute('aria-busy')==='false');
@@ -442,7 +445,7 @@
       const opener=document.querySelector('.post-card .preview');opener.focus();opener.click();
       await waitFor(()=>viewer()?.querySelector('img') && isDecoded(viewer().querySelector('img')));
       const image=viewer().querySelector('img');const resource=image.src;
-      if(viewer().querySelector('.output-actions').querySelectorAll('button').length!==1 || !viewer().querySelector('[data-action="save-preview"]'))throw new Error('详情仍有废弃的禁用保存占位');
+      if([...viewer().querySelector('.output-actions').querySelectorAll('button')].map(button=>button.dataset.action).join()!=='save-preferred,toggle-favorite' || !viewer().querySelector('[data-action="save-preview"]'))throw new Error('详情主要操作或明确保存版本丢失');
       const details=viewer().querySelector('[data-file-variants]');details.querySelector('summary').click();
       if(!viewer().querySelector('[data-action="open-post-link"]').disabled || !viewer().querySelector('[data-action="open-source-link"]').disabled)throw new Error('离线网页链接未禁用');
       if(!viewer().querySelector('[data-artist-tags]').textContent.includes('尚无已确认的画师标签') || [...viewer().querySelectorAll('.viewer-tags small')].some(node=>node.textContent!=='类型未确认'))throw new Error('离线标签类型被推断');
@@ -559,8 +562,10 @@
       const before=JSON.stringify([await read(),await read('konachan')]);
       document.querySelector('[data-action="local-favorites"]').click();await waitFor(()=>panel()?.querySelector('ol').getAttribute('aria-busy')==='false');
       const reopen=()=>panel().querySelector('[data-favorite-id="1270237"] [data-action="reopen-favorite"]');
-      stage='saved-reopen-cancel';reopen().click();await waitFor(()=>panel().querySelector('[data-action="cancel-reopen"]'));
+      stage='saved-reopen-cancel';reopen().focus();reopen().click();await waitFor(()=>panel().querySelector('[data-action="cancel-reopen"]'));
+      await waitFor(()=>document.activeElement===panel().querySelector('[data-action="cancel-reopen"]'));
       panel().querySelector('[data-action="cancel-reopen"]').click();await waitFor(()=>!panel().querySelector('[data-action="cancel-reopen"]'));
+      await waitFor(()=>document.activeElement===reopen());
       await invoke('cancel_saved_post');
       stage='saved-reopen-favorite';reopen().focus();reopen().click();
       await waitFor(()=>viewer()?.querySelector('img') && isDecoded(viewer().querySelector('img')));
@@ -581,6 +586,11 @@
       panel().querySelector('[data-action="close-favorites"]').click();await waitFor(()=>!panel());
       stage='saved-reopen-history';document.querySelector('[data-action="view-history"]').click();await waitFor(()=>history()?.querySelector('ol').getAttribute('aria-busy')==='false');
       const button=history().querySelector('[data-action="reopen-history-post"]');const historyPost=button.closest('li').dataset.viewPostId;button.focus();button.click();
+      await waitFor(()=>history().querySelector('[data-action="cancel-reopen"]'));
+      await waitFor(()=>document.activeElement===history().querySelector('[data-action="cancel-reopen"]'));
+      history().querySelector('[data-action="cancel-reopen"]').focus();history().querySelector('[data-action="cancel-reopen"]').click();
+      await waitFor(()=>document.activeElement===button&&!history().querySelector('[data-action="cancel-reopen"]'));
+      await invoke('cancel_saved_post');button.click();
       await waitFor(()=>viewer()?.querySelector('img') && isDecoded(viewer().querySelector('img')));
       viewer().querySelector('[data-action="close-viewer"]').click();await waitFor(()=>!viewer());
       await waitFor(()=>document.activeElement===history().querySelector(`[data-view-post-id="${historyPost}"] [data-action="reopen-history-post"]`));
@@ -620,7 +630,8 @@
       // 合成KeyboardEvent不会执行浏览器默认Enter点击，显式触发同一原生按钮。
       original.click();await waitFor(()=>document.querySelector('.image-viewer[open] img') && isDecoded(document.querySelector('.image-viewer img')));
       document.querySelector('[data-action="close-viewer"]').click();await waitFor(()=>!document.querySelector('.image-viewer'));
-      if(document.activeElement!==original || viewport.scrollTop!==top) throw new Error('返回未保留图片焦点／锚点');
+      if(document.activeElement!==original) { stage+='-focus-lost'; throw new Error('返回未保留图片焦点'); }
+      if(viewport.scrollTop!==top) { stage+='-anchor-moved'; throw new Error('返回未保留滚动锚点'); }
       await move('Home',0,{ctrlKey:true});
       stage='keyboard-refresh-focus';
       // 同一轮事件切换分级并将焦点交回网格，检验替换数据时的焦点回退。
@@ -1220,6 +1231,7 @@
       }
     }
     if (requestedMode === 'pagination') {
+      // ANIMEWALLPAPER_MAIN_PAGE_FOCUS_V1：主列表失败／重复页／实际图片分别定位。
       // 显式测试构建由 Rust 重放分页夹具与首次失败；不请求源站／CDN。
       const viewport = document.querySelector('.grid-viewport');
       const previous = document.querySelector('[data-action="previous-page"]');
@@ -1234,22 +1246,27 @@
       await waitFor(() => ready() && viewport.dataset.total === '2' && duplicates());
       if (next.disabled || !previous.disabled) throw new Error('第一页导航错误');
       stage = 'pagination-failure';
-      next.click();
+      next.focus(); next.click();
       await waitFor(() => ready() && document.querySelector('[role="alert"]'));
       if (!next.disabled || !document.querySelector('footer').textContent.includes('第 2 页')) throw new Error('失败后可跳过未完成页');
+      await waitFor(() => document.activeElement === document.querySelector('[data-status="list-error"]'));
       stage = 'pagination-retry';
-      document.querySelector('.toolbar button').click();
+      document.querySelector('[data-action="refresh-list"]').focus();document.querySelector('[data-action="refresh-list"]').click();
       await waitFor(() => ready() && duplicates() && viewport.dataset.total === '0');
       if (document.querySelector('[role="alert"]') || next.disabled || !duplicates().textContent.includes('本页图片均已出现')) throw new Error('重复页无法继续或误报空结果');
+      await waitFor(() => document.activeElement === duplicates());
       stage = 'pagination-next';
-      next.click();
+      next.focus();next.click();
       await waitFor(() => ready() && viewport.dataset.total === '1');
       if (!next.disabled || previous.disabled) throw new Error('末页导航错误');
+      await waitFor(() => document.activeElement === document.querySelector('[data-grid-index="0"]'));
       stage = 'pagination-back';
-      previous.click();
+      previous.focus();previous.click();
       await waitFor(() => ready() && viewport.dataset.total === '0' && !next.disabled);
-      previous.click();
+      await waitFor(() => document.activeElement === duplicates());
+      previous.focus();previous.click();
       await waitFor(() => ready() && viewport.dataset.total === '2' && previous.disabled);
+      await waitFor(() => document.activeElement === document.querySelector('[data-grid-index="0"]'));
       stage = 'pagination-reset';
       document.querySelector('[data-action="settings"]').click();
       selector.value = 'offline'; selector.dispatchEvent(new Event('change', { bubbles: true }));

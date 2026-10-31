@@ -1,0 +1,147 @@
+{
+  "date": "2026-10-18",
+  "passed": true,
+  "scope": "M1-01/M2-01: accepted query generation persisted through IPC to serial storage worker; stale/duplicate cache/history commits ignored",
+  "hypothesis": "A previously accepted query whose save arrives after a newer successful save can replace the startup cache and history order.",
+  "variable": "Hold only the initial save before Storage; newer accepted query and all database behavior remain real.",
+  "runs": {
+    "query-save-baseline-2026-10-18": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "39232dbd852d5b8539a768cb515f744215ffd7043f021757ce3999bd2918f040",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "query-save-old-released-query-save-assertion",
+        "alert": "{\"name\":\"Error\",\"message\":\"query-save-assertion\",\"state\":{\"attempts\":2,\"completed\":2,\"waiting\":false},\"observedTags\":[],\"cards\":2}",
+        "connection": "query-save-success-attempts-2-completed-2"
+      },
+      "audit": {
+        "quick_check": "ok",
+        "foreign_key_errors": 0,
+        "cached_tags": [],
+        "history_tags": [
+          [],
+          [
+            "tattoo"
+          ]
+        ],
+        "other_business_rows": {
+          "downloads": 0,
+          "saved_searches": 0,
+          "local_favorites": 0,
+          "account_mirror": 0,
+          "sync_operations": 0
+        }
+      }
+    },
+    "query-save-success-2026-10-18": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "4813b9b5cbc87c9df81dee376933325edbbe72f30c8ea83cc88a12a3de2dabc4",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 5,
+        "decoded": 0,
+        "stage": "query-save-order-success-complete",
+        "alert": "",
+        "connection": "query-save-success-attempts-2-completed-2"
+      },
+      "audit": {
+        "quick_check": "ok",
+        "foreign_key_errors": 0,
+        "cached_tags": [
+          "tattoo"
+        ],
+        "history_tags": [
+          [
+            "tattoo"
+          ]
+        ],
+        "other_business_rows": {
+          "downloads": 0,
+          "saved_searches": 0,
+          "local_favorites": 0,
+          "account_mirror": 0,
+          "sync_operations": 0
+        }
+      }
+    },
+    "query-save-failure-2026-10-18": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "4813b9b5cbc87c9df81dee376933325edbbe72f30c8ea83cc88a12a3de2dabc4",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 5,
+        "decoded": 0,
+        "stage": "query-save-order-failure-complete",
+        "alert": "",
+        "connection": "query-save-failure-attempts-1-completed-1"
+      },
+      "audit": {
+        "quick_check": "ok",
+        "foreign_key_errors": 0,
+        "cached_tags": [],
+        "history_tags": [
+          []
+        ],
+        "other_business_rows": {
+          "downloads": 0,
+          "saved_searches": 0,
+          "local_favorites": 0,
+          "account_mirror": 0,
+          "sync_operations": 0
+        }
+      }
+    }
+  },
+  "source_snapshot": ".tools/runtime/query-save-source-2026-10-18",
+  "sources_sha256": {
+    "src/App.svelte": "222112b688317989cc3279722ec1035ef559c17ec04385783d6563cf2c5eba82",
+    "src-tauri/src/storage.rs": "07ccf340a94aa857ca9867ae999904290610224e0ed3f6f98c0c14392c9d8cc5",
+    "src-tauri/src/lib.rs": "83877099aaeaf13af0cd72739818a63b5e8fdee28831e9d14ff32892ea43b7a8",
+    "src-tauri/src/query_save_validation.rs": "c90208836345c1be0ad9a77e5d59c697087a796dd8f377f8a8738209499bfa0d",
+    "scripts/webview-query-save-order.js": "c2fdc445c6c4b40181c9adad7bbae5866c0eace969ab33e45e71189fe52a0135",
+    "scripts/webview-recovery-selection-smoke.js": "bca9f09d3133790e08454c473a76e8bca33eab6fcf7ba0bfc2c2d30520cb8953",
+    "scripts/measure_identity.py": "2befa1602a6426aba4666f4b0616fb4e36b0288ac86c6ea9720596ebd641948e",
+    "scripts/desktop_test.py": "af9567529c2fc59688a46d84ec78f6177763f2976f3139adb79ed56c97abf6c7"
+  },
+  "checks": {
+    "actor_risk_tests": 5,
+    "clippy": "all targets/all features -D warnings passed; existing vendor warnings retained",
+    "svelte": "0 errors, 0 warnings",
+    "frontend_full": "passed",
+    "rust_full": {
+      "ordinary_passed": 613,
+      "all_features_passed": 651,
+      "ignored_each": 12
+    }
+  },
+  "limits": [
+    "Offline synthetic DOM input with delayed IPC only; no physical keyboard/IME, real source/account or cross-platform evidence.",
+    "Watermark is per storage actor and advances on successful save; no database format/migration change.",
+    "An obsolete delayed commit does not create history; failed newer query leaves the earlier successful query eligible.",
+    "Internal unversioned Rust save API remains for existing backend callers; production UI IPC now requires a safe positive generation.",
+    "Ordinary g final integrated package verified separately in final-local-package-2026-10-18.json; older e/f retained."
+  ]
+}

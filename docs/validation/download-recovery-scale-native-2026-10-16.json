@@ -1,0 +1,19 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "7282e81c3e4a6374e7a838af73fc887e3300451bfe9690904da025b5f3fce99d",
+  "readiness": "own-pid-wm-state-normal",
+  "passed": true,
+  "duplicate_exit": 1,
+  "duplicate_refused": true,
+  "duplicate_page_started": null,
+  "first_survived": true,
+  "pending_unchanged": true,
+  "partial_preserved": true,
+  "lock_preserved": true,
+  "restart_ready": true,
+  "interrupted_paused": true,
+  "restart_partial_preserved": true
+}

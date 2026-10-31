@@ -5,6 +5,64 @@ use tokio::sync::Mutex;
 pub(super) static TEST_GATE: Mutex<()> = Mutex::const_new(());
 
 #[test]
+fn ipc_task_ids_preserve_i64_storage_and_reject_rounded_json_numbers() {
+    for id in [1, 9_007_199_254_740_991, 9_007_199_254_740_992, i64::MAX] {
+        assert!(validate_ipc_task_id(id).is_ok());
+    }
+    for id in [i64::MIN, -1, 0] {
+        assert_eq!(validate_ipc_task_id(id).unwrap_err().code, "invalid_input");
+    }
+    for id in [9_007_199_254_740_992, i64::MAX] {
+        assert!(
+            serde_json::from_value::<crate::storage::ipc_integer::Integer>(serde_json::json!(id))
+                .is_err()
+        );
+        assert_eq!(
+            serde_json::from_value::<crate::storage::ipc_integer::Integer>(serde_json::json!(
+                id.to_string()
+            ))
+            .unwrap()
+            .0,
+            id
+        );
+    }
+}
+
+#[test]
+fn completion_wakes_the_caller_only_after_actual_file_work_releases_its_slot() {
+    use std::{
+        future::Future,
+        pin::Pin,
+        task::{Context, Poll, Wake, Waker},
+    };
+    struct Observe {
+        slots: Arc<Semaphore>,
+        at_wake: AtomicU64,
+    }
+    impl Wake for Observe {
+        fn wake(self: Arc<Self>) {
+            self.at_wake
+                .store(self.slots.available_permits() as u64, Ordering::SeqCst);
+        }
+    }
+    let slots = Arc::new(Semaphore::new(1));
+    let permit = slots.clone().try_acquire_owned().unwrap();
+    let observer = Arc::new(Observe {
+        slots,
+        at_wake: AtomicU64::new(u64::MAX),
+    });
+    let (sender, mut receiver) = oneshot::channel();
+    let waker = Waker::from(observer.clone());
+    assert!(matches!(
+        Pin::new(&mut receiver).poll(&mut Context::from_waker(&waker)),
+        Poll::Pending
+    ));
+    complete_file_worker(permit, sender, Err(AppError::cancelled()));
+    assert_eq!(observer.at_wake.load(Ordering::SeqCst), 1);
+    assert_eq!(receiver.try_recv().unwrap().unwrap_err().code, "cancelled");
+}
+
+#[test]
 fn storage_full_quota_and_permissions_are_classified_without_os_message_or_path() {
     use std::io::ErrorKind;
     for (kind, code) in [
@@ -335,6 +393,33 @@ async fn two_workers_are_bounded_and_released_after_real_cleanup() {
     replacement.cancel().await.unwrap();
     assert_eq!(directory.files(), 0);
     settled().await;
+}
+
+#[tokio::test]
+async fn failed_initialization_preserves_its_error_and_leaves_both_slots_ready() {
+    let _gate = TEST_GATE.lock().await;
+    settled().await;
+    let directory = Directory::new();
+    let target = directory.0.join("yandere-9-original.jpg");
+    fs::write(&target, b"keep").unwrap();
+    for _ in 0..32 {
+        assert!(
+            matches!(FileTransaction::start(directory.0.clone(), spec(9)).await,
+            Err(error) if error.code == "download_exists")
+        );
+        assert_eq!(WORKERS.available_permits(), 2);
+        let first = FileTransaction::start(directory.0.clone(), spec(1))
+            .await
+            .unwrap();
+        let second = FileTransaction::start(directory.0.clone(), spec(2))
+            .await
+            .unwrap();
+        first.cancel().await.unwrap();
+        second.cancel().await.unwrap();
+        assert_eq!(WORKERS.available_permits(), 2);
+    }
+    assert_eq!(fs::read(target).unwrap(), b"keep");
+    assert_eq!(directory.files(), 1);
 }
 
 #[tokio::test]

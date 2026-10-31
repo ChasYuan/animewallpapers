@@ -1,0 +1,620 @@
+{
+  "date": "2026-10-18",
+  "task": "M2-09",
+  "passed": true,
+  "scope": "CachyOS KDE Wayland via Xwayland, WebKitGTK at DPR 1.5; offline native WebView synthetic interactions and own-window composite snapshots; no real account, source or physical input verification",
+  "sources_sha256": {
+    "src/App.svelte": "bcedd39cb22df9dc66066e727b4c70c3addb2b850d47bd9723657ec5d7771737",
+    "src/app.css": "49bbca8929ece40f20749790645733928dcc26fdfbef1f0bad7d6b5d2aa956c1",
+    "src/lib/ImageViewer.svelte": "38f06b70c9c20110c6e584de78b8214df0d710096ca700b811aa5dd0b4f20087",
+    "src/lib/TagSearch.svelte": "f53aacbe9ee58e47bbb232a8947dc08338795e1f116190c13576cf55e228dbcf",
+    "src/lib/Downloads.svelte": "d5e07da0aaea5134bd6a424b5488e9c3df527d2d58118d4bf764b2805cce6024",
+    "src/lib/text.ts": "7135a99758ef9cf99d2c6dad5400153aa824d06ecf96b295a3392cf7745a9897",
+    "scripts/webview-layout-smoke.js": "2edef88201073019f03f0efc736a85f85a4a8cdd69ac93d1fdf55815518fa5ef",
+    "scripts/webview-smoke.js": "391e3b867cdcc636aec176fbf1f2480b0de305df7d7879b1020a02ded23fc242"
+  },
+  "artifacts": {
+    "layout": {
+      "report": ".tools/runtime/ui-polish-layout-2026-10-18-d/report.json",
+      "binary_sha256": "ac94f71e4907cfea4be5012c46f63959c60205f838223df85be62399518f0508",
+      "passed": true
+    },
+    "viewer": {
+      "report": ".tools/runtime/ui-polish-render-2026-10-18-g/summary.json",
+      "binary_sha256": "a68030e4e6aeb606f9c59f59ddb1b2dbdda8c85bae822d22071c12dab8452ef3",
+      "passed": true
+    },
+    "flows": {
+      "report": ".tools/runtime/ui-polish-flows-2026-10-18-g/report.json",
+      "binary_sha256": "a68030e4e6aeb606f9c59f59ddb1b2dbdda8c85bae822d22071c12dab8452ef3",
+      "passed": true
+    },
+    "save_preference": {
+      "report": ".tools/runtime/download-preference-ui-polish-2026-10-18-g/report.json",
+      "binary_sha256": "a68030e4e6aeb606f9c59f59ddb1b2dbdda8c85bae822d22071c12dab8452ef3",
+      "passed": true
+    },
+    "ordinary_lifecycle": {
+      "report": ".tools/runtime/ui-polish-native-2026-10-18-g/report.json",
+      "binary_sha256": "bcc5c98a5f1f273bab0b7d6501b7fe5901b89c311f45080288e0ebd39611306d",
+      "passed": true
+    }
+  },
+  "layout": {
+    "cases": 18,
+    "panel_checks": 36,
+    "themes": [
+      "light",
+      "dark",
+      "system"
+    ],
+    "densities": [
+      "compact",
+      "standard",
+      "spacious"
+    ],
+    "css_width_range": [
+      266,
+      1000
+    ],
+    "dpr": 1.5,
+    "minimum_grid_height": 93,
+    "scope": "d batch shared shell and nine dialogs; final changes afterward confined to viewer info partition, quality copy and metadata chip palette"
+  },
+  "contrasts": {
+    "light": [
+      11.34,
+      5.09,
+      5.23,
+      6.21,
+      6.55
+    ],
+    "dark": [
+      10.85,
+      8.61,
+      5.41,
+      9.45,
+      8.9
+    ],
+    "method": "WCAG relative luminance formula for text/muted/selected/primary/error pairs; not a full accessibility audit"
+  },
+  "offline_checks": {
+    "svelte": "0 errors, 0 warnings",
+    "frontend_test_files": 13,
+    "rust_passed": 589,
+    "rust_ignored": 12,
+    "validation_tools": true,
+    "performance_tools": true,
+    "javascript_syntax": true
+  },
+  "database_audits": [
+    {
+      "case": "layout",
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "downloads": 0,
+        "local_favorites": 0,
+        "account_mirror": 0,
+        "sync_operations": 0
+      }
+    },
+    {
+      "case": "viewer",
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "downloads": 0,
+        "local_favorites": 0,
+        "account_mirror": 0,
+        "sync_operations": 0
+      }
+    },
+    {
+      "case": "flows",
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "downloads": 0,
+        "local_favorites": 0,
+        "account_mirror": 0,
+        "sync_operations": 0
+      }
+    },
+    {
+      "case": "save_preference",
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "downloads": 0,
+        "local_favorites": 0,
+        "account_mirror": 0,
+        "sync_operations": 0
+      }
+    }
+  ],
+  "limitations": [
+    "a layout batch failed grid visibility at 266x266 CSS pixels; short-window header fixed and b/d batches passed",
+    "e generic-flow launcher expected a recovery-specific terminal stage; preserved failure report, f/g validate the generic script complete terminal stage explicitly",
+    "physical keyboard/pointer, real source/account/download/portal and cross-platform acceptance remain pending",
+    "prior b trial archive unchanged; latest ordinary binary in project target; no publishing"
+  ],
+  "hidpi_2026_10_21": {
+    "scope": "M2-09，同一已通过交互修复的smoke程序，以进程级GTK缩放补高DPI／窄窗证据",
+    "environment": {
+      "GDK_SCALE": "2",
+      "GDK_DPI_SCALE": "1",
+      "GDK_BACKEND": "x11",
+      "WEBKIT_DISABLE_DMABUF_RENDERER": "1"
+    },
+    "official_scaling_reference": "https://docs.gtk.org/gtk3/x11.html",
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "6aaa6a2b5acbcc89bc67b74c64704c8e90a123a03d78f1f7c9a22f4546b2985b",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 18,
+        "decoded": 0,
+        "stage": "layout-complete",
+        "alert": "",
+        "connection": "visible-native-resize",
+        "layout": [
+          {
+            "width": 266,
+            "height": 266,
+            "dpr": 3.0,
+            "density": "compact",
+            "theme": "light",
+            "gridHeight": 93,
+            "controls": 7,
+            "gridVisible": true,
+            "headerInside": true,
+            "horizontalOverflow": false,
+            "mounted": 2
+          },
+          {
+            "width": 266,
+            "height": 266,
+            "dpr": 3.0,
+            "density": "standard",
+            "theme": "dark",
+            "gridHeight": 93,
+            "controls": 7,
+            "gridVisible": true,
+            "headerInside": true,
+            "horizontalOverflow": false,
+            "mounted": 2
+          },
+          {
+            "width": 266,
+            "height": 266,
+            "dpr": 3.0,
+            "density": "spacious",
+            "theme": "system",
+            "gridHeight": 93,
+            "controls": 7,
+            "gridVisible": true,
+            "headerInside": true,
+            "horizontalOverflow": false,
+            "mounted": 2
+          },
+          {
+            "width": 426,
+            "height": 320,
+            "dpr": 3.0,
+            "density": "compact",
+            "theme": "light",
+            "gridHeight": 112,
+            "controls": 7,
+            "gridVisible": true,
+            "headerInside": true,
+            "horizontalOverflow": false,
+            "mounted": 3
+          },
+          {
+            "width": 426,
+            "height": 320,
+            "dpr": 3.0,
+            "density": "standard",
+            "theme": "dark",
+            "gridHeight": 112,
+            "controls": 7,
+            "gridVisible": true,
+            "headerInside": true,
+            "horizontalOverflow": false,
+            "mounted": 3
+          },
+          {
+            "width": 426,
+            "height": 320,
+            "dpr": 3.0,
+            "density": "spacious",
+            "theme": "system",
+            "gridHeight": 112,
+            "controls": 7,
+            "gridVisible": true,
+            "headerInside": true,
+            "horizontalOverflow": false,
+            "mounted": 2
+          },
+          {
+            "width": 600,
+            "height": 400,
+            "dpr": 3.0,
+            "density": "compact",
+            "theme": "light",
+            "gridHeight": 140,
+            "controls": 7,
+            "gridVisible": true,
+            "headerInside": true,
+            "horizontalOverflow": false,
+            "mounted": 3
+          },
+          {
+            "width": 600,
+            "height": 400,
+            "dpr": 3.0,
+            "density": "standard",
+            "theme": "dark",
+            "gridHeight": 140,
+            "controls": 7,
+            "gridVisible": true,
+            "headerInside": true,
+            "horizontalOverflow": false,
+            "mounted": 3
+          },
+          {
+            "width": 600,
+            "height": 400,
+            "dpr": 3.0,
+            "density": "spacious",
+            "theme": "system",
+            "gridHeight": 140,
+            "controls": 7,
+            "gridVisible": true,
+            "headerInside": true,
+            "horizontalOverflow": false,
+            "mounted": 3
+          },
+          {
+            "width": 700,
+            "height": 466,
+            "dpr": 3.0,
+            "density": "compact",
+            "theme": "light",
+            "gridHeight": 163,
+            "controls": 7,
+            "gridVisible": true,
+            "headerInside": true,
+            "horizontalOverflow": false,
+            "mounted": 3
+          },
+          {
+            "width": 700,
+            "height": 466,
+            "dpr": 3.0,
+            "density": "standard",
+            "theme": "dark",
+            "gridHeight": 163,
+            "controls": 7,
+            "gridVisible": true,
+            "headerInside": true,
+            "horizontalOverflow": false,
+            "mounted": 3
+          },
+          {
+            "width": 700,
+            "height": 466,
+            "dpr": 3.0,
+            "density": "spacious",
+            "theme": "system",
+            "gridHeight": 163,
+            "controls": 7,
+            "gridVisible": true,
+            "headerInside": true,
+            "horizontalOverflow": false,
+            "mounted": 3
+          },
+          {
+            "width": 733,
+            "height": 506,
+            "dpr": 3.0,
+            "density": "compact",
+            "theme": "light",
+            "gridHeight": 177,
+            "controls": 7,
+            "gridVisible": true,
+            "headerInside": true,
+            "horizontalOverflow": false,
+            "mounted": 3
+          },
+          {
+            "width": 733,
+            "height": 506,
+            "dpr": 3.0,
+            "density": "standard",
+            "theme": "dark",
+            "gridHeight": 177,
+            "controls": 7,
+            "gridVisible": true,
+            "headerInside": true,
+            "horizontalOverflow": false,
+            "mounted": 3
+          },
+          {
+            "width": 733,
+            "height": 506,
+            "dpr": 3.0,
+            "density": "spacious",
+            "theme": "system",
+            "gridHeight": 177,
+            "controls": 7,
+            "gridVisible": true,
+            "headerInside": true,
+            "horizontalOverflow": false,
+            "mounted": 3
+          },
+          {
+            "width": 1000,
+            "height": 633,
+            "dpr": 3.0,
+            "density": "compact",
+            "theme": "light",
+            "gridHeight": 180,
+            "controls": 7,
+            "gridVisible": true,
+            "headerInside": true,
+            "horizontalOverflow": false,
+            "mounted": 3
+          },
+          {
+            "width": 1000,
+            "height": 633,
+            "dpr": 3.0,
+            "density": "standard",
+            "theme": "dark",
+            "gridHeight": 180,
+            "controls": 7,
+            "gridVisible": true,
+            "headerInside": true,
+            "horizontalOverflow": false,
+            "mounted": 3
+          },
+          {
+            "width": 1000,
+            "height": 633,
+            "dpr": 3.0,
+            "density": "spacious",
+            "theme": "system",
+            "gridHeight": 180,
+            "controls": 7,
+            "gridVisible": true,
+            "headerInside": true,
+            "horizontalOverflow": false,
+            "mounted": 3
+          }
+        ]
+      }
+    },
+    "composited_pixel_summary": {
+      "schema_version": 1,
+      "variant": null,
+      "post_id": null,
+      "image_format": "jpeg",
+      "passed": true,
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "6aaa6a2b5acbcc89bc67b74c64704c8e90a123a03d78f1f7c9a22f4546b2985b",
+      "pillow_version": "13.0.0",
+      "comparison_method": "fixed SVG flat colors; 3x3 median; minimum4; maximum channel error6; hidden must fail",
+      "scope": "offline SVG; WebKit visible-region composited pixels, not compositor/display presentation or physical input",
+      "workflow": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 3,
+        "decoded": 3,
+        "stage": "render-complete",
+        "alert": "",
+        "connection": "native-webkit-composited-offline-fixture"
+      },
+      "duplicate_capture_refused": true,
+      "database_integrity": "ok",
+      "business_counts": {
+        "downloads": 0,
+        "local_favorites": 0,
+        "sync_operations": 0
+      },
+      "source_unchanged": true
+    },
+    "captures": [
+      {
+        "receipt": {
+          "capture": "grid",
+          "width": 2200,
+          "height": 1520,
+          "bytes": 273987,
+          "sha256": "ce929b8955ee16b798e43ec4fb18aff7c42619995769dfad264d181c2d22bd3e",
+          "geometry": {
+            "x": 25.000000000000018,
+            "y": 288.53453660549076,
+            "width": 219.77084350585935,
+            "height": 123.93092678901844,
+            "viewportWidth": 733.0,
+            "viewportHeight": 506.0,
+            "clipX": 24.0,
+            "clipY": 262.5,
+            "clipWidth": 685.3333740234375,
+            "clipHeight": 152.0,
+            "dpr": 3.0
+          }
+        },
+        "pixel_comparison_passed": true,
+        "samples": 8
+      },
+      {
+        "receipt": {
+          "capture": "viewer",
+          "width": 2200,
+          "height": 1520,
+          "bytes": 285022,
+          "sha256": "37c41b8c9046c99e4397937e0295f272732efc4ab68c1cf285882a6c5c9b8c0c",
+          "geometry": {
+            "x": 207.59314534505208,
+            "y": 85.0,
+            "width": 318.14708333333334,
+            "height": 179.40625,
+            "viewportWidth": 733.0,
+            "viewportHeight": 506.0,
+            "clipX": 17.0,
+            "clipY": 85.0,
+            "clipWidth": 699.3333740234375,
+            "clipHeight": 179.40625,
+            "dpr": 3.0
+          }
+        },
+        "pixel_comparison_passed": true,
+        "samples": 8
+      },
+      {
+        "receipt": {
+          "capture": "zoom",
+          "width": 2200,
+          "height": 1520,
+          "bytes": 285823,
+          "sha256": "aa311613598bed1e743eb3f9deb3fee351b643a1e0f1010bfce7fe4836fc81e4",
+          "geometry": {
+            "x": 167.82474466959636,
+            "y": 62.58333587646485,
+            "width": 397.68385416666666,
+            "height": 224.2578125,
+            "viewportWidth": 733.0,
+            "viewportHeight": 506.0,
+            "clipX": 17.0,
+            "clipY": 85.0,
+            "clipWidth": 699.3333740234375,
+            "clipHeight": 179.40625,
+            "dpr": 3.0
+          }
+        },
+        "pixel_comparison_passed": true,
+        "samples": 6
+      },
+      {
+        "receipt": {
+          "capture": "hidden",
+          "width": 2200,
+          "height": 1520,
+          "bytes": 265362,
+          "sha256": "0ae221db34de4c687ef83f669929059d6b92ed76da1a22844da98e9793590f32",
+          "geometry": {
+            "x": 167.82474466959636,
+            "y": 62.58333587646485,
+            "width": 397.68385416666666,
+            "height": 224.2578125,
+            "viewportWidth": 733.0,
+            "viewportHeight": 506.0,
+            "clipX": 17.0,
+            "clipY": 85.0,
+            "clipWidth": 699.3333740234375,
+            "clipHeight": 179.40625,
+            "dpr": 3.0
+          }
+        },
+        "pixel_comparison_passed": false,
+        "samples": 6
+      },
+      {
+        "receipt": {
+          "capture": "returned",
+          "width": 2200,
+          "height": 1520,
+          "bytes": 285022,
+          "sha256": "37c41b8c9046c99e4397937e0295f272732efc4ab68c1cf285882a6c5c9b8c0c",
+          "geometry": {
+            "x": 207.59314534505208,
+            "y": 85.0,
+            "width": 318.14708333333334,
+            "height": 179.40625,
+            "viewportWidth": 733.0,
+            "viewportHeight": 506.0,
+            "clipX": 17.0,
+            "clipY": 85.0,
+            "clipWidth": 699.3333740234375,
+            "clipHeight": 179.40625,
+            "dpr": 3.0
+          }
+        },
+        "pixel_comparison_passed": true,
+        "samples": 8
+      }
+    ],
+    "render_full_report": ".tools/runtime/render-hidpi-2x-2026-10-21/summary.json",
+    "source_snapshot": ".tools/runtime/hidpi-ui-source-2026-10-21",
+    "sources_sha256": {
+      "src/App.svelte": "bb738b4b41f4b6c0d6d8c3523a5926525905d12a73c4178f2284faabaa55509d",
+      "src/app.css": "f07e61d1b18814a8caca5283c4834c7da237e89b16133556bec2b827b8bfb3ae",
+      "src/lib/ImageViewer.svelte": "873cb54ac3b2c5ba93274cd967b1b601eb097085433a50f729679373e9b0ee4f",
+      "scripts/webview-layout-smoke.js": "abe4774c0741e48c55fdcb8b5122b614a5aafd3c35b9cbcfb8fb02043034f750",
+      "scripts/measure_identity.py": "3e01cc3b53183565dd61647ca0760ddd44042924bb235b8b8f294ac5ff9f46a2",
+      "scripts/measure_render_validation.py": "5a86f02fd302fd75067e76a8d09fa3fbf077cbaf2e60a855731c58663d229323",
+      "scripts/webview-render-validation.js": "1495e2526cdcbdbdf0ef31c4b06d20b5aa082b2245b3a32f4958d85c4695ecfc"
+    },
+    "visual_review": "本窗口viewer合成PNG可读、图片与固定底栏未遮挡，信息区独立滚动；未采集桌面",
+    "limits": [
+      "实际devicePixelRatio为3，不把GDK_SCALE=2称作最终2倍DPR",
+      "18组布局与36次面板为合成操作，不代表实体键鼠／触控板",
+      "本窗口合成像素非显示器呈现，未改宿主显示／全局环境",
+      "未使用账号或源站，普通Release待集成、O原包保留"
+    ]
+  },
+  "post_1_0_ui_stars_2026_10_31": {
+    "date": "2026-10-31",
+    "scope": "Codex浏览器：真实Svelte组件，合成IPC与自绘SVG，无真实账号、源站或原生WebKit输入",
+    "fixture": ".tools/runtime/ui-refresh-preview.html",
+    "passed": true,
+    "checks": [
+      "默认请求site=yandere、mode=live、rankedPeriod/day/2026-10-31、score/desc、page=1；分级沿用设置",
+      "主界面只保留登录与账号入口；Konachan选项disabled；设置展示本机支持与未验平台",
+      "打开详情自动读取合成账号评分2；点击1、2、3分别review→confirm→probe读回，对应星级与3星收藏显示",
+      "unknown回执只出现一次confirm调用，显示未确认／先核验，不显示成功或自动重发",
+      "837×837、1366×900、600×800布局检查；宽窗右栏、窄窗上下滚动，主图／星级／退出可访问",
+      "修复星级CSS优先级后，2星按钮pressed=true且计算颜色rgb(200,132,22)；只读刷新保留同图评分",
+      "最终菜单检查修复工具栏换行后下拉菜单左侧越界；837px下完整显示四个菜单项并可打开保存搜索"
+    ],
+    "limits": [
+      "不是原生Release视觉／实体输入验收",
+      "没有真实1／2星契约、提交或恢复证据",
+      "测试图与账号全为合成，不代表用户真实资料"
+    ],
+    "source_sha256": {
+      "src/App.svelte": "10be9ccc69a492e5d3d8f872b72161faf5d7216dd4b2004038000924cc4fc88d",
+      "src/app.css": "0570c3beb70323a01572f2542a1cf740906f0fccd62919f5e9dac0ba53e39aed",
+      "src/lib/ViewerAccountScore.svelte": "3b1b01bb1b3aee55be569745ccf703c1e59dba7e1f78ea86e538de2b1978ac7e",
+      "src/lib/saved-search.ts": "99cab849e4cca0872b01151c5f7a2bbcfa62b2fdf6ea673eb703ffeb00ae319f",
+      ".tools/runtime/ui-refresh-preview.html": "eecaaf8ca4f7139d2c9b2278c2dab857f524db6bdbe6a2c0ba230c45c9fcbc45"
+    },
+    "offline_checks": {
+      "frontend_tools": "16 groups passed; final UI type check 0 errors / 0 warnings",
+      "rust_default": "715 passed, 13 ignored; final change only restricts account-write feature",
+      "rust_all_features": "755 passed, 13 ignored; controlled 0↔3 retained",
+      "fmt": "passed",
+      "clippy_all_targets_all_features": "passed"
+    },
+    "ordinary_release": {
+      "id": "ordinary-ui-stars-2026-10-31",
+      "binary_sha256": "512dbf67349e9faa2909d276fb30e7fc7d86d0c02ac67081a8aba359f97bdd99",
+      "bytes": 28300408,
+      "cli_identity_passed": true,
+      "native_gui_passed": false
+    }
+  }
+}

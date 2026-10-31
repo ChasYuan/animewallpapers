@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 4,
   "packages": [
     {
       "ecosystem": "cargo",
@@ -138,6 +138,67 @@
           "source_path": "LICENSE-APACHE-2.0",
           "source_url": "https://github.com/tauri-apps/tauri/blob/30da1fd6e17de6107ecc850c95dfb16b5729f2dd/LICENSE-APACHE-2.0",
           "source_blob_sha1": "f433b1a53f5b830a205fd2df78e2b34974656c7b"
+        }
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@rolldown/binding-linux-x64-gnu",
+      "version": "1.2.13",
+      "manifest_sha256": "1f9c52e025068eda7e6f46bb7918177998855591d8b3e6474c3d92a8fe881909",
+      "commit": "f7de35f45bcd4cb8e4b6d8d11e74fbfb20b03127",
+      "package_path": "packages/rolldown",
+      "repository": "rolldown/rolldown",
+      "published": {
+        "metadata": "docs/licenses/upstream/npm-rolldown-binding-1.2.13.json",
+        "metadata_sha256": "3f47faa5eb5093ac2a5037f8455f98aad7c2432949c84c3909a0c7f83406fb62",
+        "parent": null,
+        "reviewed_provenance": {
+          "attestations": "docs/licenses/upstream/rolldown-1.2.13-attestations.json",
+          "attestations_sha256": "b99a723cec6e8e9dc6a9e21bc23866d520a79555067bbdb674e60debc9c1e005",
+          "verification": "docs/licenses/upstream/rolldown-1.2.13-verification-appimage-1.0.1-2026-10-31.json",
+          "verification_sha256": "151969bc1734b09405b2eab7ef13982c41a1de0857b99352fe2dc1578a68199e"
+        }
+      },
+      "documents": [
+        {
+          "archive_path": "docs/licenses/upstream/rolldown-f7de35f4-LICENSE.txt",
+          "sha256": "23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734",
+          "source_path": "LICENSE",
+          "source_url": "https://github.com/rolldown/rolldown/blob/f7de35f45bcd4cb8e4b6d8d11e74fbfb20b03127/LICENSE",
+          "source_blob_sha1": "afc0cdbabfb99ed4030bf9be2b852977f1ed72a0"
+        },
+        {
+          "archive_path": "docs/licenses/upstream/rolldown-f7de35f4-THIRD-PARTY-LICENSE.txt",
+          "sha256": "a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c",
+          "source_path": "THIRD-PARTY-LICENSE",
+          "source_url": "https://github.com/rolldown/rolldown/blob/f7de35f45bcd4cb8e4b6d8d11e74fbfb20b03127/THIRD-PARTY-LICENSE",
+          "source_blob_sha1": "6e673d76c2bf35903d2f16ae41f901cf7966c402"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "selectors",
+      "version": "0.38.0",
+      "manifest_sha256": "83630f5e117638281303f757127dfffc3f621c8d2ff03f99ff7f7589748bacd8",
+      "commit": "572ecba2d1600e7c3d490586692a209faf703baa",
+      "package_path": "selectors",
+      "repository": "servo/stylo",
+      "documents": [
+        {
+          "archive_path": "docs/licenses/upstream/mozilla-MPL-2.0.txt",
+          "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+          "source_path": "MPL-2.0.txt",
+          "source_url": "https://www.mozilla.org/media/MPL/2.0/index.txt",
+          "reference": {
+            "archive_path": "docs/licenses/upstream/selectors-0.38.0-lib.rs.txt",
+            "source_path": "selectors/lib.rs",
+            "source_url": "https://github.com/servo/stylo/blob/572ecba2d1600e7c3d490586692a209faf703baa/selectors/lib.rs",
+            "sha256": "d54c6e13e9e952dac17d209171df8657e3cae93beaddace4906150cdec8d02e9",
+            "source_blob_sha1": "e60fe5be257f03091569b56a149e7c95ab186bfb",
+            "license_url": "https://mozilla.org/MPL/2.0/"
+          }
         }
       ]
     }

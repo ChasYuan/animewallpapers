@@ -11,6 +11,7 @@ import signal
 import sqlite3
 import statistics
 import subprocess
+import time
 
 from check_desktop import require_unlocked_desktop
 
@@ -18,6 +19,18 @@ SAMPLES = ((.10,.25,(212,232,246)),(.50,.15,(212,232,246)),(.75,50/180,(156,199,
            (.30,.85,(123,169,200)),(.60,.95,(123,169,200)),(.08,.55,(212,232,246)),
            (.90,.90,(123,169,200)),(.90,.30,(212,232,246)))
 GEOMETRY = {'x','y','width','height','viewportWidth','viewportHeight','clipX','clipY','clipWidth','clipHeight','dpr'}
+
+def reference_limits(kind,image_format):
+    large=kind=='original' and image_format=='JPEG'
+    return ((16 if large else 8)*1024*1024,6144 if large else 4096,(24 if large else 16)*1024*1024)
+
+def memory_summary(samples):
+    complete=bool(samples) and all(row['pss_bytes'] is not None and row['processes'] for row in samples)
+    intervals=[after['elapsed_ms']-before['elapsed_ms'] for before,after in zip(samples,samples[1:])]
+    return {'target_interval_ms':200,'observed_interval_median_ms':statistics.median(intervals) if intervals else None,'samples':len(samples),'complete_pss':complete,'missing_pss_samples':sum(row['pss_bytes'] is None for row in samples),
+            'peak_pss_bytes':max((row['pss_bytes'] for row in samples if row['pss_bytes'] is not None),default=None),
+            'peak_rss_bytes':max((row['rss_bytes'] for row in samples),default=None),'duration_ms':samples[-1]['elapsed_ms'] if samples else 0,
+            'scope':'Short functional workflow process tree only; includes diagnostic reference reread/capture; not a hard memory quota or sustained browsing/competition budget.'}
 
 
 def pixel_comparison(receipt, read_pixel, reference=None):
@@ -58,7 +71,7 @@ def pixel_comparison(receipt, read_pixel, reference=None):
             'sample_count':len(matches),'mean_max_error':mean,'p90_max_error':p90,'source_contrast':contrast,'matches':matches}
 
 
-def audit_capture(root,receipt,reference=None):
+def audit_capture(root,receipt,reference=None,reference_kind=None):
     from PIL import Image,ImageFilter
     name=receipt.get('capture')
     if name not in ('grid','viewer','sample','jpeg','original','zoom','hidden','returned'): raise ValueError('invalid_capture_name')
@@ -79,7 +92,8 @@ def audit_capture(root,receipt,reference=None):
             target_width=round(box['width']*sx);target_height=round(box['height']*sy)
             if not 0<target_width<=8192 or not 0<target_height<=8192 or target_width*target_height>32*1024*1024:raise ValueError('reference_resize_budget')
             with Image.open(reference) as source:
-                if source.format not in ('JPEG','PNG') or max(source.size)>4096 or source.width*source.height>16*1024*1024:
+                _,dimension,pixels=reference_limits(reference_kind,source.format)
+                if source.format not in ('JPEG','PNG') or max(source.size)>dimension or source.width*source.height>pixels:
                     raise ValueError('invalid_reference_image')
                 resized=source.convert('RGB').resize((target_width,target_height),Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(1))
             image=image.filter(ImageFilter.GaussianBlur(1))
@@ -105,11 +119,11 @@ def require_render_binary(binary,variant=None):
     with binary.open('rb') as source:
         import mmap
         with mmap.mmap(source.fileno(),0,access=mmap.ACCESS_READ) as data:
-            if any(data.find(marker)<0 for marker in (b'M2_RENDER_CAPTURE ',b'capture_render_validation')+((b'ANIMEWALLPAPER_VIEWER_VARIANT_SMOKE_V1',) if variant else ())):
+            if any(data.find(marker)<0 for marker in (b'M2_RENDER_CAPTURE ',b'capture_render_validation')+((b'ANIMEWALLPAPER_VIEWER_VARIANT_SMOKE_V2',) if variant else ())):
                 raise ValueError('missing_render_validation_build')
 
 
-def run(binary,output,live=False,variant=None,post_id=None,image_format='jpeg'):
+def run(binary,output,live=False,variant=None,post_id=None,image_format='jpeg',sample_memory=False):
     viewer_options(variant,post_id,image_format)
     if variant is not None:live=True
     binary=binary.resolve(strict=True)
@@ -120,7 +134,7 @@ def run(binary,output,live=False,variant=None,post_id=None,image_format='jpeg'):
     fixed=output/'measured-release';shutil.copy2(binary,fixed)
     sampler=output/'sampler';sampler.mkdir()
     sources={}
-    for name in ('measure_render_validation.py','check_desktop.py','webview-render-validation.js','webview-viewer-variant-smoke.js'):
+    for name in ('measure_render_validation.py','check_desktop.py','webview-render-validation.js','webview-viewer-variant-smoke.js')+(('measure_performance.py',) if sample_memory else ()):
         source=Path(__file__).resolve().parent/name;target=sampler/name
         shutil.copy2(source,target);sources[name]=hashlib.sha256(target.read_bytes()).hexdigest()
     implementation={}
@@ -138,15 +152,29 @@ def run(binary,output,live=False,variant=None,post_id=None,image_format='jpeg'):
             'scope':('Safe live '+str(variant)+' against reread validated resource; local favorite fixture added then removed' if variant else 'Safe live preview/Sample against reread validated resource' if live else 'offline SVG')+'; WebKit visible-region composited pixels, not compositor/display presentation or physical input'}
     with (output/'webview.log').open('w+') as log:
         process=subprocess.Popen([str(fixed)],stdout=log,stderr=subprocess.STDOUT,env=env,start_new_session=True)
+        memory=[]
         try:
-            try:process.wait(timeout=60)
-            except subprocess.TimeoutExpired:report['timed_out']=True
+            if sample_memory:
+                from measure_performance import sample_tree
+                known=set();started=time.monotonic()
+                while process.poll() is None and time.monotonic()-started<60:
+                    tree,pss=sample_tree(process.pid,known)
+                    if not tree and process.poll() is not None:break
+                    memory.append({'elapsed_ms':(time.monotonic()-started)*1000,'pss_bytes':pss,'rss_bytes':sum(row['rss_bytes'] for row in tree.values()),
+                                   'processes':[{'pid':pid,'start_ticks':start,'role':row['role'],'rss_bytes':row['rss_bytes'],'pss_bytes':row['pss_bytes'],'cpu_ticks':row['ticks']} for (pid,start),row in tree.items()]})
+                    time.sleep(.2)
+                if process.poll() is None:report['timed_out']=True
+            else:
+                try:process.wait(timeout=60)
+                except subprocess.TimeoutExpired:report['timed_out']=True
         finally:
             try:os.killpg(process.pid,signal.SIGTERM)
             except ProcessLookupError:pass
             try:process.wait(timeout=5)
             except subprocess.TimeoutExpired:os.killpg(process.pid,signal.SIGKILL);process.wait()
         log.seek(0);lines=log.readlines()
+    if sample_memory:
+        (output/'memory-samples.json').write_text(json.dumps(memory,indent=2)+'\n');report['memory']=memory_summary(memory)
     try:
         rows=[json.loads(line.removeprefix('M0_SMOKE ')) for line in lines if line.startswith('M0_SMOKE ')]
         captures=[json.loads(line.removeprefix('M2_RENDER_CAPTURE ')) for line in lines if line.startswith('M2_RENDER_CAPTURE ')]
@@ -171,14 +199,15 @@ def run(binary,output,live=False,variant=None,post_id=None,image_format='jpeg'):
                 if set(reference)!={'kind','postId','width','height','bytes','sha256'}:raise ValueError('invalid_reference_receipt')
                 if variant and reference['postId']!=post_id:raise ValueError('reference_post_changed')
                 path=root/('preview.jpg' if reference['kind']=='preview' else high_reference)
-                if path.is_symlink() or not 0<path.stat().st_size<=8*1024*1024:raise ValueError('invalid_reference_file')
+                byte_limit,_,_=reference_limits(reference['kind'],'PNG' if reference['kind']!='preview' and image_format=='png' else 'JPEG')
+                if path.is_symlink() or not 0<path.stat().st_size<=byte_limit:raise ValueError('invalid_reference_file')
                 body=path.read_bytes()
                 if len(body)!=reference['bytes'] or hashlib.sha256(body).hexdigest()!=reference['sha256']:raise ValueError('reference_changed')
                 from PIL import Image
                 with Image.open(path) as image:
                     if image.format!=('PNG' if reference['kind']!='preview' and image_format=='png' else 'JPEG') or image.size!=(reference['width'],reference['height']):raise ValueError('reference_dimensions_changed')
             report['references']=references
-        result=[audit_capture(root,value,root/(high_reference if value['capture'] in (high_kind,'zoom','hidden') else 'preview.jpg') if live else None) for value in captures]
+        result=[audit_capture(root,value,root/(high_reference if value['capture'] in (high_kind,'zoom','hidden') else 'preview.jpg') if live else None,high_kind if value['capture'] in (high_kind,'zoom','hidden') else 'preview') for value in captures]
         if any(not item['comparison']['passed'] for item in result if item['receipt']['capture']!='hidden'):
             report['captures']=result
             raise ValueError('render_pixels_mismatch')
@@ -199,6 +228,8 @@ def run(binary,output,live=False,variant=None,post_id=None,image_format='jpeg'):
         report.update(passed=True,captures=result,workflow=rows[0],duplicate_capture_refused=True,database_integrity='ok',business_counts=counts)
     except (ValueError,OSError,KeyError,TypeError) as error:
         report['failure']=str(error) if isinstance(error,ValueError) else type(error).__name__
+    report['source_unchanged']=all(hashlib.sha256((Path(__file__).parent/name).read_bytes()).hexdigest()==value for name,value in sources.items()) and all(hashlib.sha256((Path(__file__).resolve().parents[1]/name).read_bytes()).hexdigest()==value for name,value in implementation.items())
+    report['passed']=report['passed'] and report['source_unchanged']
     (output/'summary.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
     return report
 
@@ -211,7 +242,8 @@ if __name__=='__main__':
     parser.add_argument('--variant',choices=('sample','jpeg','original'),help='显式选择已知Safe图片变体；隐含匿名live读取')
     parser.add_argument('--post-id',type=int,help='仅配合variant，按公开ID重开且强制Safe')
     parser.add_argument('--image-format',choices=('jpeg','png'),default='jpeg',help='仅原文件允许PNG，参考按实际格式独立核验')
+    parser.add_argument('--sample-memory',action='store_true',help='显式每200ms记录本次进程树PSS／RSS和CPU ticks；非长期预算')
     args=parser.parse_args()
-    result=run(args.binary,args.output,args.live,args.variant,args.post_id,args.image_format)
+    result=run(args.binary,args.output,args.live,args.variant,args.post_id,args.image_format,args.sample_memory)
     print(json.dumps({'passed':result['passed'],'failure':result.get('failure')},ensure_ascii=False))
     raise SystemExit(0 if result['passed'] else 1)

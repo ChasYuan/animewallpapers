@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import mmap
 import os
 from pathlib import Path
 import shutil
@@ -12,6 +13,18 @@ import sys
 import tempfile
 import time
 from check_desktop import require_unlocked_desktop
+
+ROOT = Path(__file__).resolve().parents[1]
+STARTUP_MARKERS = (b'M0_SMOKE_START', b'database-only-explicit-recovery',
+                   b'ANIMEWALLPAPER_RECOVERY_PROFILE_BASELINE_V1', b'ANIMEWALLPAPER_SNAPSHOT_BASELINE_V1')
+
+
+def require_startup_binary(binary):
+    if not binary.is_file() or not binary.stat().st_size:
+        raise ValueError('startup_recovery_smoke_artifact_required')
+    with binary.open('rb') as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as body:
+        if any(body.find(marker) < 0 for marker in STARTUP_MARKERS):
+            raise ValueError('startup_recovery_smoke_artifact_required')
 
 
 def digest(path):
@@ -31,6 +44,14 @@ def inventory(root):
 def run(binary, fixture, output, database_only=False, sidecar_preflight=False, journal_preflight=False, plain_preflight=False):
     if sum([database_only,sidecar_preflight,journal_preflight,plain_preflight])>1:
         raise ValueError("separate_recovery_scenarios_required")
+    binary = binary.resolve(strict=True)
+    require_startup_binary(binary)
+    output = output.absolute()
+    runtime = ROOT / '.tools/runtime'
+    if output.parent != runtime or runtime.resolve(strict=True) != runtime or '..' in output.parts \
+            or not output.name.startswith('startup-') or output.exists() or output.is_symlink():
+        raise ValueError('new_dedicated_startup_output_required')
+    binary_sha = digest(binary)
     desktop = require_unlocked_desktop()
     fixture = fixture.resolve(strict=True)
     original = inventory(fixture)
@@ -41,9 +62,12 @@ def run(binary, fixture, output, database_only=False, sidecar_preflight=False, j
     output.mkdir(parents=True, exist_ok=False, mode=0o700)
     copied = output / 'anime-wallpaper-smoke'
     shutil.copy2(binary, copied)
+    require_startup_binary(copied)
+    if digest(copied) != binary_sha or digest(binary) != binary_sha:
+        raise ValueError('startup_recovery_binary_changed')
     app = json.loads(Path('src-tauri/tauri.conf.json').read_text())['identifier']
     version = manifest['schemaVersion'] + 1
-    report = {'desktop': desktop, 'binary_sha256': digest(copied), 'fixture_sha256': manifest['sha256'], 'phases': [], 'passed': False,
+    report = {'desktop': desktop, 'binary_sha256': binary_sha, 'fixture_sha256': manifest['sha256'], 'phases': [], 'passed': False,
               'limits': ['复用上一批公开Sample备份，不访问源站。', '仅KDE可见DOM自动操作，不替代实体输入、掉电、大库、深层损坏或跨平台验收。', '只读目录没有可写发布目标时明确拒绝，不自动改权限或覆盖原库。']}
     names = ['database', 'database-reopen', 'database-corrupt-backup'] if database_only else ['corrupt', 'future', 'empty', 'readonly']
     if sidecar_preflight:

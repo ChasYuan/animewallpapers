@@ -198,7 +198,11 @@ fn descriptor(task: &DownloadTask) -> Result<Entry, AppError> {
         format: task.format,
     })
 }
-fn image(path: &Path, entry: &Entry) -> Result<Vec<u8>, AppError> {
+fn image(path: &Path, entry: &Entry, task: &DownloadTask) -> Result<Vec<u8>, AppError> {
+    // 备份／恢复沿用具体任务的格式与变体预算，不能因原JPEG扩大而放开Sample或PNG。
+    if &descriptor(task)? != entry {
+        return Err(error("snapshot_backup_corrupt"));
+    }
     let initial = match fs::symlink_metadata(path) {
         Err(cause) if cause.kind() == std::io::ErrorKind::NotFound => {
             return Err(error("snapshot_backup_missing"));
@@ -206,7 +210,7 @@ fn image(path: &Path, entry: &Entry) -> Result<Vec<u8>, AppError> {
         Err(_) => return Err(error("snapshot_backup_file")),
         Ok(metadata) => metadata,
     };
-    regular(path, crate::providers::sample::MAX_SAMPLE_BYTES as u64)?;
+    regular(path, task.file_limits()?.0)?;
     let file = File::open(path).map_err(|_| error("snapshot_backup_file"))?;
     let opened = file.metadata().map_err(|_| error("snapshot_backup_file"))?;
     if !opened.is_file() || opened.len() != entry.bytes {
@@ -254,8 +258,12 @@ fn output(
             .into(),
     })
 }
-pub(super) fn check(root: &Path, id: &str) -> Result<PreviewBackup, AppError> {
-    let snapshot = verify(root, id)?;
+pub(super) fn check(
+    root: &Path,
+    selected: &(impl super::SnapshotSource + ?Sized),
+) -> Result<PreviewBackup, AppError> {
+    let id = selected.snapshot_id();
+    let snapshot = verify(root, selected)?;
     let (records, omitted) = tasks(&snapshot)?;
     let folder = root.join(id).join("preview-backup");
     directory(&folder)?;
@@ -295,17 +303,21 @@ pub(super) fn check(root: &Path, id: &str) -> Result<PreviewBackup, AppError> {
         if &descriptor(task)? != entry {
             return Err(error("snapshot_backup_corrupt"));
         }
-        image(&folder.join(filename(entry)), entry)?;
+        image(&folder.join(filename(entry)), entry, task)?;
     }
-    if verify(root, id)?.manifest.sha256 != snapshot.manifest.sha256 {
+    if verify(root, selected)?.manifest != snapshot.manifest {
         return Err(error("snapshot_corrupt"));
     }
     output(&snapshot, &receipt.entries, omitted, &folder)
 }
-pub(super) fn create(root: &Path, id: &str, previews: &Path) -> Result<PreviewBackup, AppError> {
+pub(super) fn create(
+    root: &Path,
+    selected: &(impl super::SnapshotSource + ?Sized),
+    previews: &Path,
+) -> Result<PreviewBackup, AppError> {
     create_authorized(
         root,
-        id,
+        selected,
         BackupDirectories {
             default: previews.to_owned(),
             grants: Vec::new(),
@@ -314,16 +326,17 @@ pub(super) fn create(root: &Path, id: &str, previews: &Path) -> Result<PreviewBa
 }
 fn create_authorized(
     root: &Path,
-    id: &str,
+    selected: &(impl super::SnapshotSource + ?Sized),
     sources: BackupDirectories,
 ) -> Result<PreviewBackup, AppError> {
+    let id = selected.snapshot_id();
     if !root.is_absolute() || !sources.default.is_absolute() {
         return Err(error("snapshot_path"));
     }
     if sources.grants.len() > 16 {
         return Err(error("snapshot_backup_limit"));
     }
-    let snapshot = verify(root, id)?;
+    let snapshot = verify(root, selected)?;
     let (records, omitted) = tasks(&snapshot)?;
     let folder = root.join(id).join("preview-backup");
     let mut builder = fs::DirBuilder::new();
@@ -348,7 +361,7 @@ fn create_authorized(
         for task in &records {
             let (expected, grant) = sources.source(task)?;
             let entry = descriptor(task)?;
-            let bytes = image(&expected, &entry)?;
+            let bytes = image(&expected, &entry, task)?;
             if let Some(grant) = grant {
                 grant
                     .access()
@@ -363,7 +376,7 @@ fn create_authorized(
                 .map_err(|_| error("snapshot_backup_file"))?;
             entries.push(entry);
         }
-        if verify(root, id)?.manifest.sha256 != snapshot.manifest.sha256 {
+        if verify(root, selected)?.manifest != snapshot.manifest {
             return Err(error("snapshot_corrupt"));
         }
         for grant in used_grants {
@@ -398,7 +411,7 @@ fn create_authorized(
                 .and_then(|file| file.sync_all())
                 .map_err(|_| error("snapshot_unknown"))?;
         }
-        check(root, id)
+        check(root, selected)
     })();
     if result.is_err() && fs::symlink_metadata(&published).is_err() {
         for file in created {
@@ -414,40 +427,41 @@ impl Storage {
     pub(crate) async fn preview_backup_authorized(
         &self,
         root: PathBuf,
-        id: String,
+        expected: super::SnapshotManifest,
         sources: BackupDirectories,
     ) -> Result<PreviewBackup, AppError> {
-        if !super::valid_id(&id) {
+        if !super::valid_id(&expected.id) {
             return Err(error("invalid_input"));
         }
-        self.run_preview_task(move || create_authorized(&root, &id, sources))
+        self.run_preview_task(move || create_authorized(&root, &expected, sources))
             .await
     }
     pub async fn preview_backup(
         &self,
         root: PathBuf,
-        id: String,
+        expected: super::SnapshotManifest,
         previews: Option<PathBuf>,
     ) -> Result<PreviewBackup, AppError> {
-        if !super::valid_id(&id) {
+        if !super::valid_id(&expected.id) {
             return Err(error("invalid_input"));
         }
         // 独立快照数据库与图像副本在blocking线程处理，不占用在线业务存储线程。
         self.run_preview_task(move || match previews {
-            Some(path) => create(&root, &id, &path),
-            None => check(&root, &id),
+            Some(path) => create(&root, &expected, &path),
+            None => check(&root, &expected),
         })
         .await
     }
     pub async fn rehearse_preview_backup(
         &self,
         root: PathBuf,
-        id: String,
+        expected: super::SnapshotManifest,
     ) -> Result<PreviewRestore, AppError> {
-        if !super::valid_id(&id) {
+        if !super::valid_id(&expected.id) {
             return Err(error("invalid_input"));
         }
-        self.run_preview_task(move || rehearse(&root, &id)).await
+        self.run_preview_task(move || rehearse(&root, &expected))
+            .await
     }
     pub(super) async fn run_preview_task<F, T>(&self, task: F) -> Result<T, AppError>
     where
@@ -499,13 +513,16 @@ impl Drop for RestoredImages {
         let _ = self.remove();
     }
 }
-pub(super) fn rehearse(root: &Path, id: &str) -> Result<PreviewRestore, AppError> {
+pub(super) fn rehearse(
+    root: &Path,
+    selected: &(impl super::SnapshotSource + ?Sized),
+) -> Result<PreviewRestore, AppError> {
     let folder = root.join(format!(
         ".rehearsal-files-{}-{}",
         std::process::id(),
         super::NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
-    let mut prepared = prepare_copy(root, id, folder, "database.sqlite3")?;
+    let mut prepared = prepare_copy(root, selected, folder, "database.sqlite3")?;
     prepared.images.remove()?;
     prepared.database.remove()?;
     prepared.report.temporary_copy_removed = true;
@@ -526,37 +543,38 @@ impl PreparedCopy {
 }
 pub(super) fn prepare_copy(
     root: &Path,
-    id: &str,
+    selected: &(impl super::SnapshotSource + ?Sized),
     folder: PathBuf,
     database_name: &'static str,
 ) -> Result<PreparedCopy, AppError> {
-    prepare_copy_mode(root, id, folder, database_name, true)
+    prepare_copy_mode(root, selected, folder, database_name, true)
 }
 pub(super) fn prepare_database_copy(
     root: &Path,
-    id: &str,
+    selected: &(impl super::SnapshotSource + ?Sized),
     folder: PathBuf,
     database_name: &'static str,
 ) -> Result<PreparedCopy, AppError> {
-    prepare_copy_mode(root, id, folder, database_name, false)
+    prepare_copy_mode(root, selected, folder, database_name, false)
 }
 fn prepare_copy_mode(
     root: &Path,
-    id: &str,
+    selected: &(impl super::SnapshotSource + ?Sized),
     folder: PathBuf,
     database_name: &'static str,
     include_images: bool,
 ) -> Result<PreparedCopy, AppError> {
+    let id = selected.snapshot_id();
     if !root.is_absolute() {
         return Err(error("snapshot_path"));
     }
     // 仅数据库是明确选择，不在图片备份损坏时静默降级。
     let backup = if include_images {
-        Some(check(root, id)?)
+        Some(check(root, selected)?)
     } else {
         None
     };
-    let snapshot = verify(root, id)?;
+    let snapshot = verify(root, selected)?;
     let (records, mut omitted) = if include_images {
         tasks(&snapshot)?
     } else {
@@ -658,11 +676,12 @@ fn prepare_copy_mode(
                 )
                 .join(filename(&entry)),
                 &entry,
+                task,
             )?;
             let restored = images.path.join(task.filename()?);
             // 多条同图历史可共享已核验的同一副本；摘要／尺寸不同则拒绝。
             if images.files.contains(&restored) {
-                image(&restored, &entry)?;
+                image(&restored, &entry, task)?;
             } else {
                 let mut output = new_file(&restored)?;
                 images.files.push(restored.clone());
@@ -696,7 +715,7 @@ fn prepare_copy_mode(
             {
                 return Err(error("snapshot_rehearsal_failed"));
             }
-            image(&restored, &descriptor(&restored_task)?)?;
+            image(&restored, &descriptor(&restored_task)?, &restored_task)?;
         }
         let summary = super::summary(&database.connection)?;
         let integrity: String = database
@@ -739,10 +758,10 @@ fn prepare_copy_mode(
             .map_err(|_| error("snapshot_rehearsal_failed"))?;
         drop(database);
         if backup.as_ref().is_some_and(|backup| {
-            check(root, id).map_or(true, |checked| {
+            check(root, selected).map_or(true, |checked| {
                 checked.database_sha256 != backup.database_sha256
             })
-        }) || verify(root, id)?.manifest.sha256 != snapshot.manifest.sha256
+        }) || verify(root, selected)?.manifest != snapshot.manifest
         {
             return Err(error("snapshot_corrupt"));
         }
@@ -785,7 +804,7 @@ pub(super) fn verify_profile_images(
             return Err(error("snapshot_path"));
         }
         let entry = descriptor(task)?;
-        image(&path, &entry)?;
+        image(&path, &entry, task)?;
         bytes += entry.bytes;
         names.insert(path);
     }
@@ -828,6 +847,44 @@ mod tests {
             .write_to(&mut buffer, image::ImageFormat::Jpeg)
             .unwrap();
         buffer.into_inner()
+    }
+    #[test]
+    fn larger_original_jpeg_backup_restore_uses_its_task_budget_and_preserves_source() {
+        let dir = Directory::new();
+        let previews = dir.0.join("saved-previews");
+        fs::create_dir(&previews).unwrap();
+        let (bytes, (width, height)) = crate::downloads::large_jpeg_fixture();
+        let path = previews.join("yandere-1-original.jpg");
+        fs::write(&path, bytes).unwrap();
+        let mut database = Database::open(&dir.0.join("source.sqlite3")).unwrap();
+        database.connection.execute("INSERT INTO downloads(site,post_id,destination,state,expected_bytes,committed_bytes,sha256,width,height,variant,format) VALUES('yandere',1,?1,'completed',?2,?2,?3,?4,?5,'original','jpeg')",params![path.to_str().unwrap(),bytes.len() as i64,format!("{:x}",Sha256::digest(bytes)),width,height]).unwrap();
+        let root = dir.0.join("snapshots");
+        let snapshot = database.create_snapshot(&root).unwrap();
+        let backup = create(&root, &snapshot.manifest.id, &previews).unwrap();
+        assert_eq!(backup.bytes, bytes.len() as u64);
+        assert_eq!(
+            check(&root, &snapshot.manifest.id).unwrap().included_count,
+            1
+        );
+        let restored = rehearse(&root, &snapshot.manifest.id).unwrap();
+        assert_eq!(restored.restored_count, 1);
+        assert!(restored.temporary_copy_removed);
+        assert_eq!(fs::read(path).unwrap(), bytes);
+        assert_eq!(
+            fs::read(Path::new(&backup.path).join("task-1.jpg")).unwrap(),
+            bytes
+        );
+        database
+            .connection
+            .execute("UPDATE downloads SET variant='sample' WHERE post_id=1", [])
+            .unwrap();
+        let limited = database.create_snapshot(&root).unwrap();
+        assert_eq!(
+            create(&root, &limited.manifest.id, &previews)
+                .unwrap_err()
+                .code,
+            "snapshot_backup_legacy"
+        );
     }
     fn completed(database: &Database, previews: &Path, id: i64, bytes: &[u8]) -> PathBuf {
         let path = previews.join(format!("yandere-{id}-preview.jpg"));
@@ -1136,7 +1193,7 @@ mod tests {
         let _ = pending.await;
         assert_eq!(
             storage
-                .rehearse_preview_backup(root.clone(), snapshot.manifest.id.clone())
+                .rehearse_preview_backup(root.clone(), snapshot.manifest.clone())
                 .await
                 .unwrap_err()
                 .code,
@@ -1166,7 +1223,7 @@ mod tests {
         );
         assert!(
             storage
-                .rehearse_preview_backup(root, snapshot.manifest.id)
+                .rehearse_preview_backup(root, snapshot.manifest)
                 .await
                 .unwrap()
                 .temporary_copy_removed

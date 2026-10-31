@@ -1,6 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseTagSearch, formatTagSearch, imageTagQuery } from '../src/lib/search.ts';
+import { parseSearchSyntax } from '../src/lib/search-syntax.ts';
+
+test('源站语法解析到结构化排序与范围，不作为普通标签发送', () => {
+  assert.deepEqual(parseSearchSyntax('sky -monochrome order:score score:>=100 width:1920..3840 height:>1079 ratio:>=1.5 rating:s'), {
+    tags:['sky'], excludedTags:['monochrome'], sort:'score', direction:'desc', aggregateScore:{min:100,max:null},
+    width:{min:1920,max:3840}, height:{min:1080,max:null}, aspectRatio:{min:1.5,max:null}, rating:'safe',
+  });
+  assert.equal(parseSearchSyntax('order:score_asc').direction,'asc');
+  assert.deepEqual(parseSearchSyntax('score:-10..-1').aggregateScore,{min:-10,max:-1});
+  assert.deepEqual(parseSearchSyntax('ratio:<1.778').aspectRatio,{min:null,max:1.777});
+  for (const input of ['order:portrait','order:score order:id','width:0','score:..','rating:invalid','vote:3:user','a b c','-rating:safe','score:1..2..3']) assert.throws(() => parseSearchSyntax(input), input);
+});
 
 test('图片单标签按字面值查询，不能注入排除、组合、分级或其他站点契约', () => {
   assert.deepEqual(imageTagQuery('yandere', 'abby_(wuthering_waves)'), { tags: ['abby_(wuthering_waves)'], excludedTags: [] });

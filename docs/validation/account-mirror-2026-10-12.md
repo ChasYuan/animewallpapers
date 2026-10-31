@@ -4,6 +4,18 @@
 
 本报告按批次追加，初批“没有真实Provider／账号UI”等描述只适用于当批。最新实现及用户本地反馈见[内存会话与有界镜像接入](#内存会话与有界镜像接入追加批次)。
 
+## 2026-10-26 HTTP 401与内存会话撤销补验
+
+账号列表传输此前复用匿名`check_status`，将401归为`login_required`；读取器仅在`credentials_rejected`撤销会话。新增离线反例：通过真实读取器／隔离SQLite注入由HTTP状态分类产生的错误，刷新后身份仍存在，`/tmp/animewallpaper-account-401-red.log`保留实际失败。
+
+固定账号源站请求现通过`check_account_status`处理401，不依赖响应正文或MIME，返回`credentials_rejected`，复用已有会话／协调器撤销与凭据释放。403、429、重定向和200非JSON保持各自错误，不用挑战或限流猜测密码失效。依据[HTTP 401标准语义](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.2)，这是客户端失效保护，不能证明目标部署实际使用401。
+
+四条离线业务路径（刷新、已有镜像单图核验、任意单图观测、未评分观测）核对身份消失／非pending／不可续读、旧缩略图许可撤销、会话弱引用释放、原镜像逐字段不变及重新认证后旧许可仍无效。另以403／429／非JSON／重定向为负对照，账号会话与全部业务表保持。首批verify错误使用了不在夹具镜像内的900，被输入校验提前拒绝；修为夹具内1000后复验，不将该夹具错误记为生产缺陷。最终Provider组158 passed／4 ignored通过，日志`/tmp/animewallpaper-account-401-providers-final.log`。完整Rust与严格检查在本批收尾后记录。
+
+完整正常Rust670 passed／13 ignored、fmt-check与全目标／全特性严格Clippy通过（glib原34警告保留）；日志`/tmp/animewallpaper-account-401-rust-all.log`、`/tmp/animewallpaper-account-401-clippy.log`。后续仅smoke夹具和前端连续读取变化，正常Rust范围未变；普通E已包含修复。
+
+没有修改日常密码、发送真实凭据或写入源站，没有制造真实会话失效。普通D不含这次修复，D的4080条反馈和E的连续读取单列于账号样本报告；不能把离线失效保护算作真实失效或双账号验收。
+
 ## 交付与边界
 
 复用auth.rs的稳定账号身份、会话代次与个人评分规范化，新增accounts.rs协调和storage/mirror.rs业务接口、010迁移。没有生产认证／集合HTTP Provider、凭据输入／安全存储、账号IPC／UI或源站写回；不把规范化服务替身当真实源站契约。

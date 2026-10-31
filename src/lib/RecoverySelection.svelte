@@ -21,8 +21,11 @@
   }
   async function load() {
     if(busy||closed)return;
-    const current=++revision;busy=true;error='';const old=review;review=null;
-    try {await release(old);const value=await readStatus();if(!closed&&current===revision){status=value;if(needsReadback)message=text.selectionReadBack;needsReadback=false;}}
+    const current=++revision,recovering=needsReadback;busy=true;error='';message='';const old=review;review=null;
+    // 读取成功前不把上次快照当作已确认的下次启动选择。
+    needsReadback=true;
+    if(status)status={...status,nextKnown:false,nextProfileId:null};
+    try {await release(old);const value=await readStatus();if(!closed&&current===revision){status=value;if(recovering)message=text.selectionReadBack;needsReadback=false;}}
     catch(cause){if(!closed&&current===revision)error=selectionError(cause);}
     finally{if(!closed&&current===revision)busy=false;}
   }
@@ -62,12 +65,13 @@
   onDestroy(()=>{closed=true;++revision;const value=review;review=null;void release(value).catch(()=>{});});
 </script>
 
-{#if status?.supported}
+{#if status?.supported !== false}
   <section data-recovery-selection>
     <h3>{text.selectionTitle}</h3><p class="notice">{text.selectionHint}</p>
+    <button data-action="refresh-recovery-selection" disabled={busy||disabled} onclick={()=>{void load();}}>{text.refresh}</button>
+    {#if status}
     <p data-status="selection-current">{text.selectionCurrent}：{status.blocked?text.selectionBlocked:label(status.currentProfileId)}</p>
     <p data-status="selection-next">{text.selectionNext}：{status.nextKnown?label(status.nextProfileId):text.selectionUnknown}</p>
-    <button data-action="refresh-recovery-selection" disabled={busy||disabled} onclick={()=>{void load();}}>{text.refresh}</button>
     {#if status.pending}<p class="notice">{text.selectionPending}</p><button data-action="review-pending-selection" disabled={busy||disabled||needsReadback} onclick={()=>{void prepare(null,true);}}>{text.selectionDiscard}</button>{/if}
     <div class="selection-targets">
       <button data-action="review-original-selection" disabled={busy||disabled||needsReadback||status.pending||(!status.blocked&&status.currentProfileId===null&&status.nextKnown&&status.nextProfileId===null)} onclick={()=>{void prepare(null);}}>{text.selectionReviewOriginal}</button>
@@ -95,6 +99,7 @@
       <button data-action="confirm-recovery-selection" disabled={busy||disabled} onclick={()=>{void confirm();}}>{review.discardPending?text.selectionDiscardConfirm:review.target.kind==='empty'?text.selectionEmptyConfirm:text.selectionConfirm}</button>
       <button data-action="cancel-recovery-selection" disabled={busy||disabled} onclick={()=>{void cancel();}}>{text.selectionCancel}</button>
     </div>{/if}
+    {/if}
     {#if busy}<p role="status">{text.snapshotWorking}</p>{/if}
     {#if message}<p role="status" data-status="selection-result">{message}</p>{/if}
   </section>

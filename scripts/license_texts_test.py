@@ -1,5 +1,6 @@
 """许可原文归档的输入绑定、路径和原文字节／输出保护。"""
 import hashlib
+import base64
 import copy
 import json
 from pathlib import Path
@@ -180,6 +181,90 @@ class LicenseTextsTests(unittest.TestCase):
         output.write_text(json.dumps(manifest));path.write_bytes(b'changed')
         with self.assertRaisesRegex(ValueError,'supplement_text_changed'): self.collect()
 
+    def referenced_supplement(self):
+        output, manifest, path = self.supplement()
+        package = manifest['packages'][0]
+        self.meta['packages'][1]['license'] = 'MPL-2.0'
+        (self.crate/'Cargo.toml').write_text('[package]\nname="fixture"\nversion="1.0.0"\nlicense="MPL-2.0"\n')
+        self.refresh()
+        package['manifest_sha256'] = archive.digest((self.crate/'Cargo.toml').read_bytes())
+        notice = b'/* This Source Code Form is subject to the terms of the Mozilla Public\n * License, v. 2.0. https://mozilla.org/MPL/2.0/. */\n'
+        (self.crate/'lib.rs').write_bytes(notice)
+        notice_path = path.parent/'notice.rs.txt'
+        notice_path.write_bytes(notice)
+        body = b'Mozilla Public License Version 2.0\nOfficial text fixture\n'
+        path.write_bytes(body)
+        manifest['schema_version'] = 4
+        package['documents'] = [{'archive_path':str(path.relative_to(self.project)), 'sha256':archive.digest(body),
+            'source_path':'MPL-2.0.txt', 'source_url':'https://www.mozilla.org/media/MPL/2.0/index.txt',
+            'reference':{'archive_path':str(notice_path.relative_to(self.project)), 'source_path':'fixture/lib.rs',
+                'source_url':f"https://github.com/fixture/repository/blob/{package['commit']}/fixture/lib.rs",
+                'sha256':archive.digest(notice), 'source_blob_sha1':hashlib.sha1(b'blob '+str(len(notice)).encode()+b'\0'+notice).hexdigest(),
+                'license_url':'https://mozilla.org/MPL/2.0/'}}]
+        output.write_text(json.dumps(manifest))
+        return output, manifest, path, notice_path
+
+    def test_source_reference_retains_distinct_provenance_and_exact_official_text(self):
+        _, _, path, _ = self.referenced_supplement()
+        (self.crate/'LICENSE-MIT').unlink(); (self.crate/'NOTICE').unlink()
+        report, bundle = self.collect()
+        row = next(p for p in report['packages'] if p['ecosystem'] == 'cargo')
+        self.assertEqual(row['status'], 'upstream-text-collected')
+        self.assertEqual(row['documents'][0]['evidence'], 'source-referenced-official-license')
+        self.assertIn(path.read_bytes(), bundle)
+        self.assertIn('Mozilla', archive.render(report))
+
+    def test_reference_rejects_unbound_url_notice_path_commit_schema_or_license(self):
+        output, manifest, _, _ = self.referenced_supplement()
+        for field, value in [('license_url','https://example.com/license'), ('source_path','fixture/../lib.rs'),
+                ('source_path','other/lib.rs'), ('sha256','0'*64), ('source_blob_sha1','0'*40),
+                ('source_url','https://github.com/fixture/repository/blob/main/fixture/lib.rs')]:
+            changed = copy.deepcopy(manifest)
+            changed['packages'][0]['documents'][0]['reference'][field] = value
+            output.write_text(json.dumps(changed))
+            with self.assertRaises(ValueError): self.collect()
+        changed = copy.deepcopy(manifest); changed['schema_version'] = 3
+        output.write_text(json.dumps(changed))
+        with self.assertRaises(ValueError): self.collect()
+        changed = copy.deepcopy(manifest)
+        changed['packages'][0]['documents'][0]['source_url'] = 'https://example.com/MPL-2.0.txt'
+        output.write_text(json.dumps(changed))
+        with self.assertRaises(ValueError): self.collect()
+        output.write_text(json.dumps(manifest))
+        self.meta['packages'][1]['license'] = 'MIT'
+        (self.crate/'Cargo.toml').write_text('[package]\nname="fixture"\nversion="1.0.0"\nlicense="MIT"\n')
+        self.refresh()
+        manifest['packages'][0]['manifest_sha256'] = archive.digest((self.crate/'Cargo.toml').read_bytes())
+        output.write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError, 'unbound_official_license_reference'): self.collect()
+
+    def test_reference_changed_or_linked_notice_and_text_cannot_be_collected(self):
+        _, _, path, notice_path = self.referenced_supplement()
+        notice = (self.crate/'lib.rs').read_bytes()
+        for target in (self.crate/'lib.rs', notice_path):
+            target.write_bytes(b'changed')
+            with self.assertRaises(ValueError): self.collect()
+            target.write_bytes(notice)
+        (self.crate/'lib.rs').unlink(); (self.crate/'lib.rs').symlink_to(notice_path)
+        with self.assertRaises(ValueError): self.collect()
+        (self.crate/'lib.rs').unlink(); (self.crate/'lib.rs').write_bytes(notice)
+        path.write_bytes(b'changed')
+        with self.assertRaises(ValueError): self.collect()
+
+    def test_reference_official_header_and_read_budget_are_checked(self):
+        output, manifest, path, _ = self.referenced_supplement()
+        path.write_bytes(b'<!doctype html>upstream error page')
+        manifest['packages'][0]['documents'][0]['sha256'] = archive.digest(path.read_bytes())
+        output.write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError, 'invalid_official_license_text'): self.collect()
+        path.write_bytes(b'Mozilla Public License Version 2.0\nFixture\n')
+        manifest['packages'][0]['documents'][0]['sha256'] = archive.digest(path.read_bytes())
+        output.write_text(json.dumps(manifest))
+        sources = [({'ecosystem':'cargo','name':'fixture','version':'1.0.0',
+            'manifest_sha256':archive.digest((self.crate/'Cargo.toml').read_bytes()), 'declared_license':'MPL-2.0'}, self.crate, None)]
+        with self.assertRaisesRegex(ValueError, 'license_read_budget'):
+            archive.supplements(self.project, sources, {}, 1)
+
     def test_supplement_link_refusal_and_budget_do_not_mutate_original_evidence(self):
         _,_,path=self.supplement()
         before=path.read_bytes();path.unlink();path.symlink_to(self.crate/'LICENSE-MIT')
@@ -217,6 +302,53 @@ class LicenseTextsTests(unittest.TestCase):
         for field,value in [('metadata','docs/licenses/upstream/../../../outside'),('metadata_sha256','0'*64),('extra','private')]:
             mutated=copy.deepcopy(manifest);mutated['packages'][-1]['published'][field]=value;output.write_text(json.dumps(mutated))
             with self.assertRaises(ValueError):self.collect()
+
+    def reviewed_provenance(self):
+        output,manifest=self.npm_supplement()
+        manifest['schema_version']=3
+        entry=manifest['packages'][-1];published=entry['published']
+        metadata=self.project/published['metadata'];value=json.loads(metadata.read_bytes());value.pop('gitHead')
+        value['dist']['integrity']='sha512-'+base64.b64encode(b'\x07'*64).decode()
+        metadata.write_text(json.dumps(value));published['metadata_sha256']=archive.digest(metadata.read_bytes())
+        lock=json.loads((self.project/'package-lock.json').read_bytes());lock['packages']['node_modules/fixture']['integrity']=value['dist']['integrity']
+        (self.project/'package-lock.json').write_text(json.dumps(lock));self.refresh()
+        script=self.project/'scripts/verify_npm_provenance.mjs';script.parent.mkdir();script.write_bytes(b'fixture verifier, not an actual signature verification')
+        repository='https://github.com/fixture/repository';subject=[{'name':'pkg:npm/fixture@1.0.0','digest':{'sha512':('07'*64)}}]
+        provenance='https://slsa.dev/provenance/v1';publish='https://github.com/npm/attestation/tree/main/specs/publish/v0.1'
+        def attestation(kind,predicate):
+            return {'predicateType':kind,'bundle':{'dsseEnvelope':{'payloadType':'application/vnd.in-toto+json','payload':base64.b64encode(json.dumps({'predicateType':kind,'subject':subject,'predicate':predicate}).encode()).decode()}}}
+        entries=[attestation(provenance,{'buildDefinition':{'externalParameters':{'workflow':{'repository':repository,'path':'.github/workflows/publish-to-npm.yml','ref':'refs/heads/main'}},'resolvedDependencies':[{'uri':f'git+{repository}@refs/heads/main','digest':{'gitCommit':entry['commit']}}]}}),attestation(publish,{'name':'fixture','version':'1.0.0','registry':'https://registry.npmjs.org'})]
+        raw=self.project/'docs/licenses/upstream/attestations.json';raw.write_text(json.dumps({'attestations':entries}))
+        report={'schema_version':1,'verified_at':'2026-10-16T15:00:00Z','provenance_and_publish_verified':True,'name':'fixture','version':'1.0.0','integrity':value['dist']['integrity'],'repository':repository,'commit':entry['commit'],'certificate_identity':repository+'/.github/workflows/publish-to-npm.yml@refs/heads/main','certificate_issuer':'https://token.actions.githubusercontent.com','attestations_sha256':archive.digest(raw.read_bytes()),'lock_sha256':archive.digest((self.project/'package-lock.json').read_bytes()),'verifier_script_sha256':archive.digest(script.read_bytes()),'ctlog_threshold':1,'tlog_threshold':1}
+        verified=self.project/'docs/licenses/upstream/verification.json';verified.write_text(json.dumps(report))
+        published['reviewed_provenance']={'attestations':str(raw.relative_to(self.project)),'attestations_sha256':archive.digest(raw.read_bytes()),'verification':str(verified.relative_to(self.project)),'verification_sha256':archive.digest(verified.read_bytes())}
+        output.write_text(json.dumps(manifest))
+        return output,manifest,raw,verified
+
+    def test_reviewed_provenance_binds_receipt_subject_source_and_verifier(self):
+        output,manifest,raw,verified=self.reviewed_provenance()
+        report,_=self.collect();row=next(p for p in report['packages'] if p['ecosystem']=='npm' and p['name']=='fixture')
+        self.assertEqual(row['documents'][-1]['evidence'],'upstream-npm-attestation-reviewed')
+        original=verified.read_bytes()
+        for field,value in [('schema_version',True),('provenance_and_publish_verified',False),('name','other'),('version','9.0.0'),('integrity','wrong'),('commit','2'*40),('certificate_identity','https://github.com/untrusted/workflow'),('certificate_issuer','https://untrusted.invalid'),('attestations_sha256','0'*64),('lock_sha256','0'*64),('verifier_script_sha256','0'*64),('ctlog_threshold',0),('tlog_threshold',True),('verified_at','2026-10-16')]:
+            changed=json.loads(original);changed[field]=value;verified.write_text(json.dumps(changed))
+            altered=copy.deepcopy(manifest);altered['packages'][-1]['published']['reviewed_provenance']['verification_sha256']=archive.digest(verified.read_bytes());output.write_text(json.dumps(altered))
+            with self.assertRaises(ValueError,msg=field):self.collect()
+        verified.write_bytes(original);output.write_text(json.dumps(manifest));self.collect()
+        before=raw.read_bytes();raw.write_bytes(before+b' ')
+        with self.assertRaisesRegex(ValueError,'reviewed_provenance_changed'):self.collect()
+        raw.write_bytes(before)
+        (self.project/'scripts/verify_npm_provenance.mjs').write_bytes(b'changed verifier')
+        with self.assertRaisesRegex(ValueError,'unbound_provenance_verification'):self.collect()
+
+    def test_reviewed_provenance_requires_schema_and_cannot_mix_commit_authorities(self):
+        output,manifest,_,_=self.reviewed_provenance()
+        changed=copy.deepcopy(manifest);changed['schema_version']=2;output.write_text(json.dumps(changed))
+        with self.assertRaisesRegex(ValueError,'invalid_reviewed_provenance_schema'):self.collect()
+        output.write_text(json.dumps(manifest));metadata=self.project/manifest['packages'][-1]['published']['metadata']
+        value=json.loads(metadata.read_bytes());value['gitHead']='1'*40;metadata.write_text(json.dumps(value))
+        manifest['packages'][-1]['published']['metadata_sha256']=archive.digest(metadata.read_bytes());output.write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError,'ambiguous_npm_provenance'):self.collect()
 
 
 if __name__=='__main__':

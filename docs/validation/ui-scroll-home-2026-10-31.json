@@ -1,0 +1,88 @@
+{
+  "date": "2026-10-31",
+  "scope": "高清详情、源站查询语法、收藏筛选主页、双向有界滚动",
+  "method": "真实Svelte组件＋合成IPC／SVG；本机离线Rust与前端测试；不使用账号或真实源站写入",
+  "browser": {
+    "passed": [
+      "打开详情自动显示sample；直接切换JPEG",
+      "order:score score:>=100 width:>=1920与sky映射到SearchSpec，标签不含元语法",
+      "保存高分风景规则；设置默认主页成功回执及取消默认主页按钮",
+      "连续向下滚动到第10页，保留5页120条，实际渲染24张卡片",
+      "向上滚动重新读取更早页，窗口由3–7转为2–6，保留120条、24张卡片，锚点1096px",
+      "续页3模拟失败保留48条；点击重试恢复72条",
+      "连续读至第20页：五页120条、末页禁用下一页；向前读取后窗口15–19，下一页重新可用",
+      "宽窗1280×720与窄窗600×800目视检查；主图、关闭、星级和菜单可访问"
+    ],
+    "fixture": ".tools/runtime/ui-scroll-preview.html",
+    "screenshots": [
+      ".tools/runtime/scroll-viewer-wide.jpg",
+      ".tools/runtime/scroll-viewer-narrow.jpg"
+    ],
+    "limits": [
+      "合成图与账号，不是原生WebKit／实体输入或真实CDN验证",
+      "未测原生进程长期内存、GPU驻留或帧率，不以DOM数量声称这些预算通过",
+      "追加的sample网络失败浏览器场景因开发服务退出／错误页访问限制未完成，失败处理沿用既有Preview回退逻辑"
+    ]
+  },
+  "resource_bounds": {
+    "frontend_pages": 5,
+    "frontend_posts_max": 240,
+    "unchanged_preview_cache_bytes": 16777216,
+    "unchanged_preview_cache_entries": 128,
+    "note": "后端续页保留当前窗口至下一次请求整理，最多240+48条；换查询撤销整代资源，窗口外租约失效。",
+    "backend_live_window_posts_max": 288
+  },
+  "offline": {
+    "rust_default": {
+      "passed": 717,
+      "failed": 0,
+      "ignored": 13,
+      "log": ".tools/runtime/scroll-rust-final.log"
+    },
+    "rust_all_features": {
+      "passed": 757,
+      "failed": 0,
+      "ignored": 13,
+      "log": ".tools/runtime/scroll-rust-all-verified.log"
+    },
+    "frontend_tools": "16组完整通过；最终前端13组复验通过，工具未改动复用前轮",
+    "type_check": "0错误0警告",
+    "fmt": "通过",
+    "strict_clippy": "全目标全特性通过；既有vendor glib警告保留",
+    "logs": [
+      ".tools/runtime/scroll-offline.log",
+      ".tools/runtime/scroll-frontend-verified.log",
+      ".tools/runtime/scroll-clippy-final.log"
+    ]
+  },
+  "source_sha256": {
+    "src/App.svelte": "36d008dec514956dbcc0e0adfc5ecaa2d94e2b998a4b655b9de5b10830a04351",
+    "src/lib/ImageViewer.svelte": "0840f0fb7f0817be6670592be9b524a43be946345b86b9543c55b958cfbe7db3",
+    "src/lib/ViewerAccountScore.svelte": "995da87710c371957371398aadb75b30e99df3c1932b365cdd658ca2b01e6dcb",
+    "src/lib/VirtualGrid.svelte": "5c0aefa3e4af70680bb5221bf08ce1cf746a2b912429acf79dac7682f8ad27c9",
+    "src/lib/search-syntax.ts": "a75ae99e7588901f71a08777e54ea926621cd35fe70f167fd66ce431dca958a5",
+    "src/lib/pagination.ts": "2e49a78cba9044cc9cdc0d45d05bd44a9fd129dd75057c8863dc49652c632c64",
+    "src/lib/saved-search.ts": "7d0b5247dcb707231b0d6066fa066de034cd0806045d0610d004129adb37ed91",
+    "src/lib/text.ts": "b5d8997c0eef84fcaf6d4eae5a0e2916a4952d2a4ac5649add5d556d465b543b",
+    "src/app.css": "62fba5b3e58de206b647309b71e1f9d50123f616b64fa17ad774ce4904594151",
+    "src-tauri/src/resources.rs": "2211e09eaa2933401222de32d6d56b25ee7a638d674cb1e07158929503c4efa2",
+    "src-tauri/src/lib.rs": "a606acadff8409cf9cd24130c36a747f6eebb70efdc51ef44fbe67d2d072e169"
+  },
+  "limits": [
+    "本机真实搜索、滚动、自动Sample与重启默认主页仍待试用",
+    "没有数据库迁移、依赖或系统配置修改",
+    "没有真实账号操作、提交、推送或发布"
+  ],
+  "ordinary_release": {
+    "id": "ordinary-scroll-home-2026-10-31",
+    "sha256": "fff4a4ff432cb32b6c4a450a610e043420437c3bbc8027d169076be503298731",
+    "bytes": 28308528,
+    "build_log": ".tools/runtime/scroll-release-final.log",
+    "cli_identity_passed": true,
+    "native_gui_passed": false
+  },
+  "interrupted_runs": [
+    "首次全特性默认高并行链接占用偏高，主动终止本次进程组后以CARGO_BUILD_JOBS=2通过",
+    "首次Release退出143，未交付；最终普通Release重建成功"
+  ]
+}

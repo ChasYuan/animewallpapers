@@ -64,3 +64,24 @@ npm run tauri -- build --no-bundle -- --locked --offline
 - 本轮无账号认证、源站写入、本地收藏／历史业务写入、Sample／JPEG高清变体／原图读取、下载或壁纸操作；测试库仅保存并恢复分级。
 
 M1-03／M1-05保持未勾选：真实预览冷热链路已补证，完整任务竞争、下载竞争、普通浏览稳定性、启动／资源预算仍缺。可见交互、Konachan、AppImage实包、GNOME、Mac及整个应用验收均未提升。下一步在已解锁且实际可见的桌面复验variants／variants-live／tag-completion-api，再补普通浏览与资源预算。
+
+## 缓存索引与目录身份隔离（2026-10-17，验证中）
+
+M1-03／M5-02。本批不改变128MiB／1024条／32请求缓存预算、网络范围、DTO或数据库格式。硬链接索引与运行中换目录两项反例先红；Unix在打开前及每次get／put／clear前拒绝索引和SQLite旁文件的非普通／多链接文件与检查错误。保存已打开SQLite主文件的元数据身份，每次操作拒绝同路径换inode。只保存元数据，避免额外打开／关闭相同SQLite文件的FD干扰Unix进程锁。Linux复用DirectoryGrant持有目录FD，将正文／临时文件／清理的路径锚定到原目录；当前路径失配时沿用原缓存worker的失败降级，不清理替换目录。SQLite连接先于目录FD析构。
+
+另以带外部super-journal尾标记的缓存材料实红，复用业务库已核对的self_contained_journal规则，在SQLite打开前保守拒绝并保留材料；该规则不判断材料确为热journal，也不尝试外部ATTACH恢复。已有业务库真实热journal／外部引用测试继续回归，未复制新的SQLite解析逻辑。这里的路径与身份检查不承诺防御同UID进程持续恶意竞态，跨平台及WebView长期增长另验。
+
+首次17项缓存风险测试通过；扩大回归期间新增journal反例后普通全组暴露4项download_busy时序失败，不能算该轮通过。确定性完成通知观察器在调用方被唤醒瞬间观察到0个可用槽（应为1），证明写盘worker结果先发送、许可随后析构。修复在worker完成所有文件操作／局部析构之后归还许可，再发送完成；初始化失败也等真实收尾后返回原始错误。没有放大两个写盘槽或用测试串行参数绕过。最终检查与本机冷热／拒绝降级材料待本节收尾登记。
+
+复现本机缓存路径：先普通前端＋smoke Release，执行`python3 scripts/measure_cache_isolation.py --output .tools/runtime/cache-isolation-<全新批次>`。脚本复用已有两进程真实JPEG冷热断言，在新XDG复制本批缓存并仅为其索引建立另名硬链接；第三进程必须两次网络正文＋两次内存命中、磁盘不命中，索引别名与缓存文件摘要全部不变。新工具边界测试拒绝失败回执／替换文件／非真布尔值和空证据。原始图片／URL索引只留私有.tools目录，不进入Git。
+
+本批暂停结论：普通587／smoke623各12 ignored、前端13文件／类型与生产修复严格检查通过；最后smoke专用阶段／fallback补充经语法／2＋2工具与Release编译，未重复全组。a产物预检拒绝，b及c均150秒无回执；c两次memory已完成release／cancel，最后cache-cleanup，fallback尚未运行。普通Release25.55秒及独立原生保护通过；五小时剩10%／周剩42%时停止新增开发，仅等待已发出c批结束。下一先核对cleanup／finish_smoke契约，不能据超时判断源站／解码失败。见[本批状态](cache-isolation-2026-10-17.json)。
+
+
+## 缓存隔离GUI回执收口（2026-10-18）
+
+M1-03／M5-02。上一批c的cleanup后无回执并非已证实的清理阻塞：实际JS脚本离线反例确认完整资源统计展开将activeLeases等额外字段送入严格PreviewCacheSample，finish_smoke反序列化拒绝后未输出最终回执。仅投影四项缓存计数，不放宽Rust DTO；真实脚本cold／warm／fallback三场景回归纳入test:validation。
+
+d批同固定smoke／新XDG，匿名Safe两图冷网络正文、各两次内存命中及下一进程各两次磁盘命中均通过；缓存索引与JPEG完整摘要一致。另复制本批专属数据，索引增加一条本批硬链接，降级两网络＋两内存解码通过；四个缓存文件及保护索引摘要保持不变，未发生磁盘缓存写入。三进程均退出0／无超时，源码与固定二进制未变；原b／c失败材料保留，见[追加机器证据](cache-isolation-2026-10-17.json)。
+
+完整普通587／smoke623各12 ignored、前端13文件／类型0错误警告、统计与验证组、fmt／严格全目标全特性Clippy通过。普通Release24.73秒恢复，摘要与前批同为c7193ac9…50e9b8a，诊断marker缺席／生产命令保留；本批独立XDG自身PID窗口／重复拒绝／SIGKILL重开、未决暂停及部分文件／锁保留通过。不代表实体输入、长期资源预算、跨平台或同UID持续恶意竞态防护。

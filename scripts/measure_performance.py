@@ -498,6 +498,24 @@ def resource_uri_mode_summary(checkpoints, requested='unique'):
             'scope':'仅离线同一代次／图像正文及租约队列对照；稳定别名必须有本图片活动租约，远端资源禁止。旧唯一地址报告保持未测，不能替代生产隔离或真实浏览验收'}
 
 
+def transport_summary(checkpoints, requested='custom'):
+    if requested not in ('custom','loopback') or not checkpoints:
+        raise ValueError('无效传输观察')
+    previous = None
+    for item in checkpoints:
+        value = item['report'].get('transportProbe')
+        if requested == 'custom':
+            if value is not None: raise ValueError('对照误用回环传输')
+            continue
+        fields = ('requests','completed','denied','disconnected','bytes','active')
+        if not isinstance(value,dict) or set(value) != {'protocol', *fields} or value.get('protocol') != 'ANIMEWALLPAPER_TRANSPORT_PROBE_V1' or any(type(value.get(key)) is not int or value[key] < 0 for key in fields) \
+                or value['active'] != 0 or value['completed'] == 0 or value['bytes'] < value['completed'] or value['requests'] < value['completed'] + value['denied']:
+            raise ValueError('传输证据不完整')
+        if previous is not None and any(value[key] < previous[key] for key in fields): raise ValueError('传输计数倒退')
+        previous = value
+    return {'mode':requested,'last':previous,'scope':'loopback uses original active offline lease and SVG body; transport path includes network process and thread scheduling, no CDN or production change'}
+
+
 def image_ready_summary(checkpoints, requested='default'):
     """就绪生命周期定位；load计数不构成显式解码或呈现证据。"""
     if requested not in ('default', 'decode', 'load') or not checkpoints:
@@ -757,7 +775,8 @@ def summarize_download_probe(probe, expected_variant):
             if type(row.get(key)) is not int or not 0<=row[key]<=2: raise ValueError('活动任务数无效')
         if sum(row[key] for key in ('readingTasks','writingTasks','committingTasks'))>row['activeTasks']:
             raise ValueError('活动阶段数不一致')
-        if any(type(row.get(key)) is not int or not 0<=row[key]<=16*1024*1024 for key in ('receivedBytes','writtenBytes')) or row['writtenBytes']>row['receivedBytes']:
+        maximum=(32 if expected_variant=='original' else 16)*1024*1024
+        if any(type(row.get(key)) is not int or not 0<=row[key]<=maximum for key in ('receivedBytes','writtenBytes')) or row['writtenBytes']>row['receivedBytes']:
             raise ValueError('活动字节无效')
         if row['activeTasks']==0 and row['receivedBytes']!=0: raise ValueError('空闲观测残留字节')
         if previous is not None:
@@ -788,7 +807,8 @@ def inspect_download_files(runtime, variant, ids):
         if image_format not in ('jpeg','png') or image_format=='png' and variant!='original': raise ValueError('下载记录格式未验证')
         extension='png' if image_format=='png' else 'jpg'
         candidate=root/'saved-previews'/f'yandere-{post}-{variant}.{extension}'
-        if site!='yandere' or kind!=variant or state!='completed' or pending or expected!=committed or not 0<expected<=(8*1024*1024 if variant!='preview' else 512*1024) or destination!=str(candidate.resolve()) or candidate.is_symlink() or candidate.stat().st_size!=expected:
+        maximum=512*1024 if variant=='preview' else (16 if variant=='original' and image_format=='jpeg' else 8)*1024*1024
+        if site!='yandere' or kind!=variant or state!='completed' or pending or expected!=committed or not 0<expected<=maximum or destination!=str(candidate.resolve()) or candidate.is_symlink() or candidate.stat().st_size!=expected:
             raise ValueError('下载文件未按受控目录完成')
         if hashlib.sha256(candidate.read_bytes()).hexdigest()!=digest: raise ValueError('下载文件摘要不一致')
         receipts.append({'post_id':post,'bytes':expected,'sha256':digest,'format':image_format})
@@ -856,7 +876,34 @@ def web_cache_probe_summary(webview, samples, requested=False, idle_control=Fals
                     +'；缺样本或进程变化保持未知；单次下降不证明具体缓存或泄漏根因，不修改生产策略'}
 
 
-def require_measurement_binary(binary, stability, dom_cohort=False, native_frames=False, web_cache_probe=False, resource_uri_mode='unique', image_ready_mode='default', image_cohort=False):
+def image_visibility_summary(checkpoints, requested='default'):
+    if requested not in ('default', 'visible', 'hidden'):
+        raise ValueError('图片CSS可见性模式无效')
+    previous = None
+    for item in checkpoints:
+        report = item['report']
+        value = report.get('imageVisibility')
+        if requested == 'default':
+            if value is not None:
+                raise ValueError('未请求图片CSS可见性对照')
+            continue
+        if not isinstance(value, dict) or set(value) != {'protocol', 'mode', 'checks', 'images', 'mismatches'} \
+                or value['protocol'] != 'ANIMEWALLPAPER_IMAGE_VISIBILITY_V1' or value['mode'] != requested \
+                or any(type(value[key]) is not int for key in ('checks', 'images', 'mismatches')) \
+                or not 1 <= value['checks'] <= 60 or not value['checks'] <= value['images'] <= 256 * value['checks'] \
+                or value['mismatches'] != 0 or report.get('previewMode') != 'normal' \
+                or report.get('resourceUriMode') != 'unique' \
+                or any(report.get(key) is not None for key in ('live', 'liveGrid', 'coverage', 'transportProbe', 'imageReady', 'webCacheProbe', 'interactions')):
+            raise ValueError('图片CSS可见性回执不匹配或观察缺失')
+        if previous and (value['checks'] <= previous['checks'] or value['images'] <= previous['images']):
+            raise ValueError('图片CSS可见性观察未增加')
+        previous = value
+    if requested != 'default' and previous is None:
+        raise ValueError('缺少图片CSS可见性回执')
+    return previous
+
+
+def require_measurement_binary(binary, stability, dom_cohort=False, native_frames=False, web_cache_probe=False, resource_uri_mode='unique', image_ready_mode='default', image_cohort=False, transport='custom', image_visibility='default'):
     """普通Release不会注入脚本；启动前拒绝，避免空等到超时。"""
     markers = [b"M1_PERFORMANCE ", PREFLIGHT_PROTOCOL.encode()]
     if stability:
@@ -865,6 +912,8 @@ def require_measurement_binary(binary, stability, dom_cohort=False, native_frame
     if native_frames: markers.extend((b'read_native_frame_history',b'measurement_native_frame_trace'))
     if web_cache_probe: markers.append(b'clear_measurement_web_cache')
     if resource_uri_mode == 'stable-offline': markers.append(b'diagnostic-stable-')
+    if transport == 'loopback': markers.append(b'ANIMEWALLPAPER_TRANSPORT_PROBE_V1')
+    if image_visibility != 'default': markers.append(b'ANIMEWALLPAPER_IMAGE_VISIBILITY_V1')
     with binary.open("rb") as source:
         if not os.fstat(source.fileno()).st_size:
             raise ValueError("测量产物为空，请使用smoke-test构建")
@@ -907,7 +956,11 @@ def parse_measurement_receipts(lines):
     return reports, checkpoints, invalid
 
 
-def run(binary, output, refresh_hz, scenario="offline", duration_seconds=1800, workflow=False, preview_goal=0, cache_model="default", instrumentation="full", offline_preview_format="svg", preview_mode="normal", dom_cohort=False, native_frames=False, web_cache_probe=False, gdk_backend="x11", web_cache_idle_control=False, resource_uri_mode='unique', download_variant='preview', original_file_selection='largest', original_format='all', image_ready_mode='default', image_cohort=False):
+def run(binary, output, refresh_hz, scenario="offline", duration_seconds=1800, workflow=False, preview_goal=0, cache_model="default", instrumentation="full", offline_preview_format="svg", preview_mode="normal", dom_cohort=False, native_frames=False, web_cache_probe=False, gdk_backend="x11", web_cache_idle_control=False, resource_uri_mode='unique', download_variant='preview', original_file_selection='largest', original_format='all', image_ready_mode='default', image_cohort=False, transport='custom', image_visibility='default'):
+    if image_visibility not in ('default','visible','hidden') or image_visibility != 'default' and (scenario != 'stability' or workflow or preview_goal or preview_mode != 'normal' or resource_uri_mode != 'unique' or web_cache_probe or cache_model != 'default' or image_ready_mode != 'default' or offline_preview_format != 'svg' or dom_cohort or image_cohort or native_frames or transport != 'custom'):
+        raise ValueError('图片CSS可见性仅用于离线SVG正常预览的单变量对照')
+    if transport not in ('custom','loopback') or transport == 'loopback' and (scenario != 'stability' or workflow or preview_goal or preview_mode != 'normal' or resource_uri_mode != 'unique' or web_cache_probe or cache_model != 'default' or image_ready_mode != 'default' or offline_preview_format != 'svg' or dom_cohort or image_cohort or native_frames):
+        raise ValueError('回环传输只用于离线SVG正常预览的单变量对照')
     if download_variant not in ('preview','sample','jpeg','original') or download_variant!='preview' and scenario!='live':
         raise ValueError('大图竞争只用于live短程场景')
     if image_ready_mode not in ('default','decode','load') or image_ready_mode != 'default' and (scenario != 'stability' or workflow or preview_goal or preview_mode != 'normal' or resource_uri_mode != 'unique' or web_cache_probe):
@@ -947,7 +1000,7 @@ def run(binary, output, refresh_hz, scenario="offline", duration_seconds=1800, w
         raise RuntimeError("本采样器仅支持 Linux /proc")
     binary = binary.resolve(strict=True)
     stability = scenario.startswith("stability")
-    require_measurement_binary(binary, stability, dom_cohort, native_frames, web_cache_probe, resource_uri_mode, image_ready_mode, image_cohort)
+    require_measurement_binary(binary, stability, dom_cohort, native_frames, web_cache_probe, resource_uri_mode, image_ready_mode, image_cohort, transport, image_visibility)
     require_unlocked_desktop()
     output.mkdir(parents=True, exist_ok=False)  # 不覆盖已有测量或用户数据。
     # 长程期间外部构建可能替换target产物；始终执行并摘要本批次固定副本。
@@ -955,7 +1008,7 @@ def run(binary, output, refresh_hz, scenario="offline", duration_seconds=1800, w
     shutil.copy2(binary, measured_binary)
     binary = measured_binary
     # 源路径可能在首轮预检后被并行构建替换；GUI只执行本批已复核副本。
-    require_measurement_binary(binary, stability, dom_cohort, native_frames, web_cache_probe, resource_uri_mode, image_ready_mode, image_cohort)
+    require_measurement_binary(binary, stability, dom_cohort, native_frames, web_cache_probe, resource_uri_mode, image_ready_mode, image_cohort, transport, image_visibility)
     # 保存本批启动时的工具源码，后续项目编辑不覆盖复验依据。
     sampler_directory = output / 'sampler'
     sampler_directory.mkdir()
@@ -980,7 +1033,9 @@ def run(binary, output, refresh_hz, scenario="offline", duration_seconds=1800, w
                      ANIMEWALLPAPER_STABILITY_CACHE_MODEL=cache_model,
                      ANIMEWALLPAPER_STABILITY_INSTRUMENTATION=instrumentation,
                      ANIMEWALLPAPER_STABILITY_PREVIEW_MODE=preview_mode,
+                     ANIMEWALLPAPER_STABILITY_IMAGE_VISIBILITY=image_visibility,
                      ANIMEWALLPAPER_STABILITY_RESOURCE_URI_MODE=resource_uri_mode,
+                     ANIMEWALLPAPER_STABILITY_TRANSPORT=transport,
                      ANIMEWALLPAPER_STABILITY_IMAGE_READY_MODE=image_ready_mode,
                      ANIMEWALLPAPER_STABILITY_DOM_COHORT='1' if dom_cohort else '0',
                      ANIMEWALLPAPER_STABILITY_IMAGE_COHORT='1' if image_cohort else '0',
@@ -1062,6 +1117,8 @@ def run(binary, output, refresh_hz, scenario="offline", duration_seconds=1800, w
         "requested_instrumentation": instrumentation,
         "requested_preview_mode": preview_mode,
         "requested_resource_uri_mode": resource_uri_mode,
+        "requested_transport": transport,
+        "requested_image_visibility": image_visibility,
         "requested_image_ready_mode": image_ready_mode,
         "requested_download_variant": download_variant,
         "requested_original_file_selection": original_file_selection if download_variant=='original' else None,
@@ -1140,9 +1197,15 @@ def run(binary, output, refresh_hz, scenario="offline", duration_seconds=1800, w
                 raise ValueError("终态缓存模型回执不匹配")
             report["process_phase_summary"] = summarize_process_phases(checkpoints,samples)
             report['native_frame_trace_summary'] = native_frame_trace_summary(checkpoints,native_frames)
+            report['transport_summary'] = transport_summary(checkpoints, transport)
+            if transport_summary([{'report':webview}], transport) != report['transport_summary']:
+                raise ValueError('终态传输回执与末段不一致')
             report['resource_uri_mode_summary'] = resource_uri_mode_summary(checkpoints,resource_uri_mode)
             if resource_uri_mode_summary([{'report':webview}],resource_uri_mode) != report['resource_uri_mode_summary']:
                 raise ValueError('资源地址模式终态与分段不一致')
+            report['image_visibility_summary'] = image_visibility_summary(checkpoints,image_visibility)
+            if image_visibility_summary([{'report':webview}],image_visibility) != report['image_visibility_summary']:
+                raise ValueError('图片CSS可见性终态与末段不一致')
             report['image_ready_summary'] = image_ready_summary(checkpoints,image_ready_mode)
             if image_ready_summary([{'report':webview}],image_ready_mode) != report['image_ready_summary']:
                 raise ValueError('图片就绪终态与分段不一致')
@@ -1198,7 +1261,9 @@ if __name__ == "__main__":
     parser.add_argument("--offline-preview-format", choices=("svg","jpeg"), default="svg", help="仅离线稳定性：自生成SVG/JPEG格式定位，不能代替真实JPEG验收")
     parser.add_argument("--instrumentation", choices=("full","light"), default="full", help="full每帧检查DOM，light每秒及段尾检查；两者同滚动/交互与帧轨迹，light可能遗漏瞬态异常/峰值")
     parser.add_argument("--preview-mode", choices=("normal","placeholder","lease-only"), default="normal", help="仅离线无交互滚动：placeholder关闭预览组件，lease-only保留队列与IPC但无读取/解码；不能代替图片链路验收")
+    parser.add_argument("--image-visibility", choices=("default","visible","hidden"), default="default", help="仅离线SVG：保留加载与decode，仅改变网格img的CSS可见性；隐藏组不能替代浏览验收")
     parser.add_argument("--image-ready-mode", choices=("default","decode","load"), default="default", help="仅离线正常预览：显式decode与load事件就绪对照；load不作为完整解码／呈现验收，不修改生产策略")
+    parser.add_argument("--transport", choices=("custom","loopback"), default="custom", help="仅smoke离线SVG：保持租约及正文，比较自定义协议与回环HTTP；非生产网络入口")
     parser.add_argument("--resource-uri-mode", choices=("unique","stable-offline"), default="unique", help="仅离线正常预览：比较原独立租约地址与同图片稳定地址；保留活动租约与正文，不修改生产策略")
     parser.add_argument("--dom-cohort", action="store_true", help="仅诊断：首批256个已卸载卡片弱引用，每段末计数，不强制GC，未回收不作泄漏结论")
     parser.add_argument("--image-cohort", action="store_true", help="仅离线正常预览：配合dom-cohort，独立观察首批256个卸载img对象；不强制GC")
@@ -1226,5 +1291,5 @@ if __name__ == "__main__":
         offline_preview_format=args.offline_preview_format, preview_mode=args.preview_mode,
         dom_cohort=args.dom_cohort, image_cohort=args.image_cohort, native_frames=args.native_frames, web_cache_probe=args.web_cache_probe,
         gdk_backend=args.gdk_backend, web_cache_idle_control=args.web_cache_idle_control,
-        resource_uri_mode=args.resource_uri_mode, download_variant=args.download_variant,
-        original_file_selection=args.original_file_selection, original_format=args.original_format, image_ready_mode=args.image_ready_mode))
+        resource_uri_mode=args.resource_uri_mode, download_variant=args.download_variant, transport=args.transport,
+        original_file_selection=args.original_file_selection, original_format=args.original_format, image_ready_mode=args.image_ready_mode, image_visibility=args.image_visibility))

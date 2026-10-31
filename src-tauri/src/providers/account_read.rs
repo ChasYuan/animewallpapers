@@ -1,6 +1,12 @@
 //! yande.re有界只读接入：认证材料只在内存，镜像许可由既有账号协调器管理。
+mod continuation;
 mod history;
 mod inspection;
+#[cfg(test)]
+mod sample_tests;
+mod samples;
+mod vote;
+mod write_availability;
 use super::{
     collection_check::{self, ApiSession, Query},
     identity::{CheckInput, CheckReport, IdentityChecks},
@@ -26,6 +32,15 @@ use std::{
     sync::{Arc, Weak},
 };
 use tokio::sync::Mutex;
+#[cfg(feature = "account-write")]
+pub use vote::controlled_vote_scope;
+#[cfg(all(feature = "account-write", feature = "smoke-test"))]
+pub(crate) use vote::require_controlled_transition;
+pub use vote::{
+    VoteConfirmation, VoteReceipt, VoteReviewQuery, VoteReviewReport, VoteReviewScope,
+    VoteWriteScope, vote_scope,
+};
+pub use write_availability::VoteAvailability;
 
 const PAGE_LIMIT: u32 = 24;
 const PAGE_COUNT: u32 = 2;
@@ -48,9 +63,13 @@ enum Operation {
     Refresh,
     Verify,
     InspectSync,
+    Probe,
+    WriteVote,
 }
 #[derive(Default)]
 struct ReaderState {
+    vote_review: Option<vote::Review>,
+    continuation: Option<continuation::Continuation>,
     sync_review: Option<history::HistoryReview>,
     review_revision: u64,
     revision: u64,
@@ -68,7 +87,23 @@ pub struct AccountReader {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ReadLimits {
+    pub mirror_items: usize,
+    pub scan_pages: u32,
+}
+impl Default for ReadLimits {
+    fn default() -> Self {
+        Self {
+            mirror_items: crate::storage::mirror::MAX_MIRROR_ITEMS,
+            scan_pages: crate::storage::mirror::MAX_SCAN_PAGES,
+        }
+    }
+}
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ReadStatus {
+    pub limits: ReadLimits,
+    pub can_continue: bool,
     pub identity: Option<CheckReport>,
     pub session_generation: Option<u64>,
     pub pending: bool,
@@ -101,6 +136,25 @@ pub struct ReadVerification {
     pub session_generation: u64,
     pub post_id: u64,
     pub observation: collection_check::PostObservation,
+}
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReadPagination {
+    pub session_generation: u64,
+    pub report: collection_check::PaginationReport,
+}
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReadUnvoted {
+    pub session_generation: u64,
+    pub post_id: u64,
+    pub report: collection_check::UnvotedReport,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PaginationQuery {
+    pub site: Site,
+    pub session_generation: u64,
 }
 fn supported(site: Site) -> Result<(), AppError> {
     if site != Site::Yandere {
@@ -140,6 +194,93 @@ fn current(state: &ReaderState, generation: u64) -> Result<Arc<Session>, AppErro
 }
 
 impl AccountReader {
+    #[cfg(feature = "smoke-test")]
+    pub(crate) async fn seed_preview_smoke(&self) -> Result<(), AppError> {
+        let mode = std::env::var("ANIMEWALLPAPER_SMOKE");
+        if !matches!(
+            mode.as_deref(),
+            Ok("account-previews" | "account-previews-live")
+        ) {
+            return Err(AppError::contract());
+        }
+        let ids: Vec<u64> = if mode.as_deref() == Ok("account-previews-live") {
+            vec![1270237]
+        } else {
+            (973..=1000).rev().collect()
+        };
+        let anchor = ids[0];
+        let mut state = self.state.lock().await;
+        if state.active.is_some() {
+            return Err(AppError::contract());
+        }
+        let identity = CheckReport {
+            site: Site::Yandere,
+            remote_user_id: 101,
+            username: "synthetic_preview_user".into(),
+            application_login: true,
+        };
+        let attempt = self
+            .collections
+            .begin_login(Site::Yandere, Some(101))
+            .await?;
+        self.collections
+            .complete_login(
+                attempt,
+                IdentityEvidence::Authenticated(AccountIdentity {
+                    site: Site::Yandere,
+                    remote_user_id: 101,
+                }),
+            )
+            .await?;
+        let scan = self
+            .collections
+            .begin_scan(Site::Yandere, ScanCoverage::Filtered)
+            .await?;
+        self.collections
+            .apply_page(
+                &scan,
+                CollectionPageEvidence {
+                    account: AccountIdentity {
+                        site: Site::Yandere,
+                        remote_user_id: 101,
+                    },
+                    page: 1,
+                    has_next: false,
+                    items: ids
+                        .into_iter()
+                        .map(|id| CollectionPostEvidence {
+                            post: crate::storage::ViewedPost {
+                                site: Site::Yandere,
+                                post_id: id,
+                                width: 800,
+                                height: 600,
+                                uploader: "合成缩略图".into(),
+                                content_rating: crate::core::ContentRating::Safe,
+                                aggregate_score: 10,
+                                tags: vec![],
+                            },
+                            vote: VoteObservation::Confirmed {
+                                score: 3,
+                                favorite: None,
+                            },
+                        })
+                        .collect(),
+                },
+                &VoteSemantics::new(Site::Yandere, vec![1, 2, 3], Some(3))?,
+            )
+            .await?;
+        state.active = Some(Arc::new(Session {
+            api: ApiSession::new(
+                &identity,
+                super::identity::Secret(zeroize::Zeroizing::new("synthetic_not_a_secret".into())),
+            ),
+            identity,
+            anchor,
+            generation: 1,
+        }));
+        state.revision = 1;
+        Ok(())
+    }
     pub fn new(storage: Storage) -> Self {
         Self {
             collections: AccountCollections::new(storage),
@@ -178,6 +319,7 @@ impl AccountReader {
         state.pending = false;
         state.operation = None;
         state.scan = None;
+        state.continuation = None;
         state.operation_owner = Weak::new();
         Ok(())
     }
@@ -252,6 +394,7 @@ impl AccountReader {
             state.active = None;
             state.sync_review = None;
             state.scan = None;
+            state.continuation = None;
             let attempt = self.collections.begin_login(site, None).await?;
             state.pending = true;
             state.operation = Some(Operation::Login);
@@ -295,6 +438,8 @@ impl AccountReader {
     }
     async fn status_locked(&self, state: &ReaderState) -> Result<ReadStatus, AppError> {
         Ok(ReadStatus {
+            limits: ReadLimits::default(),
+            can_continue: state.active.is_some() && !state.pending && state.continuation.is_some(),
             identity: state
                 .active
                 .as_ref()
@@ -331,6 +476,30 @@ impl AccountReader {
         })
     }
 
+    pub(crate) async fn preview_page(
+        &self,
+        query: ReadQuery,
+    ) -> Result<(MirrorPage, Arc<crate::accounts::AccountPreviewScope>), AppError> {
+        supported(query.site)?;
+        let mut state = self.state.lock().await;
+        self.recover_abandoned(&mut state).await?;
+        current(&state, query.session_generation)?;
+        if state.pending {
+            return Err(AppError::new("busy", "账号操作尚未结束，请稍后读取缩略图"));
+        }
+        self.collections
+            .preview_page(
+                query.site,
+                MirrorQuery {
+                    rating: query.rating,
+                    favorites_only: true,
+                    before: query.before,
+                    limit: PAGE_LIMIT,
+                },
+            )
+            .await
+    }
+
     pub async fn refresh(
         &self,
         checks: &IdentityChecks,
@@ -338,76 +507,41 @@ impl AccountReader {
         session_generation: u64,
         generation: u64,
     ) -> Result<ReadStatus, AppError> {
-        supported(site)?;
-        let session = {
-            let mut state = self.state.lock().await;
-            self.recover_abandoned(&mut state).await?;
-            current(&state, session_generation)?
-        };
-        let previous = Mutex::new(None);
-        self.refresh_with(checks, site, session_generation, generation, |request| {
-            let session = &session;
-            let previous = &previous;
-            async move {
-                if request.account != account(session)
-                    || request.limit != PAGE_LIMIT
-                    || request.page > PAGE_COUNT
-                {
-                    return Err(AppError::contract());
-                }
-                let mut last = previous.lock().await;
-                let page = collection_check::read_page_with_limit(
-                    &checks.client,
-                    &session.identity,
-                    &session.api,
-                    Query::Score(3),
-                    request.page,
-                    *last,
-                    request.limit,
-                )
-                .await?;
-                // 即使列表为空，提交前仍必须证实认证材料正在读取本账号的个人评分。
-                collection_check::read_page_with_limit(
-                    &checks.client,
-                    &session.identity,
-                    &session.api,
-                    Query::Anchor {
-                        id: session.anchor,
-                        score: 3,
-                    },
-                    1,
-                    None,
-                    3,
-                )
-                .await?;
-                *last = page.ids.last().copied();
-                Ok(CollectionPageEvidence {
-                    account: request.account,
-                    page: request.page,
-                    has_next: page.ids.len() == request.limit as usize,
-                    items: page
-                        .posts
-                        .into_iter()
-                        .map(|post| CollectionPostEvidence {
-                            post,
-                            vote: VoteObservation::Confirmed {
-                                score: 3,
-                                favorite: Some(true),
-                            },
-                        })
-                        .collect(),
-                })
-            }
-        })
-        .await
+        self.read_source_chunk(checks, site, session_generation, generation, false)
+            .await
     }
 
+    #[cfg(test)]
     async fn refresh_with<F, R>(
         &self,
         checks: &IdentityChecks,
         site: Site,
         session_generation: u64,
         generation: u64,
+        read: F,
+    ) -> Result<ReadStatus, AppError>
+    where
+        F: FnMut(CollectionPageRequest) -> R,
+        R: Future<Output = Result<CollectionPageEvidence, AppError>>,
+    {
+        self.read_chunk_with(
+            checks,
+            site,
+            session_generation,
+            generation,
+            continuation::ChunkSource::default(),
+            read,
+        )
+        .await
+    }
+
+    async fn read_chunk_with<F, R>(
+        &self,
+        checks: &IdentityChecks,
+        site: Site,
+        session_generation: u64,
+        generation: u64,
+        source: continuation::ChunkSource,
         read: F,
     ) -> Result<ReadStatus, AppError>
     where
@@ -424,10 +558,21 @@ impl AccountReader {
             if state.pending {
                 return Err(AppError::new("busy", "上次账号操作仍在退出"));
             }
-            let scan = self
-                .collections
-                .begin_scan(site, ScanCoverage::Filtered)
-                .await?;
+            state.continuation = None;
+            let scan = if let Some(resume) = source.resume {
+                // 续读令牌已知，先登记所有者，覆盖actor已提交恢复而Future尚未返回的中断点。
+                state.revision = generation;
+                state.pending = true;
+                state.operation = Some(Operation::Refresh);
+                state.operation_owner = Arc::downgrade(&operation_owner);
+                state.scan = Some(resume.scan.clone());
+                self.collections.resume_scan(&resume.scan).await?;
+                resume.scan
+            } else {
+                self.collections
+                    .begin_scan(site, ScanCoverage::Filtered)
+                    .await?
+            };
             state.revision = generation;
             state.pending = true;
             state.operation = Some(Operation::Refresh);
@@ -459,7 +604,14 @@ impl AccountReader {
         state.pending = false;
         state.scan = None;
         state.operation_owner = Weak::new();
-        result?;
+        let progress = result?;
+        if progress.state == crate::storage::mirror::ScanState::Limited
+            && progress.next_page <= crate::storage::mirror::MAX_SCAN_PAGES
+            && progress.seen < crate::storage::mirror::MAX_MIRROR_ITEMS
+            && let Some(boundary) = source.boundary
+        {
+            state.continuation = Some(continuation::Continuation { scan, boundary });
+        }
         self.status_locked(&state).await
     }
 
@@ -515,7 +667,7 @@ impl AccountReader {
             state.operation_owner = Arc::downgrade(&operation_owner);
             (check, account(&session))
         };
-        let rules = VoteSemantics::new(query.site, vec![3], Some(3))?;
+        let rules = VoteSemantics::new(query.site, vec![1, 2, 3], Some(3))?;
         let mut observation = None;
         let result = checks
             .run(
@@ -581,6 +733,7 @@ impl AccountReader {
         if let Some(scan) = state.scan.take() {
             let _ = self.collections.pause_scan(&scan).await;
         }
+        state.continuation = None;
         state.revision = generation;
         state.pending = false;
         checks.cancel(site, generation).await
@@ -599,6 +752,7 @@ impl AccountReader {
         state.active = None;
         state.sync_review = None;
         state.scan = None;
+        state.continuation = None;
         self.collections.logout(site).await?;
         checks.cancel(site, generation).await
     }
@@ -610,21 +764,22 @@ mod tests {
     use crate::core::ContentRating;
     use crate::storage::ViewedPost;
     use std::{
+        future::ready,
         path::PathBuf,
         sync::atomic::{AtomicBool, AtomicU64, Ordering},
     };
     use tokio::sync::oneshot;
     static NEXT: AtomicU64 = AtomicU64::new(0);
-    struct Directory(PathBuf);
+    pub(super) struct Directory(pub(super) PathBuf);
     impl Directory {
-        fn new() -> Self {
+        pub(super) fn new() -> Self {
             Self(std::env::temp_dir().join(format!(
                 "animewallpaper-read-{}-{}",
                 std::process::id(),
                 NEXT.fetch_add(1, Ordering::Relaxed)
             )))
         }
-        fn reader(&self) -> Arc<AccountReader> {
+        pub(super) fn reader(&self) -> Arc<AccountReader> {
             Arc::new(AccountReader::new(Storage::start(self.0.clone()).unwrap()))
         }
     }
@@ -633,7 +788,7 @@ mod tests {
             let _ = std::fs::remove_dir_all(&self.0);
         }
     }
-    fn session(id: u64, generation: u64) -> Session {
+    pub(super) fn session(id: u64, generation: u64) -> Session {
         let identity = CheckReport {
             site: Site::Yandere,
             remote_user_id: id,
@@ -651,7 +806,7 @@ mod tests {
             generation,
         }
     }
-    async fn login(
+    pub(super) async fn login(
         reader: &AccountReader,
         checks: &IdentityChecks,
         id: u64,
@@ -704,6 +859,235 @@ mod tests {
                 })
                 .collect(),
         }
+    }
+
+    #[tokio::test]
+    async fn explicit_continuation_keeps_same_scan_and_advances_without_replaying_prior_pages() {
+        let directory = Directory::new();
+        let reader = directory.reader();
+        let checks = IdentityChecks::new().unwrap();
+        login(&reader, &checks, 7, 1).await;
+        let boundary = Arc::new(Mutex::new(continuation::Boundary::default()));
+        let start = reader
+            .read_chunk_with(
+                &checks,
+                Site::Yandere,
+                1,
+                2,
+                continuation::ChunkSource {
+                    resume: None,
+                    boundary: Some(boundary),
+                },
+                |request| std::future::ready(Ok(page(request, 24, true))),
+            )
+            .await
+            .unwrap();
+        assert!(start.can_continue);
+        let scan_id = start.progress.unwrap().scan_id;
+        let resume = reader.state.lock().await.continuation.take().unwrap();
+        let boundary = resume.boundary.clone();
+        let mut pages = vec![];
+        let next = reader
+            .read_chunk_with(
+                &checks,
+                Site::Yandere,
+                1,
+                3,
+                continuation::ChunkSource {
+                    resume: Some(resume),
+                    boundary: Some(boundary),
+                },
+                |request| {
+                    pages.push(request.page);
+                    let full = request.page == 3;
+                    std::future::ready(Ok(page(request, if full { 24 } else { 2 }, full)))
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(pages, [3, 4]);
+        assert!(!next.can_continue);
+        let progress = next.progress.unwrap();
+        assert_eq!(
+            (progress.scan_id, progress.next_page, progress.seen),
+            (scan_id, 5, 74)
+        );
+        assert_eq!(progress.coverage, ScanCoverage::Filtered);
+        assert_eq!(progress.state, crate::storage::mirror::ScanState::Complete);
+        assert_eq!(
+            reader
+                .continue_read(&checks, Site::Yandere, 1, 4)
+                .await
+                .unwrap_err()
+                .code,
+            "collection_restart_required"
+        );
+    }
+
+    #[tokio::test]
+    async fn abandoned_continuation_pauses_committed_cursor_without_resuming_network() {
+        let directory = Directory::new();
+        let reader = directory.reader();
+        let checks = Arc::new(IdentityChecks::new().unwrap());
+        login(&reader, &checks, 7, 1).await;
+        reader
+            .read_chunk_with(
+                &checks,
+                Site::Yandere,
+                1,
+                2,
+                continuation::ChunkSource {
+                    resume: None,
+                    boundary: Some(Default::default()),
+                },
+                |request| std::future::ready(Ok(page(request, 24, true))),
+            )
+            .await
+            .unwrap();
+        let resume = reader.state.lock().await.continuation.take().unwrap();
+        let boundary = resume.boundary.clone();
+        let (started, started_rx) = oneshot::channel();
+        let task_reader = reader.clone();
+        let task_checks = checks.clone();
+        let task = tokio::spawn(async move {
+            let mut started = Some(started);
+            task_reader
+                .read_chunk_with(
+                    &task_checks,
+                    Site::Yandere,
+                    1,
+                    3,
+                    continuation::ChunkSource {
+                        resume: Some(resume),
+                        boundary: Some(boundary),
+                    },
+                    |_| {
+                        started.take().unwrap().send(()).unwrap();
+                        std::future::pending::<Result<CollectionPageEvidence, AppError>>()
+                    },
+                )
+                .await
+        });
+        tokio::time::timeout(std::time::Duration::from_secs(2), started_rx)
+            .await
+            .unwrap()
+            .unwrap();
+        task.abort();
+        assert!(task.await.unwrap_err().is_cancelled());
+        let status = reader.status(Site::Yandere).await.unwrap();
+        assert!(!status.pending && !status.can_continue);
+        let progress = status.progress.unwrap();
+        assert_eq!((progress.next_page, progress.seen), (3, 48));
+        assert_eq!(progress.state, crate::storage::mirror::ScanState::Paused);
+        assert_eq!(
+            reader
+                .continue_read(&checks, Site::Yandere, 1, 4)
+                .await
+                .unwrap_err()
+                .code,
+            "collection_restart_required"
+        );
+    }
+
+    #[tokio::test]
+    async fn continuation_failure_cancel_and_account_switch_revoke_only_resume_permission() {
+        for kind in ["failure", "cancel", "switch"] {
+            let directory = Directory::new();
+            let reader = directory.reader();
+            let checks = IdentityChecks::new().unwrap();
+            login(&reader, &checks, 7, 1).await;
+            reader
+                .read_chunk_with(
+                    &checks,
+                    Site::Yandere,
+                    1,
+                    2,
+                    continuation::ChunkSource {
+                        resume: None,
+                        boundary: Some(Default::default()),
+                    },
+                    |request| std::future::ready(Ok(page(request, 24, true))),
+                )
+                .await
+                .unwrap();
+            match kind {
+                "failure" => {
+                    let resume = reader.state.lock().await.continuation.take().unwrap();
+                    let boundary = resume.boundary.clone();
+                    assert!(
+                        reader
+                            .read_chunk_with(
+                                &checks,
+                                Site::Yandere,
+                                1,
+                                3,
+                                continuation::ChunkSource {
+                                    resume: Some(resume),
+                                    boundary: Some(boundary)
+                                },
+                                |_| std::future::ready(Err(AppError::network()))
+                            )
+                            .await
+                            .is_err()
+                    );
+                }
+                "cancel" => {
+                    reader.cancel(&checks, Site::Yandere, 3).await.unwrap();
+                }
+                "switch" => {
+                    login(&reader, &checks, 8, 3).await;
+                }
+                _ => unreachable!(),
+            }
+            assert!(
+                !reader.status(Site::Yandere).await.unwrap().can_continue,
+                "{kind}"
+            );
+            assert!(
+                reader
+                    .continue_read(&checks, Site::Yandere, 1, 4)
+                    .await
+                    .is_err(),
+                "{kind}"
+            );
+            if kind != "switch" {
+                assert_eq!(
+                    reader
+                        .page(query(1, Rating::All))
+                        .await
+                        .unwrap()
+                        .page
+                        .items
+                        .len(),
+                    24
+                );
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn rejected_local_login_input_preserves_previous_authoritative_session() {
+        let directory = Directory::new();
+        let reader = directory.reader();
+        let checks = IdentityChecks::new().unwrap();
+        login(&reader, &checks, 7, 1).await;
+        let input = serde_json::from_value(serde_json::json!({
+            "site":"yandere", "username":" synthetic_user", "password":"synthetic_not_a_secret"
+        }))
+        .unwrap();
+        assert_eq!(
+            reader.login(&checks, input, 2).await.unwrap_err().code,
+            "invalid_credentials_input"
+        );
+        let status = reader.status(Site::Yandere).await.unwrap();
+        assert_eq!(status.identity.unwrap().remote_user_id, 7);
+        assert_eq!(status.session_generation, Some(1));
+        assert!(!status.pending);
+        assert!(reader.page(query(1, Rating::All)).await.is_ok());
+        // 本地拒绝没有消费读取器代次，也不撤销旧账号许可。
+        let replacement = login(&reader, &checks, 8, 2).await;
+        assert_eq!(replacement.identity.unwrap().remote_user_id, 8);
+        assert_eq!(replacement.session_generation, Some(2));
     }
 
     #[tokio::test]
@@ -1573,7 +1957,7 @@ mod tests {
     ) -> collection_check::PostObservation {
         collection_check::PostObservation { outcome, score }
     }
-    async fn seed(reader: &AccountReader, checks: &IdentityChecks) {
+    pub(super) async fn seed(reader: &AccountReader, checks: &IdentityChecks) {
         login(reader, checks, 7, 1).await;
         reader
             .refresh_with(checks, Site::Yandere, 1, 2, |request| {
@@ -1602,6 +1986,8 @@ mod tests {
                 session_generation: 1,
                 after: None,
                 confirmed_only: false,
+                unresolved_only: false,
+                post_id: None,
             })
             .await
             .unwrap()
@@ -1616,8 +2002,7 @@ mod tests {
         use collection_check::PostOutcome::*;
         for (outcome, score) in [
             (HighestScoreConfirmed, Some(3)),
-            (LowerScoreObserved, Some(2)),
-            (LowerScoreObserved, Some(1)),
+            (LowerScoreObserved, Some(4)),
             (NoVoteEvidence, None),
             (PostUnavailable, None),
         ] {
@@ -1691,12 +2076,53 @@ mod tests {
         }
     }
     #[tokio::test]
+    async fn conflict_can_be_rechecked_readonly_until_remote_reaches_the_original_target() {
+        use crate::{accounts::sync::SyncOutcome, storage::sync_queue::SyncState};
+        let directory = Directory::new();
+        let reader = directory.reader();
+        let checks = IdentityChecks::new().unwrap();
+        seed(&reader, &checks).await;
+        let id = seed_sync(&directory, 7, "conflict", 3, 0);
+        for (generation, outcome, score, expected) in [
+            (
+                3,
+                collection_check::PostOutcome::LowerScoreObserved,
+                2,
+                SyncOutcome::Conflict,
+            ),
+            (
+                4,
+                collection_check::PostOutcome::HighestScoreConfirmed,
+                3,
+                SyncOutcome::Confirmed,
+            ),
+        ] {
+            let result = reader
+                .inspect_sync_with(&checks, inspection_query(1, id), generation, |_| {
+                    std::future::ready(Ok(observation(outcome, Some(score))))
+                })
+                .await
+                .unwrap();
+            assert_eq!(result.outcome, expected);
+            assert!(!reader.status(Site::Yandere).await.unwrap().pending);
+        }
+        assert_eq!(queue_state(&reader).await, SyncState::Confirmed);
+        let db = rusqlite::Connection::open(directory.0.join("wallpaper.sqlite3")).unwrap();
+        assert_eq!(
+            db.query_row("SELECT count(*) FROM sync_operations", [], |row| row
+                .get::<_, i64>(0))
+                .unwrap(),
+            1
+        );
+    }
+
+    #[tokio::test]
     async fn sync_inspection_rejects_other_account_old_session_invalid_ids_and_final_states_before_read()
      {
         for (user, state, generation) in [
             (8, "unknown", 1),
             (7, "confirmed", 1),
-            (7, "conflict", 1),
+            (7, "failed", 1),
             (7, "unknown", 2),
         ] {
             let directory = Directory::new();
@@ -1718,7 +2144,7 @@ mod tests {
         let reader = directory.reader();
         let checks = IdentityChecks::new().unwrap();
         seed(&reader, &checks).await;
-        for id in [0, -1, 9_007_199_254_740_992] {
+        for id in [0, -1] {
             assert_eq!(
                 reader
                     .inspect_sync_with(&checks, inspection_query(1, id), 3, |_| async {
@@ -1857,7 +2283,9 @@ mod tests {
                             site: Site::Yandere,
                             session_generation: 5,
                             after: None,
-                            confirmed_only: false
+                            confirmed_only: false,
+                            unresolved_only: false,
+                            post_id: None,
                         })
                         .await
                         .unwrap()
@@ -1883,7 +2311,7 @@ mod tests {
         let checks = IdentityChecks::new().unwrap();
         seed(&reader, &checks).await;
         for (generation, outcome, score) in [
-            (3, LowerScoreObserved, Some(2)),
+            (3, LowerScoreObserved, Some(4)),
             (4, NoVoteEvidence, None),
             (5, PostUnavailable, None),
             (6, HighestScoreConfirmed, Some(3)),
@@ -1912,6 +2340,124 @@ mod tests {
             assert_eq!(item.needs_verification, generation != 6);
             assert!(item.post.is_some());
             assert!(!reader.status(Site::Yandere).await.unwrap().pending);
+        }
+    }
+
+    #[tokio::test]
+    async fn score_two_verification_preserves_record_and_metadata_but_excludes_it_from_favorites() {
+        use collection_check::PostOutcome::*;
+        let directory = Directory::new();
+        let reader = directory.reader();
+        let checks = IdentityChecks::new().unwrap();
+        seed(&reader, &checks).await;
+        let original = reader
+            .page(query(1, Rating::All))
+            .await
+            .unwrap()
+            .page
+            .items
+            .remove(0)
+            .post;
+        for (generation, outcome, score, expected_vote, expected_favorite, needs_verification) in [
+            (3, LowerScoreObserved, Some(2), 2, false, false),
+            (4, LowerScoreObserved, Some(1), 1, false, false),
+            (5, NoVoteEvidence, None, 1, false, true),
+            (6, PostUnavailable, None, 1, false, true),
+            (7, HighestScoreConfirmed, Some(3), 3, true, false),
+        ] {
+            reader
+                .verify_with(
+                    &checks,
+                    verify_query(1, 1000),
+                    generation,
+                    ready(Ok(observation(outcome, score))),
+                )
+                .await
+                .unwrap();
+            let favorites = reader.page(query(1, Rating::All)).await.unwrap().page.items;
+            assert_eq!(favorites.len(), usize::from(expected_favorite));
+            let all = reader
+                .collections
+                .mirror_page(
+                    Site::Yandere,
+                    MirrorQuery {
+                        rating: Rating::All,
+                        favorites_only: false,
+                        before: None,
+                        limit: 24,
+                    },
+                )
+                .await
+                .unwrap();
+            assert_eq!(all.items.len(), 1);
+            let item = &all.items[0];
+            assert_eq!(
+                (item.my_vote, item.favorite, item.needs_verification),
+                (
+                    Some(expected_vote),
+                    Some(expected_favorite),
+                    needs_verification
+                )
+            );
+            assert_eq!(
+                serde_json::to_value(&item.post).unwrap(),
+                serde_json::to_value(&original).unwrap()
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn score_two_inspection_can_confirm_target_or_conflict_without_sending() {
+        use crate::{accounts::sync::SyncOutcome, storage::sync_queue::SyncState};
+        use collection_check::PostOutcome::LowerScoreObserved;
+        for (target, base, expected, expected_state) in [
+            (2, 3, SyncOutcome::Confirmed, SyncState::Confirmed),
+            (3, 2, SyncOutcome::RetryRequired, SyncState::Paused),
+            (3, 0, SyncOutcome::Conflict, SyncState::Conflict),
+        ] {
+            let directory = Directory::new();
+            let reader = directory.reader();
+            let checks = IdentityChecks::new().unwrap();
+            seed(&reader, &checks).await;
+            let id = seed_sync(&directory, 7, "unknown", target, base);
+            let result = reader
+                .inspect_sync_with(&checks, inspection_query(1, id), 3, |_| {
+                    ready(Ok(observation(LowerScoreObserved, Some(2))))
+                })
+                .await
+                .unwrap();
+            assert_eq!(result.outcome, expected);
+            assert_eq!(queue_state(&reader).await, expected_state);
+            assert!(
+                reader
+                    .page(query(1, Rating::All))
+                    .await
+                    .unwrap()
+                    .page
+                    .items
+                    .is_empty()
+            );
+            let all = reader
+                .collections
+                .mirror_page(
+                    Site::Yandere,
+                    MirrorQuery {
+                        rating: Rating::All,
+                        favorites_only: false,
+                        before: None,
+                        limit: 24,
+                    },
+                )
+                .await
+                .unwrap();
+            assert_eq!(
+                (
+                    all.items[0].my_vote,
+                    all.items[0].favorite,
+                    all.items[0].needs_verification
+                ),
+                (Some(2), Some(false), false)
+            );
         }
     }
 

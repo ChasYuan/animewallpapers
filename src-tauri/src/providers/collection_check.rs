@@ -12,6 +12,23 @@ use std::{
     future::Future,
 };
 use zeroize::Zeroizing;
+mod pagination;
+mod unvoted;
+pub(super) mod vote;
+// 写入部署及授权尚未验收；候选适配器只参与离线契约／协调器测试。
+#[cfg(test)]
+mod vote_candidate;
+pub(crate) use pagination::PaginationReport;
+pub(super) use pagination::probe_favorite_pages;
+pub(crate) use unvoted::UnvotedReport;
+pub(super) use unvoted::probe_unvoted;
+
+#[derive(Clone, Copy)]
+enum PageWindow {
+    Existing,
+    FavoriteProbe,
+    MirrorContinuation,
+}
 
 const LIMIT: u32 = 3;
 const MAX_BODY: usize = 256 * 1024;
@@ -22,6 +39,7 @@ pub(super) enum Query {
     Favorites,
     Anchor { id: u64, score: i32 },
     Post { id: u64 },
+    UnvotedPost { id: u64 },
 }
 impl Query {
     fn tags(self, username: &str) -> Result<String, AppError> {
@@ -32,6 +50,9 @@ impl Query {
             Self::Favorites => Ok(format!("fav:{username} order:id_desc")),
             Self::Post { id } if (1..=9_007_199_254_740_991).contains(&id) => {
                 Ok(format!("id:{id} order:id_desc"))
+            }
+            Self::UnvotedPost { id } if (1..=9_007_199_254_740_991).contains(&id) => {
+                Ok(format!("id:{id} -vote:{username} order:id_desc"))
             }
             Self::Anchor { id, score }
                 if id > 0 && id <= 9_007_199_254_740_991 && (1..=3).contains(&score) =>
@@ -80,6 +101,17 @@ impl ApiSession {
         page: u32,
         limit: u32,
     ) -> Result<reqwest::Request, AppError> {
+        self.request_for_window(client, identity, query, page, limit, PageWindow::Existing)
+    }
+    fn request_for_window(
+        &self,
+        client: &Client,
+        identity: &CheckReport,
+        query: Query,
+        page: u32,
+        limit: u32,
+        window: PageWindow,
+    ) -> Result<reqwest::Request, AppError> {
         if self.account_id != identity.remote_user_id
             || self.login != identity.username
             || self.hash.0.len() != 40
@@ -89,7 +121,7 @@ impl ApiSession {
         }
         // 部署已匿名验证GET表单正文可解析。认证参数只在正文中，不进入URL或Cookie。
         client
-            .get(list_url_with_limit(identity, query, page, limit)?)
+            .get(list_url_for_window(identity, query, page, limit, window)?)
             .header(reqwest::header::ACCEPT, "application/json")
             .header(reqwest::header::CACHE_CONTROL, "no-store")
             .form(&[
@@ -170,22 +202,48 @@ fn contract() -> AppError {
 fn list_url(identity: &CheckReport, query: Query, page: u32) -> Result<Url, AppError> {
     list_url_with_limit(identity, query, page, LIMIT)
 }
+#[cfg(test)]
 fn list_url_with_limit(
     identity: &CheckReport,
     query: Query,
     page: u32,
     limit: u32,
 ) -> Result<Url, AppError> {
-    if identity.site != Site::Yandere || identity.remote_user_id == 0 || !(1..=2).contains(&page) {
+    list_url_for_window(identity, query, page, limit, PageWindow::Existing)
+}
+fn list_url_for_window(
+    identity: &CheckReport,
+    query: Query,
+    page: u32,
+    limit: u32,
+    window: PageWindow,
+) -> Result<Url, AppError> {
+    let max_page = match window {
+        PageWindow::Existing => 2,
+        PageWindow::FavoriteProbe if query == Query::Score(3) && limit == 24 => 3,
+        PageWindow::FavoriteProbe => return Err(contract()),
+        PageWindow::MirrorContinuation if query == Query::Score(3) && limit == 24 => {
+            crate::storage::mirror::MAX_SCAN_PAGES
+        }
+        PageWindow::MirrorContinuation => return Err(contract()),
+    };
+    if identity.site != Site::Yandere
+        || identity.remote_user_id == 0
+        || !(1..=max_page).contains(&page)
+    {
         return Err(contract());
     }
     if !(1..=48).contains(&limit) {
         return Err(contract());
     }
-    if matches!(query, Query::Anchor { .. } | Query::Post { .. }) && page != 1 {
+    if matches!(
+        query,
+        Query::Anchor { .. } | Query::Post { .. } | Query::UnvotedPost { .. }
+    ) && page != 1
+    {
         return Err(contract());
     }
-    if matches!(query, Query::Post { .. }) && limit != 1 {
+    if matches!(query, Query::Post { .. } | Query::UnvotedPost { .. }) && limit != 1 {
         return Err(contract());
     }
     // 名称是已通过身份检查的规范化值；禁止可改变站点查询结构的字符。
@@ -261,7 +319,7 @@ fn parse_page_with_limit(
     }
     let expected = match query {
         Query::Score(score) | Query::Anchor { score, .. } => Some(score),
-        Query::Favorites | Query::Post { .. } => None,
+        Query::Favorites | Query::Post { .. } | Query::UnvotedPost { .. } => None,
     };
     if expected.is_some_and(|score| {
         raw.votes.0.len() != ids.len() || ids.iter().any(|id| raw.votes.0.get(id) != Some(&score))
@@ -280,9 +338,12 @@ fn parse_page_with_limit(
             "结束时未能重新确认原样本的个人评分",
         ));
     }
-    if let Query::Post { id } = query
+    if let Query::Post { id } | Query::UnvotedPost { id } = query
         && (ids.len() > 1 || ids.first().is_some_and(|found| *found != id))
     {
+        return Err(contract());
+    }
+    if matches!(query, Query::UnvotedPost { .. }) && !raw.votes.0.is_empty() {
         return Err(contract());
     }
     // 标签类型也已完成反序列化校验；诊断不将账号元数据发布至资源缓存。
@@ -313,11 +374,39 @@ pub(super) async fn read_page_with_limit(
     previous: Option<u64>,
     limit: u32,
 ) -> Result<Page, AppError> {
+    let request = session.request_with_limit(client, identity, query, page, limit)?;
+    read_response(client, request, previous, query, limit).await
+}
+pub(super) async fn read_mirror_page(
+    client: &Client,
+    identity: &CheckReport,
+    session: &ApiSession,
+    page: u32,
+    previous: Option<u64>,
+) -> Result<Page, AppError> {
+    let query = Query::Score(3);
+    let request = session.request_for_window(
+        client,
+        identity,
+        query,
+        page,
+        24,
+        PageWindow::MirrorContinuation,
+    )?;
+    read_response(client, request, previous, query, 24).await
+}
+async fn read_response(
+    client: &Client,
+    request: reqwest::Request,
+    previous: Option<u64>,
+    query: Query,
+    limit: u32,
+) -> Result<Page, AppError> {
     let mut response = client
-        .execute(session.request_with_limit(client, identity, query, page, limit)?)
+        .execute(request)
         .await
         .map_err(|_| AppError::network())?;
-    super::check_status(
+    check_account_status(
         response.status(),
         response
             .headers()
@@ -341,9 +430,25 @@ pub(super) async fn read_page_with_limit(
     parse_page_with_limit(&body, previous, query, limit)
 }
 
+pub(super) fn check_account_status(
+    status: reqwest::StatusCode,
+    content_type: &str,
+) -> Result<(), AppError> {
+    // 已携带当前账号认证材料的固定源站请求被明确拒绝时，撤销内存会话。
+    // 403挑战／429限流／200非JSON均不能据此判断凭据失效。
+    if status == reqwest::StatusCode::UNAUTHORIZED {
+        return Err(AppError::new(
+            "credentials_rejected",
+            "源站不再接受当前账号认证，请重新连接；已有镜像保留",
+        ));
+    }
+    super::check_status(status, content_type)
+}
+
 #[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum PostOutcome {
+    UnvotedConfirmed,
     HighestScoreConfirmed,
     LowerScoreObserved,
     NoVoteEvidence,
@@ -356,14 +461,25 @@ pub struct PostObservation {
 }
 impl PostObservation {
     pub(super) fn vote(&self) -> crate::auth::VoteObservation {
-        // 仅评分3有既有收藏正向契约；较低评分／缺映射仍待目标部署核验，保留旧镜像。
-        if self.outcome == PostOutcome::HighestScoreConfirmed && self.score == Some(3) {
-            crate::auth::VoteObservation::Confirmed {
-                score: 3,
-                favorite: Some(true),
+        // 个人评分1／2不属于评分3收藏；无映射／缺图仍保持未知。
+        match (self.outcome, self.score) {
+            (PostOutcome::UnvotedConfirmed, Some(0)) => crate::auth::VoteObservation::Confirmed {
+                score: 0,
+                favorite: Some(false),
+            },
+            (PostOutcome::HighestScoreConfirmed, Some(3)) => {
+                crate::auth::VoteObservation::Confirmed {
+                    score: 3,
+                    favorite: Some(true),
+                }
             }
-        } else {
-            crate::auth::VoteObservation::Unknown
+            (PostOutcome::LowerScoreObserved, Some(score @ 1..=2)) => {
+                crate::auth::VoteObservation::Confirmed {
+                    score,
+                    favorite: Some(false),
+                }
+            }
+            _ => crate::auth::VoteObservation::Unknown,
         }
     }
 }
@@ -862,6 +978,7 @@ mod tests {
             Query::Score(score) => (vec![36, 35, 34], score),
             Query::Anchor { id, score } => (vec![id], score),
             Query::Post { id } => (vec![id], 3),
+            Query::UnvotedPost { .. } => panic!("集合诊断不得隐式请求未评分查询"),
         };
         response(&ids, &vec![Some(score); ids.len()], query, previous)
     }
@@ -990,7 +1107,7 @@ mod tests {
                 Query::Score(score) | Query::Anchor { score, .. } => {
                     response(&[42], &[Some(score)], query, previous)
                 }
-                Query::Post { .. } => panic!("集合诊断不应请求单图"),
+                Query::Post { .. } | Query::UnvotedPost { .. } => panic!("集合诊断不应请求单图"),
             })
         })
         .await
@@ -1030,8 +1147,62 @@ mod tests {
         }
     }
 
+    #[test]
+    fn unvoted_query_is_exact_bounded_and_rejects_mapped_or_other_posts() {
+        let client = super::super::client().unwrap();
+        let request = session()
+            .request_with_limit(&client, &identity(), Query::UnvotedPost { id: 42 }, 1, 1)
+            .unwrap();
+        assert_eq!(request.method(), reqwest::Method::GET);
+        assert!(request.url().query_pairs().any(
+            |(key, value)| key == "tags" && value == "id:42 -vote:synthetic_user order:id_desc"
+        ));
+        assert!(!request.url().as_str().contains("password"));
+        for (id, number, limit) in [(0, 1, 1), (u64::MAX, 1, 1), (42, 2, 1), (42, 1, 2)] {
+            assert!(
+                session()
+                    .request_with_limit(
+                        &client,
+                        &identity(),
+                        Query::UnvotedPost { id },
+                        number,
+                        limit
+                    )
+                    .is_err()
+            );
+        }
+        for ids in [vec![], vec![42]] {
+            let mut body = page(&ids);
+            body["votes"] = serde_json::json!({});
+            assert!(
+                parse_page_with_limit(
+                    &serde_json::to_vec(&body).unwrap(),
+                    None,
+                    Query::UnvotedPost { id: 42 },
+                    1
+                )
+                .is_ok()
+            );
+        }
+        for ids in [vec![41], vec![42], vec![43, 42]] {
+            let mut body = page(&ids);
+            if ids != [42] {
+                body["votes"] = serde_json::json!({});
+            }
+            assert!(
+                parse_page_with_limit(
+                    &serde_json::to_vec(&body).unwrap(),
+                    None,
+                    Query::UnvotedPost { id: 42 },
+                    1
+                )
+                .is_err()
+            );
+        }
+    }
+
     #[tokio::test]
-    async fn single_post_observations_reconfirm_session_and_only_highest_score_confirms_mirror() {
+    async fn single_post_observations_reconfirm_session_and_only_verified_scores_confirm_mirror() {
         for (ids, score, outcome) in [
             (vec![42], Some(3), PostOutcome::HighestScoreConfirmed),
             (vec![42], Some(2), PostOutcome::LowerScoreObserved),
@@ -1065,6 +1236,16 @@ mod tests {
                     }
                 ),
                 score == Some(3)
+            );
+            assert_eq!(
+                matches!(
+                    found.vote(),
+                    crate::auth::VoteObservation::Confirmed {
+                        score: 2,
+                        favorite: Some(false)
+                    }
+                ),
+                score == Some(2)
             );
         }
     }

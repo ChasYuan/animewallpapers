@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, tick } from 'svelte';
+  import { onDestroy, tick, untrack } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
   import type { ConnectionPreference, Mode, Site } from './contracts';
   import { candidateIndex, completionTarget, insertCompletion, CompletionController, type CompletionState, type CompletionTarget } from './completion';
@@ -8,7 +8,9 @@
     value: string; site: Site; mode: Mode; connection: ConnectionPreference; disabled: boolean; onsearch: (event: SubmitEvent) => void;
   } = $props();
   let input: HTMLInputElement;
+  let popup = $state<HTMLDivElement>();
   let focused = $state(false), caret = $state(0), active = $state(-1);
+  let composing = $state(false);
   let target = $state<CompletionTarget | null>(null);
   let completion = $state<CompletionState>({ items: [], busy: false, failed: false });
   const controller = new CompletionController(
@@ -17,14 +19,42 @@
     (next) => { completion = next; active = -1; },
   );
   $effect(() => {
-    const next = focused && !disabled ? completionTarget(value, caret) : null;
+    const next = focused && !disabled && !composing ? completionTarget(value, caret) : null;
     target = next;
     controller.update(next ? { site, mode, connection, prefix: next.prefix } : null);
   });
+  $effect(() => { if (disabled) { composing = false; focused = false; } });
+  $effect(() => {
+    const element = popup;
+    if (!element) return;
+    const measure = () => {
+      if (element !== popup || !element.isConnected) return;
+      // 候选框必须留在窗口内，短窗口／缩放时按实际剩余高度滚动。
+      element.style.maxHeight = `${Math.max(0, Math.min(420, window.innerHeight - element.getBoundingClientRect().top - 8))}px`;
+      revealCandidate(active, completion.items[active]?.name);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(input);
+    const header = input.closest('.header-tools');
+    if (header) observer.observe(header);
+    window.addEventListener('resize', measure);
+    untrack(measure);
+    return () => { observer.disconnect(); window.removeEventListener('resize', measure); };
+  });
   onDestroy(() => controller.dispose());
   function position() { caret = input.selectionStart ?? value.length; }
+  function keyup(event: KeyboardEvent) {
+    if (!composing && !event.isComposing && event.keyCode !== 229 && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+      focused = document.activeElement === input;
+    }
+    position();
+  }
+  export function focusInput() {
+    if (!input || disabled) return;
+    composing = false; input.focus(); position(); focused = false; controller.clear();
+  }
   async function choose(index: number) {
-    if (!target || !completion.items[index]) return;
+    if (composing || !target || !completion.items[index]) return;
     try {
       const result = insertCompletion(value, target, completion.items[index].name);
       value = result.value; focused = false; controller.clear();
@@ -33,11 +63,30 @@
       focused = false;
     } catch { controller.clear(); }
   }
+  async function moveCandidate(key: 'ArrowDown' | 'ArrowUp') {
+    active = candidateIndex(active, key, completion.items.length);
+    const index = active, name = completion.items[index]?.name;
+    await tick();
+    revealCandidate(index, name);
+  }
+  function revealCandidate(index: number, name: string | undefined) {
+    if (!focused || disabled || composing || document.activeElement !== input
+      || active !== index || completion.items[index]?.name !== name || !popup?.isConnected) return;
+    const option = popup.querySelector<HTMLElement>(`#tag-option-${index}`);
+    if (!option) return;
+    const bounds = popup.getBoundingClientRect(), row = option.getBoundingClientRect();
+    // 只滚动候选框，不让浏览器连带滚动主页面或移动输入焦点。
+    const top = bounds.top + popup.clientTop, bottom = top + popup.clientHeight;
+    if (row.top < top) popup.scrollTop += row.top - top;
+    else if (row.bottom > bottom) popup.scrollTop += row.bottom - bottom;
+  }
   function keydown(event: KeyboardEvent) {
-    if (event.isComposing) return;
+    if (composing || event.isComposing) return;
+    // 部分WebKit先结束组合再派发确认键；229仍归IME，不能选择候选或提交搜索。
+    if (event.keyCode === 229) { if (event.key === 'Enter') event.preventDefault(); return; }
     if (event.key === 'Escape') { event.preventDefault(); focused = false; controller.clear(); }
     else if (completion.items.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-      event.preventDefault(); active = candidateIndex(active, event.key, completion.items.length);
+      event.preventDefault(); void moveCandidate(event.key);
     } else if (event.key === 'Enter' && active >= 0) { event.preventDefault(); void choose(active); }
   }
   function typeLabel(kind: number | null) {
@@ -46,15 +95,17 @@
 </script>
 
 <div class="tag-search">
-  <form class="search-placeholder" onsubmit={(event) => { focused = false; controller.clear(); onsearch(event); }}>
+  <form class="search-placeholder" onsubmit={(event) => { event.preventDefault(); if (composing) return; focused = false; controller.clear(); onsearch(event); }}>
     <input bind:this={input} data-setting="search" aria-label={text.search} bind:value placeholder={text.searchPlaceholder} maxlength="520" {disabled}
       role="combobox" aria-autocomplete="list" aria-expanded={completion.items.length > 0} aria-controls="tag-options" aria-activedescendant={active >= 0 ? `tag-option-${active}` : undefined}
-      onfocus={() => { focused = true; position(); }} onblur={() => { focused = false; controller.clear(); }}
-      oninput={() => { focused = true; position(); }} onclick={() => { focused = true; position(); }} onkeyup={position} onkeydown={keydown} />
+      onfocus={() => { focused = true; position(); }} onblur={() => { composing = false; focused = false; controller.clear(); }}
+      oncompositionstart={() => { composing = true; controller.clear(); }}
+      oncompositionend={() => { composing = false; position(); focused = document.activeElement === input; }}
+      oninput={() => { focused = true; position(); }} onclick={() => { focused = true; position(); }} onkeyup={keyup} onkeydown={keydown} />
     <button type="submit" aria-label={text.search} {disabled}>⌕</button>
   </form>
   {#if completion.items.length || completion.busy || completion.failed || completion.connection}
-    <div class="tag-popup" data-tag-completion>
+    <div bind:this={popup} class="tag-popup" data-tag-completion>
       {#if completion.connection}<p data-tag-connection={completion.connection}>{text.activeConnection}：{completion.connection === 'offline' ? text.offline : text[completion.connection]}{completion.fallbackReason ? ` · ${text.fallback}` : ''}</p>{/if}
       {#if completion.busy}<p role="status">{text.tagCompleting}</p>{/if}
       {#if completion.failed}<p role="status">{completion.errorMessage ? `${completion.errorMessage} · ` : ''}{text.tagCompletionFailed}</p>{/if}
@@ -72,11 +123,11 @@
 </div>
 
 <style>
-  .tag-search { position: relative; min-width: 0; }
+  .tag-search { position: relative; min-width: 180px; }
   .tag-popup { position: absolute; z-index: 20; top: 100%; left: 0; width: min(360px, 85vw); max-height: 420px; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 4px 12px #0002; }
   .tag-popup p { margin: 8px 12px; font-size: 12px; color: var(--muted); }
   [role="option"] { width: 100%; display: flex; flex-direction: column; align-items: flex-start; padding: 8px 12px; border: 0; border-radius: 0; text-align: left; overflow-wrap: anywhere; }
   [role="option"][aria-selected="true"], [role="option"]:hover { background: var(--border); }
   small { color: var(--muted); }
-  @media (max-width: 700px) { .tag-search { flex: 1; } }
+  @media (max-width: 700px) { .tag-search { flex: 1 1 100%; min-width: 0; } }
 </style>

@@ -33,6 +33,9 @@ struct Server {
 }
 impl Server {
     fn new(body: Vec<u8>) -> Self {
+        Self::with_completion(body, false)
+    }
+    fn with_completion(body: Vec<u8>, complete_first: bool) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         listener.set_nonblocking(true).unwrap();
         let url = reqwest::Url::parse(&format!("http://{}/body", listener.local_addr().unwrap()))
@@ -82,6 +85,11 @@ impl Server {
                     if ready.recv_timeout(Duration::from_secs(4)).is_err() {
                         return;
                     }
+                    if complete_first {
+                        let _ = stream.write_all(&body[body.len() / 2..]);
+                        let _ = stream.flush();
+                        return;
+                    }
                 } else {
                     stream.write_all(&body).unwrap();
                     stream.flush().unwrap();
@@ -99,6 +107,79 @@ impl Server {
     fn close_first(&self) {
         self.release.send(()).unwrap();
     }
+}
+
+#[tokio::test]
+#[ignore = "预览保存与查看生命周期隔离需临时回环监听"]
+async fn preview_save_survives_viewer_release_and_new_list_generation() {
+    preview_owner_case(false, false).await;
+    preview_owner_case(true, false).await;
+    preview_owner_case(false, true).await;
+}
+
+async fn preview_owner_case(cancel: bool, clear_cache: bool) {
+    let temporary = Temporary::new();
+    let body = generated_body();
+    let server = Server::with_completion(body.clone(), true);
+    let storage = Storage::start(temporary.0.join("data")).unwrap();
+    let directory = temporary.0.join("saved-previews");
+    fs::create_dir(&directory).unwrap();
+    let manager = Arc::new(Downloads::new(storage.clone(), directory));
+    let resources = resources_for(3);
+    let mut parsed = crate::providers::parse_list(
+        include_bytes!("../../../fixtures/yandere-safe.json"),
+        &SearchSpec::new(Site::Yandere, Rating::Safe, 1, 3),
+    )
+    .unwrap()
+    .remove(0);
+    parsed.preview_url = server.url.clone();
+    let preview = parsed
+        .post
+        .image_variants
+        .iter_mut()
+        .find(|item| item.kind == VariantKind::Preview)
+        .unwrap();
+    preview.width = Some(32);
+    preview.height = Some(24);
+    let post = resources.register_lookup(1, 0, parsed, false).unwrap();
+    let task = manager
+        .start(resources.clone(), post.preview_token.clone())
+        .await
+        .unwrap();
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while server.requests.load(Ordering::Acquire) != 1 {
+            tokio::time::sleep(Duration::from_millis(2)).await;
+        }
+    })
+    .await
+    .unwrap();
+    resources.release_saved_post(&post.preview_token).unwrap();
+    if clear_cache {
+        resources.clear_preview_cache().await.unwrap();
+    } else {
+        resources.begin(2).unwrap();
+    }
+    if cancel {
+        manager.cancel(task.task_id).await.unwrap();
+    }
+    server.close_first();
+    let completed = idle(&manager, &storage, task.task_id).await;
+    if cancel {
+        assert_eq!(completed.state, "paused");
+        assert_eq!(completed.error_code.as_deref(), Some("cancelled"));
+        assert!(!std::path::Path::new(&completed.destination).exists());
+    } else {
+        assert_eq!(completed.state, "completed");
+        assert!(!completed.needs_verification);
+        assert_eq!(fs::read(&completed.destination).unwrap(), body);
+    }
+    assert_eq!(server.requests.load(Ordering::Acquire), 1);
+    slots_released(&resources);
+    assert_eq!(resources.preview_read_stats().memory_cache_entries, Some(0));
+    eprintln!(
+        "DOWNLOAD_PREVIEW_OWNERSHIP_PROOF {}",
+        serde_json::json!({"passed":true,"bytes":body.len(),"requests":1,"viewerReleased":true,"listGenerationChanged":!clear_cache,"cacheCleared":clear_cache,"explicitCancel":cancel,"taskCompleted":!cancel,"oldGenerationCacheNotRefilled":true})
+    );
 }
 impl Drop for Server {
     fn drop(&mut self) {
@@ -209,7 +290,7 @@ fn register_sample(
     post
 }
 
-async fn case(fault: Fault) {
+async fn case(fault: Fault, preview: bool) {
     let temporary = Temporary::new();
     let body = generated_body();
     let server = Server::new(body.clone());
@@ -219,33 +300,59 @@ async fn case(fault: Fault) {
     fs::write(directory.join("sentinel.keep"), b"preserve").unwrap();
     let manager = Arc::new(Downloads::new(storage.clone(), directory.clone()));
     let resources = resources_for(1);
-    let parsed = crate::providers::parse_list(
+    let mut parsed = crate::providers::parse_list(
         include_bytes!("../../../fixtures/yandere-safe.json"),
         &SearchSpec::new(Site::Yandere, Rating::Safe, 1, 3),
     )
     .unwrap()
     .remove(0);
-    let post = register_sample(&resources, parsed, &server, body.len());
-    let task = manager
-        .start_sample(resources.clone(), post.preview_token.clone())
-        .await
-        .unwrap();
-    let observed =
-        tokio::time::timeout(Duration::from_secs(3), async {
-            loop {
-                if let Some(activity) = manager.activity().into_iter().find(|activity| {
-                    activity.task_id == task.task_id && activity.received_bytes > 0
-                }) {
-                    return activity;
-                }
-                tokio::time::sleep(Duration::from_millis(2)).await;
+    let post = if preview {
+        parsed.preview_url = server.url.clone();
+        let variant = parsed
+            .post
+            .image_variants
+            .iter_mut()
+            .find(|item| item.kind == VariantKind::Preview)
+            .unwrap();
+        variant.width = Some(32);
+        variant.height = Some(24);
+        resources.register_lookup(1, 0, parsed, false).unwrap()
+    } else {
+        register_sample(&resources, parsed, &server, body.len())
+    };
+    let task = if preview {
+        manager
+            .start(resources.clone(), post.preview_token.clone())
+            .await
+            .unwrap()
+    } else {
+        manager
+            .start_sample(resources.clone(), post.preview_token.clone())
+            .await
+            .unwrap()
+    };
+    let observed = tokio::time::timeout(Duration::from_secs(3), async {
+        loop {
+            if let Some(activity) = manager.activity().into_iter().find(|activity| {
+                activity.task_id == task.task_id
+                    && (activity.received_bytes > 0
+                        || preview && server.requests.load(Ordering::Acquire) == 1)
+            }) {
+                return activity;
             }
-        })
-        .await
-        .expect("no actual HTTP prefix observed");
+            tokio::time::sleep(Duration::from_millis(2)).await;
+        }
+    })
+    .await
+    .expect("no actual HTTP prefix observed");
     assert_eq!(observed.phase, super::progress::DownloadPhase::Reading);
-    assert_eq!(observed.received_bytes as usize, body.len() / 2);
-    assert_eq!(observed.total_bytes, Some(body.len() as u64));
+    assert_eq!(
+        observed.received_bytes as usize,
+        if preview { 0 } else { body.len() / 2 }
+    );
+    if !preview {
+        assert_eq!(observed.total_bytes, Some(body.len() as u64));
+    }
     assert_eq!(observed.written_bytes, 0);
     assert_eq!(fs::read_dir(&directory).unwrap().count(), 1);
     match fault {
@@ -296,6 +403,7 @@ async fn case(fault: Fault) {
     assert!(retry.task_id > task.task_id);
     assert_eq!(retry.destination, task.destination);
     let completed = idle(&manager, &storage, retry.task_id).await;
+    assert!(resources.trusted_post(&post.preview_token).is_err());
     assert_eq!(completed.state, "completed");
     assert!(!completed.needs_verification);
     assert_eq!(completed.committed_bytes, body.len() as u64);
@@ -345,7 +453,7 @@ async fn case(fault: Fault) {
     assert_eq!(server.requests.load(Ordering::Acquire), 2);
     eprintln!(
         "DOWNLOAD_TRANSPORT_PROOF {}",
-        serde_json::json!({"case":format!("{fault:?}"),"passed":true,"prefixBytes":observed.received_bytes,"expectedBytes":body.len(),"requests":2,"oldTaskId":task.task_id,"newTaskId":retry.task_id,"sourceFailure":failed.error_code,"networkReleased":true,"noPrematureFile":true,"restartVerified":true,"sentinelPreserved":true})
+        serde_json::json!({"case":format!("{fault:?}"),"variant":if preview {"preview"} else {"sample"},"passed":true,"prefixBytes":observed.received_bytes,"expectedBytes":body.len(),"requests":2,"oldTaskId":task.task_id,"newTaskId":retry.task_id,"sourceFailure":failed.error_code,"networkReleased":true,"lookupReleased":true,"noPrematureFile":true,"restartVerified":true,"sentinelPreserved":true})
     );
 }
 
@@ -354,8 +462,9 @@ async fn case(fault: Fault) {
 async fn actual_body_disconnect_timeout_cancel_and_explicit_retry_preserve_old_records() {
     eprintln!("ANIMEWALLPAPER_DOWNLOAD_TRANSPORT_TEST_V1");
     for fault in [Fault::Disconnect, Fault::Timeout, Fault::Cancel] {
-        case(fault).await;
+        case(fault, false).await;
     }
+    case(Fault::Disconnect, true).await;
 }
 
 #[tokio::test]

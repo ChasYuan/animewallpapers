@@ -1,0 +1,682 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-10-31",
+  "source_of_truth": "STATUS.md",
+  "note": "包身份、材料与已知限制的唯一登记处；TRIAL 与 CHANGELOG 只引用，不各自复述。字段缺失表示未核对，不表示不存在。",
+  "products": [
+    {
+      "id": "trial-2026-10-26-e",
+      "kind": "trial",
+      "date": "2026-10-26",
+      "version": "0.1.0",
+      "binary_sha256": "36ead55d1f4def6e71bbe35d8691902971e419de6471829ae28cba618d90b9c3",
+      "archive": ".tools/trials/animewallpapers-local-trial-2026-10-26-e.tar.gz",
+      "run": ".tools/trials/animewallpapers-local-trial-2026-10-26-e/run.sh",
+      "materials": 22,
+      "digests": 21,
+      "features": [
+        "连续账号收藏读取",
+        "HTTP 401 撤销",
+        "前轮交互与许可期限修复"
+      ],
+      "known_gaps": [
+        "不含 2026-10-27 安全依赖补丁",
+        "无真实写回",
+        "未附结构化运行库快照"
+      ],
+      "verified": [
+        "归档逐项与 CLI 身份",
+        "独立 runtime 重新登录"
+      ],
+      "source": "docs/TRIAL.md, docs/validation/final-local-package-2026-10-26.json"
+    },
+    {
+      "id": "ordinary-2026-10-27",
+      "kind": "ordinary-release",
+      "date": "2026-10-27",
+      "version": "0.1.0",
+      "binary": ".tools/target/release/anime-wallpaper",
+      "binary_sha256": "d0ab38728be412e65420d6d81f499e0ba346a24e41ea16853065bb9a69662dee",
+      "archive": null,
+      "features": [
+        "证书／根证书／Tokio 安全依赖补丁",
+        "收藏与恢复来源修复"
+      ],
+      "known_gaps": [
+        "未归档为阶段包",
+        "不含 10-27 之后的历史大 ID 与界面改动",
+        "无真实写回"
+      ],
+      "verified": [
+        "SHA-256 核对",
+        "普通 Release 启动"
+      ],
+      "source": "docs/TRIAL.md, docs/validation/dependency-advisories-2026-10-16.md",
+      "path_status": "历史构建身份；同一Cargo输出路径已由ordinary-2026-10-29替换，不能再按此路径核对旧摘要"
+    },
+    {
+      "id": "controlled-2026-10-27-c",
+      "kind": "controlled-write-prep",
+      "date": "2026-10-27",
+      "version": "0.1.0",
+      "binary_sha256": "c1f82eab4c0edeada62127787ee406e3f5ba9db90ad04608e929c0f2966b9a03",
+      "archive": null,
+      "runtime": false,
+      "features": [
+        "受控写回审阅入口（仅 #1270384，0/3）"
+      ],
+      "known_gaps": [
+        "旧受控准备，不代表10-29源码",
+        "无runtime，未进行真实发送或恢复，不得用于日常试用"
+      ],
+      "verified": [
+        "12 项 CLI 与 8 项工具检查（历史记录）"
+      ],
+      "source": "docs/validation/account-samples-2026-10-18.json / controlled_snapshot",
+      "binary": ".tools/account-write/single-vote-2026-10-27-c/animewallpapers-controlled",
+      "bytes": 28115416,
+      "correction": "2026-10-29按实际manifest与历史验证纠正：此前误把10-22普通阶段包C登记为受控C；普通包C归档保留，不能作为此受控程序。"
+    },
+    {
+      "id": "worktree-2026-10-28-reorg-before",
+      "kind": "worktree-snapshot",
+      "date": "2026-10-28",
+      "head": "7177404",
+      "files": 907,
+      "archive": ".tools/snapshots/2026-10-28-reorg-before/worktree.tar.zst",
+      "archive_sha256": "66d3f6065476c3c2a7da64bd1b783eaf5afd48d69c79a7ba5364271418635276",
+      "features": [
+        "含 2026-10-17 至 10-28 全部未提交改动"
+      ],
+      "known_gaps": [
+        "未构建、未打包",
+        "未提交、未推送",
+        "不含真实写回"
+      ],
+      "verified": [
+        "907 文件逐文件 SHA-256 与归档摘要",
+        "恢复演练通过"
+      ],
+      "source": "STATUS.md, .tools/snapshots/2026-10-28-reorg-before/manifest.json"
+    },
+    {
+      "id": "ordinary-2026-10-29",
+      "kind": "ordinary-release",
+      "date": "2026-10-29",
+      "version": "0.1.0",
+      "binary": ".tools/ordinary/2026-10-29-readonly/anime-wallpaper",
+      "binary_sha256": "853ef157037fc05b8d8dba8980050d759aa76459c0435e49962098a8fc738e71",
+      "bytes": 27967696,
+      "archive": null,
+      "features": [
+        "截至本批的历史64位身份与已有界面／安全修复",
+        "普通详情本图同步记录与只读核验",
+        "源站评分1／2限制明示；发送保持关闭"
+      ],
+      "known_gaps": [
+        "未归档为阶段包",
+        "本批普通程序未进行原生GUI启动或实体输入验收",
+        "不包含真实写回；浏览器合成不能替代WebKit或真实账号"
+      ],
+      "verified": [
+        "普通Release离线构建",
+        "包保护与--build-info身份核对，未创建业务路径",
+        "无smoke／受控发送／评分审阅命令标记",
+        "受控构建后重新构建普通版本，摘要与先前核对结果一致",
+        "最终提交未知指引修复后重新恢复普通构建并核对CLI；未启动GUI"
+      ],
+      "source": "docs/validation/account-viewer-selection-2026-10-18.json / current_picture_sync_2026_10_29"
+    },
+    {
+      "id": "controlled-2026-10-29-d",
+      "kind": "controlled-write-prep",
+      "date": "2026-10-29",
+      "version": "0.1.0",
+      "binary": ".tools/account-write/2026-10-29-d/animewallpapers-controlled",
+      "binary_sha256": "a6ad90932fc353b137599f287249f0e07d501768481409b368a4758f7d5cc52e",
+      "bytes": 28291456,
+      "archive": null,
+      "runtime": false,
+      "features": [
+        "固定#1270384，0↔3，非smoke，启动检查V2",
+        "最新安全依赖与本图只读记录／值域保护"
+      ],
+      "known_gaps": [
+        "未获真实发送授权；未连接账号、POST或恢复",
+        "非普通试用包；不与普通阶段包D混淆"
+      ],
+      "verified": [
+        "复制准备与身份／V2能力／非smoke检查通过",
+        "run.py --check通过且runtime不存在",
+        "普通构建已恢复"
+      ],
+      "source": "docs/CONTROLLED_WRITE_REVIEW.md"
+    },
+    {
+      "id": "controlled-2026-10-29-d2",
+      "kind": "controlled-write-prep",
+      "date": "2026-10-29",
+      "version": "0.1.0",
+      "binary": ".tools/account-write/2026-10-29-d2/animewallpapers-controlled",
+      "binary_sha256": "b2d475a8a96de5145f52d69e64b4c6cf43855032c49f4a71053be61bcfa1f2fd",
+      "bytes": 28291560,
+      "runtime": true,
+      "archive": null,
+      "features": [
+        "固定#1270384、0↔3、V2非smoke，含提交未知指引修复"
+      ],
+      "known_gaps": [
+        "受控0→3→0已由用户手动验收且本地两条confirmed；不代表普通入口或真实未知／冲突／重启／双账号通过"
+      ],
+      "verified": [
+        "串行受控构建、材料准备与run.py --check通过；无runtime",
+        "普通打包保护与受控启动限制沿用同源码D的检查；本次只变前端提交错误指引",
+        "2026-10-29手动验证启动：run.py --check通过；沙箱内GTK失败后经工具审批在沙箱外启动，非窗口可见性或业务通过证据",
+        "用户手动确认评分／取消写回正常；只读本地#1270384两条记录分别0→3、3→0且均confirmed，恢复0。证据：account-viewer-selection-2026-10-18.json / controlled_manual_2026_10_29"
+      ],
+      "source": "docs/CONTROLLED_WRITE_REVIEW.md, docs/validation/account-viewer-selection-2026-10-18.json / controlled_browser_2026_10_29"
+    },
+    {
+      "id": "ordinary-2026-10-29-write",
+      "kind": "ordinary-release",
+      "date": "2026-10-29",
+      "version": "0.1.0",
+      "binary": ".tools/ordinary/2026-10-29-write/anime-wallpaper",
+      "binary_sha256": "6a84d471fe44c59f7ae92945941de54f2a6158d704dc1ec64dc7ec5b0f22a9d8",
+      "bytes": 28269888,
+      "archive": null,
+      "features": [
+        "普通详情0↔3评分／收藏审阅与显式确认，复用持久协调器",
+        "本图记录／只读核验、强化未评分证明、锚点与1／2保护",
+        "账号面板按明确图片ID查看，复用现有单图读取与详情"
+      ],
+      "known_gaps": [
+        "真实提交未知／冲突／休眠及未决任务重启恢复未验",
+        "第二账号与最终候选日常／适用升级恢复待验",
+        "不是正式1.0候选，旧E等归档包仍只读"
+      ],
+      "verified": [
+        "完整前端与工具16组离线检查",
+        "Rust默认706通过／13忽略，全特性746通过／13忽略",
+        "fmt及严格全目标全特性Clippy通过；vendor完整性核对通过",
+        "普通Release构建；无smoke／受控启动／预检标记；--build-info通过",
+        "用户普通原生0→3→0及恢复通过，本地两条confirmed",
+        "用户退出与重启后未自动登录；重新认证后两条已确认同步记录仍在"
+      ],
+      "source": "docs/validation/account-viewer-selection-2026-10-18.json / ordinary_product_2026_10_29"
+    },
+    {
+      "id": "controlled-2026-10-29-recovery",
+      "kind": "controlled-write-prep",
+      "date": "2026-10-29",
+      "version": "0.1.0",
+      "binary": ".tools/account-write/2026-10-29-recovery/animewallpapers-controlled",
+      "binary_sha256": "b4b2e6fd5fd6514b3ccd78d237d8a3ae0bf9fd1fa6f80cc121df13340ca6441c",
+      "bytes": 28293968,
+      "runtime": true,
+      "archive": null,
+      "features": [
+        "固定#1270384、目标0／3、非smoke",
+        "显式一次性成功评分3后丢回执；恢复0不受影响",
+        "与固定普通程序共享独立runtime，用排他锁串行恢复"
+      ],
+      "known_gaps": [
+        "回执丢失为受控注入，不宣称自然断网／超时通过",
+        "真实冲突／休眠／提交中掉电、第二账号与最终候选日常仍未验",
+        "不是正式候选"
+      ],
+      "verified": [
+        "完整前端／工具16组、启动器13测试、Rust默认706／全特性747通过，各13忽略",
+        "fmt、严格全目标全特性Clippy通过",
+        "受控Release构建、V2能力与--build-info核对通过，准备时无runtime",
+        "只读双程序检查后，经审批启动隔离受控窗口进程；窗口可见／本地登录与真实故障结果待用户反馈，非真实通过证据",
+        "本批用户真实评分3后受控丢回执，本地unknown；普通重启仍unknown且未自动登录；重新认证只读核验原记录confirmed，无新增本地提交记录；显式3→0恢复，本地两条confirmed，网站未评分／未收藏"
+      ],
+      "source": "docs/validation/account-viewer-selection-2026-10-18.json / unknown_recovery_preparation_2026_10_29"
+    },
+    {
+      "id": "ordinary-2026-10-29-recovery",
+      "kind": "ordinary-release",
+      "date": "2026-10-29",
+      "version": "0.1.0",
+      "binary": ".tools/account-write/2026-10-29-recovery/animewallpapers-ordinary",
+      "binary_sha256": "599a4a6b43f68fefa48aef6895c1f79c462d922b9dc6a4907169e53ca6af3a09",
+      "bytes": 28271400,
+      "archive": null,
+      "features": [
+        "既有普通单图评分／收藏与只读核验链路",
+        "本批仅运输函数等价错误传播调整；故障开关编译剔除",
+        "作为本批同一隔离runtime恢复程序，不携带故障变量"
+      ],
+      "known_gaps": [
+        "回执丢失为受控注入，不宣称自然断网／超时通过",
+        "真实冲突／休眠／提交中掉电、第二账号与最终候选日常仍未验",
+        "不是正式候选"
+      ],
+      "verified": [
+        "完整离线及严格静态检查同本批受控记录",
+        "普通Release重建，身份核对、无smoke／受控启动／丢回执标记",
+        "固定复制到恢复材料，--check-recovery通过且不创建runtime",
+        "本批用户真实评分3后受控丢回执，本地unknown；普通重启仍unknown且未自动登录；重新认证只读核验原记录confirmed，无新增本地提交记录；显式3→0恢复，本地两条confirmed，网站未评分／未收藏"
+      ],
+      "source": "docs/validation/account-viewer-selection-2026-10-18.json / unknown_recovery_preparation_2026_10_29"
+    },
+    {
+      "id": "ordinary-2026-10-29-conflict",
+      "kind": "ordinary-release",
+      "date": "2026-10-29",
+      "version": "0.1.0",
+      "binary": ".tools/ordinary/2026-10-29-conflict/anime-wallpaper",
+      "binary_sha256": "5d0efdbfde03c8a1691fe11ed0230eab90d9abe9921f56bfa82d0606aa9e21d0",
+      "bytes": 28271696,
+      "archive": null,
+      "features": [
+        "冲突记录纳入默认待核验列表，可明确再次只读复核并显示处理指引",
+        "复核回原基准只暂停，到原目标才确认，不产生发送许可",
+        "基准变化导致本次入队失败时明确未发送并指引核验"
+      ],
+      "known_gaps": [
+        "网站临时2仅本轮专项授权，普通产品仍不支持基准1／2写入",
+        "其他尚缺隔离／恢复、第二账号与最终候选日常／升级未验；不是正式候选"
+      ],
+      "verified": [
+        "完整前端／工具16组，svelte-check零错误零警告",
+        "Rust默认708／全特性749通过，各13忽略；fmt与严格全目标全特性Clippy通过",
+        "普通Release构建、--build-info身份核对，无smoke／受控启动／丢回执标记",
+        "WebView脚本node --check；未冒充本批GUI验收",
+        "2026-10-30账号A／#1270384真实网站0→2触发前置冲突；冲突在默认待核验可见并可再次只读复核；网站2→3后原记录只读确认，无新增本地提交记录；普通3→0恢复，网站未评分／未收藏，本批两条confirmed"
+      ],
+      "source": "docs/validation/account-viewer-selection-2026-10-18.json / conflict_reinspection_2026_10_29"
+    },
+    {
+      "id": "ordinary-2026-10-30-score-entry",
+      "kind": "ordinary",
+      "date": "2026-10-30",
+      "version": "0.1.0",
+      "binary": ".tools/ordinary/2026-10-30-score-entry/anime-wallpaper",
+      "binary_sha256": "f13f76905e6bd55e9220cf1749847332dad0a6a682a4b7f16dc0d5cca3e2676b",
+      "bytes": 28271512,
+      "archive": null,
+      "features": [
+        "详情评分区默认展开并移至标签之前；无映射显示未确定",
+        "明确第2步入口展开修改区并定位目标选择，窄窗同时可见审阅按钮",
+        "评分1／2继续拒绝修改，移除矛盾的通用可审阅提示"
+      ],
+      "known_gaps": [
+        "评分入口本批实体审阅后取消通过；目录／系统打开正在验证",
+        "B其他隔离／恢复、第二账号与正式候选日常／升级未验；不是正式候选"
+      ],
+      "verified": [
+        "完整前端／工具16组；最终小步类型检查0错误0警告",
+        "Rust默认708／全特性749通过，各13忽略；Rust316文件与已过严格fmt／Clippy基线一致",
+        "普通Release构建与--build-info身份、smoke／受控／丢回执诊断标记剔除核对通过",
+        "普通组件浏览器合成审阅／错图确认拦截／窄窗定位通过，不替代原生实体或真实写回",
+        "用户确认入口清楚、0→3审阅后已取消；固定图同步记录仍为原4条confirmed，未新增本地提交记录"
+      ],
+      "source": "docs/validation/account-viewer-selection-2026-10-18.json / score_entry_2026_10_30"
+    },
+    {
+      "id": "ordinary-2026-10-30-desktop-environment",
+      "kind": "ordinary",
+      "date": "2026-10-30",
+      "version": "0.1.0",
+      "binary": ".tools/ordinary/2026-10-30-desktop-environment/anime-wallpaper",
+      "binary_sha256": "674cf45944a7657f8e1a8ea662a9d8ab44f58644d96119131a501388f14a39ff",
+      "bytes": 28274280,
+      "archive": null,
+      "features": [
+        "保留评分入口改进",
+        "系统打开图片／目录／网页恢复启动器隔离前的桌面环境；应用自身数据继续隔离"
+      ],
+      "known_gaps": [
+        "本批主题／目录重启实体复验通过，尚不是正式候选",
+        "B剩余隔离／恢复、第二账号及最终候选门槛保留"
+      ],
+      "verified": [
+        "Rust默认710／全特性751通过，各13忽略；fmt及严格全目标全特性Clippy通过",
+        "test:validation全组通过；两类启动器实际子进程环境与旧启动器兼容风险覆盖",
+        "普通Release构建、CLI身份和诊断标记剔除核对通过",
+        "用户确认目录和记录重启保留、主题正常并恢复应用目录；只读库任务／文件SHA保留且记住授权为0",
+        "2026-10-31普通确认入队#5后停止等待，网站0保持；只读回基准0后paused／revision2，退出／重启未自动登录、手动重连保留原4confirmed＋1paused且未自动重发；POST传输阶段未直接观测"
+      ],
+      "source": "docs/validation/download-writer-2026-10-12.md / 2026-10-30目录实体与外部主题"
+    },
+    {
+      "id": "trial-2026-10-30",
+      "kind": "trial",
+      "date": "2026-10-30",
+      "version": "0.1.0",
+      "binary_sha256": "674cf45944a7657f8e1a8ea662a9d8ab44f58644d96119131a501388f14a39ff",
+      "archive": ".tools/trials/animewallpapers-local-trial-2026-10-30.tar.gz",
+      "archive_sha256": "bc8f6e9ea2211745b76edfc74d3355e82b94c68c995638fd478e452d5b160979",
+      "run": ".tools/trials/animewallpapers-local-trial-2026-10-30/run.sh",
+      "materials": 22,
+      "digests": 21,
+      "features": [
+        "包含27日安全修复与普通0↔3评分／收藏、当前图片同步记录及再次核验",
+        "评分入口可发现性与系统处理器桌面环境恢复",
+        "独立runtime；E基线同路径升级和已选择恢复副本升级／返回已有证据"
+      ],
+      "known_gaps": [
+        "不是正式候选；B剩余隔离／恢复、第二账号、最终日常与适用候选验收仍缺",
+        "未附系统运行库结构化快照，既有许可缺项保留；个人自用，公开分发专项后移"
+      ],
+      "verified": [
+        "22材料／21摘要、归档逐项与CLI身份一致，源包无runtime",
+        "中文／空格／改名CLI身份及故意无效数据不变",
+        "E→新包两次普通启动的数据保留／未决暂停、库完整性与外键通过",
+        "已选择恢复副本普通启动／升级／重启／返回原库及独立图片摘要通过；选择／返回为冻结smoke合成动作",
+        "补非空合成账号数据的E→新包与重启：9镜像／9同步保留，持久身份撤销／旧扫描暂停，未决状态转换及二次修订稳定；非真实账号"
+      ],
+      "source": "docs/validation/final-local-package-2026-10-30.json"
+    },
+    {
+      "id": "candidate-1.0.0-rc.1",
+      "kind": "candidate",
+      "date": "2026-10-31",
+      "version": "1.0.0-rc.1",
+      "binary": ".tools/ordinary/1.0.0-rc.1-2026-10-31/anime-wallpaper",
+      "binary_sha256": "a75746558d3f12d561017d2337f1488457025ab5d2ccf627e1e0888c74131c74",
+      "bytes": 28272288,
+      "archive": ".tools/trials/animewallpapers-1-0-0-rc1-2026-10-31.tar.gz",
+      "archive_sha256": "b7e159f8ed18e6edfee1af1105481291143f48602f20681837f6e77f9bf0003d",
+      "run": ".tools/trials/animewallpapers-1-0-0-rc1-2026-10-31/run.sh",
+      "materials": 22,
+      "digests": 21,
+      "source_snapshot": "2026-10-31-rc1-frozen",
+      "features": [
+        "1.0.0-rc.1普通本机候选；版本／锁统一，依赖内容不变",
+        "帮助／隐私准确说明普通写回与已接受实测限制",
+        "沿用已验证单账号读写、未知／冲突／取消及真实本机恢复能力"
+      ],
+      "known_gaps": [
+        "真实第二账号隔离／已连接会话源站失效未验，用户已接受本机自用限制，保护保留",
+        "30分钟项10-31用户明确暂OK；实际约11分钟反馈正常，非30分钟持续实测；新增排行由rc.2承接，尚非正式1.0",
+        "跨站／跨平台、安全存储、壁纸、许可公开分发等既定后移项保留"
+      ],
+      "verified": [
+        "完整前端／工具16组，默认710／全特性751各13忽略，fmt与严格Clippy通过",
+        "22材料／21摘要、归档逐份／CLI／中文空格改名路径通过",
+        "候选E基线含9镜像／9同步升级／二次启动、恢复副本升级／返回与图片独立性通过",
+        "10-31用户确认150%窗口与Fcitx5／中文名称保存、已做日常正常；时长项明确暂OK"
+      ],
+      "source": "docs/validation/final-local-package-2026-10-31.json"
+    },
+    {
+      "id": "candidate-1.0.0-rc.2",
+      "kind": "candidate",
+      "date": "2026-10-31",
+      "version": "1.0.0-rc.2",
+      "binary": ".tools/ordinary/1.0.0-rc.2-2026-10-31/anime-wallpaper",
+      "binary_sha256": "5a126a4a163260424aa1d3e5bd62ed4b590f02dae3b6f973f83c13a9f2b26b09",
+      "bytes": 28279504,
+      "archive": ".tools/trials/animewallpapers-1-0-0-rc2-2026-10-31.tar.gz",
+      "archive_sha256": "6d533f2d167cfe47429efdbb3c1e96c00dc370b922932486afba67721f80a5de",
+      "run": ".tools/trials/animewallpapers-1-0-0-rc2-2026-10-31/run.sh",
+      "materials": 22,
+      "digests": 21,
+      "source_snapshot": "2026-10-31-rc2-ranking-ready",
+      "features": [
+        "UTC上传日／周／月内图片的当前总分降序排行及普通分页",
+        "旧Recent／Calendar保存规则兼容并明确标示旧源站热门",
+        "沿用普通0↔3显式写回及既有本机恢复能力"
+      ],
+      "known_gaps": [
+        "真实第二账号与已连接会话源站失效保持用户已接受的未验限制",
+        "30分钟项用户明确暂OK，实际约11分钟反馈正常；无结束资源样本，不声称持续时长或增长预算通过",
+        "含rankedPeriod的新保存规则不保证旧rc.1可读，回退须用改动前独立恢复数据；长期双站／跨平台等后移保留"
+      ],
+      "verified": [
+        "真实匿名日／周／月各两页API与UTC上传边界／分数顺序通过",
+        "完整离线16组＋最后标签定向复验、默认714／全特性755各13忽略、fmt／严格Clippy通过",
+        "普通构建、22材料／21摘要归档逐份核对、Unicode／空格／改名CLI路径通过",
+        "未受影响rc.1的输入／窗口／升级恢复与账号证据按代码影响范围复用",
+        "10-31用户确认月／日UTC周期、总分降序、前后翻页和新保存规则重开正常"
+      ],
+      "source": "docs/validation/final-local-package-2026-10-31.json（rc2节点）"
+    },
+    {
+      "id": "local-1.0.0-2026-10-31",
+      "kind": "local-personal-release",
+      "date": "2026-10-31",
+      "version": "1.0.0",
+      "binary": ".tools/ordinary/1.0.0-local-2026-10-31/anime-wallpaper",
+      "binary_sha256": "b95b9ebcf51bddca4702fdf6bd297b3011781f5f6b2b655330e6dbe81540ff88",
+      "bytes": 28278032,
+      "archive": ".tools/trials/animewallpapers-1-0-0-local-2026-10-31.tar.gz",
+      "archive_sha256": "1c2c3a680dc3060fdcab2a865ca35cf573913c1af0d9ccefbbc4ae6590b4043c",
+      "run": ".tools/trials/animewallpapers-1-0-0-local-2026-10-31/run.sh",
+      "materials": 22,
+      "digests": 21,
+      "source_snapshot": "2026-10-31-local-1.0.0",
+      "features": [
+        "本机个人自用yande.re普通1.0.0，UTC时段评分排行／搜索查看／本地数据／下载恢复闭环",
+        "仅内存账号，显式0↔3评分收藏及未知／冲突／取消核验恢复",
+        "版本及本机标识收口，业务沿用已验rc.2，固定数据与恢复说明随包"
+      ],
+      "known_gaps": [
+        "真实第二账号／已连接会话认证失效未验，用户接受本机限制，保护保留",
+        "30分钟项暂OK，仅实际约11分钟反馈，无结束资源样本，不代表增长预算通过",
+        "Konachan／AppImage／GNOME／Mac、安全存储、壁纸、既定增强及专项性能后移",
+        "许可公开分发专项后移；不是公开发行，未提交／推送／打标签／GitHub Release",
+        "含rankedPeriod新规则回退旧rc.1须使用改动前独立恢复数据"
+      ],
+      "verified": [
+        "最终16组前端工具、默认714／全特性755各13忽略、fmt／严格Clippy、普通构建通过",
+        "22材料／21摘要、归档逐份、CLI／Unicode／空格／改名路径通过",
+        "最终包E基线隔离升级／二次启动，9虚构镜像9同步、旧业务保留／撤权／暂停及库检查通过",
+        "已验rc.2实体排行及rc.1输入／窗口／真实账号恢复证据按业务源码不变边界复用"
+      ],
+      "source": "docs/validation/final-local-package-2026-10-31.json（local_release节点）"
+    },
+    {
+      "id": "ordinary-ui-stars-2026-10-31",
+      "kind": "ordinary-preview",
+      "date": "2026-10-31",
+      "version": "1.0.0",
+      "binary": ".tools/ordinary/ui-stars-2026-10-31/anime-wallpaper",
+      "binary_sha256": "512dbf67349e9faa2909d276fb30e7fc7d86d0c02ac67081a8aba359f97bdd99",
+      "bytes": 28300408,
+      "run": ".tools/ordinary/ui-stars-2026-10-31/run.sh",
+      "rollback": ".tools/ordinary/ui-stars-2026-10-31/rollback-1.0.0.sh",
+      "source_snapshot": "2026-10-31-ui-stars",
+      "features": [
+        "默认yande.re当天UTC上传总分排行与禁用Konachan",
+        "紧凑导航、单一登录入口、设备兼容说明、宽窄详情布局",
+        "自动读取个人评分，普通0／1／2／3星级操作，3星收藏；持久队列、核验与未知不重发保留"
+      ],
+      "known_gaps": [
+        "新增1／2星真实站点写回／恢复与原生GUI定向验收未完成",
+        "版本字段仍为1.0.0，使用本阶段ID与摘要区分原正式归档；尚未新版正式放行",
+        "其他原已接受限制和跨平台后移项保留"
+      ],
+      "verified": [
+        "前端工具16组，最终类型检查0错误0警告",
+        "默认715通过／13忽略，全特性755通过／13忽略，fmt与严格Clippy通过",
+        "普通Release构建、无smoke／受控标记、CLI身份与独立文件摘要一致",
+        "合成浏览器默认排行请求、自动评分、1／2／3操作与unknown只发送一次、宽窄布局及菜单检查通过"
+      ],
+      "source": "docs/validation/ui-polish-2026-10-18.json#post_1_0_ui_stars_2026_10_31"
+    },
+    {
+      "id": "ordinary-scroll-home-2026-10-31",
+      "kind": "ordinary-preview",
+      "date": "2026-10-31",
+      "version": "1.0.0",
+      "binary": ".tools/ordinary/scroll-home-2026-10-31/anime-wallpaper",
+      "binary_sha256": "fff4a4ff432cb32b6c4a450a610e043420437c3bbc8027d169076be503298731",
+      "bytes": 28308528,
+      "run": ".tools/ordinary/scroll-home-2026-10-31/run.sh",
+      "rollback": ".tools/ordinary/scroll-home-2026-10-31/rollback-previous.sh",
+      "source_snapshot": "2026-10-31-scroll-home",
+      "features": [
+        "默认Sample与精简详情操作",
+        "源站查询语法映射到结构化筛选",
+        "收藏筛选入口与默认主页恢复",
+        "双向滚动、视区页码、五页窗口与受控资源保留"
+      ],
+      "verified": [
+        "前端／工具16组及最终前端13组复验；类型0错误0警告",
+        "最终默认Rust717／全特性757通过，各13忽略；fmt／严格Clippy通过",
+        "普通Release构建、无诊断标记、独立文件CLI身份与摘要一致",
+        "合成浏览器自动Sample／JPEG、语法、保存首页、20页有界窗口、失败重试、双向补页及宽窄详情"
+      ],
+      "known_gaps": [
+        "原生WebKit／真实CDN滚动、默认主页重启及长程内存待本机试用",
+        "新增1／2星真实写回恢复仍未验证，原有限制保留"
+      ],
+      "source": "docs/validation/ui-scroll-home-2026-10-31.json"
+    },
+    {
+      "id": "ordinary-filter-polish-2026-10-31",
+      "kind": "ordinary-preview",
+      "date": "2026-10-31",
+      "version": "1.0.0",
+      "binary": ".tools/ordinary/filter-polish-2026-10-31/anime-wallpaper",
+      "binary_sha256": "f3a31adfe14acb561001b7a7f644dc3e2ffaa5b4af11f2aa821edc6fa051ded9",
+      "bytes": 28332440,
+      "run": "scripts/run-trial.sh",
+      "stage_run": ".tools/ordinary/filter-polish-2026-10-31/run.sh",
+      "rollback": ".tools/ordinary/filter-polish-2026-10-31/rollback.sh",
+      "data_backup": ".tools/ordinary/filter-polish-2026-10-31/before-trial",
+      "source_snapshot": "2026-10-31-filter-polish-release",
+      "features": [
+        "热门／最新及日周月年周期页签",
+        "发布／评分／源站随机排序",
+        "宽高／横竖比例／日期组合筛选",
+        "精简账号登录与应用／站点标题"
+      ],
+      "verified": [
+        "普通Release构建通过；CLI与独立SHA256一致；无smoke和受控标记",
+        "检查点4项测试：WAL保留、双代数据、锁与摘要拒绝、异常回退、入口与篡改拒绝",
+        "既有打包启动器28项通过",
+        "启动／回退shell语法及diff检查通过"
+      ],
+      "known_gaps": [
+        "用户原生试用待进行；本轮未启动真实账号或发送写回",
+        "新规则不能直接交给旧程序；须使用本阶段rollback.sh恢复升级前数据",
+        "回退后的试用增量留存不自动合并"
+      ],
+      "source": "docs/validation/filter-polish-release-2026-10-31.json"
+    },
+    {
+      "id": "ordinary-interaction-polish-2026-10-31",
+      "kind": "ordinary-preview",
+      "date": "2026-10-31",
+      "version": "1.0.0",
+      "binary": ".tools/ordinary/interaction-polish-2026-10-31/anime-wallpaper",
+      "binary_sha256": "e2ea94ee78f1c3e30cef7ea09f64858eca9697970f2308a4524c404d1d2b832f",
+      "bytes": 28332440,
+      "run": "scripts/run-trial.sh",
+      "stage_run": ".tools/ordinary/interaction-polish-2026-10-31/run.sh",
+      "rollback": ".tools/ordinary/interaction-polish-2026-10-31/rollback.sh",
+      "data_backup": ".tools/ordinary/interaction-polish-2026-10-31/before-trial",
+      "source_snapshot": "2026-10-31-interaction-polish-release",
+      "features": [
+        "评分成功后复用已核验回执，取消重复网络读取",
+        "详情标签下方横向排列",
+        "新增筛选仅宽度、高度、日期，按需添加",
+        "离散滚轮短缓动与定位取消动画"
+      ],
+      "verified": [
+        "类型检查0错误0警告、前端13组回归；三项筛选菜单增量类型检查通过",
+        "普通Release构建、CLI与独立SHA256一致、无诊断标记",
+        "备份723文件与5个数据库完整性通过，切换前复核数据未变",
+        "检查点4项测试及启动／回退shell语法通过"
+      ],
+      "known_gaps": [
+        "真实评分耗时、1／2星写回恢复及KDE滚轮／触控板手感待用户试用",
+        "本次未启动原生窗口或执行真实账号写回",
+        "回退保留试用后数据但不自动合并增量"
+      ],
+      "source": "docs/validation/interaction-polish-release-2026-10-31.json"
+    },
+    {
+      "id": "appimage-polish-2026-10-31",
+      "kind": "appimage",
+      "date": "2026-10-31",
+      "version": "1.0.0",
+      "archive": ".tools/releases/animewallpapers-1.0.0-appimage/animewallpapers_1.0.0_amd64.AppImage",
+      "archive_sha256": "d9595856a3870406bc3a293218d80bddc355d713e3e20c3e0f74be9bb051c511",
+      "binary_sha256": "dd13317b534105941c26358fccd50efac7cd9a5405bea418dddc1ad7336fcafb",
+      "source_snapshot": ".tools/snapshots/2026-10-31-appimage-polish-2026-10-31",
+      "verified": [
+        "frontend/tools 16 groups",
+        "Rust default and all-features",
+        "FUSE and extract-and-run identities and isolated startup"
+      ],
+      "known_gaps": [
+        "Native interaction, exact monitor geometry and high DPI not measured",
+        "System file opening and recovery child lifecycle in AppImage not exercised",
+        "Other Linux distributions and CPUs not validated",
+        "Existing TinySPARQL license conflict and system original-text gaps unresolved; not cleared for public distribution",
+        "No remote publication or real account writes"
+      ],
+      "source": "docs/validation/appimage-polish-2026-10-31.json",
+      "run": ".tools/releases/animewallpapers-1.0.0-appimage/animewallpapers_1.0.0_amd64.AppImage",
+      "delivery_archive": {
+        "path": ".tools/releases/animewallpapers-1.0.0-appimage-delivery.tar.gz",
+        "bytes": 125736346,
+        "sha256": "630d9b6452848d67dd6be0241ff69cf46965a01cdb59a1fb1c19cf2dc84d1c0c"
+      }
+    },
+    {
+      "id": "appimage-1.0.1",
+      "kind": "formal-appimage",
+      "date": "2026-10-31",
+      "version": "1.0.1",
+      "archive": "releases/1.0.1/animewallpapers-1.0.1-x86_64.AppImage",
+      "archive_sha256": "093a195db7462ae1e28fc6fd0550e3398afae3e32c999c66738acbb10c924cef",
+      "binary_sha256": "4cc8a9e0621720231f7720cbe3452f4e230d65b65ab24d759518d449e0ae0f20",
+      "sources": {
+        "path": "releases/1.0.1/third-party-sources-1.0.1.tar.zst",
+        "bytes": 450476805,
+        "sha256": "5d6850b0bf93ebd5b22599897491387a13ce362c1438169079425afbddf46edc"
+      },
+      "features": [
+        "glibc 2.35 baseline",
+        "GTK without Tracker/TinySPARQL",
+        "unused TIFF/JBIG excluded",
+        "matched licenses and source archives",
+        "versioned releases/1.0.1 directory"
+      ],
+      "known_gaps": [
+        "GNOME desktop and other distributions not exercised",
+        "High DPI, native IME, download/system-open and recovery-window interactions in this AppImage not exhaustively exercised",
+        "No real-account write or remote publication"
+      ],
+      "verified": [
+        "720 default and 760 all-feature Rust tests",
+        "16 frontend/tool groups",
+        "strict Clippy",
+        "168 ELF origins and ABI requirements",
+        "Ubuntu 22.04 Xvfb extract startup",
+        "KDE Wayland/FUSE and X11/extract startup",
+        "517 extracted entries equal audited AppDir"
+      ],
+      "source": "docs/validation/appimage-1.0.1-2026-10-31.json"
+    }
+  ],
+  "write_back_scope": {
+    "decided_on": "2026-10-31",
+    "supported": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "favorite",
+      "unfavorite"
+    ],
+    "unsupported": [],
+    "rule": "普通阶段版支持0至3，3为收藏；未知基准须核验、会话锚点保护，受控构建仍仅0↔3。",
+    "status": "新1／2星仅离线与合成UI验证，真实部署读写恢复待验；原正式1.0.0范围与证据见对应product，不回写历史。"
+  },
+  "known_limitations": [
+    "仅 yande.re 有本机读取，Konachan 后移",
+    "仅内存会话，无平台安全存储",
+    "第二账号与实际账号隔离未验证",
+    "系统包许可原文缺项与 TinySPARQL 声明冲突未闭环",
+    "WebView 资源长期增长未归因；专项性能预算后移",
+    "真实冲突／休眠等剩余恢复、实体输入法／高 DPI、系统文件选择器、30 分钟日常与升级恢复待验"
+  ]
+}

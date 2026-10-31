@@ -54,14 +54,48 @@ impl ViewedPost {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ViewEntry {
+    #[serde(serialize_with = "super::ipc_integer::serialize")]
     pub id: i64,
+    #[serde(serialize_with = "serialize_history_post")]
     pub post: ViewedPost,
+}
+// 仅历史IPC使用无损整数；ViewedPost本身仍按原数字格式保存SQLite快照。
+fn serialize_history_post<S: serde::Serializer>(
+    post: &ViewedPost,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Wire<'a> {
+        site: Site,
+        #[serde(serialize_with = "super::ipc_integer::serialize_unsigned")]
+        post_id: u64,
+        width: u32,
+        height: u32,
+        uploader: &'a str,
+        content_rating: ContentRating,
+        #[serde(serialize_with = "super::ipc_integer::serialize")]
+        aggregate_score: i64,
+        tags: &'a [String],
+    }
+    Wire {
+        site: post.site,
+        post_id: post.post_id,
+        width: post.width,
+        height: post.height,
+        uploader: &post.uploader,
+        content_rating: post.content_rating,
+        aggregate_score: post.aggregate_score,
+        tags: &post.tags,
+    }
+    .serialize(serializer)
 }
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ViewQuery {
     pub site: Site,
     pub rating: Rating,
+    #[serde(default, deserialize_with = "super::ipc_integer::deserialize_option")]
     pub before: Option<i64>,
     pub limit: u32,
 }
@@ -77,6 +111,7 @@ impl ViewQuery {
 #[serde(rename_all = "camelCase")]
 pub struct ViewPage {
     pub items: Vec<ViewEntry>,
+    #[serde(serialize_with = "super::ipc_integer::serialize_option")]
     pub next_before: Option<i64>,
 }
 
@@ -198,6 +233,62 @@ mod tests {
             before: None,
             limit: 20,
         }
+    }
+    #[test]
+    fn history_wire_preserves_i64_metadata_but_database_snapshot_keeps_numeric_format() {
+        let mut db = database();
+        let base = 9_007_199_254_740_992_i64;
+        let mut first = post(Site::Yandere, base as u64, ContentRating::Safe);
+        first.aggregate_score = i64::MIN;
+        db.record_view(first).unwrap();
+        db.record_view(post(Site::Yandere, (base + 1) as u64, ContentRating::Safe))
+            .unwrap();
+        db.connection
+            .execute("UPDATE view_history SET history_id=history_id+?1", [base])
+            .unwrap();
+        let raw: String = db
+            .connection
+            .query_row(
+                "SELECT snapshot FROM view_history WHERE post_id=?1",
+                [base],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let stored: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        assert_eq!(stored["postId"].as_u64(), Some(base as u64));
+        assert_eq!(stored["aggregateScore"].as_i64(), Some(i64::MIN));
+        let first = db
+            .view_history(ViewQuery {
+                limit: 1,
+                ..query(Site::Yandere, Rating::All)
+            })
+            .unwrap();
+        let wire = serde_json::to_value(&first).unwrap();
+        assert_eq!(wire["items"][0]["id"], (base + 2).to_string());
+        assert_eq!(wire["items"][0]["post"]["postId"], (base + 1).to_string());
+        let next:ViewQuery=serde_json::from_value(serde_json::json!({"site":"yandere","rating":"all","before":wire["nextBefore"],"limit":1})).unwrap();
+        let second = serde_json::to_value(db.view_history(next).unwrap()).unwrap();
+        assert_eq!(second["items"][0]["post"]["postId"], base.to_string());
+        assert_eq!(
+            second["items"][0]["post"]["aggregateScore"],
+            i64::MIN.to_string()
+        );
+        assert_eq!(
+            db.connection
+                .query_row(
+                    "SELECT snapshot FROM view_history WHERE post_id=?1",
+                    [base],
+                    |row| row.get::<_, String>(0)
+                )
+                .unwrap(),
+            raw
+        );
+        assert!(
+            serde_json::from_value::<ViewQuery>(
+                serde_json::json!({"site":"yandere","rating":"all","before":base,"limit":1})
+            )
+            .is_err()
+        );
     }
     #[test]
     fn view_history_is_bounded_promoted_and_keyset_paged() {

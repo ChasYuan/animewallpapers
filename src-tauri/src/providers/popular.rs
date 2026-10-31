@@ -1,5 +1,5 @@
 use super::{MAX_METADATA_BYTES, ProviderPage, RawPost, parse_posts};
-use crate::core::query::{CalendarDate, CalendarPeriod, Direction, Discovery, Sort};
+use crate::core::query::{CalendarPeriod, Direction, Discovery, Sort, calendar_bounds};
 use crate::core::{AppError, ConnectionPath, Rating, SearchSpec};
 use reqwest::Url;
 use serde::Deserialize;
@@ -17,6 +17,9 @@ pub fn url(spec: &SearchSpec) -> Result<Url, AppError> {
                 CalendarPeriod::Day => "/post/popular_by_day.json",
                 CalendarPeriod::Week => "/post/popular_by_week.json",
                 CalendarPeriod::Month => "/post/popular_by_month.json",
+                CalendarPeriod::Year => {
+                    return Err(AppError::new("query_unverified", "旧热门不支持年度"));
+                }
             });
             url.query_pairs_mut()
                 .append_pair("year", &date.year.to_string())
@@ -39,46 +42,6 @@ struct PopularPost {
     #[serde(flatten)]
     post: RawPost,
     created_at: i64,
-}
-
-// Gregorian civil date -> Unix day；只用于已校验的1970–9999日期，不引入系统时区。
-fn epoch_day(date: CalendarDate) -> i64 {
-    let year = i64::from(date.year) - i64::from(date.month <= 2);
-    let era = year / 400;
-    let yoe = year - era * 400;
-    let month = i64::from(date.month) + if date.month > 2 { -3 } else { 9 };
-    let doy = (153 * month + 2) / 5 + i64::from(date.day) - 1;
-    era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468
-}
-
-fn calendar_bounds(period: CalendarPeriod, date: CalendarDate) -> (i64, i64) {
-    let day = epoch_day(date);
-    let (start, end) = match period {
-        CalendarPeriod::Day => (day, day + 1),
-        CalendarPeriod::Week => {
-            let monday = day - (day + 3).rem_euclid(7);
-            (monday, monday + 7)
-        }
-        CalendarPeriod::Month => {
-            let start = epoch_day(CalendarDate { day: 1, ..date });
-            let next = if date.month == 12 {
-                CalendarDate {
-                    year: date.year + 1,
-                    month: 1,
-                    day: 1,
-                }
-            } else {
-                CalendarDate {
-                    month: date.month + 1,
-                    day: 1,
-                    ..date
-                }
-            };
-            (start, epoch_day(next))
-        }
-    };
-    // 2026-10-12部署样本与页面时间交叉核对为+09:00；不借用用户本地时区。
-    (start * 86400 - 9 * 3600, end * 86400 - 9 * 3600)
 }
 
 pub fn parse(body: &[u8], spec: &SearchSpec) -> Result<ProviderPage, AppError> {
@@ -127,6 +90,7 @@ pub fn parse(body: &[u8], spec: &SearchSpec) -> Result<ProviderPage, AppError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::query::{CalendarDate, epoch_day};
     use crate::core::{ConnectionPreference, Site};
     use std::sync::Arc;
     use tokio::sync::Semaphore;

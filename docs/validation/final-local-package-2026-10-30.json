@@ -1,0 +1,252 @@
+{
+  "date": "2026-10-30",
+  "tasks": [
+    "M3-05",
+    "M5-01",
+    "M5-02",
+    "M5-05",
+    "M5-06"
+  ],
+  "scope": "本机个人自用普通阶段包；不是正式候选或跨平台发行验收",
+  "binary": {
+    "bytes": 28274280,
+    "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+    "sha256": "674cf45944a7657f8e1a8ea662a9d8ab44f58644d96119131a501388f14a39ff",
+    "version": "0.1.0"
+  },
+  "package": {
+    "directory": ".tools/trials/animewallpapers-local-trial-2026-10-30",
+    "archive": ".tools/trials/animewallpapers-local-trial-2026-10-30.tar.gz",
+    "archive_bytes": 8858530,
+    "archive_sha256": "bc8f6e9ea2211745b76edfc74d3355e82b94c68c995638fd478e452d5b160979",
+    "files": 22,
+    "digests": 21,
+    "runtime_in_source_package": false,
+    "packager_sha256": "274c2c07d294750ed6e80aa1428260f7ab04244ae030f405b556c1664af19853"
+  },
+  "checks": {
+    "package_tools": "26 passed",
+    "application_checks_reused": "674cf459对应10-30默认710／全特性751、fmt／严格Clippy、test:validation；应用源码未变化",
+    "archive": "22份普通文件逐份摘要与包manifest一致；CLI身份与原程序一致，无源包runtime",
+    "path_report": ".tools/runtime/trial-path-2026-10-30/report.json",
+    "upgrade_report": ".tools/runtime/trial-upgrade-2026-10-30/report.json",
+    "selection_upgrade_report": ".tools/runtime/trial-selection-upgrade-2026-10-30/report.json"
+  },
+  "basic_upgrade": {
+    "passed": true,
+    "scope": "在全新隔离安装目录更换本机阶段包；不移动runtime，不读取日常数据。; own-PID visible native windows, no physical input; test processes stopped with SIGTERM",
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "previous_sha256": "36ead55d1f4def6e71bbe35d8691902971e419de6471829ae28cba618d90b9c3",
+    "candidate_sha256": "674cf45944a7657f8e1a8ea662a9d8ab44f58644d96119131a501388f14a39ff",
+    "phases": [
+      {
+        "name": "candidate",
+        "settings_favorite_preference_preserved": true,
+        "pending_paused_once": true,
+        "saved_searches_home_and_histories_preserved": true,
+        "partial_preserved": true,
+        "runtime_identity_preserved": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0
+      },
+      {
+        "name": "candidate-restart",
+        "settings_favorite_preference_preserved": true,
+        "pending_paused_once": true,
+        "saved_searches_home_and_histories_preserved": true,
+        "partial_preserved": true,
+        "runtime_identity_preserved": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0
+      }
+    ],
+    "source_packages_unchanged": true,
+    "backup_preserved": true,
+    "account_rows": 0,
+    "sync_rows": 0,
+    "not_tested": [
+      "GUI close event",
+      "full runtime relocation",
+      "active recovery-profile selection",
+      "real accounts or real downloads",
+      "physical input or cross-platform upgrade"
+    ]
+  },
+  "selection_upgrade": {
+    "passed": true,
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "phases": [
+      {
+        "mode": "recovery-selection-create",
+        "case": "recovery-selection-create",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 0,
+          "decoded": 0,
+          "stage": "recovery-selection-create-complete",
+          "alert": "",
+          "connection": "explicit-selection-review-and-controlled-startup"
+        }
+      },
+      {
+        "mode": "recovery-selection-open",
+        "case": "recovery-selection-open",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 0,
+          "decoded": 0,
+          "stage": "recovery-selection-open-complete",
+          "alert": "",
+          "connection": "explicit-selection-review-and-controlled-startup"
+        }
+      },
+      {
+        "name": "previous-active",
+        "passed": true,
+        "own_pid_window": true,
+        "target_history_advanced": true,
+        "startup_download_verified": true
+      },
+      {
+        "name": "candidate-active",
+        "passed": true,
+        "own_pid_window": true,
+        "target_history_advanced": true,
+        "startup_download_verified": true
+      },
+      {
+        "name": "candidate-active-restart",
+        "passed": true,
+        "own_pid_window": true,
+        "target_history_advanced": true,
+        "startup_download_verified": true
+      },
+      {
+        "mode": "recovery-selection-reopen",
+        "case": "recovery-selection-reopen",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 0,
+          "decoded": 0,
+          "stage": "recovery-selection-reopen-complete",
+          "alert": "",
+          "connection": "explicit-selection-review-and-controlled-startup"
+        }
+      },
+      {
+        "name": "candidate-original-return",
+        "passed": true,
+        "own_pid_window": true,
+        "target_history_advanced": true,
+        "startup_download_verified": true
+      }
+    ],
+    "scope": "隔离安装目录：明确选择恢复副本后升级普通包、重启并返回原库，不改日常数据。",
+    "previous_sha256": "36ead55d1f4def6e71bbe35d8691902971e419de6471829ae28cba618d90b9c3",
+    "candidate_sha256": "674cf45944a7657f8e1a8ea662a9d8ab44f58644d96119131a501388f14a39ff",
+    "smoke_sha256": "a34b2600fb7d34e0e8de866e0d956042f4471e6a23d130071525576868f8d327",
+    "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+    "image_audit": {
+      "files": 2,
+      "independent_inodes": 2,
+      "sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7"
+    },
+    "active_profile": "recovered-1793358455914-0",
+    "source_packages_and_fixture_preserved": true,
+    "original_untouched_during_active_use": true,
+    "active_semantics_preserved": true,
+    "selection_and_bindings_preserved_during_upgrade": true,
+    "directory_identities_preserved": true,
+    "original_return_preserved_active_database": true,
+    "integrity": "ok",
+    "foreign_key_errors": 0,
+    "limits": [
+      "合成DOM明确选择／返回，普通Release原生窗口与目标历史提升；非实体输入或正文呈现。",
+      "仅同路径程序替换与已有公开Sample备份；不覆盖runtime迁移、真实账号、掉电或跨平台。"
+    ]
+  },
+  "limits": [
+    "普通原生自己的PID窗口与业务终态，不代表实体输入／正文呈现",
+    "冻结smoke仅驱动全新隔离数据的选择／返回；升级与启动使用新普通程序",
+    "没有真实账号、日常数据、跨目录runtime搬迁、掉电或跨平台证据",
+    "最终候选的30分钟、B其余隔离／恢复与第二账号仍缺"
+  ],
+  "source_application_snapshot": "2026-10-30-desktop-environment-accepted",
+  "nonempty_account_upgrade": {
+    "report": ".tools/runtime/trial-upgrade-accounts-2026-10-30/report.json",
+    "result": {
+      "passed": true,
+      "scope": "在全新隔离安装目录更换本机阶段包；不移动runtime，不读取日常数据。; own-PID visible native windows, no physical input; test processes stopped with SIGTERM",
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "previous_sha256": "36ead55d1f4def6e71bbe35d8691902971e419de6471829ae28cba618d90b9c3",
+      "candidate_sha256": "674cf45944a7657f8e1a8ea662a9d8ab44f58644d96119131a501388f14a39ff",
+      "phases": [
+        {
+          "name": "candidate",
+          "settings_favorite_preference_preserved": true,
+          "pending_paused_once": true,
+          "saved_searches_home_and_histories_preserved": true,
+          "account_state_preserved_and_permissions_revoked": true,
+          "partial_preserved": true,
+          "runtime_identity_preserved": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0
+        },
+        {
+          "name": "candidate-restart",
+          "settings_favorite_preference_preserved": true,
+          "pending_paused_once": true,
+          "saved_searches_home_and_histories_preserved": true,
+          "account_state_preserved_and_permissions_revoked": true,
+          "partial_preserved": true,
+          "runtime_identity_preserved": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0
+        }
+      ],
+      "source_packages_unchanged": true,
+      "backup_preserved": true,
+      "account_rows": 9,
+      "sync_rows": 9,
+      "synthetic_account_fixture": true,
+      "not_tested": [
+        "GUI close event",
+        "full runtime relocation",
+        "active recovery-profile selection",
+        "real accounts or real downloads",
+        "physical input or cross-platform upgrade"
+      ]
+    },
+    "fixture": "虚构账号101／202／303，9镜像／9同步；非认证材料或真实账号",
+    "assertions": [
+      "持久会话身份清空，扫描中暂停，扫描页位／seen保留",
+      "pending只变paused，submitting只变unknown；unknown／confirmed／conflict／paused／failed保留",
+      "目标、基准、账号与站点隔离、镜像评分／收藏／元数据保留",
+      "仅相同站点／账号／图片的submitting或unknown旧镜像补待核验；不新增缺失镜像",
+      "第二次启动不反复增加镜像或队列修订；备份及原包不变"
+    ],
+    "checks": "9项升级工具风险测试及test:validation全组通过",
+    "limits": "合成持久业务数据的普通原生升级，不能替代真实登录隔离、401或真实在途取消"
+  }
+}

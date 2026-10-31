@@ -18,6 +18,7 @@ pub enum DownloadPhase {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DownloadActivity {
+    #[serde(serialize_with = "crate::storage::ipc_integer::serialize")]
     pub task_id: i64,
     pub phase: DownloadPhase,
     pub received_bytes: u64,
@@ -90,28 +91,33 @@ impl super::Downloads {
         if std::env::var("ANIMEWALLPAPER_SMOKE").as_deref() != Ok("download-progress") || step > 7 {
             return Err(AppError::cancelled());
         }
+        let large = std::env::var("ANIMEWALLPAPER_DOWNLOAD_PROGRESS_LARGE").as_deref() == Ok("1");
+        let bytes = if large { 16 * 1024 * 1024 } else { 100 };
         if step == 0 {
             let busy = !self.active.lock().expect("下载状态锁").is_empty();
             if busy || !self.page(None).await?.items.is_empty() {
                 return Err(AppError::cancelled());
             }
             for post in [1, 2] {
-                let path = self.directory.join(format!("yandere-{post}-preview.jpg"));
-                let task = self
-                    .storage
-                    .create_download(
-                        Site::Yandere,
-                        post,
-                        path.to_str().ok_or_else(AppError::cancelled)?.into(),
-                    )
-                    .await?;
+                let variant = if large { "original" } else { "preview" };
+                let path = self.directory.join(format!("yandere-{post}-{variant}.jpg"));
+                let path = path.to_str().ok_or_else(AppError::cancelled)?.into();
+                let task = if large {
+                    self.storage
+                        .create_original_download(Site::Yandere, post, path)
+                        .await?
+                } else {
+                    self.storage
+                        .create_download(Site::Yandere, post, path)
+                        .await?
+                };
                 let (cancel, _receiver) = tokio::sync::watch::channel(false);
                 self.active.lock().expect("下载状态锁").insert(
                     task.task_id,
                     ActiveDownload {
                         starting_scope: None,
                         cancel,
-                        progress: Arc::new(Progress::new((post == 2).then_some(100))),
+                        progress: Arc::new(Progress::new((post == 2).then_some(bytes as u64))),
                     },
                 );
             }
@@ -134,8 +140,8 @@ impl super::Downloads {
         }
         for (id, progress) in &items {
             match step {
-                1 => progress.reading(24),
-                2 => progress.body_received(100),
+                1 => progress.reading(if large { bytes - 1 } else { 24 }),
+                2 => progress.body_received(bytes),
                 3 => progress.writing(Arc::new(AtomicU64::new(0))),
                 4 => progress
                     .state
@@ -144,7 +150,7 @@ impl super::Downloads {
                     .written
                     .as_ref()
                     .ok_or_else(AppError::cancelled)?
-                    .store(100, Ordering::Release),
+                    .store(bytes as u64, Ordering::Release),
                 5 => progress.committing(),
                 7 => {
                     let task = self.storage.download_task(*id).await?;

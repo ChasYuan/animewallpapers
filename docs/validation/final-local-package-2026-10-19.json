@@ -1,0 +1,1111 @@
+{
+  "date": "2026-10-19",
+  "current_batch": "m",
+  "tasks": [
+    "M2-02",
+    "M2-09",
+    "M4-01",
+    "M4-02",
+    "M4-05",
+    "M5-02",
+    "M5-03",
+    "M5-05",
+    "M5-06"
+  ],
+  "package": {
+    "directory": "/home/user/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-19-m",
+    "archive": "/home/user/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-19-m.tar.gz",
+    "archive_sha256": "fd223a42d9e193260dc9cfb3688457247d807c8e99cd8fb504c9c56e6c8dff94",
+    "archive_bytes": 8136768,
+    "binary_sha256": "eb1e9867ddbcc4c9c8645e5a7864ac3c180ce9f414b894be74d339564f665a32",
+    "files": 19
+  },
+  "running_build": {
+    "bytes": 27458184,
+    "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+    "sha256": "eb1e9867ddbcc4c9c8645e5a7864ac3c180ce9f414b894be74d339564f665a32",
+    "version": "0.1.0"
+  },
+  "files_checked": 18,
+  "archive_members_checked": 19,
+  "no_runtime_in_bundle": true,
+  "ordinary_target_matches": false,
+  "upgrade": {
+    "passed": true,
+    "scope": "在全新隔离安装目录更换本机阶段包；不移动runtime，不读取日常数据。; own-PID visible native windows, no physical input; test processes stopped with SIGTERM",
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "previous_sha256": "3b6555b51970235dd2e50a38b3bf9e478673e25245b39d25bb87d6a28bcff7be",
+    "candidate_sha256": "eb1e9867ddbcc4c9c8645e5a7864ac3c180ce9f414b894be74d339564f665a32",
+    "phases": [
+      {
+        "name": "candidate",
+        "settings_favorite_preference_preserved": true,
+        "pending_paused_once": true,
+        "saved_searches_home_and_histories_preserved": true,
+        "partial_preserved": true,
+        "runtime_identity_preserved": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0
+      },
+      {
+        "name": "candidate-restart",
+        "settings_favorite_preference_preserved": true,
+        "pending_paused_once": true,
+        "saved_searches_home_and_histories_preserved": true,
+        "partial_preserved": true,
+        "runtime_identity_preserved": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0
+      }
+    ],
+    "source_packages_unchanged": true,
+    "backup_preserved": true,
+    "account_rows": 0,
+    "sync_rows": 0,
+    "not_tested": [
+      "GUI close event",
+      "full runtime relocation",
+      "active recovery-profile selection",
+      "real accounts or real downloads",
+      "physical input or cross-platform upgrade"
+    ]
+  },
+  "checks": {
+    "ordinary_rust": {
+      "passed": 622,
+      "ignored": 13
+    },
+    "all_features_rust": {
+      "passed": 660,
+      "ignored": 13
+    },
+    "frontend_and_tools": "all existing package test scripts passed",
+    "svelte": "0 errors / 0 warnings",
+    "fmt": "passed",
+    "clippy": "all targets/all features -D warnings passed",
+    "native_account_checks": 33,
+    "native_composition_checks": 16
+  },
+  "evidence": [
+    "local-browsing-2026-10-19.json",
+    "composition-input-2026-10-18.json"
+  ],
+  "changed_path_source_snapshot": ".tools/runtime/account-transition-source-2026-10-19",
+  "source_sha256": {
+    "src/lib/AccountRead.svelte": "b9c439fe5f59f6265649ab233362658a0a968323e672653c41661fbbef6bfa02",
+    "src/lib/text.ts": "f233cea19f12f91517612fdd12752e20996e6e7f8bc59fcd1bf3dd620f5bb0d1",
+    "src/lib/TagSearch.svelte": "94d2a77c5ac7ea1685d110e799d8f4852d9cbf945babb0d223da2688f6df5130",
+    "src-tauri/src/lib.rs": "4d98c713ca4d5f991bd85ef7813179b17d55149701bdec8d132a462fde17d7c3",
+    "src-tauri/src/smoke_account.rs": "36ba8d6162e77eb01f39bdf691ee17f8cfbc04d5514f33f9362a787b7f34b3b0",
+    "scripts/webview-account-list-states.js": "16ceba328f4ef174edef077cbf5734beb9fe0422771908c0e94d06db48148f8e",
+    "scripts/webview-composition-input.js": "9a570f84203e1b73c0eec5aa99bedb6dac42839f2b619ddbbc43ed3e8022755d",
+    "scripts/measure_identity.py": "23428a4cc5b25a21cf221dca7aa029e16d1d124f371ed439b76db3ffe54a5119",
+    "scripts/desktop_test.py": "bd74f0294e22125c4336521735187c228ce463df9f1870b446f17ba659fc7274"
+  },
+  "pause": {
+    "at": "2026-10-19 17:54:28 CST",
+    "reason": "user_requested_quota_threshold",
+    "five_hour_used_percent": 90,
+    "five_hour_remaining_percent": 10,
+    "weekly_used_percent": 87,
+    "weekly_remaining_percent": 13,
+    "running_checks": false,
+    "next": "TODO.md §2 / M4-02真实样本、权威状态与完整收藏读取；条件未变则仅必要独立交付",
+    "local_progress_percent": 65,
+    "long_term_progress_percent": 50,
+    "remaining_effective_days": [
+      15,
+      26
+    ],
+    "confidence": "low"
+  },
+  "limits": [
+    "仍非完整首版；真实账号、完整读取／写回、实体输入、代表性日常稳定与应用许可等缺口保留。",
+    "本批升级为同路径程序替换；活动恢复副本升级另作独立补验。"
+  ],
+  "earlier_l_batch": {
+    "date": "2026-10-19",
+    "current_batch": "l",
+    "tasks": [
+      "M2-03",
+      "M2-09",
+      "M3-01",
+      "M4-01",
+      "M4-02",
+      "M4-05",
+      "M5-02",
+      "M5-03",
+      "M5-05",
+      "M5-06"
+    ],
+    "package": {
+      "directory": "/home/user/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-19-l",
+      "archive": "/home/user/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-19-l.tar.gz",
+      "archive_sha256": "5e4da8c80ccf1059a2dbcaf24d01a507ebdb77b5d333b119274ef643f67355c7",
+      "archive_bytes": 8136513,
+      "binary_sha256": "3b6555b51970235dd2e50a38b3bf9e478673e25245b39d25bb87d6a28bcff7be",
+      "files": 19
+    },
+    "running_build": {
+      "bytes": 27456384,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "3b6555b51970235dd2e50a38b3bf9e478673e25245b39d25bb87d6a28bcff7be",
+      "version": "0.1.0"
+    },
+    "files_checked": 18,
+    "archive_members_checked": 19,
+    "no_runtime_in_bundle": true,
+    "ordinary_target_matches": true,
+    "upgrade": {
+      "passed": true,
+      "scope": "在全新隔离安装目录更换本机阶段包；不移动runtime，不读取日常数据。; own-PID visible native windows, no physical input; test processes stopped with SIGTERM",
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "previous_sha256": "fa33e13fcc9ec2c4793672b91b1c431f2a43f6409c88c2b3fde6c66dde677d28",
+      "candidate_sha256": "3b6555b51970235dd2e50a38b3bf9e478673e25245b39d25bb87d6a28bcff7be",
+      "phases": [
+        {
+          "name": "candidate",
+          "settings_favorite_preference_preserved": true,
+          "pending_paused_once": true,
+          "saved_searches_home_and_histories_preserved": true,
+          "partial_preserved": true,
+          "runtime_identity_preserved": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0
+        },
+        {
+          "name": "candidate-restart",
+          "settings_favorite_preference_preserved": true,
+          "pending_paused_once": true,
+          "saved_searches_home_and_histories_preserved": true,
+          "partial_preserved": true,
+          "runtime_identity_preserved": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0
+        }
+      ],
+      "source_packages_unchanged": true,
+      "backup_preserved": true,
+      "account_rows": 0,
+      "sync_rows": 0,
+      "not_tested": [
+        "GUI close event",
+        "full runtime relocation",
+        "active recovery-profile selection",
+        "real accounts or real downloads",
+        "physical input or cross-platform upgrade"
+      ]
+    },
+    "checks": {
+      "frontend_and_tools": "all passed",
+      "svelte": "0 errors / 0 warnings",
+      "strict_clippy_all_features": "passed",
+      "fmt": "passed",
+      "rust_all_features": {
+        "passed": 660,
+        "ignored": 13
+      },
+      "rust_ordinary": {
+        "passed": 622,
+        "ignored": 13
+      },
+      "package_tests": 14,
+      "desktop_tools": 20,
+      "upgrade_tools": 7,
+      "license_tools": 19
+    },
+    "evidence": [
+      "docs/validation/grid-viewer-return-2026-10-19.json",
+      "docs/validation/local-browsing-2026-10-19.json",
+      "docs/validation/history-list-states-2026-10-19.json",
+      "docs/validation/directory-read-order-2026-10-19.json",
+      "docs/validation/license-source-gaps-2026-10-16.json"
+    ],
+    "changed_path_source_snapshot": ".tools/runtime/final-l-source-2026-10-19",
+    "source_sha256": {
+      "docs/DEPENDENCY_LICENSE_TEXTS.md": "063493fc4b0c201acf6bbf70357ca712af84292e1c02d26c304fd2f3a085429a",
+      "docs/THIRD_PARTY_LICENSE_TEXTS.txt": "a1a05125c2b7abcd9b439271d7f06f5cab0485ba8f0839d757ad4bcb8ab6770b",
+      "docs/THIRD_PARTY_NOTICES.md": "2254923b65e19bdf6604bb595bd5359257fdef08a8e9fd38e26735de498729b5",
+      "docs/dependency-license-supplements.json": "b145ba321a2068783b6fc0d1a3cb30e27439e8c4a0acad7c693fa274ffee4576",
+      "docs/dependency-license-texts.json": "ab998e33816df29d1d3e31c20b61183d1603dd59ddf338e45f606ac806b4d0d1",
+      "docs/dependency-licenses.json": "8774389915def50566fb9c359f43e48db648c555c785795b27244fbb44829bfc",
+      "docs/licenses/upstream/mozilla-MPL-2.0.txt": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+      "docs/licenses/upstream/selectors-0.38.0-lib.rs.txt": "d54c6e13e9e952dac17d209171df8657e3cae93beaddace4906150cdec8d02e9",
+      "package-lock.json": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
+      "package.json": "7867e88b8f5f1dfc7a3a6871e2b93f66338d878ea973d1d79177d75215b785b0",
+      "scripts/collect_license_texts.py": "8e97bd49236394192e0f380dd4fda42c04477c8b63d6b0ba4d76700825342a3a",
+      "scripts/desktop_test.py": "91fd05c42a5d658e44e92d7234d1472b388323561862858b3d844741384081cf",
+      "scripts/download_history_validation_test.py": "10b4e52f29d7e51f80f429b4dc8f3b5333bd0c84ea6787de1a9927b750c4c645",
+      "scripts/downloads.test.ts": "c9945958e0ad31bb8993774170ccee0bb50c8363b8128bab43fb9a0dcf9d9e50",
+      "scripts/license_texts_test.py": "b567510b2a80e9ede51bfb02db69fdd3f3acb87342b5f4b38a55d1f2e05c0e2c",
+      "scripts/measure_download_history.py": "a169b33a3e354968daece08842ff4dd40d59901ef901da7c6b66b53974738890",
+      "scripts/measure_identity.py": "2d6ee622345cea46c962d97708635a0d736cc1774694c0504aa5356b76ef6c18",
+      "scripts/measure_snapshot_partial.py": "c86a42af7f0a3b06251d513042c262edad9724e30c27eacf69b6fc38654e0de3",
+      "scripts/measure_trial_upgrade.py": "07496697bb10291571e564319ff905a6da68bfc7a98e19b3dfbdf88548b184eb",
+      "scripts/package_trial.py": "bb55afd59ea9977ea3e7426e920e6b9a109b4cf210280538423bc226b9b61382",
+      "scripts/package_trial_test.py": "9c1cf19e1ea8e81b88a94a5a7cd80c31e083470a8c07db90ae8480d2f62d7fb9",
+      "scripts/trial_upgrade_test.py": "00e170bcb29454581da00696e9d069f3e71aa1c157bbeeb729c1093eec996220",
+      "scripts/webview-account-list-states.js": "1b98f50f1d3951a4d943c81133e8f08591ddcdd92cff911acb1b0c39a7e05694",
+      "scripts/webview-account-viewer-smoke.js": "e5eec78b8cb8f4583b5035881841dbf0b228bea2ecc7f1ff5f7e20278fe871a1",
+      "scripts/webview-directory-read-order.js": "0149bf5de82bbb14ffc303d6069d4d13edcdb2d69d46b418915abafbed5eb3c4",
+      "scripts/webview-download-history-smoke.js": "c6233e1d7bf330e3fadac047ecca43bb86cba18919c8d50f74b1147957bacd66",
+      "scripts/webview-favorite-list-states.js": "94810e2b15bb0601a720033dc271f42696f4f8abb31a1529389dca4b49075e60",
+      "scripts/webview-grid-viewer-return.js": "861c61041698d010b923580cd205a81adca38234645cfe3d74111bb1a7e7de63",
+      "scripts/webview-history-list-states.js": "38381bf29a615fea298f825c606ac933901bad693d52cc31064404f554a30dad",
+      "scripts/webview-saved-post-release.js": "d532048491f4a504b1088e3caf65aae3843301b4a4bebbbff21195b2b6d24ac5",
+      "scripts/webview-smoke.js": "9a80d674d77f125b33b71096d4f450a683ef3c9500163324cdc321475c223ceb",
+      "scripts/webview-snapshot-partial.js": "5356e2389b757812e45e4aada7c056b6b325dc9f25a018c27141498a97f3b607",
+      "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
+      "src-tauri/Cargo.toml": "8db0973017850cb802bc4fd1be7c6cc138524e17fc9cf0cfc1e1fe496450d806",
+      "src-tauri/src/directory_read_validation.rs": "2536ba252e06dfb32a0050b8c59597ef2b3d9dfccc44e3592c5f625d36c2af32",
+      "src-tauri/src/downloads/manager.rs": "40484cb5d41c5f6b4f7114d7971e404a6e567aa91c45c1b3ca9ff1b9e02279af",
+      "src-tauri/src/downloads/manager/retry.rs": "cbfbddc63152af084c4cac42089bb071e8af5d938a22993b123d674a8e53cc0b",
+      "src-tauri/src/downloads/manager/transport_tests.rs": "7b87ef3c36c3ac1c0e7d70b5b8d23fe6db4838eb038a051ce78ba4f8847fe7d4",
+      "src-tauri/src/history_list_validation.rs": "f5fa22479fcd68bf9face94d9b0853d1c6adca8351a009e617de99a5bcfec527",
+      "src-tauri/src/lib.rs": "7577186951c5c23a051759c96a58d1332c0c18b47424afd876e373863805d6f4",
+      "src-tauri/src/providers/account_read.rs": "5357de09bbcd68172e354f5917bdf8d41f35eca6675c2434848cea010bdd31f8",
+      "src-tauri/src/providers/identity.rs": "c73c85736c0f223e2d8376c5df520f3d74cd00ca86d78dc18c7a1c85f49f0f25",
+      "src-tauri/src/resources.rs": "01617646ce568b42ca869e6470153f6074ea2a5dace43025cf3d2ac1c6133dab",
+      "src-tauri/src/resources/download_preview.rs": "38b83a42a26de4d23242b4b4d577b317e466c5ab5864048d094274cf545a4246",
+      "src-tauri/src/resources/saved.rs": "a0791230e66ee59c5af8ef91d8724b08d4aa17ce8cdbe8b31611ed111c9caf3b",
+      "src-tauri/tauri.conf.json": "18edaaa144b85b252fa2993658b06d6c5ae067474b032309b33039df7071a7af",
+      "src/App.svelte": "8bcca694a26c789b52ddeb7fa1c8f70311a5dcde070486c75fb76107356191ab",
+      "src/app.css": "f07e61d1b18814a8caca5283c4834c7da237e89b16133556bec2b827b8bfb3ae",
+      "src/lib/AccountRead.svelte": "cf67f25fc929c105015f50c8b82bc6da5e88814089bdefd8f84d8557f966d51f",
+      "src/lib/DatabaseSnapshots.svelte": "aeb3803e1cd37105489800b8f451dbc6c5d2cbe74099c5532cea8081515679a4",
+      "src/lib/Downloads.svelte": "0e9d481f7d8e21c2a6749ff00259105cd1af88a1c782092f44e8a3edfe6467c0",
+      "src/lib/ImageViewer.svelte": "38f06b70c9c20110c6e584de78b8214df0d710096ca700b811aa5dd0b4f20087",
+      "src/lib/LocalFavorites.svelte": "78140eb507ba9c4a9e47c57ec73187681513ddd2742f8e11ffd6f9079e2b51fb",
+      "src/lib/SavedPostViewer.svelte": "7f120910874a277cff31903b697817869c22d9c4e34b7cec57b9ef685b1e1625",
+      "src/lib/SearchHistory.svelte": "6e899c4d11a575df4127ccdec8bac5aa068a00460e1e0747362d4e5eb3761773",
+      "src/lib/ViewHistory.svelte": "09604f1109d9fb89148d3306ff249fba1f6a4f9a5c25f63f405927de4f185ee7",
+      "src/lib/VirtualGrid.svelte": "0c3d0a78a3511789a6b94239837f0c5252c2a24fa92f234bb272103bbf3cb8b0",
+      "src/lib/contracts.ts": "0b2c00437a8ab541566d8b80ce4fdfcc0db5f09333bb4c16e615d199c6a49877",
+      "src/lib/grid.ts": "1cdc0d5bb05b33020325736beb139a8a9c1aa32b118d432350a206a81a3f75bb",
+      "src/lib/retry-post.ts": "c6c656b2e3fc302727d7b9ef7b436edfc4cc6f12dcd72f512589b75998bec494",
+      "src/lib/saved-post-request.ts": "d40bb141035c14ffc161812f0a4f42ec2381c4f307d19e1276c379a746cd2b93",
+      "src/lib/text.ts": "b6d39b4ce01ba9202a7fdddc4e0d5d952b82f7322ec2d01b049cb11e9c94347b"
+    },
+    "pause": {
+      "recorded_at": "2026-10-19T09:16:19+08:00",
+      "primary_used_percent": 91,
+      "primary_remaining_percent": 9,
+      "weekly_used_percent": 73,
+      "weekly_remaining_percent": 27,
+      "reason": "five_hour_remaining_at_or_below_10_percent",
+      "development_stopped": true,
+      "no_new_automation_or_cross_window_resume": true
+    },
+    "limits": [
+      "本机阶段包，不是完整正式版／公开发行或跨平台验收",
+      "真实账号由用户选择稍后；源站完整集合、权威样本与生产写回授权仍缺",
+      "实体输入／目录、30分钟日常稳定、当前支持范围完整恢复和发行许可仍缺",
+      "原生合成输入、生成夹具及SIGTERM退出边界分别记录，不替代实机实体操作／掉电"
+    ],
+    "source_snapshot_audit": {
+      "passed": true,
+      "path": ".tools/runtime/source-snapshot-audit-2026-10-19-window.json",
+      "snapshots": 10,
+      "files": 217
+    }
+  },
+  "earlier_k_batch": {
+    "date": "2026-10-19",
+    "current_batch": "k",
+    "tasks": [
+      "M3-01",
+      "M3-02",
+      "M3-03",
+      "M5-02",
+      "M5-05",
+      "M5-06"
+    ],
+    "package": {
+      "directory": "/home/user/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-19-k",
+      "archive": "/home/user/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-19-k.tar.gz",
+      "archive_sha256": "4bf215a09f43c04dcd560212f8ba06e1e9d16f6399c5445e7a3338cfc6ec709e",
+      "archive_bytes": 8136344,
+      "binary_sha256": "fa33e13fcc9ec2c4793672b91b1c431f2a43f6409c88c2b3fde6c66dde677d28",
+      "files": 19
+    },
+    "running_build": {
+      "bytes": 27456984,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "fa33e13fcc9ec2c4793672b91b1c431f2a43f6409c88c2b3fde6c66dde677d28",
+      "version": "0.1.0"
+    },
+    "files_checked": 18,
+    "archive_members_checked": 19,
+    "no_runtime_in_bundle": true,
+    "ordinary_target_matches": true,
+    "upgrade": {
+      "passed": true,
+      "scope": "在全新隔离安装目录更换本机阶段包；不移动runtime，不读取日常数据。; own-PID visible native windows, no physical input; test processes stopped with SIGTERM",
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "previous_sha256": "31bf24d073803d9fe75693d5da875b635dc6f9a788a62bab0692d1780e59f727",
+      "candidate_sha256": "fa33e13fcc9ec2c4793672b91b1c431f2a43f6409c88c2b3fde6c66dde677d28",
+      "phases": [
+        {
+          "name": "candidate",
+          "settings_favorite_preference_preserved": true,
+          "pending_paused_once": true,
+          "saved_searches_home_and_histories_preserved": true,
+          "partial_preserved": true,
+          "runtime_identity_preserved": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0
+        },
+        {
+          "name": "candidate-restart",
+          "settings_favorite_preference_preserved": true,
+          "pending_paused_once": true,
+          "saved_searches_home_and_histories_preserved": true,
+          "partial_preserved": true,
+          "runtime_identity_preserved": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0
+        }
+      ],
+      "source_packages_unchanged": true,
+      "backup_preserved": true,
+      "account_rows": 0,
+      "sync_rows": 0,
+      "not_tested": [
+        "GUI close event",
+        "full runtime relocation",
+        "active recovery-profile selection",
+        "real accounts or real downloads",
+        "physical input or cross-platform upgrade"
+      ]
+    },
+    "checks": {
+      "frontend_and_tools": "all passed",
+      "svelte": "0 errors / 0 warnings",
+      "strict_clippy_all_features": "passed",
+      "fmt": "passed",
+      "rust_all_features": {
+        "passed": 659,
+        "ignored": 13
+      },
+      "package_tests": 14,
+      "upgrade_tools": 7,
+      "license_tools": 19,
+      "license_readonly_check": "passed"
+    },
+    "evidence": [
+      "docs/validation/directory-read-order-2026-10-19.json",
+      "docs/validation/local-browsing-2026-10-19.json",
+      "docs/validation/history-list-states-2026-10-19.json"
+    ],
+    "changed_path_source_snapshot": ".tools/runtime/final-k-source-2026-10-19",
+    "source_sha256": {
+      "docs/DEPENDENCY_LICENSE_TEXTS.md": "063493fc4b0c201acf6bbf70357ca712af84292e1c02d26c304fd2f3a085429a",
+      "docs/THIRD_PARTY_LICENSE_TEXTS.txt": "a1a05125c2b7abcd9b439271d7f06f5cab0485ba8f0839d757ad4bcb8ab6770b",
+      "docs/THIRD_PARTY_NOTICES.md": "2254923b65e19bdf6604bb595bd5359257fdef08a8e9fd38e26735de498729b5",
+      "docs/dependency-license-supplements.json": "b145ba321a2068783b6fc0d1a3cb30e27439e8c4a0acad7c693fa274ffee4576",
+      "docs/dependency-license-texts.json": "ab998e33816df29d1d3e31c20b61183d1603dd59ddf338e45f606ac806b4d0d1",
+      "docs/dependency-licenses.json": "8774389915def50566fb9c359f43e48db648c555c785795b27244fbb44829bfc",
+      "docs/licenses/upstream/mozilla-MPL-2.0.txt": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+      "docs/licenses/upstream/selectors-0.38.0-lib.rs.txt": "d54c6e13e9e952dac17d209171df8657e3cae93beaddace4906150cdec8d02e9",
+      "package-lock.json": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
+      "package.json": "7867e88b8f5f1dfc7a3a6871e2b93f66338d878ea973d1d79177d75215b785b0",
+      "scripts/collect_license_texts.py": "8e97bd49236394192e0f380dd4fda42c04477c8b63d6b0ba4d76700825342a3a",
+      "scripts/desktop_test.py": "f1cc3d14823f616b658e79f48033a1db207c03959372e9dc7ed5b078ca4328e3",
+      "scripts/download_history_validation_test.py": "10b4e52f29d7e51f80f429b4dc8f3b5333bd0c84ea6787de1a9927b750c4c645",
+      "scripts/downloads.test.ts": "c9945958e0ad31bb8993774170ccee0bb50c8363b8128bab43fb9a0dcf9d9e50",
+      "scripts/license_texts_test.py": "b567510b2a80e9ede51bfb02db69fdd3f3acb87342b5f4b38a55d1f2e05c0e2c",
+      "scripts/measure_download_history.py": "a169b33a3e354968daece08842ff4dd40d59901ef901da7c6b66b53974738890",
+      "scripts/measure_identity.py": "3e8853398afcac97d1d8af6c4a12ba33c78bd63afcfdbb1a068111208a1def2e",
+      "scripts/measure_snapshot_partial.py": "c86a42af7f0a3b06251d513042c262edad9724e30c27eacf69b6fc38654e0de3",
+      "scripts/measure_trial_upgrade.py": "07496697bb10291571e564319ff905a6da68bfc7a98e19b3dfbdf88548b184eb",
+      "scripts/package_trial.py": "bb55afd59ea9977ea3e7426e920e6b9a109b4cf210280538423bc226b9b61382",
+      "scripts/package_trial_test.py": "9c1cf19e1ea8e81b88a94a5a7cd80c31e083470a8c07db90ae8480d2f62d7fb9",
+      "scripts/trial_upgrade_test.py": "00e170bcb29454581da00696e9d069f3e71aa1c157bbeeb729c1093eec996220",
+      "scripts/webview-account-list-states.js": "1bc9a09e357ef3c7e598d4a496c2e6f08705f4b81b9e011879fbeb74db4e1ed5",
+      "scripts/webview-account-viewer-smoke.js": "e5eec78b8cb8f4583b5035881841dbf0b228bea2ecc7f1ff5f7e20278fe871a1",
+      "scripts/webview-directory-read-order.js": "0149bf5de82bbb14ffc303d6069d4d13edcdb2d69d46b418915abafbed5eb3c4",
+      "scripts/webview-download-history-smoke.js": "c6233e1d7bf330e3fadac047ecca43bb86cba18919c8d50f74b1147957bacd66",
+      "scripts/webview-favorite-list-states.js": "94810e2b15bb0601a720033dc271f42696f4f8abb31a1529389dca4b49075e60",
+      "scripts/webview-history-list-states.js": "88a73b04039deeeddcb8984e2958b569a4ab5d1250661e24144a9e7907c6dcb1",
+      "scripts/webview-saved-post-release.js": "d532048491f4a504b1088e3caf65aae3843301b4a4bebbbff21195b2b6d24ac5",
+      "scripts/webview-smoke.js": "db9ff57db120070d1fc3c3ef578966eae4778d988af79f970452a237465b1573",
+      "scripts/webview-snapshot-partial.js": "5356e2389b757812e45e4aada7c056b6b325dc9f25a018c27141498a97f3b607",
+      "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
+      "src-tauri/Cargo.toml": "8db0973017850cb802bc4fd1be7c6cc138524e17fc9cf0cfc1e1fe496450d806",
+      "src-tauri/src/directory_read_validation.rs": "2536ba252e06dfb32a0050b8c59597ef2b3d9dfccc44e3592c5f625d36c2af32",
+      "src-tauri/src/downloads/manager.rs": "40484cb5d41c5f6b4f7114d7971e404a6e567aa91c45c1b3ca9ff1b9e02279af",
+      "src-tauri/src/downloads/manager/retry.rs": "cbfbddc63152af084c4cac42089bb071e8af5d938a22993b123d674a8e53cc0b",
+      "src-tauri/src/downloads/manager/transport_tests.rs": "7b87ef3c36c3ac1c0e7d70b5b8d23fe6db4838eb038a051ce78ba4f8847fe7d4",
+      "src-tauri/src/history_list_validation.rs": "f5fa22479fcd68bf9face94d9b0853d1c6adca8351a009e617de99a5bcfec527",
+      "src-tauri/src/lib.rs": "83f722212335aefd375122781873f47c0af6ee5ac35717245b15e401b412c2e0",
+      "src-tauri/src/resources.rs": "01617646ce568b42ca869e6470153f6074ea2a5dace43025cf3d2ac1c6133dab",
+      "src-tauri/src/resources/download_preview.rs": "38b83a42a26de4d23242b4b4d577b317e466c5ab5864048d094274cf545a4246",
+      "src-tauri/src/resources/saved.rs": "a0791230e66ee59c5af8ef91d8724b08d4aa17ce8cdbe8b31611ed111c9caf3b",
+      "src-tauri/tauri.conf.json": "18edaaa144b85b252fa2993658b06d6c5ae067474b032309b33039df7071a7af",
+      "src/App.svelte": "222112b688317989cc3279722ec1035ef559c17ec04385783d6563cf2c5eba82",
+      "src/app.css": "f07e61d1b18814a8caca5283c4834c7da237e89b16133556bec2b827b8bfb3ae",
+      "src/lib/AccountRead.svelte": "18b731e13a33a9c15f349322f8e41a547b051fae8dc79e469a8801d35bec96b2",
+      "src/lib/DatabaseSnapshots.svelte": "aeb3803e1cd37105489800b8f451dbc6c5d2cbe74099c5532cea8081515679a4",
+      "src/lib/Downloads.svelte": "0e9d481f7d8e21c2a6749ff00259105cd1af88a1c782092f44e8a3edfe6467c0",
+      "src/lib/LocalFavorites.svelte": "78140eb507ba9c4a9e47c57ec73187681513ddd2742f8e11ffd6f9079e2b51fb",
+      "src/lib/SavedPostViewer.svelte": "7f120910874a277cff31903b697817869c22d9c4e34b7cec57b9ef685b1e1625",
+      "src/lib/SearchHistory.svelte": "09d05b05ba6e6a5a295c1acab6aff09f9114c5a203d9c71915e4292b98ba7329",
+      "src/lib/ViewHistory.svelte": "fb32c7a444b8031630d7db505b07e3e31f410f49a3650cb78c73b1e69df46187",
+      "src/lib/contracts.ts": "0b2c00437a8ab541566d8b80ce4fdfcc0db5f09333bb4c16e615d199c6a49877",
+      "src/lib/retry-post.ts": "c6c656b2e3fc302727d7b9ef7b436edfc4cc6f12dcd72f512589b75998bec494",
+      "src/lib/saved-post-request.ts": "d40bb141035c14ffc161812f0a4f42ec2381c4f307d19e1276c379a746cd2b93",
+      "src/lib/text.ts": "c30c966b6a8562c320c3ca29f8dc71a0c7f7775499fa6955666b1305f87ace9e"
+    },
+    "limits": [
+      "本机阶段包；非真实账号、实体输入、完整恢复或跨平台验收",
+      "生成JPEG／合成业务数据、SIGTERM退出，不代表物理掉电或真实目录选择",
+      "自身许可证及两项依赖原文等发行缺口仍待解决；未公开发布"
+    ],
+    "earlier_j_batch": {
+      "date": "2026-10-19",
+      "current_batch": "j",
+      "tasks": [
+        "M2-09",
+        "M3-01",
+        "M3-03",
+        "M5-02",
+        "M5-05",
+        "M5-06"
+      ],
+      "package": {
+        "directory": "/home/user/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-19-j",
+        "archive": "/home/user/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-19-j.tar.gz",
+        "archive_sha256": "cea3b6fc13e5fd5b92310e4c91b418ec1100984fc3310c201c6c2071cbc98b44",
+        "archive_bytes": 8137356,
+        "binary_sha256": "31bf24d073803d9fe75693d5da875b635dc6f9a788a62bab0692d1780e59f727",
+        "files": 19
+      },
+      "running_build": {
+        "bytes": 27457072,
+        "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+        "sha256": "31bf24d073803d9fe75693d5da875b635dc6f9a788a62bab0692d1780e59f727",
+        "version": "0.1.0"
+      },
+      "files_checked": 18,
+      "archive_members_checked": 19,
+      "no_runtime_in_bundle": true,
+      "ordinary_target_matches": true,
+      "upgrade": {
+        "passed": true,
+        "scope": "在全新隔离安装目录更换本机阶段包；不移动runtime，不读取日常数据。; own-PID visible native windows, no physical input; test processes stopped with SIGTERM",
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "previous_sha256": "a5ce6cc4e6bd060a4df30db9edb91156742d88c3756d4105f5b47896ccac6057",
+        "candidate_sha256": "31bf24d073803d9fe75693d5da875b635dc6f9a788a62bab0692d1780e59f727",
+        "phases": [
+          {
+            "name": "candidate",
+            "settings_favorite_preference_preserved": true,
+            "pending_paused_once": true,
+            "saved_searches_home_and_histories_preserved": true,
+            "partial_preserved": true,
+            "runtime_identity_preserved": true,
+            "integrity": "ok",
+            "foreign_key_errors": 0
+          },
+          {
+            "name": "candidate-restart",
+            "settings_favorite_preference_preserved": true,
+            "pending_paused_once": true,
+            "saved_searches_home_and_histories_preserved": true,
+            "partial_preserved": true,
+            "runtime_identity_preserved": true,
+            "integrity": "ok",
+            "foreign_key_errors": 0
+          }
+        ],
+        "source_packages_unchanged": true,
+        "backup_preserved": true,
+        "account_rows": 0,
+        "sync_rows": 0,
+        "not_tested": [
+          "GUI close event",
+          "full runtime relocation",
+          "active recovery-profile selection",
+          "real accounts or real downloads",
+          "physical input or cross-platform upgrade"
+        ]
+      },
+      "checks": {
+        "frontend_and_performance": "passed; follow-up download checks passed",
+        "validation_tools": "passed after final script changes",
+        "svelte": "0 errors / 0 warnings",
+        "strict_clippy_all_features": "passed",
+        "fmt": "passed",
+        "rust_all_features": {
+          "passed": 659,
+          "ignored": 13,
+          "all_targets_included": true
+        }
+      },
+      "evidence": [
+        "docs/validation/history-list-states-2026-10-19.json",
+        "docs/validation/license-source-gaps-2026-10-16.json"
+      ],
+      "limits": [
+        "本机阶段包，不是完整首版或公开发行",
+        "真实账号／实体输入／当前支持范围完整恢复／日常稳定与发行许可缺项仍缺",
+        "升级采用合成数据／SIGTERM，不代表活动恢复选择或真实迁移全覆盖"
+      ],
+      "changed_path_source_snapshot": ".tools/runtime/final-j-source-2026-10-19",
+      "source_sha256": {
+        "docs/DEPENDENCY_LICENSE_TEXTS.md": "063493fc4b0c201acf6bbf70357ca712af84292e1c02d26c304fd2f3a085429a",
+        "docs/THIRD_PARTY_LICENSE_TEXTS.txt": "a1a05125c2b7abcd9b439271d7f06f5cab0485ba8f0839d757ad4bcb8ab6770b",
+        "docs/THIRD_PARTY_NOTICES.md": "2254923b65e19bdf6604bb595bd5359257fdef08a8e9fd38e26735de498729b5",
+        "docs/dependency-license-supplements.json": "b145ba321a2068783b6fc0d1a3cb30e27439e8c4a0acad7c693fa274ffee4576",
+        "docs/dependency-license-texts.json": "ab998e33816df29d1d3e31c20b61183d1603dd59ddf338e45f606ac806b4d0d1",
+        "docs/dependency-licenses.json": "8774389915def50566fb9c359f43e48db648c555c785795b27244fbb44829bfc",
+        "docs/licenses/upstream/mozilla-MPL-2.0.txt": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+        "docs/licenses/upstream/selectors-0.38.0-lib.rs.txt": "d54c6e13e9e952dac17d209171df8657e3cae93beaddace4906150cdec8d02e9",
+        "package-lock.json": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
+        "package.json": "7867e88b8f5f1dfc7a3a6871e2b93f66338d878ea973d1d79177d75215b785b0",
+        "scripts/collect_license_texts.py": "8e97bd49236394192e0f380dd4fda42c04477c8b63d6b0ba4d76700825342a3a",
+        "scripts/desktop_test.py": "0eb8654a94f4cf4a4e89a66a832da86e7107c14b20f048b68d399e6ec8b15861",
+        "scripts/download_history_validation_test.py": "10b4e52f29d7e51f80f429b4dc8f3b5333bd0c84ea6787de1a9927b750c4c645",
+        "scripts/downloads.test.ts": "c9945958e0ad31bb8993774170ccee0bb50c8363b8128bab43fb9a0dcf9d9e50",
+        "scripts/license_texts_test.py": "b567510b2a80e9ede51bfb02db69fdd3f3acb87342b5f4b38a55d1f2e05c0e2c",
+        "scripts/measure_download_history.py": "a169b33a3e354968daece08842ff4dd40d59901ef901da7c6b66b53974738890",
+        "scripts/measure_identity.py": "01b5dcd7e63692141a7ea3c074afe1ace20f888b15c0cd0d5721d047d82e398d",
+        "scripts/measure_snapshot_partial.py": "c86a42af7f0a3b06251d513042c262edad9724e30c27eacf69b6fc38654e0de3",
+        "scripts/measure_trial_upgrade.py": "07496697bb10291571e564319ff905a6da68bfc7a98e19b3dfbdf88548b184eb",
+        "scripts/package_trial.py": "34e92ed6fa03ab71645f5103b56fe1aa250e25be342f4ef3ec19a63954e32814",
+        "scripts/trial_upgrade_test.py": "00e170bcb29454581da00696e9d069f3e71aa1c157bbeeb729c1093eec996220",
+        "scripts/webview-account-list-states.js": "1bc9a09e357ef3c7e598d4a496c2e6f08705f4b81b9e011879fbeb74db4e1ed5",
+        "scripts/webview-account-viewer-smoke.js": "e5eec78b8cb8f4583b5035881841dbf0b228bea2ecc7f1ff5f7e20278fe871a1",
+        "scripts/webview-download-history-smoke.js": "c6233e1d7bf330e3fadac047ecca43bb86cba18919c8d50f74b1147957bacd66",
+        "scripts/webview-favorite-list-states.js": "ca6e268b7b7bd3b1634e47c5843ad806a56b613e2f16668463f5603aa54bc9e3",
+        "scripts/webview-history-list-states.js": "88a73b04039deeeddcb8984e2958b569a4ab5d1250661e24144a9e7907c6dcb1",
+        "scripts/webview-saved-post-release.js": "d532048491f4a504b1088e3caf65aae3843301b4a4bebbbff21195b2b6d24ac5",
+        "scripts/webview-smoke.js": "db9ff57db120070d1fc3c3ef578966eae4778d988af79f970452a237465b1573",
+        "scripts/webview-snapshot-partial.js": "5356e2389b757812e45e4aada7c056b6b325dc9f25a018c27141498a97f3b607",
+        "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
+        "src-tauri/Cargo.toml": "8db0973017850cb802bc4fd1be7c6cc138524e17fc9cf0cfc1e1fe496450d806",
+        "src-tauri/src/downloads/manager.rs": "40484cb5d41c5f6b4f7114d7971e404a6e567aa91c45c1b3ca9ff1b9e02279af",
+        "src-tauri/src/downloads/manager/retry.rs": "cbfbddc63152af084c4cac42089bb071e8af5d938a22993b123d674a8e53cc0b",
+        "src-tauri/src/downloads/manager/transport_tests.rs": "7b87ef3c36c3ac1c0e7d70b5b8d23fe6db4838eb038a051ce78ba4f8847fe7d4",
+        "src-tauri/src/history_list_validation.rs": "f5fa22479fcd68bf9face94d9b0853d1c6adca8351a009e617de99a5bcfec527",
+        "src-tauri/src/lib.rs": "b0024eaaaa3a09a49af77faa72032819e35ee258e5ed18dacf0bda34c8c2ce41",
+        "src-tauri/src/resources.rs": "01617646ce568b42ca869e6470153f6074ea2a5dace43025cf3d2ac1c6133dab",
+        "src-tauri/src/resources/download_preview.rs": "38b83a42a26de4d23242b4b4d577b317e466c5ab5864048d094274cf545a4246",
+        "src-tauri/src/resources/saved.rs": "a0791230e66ee59c5af8ef91d8724b08d4aa17ce8cdbe8b31611ed111c9caf3b",
+        "src-tauri/tauri.conf.json": "18edaaa144b85b252fa2993658b06d6c5ae067474b032309b33039df7071a7af",
+        "src/App.svelte": "222112b688317989cc3279722ec1035ef559c17ec04385783d6563cf2c5eba82",
+        "src/app.css": "f07e61d1b18814a8caca5283c4834c7da237e89b16133556bec2b827b8bfb3ae",
+        "src/lib/AccountRead.svelte": "18b731e13a33a9c15f349322f8e41a547b051fae8dc79e469a8801d35bec96b2",
+        "src/lib/DatabaseSnapshots.svelte": "aeb3803e1cd37105489800b8f451dbc6c5d2cbe74099c5532cea8081515679a4",
+        "src/lib/Downloads.svelte": "c0b3f728f8e6986718a8dab1cf87c0c576191b7a8d8ff396b9dc8ad3a53edaa6",
+        "src/lib/LocalFavorites.svelte": "a5495d1c666975bc91c3d13c2c922c40ad415362c9a8ff0663221aaf90b62a30",
+        "src/lib/SavedPostViewer.svelte": "7f120910874a277cff31903b697817869c22d9c4e34b7cec57b9ef685b1e1625",
+        "src/lib/SearchHistory.svelte": "09d05b05ba6e6a5a295c1acab6aff09f9114c5a203d9c71915e4292b98ba7329",
+        "src/lib/ViewHistory.svelte": "fb32c7a444b8031630d7db505b07e3e31f410f49a3650cb78c73b1e69df46187",
+        "src/lib/contracts.ts": "0b2c00437a8ab541566d8b80ce4fdfcc0db5f09333bb4c16e615d199c6a49877",
+        "src/lib/retry-post.ts": "c6c656b2e3fc302727d7b9ef7b436edfc4cc6f12dcd72f512589b75998bec494",
+        "src/lib/saved-post-request.ts": "d40bb141035c14ffc161812f0a4f42ec2381c4f307d19e1276c379a746cd2b93",
+        "src/lib/text.ts": "c30c966b6a8562c320c3ca29f8dc71a0c7f7775499fa6955666b1305f87ace9e"
+      },
+      "earlier_i_batch": {
+        "date": "2026-10-19",
+        "tasks": [
+          "M2-09",
+          "M3-01",
+          "M3-03",
+          "M5-02",
+          "M5-03",
+          "M5-06"
+        ],
+        "package": {
+          "directory": "/home/user/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-19-i",
+          "archive": "/home/user/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-19-i.tar.gz",
+          "archive_sha256": "746ae707fbda5a116e88772aecc9223202749426e1a4370d9d64ceaceb1199a6",
+          "archive_bytes": 8097219,
+          "binary_sha256": "a5ce6cc4e6bd060a4df30db9edb91156742d88c3756d4105f5b47896ccac6057",
+          "files": 15
+        },
+        "running_build": {
+          "bytes": 27457824,
+          "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+          "sha256": "a5ce6cc4e6bd060a4df30db9edb91156742d88c3756d4105f5b47896ccac6057",
+          "version": "0.1.0"
+        },
+        "files_checked": 15,
+        "archive_members_checked": 15,
+        "no_runtime_in_bundle": true,
+        "ordinary_target_matches": true,
+        "upgrade": {
+          "passed": true,
+          "scope": "在全新隔离安装目录更换本机阶段包；不移动runtime，不读取日常数据。; own-PID visible native windows, no physical input; test processes stopped with SIGTERM",
+          "desktop": {
+            "state": "unlocked",
+            "reason": "visibility_still_requires_validation"
+          },
+          "previous_sha256": "6a441c06429ed731152665fb9f15c74982f9329b27913be13621caa990ff81ee",
+          "candidate_sha256": "a5ce6cc4e6bd060a4df30db9edb91156742d88c3756d4105f5b47896ccac6057",
+          "phases": [
+            {
+              "name": "candidate",
+              "settings_favorite_preference_preserved": true,
+              "pending_paused_once": true,
+              "saved_searches_home_and_histories_preserved": true,
+              "partial_preserved": true,
+              "runtime_identity_preserved": true,
+              "integrity": "ok",
+              "foreign_key_errors": 0
+            },
+            {
+              "name": "candidate-restart",
+              "settings_favorite_preference_preserved": true,
+              "pending_paused_once": true,
+              "saved_searches_home_and_histories_preserved": true,
+              "partial_preserved": true,
+              "runtime_identity_preserved": true,
+              "integrity": "ok",
+              "foreign_key_errors": 0
+            }
+          ],
+          "source_packages_unchanged": true,
+          "backup_preserved": true,
+          "account_rows": 0,
+          "sync_rows": 0,
+          "not_tested": [
+            "GUI close event",
+            "full runtime relocation",
+            "active recovery-profile selection",
+            "real accounts or real downloads",
+            "physical input or cross-platform upgrade"
+          ]
+        },
+        "checks": {
+          "rust_default": {
+            "passed": 621,
+            "ignored": 13
+          },
+          "rust_all_features": {
+            "passed": 659,
+            "ignored": 13
+          },
+          "strict_clippy": "passed after final diagnostic borrowed-expression fix",
+          "format": "passed",
+          "typecheck": "0 errors, 0 warnings",
+          "frontend_offline_groups": "all passed; final snapshots and validation tools passed after backup-list UI change",
+          "desktop_tool_tests": 17,
+          "upgrade_tool_tests": 7,
+          "final_all_feature_command": "package-i-final-rust-all-features-2026-10-19.log: 659 passed, 13 ignored",
+          "final_frontend_command": "package-i-final-frontend-2026-10-19.log: all 13 offline groups passed"
+        },
+        "evidence": [
+          "local-browsing-2026-10-19.json",
+          "saved-post-lifecycle-2026-10-19.json",
+          "backup-list-partial-2026-10-19.json"
+        ],
+        "limits": [
+          "阶段普通本机包，非完整正式版",
+          "真实账号／完整收藏／生产写回仍缺",
+          "实体输入、完整升级恢复、30分钟代表性日常稳定及许可收口仍缺",
+          "AppImage／GNOME／Mac与其他长期目标未验收",
+          "未提交／推送／公开发布，旧包及日常数据保留"
+        ],
+        "changed_path_source_snapshot": ".tools/runtime/final-i-source-2026-10-19",
+        "source_sha256": {
+          "src-tauri/src/lib.rs": "2243a13ec322a12d50d766e17fc24a375e9673614819f6c26f77250721ef90f2",
+          "src-tauri/src/resources.rs": "01617646ce568b42ca869e6470153f6074ea2a5dace43025cf3d2ac1c6133dab",
+          "src-tauri/src/resources/saved.rs": "a0791230e66ee59c5af8ef91d8724b08d4aa17ce8cdbe8b31611ed111c9caf3b",
+          "src-tauri/src/resources/download_preview.rs": "38b83a42a26de4d23242b4b4d577b317e466c5ab5864048d094274cf545a4246",
+          "src-tauri/src/downloads/manager.rs": "40484cb5d41c5f6b4f7114d7971e404a6e567aa91c45c1b3ca9ff1b9e02279af",
+          "src-tauri/src/downloads/manager/retry.rs": "cbfbddc63152af084c4cac42089bb071e8af5d938a22993b123d674a8e53cc0b",
+          "src-tauri/src/downloads/manager/transport_tests.rs": "7b87ef3c36c3ac1c0e7d70b5b8d23fe6db4838eb038a051ce78ba4f8847fe7d4",
+          "src/lib/Downloads.svelte": "9f3c3544cefebc2e832fc349e3d14265c4cef1e13f90758ecb70a829bc5d4797",
+          "src/lib/SavedPostViewer.svelte": "7f120910874a277cff31903b697817869c22d9c4e34b7cec57b9ef685b1e1625",
+          "src/lib/LocalFavorites.svelte": "a5495d1c666975bc91c3d13c2c922c40ad415362c9a8ff0663221aaf90b62a30",
+          "src/lib/ViewHistory.svelte": "b7792df440a1e32a1bb254cda8a966fae8925c92d02f8348e4875da2319f60be",
+          "src/lib/AccountRead.svelte": "18b731e13a33a9c15f349322f8e41a547b051fae8dc79e469a8801d35bec96b2",
+          "src/lib/DatabaseSnapshots.svelte": "aeb3803e1cd37105489800b8f451dbc6c5d2cbe74099c5532cea8081515679a4",
+          "src/lib/retry-post.ts": "c6c656b2e3fc302727d7b9ef7b436edfc4cc6f12dcd72f512589b75998bec494",
+          "src/lib/saved-post-request.ts": "d40bb141035c14ffc161812f0a4f42ec2381c4f307d19e1276c379a746cd2b93",
+          "src/lib/text.ts": "85d6ae3a732ebf9869d67fae738e5640b15ee4f74526578f6837e4803110c1e6",
+          "src/App.svelte": "222112b688317989cc3279722ec1035ef559c17ec04385783d6563cf2c5eba82",
+          "src/lib/contracts.ts": "0b2c00437a8ab541566d8b80ce4fdfcc0db5f09333bb4c16e615d199c6a49877",
+          "src/app.css": "f07e61d1b18814a8caca5283c4834c7da237e89b16133556bec2b827b8bfb3ae",
+          "package.json": "7867e88b8f5f1dfc7a3a6871e2b93f66338d878ea973d1d79177d75215b785b0",
+          "package-lock.json": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
+          "src-tauri/Cargo.toml": "8db0973017850cb802bc4fd1be7c6cc138524e17fc9cf0cfc1e1fe496450d806",
+          "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
+          "src-tauri/tauri.conf.json": "18edaaa144b85b252fa2993658b06d6c5ae067474b032309b33039df7071a7af",
+          "scripts/desktop_test.py": "bfac29994afea32597e5db3d4106b592eabef1d6308bd9e0a34f4cebf4aa5d2c",
+          "scripts/downloads.test.ts": "c9945958e0ad31bb8993774170ccee0bb50c8363b8128bab43fb9a0dcf9d9e50",
+          "scripts/trial_upgrade_test.py": "00e170bcb29454581da00696e9d069f3e71aa1c157bbeeb729c1093eec996220",
+          "scripts/measure_trial_upgrade.py": "07496697bb10291571e564319ff905a6da68bfc7a98e19b3dfbdf88548b184eb",
+          "scripts/measure_identity.py": "2ae8023b9841a0c3c3a417e37eb0843d0632993b1429fe01228b2c78add7e8e8",
+          "scripts/measure_snapshot_partial.py": "c86a42af7f0a3b06251d513042c262edad9724e30c27eacf69b6fc38654e0de3",
+          "scripts/webview-snapshot-partial.js": "5356e2389b757812e45e4aada7c056b6b325dc9f25a018c27141498a97f3b607",
+          "scripts/webview-saved-post-release.js": "d532048491f4a504b1088e3caf65aae3843301b4a4bebbbff21195b2b6d24ac5",
+          "scripts/webview-favorite-list-states.js": "ca6e268b7b7bd3b1634e47c5843ad806a56b613e2f16668463f5603aa54bc9e3",
+          "scripts/webview-account-list-states.js": "1bc9a09e357ef3c7e598d4a496c2e6f08705f4b81b9e011879fbeb74db4e1ed5",
+          "scripts/webview-account-viewer-smoke.js": "e5eec78b8cb8f4583b5035881841dbf0b228bea2ecc7f1ff5f7e20278fe871a1",
+          "scripts/webview-smoke.js": "db9ff57db120070d1fc3c3ef578966eae4778d988af79f970452a237465b1573"
+        },
+        "pause": {
+          "at": "2026-10-19 01:33 CST",
+          "five_hour_used_percent": 90,
+          "weekly_used_percent": 58,
+          "automation_id": "anime-wallpaper-10",
+          "automation_status": "PAUSED"
+        }
+      },
+      "material_protection_followup": {
+        "date": "2026-10-19",
+        "passed": true,
+        "red": "新增父目录链接反例在旧打包器触及require_release而失败；原应在任何程序探测／输出前拒绝。",
+        "changes": [
+          "逐级dir_fd + O_DIRECTORY + O_NOFOLLOW打开父目录，叶文件O_NOFOLLOW + O_NONBLOCK；普通类型／身份／读取期间变化核对。",
+          "读取快照每文件4MiB／全部16MiB，拒绝空文件、越界／别名／重复路径，不在复制时重读路径。",
+          "许可合集、声明清单、补充清单与机器索引摘要一致性预检。"
+        ],
+        "checks": {
+          "package_tests": 14,
+          "upgrade_tools": 7,
+          "license_tools": 19,
+          "syntax_and_diff": "passed",
+          "real_material_count": 13,
+          "real_material_bytes": 1562679
+        },
+        "material_sha256": {
+          "docs/THIRD_PARTY_NOTICES.md": "2254923b65e19bdf6604bb595bd5359257fdef08a8e9fd38e26735de498729b5",
+          "docs/THIRD_PARTY_LICENSE_TEXTS.txt": "a1a05125c2b7abcd9b439271d7f06f5cab0485ba8f0839d757ad4bcb8ab6770b",
+          "docs/DEPENDENCY_LICENSES.md": "4bc8e9daafe7f502c4264e6d7fb571e2e80a06745c7a69d838859b6046eb0ff9",
+          "docs/DEPENDENCY_LICENSE_TEXTS.md": "063493fc4b0c201acf6bbf70357ca712af84292e1c02d26c304fd2f3a085429a",
+          "docs/dependency-license-texts.json": "ab998e33816df29d1d3e31c20b61183d1603dd59ddf338e45f606ac806b4d0d1",
+          "docs/dependency-licenses.json": "8774389915def50566fb9c359f43e48db648c555c785795b27244fbb44829bfc",
+          "docs/dependency-license-supplements.json": "b145ba321a2068783b6fc0d1a3cb30e27439e8c4a0acad7c693fa274ffee4576",
+          "docs/licenses/upstream/selectors-0.38.0-lib.rs.txt": "d54c6e13e9e952dac17d209171df8657e3cae93beaddace4906150cdec8d02e9",
+          "docs/licenses/upstream/mozilla-MPL-2.0.txt": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+          "src-tauri/icons/LICENSE.moebooru": "50855b85854bf14d2e4e4776a246e1a0aac924bfbee413ee01910334688e8ab1",
+          "docs/PRIVACY.md": "1d929eebb3f3b8d51a169798dc6c2a8e8372dfcfd042fa86aada2fc74f170f06",
+          "docs/UPGRADE_RECOVERY.md": "757720155603102efeea548654198d97031e31b1b0dd045a8514a2a1fc789242",
+          "CHANGELOG.md": "30e9591a4609f4880ed1a0597e3517b1f0407ec3f9b809582988cf0d5e47601b"
+        },
+        "source_snapshot": ".tools/runtime/package-material-source-2026-10-19",
+        "source_sha256": {
+          "scripts/package_trial.py": "bb55afd59ea9977ea3e7426e920e6b9a109b4cf210280538423bc226b9b61382",
+          "scripts/package_trial_test.py": "9c1cf19e1ea8e81b88a94a5a7cd80c31e083470a8c07db90ae8480d2f62d7fb9"
+        },
+        "limitations": [
+          "工具与真实材料快照核对；普通j包由此前打包器生成且保留，新打包器尚待下一阶段普通包实际复验。",
+          "不替代第三方／应用许可证或完整发行审视；不读取日常数据。"
+        ]
+      }
+    }
+  },
+  "active_recovery_upgrade": {
+    "tasks": [
+      "M5-02",
+      "M5-03",
+      "M5-06"
+    ],
+    "hypothesis": "已经明确选择恢复副本后，同路径替换程序应保持选择／绑定／目录身份，业务只写活动副本，明确返回后只打开原库。",
+    "method": "已有公开Sample快照只读复制到全新安装目录；smoke通过生产选择UI准备和返回；普通L/M包经启动器启动，只读观察本次PID窗口、目标库历史提升及下载核验完成。",
+    "before": {
+      "passed": false,
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "phases": [
+        {
+          "mode": "recovery-selection-create",
+          "case": "recovery-selection-create",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-create-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          }
+        },
+        {
+          "mode": "recovery-selection-open",
+          "case": "recovery-selection-open",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-open-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          }
+        },
+        {
+          "name": "previous-active",
+          "passed": true,
+          "own_pid_window": true,
+          "target_history_advanced": true
+        }
+      ],
+      "scope": "隔离安装目录：明确选择恢复副本后升级普通包、重启并返回原库，不改日常数据。",
+      "previous_sha256": "3b6555b51970235dd2e50a38b3bf9e478673e25245b39d25bb87d6a28bcff7be",
+      "candidate_sha256": "eb1e9867ddbcc4c9c8645e5a7864ac3c180ce9f414b894be74d339564f665a32",
+      "smoke_sha256": "cbd3d252981f8fe524568a9e5fb72d2a7559c49eb510724cb77ec6fa32f27124",
+      "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+      "error": "selection_upgrade_active_or_original_changed"
+    },
+    "readiness_fixed": {
+      "passed": true,
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "phases": [
+        {
+          "mode": "recovery-selection-create",
+          "case": "recovery-selection-create",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-create-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          }
+        },
+        {
+          "mode": "recovery-selection-open",
+          "case": "recovery-selection-open",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-open-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          }
+        },
+        {
+          "name": "previous-active",
+          "passed": true,
+          "own_pid_window": true,
+          "target_history_advanced": true,
+          "startup_download_verified": true
+        },
+        {
+          "name": "candidate-active",
+          "passed": true,
+          "own_pid_window": true,
+          "target_history_advanced": true,
+          "startup_download_verified": true
+        },
+        {
+          "name": "candidate-active-restart",
+          "passed": true,
+          "own_pid_window": true,
+          "target_history_advanced": true,
+          "startup_download_verified": true
+        },
+        {
+          "mode": "recovery-selection-reopen",
+          "case": "recovery-selection-reopen",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-reopen-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          }
+        },
+        {
+          "name": "candidate-original-return",
+          "passed": true,
+          "own_pid_window": true,
+          "target_history_advanced": true,
+          "startup_download_verified": true
+        }
+      ],
+      "scope": "隔离安装目录：明确选择恢复副本后升级普通包、重启并返回原库，不改日常数据。",
+      "previous_sha256": "3b6555b51970235dd2e50a38b3bf9e478673e25245b39d25bb87d6a28bcff7be",
+      "candidate_sha256": "eb1e9867ddbcc4c9c8645e5a7864ac3c180ce9f414b894be74d339564f665a32",
+      "smoke_sha256": "cbd3d252981f8fe524568a9e5fb72d2a7559c49eb510724cb77ec6fa32f27124",
+      "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+      "active_profile": "recovered-1792400061391-0",
+      "source_packages_and_fixture_preserved": true,
+      "original_untouched_during_active_use": true,
+      "active_semantics_preserved": true,
+      "selection_and_bindings_preserved_during_upgrade": true,
+      "directory_identities_preserved": true,
+      "original_return_preserved_active_database": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "limits": [
+        "合成DOM明确选择／返回，普通Release原生窗口与目标历史提升；非实体输入或正文呈现。",
+        "仅同路径程序替换与已有公开Sample备份；不覆盖runtime迁移、真实账号、掉电或跨平台。"
+      ]
+    },
+    "final": {
+      "passed": true,
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "phases": [
+        {
+          "mode": "recovery-selection-create",
+          "case": "recovery-selection-create",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-create-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          }
+        },
+        {
+          "mode": "recovery-selection-open",
+          "case": "recovery-selection-open",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-open-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          }
+        },
+        {
+          "name": "previous-active",
+          "passed": true,
+          "own_pid_window": true,
+          "target_history_advanced": true,
+          "startup_download_verified": true
+        },
+        {
+          "name": "candidate-active",
+          "passed": true,
+          "own_pid_window": true,
+          "target_history_advanced": true,
+          "startup_download_verified": true
+        },
+        {
+          "name": "candidate-active-restart",
+          "passed": true,
+          "own_pid_window": true,
+          "target_history_advanced": true,
+          "startup_download_verified": true
+        },
+        {
+          "mode": "recovery-selection-reopen",
+          "case": "recovery-selection-reopen",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-reopen-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          }
+        },
+        {
+          "name": "candidate-original-return",
+          "passed": true,
+          "own_pid_window": true,
+          "target_history_advanced": true,
+          "startup_download_verified": true
+        }
+      ],
+      "scope": "隔离安装目录：明确选择恢复副本后升级普通包、重启并返回原库，不改日常数据。",
+      "previous_sha256": "3b6555b51970235dd2e50a38b3bf9e478673e25245b39d25bb87d6a28bcff7be",
+      "candidate_sha256": "eb1e9867ddbcc4c9c8645e5a7864ac3c180ce9f414b894be74d339564f665a32",
+      "smoke_sha256": "cbd3d252981f8fe524568a9e5fb72d2a7559c49eb510724cb77ec6fa32f27124",
+      "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+      "image_audit": {
+        "files": 2,
+        "independent_inodes": 2,
+        "sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7"
+      },
+      "active_profile": "recovered-1792400114404-0",
+      "source_packages_and_fixture_preserved": true,
+      "original_untouched_during_active_use": true,
+      "active_semantics_preserved": true,
+      "selection_and_bindings_preserved_during_upgrade": true,
+      "directory_identities_preserved": true,
+      "original_return_preserved_active_database": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "limits": [
+        "合成DOM明确选择／返回，普通Release原生窗口与目标历史提升；非实体输入或正文呈现。",
+        "仅同路径程序替换与已有公开Sample备份；不覆盖runtime迁移、真实账号、掉电或跨平台。"
+      ]
+    },
+    "source_snapshot": ".tools/runtime/trial-selection-upgrade-source-2026-10-19",
+    "sources_sha256": {
+      "scripts/measure_trial_selection_upgrade.py": "b108427407f1d67a2d3cb3db6e2c9316c27e249502b4fdc6fac7e9fdd33c9b94",
+      "scripts/trial_selection_upgrade_test.py": "b8e6659643d03cf6ee26f5b0ca0bd4e90c0e67e7bf4c3e4cb5e9f30afefa5a85",
+      "scripts/measure_trial_upgrade.py": "07496697bb10291571e564319ff905a6da68bfc7a98e19b3dfbdf88548b184eb",
+      "scripts/measure_recovery_selection.py": "e2f8b0b506f3325c7d9b3151dfca0de09c41f5bf48ca81ee097b0abba183b63d",
+      "scripts/measure_instance.py": "d91ea91f47c425be05b4bfb189eafc9891bb0660842700f8dfe724d94e1182cf",
+      "scripts/package_trial.py": "bb55afd59ea9977ea3e7426e920e6b9a109b4cf210280538423bc226b9b61382",
+      "scripts/check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f",
+      "scripts/webview-recovery-selection-smoke.js": "bca9f09d3133790e08454c473a76e8bca33eab6fcf7ba0bfc2c2d30520cb8953"
+    },
+    "tool_tests": 7,
+    "first_failure_explanation": "初版工具仅等窗口／查询，早于后台图片核验便SIGTERM；needs_verification=1导致一致性检查失败，不能据此归为应用缺陷。等待两项独立终态后通过。",
+    "ordinary_target_unchanged": true
+  },
+  "latest_ordinary_validation": {
+    "running_build": {
+      "bytes": 27455512,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "04cbf8c3d46cf271afe6ec04c638953e3c768ba1df81f3fe97a9cb5cd496afc7",
+      "version": "0.1.0"
+    },
+    "reason": "原生关闭测试入口仅smoke启用；普通Release已恢复且测试标记剔除，M源包原件保留。",
+    "evidence": "window-close-2026-10-19.json"
+  }
+}

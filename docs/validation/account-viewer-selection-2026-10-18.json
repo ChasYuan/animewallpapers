@@ -1,0 +1,1414 @@
+{
+  "date": "2026-10-18",
+  "tasks": [
+    "M4-02",
+    "M2-03"
+  ],
+  "passed": true,
+  "status": "completed_synthetic_gui_and_ordinary_release",
+  "problem": "AccountRead could replace opened while SavedPostViewer only reads onMount; second click could retain first image and history",
+  "fix": "single active selection during loading/error, explicit retry/cancel/close, site/post keyed viewer; matches local favorites/history policy",
+  "scope": "synthetic connected account IPC and two existing offline Safe posts; forced 400ms lookup delay/failure only in smoke; no source network/authentication or writes",
+  "source_sha256_red": {
+    "src/lib/AccountRead.svelte": "a7c1eeea4e5763ce5010b4cb15dbb9537e75f26b2753ffde9b53a484731e691d",
+    "src/lib/SavedPostViewer.svelte": "0f2a09b5485cd549fb9cd16e5b0b2569a6ddde8bf39ec92f4bd16abb2284d0d9",
+    "src/lib/ImageViewer.svelte": "91cbe4bf3a2eb880de580f33246d24ef6df4eac267f1a6afc3f75586b8046f75",
+    "src-tauri/src/lib.rs": "e0480925189954a529d536064bbbf853957f6596cb73dcb9f3e1d97d0f5bceac",
+    "src-tauri/src/smoke_account.rs": "c7fe58a34b77e77d0220d946bcd8063482a38f0d049bbf4cb04440c5933d8430",
+    "scripts/webview-account-viewer-smoke.js": "568906136a34408f14e9312d578f91cd5fe7bf5ccc696e824aaf26d2ee3e691e",
+    "scripts/measure_identity.py": "654468ba139f8970a2a4e055f1885d003001e4f40d75b6f607b5cab0bc2e68c6"
+  },
+  "source_sha256_green": {
+    "src/lib/AccountRead.svelte": "f47b7fac542b69aa3e8f4d39869fafd8f2b228e56d7fbf3a633781aec0f78b3a",
+    "src/lib/SavedPostViewer.svelte": "0f2a09b5485cd549fb9cd16e5b0b2569a6ddde8bf39ec92f4bd16abb2284d0d9",
+    "src/lib/ImageViewer.svelte": "91cbe4bf3a2eb880de580f33246d24ef6df4eac267f1a6afc3f75586b8046f75",
+    "src-tauri/src/lib.rs": "e0480925189954a529d536064bbbf853957f6596cb73dcb9f3e1d97d0f5bceac",
+    "src-tauri/src/smoke_account.rs": "c7fe58a34b77e77d0220d946bcd8063482a38f0d049bbf4cb04440c5933d8430",
+    "scripts/webview-account-viewer-smoke.js": "568906136a34408f14e9312d578f91cd5fe7bf5ccc696e824aaf26d2ee3e691e",
+    "scripts/measure_identity.py": "654468ba139f8970a2a4e055f1885d003001e4f40d75b6f607b5cab0bc2e68c6"
+  },
+  "changed_between_red_and_green": [
+    "src/lib/AccountRead.svelte"
+  ],
+  "cases": {
+    "red": {
+      "raw_directory": ".tools/runtime/account-viewer-selection-red-2026-10-18",
+      "report": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "9a9aa772ea5de889ecc424aa2deffdc69267757445a07ad3fc4e5edefdefe449",
+        "passed": false,
+        "timed_out": false,
+        "exit_code": 1,
+        "receipt": {
+          "passed": false,
+          "mode": "offline",
+          "posts": 2,
+          "decoded": 1,
+          "stage": "account-viewer-loading-selection-account-viewer-stale-selection",
+          "alert": "",
+          "connection": "synthetic-account-offline-lookup"
+        }
+      },
+      "audit": {
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "history": [
+          [
+            1,
+            "yandere",
+            1270237
+          ]
+        ],
+        "local_favorites": 0,
+        "downloads": 0,
+        "sync_operations": 0,
+        "account_read_sessions": 2,
+        "account_mirror": 0,
+        "authenticated_accounts": 0
+      }
+    },
+    "green": {
+      "raw_directory": ".tools/runtime/account-viewer-selection-green-2026-10-18",
+      "report": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "25b100723ea250f553286d2248c84ad3e1f5397c5af70aa6ba4275657bc84918",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 2,
+          "decoded": 3,
+          "stage": "account-viewer-selection-complete",
+          "alert": "",
+          "connection": "synthetic-account-offline-lookup"
+        }
+      },
+      "audit": {
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "history": [
+          [
+            2,
+            "yandere",
+            1270235
+          ],
+          [
+            3,
+            "yandere",
+            1270237
+          ]
+        ],
+        "local_favorites": 0,
+        "downloads": 0,
+        "sync_operations": 0,
+        "account_read_sessions": 2,
+        "account_mirror": 0,
+        "authenticated_accounts": 0
+      }
+    }
+  },
+  "regressions": {
+    "account_verification": {
+      "raw_directory": ".tools/runtime/account-verification-regression-2026-10-18",
+      "report": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "25b100723ea250f553286d2248c84ad3e1f5397c5af70aa6ba4275657bc84918",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 0,
+          "decoded": 0,
+          "stage": "account-verification-complete",
+          "alert": "",
+          "connection": "account-verification-visible-synthetic-ipc"
+        }
+      }
+    },
+    "sync_history": {
+      "raw_directory": ".tools/runtime/account-history-regression-2026-10-18",
+      "report": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "25b100723ea250f553286d2248c84ad3e1f5397c5af70aa6ba4275657bc84918",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 0,
+          "decoded": 0,
+          "stage": "account-sync-history-complete",
+          "alert": "",
+          "connection": "account-sync-history-visible-synthetic-ipc"
+        }
+      }
+    }
+  },
+  "checks": {
+    "frontend": "13 files passed, type check zero errors/warnings",
+    "smoke_rust_passed": 625,
+    "ordinary_rust_passed": 587,
+    "ignored_each": 12,
+    "fmt": "passed",
+    "strict_clippy": "passed all targets and all features",
+    "validation_tools": "full suite plus obsolete artifact rejection passed"
+  },
+  "limitations": [
+    "Synthetic account UI is not real identity/authentication/remote collection acceptance.",
+    "Account_read_sessions has two empty startup rows; authenticated_accounts and account_mirror remain zero.",
+    "No physical input/final monitor presentation claim.",
+    "Existing workspace changes preserved; no commits/push/publication, daily data or shared environment changes."
+  ],
+  "ordinary_release": {
+    "build_seconds": 24.29,
+    "restored": true,
+    "diagnostic_markers_absent": true,
+    "production_commands_retained": true,
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "29f012c04b670ed230caf73f1115ec30bbdf114247480438adc333f73099d844",
+      "readiness": "own-pid-wm-state-normal",
+      "passed": true,
+      "duplicate_exit": 1,
+      "duplicate_refused": true,
+      "duplicate_page_started": null,
+      "first_survived": true,
+      "pending_unchanged": true,
+      "partial_preserved": true,
+      "lock_preserved": true,
+      "restart_ready": true,
+      "interrupted_paused": true,
+      "restart_partial_preserved": true
+    }
+  },
+  "personal_score_2026_10_27": {
+    "date": "2026-10-27",
+    "tasks": [
+      "M2-03",
+      "M4-02"
+    ],
+    "scope": "Explicit click only, existing get_account_read_status + probe_account_post, before/after session+user+username binding; no inference of0, no mirror/source mutation or sync confirmation. Stop/navigation/destroy rejects late results, explicit user focus respected, final closing/closed-details guards included.",
+    "report": ".tools/runtime/account-viewer-2026-10-27-personal-score-final/report.json",
+    "result": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "5e63f540cbea5e131a33042b8d90777f9ad4e79ddd9994c273299729f095694a",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 2,
+        "decoded": 3,
+        "stage": "account-viewer-selection-complete",
+        "alert": "{\"scoreChecks\":13}",
+        "connection": "synthetic-account-offline-lookup"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      },
+      "score_route_ids": [
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237
+      ]
+    },
+    "checks": [
+      "13 synthetic score cases /11 fixed routes to1270237; physical400x500 logical window resize and no horizontal overflow",
+      "Business five tables0, two exact view-history post IDs, integrity/FKs passed",
+      "Frontend/tools16, frontend13 final and strict Clippy passed"
+    ],
+    "first_failure": {
+      "report": ".tools/runtime/account-viewer-2026-10-27-personal-score-01/report.json",
+      "cause": "Test profile was not on resize_layout_smoke whitelist; failed before narrow layout assertion, no production overflow inferred. Only cfg(smoke-test) profile whitelist extended."
+    },
+    "repeated_report": ".tools/runtime/account-viewer-2026-10-27-personal-score-03/report.json",
+    "repeat_scope": "03 and final are same integration build/coverage; no extra test coverage counted.",
+    "source_sha256": {
+      "src/lib/ViewerAccountScore.svelte": "fadfe271c1f79cc364bf850712103ba3bb365dfdb7a885b0852db0623a8c0593",
+      "src/lib/viewer-account.ts": "ef023c7d1fe9c962510c8f0d619fe7acc40fbc94680ecc541feca9eec94299ad",
+      "src/lib/ImageViewer.svelte": "13664021fcb06f13fce92f2fa2d337950565b6963d4c4a636c1b8a33bb817463",
+      "scripts/viewer-account.test.ts": "9e3e3448bbbd768cadc4ab87ff112ae2fafedddd798d96f8bf126f760eb9960b",
+      "scripts/webview-account-viewer-smoke.js": "69d08ec95519da8002f35876aa57f8e26417d7157de734fbe7d12f5c5d619ecb"
+    },
+    "limitations": [
+      "Fixed synthetic account IPC and two offline Safe images; no real source network/authentication or physical input",
+      "Real authenticated detail context and formal daily usability acceptance remain pending"
+    ]
+  },
+  "current_picture_write_preparation_2026_10_28": {
+    "tasks": [
+      "M4-03",
+      "M4-04",
+      "M4-07"
+    ],
+    "method": "Isolated XDG, synthetic account/score transport and offline images; KDE host via GDK x11. Real coordinator/storage changes are tested separately against SQLite, not by these replacement IPC handlers.",
+    "reports": {
+      "ordinary_capability": {
+        "raw_directory": ".tools/runtime/account-viewer-2026-10-28-write-availability-b",
+        "report": {
+          "desktop": {
+            "state": "unlocked",
+            "reason": "visibility_still_requires_validation"
+          },
+          "binary_sha256": "8e92b76f17e30039390bc246c22cda9045bc07d4666af56ae6d5de5ac7a2e505",
+          "passed": true,
+          "timed_out": false,
+          "exit_code": 0,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 2,
+            "decoded": 3,
+            "stage": "account-viewer-selection-complete",
+            "alert": "{\"scoreChecks\":19}",
+            "connection": "synthetic-account-offline-lookup"
+          },
+          "audit": {
+            "passed": true,
+            "integrity": "ok",
+            "foreign_key_errors": 0,
+            "business_counts": {
+              "account_mirror": 0,
+              "sync_operations": 0,
+              "downloads": 0,
+              "local_favorites": 0,
+              "download_directory_permission": 0
+            }
+          },
+          "score_route_ids": [
+            1270237,
+            1270237,
+            1270237,
+            1270237,
+            1270237,
+            1270237,
+            1270237,
+            1270237,
+            1270237,
+            1270237,
+            1270237,
+            1270237,
+            1270237,
+            1270237
+          ]
+        }
+      },
+      "controlled_entry": {
+        "raw_directory": ".tools/runtime/account-viewer-2026-10-28-controlled-entry-final",
+        "report": {
+          "desktop": {
+            "state": "unlocked",
+            "reason": "visibility_still_requires_validation"
+          },
+          "binary_sha256": "183e4691c92b3afaf80d9bb3e2fb0063db1498417428c350ee8fee85c785aa78",
+          "passed": true,
+          "timed_out": false,
+          "exit_code": 0,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 2,
+            "decoded": 3,
+            "stage": "account-viewer-selection-complete",
+            "alert": "{\"viewerWriteChecks\":12,\"diagnostic\":\"\"}",
+            "connection": "synthetic-account-offline-lookup"
+          },
+          "audit": {
+            "passed": true,
+            "integrity": "ok",
+            "foreign_key_errors": 0,
+            "business_counts": {
+              "account_mirror": 0,
+              "sync_operations": 0,
+              "downloads": 0,
+              "local_favorites": 0,
+              "download_directory_permission": 0
+            }
+          },
+          "score_route_ids": [
+            1270237,
+            1270235,
+            1270237
+          ],
+          "expected_write_checks": 12
+        }
+      },
+      "stale_return_red": {
+        "raw_directory": ".tools/runtime/account-viewer-2026-10-28-mirror-return-red",
+        "report": {
+          "desktop": {
+            "state": "unlocked",
+            "reason": "visibility_still_requires_validation"
+          },
+          "binary_sha256": "37414b27b086d7fff0b9686a3dbcc9655cb5249a55c45aba8179c8d4ddc7afd6",
+          "passed": false,
+          "timed_out": false,
+          "exit_code": 1,
+          "receipt": {
+            "passed": false,
+            "mode": "offline",
+            "posts": 2,
+            "decoded": 1,
+            "stage": "viewer-write-return-confirmed-mirror",
+            "alert": "{\"viewerWriteChecks\":6,\"diagnostic\":\"viewer-write-timeout\"}",
+            "connection": "synthetic-account-offline-lookup"
+          },
+          "audit": {
+            "passed": false,
+            "failure": "viewer_score_changed_view_history"
+          },
+          "score_route_ids": [
+            1270237
+          ],
+          "expected_write_checks": 14,
+          "score_validation_failed": true
+        }
+      },
+      "return_green": {
+        "raw_directory": ".tools/runtime/account-viewer-2026-10-28-mirror-return-green",
+        "report": {
+          "desktop": {
+            "state": "unlocked",
+            "reason": "visibility_still_requires_validation"
+          },
+          "binary_sha256": "4f2a9f2fc8bd5d80d8d2e50ba25b6eb8fe8275456ca7790468cd2028012cde21",
+          "passed": true,
+          "timed_out": false,
+          "exit_code": 0,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 2,
+            "decoded": 5,
+            "stage": "account-viewer-selection-complete",
+            "alert": "{\"viewerWriteChecks\":14,\"diagnostic\":\"\"}",
+            "connection": "synthetic-account-offline-lookup"
+          },
+          "audit": {
+            "passed": true,
+            "integrity": "ok",
+            "foreign_key_errors": 0,
+            "business_counts": {
+              "account_mirror": 0,
+              "sync_operations": 0,
+              "downloads": 0,
+              "local_favorites": 0,
+              "download_directory_permission": 0
+            }
+          },
+          "score_route_ids": [
+            1270237,
+            1270237,
+            1270237,
+            1270235,
+            1270237
+          ],
+          "expected_write_checks": 14
+        }
+      },
+      "ordinary_final": {
+        "raw_directory": ".tools/runtime/account-viewer-2026-10-28-final-ordinary",
+        "report": {
+          "desktop": {
+            "state": "unlocked",
+            "reason": "visibility_still_requires_validation"
+          },
+          "binary_sha256": "a34b2600fb7d34e0e8de866e0d956042f4471e6a23d130071525576868f8d327",
+          "passed": true,
+          "timed_out": false,
+          "exit_code": 0,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 2,
+            "decoded": 3,
+            "stage": "account-viewer-selection-complete",
+            "alert": "{\"scoreChecks\":19}",
+            "connection": "synthetic-account-offline-lookup"
+          },
+          "audit": {
+            "passed": true,
+            "integrity": "ok",
+            "foreign_key_errors": 0,
+            "business_counts": {
+              "account_mirror": 0,
+              "sync_operations": 0,
+              "downloads": 0,
+              "local_favorites": 0,
+              "download_directory_permission": 0
+            }
+          },
+          "score_route_ids": [
+            1270237,
+            1270237,
+            1270237,
+            1270237,
+            1270237,
+            1270237,
+            1270237,
+            1270237,
+            1270237,
+            1270237,
+            1270237,
+            1270237,
+            1270237,
+            1270237
+          ],
+          "expected_write_checks": null
+        }
+      },
+      "form_keys_red": {
+        "raw_directory": ".tools/runtime/account-viewer-2026-10-28-input-red",
+        "report": {
+          "desktop": {
+            "state": "unlocked",
+            "reason": "visibility_still_requires_validation"
+          },
+          "binary_sha256": "6db360213c3a3d388d2ba7158c06cf0e0f0c9a272f1edf6d217a3423512d5984",
+          "passed": false,
+          "timed_out": false,
+          "exit_code": 1,
+          "receipt": {
+            "passed": false,
+            "mode": "offline",
+            "posts": 2,
+            "decoded": 1,
+            "stage": "viewer-write-editing-shortcuts",
+            "alert": "{\"viewerWriteChecks\":2,\"diagnostic\":\"viewer-stole-form-key\"}",
+            "connection": "synthetic-account-offline-lookup"
+          },
+          "audit": {
+            "passed": false,
+            "failure": "viewer_score_changed_view_history"
+          },
+          "score_route_ids": [
+            1270237
+          ],
+          "expected_write_checks": 15,
+          "score_validation_failed": true
+        }
+      },
+      "current_picture_final": {
+        "raw_directory": ".tools/runtime/account-viewer-2026-10-28-input-green",
+        "report": {
+          "desktop": {
+            "state": "unlocked",
+            "reason": "visibility_still_requires_validation"
+          },
+          "binary_sha256": "d87c6a688bb8727787200f35e968bbfa20ccc40027621c052768c81f64bed17b",
+          "passed": true,
+          "timed_out": false,
+          "exit_code": 0,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 2,
+            "decoded": 5,
+            "stage": "account-viewer-selection-complete",
+            "alert": "{\"viewerWriteChecks\":15,\"diagnostic\":\"\"}",
+            "connection": "synthetic-account-offline-lookup"
+          },
+          "audit": {
+            "passed": true,
+            "integrity": "ok",
+            "foreign_key_errors": 0,
+            "business_counts": {
+              "account_mirror": 0,
+              "sync_operations": 0,
+              "downloads": 0,
+              "local_favorites": 0,
+              "download_directory_permission": 0
+            }
+          },
+          "score_route_ids": [
+            1270237,
+            1270237,
+            1270237,
+            1270235,
+            1270237
+          ],
+          "expected_write_checks": 15
+        }
+      }
+    },
+    "result": "Current-picture scope and local mirror refresh prepared; ordinary sends remain unregistered. No real authentication, HTTP write or product write contract acceptance.",
+    "controlled_c_read_only_check": {
+      "directory": ".tools/account-write/single-vote-2026-10-27-c",
+      "launcher_matches_project_source": true,
+      "check_passed": true,
+      "sha256": "c1f82eab4c0edeada62127787ee406e3f5ba9db90ad04608e929c0f2966b9a03",
+      "bytes": 28115416,
+      "post_id": 1270384,
+      "targets": [
+        0,
+        3
+      ],
+      "runtime_exists": false,
+      "no_session_or_network": true
+    },
+    "source_limitations": [
+      "Synthetic source score changes are explicit replacements, not actual deployment evidence.",
+      "Ordinary final native package, entity input, direct Wayland and other platforms remain unverified."
+    ],
+    "production_coordinator_mirror": {
+      "raw_directory": ".tools/runtime/sync-mirror-state-2026-10-28",
+      "report_sha256": "d091f7fc54dab283a3d378e84a9585aeb515e7fbcf0d4a4ebd979ec902428737",
+      "report": {
+        "date": "2026-10-28",
+        "tasks": [
+          "M4-03",
+          "M4-04",
+          "M4-07"
+        ],
+        "source_sha256": {
+          "src-tauri/src/accounts/sync.rs": "4a2d07ba01db05035b96fc557da64fab060f87c7ad057e86036acb8902ae94f4",
+          "src-tauri/src/storage/mirror.rs": "088717977bfb1b933af62439eae4b4819e695d1cd5e4a54f3a25f4e266e5bf0b",
+          "src-tauri/src/storage/sync_queue.rs": "c1a900fcaf45d09faa3100c56b33fdb0edafddcf5b1c8905a5ccadd228be6d5a",
+          "src-tauri/Cargo.lock": "01f663117471c74707d118f284174718e1525d31fbfc31dd0ab004f3a037ec14",
+          "src-tauri/Cargo.toml": "d503f0ab9d6cd637d9d277f882496f118c203be66907ec9376e099a7105a61f2"
+        },
+        "logs": {
+          "red.log": {
+            "sha256": "dd0aba880016c3dd3aafc95f8098b1acdccff7b5ec8cb4fbfc97e75443f767cc",
+            "bytes": 23101
+          },
+          "positive-local-image.log": {
+            "sha256": "308750061834c0a06281a3211201cb02db01c8b277f80673be9ce7aac3f8d1f6",
+            "bytes": 23569
+          },
+          "default.log": {
+            "sha256": "f68ead859d56bd143df91e2589e6e4f0f8bbcd4ed8c3c6b394085765be013c34",
+            "bytes": 99971
+          },
+          "all-features.log": {
+            "sha256": "ed0b7e54681d34403386b4c87932e03ed28125412aa51cd6572a811fd52a4608",
+            "bytes": 104156
+          },
+          "clippy.log": {
+            "sha256": "43a8580121dd095f9d4569777b920e6500211a1e1573ed57ad18c571b1e762d3",
+            "bytes": 22169
+          }
+        },
+        "red": {
+          "case": "send_timeout_after_server_commit_leaves_unknown_and_readback_never_resends",
+          "queue_state": "unknown",
+          "actual_mirror": [
+            0,
+            false,
+            false
+          ],
+          "expected_mirror": [
+            0,
+            false,
+            true
+          ]
+        },
+        "fix": {
+          "submit_and_mirror_mark_atomic": true,
+          "legacy_unknown_and_submitting_recovered_conservatively": true,
+          "site_account_post_scoped": true,
+          "old_score_and_favorite_values_preserved": true,
+          "missing_mirror_not_created": true,
+          "repeated_recovery_does_not_churn_revision": true,
+          "recovery_failure_rolls_back_both_tables": true,
+          "schema_changed": false
+        },
+        "positive_data": {
+          "case": "remote_zero_after_unknown_preserves_local_favorite_and_committed_image_across_restart",
+          "source_transition": [
+            3,
+            0
+          ],
+          "transport": "synthetic server-side score changed then response lost",
+          "database_reopened": true,
+          "reconnected_new_coordinator": true,
+          "source_write_invocations": 1,
+          "readback_only_recovery": true,
+          "local_favorite_retained": true,
+          "actual_jpeg_dimensions": [
+            2,
+            2
+          ],
+          "jpeg_original_bytes_preserved": true,
+          "download_path_sha256_bytes_state_preserved": true
+        },
+        "checks": {
+          "default_passed": 698,
+          "all_features_passed": 739,
+          "ignored_each": 13,
+          "strict_clippy_passed": true,
+          "existing_glib_warnings": 34
+        },
+        "scope": "Offline production coordinator + SQLite + actual isolated JPEG only. No real HTTP write, credentials, entity file portal, power-loss or cross-platform acceptance."
+      }
+    },
+    "final_ui_source_sha256": {
+      "src/lib/ViewerAccountScore.svelte": "acabf3db02b343e470339a08b492dbc47fa17553444b26888591880873360776",
+      "src/lib/AccountVote.svelte": "2d2f8c97f6372e179ecc662db90e3b1727ea1505d8adeaeae3e93122b4dd96b4",
+      "src/lib/AccountRead.svelte": "643f7b0b6f09d82c1905425bea9259f50378655e16c60608d418c0a7565aad63",
+      "src/lib/ImageViewer.svelte": "ecb07e9832be06db5a1f240700e935566e41a9f0597ac3527bffbc92047ad4ee",
+      "src/lib/SavedPostViewer.svelte": "be8d9a232ebacda67e0d2fcae05ff6c97b321226dc3ed5ae9b2ee85accb3fde5",
+      "src/lib/account-vote.ts": "e6000bc375e9688c740e157c39d828e60bee39dc7ab67edaa20ee340da5cd4f1",
+      "scripts/measure_identity.py": "0e21187f831b71d72e506919290da9c476306d7fa9580f292c9154f5e1475f24",
+      "scripts/webview-viewer-account-write.js": "24fed34301c776e0d7ed56838232818eec8af8f8076b816369f23cbc542c92b3",
+      "scripts/webview-account-viewer-smoke.js": "7b93c9a0d51503697f7e89d72195857e72007799c8d9850737f4c0a82fef92df"
+    },
+    "ordinary_save_shortcut_regression": {
+      "raw_directory": ".tools/runtime/download-submission-2026-10-28-shortcut-regression",
+      "report": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "a34b2600fb7d34e0e8de866e0d956042f4471e6a23d130071525576868f8d327",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 29,
+          "decoded": 0,
+          "stage": "download-submission-complete",
+          "alert": "",
+          "connection": "synthetic-queue-real-sqlite-no-body-no-network"
+        }
+      }
+    },
+    "artifact_retention": {
+      "cleanup_record": ".tools/cleanup/current-picture-write-preparation-2026-10-28.json",
+      "transitional_executables_deleted": 10,
+      "reports_sources_and_data_preserved": true,
+      "final_programs": [
+        ".tools/runtime/account-viewer-2026-10-28-final-ordinary/anime-wallpaper-smoke",
+        ".tools/runtime/account-viewer-2026-10-28-input-green/anime-wallpaper-smoke"
+      ],
+      "note": "Program paths in earlier failed/intermediate reports are historical identities; use the final programs only for their diagnostic scopes. They are not ordinary trials or real-write programs."
+    }
+  },
+  "current_picture_sync_2026_10_29": {
+    "tasks": [
+      "M4-03",
+      "M4-04",
+      "M2-03"
+    ],
+    "scope": "Production Svelte components served by pinned project Vite in the in-app browser, with an isolated in-memory IPC fixture. Browser DOM and visual behavior only; not native WebKit, real Tauri IPC, source network, authentication, database persistence or physical-input acceptance.",
+    "harness": ".tools/runtime/write-offline-browser/index.html",
+    "source_sha256": {
+      "src/lib/ViewerAccountScore.svelte": "d38dd71d110498230c131983822cfaf3631080da10f87e29de015d56859ace29",
+      "src/lib/SyncHistory.svelte": "22ac9d297bcfc5e3963eeb8a93881b42ee1969c4c9e787ca99c542c28ab32a81",
+      "src/lib/viewer-account.ts": "43aa3240f8a5a4a1a4cdff0ed35d68d9218e8364411567d4fb3ec22bebf7992d",
+      "src/lib/sync-history.ts": "5760e518f340c4b344e97d5ade67c48a1f52ad4aa0779a081e51bb438ffef066",
+      ".tools/runtime/write-offline-browser/index.html": "cb932c01c798dc32e62155409451f4917a722e403f3ad59b22d0c73bbbf3d064",
+      ".tools/runtime/write-offline-browser/main.js": "0e72d16d5933c23cb894ff5e3339e1733779445e77fff1819a290bfff931849b"
+    },
+    "observed_routes": [
+      "Score3 display identifies source favorite independently of local favorite; no confirm/review send controls in ordinary component.",
+      "Current picture opens unresolved records by default, with postId42/session7 in the displayed IPC audit; all-states view still contains only post42 and no cleanup controls.",
+      "Read-only inspection passes operationId9007199254741001 as an unchanged decimal string; result reloads records and removes the prior score observation.",
+      "Closing history returns focus to the current-picture history button.",
+      "Score2 explicitly states the 1.0 write restriction; missing mapping displays an em dash and remains unknown.",
+      "History read failure and an injected post43 reply for post42 show unavailable with retained-data wording, no empty or wrong-picture result.",
+      "Opening post43 removes the previous component/history; its read and unresolved history bind post43, with only that post row visible.",
+      "Delayed score3 read cancelled before resolution; subsequent score2 observation remains current. Audit records one cancel and no unexpected command."
+    ],
+    "audit_summary": {
+      "sessionGeneration": 7,
+      "postIds": [
+        42,
+        43
+      ],
+      "readOnlyInspections": 1,
+      "cancelReadCalls": 1,
+      "unexpectedCommands": 0,
+      "historyPostIds": [
+        42,
+        42,
+        42,
+        42,
+        42,
+        43
+      ],
+      "sourceWrites": 0,
+      "databaseWrites": 0,
+      "historyCleanupCalls": 0
+    },
+    "fixture_limits": "Audit counts refer only to the in-memory browser fixture; Rust account isolation and paging have separate offline tests. Screenshot was inspected in the tool result, not archived as native evidence.",
+    "native_desktop_preflight": {
+      "state": "unknown",
+      "reason": "session_unavailable"
+    },
+    "native_gui_passed": false,
+    "release_boundary": {
+      "identity": {
+        "bytes": 27967696,
+        "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+        "sha256": "21cf3617830fa4456f4002c5d9ef7116e4facf01a25cbaea1152a96d30bc187a",
+        "version": "0.1.0"
+      },
+      "ordinary_release_guard_passed": true,
+      "forbidden_markers_present": {
+        "M0_SMOKE_START": false,
+        "ANIMEWALLPAPER_ACCOUNT_WRITE_ENABLED_V1": false,
+        "confirm_account_vote": false,
+        "review_account_vote": false,
+        "configure_account_vote_smoke": false
+      },
+      "readonly_history_command_present": true,
+      "gui_run": false
+    },
+    "checks": {
+      "frontend_tools": "16 groups passed",
+      "svelte": "0 errors / 0 warnings",
+      "rust_default": "705 passed / 13 ignored including integration tests",
+      "rust_all_features": "746 passed / 13 ignored including integration tests",
+      "final_vote_targeted": "12 passed; includes score2 preflight conflict after final read-semantics adjustment",
+      "clippy": "all-targets/all-features -D warnings passed; 34 existing vendor glib warnings"
+    },
+    "remaining": [
+      "Native visible flow and physical input",
+      "Production source write contract and per-account/post/operation/restoration authorization",
+      "Ordinary product sending/favorite toggling remains closed"
+    ],
+    "cleanup": "Agent-created browser tab closed; dedicated Vite server stopped after component verification. Fixture and reports retained under project.tools/runtime."
+  },
+  "controlled_browser_2026_10_29": {
+    "scope": "Production ViewerAccountScore/AccountVote/SyncHistory, VITE_ACCOUNT_WRITE=1 dev server, in-memory synthetic IPC only; no real source write, account, Tauri IPC, database, native WebKit or physical input.",
+    "harness": ".tools/runtime/write-offline-controlled-browser",
+    "viewport": {
+      "width": 400,
+      "height": 700,
+      "documentWidth": 385,
+      "dialogOverflow": "auto",
+      "resetAfterTest": true
+    },
+    "sourceSha256": {
+      "src/lib/AccountVote.svelte": "d4d4d20dd27158ce35f18f1044ab855f616d3c478956f64e011efb376a791e7c",
+      "src/lib/account-vote.ts": "2b35aa9398d184d87d9ce38a3c98ecb4ef9e903f4acec2edc0dd674bd22fe467",
+      "src/lib/ViewerAccountScore.svelte": "d38dd71d110498230c131983822cfaf3631080da10f87e29de015d56859ace29",
+      "src/lib/SyncHistory.svelte": "22ac9d297bcfc5e3963eeb8a93881b42ee1969c4c9e787ca99c542c28ab32a81",
+      "src/lib/text.ts": "f83c261c72096a764dd98ac35364fd076b8993bf51bdcfbe8ce56acbaabeb77d",
+      ".tools/runtime/write-offline-controlled-browser/index.html": "a3bd7971a7eaf18545aa3db0a5aed3945e727ff1b8b59bf34a01d36724b7c4a4",
+      ".tools/runtime/write-offline-controlled-browser/main.js": "135c3a938cce106c38c3ee66e0f1afe73d42a0ba95cf9411ce75f6fb64ca952a"
+    },
+    "checks": [
+      "Invalid baseline2 review discarded without confirmation; final submission counter unchanged",
+      "Wrong ID disables confirmation; only targets0/3 and fixed ID42",
+      "Initial fixture pointer confirmation blocked by overflowing dialog and audit heading; DOM elementFromPoint hit H2. Fixture-only overflow:auto fixed; previous HTML saved as index-before-overflow.html. Production CSS not changed.",
+      "Final pointer0->3 with lost response displays explicit unknown/inspect-before-resubmit, no private raw response or generic retry suggestion",
+      "History scoped to post42; unchanged string operation9007199254741001 inspected once, confirmed and removed from unresolved view; no second submission",
+      "New explicit3->0 review and pointer confirmation restores synthetic original0; exactly2 submissions/1inspection, unexpectedCommands0",
+      "400px browser viewport has no horizontal overflow; browser override reset and test tab closed"
+    ],
+    "production_fix": "AccountVote confirmation errors now have submit-phase wording; unknown errors never reuse readonly-request retry advice. Explicit pre-submit rejection codes remain specific.",
+    "fixtureFinal": {
+      "remoteScore": 0,
+      "syntheticSubmissions": 2,
+      "readOnlyInspections": 1,
+      "unexpectedCommands": 0
+    },
+    "nativeGuiPassed": false,
+    "finalOrdinaryIdentity": {
+      "bytes": 27967696,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "853ef157037fc05b8d8dba8980050d759aa76459c0435e49962098a8fc738e71",
+      "version": "0.1.0"
+    },
+    "finalFrontendTools": "16 groups passed after submission wording fix",
+    "cleanup": "Both synthetic test tabs closed, viewport reset, both task Vite servers stopped; no native app or real account session started."
+  },
+  "controlled_manual_2026_10_29": {
+    "artifact": "controlled-2026-10-29-d2",
+    "binary_sha256": "b2d475a8a96de5145f52d69e64b4c6cf43855032c49f4a71053be61bcfa1f2fd",
+    "environment": "用户本机KDE／Wayland，受控非smoke程序，沙箱外启动；用户实体输入",
+    "authorization": {
+      "account_alias": "A",
+      "site": "yandere",
+      "post_id": 1270384,
+      "transitions": [
+        [
+          0,
+          3
+        ],
+        [
+          3,
+          0
+        ]
+      ],
+      "restore_original": true
+    },
+    "user_report": "我完整测试了，修改评分写回源站和取消评分写回源站都正常工作，没问题。这个环节已完成",
+    "method": "用户手动在应用执行评分与取消并确认源站正常；随后只读SQLite，固定site和post_id，仅提取post_id/base_vote/target_vote/state，不读取身份或认证材料。",
+    "local_receipts": [
+      {
+        "post_id": 1270384,
+        "base_vote": 0,
+        "target_vote": 3,
+        "state": "confirmed"
+      },
+      {
+        "post_id": 1270384,
+        "base_vote": 3,
+        "target_vote": 0,
+        "state": "confirmed"
+      }
+    ],
+    "passed": true,
+    "conclusion": "受控单图0→3→0真实路径通过，原评分恢复至0；用户接受此环节完成。",
+    "limits": [
+      "未采集HTTP报文，未独立观察CSRF细节",
+      "不代表普通产品入口、真实超时／冲突／退出／重启恢复或第二账号隔离已验收",
+      "未执行额外源站写入，原授权仅限账号A／#1270384及恢复"
+    ]
+  },
+  "ordinary_product_2026_10_29": {
+    "artifact": "ordinary-2026-10-29-write",
+    "binary_sha256": "6a84d471fe44c59f7ae92945941de54f2a6158d704dc1ec64dc7ec5b0f22a9d8",
+    "scope": "普通详情显式0／3评分与收藏审阅／确认；按明确ID复用SavedPostViewer；未做额外真实写入",
+    "changes": [
+      "普通命令复用现有VoteReview与持久协调器，普通范围要求明确当前图片ID",
+      "account-write继续受启动器／固定图片范围保护，普通程序不读取其环境变量",
+      "保留强化未评分、1／2／锚点保护、短时单次确认、发送前权威复核、未知不自动重发",
+      "普通未决记录的只读核验复用强化0证明；本图记录始终可进入"
+    ],
+    "checks": {
+      "frontend_tools_groups": 16,
+      "svelte_errors": 0,
+      "svelte_warnings": 0,
+      "rust_default": {
+        "passed": 706,
+        "ignored": 13
+      },
+      "rust_all_features": {
+        "passed": 746,
+        "ignored": 13
+      },
+      "fmt": true,
+      "strict_clippy_all_targets_all_features": true,
+      "vendor_integrity": true,
+      "ordinary_release_build": true,
+      "build_info": true,
+      "diagnostic_markers_absent": true,
+      "desktop_tool_tests": true,
+      "webview_script_syntax": true
+    },
+    "runtime": "普通窗口可见、单图真实评分／取消与恢复、退出／重启不自动登录及重新认证保留同步记录已获用户确认；见ordinary_manual_2026_10_29。",
+    "limits": [
+      "真实提交未知／冲突／休眠与未决重启恢复未验，不能以成功路径代替",
+      "第二账号、最终30分钟日常与适用升级恢复仍待验"
+    ]
+  },
+  "ordinary_manual_2026_10_29": {
+    "artifact": "ordinary-2026-10-29-write",
+    "binary_sha256": "6a84d471fe44c59f7ae92945941de54f2a6158d704dc1ec64dc7ec5b0f22a9d8",
+    "account_alias": "A",
+    "site": "yandere",
+    "post_id": 1270384,
+    "user_report": "普通入口也已完成0→3→0并恢复，正常",
+    "local_receipts": [
+      {
+        "post_id": 1270384,
+        "base_vote": 0,
+        "target_vote": 3,
+        "state": "confirmed"
+      },
+      {
+        "post_id": 1270384,
+        "base_vote": 3,
+        "target_vote": 0,
+        "state": "confirmed"
+      }
+    ],
+    "method": "普通trial-data SQLite只读查询，限定站点和图片，仅提取前后评分和状态；与用户实体反馈对照。",
+    "passed": true,
+    "logout_user_report": "已退出账号并关闭普通应用",
+    "restart": "用户确认：重启未自动登录；重新登录后两条已确认记录仍在。",
+    "limits": [
+      "成功与恢复原评分通过，不代表真实提交未知／冲突或休眠恢复已通过",
+      "本批不新增源站写入，不读取凭据或私人响应"
+    ],
+    "conclusion": "普通原生0→3→0及原状恢复、退出与重启撤销内存会话、同账号重新认证保留两条已确认记录通过。"
+  },
+  "unknown_recovery_preparation_2026_10_29": {
+    "scope": "单一缺口：真实成功POST后受控丢回执、unknown持久化，重启普通程序只读核验并恢复0；无其他图片／账号／评分值扩展",
+    "artifact": "controlled-2026-10-29-recovery",
+    "controlled_sha256": "b4b2e6fd5fd6514b3ccd78d237d8a3ae0bf9fd1fa6f80cc121df13340ca6441c",
+    "ordinary_artifact": "ordinary-2026-10-29-recovery",
+    "ordinary_sha256": "599a4a6b43f68fefa48aef6895c1f79c462d922b9dc6a4907169e53ca6af3a09",
+    "checks": {
+      "frontend_tools_groups": 16,
+      "launcher_tests": 13,
+      "rust_default_passed": 706,
+      "rust_all_features_passed": 747,
+      "ignored_each_configuration": 13,
+      "fmt": true,
+      "strict_clippy_all_targets_all_features": true,
+      "both_release_builds": true,
+      "both_pinned_descriptor_checks": true,
+      "ordinary_fault_markers_absent": true,
+      "runtime_absent_at_preparation": true
+    },
+    "behavior": "仅受控feature且显式启动器参数，成功评分3后、匹配图片、原子单次返回未知错误；失败或恢复0不触发。普通恢复核对固定程序、清除全部受控／故障变量、复用同runtime排他锁。",
+    "real_scenario_passed": true,
+    "limits": [
+      "回执丢失为受控注入，不是自然断网／超时；真实源站发送仍待本地人工确认",
+      "不证明真实冲突、休眠或第二账号",
+      "准备不提高功能验收进度"
+    ],
+    "steps": "docs/CONTROLLED_WRITE_REVIEW.md / 追加：提交后丢回执与普通重启恢复",
+    "launch": "双程序身份核对及runtime不存在检查后，经审批在沙箱外启动--enable-lost-reply-session；等待用户本地登录／原状态反馈，未确认真实提交。"
+  },
+  "unknown_recovery_manual_2026_10_29": {
+    "artifact": "controlled-2026-10-29-recovery",
+    "ordinary_artifact": "ordinary-2026-10-29-recovery",
+    "account_alias": "A",
+    "site": "yandere",
+    "post_id": 1270384,
+    "user_observation": "应用显示结果未知，网站已评分3／已收藏",
+    "before_restart": [
+      {
+        "post_id": 1270384,
+        "base_vote": 0,
+        "target_vote": 3,
+        "state": "unknown"
+      }
+    ],
+    "method": "只读固定隔离库，限定站点／图片，仅提取前后评分及状态；不读取凭据或远端账号ID。",
+    "status": "真实评分3成功＋受控丢回执后unknown持久化；关闭受控进程，普通重启不自动登录，重新认证只读核验原记录confirmed且不新增本地提交记录；显式3→0恢复，网站未评分／未收藏，本地两条confirmed。",
+    "passed": true,
+    "fault_boundary": "成功回执后主动向协调器返回未知错误，不是自然网络故障。",
+    "user_closed_controlled": true,
+    "after_ordinary_start": [
+      {
+        "post_id": 1270384,
+        "base_vote": 0,
+        "target_vote": 3,
+        "state": "unknown"
+      }
+    ],
+    "ordinary_launch": "--recover-with-ordinary身份核对通过并启动；重新打开后只读确认仍一条unknown，无新增本地提交记录。",
+    "ordinary_user_report": "未自动登录；重新登录并只读核验后，该记录变为已确认",
+    "after_readonly_inspection": [
+      {
+        "post_id": 1270384,
+        "base_vote": 0,
+        "target_vote": 3,
+        "state": "confirmed"
+      }
+    ],
+    "restoration_user_report": "应用恢复0已确认，网站未评分／未收藏，原状已恢复",
+    "after_restoration": [
+      {
+        "post_id": 1270384,
+        "base_vote": 0,
+        "target_vote": 3,
+        "state": "confirmed"
+      },
+      {
+        "post_id": 1270384,
+        "base_vote": 3,
+        "target_vote": 0,
+        "state": "confirmed"
+      }
+    ],
+    "limits": [
+      "回执丢失为受控注入，不宣称自然断网／超时通过",
+      "未采集HTTP报文；无自动重发的证据为只读核验代码路径、单次发送实现和本地记录前后对照，不是网络抓包",
+      "真实冲突、休眠／提交中断电和第二账号未验"
+    ]
+  },
+  "conflict_reinspection_2026_10_29": {
+    "artifact": "ordinary-2026-10-29-conflict",
+    "binary_sha256": "5d0efdbfde03c8a1691fe11ed0230eab90d9abe9921f56bfa82d0606aa9e21d0",
+    "problem": "conflict从默认待核验页排除且不能再次只读核验，源站修正后无清晰复核入口；sync_base_changed显示通用未知错误",
+    "changes": [
+      "冲突记录纳入默认待核验列表，可明确再次只读复核并显示处理指引",
+      "复核回原基准只暂停，到原目标才确认，不产生发送许可",
+      "基准变化导致本次入队失败时明确未发送并指引核验"
+    ],
+    "offline_passed": true,
+    "checks": {
+      "frontend_tools_groups": 16,
+      "rust_default_passed": 708,
+      "rust_all_features_passed": 749,
+      "ignored_each_configuration": 13,
+      "fmt": true,
+      "strict_clippy_all_targets_all_features": true,
+      "ordinary_release": true,
+      "identity": true,
+      "diagnostic_markers_absent": true,
+      "webview_script_syntax": true
+    },
+    "coverage": [
+      "冲突复核远端0／2／3／未知均不产生发送许可，保留原基准目标，旧回执失效，回基准仅暂停",
+      "读取器冲突2保持冲突，远端3只读确认且不新增记录；旧账号／会话、已确认／失败／提交中仍拒绝",
+      "70条混合状态过滤后24＋24＋2分页，包含冲突，不跨账号，不修改数据",
+      "前端能力／筛选与错误提示，合成夹具同步到新契约"
+    ],
+    "real_scenario_passed": true,
+    "limits": [
+      "本批未进行真实源站写入／普通GUI冲突验收",
+      "临时网站评分2需要另有账号A／#1270384操作与恢复授权，现有授权仅0／3",
+      "不改变普通应用1／2不支持写入的范围"
+    ],
+    "steps": "docs/CONTROLLED_WRITE_REVIEW.md / 冲突记录再次核验"
+  },
+  "conflict_manual_2026_10_29": {
+    "artifact": "ordinary-2026-10-29-conflict",
+    "binary_sha256": "5d0efdbfde03c8a1691fe11ed0230eab90d9abe9921f56bfa82d0606aa9e21d0",
+    "account_alias": "A",
+    "post_id": 1270384,
+    "authorization": "用户明确授权本轮网站0→2→3、应用3→0及异常时临时2／3恢复0；仅账号A／#1270384。",
+    "initial_user_report": "新窗口可见，登录成功，网站原状态为未评分／未收藏",
+    "baseline_operations": [
+      {
+        "operation_id": 1,
+        "post_id": 1270384,
+        "base_vote": 0,
+        "target_vote": 3,
+        "state": "confirmed"
+      },
+      {
+        "operation_id": 2,
+        "post_id": 1270384,
+        "base_vote": 3,
+        "target_vote": 0,
+        "state": "confirmed"
+      }
+    ],
+    "after_operation_id": 2,
+    "status": "真实网站0→2触发普通前置冲突，默认待核验行／指引可见且再次只读核验仍冲突；网站2→3后同一原记录只读确认，无新增本地提交记录；普通显式3→0恢复原状，最终两条confirmed。",
+    "passed": true,
+    "conflict_user_report": "#1270384 · 当前证据与目标／基准不一致，未重试",
+    "after_preflight": [
+      {
+        "operation_id": 3,
+        "post_id": 1270384,
+        "base_vote": 0,
+        "target_vote": 3,
+        "state": "conflict"
+      }
+    ],
+    "repeat_inspection_user_report": "冲突行和指引可见；再次只读核验仍冲突，网站仍2",
+    "after_repeat_inspection": [
+      {
+        "operation_id": 3,
+        "post_id": 1270384,
+        "base_vote": 0,
+        "target_vote": 3,
+        "state": "conflict"
+      }
+    ],
+    "target_reached_user_report": "原冲突记录已变为已确认，网站为评分3／已收藏",
+    "after_target_readback": [
+      {
+        "operation_id": 3,
+        "post_id": 1270384,
+        "base_vote": 0,
+        "target_vote": 3,
+        "state": "confirmed"
+      }
+    ],
+    "restoration_user_report": "应用恢复0已确认，网站未评分／未收藏，原状已恢复",
+    "after_restoration": [
+      {
+        "operation_id": 3,
+        "post_id": 1270384,
+        "base_vote": 0,
+        "target_vote": 3,
+        "state": "confirmed"
+      },
+      {
+        "operation_id": 4,
+        "post_id": 1270384,
+        "base_vote": 3,
+        "target_vote": 0,
+        "state": "confirmed"
+      }
+    ],
+    "completed_on": "2026-10-30",
+    "limits": [
+      "未抓取HTTP报文；不发送／不重发的证据为前置协调器代码路径、离线拒绝写闭包测试、用户观测和本地记录前后对照，不宣称独立网络计数。",
+      "本批网站临时2为专项授权，普通产品仍不支持基准1／2写入。",
+      "自然断网／休眠／提交中掉电、第二账号与最终候选日常／升级未在本批验证。"
+    ]
+  },
+  "score_entry_2026_10_30": {
+    "date": "2026-10-30",
+    "tasks": [
+      "M2-09",
+      "M4-03"
+    ],
+    "scope": "生产Svelte组件＋浏览器内存IPC替身；不代表原生WebKit、实体输入、真实认证／源站写回或SQLite验收。",
+    "harness": ".tools/runtime/vote-entry-2026-10-30/index.html",
+    "source_sha256": {
+      "src/lib/ViewerAccountScore.svelte": "c612ed3a525a31785d46c0f14e73a571a9e62c05bfff1bb47440b1643ee8260b",
+      "src/lib/AccountVote.svelte": "b063b6f796e9b6a9678ec9182058023b7233a3bd9387276607d15b96c83d9830",
+      "src/lib/ImageViewer.svelte": "4bcdc6956188c050dc38fef5f29823051947524786c0b49067025a8f542eef81",
+      "src/lib/text.ts": "d780d95264963e8eac9516031701fe840d77d6dd4e275502888aa2218027b23f",
+      ".tools/runtime/vote-entry-2026-10-30/main.js": "49e43f86e72081a71753425b56c684c64ff720f7ffe9e3495510b1f377e020d9",
+      ".tools/runtime/vote-entry-2026-10-30/index.html": "d4c33d584d9e934ab52b2dde4d11bf7b24e186d0495c8701b92ebd166dc9d226"
+    },
+    "observations": [
+      "评分区默认展开；ImageViewer中移至标签之前；首次展开不自动请求账号或评分。",
+      "无评分映射显示未确定，并保留不能推断0／未收藏的说明。",
+      "第2步按钮展开既有修改组件并聚焦目标；单击定位不增加审阅／发送调用。",
+      "明确审阅后显示原0→目标3；输入43不能确认42，正确42才执行一次合成提交。",
+      "再次只读读取将修改区重置为折叠；目标0审阅显示原3→目标0，取消后未产生第二次合成发送。",
+      "评分2即使通用能力为ready仍隐藏写入口；最终移除与不支持值提示相矛盾的通用可审阅文案。",
+      "400×500无横向溢出；目标选择与审阅按钮在内部滚动区同时可见，聚焦vote-target。"
+    ],
+    "screenshot": ".tools/runtime/vote-entry-2026-10-30/narrow-entry.png",
+    "source_writes": 0,
+    "database_writes": 0,
+    "native_manual": {
+      "passed": true,
+      "program": "ordinary-2026-10-30-score-entry",
+      "user_report": "入口清楚，审阅0→3后已取消",
+      "scope": "用户确认评分区位置／默认展开、只读读取、直接定位审阅入口、目标与审阅按钮可见及取消；未发送评分修改。",
+      "local_readonly_audit": {
+        "post_id": 1270384,
+        "original_operations": 4,
+        "current_operations": 4,
+        "states": [
+          "confirmed"
+        ]
+      },
+      "limits": [
+        "未采集原生屏幕／实体输入轨迹，不按此补高DPI／输入法／30分钟或其他平台",
+        "普通真实在途取消／退出与认证失效、第二账号仍缺"
+      ]
+    },
+    "checks": {
+      "frontend_tools": "完整16组通过；最终小步类型检查0错误0警告",
+      "rust_default": "708 passed / 13 ignored（含集成测试）",
+      "rust_all_features": "749 passed / 13 ignored（含集成测试）",
+      "static_reuse": "316个src-tauri基线文件SHA逐份相同，复用2026-10-29严格fmt与全目标全特性Clippy",
+      "release": "普通Release构建／CLI身份与诊断标记边界通过；沙箱内GTK初始化失败，经审批桌面启动，无启动输出错误"
+    },
+    "remaining": [
+      "普通原生评分入口与实体输入",
+      "普通目录选择／取消／保存／打开",
+      "B剩余隔离／恢复与正式候选验收"
+    ],
+    "release": {
+      "identity": {
+        "bytes": 28271512,
+        "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+        "sha256": "f13f76905e6bd55e9220cf1749847332dad0a6a682a4b7f16dc0d5cca3e2676b",
+        "version": "0.1.0"
+      },
+      "ordinary_boundary_passed": true,
+      "forbidden_markers": [
+        "M0_SMOKE_START",
+        "ANIMEWALLPAPER_ACCOUNT_WRITE_ENABLED_V1",
+        "ANIMEWALLPAPER_ACCOUNT_WRITE_LOST_REPLY_V1",
+        "configure_account_vote_smoke",
+        "__ANIMEWALLPAPER_PREVIEW_QUEUE__"
+      ],
+      "fixed_binary": ".tools/ordinary/2026-10-30-score-entry/anime-wallpaper",
+      "source_snapshot_baseline": "2026-10-30-conflict-reinspection-accepted",
+      "rust_changed_files": 0,
+      "static_checks_reused": "该基线严格fmt／Clippy；src-tauri的316文件逐份SHA一致"
+    },
+    "cleanup": "浏览器viewport覆盖已清除、合成页已关闭、专用Vite服务已停止。",
+    "manual_baseline": {
+      "post_id": 1270384,
+      "confirmed_operations": 4,
+      "downloads": 0,
+      "local_favorites": 0,
+      "remembered_directory": false
+    }
+  },
+  "review_session_manual_2026_10_30": {
+    "program": "ordinary-2026-10-30-desktop-environment",
+    "user_report": "全部正常，原4条记录保留，网站未变",
+    "method": "普通账号A／#1270384审阅0→3不发送，关闭整个详情，退出账号后重连A，再开同图与本图全部记录",
+    "passed": true,
+    "observations": [
+      "旧审阅／确认输入未恢复",
+      "原4条confirmed保留、网站未评分／未收藏"
+    ],
+    "readonly_audit": [
+      [
+        1,
+        0,
+        3,
+        "confirmed"
+      ],
+      [
+        2,
+        3,
+        0,
+        "confirmed"
+      ],
+      [
+        3,
+        0,
+        3,
+        "confirmed"
+      ],
+      [
+        4,
+        3,
+        0,
+        "confirmed"
+      ]
+    ],
+    "limits": [
+      "非在途网络取消或真实401失效",
+      "不是第二账号实测"
+    ]
+  },
+  "ordinary_read_cancel_manual_2026_10_30": {
+    "program": "ordinary-2026-10-30-desktop-environment",
+    "user_report": "我只点了只读取个人评分，然后停止读取",
+    "website_report": "仍未评分／未收藏",
+    "local_operations": 4,
+    "classification": "只读个人评分读取取消；没有进入审阅确认／提交",
+    "write_in_flight_acceptance": false,
+    "continuation": "分步确认先到0→3审阅与图片ID输入框；真正提交取消尚未发生"
+  },
+  "ordinary_submit_cancel_manual_2026_10_31": {
+    "program": "ordinary-2026-10-30-desktop-environment",
+    "date": "2026-10-31",
+    "scope": "沿用账号A／#1270384／0↔3及恢复，普通UI单次确认后停止等待；不新增诊断",
+    "initial_operations": [
+      [
+        1,
+        0,
+        3,
+        "confirmed"
+      ],
+      [
+        2,
+        3,
+        0,
+        "confirmed"
+      ],
+      [
+        3,
+        0,
+        3,
+        "confirmed"
+      ],
+      [
+        4,
+        3,
+        0,
+        "confirmed"
+      ]
+    ],
+    "preparation": "用户确认新0→3审阅及图片ID输入框",
+    "submitted": true,
+    "passed": true,
+    "steps": "docs/CONTROLLED_WRITE_REVIEW.md / 普通确认后停止等待：单次自然尝试",
+    "cancel_clicked": true,
+    "user_report": "已点停止等待，网站仍未评分／未收藏",
+    "after_cancel_readonly_audit": {
+      "operation_id": 5,
+      "base_vote": 0,
+      "target_vote": 3,
+      "state": "pending",
+      "revision": 0,
+      "old_confirmed_operations": 4
+    },
+    "continuation": "本批退出，不重复",
+    "limits": [
+      "未直接捕获网络阶段，不能宣称POST正文传输中取消已验",
+      "第二账号切换与真实认证失效仍缺",
+      "本次无人工故障开关"
+    ],
+    "inspection_user_report": "已暂停，#1270384 · 当前证据未达到目标，已暂停；需另行明确操作，未重试",
+    "inspection_readonly_audit": [
+      [
+        1,
+        0,
+        3,
+        "confirmed",
+        3
+      ],
+      [
+        2,
+        3,
+        0,
+        "confirmed",
+        3
+      ],
+      [
+        3,
+        0,
+        3,
+        "confirmed",
+        3
+      ],
+      [
+        4,
+        3,
+        0,
+        "confirmed",
+        3
+      ],
+      [
+        5,
+        0,
+        3,
+        "paused",
+        2
+      ]
+    ],
+    "restart_user_report": "在图片详情里面只有一条记录；在账号登陆页面的本地同步记录里有4条已确认+本次1条已暂停",
+    "restart_readonly_audit": {
+      "old_confirmed_operations": 4,
+      "operation_id": 5,
+      "state": "paused",
+      "revision": 2,
+      "new_operations_after_restart": 0
+    },
+    "filter_explanation": "详情默认待核验仅第5条暂停；账号面板全部记录包含原4条已确认，属于正常筛选差异",
+    "final_user_report": "重启未自动登录，手动重连A；网站仍未评分／未收藏。详情待核验1条，账号全部记录4条已确认＋1条已暂停。",
+    "outcome": "普通确认入队后停止等待、只读核验回基准0暂停、退出／重启／重连保留及不自动重发通过",
+    "restoration": "原状0保持，无新增恢复写入；本批只新增#5（0→3 paused，revision2）"
+  }
+}

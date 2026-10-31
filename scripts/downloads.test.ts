@@ -1,10 +1,158 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { downloadTaskBefore, downloadFileName } from '../src/lib/download-state.ts';
+
+test('保存文件显示名保留Unicode与POSIX合法反斜杠，不改完整路径', () => {
+  assert.equal(downloadFileName('/图片/收藏/原图 1.png'),'原图 1.png');
+  assert.equal(downloadFileName('/图片/a  b\nc.jpg'),'a  b\nc.jpg');
+  assert.equal(downloadFileName('/图片/a\\b.jpg'),'a\\b.jpg');
+  assert.equal(downloadFileName('/tmp/<img>.jpg'),'<img>.jpg');
+  assert.equal(downloadFileName('/'),'/' );
+  assert.equal(downloadFileName('/tmp/'),'/tmp/');
+});
+
+test('详情任务定位使用严格小于游标，保留最大安全ID和非法值边界', () => {
+  assert.equal(downloadTaskBefore(1),2);
+  assert.equal(downloadTaskBefore(Number.MAX_SAFE_INTEGER-1),Number.MAX_SAFE_INTEGER);
+  assert.equal(downloadTaskBefore(Number.MAX_SAFE_INTEGER),'9007199254740992');
+  for(const id of [null,0,-1,1.5,Infinity,NaN,Number.MAX_SAFE_INTEGER+1]) assert.equal(downloadTaskBefore(id),null);
+});
 import type { DownloadTask, DownloadActivity } from '../src/lib/contracts.ts';
-import { activityFor, activityDescription, canOpenDownload, canRetryDownload, retryFileMissing, downloadStatus, downloadError, recoverySummary, downloadFailureHint, canClearDownloadHistory, validDownloadHistoryReview, downloadHistoryError } from '../src/lib/download-state.ts';
+import { activityFor, activityDescription, canOpenDownload, canRetryDownload, retryFileMissing, retryVerification, validDownloadPage, downloadStatus, downloadError, recoverySummary, downloadFailureHint, canClearDownloadHistory, validDownloadHistoryReview, downloadHistoryError } from '../src/lib/download-state.ts';
 import { text } from '../src/lib/text.ts';
+import { validDownloadPreference, preferredDownloadAvailable, preferredDownloadCommand, validDirectoryPreferences } from '../src/lib/download-preference.ts';
+import { retryWithSavedPost } from '../src/lib/retry-post.ts';
+import { nextSavedPostRequest } from '../src/lib/saved-post-request.ts';
+import { validDownloadSubmission, downloadSubmissionError } from '../src/lib/download-state.ts';
+
+test('目录状态只接受明确布尔值，未确认或畸形偏好不能当作未记住', () => {
+  for (const external of [false,true]) for (const remembered of [false,true]) {
+    assert.equal(validDirectoryPreferences({external,remembered,restoreError:null}),external || !remembered);
+  }
+  const valid={external:false,remembered:false,restoreError:'download_directory_denied'};
+  assert.equal(validDirectoryPreferences(valid),true);
+  for (const value of [null,undefined,{}, {...valid,external:'false'}, {...valid,remembered:0}, {...valid,restoreError:undefined}, {...valid,restoreError:'private /path'}, {...valid,restoreError:'a'.repeat(65)}]) {
+    assert.equal(validDirectoryPreferences(value),false);
+  }
+});
+
+test('跨组件重开代次在同毫秒与时钟回退后仍递增', t => {
+  const first=nextSavedPostRequest();
+  t.mock.method(Date,'now',()=>0);
+  const second=nextSavedPostRequest(),third=nextSavedPostRequest();
+  assert.ok(second>first && third>second && Number.isSafeInteger(third));
+});
+
+test('重试重开迟到且页面关闭时只释放自身token，不提交任务', async () => {
+  const pending = Promise.withResolvers<string>();
+  let open = true;
+  const submitted: string[] = [], released: string[] = [];
+  const result = retryWithSavedPost(() => pending.promise, () => open,
+    async token => { submitted.push(token); }, async token => { released.push(token); });
+  open = false; pending.resolve('lookup-old');
+  assert.equal(await result, false);
+  assert.deepEqual(submitted, []); assert.deepEqual(released, ['lookup-old']);
+});
+
+test('成功移交后前端不释放，失败或丢失回执也交给后端清理', async () => {
+  for (const fails of [false,true]) {
+    const calls: string[] = [];
+    const result = retryWithSavedPost(async () => 'lookup-owned', () => true,
+      async token => { calls.push(token); if (fails) throw new Error('unknown-receipt'); },
+      async () => { assert.fail('移交后不能撤销活动下载的资源'); });
+    if (fails) await assert.rejects(result,/unknown-receipt/);
+    else assert.equal(await result,true);
+    assert.deepEqual(calls,['lookup-owned']);
+  }
+});
+
+test('重开失败不释放未知资源，未移交的释放失败可观察', async () => {
+  await assert.rejects(retryWithSavedPost(async () => {throw new Error('lookup-failed');}, () => true,
+    async () => assert.fail('未成功读取不提交'), async () => assert.fail('未得到token不释放')), /lookup-failed/);
+  await assert.rejects(retryWithSavedPost(async () => 'lookup-owned', () => false,
+    async () => assert.fail('已关闭不提交'), async () => {throw new Error('release-failed');}), /release-failed/);
+});
+
+test('快捷保存只派发明确选择的版本，不可用或离线时不回退', () => {
+  const variants = (['preview','sample','jpeg','original'] as const).map(kind=>({kind,width:32,height:24,sizeBytes:100,format:'jpeg',downloadAvailable:kind==='jpeg'})) satisfies import('../src/lib/contracts.ts').ImageVariant[];
+  for (const [variant,command] of [['preview','save_post_preview'],['sample','save_post_sample'],['jpeg','save_post_jpeg'],['original','save_post_original']] as const) {
+    assert.equal(validDownloadPreference(variant),true);
+    assert.equal(preferredDownloadCommand(variant),command);
+    assert.equal(preferredDownloadAvailable(variant,variants,'api'),variant==='preview'||variant==='jpeg');
+    assert.equal(preferredDownloadAvailable(variant,variants,'webpage'),variant==='preview'||variant==='jpeg');
+    assert.equal(preferredDownloadAvailable(variant,variants,'offline'),false);
+    assert.equal(preferredDownloadAvailable(variant,variants,null),false);
+  }
+  for (const invalid of [null,undefined,1,{},'JPEG','automatic','best','']) assert.equal(validDownloadPreference(invalid),false);
+});
 
 const task: DownloadTask = { taskId: 1, site: 'yandere', postId: 1000, variant:'preview', format:'jpeg', destination: '/synthetic/preview.jpg', state: 'completed', revision: 0, expectedBytes: 100, committedBytes: 100, sha256: 'a'.repeat(64), width: 32, height: 24, needsVerification: false, errorCode: null };
+
+test('保存回执必须匹配本次站点／图片／版本与安全任务身份',()=>{
+  const expected={site:task.site,postId:task.postId,variant:task.variant};
+  assert.equal(validDownloadSubmission(task,expected),true);
+  for(const change of [{site:'konachan'}, {postId:999}, {variant:'sample'}, {taskId:9007199254740992}, {taskId:0}, {revision:-1}, {destination:null}])
+    assert.equal(validDownloadSubmission({...task,...change},expected),false);
+  for(const value of [undefined,null,{},true])assert.equal(validDownloadSubmission(value,expected),false);
+});
+
+test('保存丢回执／存储／取消／畸形回执表达未知；明确提交前拒绝不伪装排队',()=>{
+  for(const cause of [null,'lost',Error('bad receipt'),{code:'storage'},{code:'cancelled'},{code:'unknown'}])
+    assert.deepEqual(downloadSubmissionError(cause),{unknown:true,message:text.downloadSaveUnconfirmed});
+  for(const code of ['download_busy','download_capacity','download_unresolved','resource_denied','invalid_input','download_directory_denied'])
+    assert.equal(downloadSubmissionError({code}).unknown,false);
+});
+test('下载页只接受当前窗口的降序唯一任务与实际末条游标，空页不得带下一页', () => {
+  const items=Array.from({length:24},(_,index)=>({...task,taskId:24-index}));
+  assert.equal(validDownloadPage({items,nextBefore:1},null),true);
+  assert.equal(validDownloadPage({items,nextBefore:null},25),true);
+  assert.equal(validDownloadPage({items:[],nextBefore:null},1),true);
+  for (const value of [null,{}, {items:null,nextBefore:null},{items:[...items,task],nextBefore:1},
+    {items:[task,task],nextBefore:null},{items:[task,{...task,taskId:2}],nextBefore:null},
+    {items:[task],nextBefore:2},{items:[],nextBefore:1},{items:[task]},
+    {items:[task],nextBefore:'01'},{items:[task],nextBefore:Number.MAX_SAFE_INTEGER+1}]) {
+    assert.equal(validDownloadPage(value,null),false);
+  }
+  assert.equal(validDownloadPage({items,nextBefore:1},24),false);
+  for (const before of [0,-1,NaN,Infinity,1.5,Number.MAX_SAFE_INTEGER+1]) assert.equal(validDownloadPage({items:[],nextBefore:null},before),false);
+});
+test('下载页不接受舍入身份或畸形任务，但保留旧零元数据／缺摘要及未知错误记录', () => {
+  const valid=(value:unknown)=>validDownloadPage({items:[value],nextBefore:null},null);
+  const legacy={...task,state:'paused',expectedBytes:0,committedBytes:0,sha256:null,width:null,height:null,needsVerification:true,errorCode:'legacy_reason'};
+  assert.equal(valid(legacy),true);
+  for (const [key,values] of Object.entries({taskId:[0,-1,1.5,Number.MAX_SAFE_INTEGER+1],postId:[0,Number.MAX_SAFE_INTEGER+1],
+    revision:[-1,Number.MAX_SAFE_INTEGER+1],site:['other'],variant:['unverified'],format:['gif'],state:['unrecognized'],
+    destination:['','bad\0path',null],expectedBytes:[-1,NaN,Number.MAX_SAFE_INTEGER+1],committedBytes:[-1,Infinity],
+    sha256:['bad'],width:[0,-1,4_294_967_296],height:[0,1.5],needsVerification:['false',null],errorCode:[false]})) {
+    for (const value of values) assert.equal(valid({...task,[key]:value}),false,`${key}=${value}`);
+  }
+  assert.equal(downloadError({code:'download_list_invalid',message:'private'}),text.downloadListInvalid);
+});
+test('原JPEG大于8MiB的进度和清理审阅遵循现有16MiB保存预算', () => {
+  for (const bytes of [9343190,16*1024*1024]) {
+    const original={...task,variant:'original' as const,expectedBytes:bytes,committedBytes:bytes};
+    assert.equal(canClearDownloadHistory(original),true);
+    assert.equal(validDownloadHistoryReview({reviewId:'large-original',items:[original]}),true);
+    const progress: DownloadActivity={taskId:1,phase:'writing',receivedBytes:bytes,totalBytes:bytes,writtenBytes:bytes,cancelRequested:false};
+    assert.deepEqual(activityFor({...original,state:'transferring'},[progress]),progress);
+    assert.deepEqual(activityFor({...original,state:'transferring'},[{...progress,totalBytes:null}]),{...progress,totalBytes:null});
+  }
+});
+test('下载面板按站点变体格式拒绝预算越界，不扩大其他路径', () => {
+  for (const [site,variant,format,limit] of [
+    ['yandere','preview','jpeg',512*1024],['konachan','preview','jpeg',512*1024],
+    ['yandere','sample','jpeg',8*1024*1024],['yandere','jpeg','jpeg',8*1024*1024],
+    ['yandere','original','png',8*1024*1024],['yandere','original','jpeg',16*1024*1024],
+    ['konachan','original','jpeg',0],['yandere','sample','png',0],['yandere','preview','png',0],
+  ] as const) {
+    const bounded={...task,site,variant,format};
+    if (limit>0) assert.equal(canClearDownloadHistory({...bounded,expectedBytes:limit,committedBytes:limit}),true);
+    const bytes=limit+1;
+    assert.equal(canClearDownloadHistory({...bounded,expectedBytes:bytes,committedBytes:bytes}),false);
+    const progress: DownloadActivity={taskId:1,phase:'writing',receivedBytes:bytes,totalBytes:bytes,writtenBytes:bytes,cancelRequested:false};
+    assert.equal(activityFor({...bounded,state:'transferring'},[progress]),null);
+  }
+});
 test('清理审阅仅含有界、唯一、已核验且无错误的完成记录', () => {
   assert.equal(canClearDownloadHistory(task),true);
   assert.equal(validDownloadHistoryReview({reviewId:'local-review',items:[task]}),true);
@@ -41,6 +189,33 @@ test('重试入口仅限已支持的暂停记录，必须确认文件缺失才�
   for (const unknown of [{...missing,needsVerification:true}, {...missing,errorCode:'interrupted'}, {...missing,errorCode:'download_integrity'}]) assert.equal(retryFileMissing(unknown),false);
   assert.equal(retryFileMissing({...missing,variant:'original',format:'png'}),true);
   assert.equal(canRetryDownload({...missing,format:'png'}),false);
+});
+test('重试核验绑定原记录／站点／图片／变体／格式／目录和非过期修订，不接受其它记录的缺文件回执', () => {
+  const original={...task,state:'paused' as const,revision:4,needsVerification:true,errorCode:'interrupted'};
+  const missing={...original,revision:5,needsVerification:false,errorCode:'file_missing'};
+  assert.equal(retryVerification(original,missing),'missing');
+  const invalid=[null,undefined,{}, {...missing,taskId:2}, {...missing,site:'konachan'}, {...missing,postId:1001},
+    {...missing,variant:'sample'}, {...missing,format:'png'}, {...missing,destination:'/synthetic/other.jpg'},
+    {...missing,revision:3}, {...missing,revision:NaN}, {...missing,revision:1.5}, {...missing,revision:Number.MAX_SAFE_INTEGER+1},
+    {...missing,needsVerification:'false'}, {...missing,errorCode:0}, {...missing,state:'unrecognized'}];
+  for (const value of invalid) assert.equal(retryVerification(original,value),'invalid');
+  for (const value of [{...missing,state:'completed',errorCode:null}, {...missing,needsVerification:true}, {...missing,errorCode:'download_integrity'}]) {
+    assert.equal(retryVerification(original,value),'unavailable');
+  }
+  for (const value of [{...original,taskId:Number.MAX_SAFE_INTEGER+1},{...original,postId:Number.MAX_SAFE_INTEGER+1},
+    {...original,revision:Number.MAX_SAFE_INTEGER+1},{...original,destination:''},{...original,destination:'bad\0path'}]) {
+    assert.equal(retryVerification(value,{...value,needsVerification:false,errorCode:'file_missing'}),'invalid');
+  }
+  assert.equal(original.revision,4);assert.equal(original.needsVerification,true);
+});
+test('已知缺失的旧记录和四类保存仍可沿原任务重试，不把未知或未核验当缺失', () => {
+  const versions:Pick<DownloadTask,'variant'|'format'>[]=[{variant:'preview',format:'jpeg'},{variant:'sample',format:'jpeg'},
+    {variant:'jpeg',format:'jpeg'},{variant:'original',format:'jpeg'},{variant:'original',format:'png'}];
+  for (const version of versions) {
+    const original={...task,...version,state:'paused' as const,expectedBytes:0,committedBytes:0,sha256:null,width:null,height:null,needsVerification:true};
+    assert.equal(retryVerification(original,{...original,revision:1,needsVerification:false,errorCode:'file_missing'}),'missing');
+    assert.equal(retryVerification(original,{...original,revision:1,needsVerification:true,errorCode:'file_missing'}),'unavailable');
+  }
 });
 test('读取与写入字节不等于提交完成，取消中与历史结果分别展示', () => {
   const activeTask = {...task, state:'transferring' as const};
@@ -93,6 +268,7 @@ test('核验和系统打开错误只展示受控文案，远端及私有原文�
 test('目录未重新授权或平台不支持时给出恢复入口，不误报为已保存', () => {
   for (const [code, expected] of [
     ['download_directory_denied', text.downloadDirectoryDenied],
+    ['download_directory_path', text.downloadDirectoryPathInvalid],
     ['download_directory_failed', text.downloadDirectoryFailed],
     ['download_directory_capacity', text.downloadDirectoryCapacity],
     ['platform_unavailable', text.downloadPlatformUnavailable],

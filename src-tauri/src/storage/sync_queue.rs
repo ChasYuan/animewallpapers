@@ -44,10 +44,12 @@ impl SyncState {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncOperation {
+    #[serde(serialize_with = "super::ipc_integer::serialize")]
     pub operation_id: i64,
     pub post_id: u64,
     pub target_vote: i32,
     pub base_vote: Option<i32>,
+    #[serde(serialize_with = "super::ipc_integer::serialize")]
     pub revision: i64,
     pub state: SyncState,
 }
@@ -55,6 +57,7 @@ pub struct SyncOperation {
 #[serde(rename_all = "camelCase")]
 pub struct SyncPage {
     pub items: Vec<SyncOperation>,
+    #[serde(serialize_with = "super::ipc_integer::serialize_option")]
     pub next_after: Option<i64>,
 }
 
@@ -108,6 +111,8 @@ pub enum SyncDecision {
 pub(crate) enum Action {
     Enqueue(MirrorSession, u64, i32, i32),
     Page(MirrorSession, Option<i64>, u32),
+    UnresolvedPage(MirrorSession, Option<i64>, u32),
+    PostPage(MirrorSession, u64, Option<i64>, u32, bool),
     ReviewHistory(MirrorSession, Option<i64>, u32),
     ClearHistory(SyncHistoryReview),
     Probe(MirrorSession, i64),
@@ -202,6 +207,26 @@ fn transition(connection: &Connection, old: &SyncOperation, state: &str) -> Resu
 
 /// 退出／换账号与启动都暂停未发送记录；可能发送过的记录永不降为pending。
 pub(super) fn recover(connection: &Connection, site: Option<Site>) -> Result<(), AppError> {
+    if connection.is_autocommit() {
+        let tx = connection.unchecked_transaction().map_err(storage_error)?;
+        recover_with(&tx, site)?;
+        tx.commit().map_err(storage_error)
+    } else {
+        // 认证／退出已持有镜像事务，错误由其调用者统一回滚。
+        recover_with(connection, site)
+    }
+}
+
+fn recover_with(connection: &Connection, site: Option<Site>) -> Result<(), AppError> {
+    // 兼容旧程序留下的未知写入；只标记既有同账号／同图镜像，不创建或删除收藏。
+    connection.execute(
+        "UPDATE account_mirror SET needs_verification=1,observation_revision=observation_revision+1
+         WHERE needs_verification=0 AND (?1 IS NULL OR site=?1) AND EXISTS (
+           SELECT 1 FROM sync_operations AS operation
+           WHERE operation.site=account_mirror.site AND operation.remote_user_id=account_mirror.remote_user_id
+             AND operation.post_id=account_mirror.post_id AND operation.state IN ('submitting','unknown'))",
+        [site.map(Site::name)],
+    ).map_err(storage_error)?;
     connection.execute(
         "UPDATE sync_operations SET state=CASE state WHEN 'submitting' THEN 'unknown' ELSE 'paused' END,revision=revision+1 WHERE state IN ('pending','submitting') AND (?1 IS NULL OR site=?1)",
         [site.map(Site::name)],
@@ -275,7 +300,7 @@ impl Database {
         after: Option<i64>,
         limit: u32,
     ) -> Result<SyncPage, AppError> {
-        self.sync_page_with(session, after, limit, false)
+        self.sync_page_with(session, after, limit, false, false, None)
     }
     fn sync_page_with(
         &self,
@@ -283,12 +308,17 @@ impl Database {
         after: Option<i64>,
         limit: u32,
         confirmed_only: bool,
+        unresolved_only: bool,
+        post_id: Option<u64>,
     ) -> Result<SyncPage, AppError> {
         mirror::current(&self.connection, &session)?;
-        if !(1..=48).contains(&limit) || after.is_some_and(|id| id <= 0) {
+        if !(1..=48).contains(&limit)
+            || after.is_some_and(|id| id <= 0)
+            || post_id.is_some_and(|id| !(1..=MAX_ID).contains(&id))
+        {
             return Err(invalid());
         }
-        let mut statement = self.connection.prepare("SELECT operation_id,post_id,target_vote,base_vote,revision,state FROM sync_operations WHERE site=?1 AND remote_user_id=?2 AND operation_id>?3 AND (?5=0 OR state='confirmed') ORDER BY operation_id LIMIT ?4").map_err(storage_error)?;
+        let mut statement = self.connection.prepare("SELECT operation_id,post_id,target_vote,base_vote,revision,state FROM sync_operations WHERE site=?1 AND remote_user_id=?2 AND operation_id>?3 AND (?5=0 OR state='confirmed') AND (?6=0 OR state IN ('pending','submitting','unknown','paused','conflict')) AND (?7 IS NULL OR post_id=?7) ORDER BY operation_id LIMIT ?4").map_err(storage_error)?;
         let mut items = statement
             .query_map(
                 params![
@@ -296,7 +326,9 @@ impl Database {
                     session.account.remote_user_id as i64,
                     after.unwrap_or(0),
                     limit + 1,
-                    confirmed_only
+                    confirmed_only,
+                    unresolved_only,
+                    post_id.map(|id| id as i64)
                 ],
                 row,
             )
@@ -318,7 +350,7 @@ impl Database {
         after: Option<i64>,
         limit: u32,
     ) -> Result<SyncHistoryReview, AppError> {
-        let page = self.sync_page_with(session.clone(), after, limit, true)?;
+        let page = self.sync_page_with(session.clone(), after, limit, true, false, None)?;
         Ok(SyncHistoryReview { session, page })
     }
     fn clear_sync_history(&mut self, review: SyncHistoryReview) -> Result<u32, AppError> {
@@ -341,7 +373,7 @@ impl Database {
         let operation = get(&self.connection, &session, id)?;
         if !matches!(
             operation.state,
-            SyncState::Pending | SyncState::Paused | SyncState::Unknown
+            SyncState::Pending | SyncState::Paused | SyncState::Unknown | SyncState::Conflict
         ) {
             return Err(busy());
         }
@@ -398,7 +430,11 @@ impl Database {
             Some(_) if old.base_vote.is_none() => ("unknown", SyncDecision::Unknown),
             Some(_) => ("conflict", SyncDecision::Conflict),
         };
-        mirror::apply_verification(&tx, &probe.mirror, &found)?;
+        if matches!(&decision, SyncDecision::Submit(_)) {
+            mirror::apply_verification_before_write(&tx, &probe.mirror, &found)?;
+        } else {
+            mirror::apply_verification(&tx, &probe.mirror, &found)?;
+        }
         transition(&tx, old, state)?;
         tx.commit().map_err(storage_error)?;
         Ok(decision)
@@ -411,6 +447,12 @@ impl Database {
             Action::Page(session, after, limit) => {
                 self.sync_page(session, after, limit).map(Response::Page)
             }
+            Action::UnresolvedPage(session, after, limit) => self
+                .sync_page_with(session, after, limit, false, true, None)
+                .map(Response::Page),
+            Action::PostPage(session, post, after, limit, unresolved) => self
+                .sync_page_with(session, after, limit, false, unresolved, Some(post))
+                .map(Response::Page),
             Action::ReviewHistory(session, after, limit) => self
                 .review_sync_history(session, after, limit)
                 .map(Response::History),
@@ -491,6 +533,42 @@ impl Storage {
     ) -> Result<SyncPage, AppError> {
         match self
             .sync_request(Action::Page(session, after, limit))
+            .await?
+        {
+            Response::Page(value) => Ok(value),
+            _ => Err(corrupt()),
+        }
+    }
+    pub async fn unresolved_sync_operations(
+        &self,
+        session: MirrorSession,
+        after: Option<i64>,
+        limit: u32,
+    ) -> Result<SyncPage, AppError> {
+        match self
+            .sync_request(Action::UnresolvedPage(session, after, limit))
+            .await?
+        {
+            Response::Page(value) => Ok(value),
+            _ => Err(corrupt()),
+        }
+    }
+    pub async fn post_sync_operations(
+        &self,
+        session: MirrorSession,
+        post_id: u64,
+        after: Option<i64>,
+        limit: u32,
+        unresolved_only: bool,
+    ) -> Result<SyncPage, AppError> {
+        match self
+            .sync_request(Action::PostPage(
+                session,
+                post_id,
+                after,
+                limit,
+                unresolved_only,
+            ))
             .await?
         {
             Response::Page(value) => Ok(value),
@@ -709,6 +787,89 @@ mod tests {
             assert_eq!(read(&db, &session, op.operation_id).state, expected_state);
             assert_eq!(mirror_state(&db, &session), expected_mirror);
         }
+    }
+
+    #[test]
+    fn submission_invalidates_existing_mirror_until_authoritative_readback_without_creating_rows() {
+        let mut db = database();
+        let session = login(&mut db, Site::Yandere, 101);
+        seed_mirror(&db, &session);
+        let operation = db.enqueue_sync(session.clone(), 42, 3, 0).unwrap();
+        let mut observed = found(&session, 42, Some(0));
+        observed.favorite = Some(false);
+        let token = probe(&db, &session, operation.operation_id);
+        let ticket = match db.reconcile_sync(token, observed).unwrap() {
+            SyncDecision::Submit(submission) => submission,
+            _ => panic!("应先提交本地提交许可"),
+        };
+        assert_eq!(mirror_state(&db, &session), (Some(0), Some(false), true, 1));
+        db.sync_action(Action::Submitted(ticket)).unwrap();
+        assert_eq!(
+            read(&db, &session, operation.operation_id).state,
+            SyncState::Unknown
+        );
+        assert_eq!(mirror_state(&db, &session), (Some(0), Some(false), true, 1));
+        let token = probe(&db, &session, operation.operation_id);
+        let mut observed = found(&session, 42, Some(3));
+        observed.favorite = Some(true);
+        assert!(matches!(
+            db.reconcile_sync_with(token, observed, false).unwrap(),
+            SyncDecision::Confirmed
+        ));
+        assert_eq!(mirror_state(&db, &session), (Some(3), Some(true), false, 2));
+
+        let missing = db.enqueue_sync(session.clone(), 43, 3, 0).unwrap();
+        let _ticket = submission(&mut db, &session, missing.operation_id, 0);
+        assert_eq!(
+            db.connection
+                .query_row(
+                    "SELECT count(*) FROM account_mirror WHERE post_id=43",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )
+                .unwrap(),
+            0
+        );
+    }
+
+    #[test]
+    fn recovery_repairs_legacy_unknown_mirrors_per_site_without_changing_values_or_churning_revisions()
+     {
+        let mut db = database();
+        let other = login(&mut db, Site::Konachan, 101);
+        seed_mirror(&db, &other);
+        let first = login(&mut db, Site::Yandere, 101);
+        seed_mirror(&db, &first);
+        let second = login(&mut db, Site::Yandere, 202);
+        seed_mirror(&db, &second);
+        db.connection.execute_batch("INSERT INTO sync_operations(site,remote_user_id,post_id,target_vote,base_vote,state) VALUES ('yandere',101,42,3,0,'unknown'),('yandere',202,42,3,0,'submitting'),('konachan',101,42,3,0,'unknown');").unwrap();
+        recover(&db.connection, Some(Site::Yandere)).unwrap();
+        for session in [&first, &second] {
+            assert_eq!(mirror_state(&db, session), (Some(0), Some(false), true, 1));
+        }
+        assert_eq!(mirror_state(&db, &other), (Some(0), Some(false), false, 0));
+        recover(&db.connection, Some(Site::Yandere)).unwrap();
+        assert_eq!(mirror_state(&db, &first), (Some(0), Some(false), true, 1));
+        recover(&db.connection, None).unwrap();
+        assert_eq!(mirror_state(&db, &other), (Some(0), Some(false), true, 1));
+    }
+
+    #[test]
+    fn recovery_rolls_back_mirror_mark_when_queue_recovery_fails() {
+        let mut db = database();
+        let session = login(&mut db, Site::Yandere, 101);
+        seed_mirror(&db, &session);
+        let op = db.enqueue_sync(session.clone(), 42, 3, 0).unwrap();
+        db.connection.execute_batch("UPDATE sync_operations SET state='submitting'; CREATE TRIGGER fail_recover BEFORE UPDATE ON sync_operations BEGIN SELECT RAISE(ABORT,'mock failure'); END;").unwrap();
+        assert!(recover(&db.connection, None).is_err());
+        assert_eq!(
+            mirror_state(&db, &session),
+            (Some(0), Some(false), false, 0)
+        );
+        assert_eq!(
+            read(&db, &session, op.operation_id).state,
+            SyncState::Submitting
+        );
     }
 
     #[test]
@@ -964,6 +1125,50 @@ mod tests {
         );
     }
     #[test]
+    fn conflict_reinspection_never_submits_and_keeps_the_original_intent() {
+        for (score, expected) in [
+            (Some(0), SyncState::Paused),
+            (Some(3), SyncState::Confirmed),
+            (Some(2), SyncState::Conflict),
+            (None, SyncState::Unknown),
+        ] {
+            let mut db = database();
+            let session = login(&mut db, Site::Yandere, 101);
+            let op = db.enqueue_sync(session.clone(), 42, 3, 0).unwrap();
+            let token = probe(&db, &session, op.operation_id);
+            assert!(matches!(
+                db.reconcile_sync(token, found(&session, 42, Some(2)))
+                    .unwrap(),
+                SyncDecision::Conflict
+            ));
+            let stale = probe(&db, &session, op.operation_id);
+            let token = probe(&db, &session, op.operation_id);
+            let result = db
+                .sync_action(Action::Inspect(token, found(&session, 42, score)))
+                .unwrap();
+            assert!(!matches!(
+                result,
+                Response::Decision(SyncDecision::Submit(_))
+            ));
+            let kept = read(&db, &session, op.operation_id);
+            assert_eq!(kept.state, expected);
+            assert_eq!((kept.base_vote, kept.target_vote), (Some(0), 3));
+            assert!(kept.revision > op.revision);
+            assert_eq!(
+                db.sync_action(Action::Inspect(stale, found(&session, 42, Some(3))))
+                    .unwrap_err()
+                    .code,
+                "cancelled"
+            );
+            if score == Some(0) {
+                let fresh = db.enqueue_sync(session.clone(), 42, 3, 0).unwrap();
+                assert_eq!(fresh.operation_id, op.operation_id);
+                assert_eq!(fresh.state, SyncState::Pending);
+            }
+        }
+    }
+
+    #[test]
     fn absent_evidence_never_becomes_zero_and_wrong_account_or_post_cannot_change_state() {
         let mut db = database();
         let session = login(&mut db, Site::Yandere, 101);
@@ -1091,6 +1296,86 @@ mod tests {
         assert_eq!(kept.state, SyncState::Pending);
         assert_eq!(kept.revision, op.revision);
     }
+    #[test]
+    fn unresolved_pages_include_conflicts_before_limit_and_never_cross_accounts() {
+        let mut db = database();
+        let session = login(&mut db, Site::Yandere, 101);
+        db.connection.execute_batch("WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<70) INSERT INTO sync_operations(site,remote_user_id,post_id,target_vote,base_vote,state) SELECT 'yandere',101,x,3,0,CASE x%7 WHEN 0 THEN 'pending' WHEN 1 THEN 'submitting' WHEN 2 THEN 'unknown' WHEN 3 THEN 'paused' WHEN 4 THEN 'confirmed' WHEN 5 THEN 'failed' ELSE 'conflict' END FROM n;
+            INSERT INTO sync_operations(site,remote_user_id,post_id,target_vote,base_vote,state) VALUES ('yandere',102,1000,3,0,'unknown'),('konachan',101,1000,3,0,'unknown');").unwrap();
+        let before: i64 = db
+            .connection
+            .query_row("SELECT total_changes()", [], |row| row.get(0))
+            .unwrap();
+        let first = db
+            .sync_page_with(session.clone(), None, 24, false, true, None)
+            .unwrap();
+        assert_eq!(first.items.len(), 24);
+        let second = db
+            .sync_page_with(session.clone(), first.next_after, 24, false, true, None)
+            .unwrap();
+        let third = db
+            .sync_page_with(session.clone(), second.next_after, 24, false, true, None)
+            .unwrap();
+        assert!(third.next_after.is_none());
+        assert_eq!(third.items.len(), 2);
+        let found: Vec<_> = first
+            .items
+            .iter()
+            .chain(&second.items)
+            .chain(&third.items)
+            .map(|item| item.post_id)
+            .collect();
+        assert_eq!(
+            found,
+            (1..=70)
+                .filter(|id| id % 7 <= 3 || id % 7 == 6)
+                .collect::<Vec<_>>()
+        );
+        assert!(
+            first
+                .items
+                .iter()
+                .chain(&second.items)
+                .chain(&third.items)
+                .all(|item| matches!(
+                    item.state,
+                    SyncState::Pending
+                        | SyncState::Submitting
+                        | SyncState::Unknown
+                        | SyncState::Paused
+                        | SyncState::Conflict
+                ))
+        );
+        assert_eq!(
+            db.connection
+                .query_row("SELECT total_changes()", [], |row| row.get::<_, i64>(0))
+                .unwrap(),
+            before
+        );
+        for (after, limit) in [(None, 0), (None, 49), (Some(0), 1)] {
+            assert_eq!(
+                db.sync_page_with(session.clone(), after, limit, false, true, None)
+                    .unwrap_err()
+                    .code,
+                "invalid_input"
+            );
+        }
+        let other = login(&mut db, Site::Yandere, 102);
+        assert_eq!(
+            db.sync_page_with(other, None, 24, false, true, None)
+                .unwrap()
+                .items
+                .len(),
+            1
+        );
+        assert_eq!(
+            db.sync_page_with(session, None, 24, false, true, None)
+                .unwrap_err()
+                .code,
+            "cancelled"
+        );
+    }
+
     #[test]
     fn pagination_capacity_and_invalid_ids_are_bounded_without_overwriting_existing_operations() {
         let mut db = database();

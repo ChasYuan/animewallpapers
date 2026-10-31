@@ -1,4 +1,4 @@
-//! 未决记录的显式只读核验：当前仅最高评分有正向契约，其余保持未知。
+//! 未决记录的显式只读核验：复用0／3权威读取，未评分须通过强化核验。
 use super::{
     AccountReader, Operation, account, collection_check, current, supported, validate_revision,
 };
@@ -19,12 +19,14 @@ use std::{
 pub struct SyncInspectionQuery {
     pub site: Site,
     pub session_generation: u64,
+    #[serde(deserialize_with = "crate::storage::ipc_integer::deserialize")]
     pub operation_id: i64,
 }
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncInspection {
     pub session_generation: u64,
+    #[serde(serialize_with = "crate::storage::ipc_integer::serialize")]
     pub operation_id: i64,
     pub observation: collection_check::PostObservation,
     pub outcome: SyncOutcome,
@@ -43,7 +45,7 @@ impl AccountReader {
             current(&state, query.session_generation)?
         };
         self.inspect_sync_with(checks, query, generation, |post_id| async move {
-            collection_check::verify_post(
+            collection_check::vote::read_observation(
                 &checks.client,
                 &session.identity,
                 &session.api,
@@ -66,7 +68,7 @@ impl AccountReader {
         R: Future<Output = Result<collection_check::PostObservation, AppError>>,
     {
         supported(query.site)?;
-        if query.operation_id <= 0 || query.operation_id > 9_007_199_254_740_991 {
+        if query.operation_id <= 0 {
             return Err(AppError::new("invalid_input", "同步记录标识无效"));
         }
         let lifetime = Arc::new(());
@@ -85,7 +87,7 @@ impl AccountReader {
             state.operation_owner = Arc::downgrade(&lifetime);
             account(&session)
         };
-        let rules = VoteSemantics::new(query.site, vec![3], Some(3))?;
+        let rules = VoteSemantics::new(query.site, vec![0, 1, 2, 3], Some(3))?;
         let mut observation = None;
         let observed = &mut observation;
         let result = checks

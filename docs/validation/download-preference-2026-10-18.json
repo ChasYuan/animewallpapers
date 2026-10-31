@@ -1,0 +1,821 @@
+{
+  "date": "2026-10-18",
+  "tasks": [
+    "M1-02",
+    "M3-02"
+  ],
+  "result": "passed-local-stage-trial",
+  "scope": "当前KDE可见WebView合成事件；真实SQLite偏好与保存命令IPC，Rust测试列表和保存拒绝替身，不访问源站",
+  "gui": {
+    "passed": true,
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "b8dac48d4be6e6c7d9296c7fdd5d4fd6eb4a8c6ab138b7d0f8e53462aa6af5a4",
+    "source_sha256": {
+      "scripts/measure_download_preference.py": "e63f959e15707d877fbfe730295480a55528911fe3705cc66e412b7fd0afb555",
+      "scripts/webview-download-preference.js": "121323436e529f58355e66bc1d454367dd15befda3cdb75039efe075f264e808",
+      "src/lib/download-preference.ts": "292b418058b6a291838199a2870f7924c72e62871362180c67477ebce2c53de8",
+      "src/lib/Downloads.svelte": "1494d6578a1c8c79d1c21ff60a2d78399deba451300cee24d8ba78f3a312e47a",
+      "src/lib/ImageViewer.svelte": "e7e984e346c75889c32fa10408726f15d9971208aa4d7639d6496516d3ade2c5",
+      "src/lib/contracts.ts": "0b2c00437a8ab541566d8b80ce4fdfcc0db5f09333bb4c16e615d199c6a49877",
+      "src/lib/text.ts": "354952edd14a65e7f20469b361ec80c245dd084e46a9f6eebe34aef7703779cf",
+      "src-tauri/src/lib.rs": "2dfbef53560ffecec4b8e02383a7f9fa416b9f4195cfbee7006355cb7652b7c0",
+      "src-tauri/src/storage.rs": "fe433599ead2276ae47ef38b125b5e5621acb9b1f24f8c99474060cd2adbfe72",
+      "src-tauri/src/storage/download_preferences.rs": "f48faa8d6b5bdfd3e79c32307a465c13bc82b3ad57d1f3d3f55ecd03ee51d660",
+      "src-tauri/migrations/019-download-preference.sql": "eb1dc24ed7bbbe158d9ffe9836b9119e1cc7bf37dea63e4cc5911326fc09696b"
+    },
+    "phases": [
+      {
+        "mode": "download-preference",
+        "case": "download-preference",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 4,
+          "decoded": 0,
+          "stage": "download-preference-complete",
+          "alert": "",
+          "connection": "synthetic-save-routing-real-preference-storage"
+        },
+        "routes": [
+          "sample",
+          "sample",
+          "preview",
+          "jpeg"
+        ]
+      },
+      {
+        "mode": "download-preference-restart",
+        "case": "download-preference-restart",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 1,
+          "decoded": 0,
+          "stage": "download-preference-restart-complete",
+          "alert": "",
+          "connection": "synthetic-save-routing-real-preference-storage"
+        },
+        "routes": [
+          "jpeg"
+        ]
+      }
+    ],
+    "scope": "默认保存偏好／重启／不可用提示的本机功能冒烟；保存路由采用合成替身，不联网。",
+    "audit": {
+      "passed": true,
+      "schema": 19,
+      "preference": "jpeg",
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "real_downloads": 0
+    },
+    "sources_unchanged": true
+  },
+  "local_report": ".tools/runtime/download-preference-k-2026-10-18/report.json",
+  "checks": {
+    "frontend_typecheck": "0 errors, 0 warnings",
+    "frontend_download_tests": 13,
+    "ordinary_rust": {
+      "passed": 589,
+      "ignored": 12,
+      "log": ".tools/runtime/download-preference-rust-normal-b-2026-10-18.log"
+    },
+    "smoke_rust": {
+      "passed": 627,
+      "ignored": 12,
+      "log": ".tools/runtime/download-preference-rust-smoke-final-2026-10-18.log",
+      "scope": "最后一次替身解析修正前；生产路径未变，最终替身由j批构建与GUI验证"
+    },
+    "fmt": "passed",
+    "strict_clippy_all_targets_all_features": "passed final-b"
+  },
+  "prior_failures": {
+    "a_b_c": "原invoke不可写，JS拦截未生效，未采纳为通过证据；b/c各生成1条独立测试下载，账号镜像与同步均0，无日常数据或源站写入",
+    "e": "桥接不可替换，预检拒绝，0下载",
+    "g_h": "严格API解析拒绝旧离线夹具，修正为离线解析后标记模拟API连接；0保存路由"
+  },
+  "limits": [
+    "不是本批真实CDN下载验证",
+    "不是实体键盘／Portal／其他平台验收",
+    "同名不覆盖，完整重名策略仍未决定"
+  ],
+  "ordinary_release": {
+    "build_seconds": 24.3,
+    "binary_sha256": "27a89cb00f37ac64c4a212143d8c6b06126b7f01d50e3932cc8a68e9747a4ba6",
+    "diagnostic_markers_absent": true,
+    "required_commands_present": true,
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "27a89cb00f37ac64c4a212143d8c6b06126b7f01d50e3932cc8a68e9747a4ba6",
+      "readiness": "own-pid-wm-state-normal",
+      "passed": true,
+      "duplicate_exit": 1,
+      "duplicate_refused": true,
+      "duplicate_page_started": null,
+      "first_survived": true,
+      "pending_unchanged": true,
+      "partial_preserved": true,
+      "lock_preserved": true,
+      "restart_ready": true,
+      "interrupted_paused": true,
+      "restart_partial_preserved": true
+    }
+  },
+  "previous_gui": {
+    "passed": true,
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "769a2610556587201f1412509efd3bd56e3313c635fe3daeec984d33ea1e8640",
+    "source_sha256": {
+      "scripts/measure_download_preference.py": "e63f959e15707d877fbfe730295480a55528911fe3705cc66e412b7fd0afb555",
+      "scripts/webview-download-preference.js": "504a0e5f7aecae79ed122f5066c092e121e4549d45b2b841111bb2c264e27f53",
+      "src/lib/download-preference.ts": "292b418058b6a291838199a2870f7924c72e62871362180c67477ebce2c53de8",
+      "src/lib/Downloads.svelte": "1494d6578a1c8c79d1c21ff60a2d78399deba451300cee24d8ba78f3a312e47a",
+      "src/lib/ImageViewer.svelte": "9bb4131643e1393c5d61ae18108d77be8ab0f51bb451f0aa7bd203b2deb50d00",
+      "src/lib/contracts.ts": "0b2c00437a8ab541566d8b80ce4fdfcc0db5f09333bb4c16e615d199c6a49877",
+      "src/lib/text.ts": "354952edd14a65e7f20469b361ec80c245dd084e46a9f6eebe34aef7703779cf",
+      "src-tauri/src/lib.rs": "2dfbef53560ffecec4b8e02383a7f9fa416b9f4195cfbee7006355cb7652b7c0",
+      "src-tauri/src/storage.rs": "fe433599ead2276ae47ef38b125b5e5621acb9b1f24f8c99474060cd2adbfe72",
+      "src-tauri/src/storage/download_preferences.rs": "f48faa8d6b5bdfd3e79c32307a465c13bc82b3ad57d1f3d3f55ecd03ee51d660",
+      "src-tauri/migrations/019-download-preference.sql": "eb1dc24ed7bbbe158d9ffe9836b9119e1cc7bf37dea63e4cc5911326fc09696b"
+    },
+    "phases": [
+      {
+        "mode": "download-preference",
+        "case": "download-preference",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 4,
+          "decoded": 0,
+          "stage": "download-preference-complete",
+          "alert": "",
+          "connection": "synthetic-save-routing-real-preference-storage"
+        },
+        "routes": [
+          "sample",
+          "sample",
+          "preview",
+          "jpeg"
+        ]
+      },
+      {
+        "mode": "download-preference-restart",
+        "case": "download-preference-restart",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 1,
+          "decoded": 0,
+          "stage": "download-preference-restart-complete",
+          "alert": "",
+          "connection": "synthetic-save-routing-real-preference-storage"
+        },
+        "routes": [
+          "jpeg"
+        ]
+      }
+    ],
+    "scope": "默认保存偏好／重启／不可用提示的本机功能冒烟；保存路由采用合成替身，不联网。",
+    "audit": {
+      "passed": true,
+      "schema": 19,
+      "preference": "jpeg",
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "real_downloads": 0
+    },
+    "sources_unchanged": true
+  },
+  "repeat_key_guard": "重复keydown已加入验证，Rust回执仍为sample/sample/preview/jpeg，未产生额外命令",
+  "feedback_2026_10_27": {
+    "initial_failures": [
+      {
+        "passed": false,
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "f1a897505ccc13530d1f59f21926615660b0973cac064de7149f1de22731d2c0",
+        "source_sha256": {
+          "scripts/measure_download_preference.py": "e63f959e15707d877fbfe730295480a55528911fe3705cc66e412b7fd0afb555",
+          "scripts/webview-download-preference.js": "9e0d92e968c61e5e38c284c02d9145d86ed87dded8fd6173c712ce7e22b2f98a",
+          "src/lib/download-preference.ts": "eaea38f75f2b865a91de4a6c3835f2373867d911ff4b441b3cc7dfe804c89c57",
+          "src/lib/Downloads.svelte": "946df727e9e4dcbc0422e226c5850fc326e54bc456ea4800dd1354e398bba1c0",
+          "src/lib/ImageViewer.svelte": "13664021fcb06f13fce92f2fa2d337950565b6963d4c4a636c1b8a33bb817463",
+          "src/lib/contracts.ts": "e9938ce5a6e8d58e5dd30702ddafd6a043b0f8061aea27a6960103bb59646b8b",
+          "src/lib/text.ts": "1f137170784618b27e4798e37af35028b03e8221420d5b46016d327ff1e8ffc8",
+          "src-tauri/src/lib.rs": "ce34d42391c0d26eeb78037db23f1e43934b77a49d39b52b9b80f362232ffae7",
+          "src-tauri/src/storage.rs": "07ccf340a94aa857ca9867ae999904290610224e0ed3f6f98c0c14392c9d8cc5",
+          "src-tauri/src/storage/download_preferences.rs": "f48faa8d6b5bdfd3e79c32307a465c13bc82b3ad57d1f3d3f55ecd03ee51d660",
+          "src-tauri/migrations/019-download-preference.sql": "eb1dc24ed7bbbe158d9ffe9836b9119e1cc7bf37dea63e4cc5911326fc09696b"
+        },
+        "phases": [
+          {
+            "mode": "download-preference",
+            "case": "download-preference",
+            "passed": true,
+            "exit_code": 0,
+            "timed_out": false,
+            "receipt": {
+              "passed": true,
+              "mode": "offline",
+              "posts": 4,
+              "decoded": 0,
+              "stage": "download-preference-complete",
+              "alert": "",
+              "connection": "synthetic-save-routing-real-preference-storage"
+            },
+            "routes": [
+              "sample",
+              "sample",
+              "preview",
+              "jpeg"
+            ]
+          },
+          {
+            "mode": "download-preference-restart",
+            "case": "download-preference-restart",
+            "passed": false,
+            "exit_code": 1,
+            "timed_out": false,
+            "receipt": {
+              "passed": false,
+              "mode": "offline",
+              "posts": 0,
+              "decoded": 0,
+              "stage": "download-preference-restart-live-list-preference_timeout",
+              "alert": "{\"saves\":[],\"cards\":3,\"decoded\":3,\"viewerCount\":0,\"alerts\":[]}",
+              "connection": "synthetic-save-routing-real-preference-storage"
+            },
+            "routes": []
+          }
+        ],
+        "scope": "默认保存偏好／重启／不可用提示的本机功能冒烟；保存路由采用合成替身，不联网。",
+        "audit": {
+          "passed": true,
+          "schema": 19,
+          "preference": "jpeg",
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "real_downloads": 0
+        },
+        "sources_unchanged": true
+      },
+      {
+        "passed": false,
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "be5ca810b18c97d8eb2c522514cb1932ee1373da691b04d638c4f20b49b20812",
+        "source_sha256": {
+          "scripts/measure_download_preference.py": "e63f959e15707d877fbfe730295480a55528911fe3705cc66e412b7fd0afb555",
+          "scripts/webview-download-preference.js": "b22dc06644177d46e90cd2c45e249b0b101e352a2e5a4a846574d8991ec26367",
+          "src/lib/download-preference.ts": "eaea38f75f2b865a91de4a6c3835f2373867d911ff4b441b3cc7dfe804c89c57",
+          "src/lib/Downloads.svelte": "946df727e9e4dcbc0422e226c5850fc326e54bc456ea4800dd1354e398bba1c0",
+          "src/lib/ImageViewer.svelte": "13664021fcb06f13fce92f2fa2d337950565b6963d4c4a636c1b8a33bb817463",
+          "src/lib/contracts.ts": "e9938ce5a6e8d58e5dd30702ddafd6a043b0f8061aea27a6960103bb59646b8b",
+          "src/lib/text.ts": "1f137170784618b27e4798e37af35028b03e8221420d5b46016d327ff1e8ffc8",
+          "src-tauri/src/lib.rs": "ce34d42391c0d26eeb78037db23f1e43934b77a49d39b52b9b80f362232ffae7",
+          "src-tauri/src/storage.rs": "07ccf340a94aa857ca9867ae999904290610224e0ed3f6f98c0c14392c9d8cc5",
+          "src-tauri/src/storage/download_preferences.rs": "f48faa8d6b5bdfd3e79c32307a465c13bc82b3ad57d1f3d3f55ecd03ee51d660",
+          "src-tauri/migrations/019-download-preference.sql": "eb1dc24ed7bbbe158d9ffe9836b9119e1cc7bf37dea63e4cc5911326fc09696b"
+        },
+        "phases": [
+          {
+            "mode": "download-preference",
+            "case": "download-preference",
+            "passed": true,
+            "exit_code": 0,
+            "timed_out": false,
+            "receipt": {
+              "passed": true,
+              "mode": "offline",
+              "posts": 4,
+              "decoded": 0,
+              "stage": "download-preference-complete",
+              "alert": "",
+              "connection": "synthetic-save-routing-real-preference-storage"
+            },
+            "routes": [
+              "sample",
+              "sample",
+              "preview",
+              "jpeg"
+            ]
+          },
+          {
+            "mode": "download-preference-restart",
+            "case": "download-preference-restart",
+            "passed": false,
+            "exit_code": 1,
+            "timed_out": false,
+            "receipt": {
+              "passed": false,
+              "mode": "offline",
+              "posts": 0,
+              "decoded": 0,
+              "stage": "download-preference-restart-live-list-preference_timeout",
+              "alert": "{\"saves\":[],\"mode\":\"offline\",\"site\":\"yandere\",\"connection\":\"offline\",\"loading\":\"false\",\"cards\":3,\"sampleCards\":0,\"decoded\":3,\"viewerCount\":0,\"alerts\":[]}",
+              "connection": "synthetic-save-routing-real-preference-storage"
+            },
+            "routes": []
+          }
+        ],
+        "scope": "默认保存偏好／重启／不可用提示的本机功能冒烟；保存路由采用合成替身，不联网。",
+        "audit": {
+          "passed": true,
+          "schema": 19,
+          "preference": "jpeg",
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "real_downloads": 0
+        },
+        "sources_unchanged": true
+      }
+    ],
+    "cause": "restart测试同步dispatch换站后，以尚未提交的loading DOM判断go-live可用；await返回时按钮已disabled，click被浏览器忽略。新增一次布局帧等待，生产实时入口未改。第二批诊断mode/connection均offline、3卡片且0sample，无应用告警，库偏好jpeg与完整性通过。",
+    "final": {
+      "passed": true,
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "1b0666047457699293424e440d2f82894ce2e06b0694d956275707c3285a706c",
+      "source_sha256": {
+        "scripts/measure_download_preference.py": "e63f959e15707d877fbfe730295480a55528911fe3705cc66e412b7fd0afb555",
+        "scripts/webview-download-preference.js": "d1fb0efd43b026339cc9f314d69d78b610afa20d0efbbf1b95cd7e9a064db699",
+        "src/lib/download-preference.ts": "eaea38f75f2b865a91de4a6c3835f2373867d911ff4b441b3cc7dfe804c89c57",
+        "src/lib/Downloads.svelte": "946df727e9e4dcbc0422e226c5850fc326e54bc456ea4800dd1354e398bba1c0",
+        "src/lib/ImageViewer.svelte": "13664021fcb06f13fce92f2fa2d337950565b6963d4c4a636c1b8a33bb817463",
+        "src/lib/contracts.ts": "e9938ce5a6e8d58e5dd30702ddafd6a043b0f8061aea27a6960103bb59646b8b",
+        "src/lib/text.ts": "1f137170784618b27e4798e37af35028b03e8221420d5b46016d327ff1e8ffc8",
+        "src-tauri/src/lib.rs": "ce34d42391c0d26eeb78037db23f1e43934b77a49d39b52b9b80f362232ffae7",
+        "src-tauri/src/storage.rs": "07ccf340a94aa857ca9867ae999904290610224e0ed3f6f98c0c14392c9d8cc5",
+        "src-tauri/src/storage/download_preferences.rs": "f48faa8d6b5bdfd3e79c32307a465c13bc82b3ad57d1f3d3f55ecd03ee51d660",
+        "src-tauri/migrations/019-download-preference.sql": "eb1dc24ed7bbbe158d9ffe9836b9119e1cc7bf37dea63e4cc5911326fc09696b"
+      },
+      "phases": [
+        {
+          "mode": "download-preference",
+          "case": "download-preference",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 4,
+            "decoded": 0,
+            "stage": "download-preference-complete",
+            "alert": "",
+            "connection": "synthetic-save-routing-real-preference-storage"
+          },
+          "routes": [
+            "sample",
+            "sample",
+            "preview",
+            "jpeg"
+          ]
+        },
+        {
+          "mode": "download-preference-restart",
+          "case": "download-preference-restart",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 1,
+            "decoded": 0,
+            "stage": "download-preference-restart-complete",
+            "alert": "",
+            "connection": "synthetic-save-routing-real-preference-storage"
+          },
+          "routes": [
+            "jpeg"
+          ]
+        }
+      ],
+      "scope": "默认保存偏好／重启／不可用提示的本机功能冒烟；保存路由采用合成替身，不联网。",
+      "audit": {
+        "passed": true,
+        "schema": 19,
+        "preference": "jpeg",
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "real_downloads": 0
+      },
+      "sources_unchanged": true
+    },
+    "limits": [
+      "只有测试时序修正；合成API列表与保存拒绝替身，未访问源站或写真实下载。",
+      "成功保存偏好后定位结果；异常保存回执的读回分支只做代码与类型检查，未新增原生故障注入。"
+    ]
+  },
+  "submission_receipt_2026_10_28": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "1da53856dc1525d3aa81c6a4039388f58fdd4ad6e3974f98c98bf908a693c9d2",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 13,
+      "decoded": 0,
+      "stage": "download-submission-complete",
+      "alert": "",
+      "connection": "synthetic-queue-real-sqlite-no-body-no-network"
+    },
+    "audit": {
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "tasks": 7,
+      "post_id": 1270237,
+      "variants": [
+        "preview",
+        "sample",
+        "jpeg",
+        "preview",
+        "preview",
+        "preview",
+        "sample"
+      ],
+      "image_files_created": 0,
+      "committed_bytes": 0,
+      "business_counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "local_favorites": 0,
+        "saved_searches": 0
+      },
+      "view_post_ids": [
+        1270235,
+        1270237
+      ]
+    },
+    "sources_sha256": {
+      "src/lib/ImageViewer.svelte": "d9e1874d90b26e47439c57c734db80eb91f9acffc3e560f02fe8c41e1720bea1",
+      "src/lib/download-state.ts": "0f0626c9ae4e0b8eb8c5658cfde56cd0dae0590ca366c541b81bdcbce76823b3",
+      "src/lib/text.ts": "d79092af1835f8e111b8e9088e39d6a082508accea0f47141bf7ebfbd3382df4",
+      "src-tauri/src/downloads/manager/submission_smoke.rs": "a73a68d4e17975a9cc369f26393317332db3cfd659fc36bb12db571d4d4dc447",
+      "src-tauri/src/downloads/manager.rs": "75e096c93fe6f763c1f573a2f5d81f4fe26c288efc4ed45e44f48bf48bc48cf8",
+      "src-tauri/src/lib.rs": "97ecbc50e9b02129d82ec4646559a639313b44a491c125f0d826e6802f0a9ad8",
+      "scripts/webview-download-submission.js": "3782bde9efd24b1087c14b515201962565d382ca63374db9e6ff7f8e98e81140",
+      "scripts/webview-download-preference.js": "087757866d43e6311770b4f0ff0b43de4e97df48f1bd7867be39cc24d30f02b7",
+      "scripts/downloads.test.ts": "0d5484bdf876f4f142335e2886041df8611f78392f90ddebc90028458fc257eb",
+      "scripts/measure_identity.py": "2b79521f3f4e5365b843ac30cadb97e75f64a7ea3818c8bbe9f99f533ed84f73",
+      "scripts/desktop_test.py": "d214cfe8183103f15fc883436a0498625c16d80ecb6645f0f0ae053bc557b734"
+    },
+    "first_attempt": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "34b0efec7b7bf2062dc212e09cb1e268106ab5a6c86f177f017bd22483f3f5da",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 11,
+        "decoded": 0,
+        "stage": "submission-close-late",
+        "alert": "{\"message\":\"submission-timeout\",\"current\":null,\"tasks\":7}",
+        "connection": "synthetic-queue-real-sqlite-no-body-no-network"
+      }
+    },
+    "scope": "详情保存完整任务回执与图片／版本核对，丢回执／错配／超JS标识表达未知；同图切走再返回／关闭的迟到隔离。",
+    "limits": [
+      "real SQLite synthetic queue only; no body or file transfer; production transfer contract unchanged",
+      "no real source/account, physical input or ordinary Release/package test"
+    ],
+    "checks": {
+      "svelte": "0 errors/0 warnings",
+      "download_tests": 24,
+      "desktop_tools": 39,
+      "frontend_tools": "16 groups passed",
+      "strict_clippy": "all-targets/all-features passed",
+      "rust_full": {
+        "passed": 691,
+        "ignored": 13
+      }
+    },
+    "preference_regression": {
+      "passed": true,
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "1da53856dc1525d3aa81c6a4039388f58fdd4ad6e3974f98c98bf908a693c9d2",
+      "source_sha256": {
+        "scripts/measure_download_preference.py": "e63f959e15707d877fbfe730295480a55528911fe3705cc66e412b7fd0afb555",
+        "scripts/webview-download-preference.js": "087757866d43e6311770b4f0ff0b43de4e97df48f1bd7867be39cc24d30f02b7",
+        "src/lib/download-preference.ts": "eaea38f75f2b865a91de4a6c3835f2373867d911ff4b441b3cc7dfe804c89c57",
+        "src/lib/Downloads.svelte": "47880efbd8575257067a1d30d8676b08434caccb0eaa0ed3e207e164f1b0ac4b",
+        "src/lib/ImageViewer.svelte": "d9e1874d90b26e47439c57c734db80eb91f9acffc3e560f02fe8c41e1720bea1",
+        "src/lib/contracts.ts": "b828ea04f67f70170611fb557cff23ac1df75cdc7cafb8c7ef3b3f484263f8b5",
+        "src/lib/text.ts": "d79092af1835f8e111b8e9088e39d6a082508accea0f47141bf7ebfbd3382df4",
+        "src-tauri/src/lib.rs": "97ecbc50e9b02129d82ec4646559a639313b44a491c125f0d826e6802f0a9ad8",
+        "src-tauri/src/storage.rs": "66311e31244235a94a962435e2ba811d51696ebea10b50b17c3ac91e28d5400d",
+        "src-tauri/src/storage/download_preferences.rs": "f48faa8d6b5bdfd3e79c32307a465c13bc82b3ad57d1f3d3f55ecd03ee51d660",
+        "src-tauri/migrations/019-download-preference.sql": "eb1dc24ed7bbbe158d9ffe9836b9119e1cc7bf37dea63e4cc5911326fc09696b"
+      },
+      "phases": [
+        {
+          "mode": "download-preference",
+          "case": "download-preference",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 4,
+            "decoded": 0,
+            "stage": "download-preference-complete",
+            "alert": "",
+            "connection": "synthetic-save-routing-real-preference-storage"
+          },
+          "routes": [
+            "sample",
+            "sample",
+            "preview",
+            "jpeg"
+          ]
+        },
+        {
+          "mode": "download-preference-restart",
+          "case": "download-preference-restart",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 1,
+            "decoded": 0,
+            "stage": "download-preference-restart-complete",
+            "alert": "",
+            "connection": "synthetic-save-routing-real-preference-storage"
+          },
+          "routes": [
+            "jpeg"
+          ]
+        }
+      ],
+      "scope": "默认保存偏好／重启／不可用提示的本机功能冒烟；保存路由采用合成替身，不联网。",
+      "audit": {
+        "passed": true,
+        "schema": 19,
+        "preference": "jpeg",
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "real_downloads": 0
+      },
+      "sources_unchanged": true
+    }
+  },
+  "viewer_records_2026_10_28": {
+    "passed": true,
+    "batch": ".tools/runtime/download-submission-2026-10-28-records-c",
+    "report": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "ec648101e6534e8951e3aecf4f44c17c7932132d0292d9229ae65b778c72990e",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 22,
+        "decoded": 0,
+        "stage": "download-submission-complete",
+        "alert": "",
+        "connection": "synthetic-queue-real-sqlite-no-body-no-network"
+      }
+    },
+    "audit": {
+      "passed": true,
+      "quick_check": "ok",
+      "foreign_key_check": [],
+      "tasks": [
+        [
+          1,
+          "yandere",
+          1270237,
+          "preview",
+          "paused"
+        ],
+        [
+          2,
+          "yandere",
+          1270237,
+          "sample",
+          "paused"
+        ],
+        [
+          3,
+          "yandere",
+          1270237,
+          "jpeg",
+          "paused"
+        ],
+        [
+          4,
+          "yandere",
+          1270237,
+          "preview",
+          "paused"
+        ],
+        [
+          5,
+          "yandere",
+          1270237,
+          "preview",
+          "paused"
+        ],
+        [
+          6,
+          "yandere",
+          1270237,
+          "preview",
+          "paused"
+        ],
+        [
+          7,
+          "yandere",
+          1270237,
+          "sample",
+          "paused"
+        ]
+      ],
+      "unrelated_counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "local_favorites": 0
+      },
+      "history": [
+        1270235,
+        1270237
+      ],
+      "destination_files": 0
+    },
+    "coverage": [
+      "确认保存回执直接打开原任务游标页、显示任务编号和选中边框、聚焦原任务核验按钮",
+      "未知回执打开最新记录供核对，不猜任务或重复提交",
+      "关闭记录返回同一图片及原按钮；下载面板方向键不切换底层图片",
+      "原13项回执／迟到／关闭风险继续通过，合计22项"
+    ],
+    "tools": {
+      "download_tests": 25,
+      "desktop_tests": 41,
+      "type_errors": 0,
+      "type_warnings": 0
+    },
+    "limitations": [
+      "合成SQLite任务，无真实正文／外部目录／实体按键验收",
+      "游标最大安全整数边界由单元测试验证；本批未对旧任务之后并发插入新任务作原生验证",
+      "records-b仅验证脚本额外保存请求被资源归属保护拒绝，原false报告保留，未放宽保护",
+      "普通Release与阶段包未变"
+    ],
+    "source_snapshot": ".tools/runtime/download-submission-2026-10-28-records-c/sources"
+  },
+  "viewer_preference_return_2026_10_28": {
+    "passed": true,
+    "batch": ".tools/runtime/download-submission-2026-10-28-preference-return-c",
+    "report": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "a861b2e359f1f7a578206a6219eea8e961871a52f357a89856309b0235811f84",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 29,
+        "decoded": 0,
+        "stage": "download-submission-complete",
+        "alert": "",
+        "connection": "synthetic-queue-real-sqlite-no-body-no-network"
+      }
+    },
+    "audit": {
+      "passed": true,
+      "tasks": [
+        [
+          1,
+          "yandere",
+          1270237,
+          "preview",
+          "paused"
+        ],
+        [
+          2,
+          "yandere",
+          1270237,
+          "sample",
+          "paused"
+        ],
+        [
+          3,
+          "yandere",
+          1270237,
+          "jpeg",
+          "paused"
+        ],
+        [
+          4,
+          "yandere",
+          1270237,
+          "preview",
+          "paused"
+        ],
+        [
+          5,
+          "yandere",
+          1270237,
+          "preview",
+          "paused"
+        ],
+        [
+          6,
+          "yandere",
+          1270237,
+          "preview",
+          "paused"
+        ],
+        [
+          7,
+          "yandere",
+          1270237,
+          "sample",
+          "paused"
+        ]
+      ],
+      "unrelated_counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "local_favorites": 0
+      },
+      "history": [
+        1270237
+      ],
+      "files": 0,
+      "history_note": "快速切往1270235后立即返回，未等待其解码；本批没有记录该图，与只记录已显示图片一致，不声称与旧批两条历史相同。"
+    },
+    "coverage": [
+      "同图返回重读持久偏好，立即停用旧值",
+      "original不可用不回退，preview恢复，原图／任务反馈及焦点保持",
+      "400ms读取中Ctrl+S零任务；读取失败后重试成功并定位快捷保存",
+      "原任务／回执风险继续通过，共29项"
+    ],
+    "checks": {
+      "type_errors": 0,
+      "type_warnings": 0,
+      "downloads_tests": 25,
+      "desktop_tests": 41,
+      "fmt": "passed",
+      "strict_clippy": "passed"
+    },
+    "limitations": [
+      "真实独立数据库／合成任务及设置读取故障，非源站正文／实体按键",
+      "a/b的JS桥替换没有实际注入延迟，设置已正确返回original但等loading失败；保留原false报告。之后改成仅该smoke模式的Rust单次钩子，普通构建不编译",
+      "离线重读焦点未专项验收，普通Release／阶段包／日常设置未变"
+    ],
+    "source_snapshot": ".tools/runtime/download-submission-2026-10-28-preference-return-c/sources"
+  }
+}

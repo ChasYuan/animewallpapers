@@ -11,6 +11,19 @@ use std::{
 pub async fn choose_download_directory(
     window: tauri::WebviewWindow,
 ) -> Result<Option<PathBuf>, AppError> {
+    choose_local_directory(window, DirectoryPurpose::Download).await
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum DirectoryPurpose {
+    Download,
+    FavoriteExport,
+}
+
+pub(crate) async fn choose_local_directory(
+    window: tauri::WebviewWindow,
+    purpose: DirectoryPurpose,
+) -> Result<Option<PathBuf>, AppError> {
     #[cfg(target_os = "linux")]
     {
         use gtk::prelude::*;
@@ -31,14 +44,17 @@ pub async fn choose_download_directory(
                     return;
                 };
                 let dialog = gtk::FileChooserNative::new(
-                    Some("选择图片保存目录（本次运行有效）"), Some(&parent),
+                    Some(match purpose {
+                        DirectoryPurpose::Download => "选择图片保存目录（本次运行有效）",
+                        DirectoryPurpose::FavoriteExport => "选择收藏导出目录（本次运行有效）",
+                    }), Some(&parent),
                     gtk::FileChooserAction::SelectFolder, Some("选择目录"), Some("取消"),
                 );
                 dialog.set_modal(true);
                 dialog.set_local_only(true);
                 dialog.set_create_folders(false);
                 #[cfg(feature = "smoke-test")]
-                if let Some((path, cancel)) = directory_smoke_selection() {
+                if let Some((path, cancel)) = directory_smoke_selection(purpose) {
                     dialog.set_filename(&path);
                     let automated = dialog.clone();
                     gtk::glib::timeout_add_local_once(Duration::from_millis(750), move || {
@@ -66,7 +82,7 @@ pub async fn choose_download_directory(
     }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = window;
+        let _ = (window, purpose);
         Err(AppError::new(
             "platform_unavailable",
             "此平台尚未验证自选下载目录",
@@ -75,8 +91,20 @@ pub async fn choose_download_directory(
 }
 
 #[cfg(all(target_os = "linux", feature = "smoke-test"))]
-fn directory_smoke_selection() -> Option<(PathBuf, bool)> {
+fn directory_smoke_selection(purpose: DirectoryPurpose) -> Option<(PathBuf, bool)> {
     let mode = std::env::var("ANIMEWALLPAPER_SMOKE").ok()?;
+    if matches!(purpose, DirectoryPurpose::FavoriteExport) {
+        if !matches!(
+            mode.as_str(),
+            "favorites-export-directory-save" | "favorites-export-directory-cancel"
+        ) {
+            return None;
+        }
+        let root = std::env::var_os("XDG_DATA_HOME")?;
+        let path = PathBuf::from(root).join("favorite-export-selection-smoke");
+        std::fs::create_dir_all(&path).ok()?;
+        return Some((path, mode.ends_with("-cancel")));
+    }
     if !matches!(
         mode.as_str(),
         "downloads-directory-save"
@@ -208,6 +236,8 @@ fn launch(
     message: &'static str,
 ) -> Result<(), AppError> {
     // 使用独立参数，不经shell，不向日志输出路径／地址。
+    #[cfg(target_os = "linux")]
+    restore_desktop_environment(&mut command, |key| std::env::var_os(key));
     let failed = || AppError::new(code, message);
     let mut child = command
         .arg(argument)
@@ -238,9 +268,193 @@ fn launch(
     }
 }
 
+#[cfg(target_os = "linux")]
+pub(crate) fn restore_desktop_environment(
+    command: &mut Command,
+    read: impl Fn(&str) -> Option<std::ffi::OsString>,
+) {
+    if read("ANIMEWALLPAPER_DESKTOP_ENV_V1").as_deref() != Some(OsStr::new("1")) {
+        return;
+    }
+    // 隔离目录和WebKit兼容选项只属于应用；系统处理器使用启动前的桌面环境。
+    for key in [
+        "XDG_DATA_HOME",
+        "XDG_CONFIG_HOME",
+        "XDG_CACHE_HOME",
+        "GDK_BACKEND",
+        "WEBKIT_DISABLE_DMABUF_RENDERER",
+    ] {
+        let backup = format!("ANIMEWALLPAPER_DESKTOP_{key}");
+        match read(&backup) {
+            Some(value) => {
+                command.env(key, value);
+            }
+            None => {
+                command.env_remove(key);
+            }
+        }
+        command.env_remove(backup);
+    }
+    // AppImage 的库、插件与数据搜索路径只用于本应用，不能传给系统处理器。
+    if read("ANIMEWALLPAPER_APPIMAGE_ENV_V1").as_deref() == Some(OsStr::new("1")) {
+        for key in [
+            "PATH",
+            "LD_LIBRARY_PATH",
+            "LD_PRELOAD",
+            "PYTHONPATH",
+            "PYTHONHOME",
+            "PERLLIB",
+            "PYTHONDONTWRITEBYTECODE",
+            "XDG_DATA_DIRS",
+            "GI_TYPELIB_PATH",
+            "GIO_MODULE_DIR",
+            "GDK_PIXBUF_MODULE_FILE",
+            "GTK_DATA_PREFIX",
+            "GTK_EXE_PREFIX",
+            "GTK_IM_MODULE_FILE",
+            "GTK_PATH",
+            "GTK_THEME",
+            "GSETTINGS_SCHEMA_DIR",
+            "QT_PLUGIN_PATH",
+            "GST_PLUGIN_SYSTEM_PATH",
+            "GST_PLUGIN_SYSTEM_PATH_1_0",
+            "WEBKIT_EXEC_PATH",
+            "WEBKIT_INJECTED_BUNDLE_PATH",
+        ] {
+            let backup = format!("ANIMEWALLPAPER_DESKTOP_{key}");
+            match read(&backup) {
+                Some(value) => {
+                    command.env(key, value);
+                }
+                None => {
+                    command.env_remove(key);
+                }
+            }
+            command.env_remove(backup);
+        }
+        for key in [
+            "APPDIR",
+            "APPIMAGE",
+            "ARGV0",
+            "ANIMEWALLPAPER_APPIMAGE_ENV_V1",
+        ] {
+            command.env_remove(key);
+        }
+    }
+    command.env_remove("ANIMEWALLPAPER_DESKTOP_ENV_V1");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn appimage_system_handler_restores_host_loader_and_drops_bundle_plugins() {
+        use std::{collections::HashMap, ffi::OsString};
+        let values = HashMap::from([
+            ("ANIMEWALLPAPER_DESKTOP_ENV_V1", OsString::from("1")),
+            ("ANIMEWALLPAPER_APPIMAGE_ENV_V1", OsString::from("1")),
+            (
+                "ANIMEWALLPAPER_DESKTOP_PATH",
+                OsString::from("/usr/bin:/bin"),
+            ),
+            (
+                "ANIMEWALLPAPER_DESKTOP_LD_LIBRARY_PATH",
+                OsString::from("/host/lib"),
+            ),
+        ]);
+        let mut command = Command::new("xdg-open");
+        command.env("GTK_PATH", "/tmp/.mount_test/usr/lib/gtk-3.0");
+        restore_desktop_environment(&mut command, |key| values.get(key).cloned());
+        let environment: HashMap<_, _> = command.get_envs().collect();
+        assert_eq!(
+            environment.get(OsStr::new("PATH")),
+            Some(&Some(OsStr::new("/usr/bin:/bin")))
+        );
+        assert_eq!(
+            environment.get(OsStr::new("LD_LIBRARY_PATH")),
+            Some(&Some(OsStr::new("/host/lib")))
+        );
+        for key in [
+            "GTK_PATH",
+            "GIO_MODULE_DIR",
+            "LD_PRELOAD",
+            "APPDIR",
+            "APPIMAGE",
+        ] {
+            assert_eq!(environment.get(OsStr::new(key)), Some(&None));
+        }
+    }
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn system_handler_restores_custom_unset_empty_and_non_utf8_desktop_values() {
+        use std::{collections::HashMap, ffi::OsString, os::unix::ffi::OsStringExt};
+        let config = OsString::from_vec(b"/desktop/config space-\xff".to_vec());
+        let values = HashMap::from([
+            ("ANIMEWALLPAPER_DESKTOP_ENV_V1", OsString::from("1")),
+            ("ANIMEWALLPAPER_DESKTOP_XDG_CONFIG_HOME", config.clone()),
+            ("ANIMEWALLPAPER_DESKTOP_XDG_CACHE_HOME", OsString::from("")),
+            (
+                "ANIMEWALLPAPER_DESKTOP_GDK_BACKEND",
+                OsString::from("wayland"),
+            ),
+        ]);
+        let mut command = Command::new("xdg-open");
+        command.env("XDG_CONFIG_HOME", "/isolated/config");
+        command.env("QT_QPA_PLATFORMTHEME", "desktop-theme");
+        restore_desktop_environment(&mut command, |key| values.get(key).cloned());
+        let environment: HashMap<_, _> = command.get_envs().collect();
+        assert_eq!(
+            environment.get(OsStr::new("XDG_CONFIG_HOME")),
+            Some(&Some(config.as_os_str()))
+        );
+        assert_eq!(environment.get(OsStr::new("XDG_DATA_HOME")), Some(&None));
+        assert_eq!(
+            environment.get(OsStr::new("XDG_CACHE_HOME")),
+            Some(&Some(OsStr::new("")))
+        );
+        assert_eq!(
+            environment.get(OsStr::new("GDK_BACKEND")),
+            Some(&Some(OsStr::new("wayland")))
+        );
+        assert_eq!(
+            environment.get(OsStr::new("WEBKIT_DISABLE_DMABUF_RENDERER")),
+            Some(&None)
+        );
+        assert_eq!(
+            environment.get(OsStr::new("QT_QPA_PLATFORMTHEME")),
+            Some(&Some(OsStr::new("desktop-theme")))
+        );
+        assert!(
+            environment
+                .iter()
+                .filter(|(key, _)| key.to_string_lossy().starts_with("ANIMEWALLPAPER_DESKTOP_"))
+                .all(|(_, value)| value.is_none())
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn direct_launch_without_valid_isolation_marker_preserves_desktop_environment() {
+        for marker in [None, Some("unknown")] {
+            let mut command = Command::new("xdg-open");
+            command.env("XDG_CONFIG_HOME", "/custom/config");
+            restore_desktop_environment(&mut command, |key| {
+                (key == "ANIMEWALLPAPER_DESKTOP_ENV_V1")
+                    .then_some(marker)
+                    .flatten()
+                    .map(Into::into)
+            });
+            assert_eq!(
+                command.get_envs().collect::<Vec<_>>(),
+                vec![(
+                    OsStr::new("XDG_CONFIG_HOME"),
+                    Some(OsStr::new("/custom/config"))
+                )]
+            );
+        }
+    }
+
     #[test]
     fn local_open_rejects_relative_missing_wrong_type_and_symlinks_without_launching() {
         let path = std::env::temp_dir().join(format!(

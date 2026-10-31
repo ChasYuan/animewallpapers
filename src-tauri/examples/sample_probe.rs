@@ -13,6 +13,20 @@ use std::{
 };
 
 const MAX_SAMPLE_BYTES: usize = providers::sample::MAX_SAMPLE_BYTES;
+// 独立正文契约原型，不改变应用下载／查看入口。
+fn body_limit(variant: &str, large_original: bool) -> Result<usize, &'static str> {
+    if large_original && variant != "original" {
+        return Err("较大正文原型仅用于JPEG原文件");
+    }
+    if variant == "metadata" {
+        return Ok(0);
+    }
+    Ok(if large_original {
+        16 * 1024 * 1024
+    } else {
+        MAX_SAMPLE_BYTES
+    })
+}
 
 fn sample_url(raw: &str, post_id: i64) -> Result<Url, &'static str> {
     let id = u64::try_from(post_id).map_err(|_| "sample_url_invalid")?;
@@ -39,7 +53,13 @@ fn positive(value: &Value, field: &str, limit: u64) -> Result<u64, &'static str>
         .ok_or("sample_metadata_invalid")
 }
 
-async fn probe(client: &reqwest::Client, post_id: i64, output: &Path, variant: &str) -> Value {
+async fn probe(
+    client: &reqwest::Client,
+    post_id: i64,
+    output: &Path,
+    variant: &str,
+    max_bytes: usize,
+) -> Value {
     let started = Instant::now();
     let mut receipt = json!({"postId":post_id,"bodyVerified":false});
     let result = async {
@@ -51,8 +71,13 @@ async fn probe(client: &reqwest::Client, post_id: i64, output: &Path, variant: &
         receipt["metadataHttpStatus"] = json!(status.as_u16());
         providers::check_status(status,&mime).map_err(|_| "metadata_response")?;
         let body = providers::bounded_body(response,providers::MAX_METADATA_BYTES).await.map_err(|_| "metadata_body")?;
-        providers::lookup::parse_api(&body,key,Rating::Safe).map_err(|_| "metadata_identity_or_rating")?;
+        let parsed=providers::lookup::parse_api(&body,key,Rating::Safe).map_err(|_| "metadata_identity_or_rating")?;
         receipt["metadataSha256"] = json!(format!("{:x}",Sha256::digest(&body)));
+        if variant=="metadata" {
+            receipt["metadataOnly"]=json!(true);receipt["metadataContractVerified"]=json!(true);
+            receipt["parsedPostId"]=json!(parsed.post.post_id);receipt["parsedAggregateScore"]=json!(parsed.post.aggregate_score);
+            return Ok(());
+        }
         let metadata: Value = serde_json::from_slice(&body).map_err(|_| "metadata_json")?;
         let posts = metadata["posts"].as_array().filter(|posts| posts.len()==1).ok_or("metadata_shape")?;
         let post = &posts[0];
@@ -64,7 +89,7 @@ async fn probe(client: &reqwest::Client, post_id: i64, output: &Path, variant: &
         let route=Url::parse(raw).ok().and_then(|url|url.path_segments().and_then(|mut p|p.next()).map(str::to_owned));
         receipt["observedVariantRoute"]=json!(match route.as_deref(){Some("jpeg")=>"jpeg",Some("image")=>"image",Some("sample")=>"sample",_=>"other"});
         let url = match variant { "sample" => sample_url(raw,post_id)?, "jpeg" => jpeg_url(raw,post_id)?, _ => original_url(raw,post_id,post["md5"].as_str().ok_or("original_digest_missing")?, format)? };
-        let expected_bytes = positive(post,&if original { "file_size".into() } else { format!("{variant}_file_size") },MAX_SAMPLE_BYTES as u64)?;
+        let expected_bytes = positive(post,&if original { "file_size".into() } else { format!("{variant}_file_size") },max_bytes as u64)?;
         let width = positive(post,&if original { "width".into() } else { format!("{variant}_width") },16384)? as u32;
         let height = positive(post,&if original { "height".into() } else { format!("{variant}_height") },16384)? as u32;
         if u64::from(width)*u64::from(height)>64*1024*1024 {return Err("sample_dimensions_too_large");}
@@ -78,7 +103,7 @@ async fn probe(client: &reqwest::Client, post_id: i64, output: &Path, variant: &
         let mime = response.headers().get(reqwest::header::CONTENT_TYPE).and_then(|value| value.to_str().ok()).unwrap_or("").split(';').next().unwrap_or("").trim();
         receipt["bodyHttpStatus"] = json!(status.as_u16());
         if status!=reqwest::StatusCode::OK || !mime.eq_ignore_ascii_case(format.mime()) {return Err("image_response");}
-        let bytes = providers::bounded_body(response,MAX_SAMPLE_BYTES).await.map_err(|_| "sample_body")?;
+        let bytes = providers::bounded_body(response,max_bytes).await.map_err(|_| "sample_body")?;
         receipt["receivedBytes"] = json!(bytes.len());
         if bytes.len() as u64 != expected_bytes || !bytes.starts_with(format.magic()) {return Err("sample_size_or_magic");}
         if format == FileFormat::Png && !bytes.ends_with(b"\x00\x00\x00\x00IEND\xae\x42\x60\x82") {return Err("png_framing");}
@@ -113,11 +138,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let variant = std::env::args().nth(2).unwrap_or_else(|| "sample".into());
     if !matches!(
         variant.as_str(),
-        "sample" | "jpeg" | "original" | "original-png"
+        "sample" | "jpeg" | "original" | "original-png" | "metadata"
     ) {
-        return Err("只支持sample／jpeg／有界JPEG或PNG原文件正文复验".into());
+        return Err("只支持metadata／sample／jpeg／有界JPEG或PNG原文件正文复验".into());
     }
     let client = providers::client()?;
+    let large_original = match std::env::args().nth(4).as_deref() {
+        None => false,
+        Some("--large-original-jpeg") => true,
+        _ => return Err("未知正文原型选项".into()),
+    };
+    let max_bytes = body_limit(&variant, large_original)?;
     let ids = match std::env::args().nth(3) {
         None => vec![1270237, 1262252],
         Some(raw)
@@ -154,7 +185,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                             format,
                         )
                         .ok()?;
-                        positive(post, "file_size", MAX_SAMPLE_BYTES as u64).ok()?;
+                        positive(post, "file_size", max_bytes as u64).ok()?;
                     } else {
                         jpeg_url(post["jpeg_url"].as_str()?, id).ok()?;
                         positive(post, "jpeg_file_size", MAX_SAMPLE_BYTES as u64).ok()?;
@@ -173,13 +204,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .split(',')
                 .map(str::parse::<i64>)
                 .collect::<Result<Vec<_>, _>>()?;
-            if ids.len() != 2
-                || ids[0] == ids[1]
+            if !(ids.len() == 2 || (large_original || variant == "metadata") && ids.len() == 1)
+                || ids.len() == 2 && ids[0] == ids[1]
                 || ids
                     .iter()
                     .any(|id| !(1..=9_007_199_254_740_991).contains(id))
             {
-                return Err("只接受两个不同且有效的图片ID".into());
+                return Err(
+                    "只接受两个不同且有效的图片ID；纯元数据／较大JPEG原型允许单个ID".into(),
+                );
             }
             ids
         }
@@ -200,10 +233,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     fs::create_dir(&output)?;
     let mut results = Vec::new();
     for post_id in ids {
-        results.push(probe(&client, post_id, &output, &variant).await);
+        results.push(probe(&client, post_id, &output, &variant, max_bytes).await);
     }
     let report = json!({"capturedAtUnixSeconds":SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs(),
-        "method":"Rust anonymous HTTPS GET; no redirects/credentials/remote writes; fresh ID+Safe API v2 then validated files.yande.re variant URL; 8s connect/20s request; 2MiB metadata/8MiB body; bounded full JPEG decode",
+        "method":if variant=="metadata" {"Rust anonymous ID+Safe API v2 metadata only; normal shared provider numeric/identity/rating validation; no CDN/body request, redirects, credentials or remote writes; 8s connect/20s request and 2MiB metadata".to_owned()} else {format!("Rust anonymous HTTPS GET; no redirects/credentials/remote writes; fresh ID+Safe API v2 then validated files.yande.re variant URL; 8s connect/20s request; 2MiB metadata/{}MiB body; bounded full format-specific decode",max_bytes/(1024*1024))},
+        "bodyLimitBytes":max_bytes,"largeOriginalJpegPrototype":large_original,
         "variant":variant,
         "applicationChanged":false,"results":results});
     let text = serde_json::to_string_pretty(&report)?;
@@ -219,6 +253,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn larger_body_prototype_does_not_expand_sample_jpeg_or_png_budget() {
+        assert_eq!(body_limit("original", true).unwrap(), 16 * 1024 * 1024);
+        for variant in ["sample", "jpeg", "original-png"] {
+            assert!(body_limit(variant, true).is_err());
+            assert_eq!(body_limit(variant, false).unwrap(), MAX_SAMPLE_BYTES);
+        }
+    }
     #[test]
     fn jpeg_probe_only_accepts_the_declared_identity_on_the_dedicated_jpeg_route() {
         let valid = "https://files.yande.re/jpeg/0123456789abcdef0123456789abcdef/yande.re%201270237%20tag.jpg";

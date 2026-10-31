@@ -50,3 +50,17 @@ npm run rust -- build --release --locked --offline --manifest-path src-tauri/Car
 启动时将三个XDG变量分别指向上述专属目录，并设置 `WEBKIT_DISABLE_DMABUF_RENDERER=1 ANIMEWALLPAPER_SMOKE=pagination`。同一测试进程只在首次请求第二页时模拟失败；重测需要重新启动。普通开发／交付产物使用 `npm run tauri -- build --no-bundle -- --locked --offline` 重建，避免遗留测试特性。
 
 本轮无宿主依赖安装或系统配置修改；保留上述项目运行目录供复核，清理时仅处理确认属于本项目的目录。Flatpak、GNOME、Mac、真实分页完整性和性能预算未新增验收。
+# 2026-10-27 主列表明确操作后的焦点追加
+
+- 范围：M2-01／09，明确翻页／刷新成功定位首图，全重复页／有效空页定位对应提示，停止及取消回执失败定位停止／错误；主动移焦、打开弹窗、新查询换代与销毁优先。设置变化及后台读取不新增主动定位。
+- 类型检查0错误／0警告，分页／面板／主列表焦点共16项及检查调度4项通过；桌面工具37项通过（既有sqlite ResourceWarning保留）。原生用debug smoke，不改普通Release d0ab与旧阶段包。
+- 审批后桌面unlocked、窗口实际visible；独立XDG两批通过：`.tools/runtime/search-actions-2026-10-27-focus-a/proof.json`（26项，19次请求／4次取消）与`.tools/runtime/pagination-2026-10-27-focus-a/proof.json`（首次第二页故障、重试全重复页、第三页末页、前后页与离线返回）。同一程序`486297d0d4a1cf941978456fd05ef5a7c67dbbc238af8446c449fb5716b114a9`；源码副本及摘要在各自implementation／proof内。
+- 两批SQLite完整性及外键通过，保存规则／下载／本地收藏／账号镜像／同步记录最终均0；无源站请求或日常数据修改。合成事件不替代实体键盘、输入法、真实动态源站或跨平台验收。
+
+## 2026-10-27 等待读取时的键盘取消入口
+
+明确翻页／刷新进入慢请求时，布局完成后定位“停止读取”；快速完成、主动输入或打开弹窗优先。27项search-actions原生与17项分页／焦点、类型0错误警告、37项工具通过。原件与来源：`.tools/runtime/search-actions-2026-10-27-pending-focus-a/proof.json`，debug smoke `f54921b4224537cb5f731ef56e038b28a7274b80ccfbcbc691fa08fe68346bac`。合成事件／独立离线XDG，不替代实体键盘或真实源站；普通Release未改。
+
+## 2026-10-27 应用规则／查询历史后的结果落点
+
+原生反例在查询已成功应用为tattoo后仍无法定位首图，报告停在history-apply-focus，已保留`.tools/runtime/search-actions-2026-10-27-apply-red/report.json`。修复后规则／查询历史应用复用明确读取的等待／结果焦点，尊重主动移焦与代次。41项原生流程通过，24次读取／4次取消，规则创建、应用和清理均走真实本地Storage；原件与来源`.tools/runtime/search-actions-2026-10-27-apply-green/proof.json`。类型0错误警告、17项分页／焦点及13项保存搜索通过。附带关闭桌面工具导入审计夹具的SQLite连接，37项工具在ResourceWarning设为错误时通过；此前告警为该测试夹具，未据此宣称所有工具无资源问题。仅debug smoke／独立XDG，无源站或实体输入验收，普通Release保留。

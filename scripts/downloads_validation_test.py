@@ -8,10 +8,87 @@ from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from measure_downloads import audit_retry, audit_directory, audit_permission_failure, audit_external_backup, isolated_missing_external_source, isolated_readonly_directory, run
+from measure_downloads import DOWNLOAD_MARKERS, require_download_artifact, audit_retry, audit_directory, audit_permission_failure, audit_external_backup, isolated_missing_external_source, isolated_readonly_directory, run
 from recovery_profile_validation import audit_recovery_profiles
 from measure_download_open import audit as audit_open, matches_batch_viewer
+from measure_large_download_ui import require_artifacts as require_large_artifacts, valid_phase as valid_large_phase
+
+
+class DownloadArtifactTests(unittest.TestCase):
+    def test_normal_or_incomplete_program_is_rejected_before_desktop_or_output(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);binary=root/'program';output=root/'unused'
+            for body in [b'', b'ordinary', *[b'\0'.join(marker for marker in DOWNLOAD_MARKERS if marker!=missing) for missing in DOWNLOAD_MARKERS]]:
+                binary.write_bytes(body)
+                with patch('measure_downloads.require_unlocked_desktop') as desktop, patch('measure_downloads.subprocess.Popen') as process:
+                    with self.assertRaisesRegex(ValueError,'download_smoke_artifact_required'):run(binary,output)
+                    desktop.assert_not_called();process.assert_not_called();self.assertFalse(output.exists())
+
+    def test_snapshot_consumers_require_their_bound_source_protocol(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            binary=Path(temporary)/'program';binary.write_bytes(b'\0'.join(DOWNLOAD_MARKERS))
+            self.assertEqual(require_download_artifact(binary),hashlib.sha256(binary.read_bytes()).hexdigest())
+            with self.assertRaisesRegex(ValueError,'download_smoke_artifact_required'):require_download_artifact(binary,True)
+            binary.write_bytes(binary.read_bytes()+b'\0ANIMEWALLPAPER_SNAPSHOT_BASELINE_V1')
+            require_download_artifact(binary,True)
+
+    def test_arbitrary_or_existing_output_is_rejected_before_desktop(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);binary=root/'program';binary.write_bytes(b'\0'.join(DOWNLOAD_MARKERS))
+            with patch('measure_downloads.require_unlocked_desktop') as desktop:
+                with self.assertRaisesRegex(ValueError,'new_dedicated_download_output_required'):run(binary,root/'unused')
+                desktop.assert_not_called()
+            existing=root/'existing';existing.mkdir()
+            with patch('measure_downloads.RUNTIME',root),patch('measure_downloads.require_unlocked_desktop') as desktop:
+                with self.assertRaisesRegex(ValueError,'new_dedicated_download_output_required'):run(binary,existing)
+                desktop.assert_not_called()
+            self.assertEqual(list(existing.iterdir()),[])
+
+    def test_changed_copy_is_rejected_without_starting_process_or_business_directories(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);binary=root/'program';body=b'\0'.join(DOWNLOAD_MARKERS);binary.write_bytes(body)
+            output=root/'unused'
+            with patch('measure_downloads.RUNTIME',root),patch('measure_downloads.require_unlocked_desktop',return_value={'state':'unlocked'}), \
+                    patch('measure_downloads.shutil.copy2',side_effect=lambda source,target:target.write_bytes(body+b'changed')), \
+                    patch('measure_downloads.subprocess.Popen') as process:
+                with self.assertRaisesRegex(ValueError,'download_smoke_binary_changed'):run(binary,output)
+                process.assert_not_called();self.assertFalse((output/'data').exists())
+
+    def test_special_or_oversized_program_is_rejected_without_mapping(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);binary=root/'large'
+            with binary.open('wb') as stream:stream.truncate(512*1024*1024+1)
+            with patch('measure_downloads.mmap.mmap') as mapped:
+                with self.assertRaisesRegex(ValueError,'download_smoke_artifact_required'):require_download_artifact(binary)
+                mapped.assert_not_called()
+            if hasattr(os,'mkfifo'):
+                fifo=root/'fifo';os.mkfifo(fifo)
+                with self.assertRaisesRegex(ValueError,'download_smoke_artifact_required'):require_download_artifact(fifo)
+
+
+class LargeDownloadUiTests(unittest.TestCase):
+    def test_large_ui_requires_both_dedicated_protocols_before_launch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            binary=Path(directory)/'app';generator=Path(directory)/'generator'
+            generator.write_bytes(b'ANIMEWALLPAPER_BACKUP_SCALE_V1')
+            for data in (b'',b'ordinary',b'M0_SMOKE_START ANIMEWALLPAPER_DOWNLOAD_PROGRESS_LARGE_V1'):
+                binary.write_bytes(data)
+                with self.assertRaises(ValueError):require_large_artifacts(binary,generator)
+            binary.write_bytes(b'M0_SMOKE_START ANIMEWALLPAPER_DOWNLOAD_PROGRESS_LARGE_V1 ANIMEWALLPAPER_LARGE_DOWNLOAD_HISTORY_V1')
+            require_large_artifacts(binary,generator)
+            generator.write_bytes(b'ordinary')
+            with self.assertRaises(ValueError):require_large_artifacts(binary,generator)
+
+    def test_large_history_needs_its_own_successful_receipt(self):
+        phase={'timed_out':False,'exit_code':0,'receipt':{'passed':True,'posts':2,
+              'stage':'large-history-complete','connection':'generated-large-jpeg-history-ui'}}
+        check=lambda x:valid_large_phase(x,'large-history-complete','generated-large-jpeg-history-ui')
+        self.assertTrue(check(phase))
+        for change in ({'timed_out':True},{'exit_code':1},{'receipt':None}):self.assertFalse(check({**phase,**change}))
+        for change in ({'passed':1},{'stage':'backup-scale-complete'},{'posts':0},{'connection':'other'}):
+            self.assertFalse(check({**phase,'receipt':{**phase['receipt'],**change}}))
 
 
 class SystemOpenAuditTests(unittest.TestCase):
@@ -68,6 +145,20 @@ class RetryAuditTests(unittest.TestCase):
             connection.execute("CREATE TABLE downloads(task_id INTEGER PRIMARY KEY, site TEXT,post_id INTEGER,variant TEXT,destination TEXT,state TEXT,expected_bytes INTEGER,committed_bytes INTEGER,sha256 TEXT,needs_verification INTEGER)")
             for task_id in (1, 2):
                 connection.execute("INSERT INTO downloads VALUES(?, 'yandere',12,'preview',?,'completed',?,?,?,0)", (task_id,str(self.file),len(self.body),len(self.body),hashlib.sha256(self.body).hexdigest()))
+
+    def test_larger_original_jpeg_audit_does_not_expand_png_or_sample(self):
+        original=self.file.with_name('yandere-12-original.jpg');self.file.rename(original)
+        body=b'x'*(8*1024*1024+1);original.write_bytes(body)
+        with closing(sqlite3.connect(self.database)) as db,db:
+            db.execute("ALTER TABLE downloads ADD COLUMN format TEXT DEFAULT 'jpeg'")
+            db.execute("UPDATE downloads SET variant='original',destination=?,expected_bytes=?,committed_bytes=?,sha256=?",(str(original),len(body),len(body),hashlib.sha256(body).hexdigest()))
+        self.assertTrue(audit_retry(self.output,'original','jpeg')['passed'])
+        for variant,image_format,extension in [('sample','jpeg','jpg'),('original','png','png')]:
+            changed=self.directory/f'yandere-12-{variant}.{extension}';original.rename(changed)
+            with closing(sqlite3.connect(self.database)) as db,db:
+                db.execute('UPDATE downloads SET variant=?,format=?,destination=?',(variant,image_format,str(changed)))
+            with self.assertRaises(ValueError):audit_retry(self.output,variant,image_format)
+            changed.rename(original)
 
     def recovery_fixture(self):
         original=self.file.with_name('yandere-12-sample.jpg');self.file.rename(original)
