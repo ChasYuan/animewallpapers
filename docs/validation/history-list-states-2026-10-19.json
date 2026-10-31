@@ -1,0 +1,609 @@
+{
+  "date": "2026-10-19",
+  "tasks": [
+    "M2-09",
+    "M3-01",
+    "M3-03",
+    "M5-02"
+  ],
+  "passed": true,
+  "scope": "查询／查看历史本页读取状态及重试；真实SQLite与WebKit合成操作；不访问源站或日常数据。",
+  "native": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "b6fdad3829138027f4b7ba3f031385172a40b467793acb09c10548c3de4073c5",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 32,
+      "decoded": 0,
+      "stage": "history-list-states-complete",
+      "alert": "",
+      "connection": "real-history-storage-synthetic-read-faults-no-network"
+    },
+    "audit": {
+      "passed": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "search_history": 0,
+        "view_history": 0,
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "local_favorites": 0
+      }
+    }
+  },
+  "saved_reopen_regression": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "b6fdad3829138027f4b7ba3f031385172a40b467793acb09c10548c3de4073c5",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 3,
+      "decoded": 3,
+      "stage": "complete",
+      "alert": "",
+      "connection": "offline"
+    }
+  },
+  "first_attempt": {
+    "path": ".tools/runtime/history-list-states-2026-10-19-a/report.json",
+    "passed": false,
+    "reason": "测试夹具与启动默认查询的异步保存竞争，多一条查询历史；等待首次查询提交后重新验证通过，不归为生产失败。"
+  },
+  "checks": {
+    "svelte": "0 errors / 0 warnings",
+    "desktop_tools": 18,
+    "rust_clippy_all_targets_all_features": "passed",
+    "frontend_groups": [
+      "search",
+      "saved-search",
+      "viewer",
+      "account-check"
+    ],
+    "script_syntax": "passed",
+    "full_frontend_and_tools": "passed before follow-up; follow-up download and history tools rechecked",
+    "rust_all_features": {
+      "passed": 659,
+      "ignored": 13,
+      "scope": "历史列表主交付；后续下载故障注入扩展由原生两进程验证，生产Rust业务未改变。"
+    }
+  },
+  "source_snapshot": ".tools/runtime/history-list-source-2026-10-19",
+  "source_files": [
+    {
+      "path": "src/lib/SearchHistory.svelte",
+      "sha256": "09d05b05ba6e6a5a295c1acab6aff09f9114c5a203d9c71915e4292b98ba7329"
+    },
+    {
+      "path": "src/lib/ViewHistory.svelte",
+      "sha256": "fb32c7a444b8031630d7db505b07e3e31f410f49a3650cb78c73b1e69df46187"
+    },
+    {
+      "path": "src/lib/text.ts",
+      "sha256": "c30c966b6a8562c320c3ca29f8dc71a0c7f7775499fa6955666b1305f87ace9e"
+    },
+    {
+      "path": "src-tauri/src/lib.rs",
+      "sha256": "f31c6efde29cb98a67fe3826a2ffb4ba1d0c7f2584f3ab3d3bc8321b41f3bd1f"
+    },
+    {
+      "path": "src-tauri/src/history_list_validation.rs",
+      "sha256": "5536f7f83e8d787814d5fa4a172f6031ce254056a7a6838f93a877706c72660e"
+    },
+    {
+      "path": "scripts/webview-history-list-states.js",
+      "sha256": "88a73b04039deeeddcb8984e2958b569a4ab5d1250661e24144a9e7907c6dcb1"
+    },
+    {
+      "path": "scripts/measure_identity.py",
+      "sha256": "01b5dcd7e63692141a7ea3c074afe1ace20f888b15c0cd0d5721d047d82e398d"
+    },
+    {
+      "path": "scripts/desktop_test.py",
+      "sha256": "0eb8654a94f4cf4a4e89a66a832da86e7107c14b20f048b68d399e6ec8b15861"
+    },
+    {
+      "path": "package.json",
+      "sha256": "7867e88b8f5f1dfc7a3a6871e2b93f66338d878ea973d1d79177d75215b785b0"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801"
+    },
+    {
+      "path": "src-tauri/Cargo.lock",
+      "sha256": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f"
+    },
+    {
+      "path": "src-tauri/Cargo.toml",
+      "sha256": "8db0973017850cb802bc4fd1be7c6cc138524e17fc9cf0cfc1e1fe496450d806"
+    },
+    {
+      "path": "vite.config.ts",
+      "sha256": "82c74438e56345a5769f21ef8f8e9ce3e7e198ea04f063c52480d3b1ee289f26"
+    }
+  ],
+  "limitations": [
+    "非实体输入／真实IME／显示器最终呈现证据",
+    "未覆盖真实账号、源站或跨平台",
+    "当前target为smoke诊断构建，既有普通i包保留",
+    "清空由测试脚本明确操作隔离夹具，不涉及日常数据"
+  ],
+  "download_history_followup": {
+    "red_report": ".tools/runtime/download-history-clear-red-2026-10-19/report.json",
+    "red_stage": "download-history-clear-refresh-failure",
+    "red_passed": false,
+    "fix": "只在清理成功回执后立即撤销旧任务列表；刷新失败保留明确错误，不显示已删除记录或成功空列表。",
+    "native": {
+      "schema_version": 1,
+      "passed": true,
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "ff57b7bdabea8a7691696f56eea177177b8ab9ef5af5451f79dcb1374b28e01f",
+      "source_sha256": {
+        "scripts/measure_download_history.py": "a169b33a3e354968daece08842ff4dd40d59901ef901da7c6b66b53974738890",
+        "scripts/webview-download-history-smoke.js": "c6233e1d7bf330e3fadac047ecca43bb86cba18919c8d50f74b1147957bacd66",
+        "src/lib/Downloads.svelte": "c0b3f728f8e6986718a8dab1cf87c0c576191b7a8d8ff396b9dc8ad3a53edaa6",
+        "src/lib/download-state.ts": "81118417beb0e744db48197eb00eb96d4eb1abe96ff7400a7737db7eaa5402d6",
+        "src-tauri/src/downloads/manager/history.rs": "2e5ba35655d558097613f5f4889c8d7a3d16fe0afd8a4d8d8e649d9d03223c60",
+        "src-tauri/src/history_list_validation.rs": "f5fa22479fcd68bf9face94d9b0853d1c6adca8351a009e617de99a5bcfec527",
+        "src-tauri/src/downloads/manager/history_smoke.rs": "c0da4652d882993fa1ac5f9f350a189395c0bc69a57f2ed6e63ccf810a036574",
+        "src-tauri/src/downloads/manager/recovery.rs": "5249ebbf872a21546cd93972b08ee85f45a4979b5a4ba00d8a4290677444cf91",
+        "src-tauri/src/storage/download_tasks/history.rs": "63ec68d906daf4bc6939e539179e690657ff30085c66cbec95101f781138d43f",
+        "src-tauri/src/storage/download_tasks.rs": "d3684cffd469f8e7bc5f004abde9e7d6f4dae80581a1da6e9051f2dab93387e2",
+        "src-tauri/src/storage.rs": "07ccf340a94aa857ca9867ae999904290610224e0ed3f6f98c0c14392c9d8cc5",
+        "src-tauri/src/lib.rs": "b0024eaaaa3a09a49af77faa72032819e35ee258e5ed18dacf0bda34c8c2ce41"
+      },
+      "phases": [
+        {
+          "mode": "download-history",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "download-history-complete",
+            "alert": "",
+            "connection": "isolated-download-history-ui"
+          }
+        },
+        {
+          "mode": "download-history-restart",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "download-history-restart-complete",
+            "alert": "",
+            "connection": "isolated-download-history-ui"
+          }
+        }
+      ],
+      "audits": [
+        {
+          "passed": true,
+          "task_ids": [
+            3
+          ],
+          "image_count": 4,
+          "file_sha256": {
+            "yandere-1-preview.jpg": "dad9cd53f82359e6f53c8fec796d2ca9757acbc3e421c2cfd6d90342dad5994f",
+            "yandere-2-preview.jpg": "b3645e3bef00b01c1ef0a1007595dd0206176360daba5398843e5d9707087733",
+            "yandere-3-preview.jpg": "1e466ca620da3d53e996cb1652dd78a6dc8a91775c72a4e369995f17f7cc79b8",
+            "yandere-4-preview.jpg": "e6c379d47616ab395a2248d9a80f9db93a4be97bb636bce21bd3cc5fa5bb7de9"
+          },
+          "database_integrity": "ok",
+          "task_id_high_watermark": 4,
+          "unresolved_record_and_file_preserved": true,
+          "images_preserved": true,
+          "no_partial_files": true
+        },
+        {
+          "passed": true,
+          "task_ids": [
+            3,
+            5
+          ],
+          "image_count": 5,
+          "file_sha256": {
+            "yandere-1-preview.jpg": "dad9cd53f82359e6f53c8fec796d2ca9757acbc3e421c2cfd6d90342dad5994f",
+            "yandere-2-preview.jpg": "b3645e3bef00b01c1ef0a1007595dd0206176360daba5398843e5d9707087733",
+            "yandere-3-preview.jpg": "1e466ca620da3d53e996cb1652dd78a6dc8a91775c72a4e369995f17f7cc79b8",
+            "yandere-4-preview.jpg": "e6c379d47616ab395a2248d9a80f9db93a4be97bb636bce21bd3cc5fa5bb7de9",
+            "yandere-5-preview.jpg": "77ac4aad80d478ac4492c4e397f718d130c9de9e903db185b518051d3c630596"
+          },
+          "database_integrity": "ok",
+          "task_id_high_watermark": 5,
+          "unresolved_record_and_file_preserved": true,
+          "images_preserved": true,
+          "no_partial_files": true
+        }
+      ],
+      "scope": "isolated synthetic download records and actual JPEG/sentinel files; visible KDE WebView programmatic events; no network, daily data, physical input or other platforms"
+    },
+    "checks": {
+      "download_frontend_tests": 17,
+      "download_history_tools": 3,
+      "svelte": "0 errors / 0 warnings",
+      "strict_clippy": "passed",
+      "fmt": "passed"
+    },
+    "limitations": [
+      "隔离生成JPEG与合成未决任务；不访问CDN或真实账号。",
+      "两进程检查与SIGTERM，不代表实体关闭、物理掉电或跨平台。"
+    ]
+  },
+  "clear_notice_followup": {
+    "date": "2026-10-19",
+    "passed": true,
+    "behavior": "清空成功回执即时显示；其后读取失败同时显示读取错误，不把已完成清空说成失败；手动刷新后清除上次操作提示。",
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "e383b2135419856f3c8b9e7b1542f3b01714a68c75666c65e66ff240461a1f2b",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 34,
+        "decoded": 0,
+        "stage": "history-list-states-complete",
+        "alert": "",
+        "connection": "real-history-storage-synthetic-read-faults-no-network"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "search_history": 0,
+          "view_history": 0,
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "checks": {
+      "svelte": "0 errors / 0 warnings",
+      "saved_search_and_viewer_tests": "passed",
+      "desktop_tools": 19,
+      "script_syntax": "passed"
+    },
+    "source_snapshot": ".tools/runtime/history-clear-notice-source-2026-10-19",
+    "source_sha256": {
+      "src/lib/SearchHistory.svelte": "6e899c4d11a575df4127ccdec8bac5aa068a00460e1e0747362d4e5eb3761773",
+      "src/lib/ViewHistory.svelte": "09604f1109d9fb89148d3306ff249fba1f6a4f9a5c25f63f405927de4f185ee7",
+      "src/lib/text.ts": "b6d39b4ce01ba9202a7fdddc4e0d5d952b82f7322ec2d01b049cb11e9c94347b",
+      "scripts/webview-history-list-states.js": "38381bf29a615fea298f825c606ac933901bad693d52cc31064404f554a30dad",
+      "scripts/measure_identity.py": "3e80f5806f0ae993cc324ecf8b808a47f9fd4c9edea48072edf9aa66b06b5f58",
+      "scripts/desktop_test.py": "ba13db27ea5b90062b4d9e575891a2ef0d7140c312eff9eae310ffb34ed0811a"
+    },
+    "limits": [
+      "纯界面反馈，数据库／清理接口／源站契约未改变。",
+      "WebKit合成输入与独立SQLite；不是实体输入、真实账号或跨平台验收。"
+    ]
+  },
+  "clear_unknown_2026_10_21": {
+    "scope": "M2-09/M3-01，真实SQLite提交与合成丢回执，单项清空不自动重发；未知读回失败暂停清空、刷新恢复",
+    "red": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "421822613d311e635e205c11d294222a58e573d47f728dbbb8af8a15a89e366a",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 12,
+        "decoded": 0,
+        "stage": "search-history-clear-rejected",
+        "alert": "{\"message\":\"history-list-assertion\"}",
+        "connection": "real-history-storage-synthetic-read-faults-no-network"
+      },
+      "audit": {
+        "passed": false,
+        "failure": "history_list_unexpected_rows"
+      }
+    },
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "0192939d54bdb8b19f95ac0a5bd3493c9de8b62399f4806b7046b91f5f360648",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 52,
+        "decoded": 0,
+        "stage": "history-list-states-complete",
+        "alert": "",
+        "connection": "real-history-storage-synthetic-read-faults-no-network"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "search_history": 0,
+          "view_history": 0,
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "source_snapshot": ".tools/runtime/history-clear-source-2026-10-21",
+    "sources_sha256": {
+      "src/lib/SearchHistory.svelte": "a2a1c84c850424f746e5c6859a1ccc62eca671eb93cfb897e1306d9b43714a9b",
+      "src/lib/ViewHistory.svelte": "83a26c6bf8b75b1214fca431478143309c7b002e200db314a3e824bab52cd3ba",
+      "src/lib/text.ts": "c9bf2ad828fc58229a5abc215d8b5aaa1096dbaf73737da4e8b9996da86cbf9d",
+      "src-tauri/src/lib.rs": "cad2b6c5c9972bd84abeaa4c25a8ce406fc659d1b16f50e4841790eede8bb848",
+      "src-tauri/src/history_list_validation.rs": "3501b103ff7e3c7263585b314cb619e4990876e5efabd641c747e4275f657005",
+      "scripts/webview-history-list-states.js": "7101048bd2c59aec3749d3132fa71e9f8cc263442c67fb56e16ae825f97e7747",
+      "scripts/measure_identity.py": "3c8fb65cdf323ef2b40ebcc227fdfb71ff09fb6b80eeb224915eac9260825e24",
+      "scripts/desktop_test.py": "377b1ca7e6cb70a3d0f725d508bd6bef616b52cfed6eca3191e8b12e720bc6ab"
+    },
+    "checks": {
+      "types": "0 errors / 0 warnings",
+      "desktop_tools": 28,
+      "strict_clippy": "passed, existing vendor glib 34 warnings",
+      "fmt": "passed"
+    },
+    "limits": [
+      "合成WebView输入与IPC故障，非实体输入或真实磁盘故障",
+      "无源站、账号或日常数据操作",
+      "普通Release待本窗口集成，O包原件保留"
+    ]
+  },
+  "clear_feedback_2026_10_27": {
+    "date": "2026-10-27",
+    "scope": "Search/view history cancel review restores entry focus; clear success/error/unknown and readback failure focus matching feedback after readonly reload, active user focus wins. No storage/clearing semantics changed.",
+    "report": ".tools/runtime/history-list-states-2026-10-27-clear-focus-01/report.json",
+    "result": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "f1d1b57df5062930c6f5492ffc99c6c997d3cb46fcdd1cb93edaf3dacdede4fc",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 72,
+        "decoded": 0,
+        "stage": "history-list-states-complete",
+        "alert": "",
+        "connection": "real-history-storage-synthetic-read-faults-no-network"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "search_history": 0,
+          "view_history": 0,
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "checks": [
+      "72 native assertions, both real isolated SQLite histories cleaned; six business tables0 and integrity/FKs passed",
+      "Type0errors/warnings; embedded JS syntax and36 desktop tool tests passed"
+    ],
+    "source_sha256": {
+      "src/lib/SearchHistory.svelte": "c6461f784d97aa08f3e7e58d2ed27b1e351631d3ffd38e38b98122ceda28f8f9",
+      "src/lib/ViewHistory.svelte": "15d0aa7357844ed88377a4719f4db212c89aa697fab6932d28f493c121a5e256",
+      "scripts/webview-history-list-states.js": "7b2e164147ce65bbbffcbf419d93fcb187553ca0dfe0b8188f50da9047800713"
+    },
+    "limitations": [
+      "DOM input and synthetic failures; no daily history, real source or physical input"
+    ]
+  },
+  "integer_wire_2026_10_27": {
+    "passed": true,
+    "native": {
+      "passed": true,
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "3f6ea583a1b08f5b4eaa22df9371f70be24fd3b99b2e5153cadfe4c22d036780",
+      "source_sha256": {
+        "scripts/measure_history_integer.py": "f34ef669e26f5ad6db9d4e34a3fd4a3c0bf7a7aaca76414f45dbb6e8b9aa7da4",
+        "scripts/webview-history-integer.js": "93c193443224a5a339f2e0c53fb717473e60488b4ed469042f8a74c7326c63b1",
+        "src/lib/history-page.ts": "ff57c6cab3f4b2031ffafb5060df31f750953714b1cae4fdf6a46f98cf5316ff",
+        "src/lib/ViewHistory.svelte": "6bc3aea56b09a9f918ff3049e9cca9fca73d28ce2bbd6e52f2b067bc4ba91bde",
+        "src/lib/SearchHistory.svelte": "be5f5366d3108e8bdbc5a4eabde6973fdfe188c067501ef857ca0eae9a6dbb66",
+        "src/lib/contracts.ts": "5ea258a3b4dbcf61728037cb41b0ced926cc31015ff3b752956ac04d7607cb2b",
+        "src-tauri/src/storage/history.rs": "db889bcf0623b93255e609da3d4ec2d84632b799e180ce049c683ae38b52e3e3",
+        "src-tauri/src/storage/viewed.rs": "2d08d026ee374e6fbe2aa53ed2685fd29a9de32313e073414d704d741f602a37",
+        "src-tauri/src/storage/ipc_integer.rs": "f706d09ed51f2c062a98a9f943d8ada994cdc146e5b5bd9f9920fa7174ac183f",
+        "src-tauri/src/history_list_validation.rs": "c6b972d4e7b396d26440c41b172bf3872af9828ebc803dbb738340f8a0e6d97c",
+        "src-tauri/src/lib.rs": "5d5fb6bef19fd120696ffbce65634ddd1de02a559f58a19798f6ea504d3cb03d"
+      },
+      "phases": [
+        {
+          "mode": "history-integer-seed",
+          "case": "history-integer-seed",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 4,
+            "decoded": 0,
+            "stage": "history-integer-seed-complete",
+            "alert": "",
+            "connection": "lossless-history-ids-isolated-sqlite-no-network"
+          }
+        },
+        {
+          "mode": "history-integer-read",
+          "case": "history-integer-read",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 17,
+            "decoded": 0,
+            "stage": "history-integer-read-complete",
+            "alert": "",
+            "connection": "lossless-history-ids-isolated-sqlite-no-network"
+          }
+        },
+        {
+          "mode": "history-integer-restore",
+          "case": "history-integer-restore",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 17,
+            "decoded": 0,
+            "stage": "history-integer-restore-complete",
+            "alert": "",
+            "connection": "lossless-history-ids-isolated-sqlite-no-network"
+          }
+        }
+      ],
+      "audits": [
+        {
+          "passed": true,
+          "searches": 25,
+          "views": 25,
+          "numeric_database_snapshots_preserved": true,
+          "large_adjacent_post_ids_preserved": true,
+          "integrity": "ok",
+          "unrelated_business_counts": {
+            "posts": 0,
+            "local_favorites": 0,
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "saved_searches": 0
+          }
+        },
+        {
+          "passed": true,
+          "searches": 25,
+          "views": 25,
+          "numeric_database_snapshots_preserved": true,
+          "large_adjacent_post_ids_preserved": true,
+          "integrity": "ok",
+          "unrelated_business_counts": {
+            "posts": 0,
+            "local_favorites": 0,
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "saved_searches": 0
+          }
+        }
+      ],
+      "source_unchanged": true
+    },
+    "list_regression": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "3f6ea583a1b08f5b4eaa22df9371f70be24fd3b99b2e5153cadfe4c22d036780",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 72,
+        "decoded": 0,
+        "stage": "history-list-states-complete",
+        "alert": "",
+        "connection": "real-history-storage-synthetic-read-faults-no-network"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "search_history": 0,
+          "view_history": 0,
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "checks": {
+      "frontend_identity_tests": 4,
+      "fixture_tool_tests": 5,
+      "new_rust_wire_tests": 2,
+      "default_rust": {
+        "passed": 690,
+        "ignored": 13
+      },
+      "frontend_tools": "16 groups, 0 type errors or warnings",
+      "fmt_strict_clippy": "passed"
+    },
+    "scope": [
+      "两类历史ID／before与nextBefore采用已有数字／十进制字符串无损IPC，查看历史图片ID／总分另设专用wire序列化，原ViewedPost数字数据库格式及schema不变",
+      "旧JSON相邻大ID在JavaScript合并的负对照；实际SQLite 25查询／25查看升为大ID，首两查看含相邻2^53／2^53+1与i64::MIN",
+      "真实IPC／DOM 4／17／17项三阶段、两次重启后20＋5分页与精确身份；大图片ID明确不能重开且原记录保留、0网络",
+      "两次原始查看快照字节／数字类型、查询集合／大ID、库完整性与六业务表0审计",
+      "原历史72项读取故障／清空未知／焦点回归与最终业务零行通过；旧错误页查看按钮暂停"
+    ],
+    "limitations": [
+      "非实体输入、跨平台或日常数据库验收；旧格式负对照为JSON解析，不冒称运行旧GUI已崩溃",
+      "正常查询启动可提升最近一次记录的ID，审计允许这一已有行为，但查看快照原字节和完整查询集合不变",
+      "普通Release d0ab3872…62dee仍为安全补丁节点，不含随后历史IPC／测量器改动；本批仅debug smoke，不自动重建／归档",
+      "共享账号ViewedPost契约保持原样，本批仅修复本地历史wire，不扩大账号或源站数值能力"
+    ]
+  }
+}

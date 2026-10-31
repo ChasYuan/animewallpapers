@@ -4,6 +4,7 @@
   import type { Site } from './contracts';
   import { nextIdentityCheck, identityError } from './account-check';
   import { text } from './text';
+  import { guardFormComposition } from './form-composition';
   let { initialSite, onclose }: { initialSite: Site; onclose: () => void } = $props();
   let dialog: HTMLDialogElement;
   let passwordInput: HTMLInputElement;
@@ -56,8 +57,8 @@
 <dialog bind:this={dialog} class="account-panel" aria-labelledby="account-check-title" oncancel={cancel} onclose={() => { cancel(); onclose(); }}>
   <div class="panel-heading"><h2 id="account-check-title">{text.accountCheck}</h2><button class="circle-button" data-action="close-account" aria-label={text.close} onclick={close}>×</button></div>
   <p class="notice">{scope === 'semantics' ? text.accountSemanticsHint : scope === 'collection' ? text.accountCollectionHint : text.accountCheckHint}</p>
-  <form onsubmit={check} autocomplete="off">
-    <label>{text.site}<select data-setting="account-site" bind:value={site} disabled={busy} onchange={changeSite}><option value="yandere">yande.re</option><option value="konachan">Konachan</option></select></label>
+  <form use:guardFormComposition onsubmit={check} autocomplete="off">
+    <label>{text.site}<select data-setting="account-site" bind:value={site} disabled={busy} onchange={changeSite}><option value="yandere">yande.re</option><option value="konachan" disabled>Konachan · 暂不可用</option></select></label>
     <label>{text.accountCheckScope}<select data-setting="account-scope" bind:value={scope} disabled={busy} onchange={changeScope}><option value="identity">{text.accountCheckSubmit}</option><option value="collection">{text.accountCollectionSubmit}</option><option value="semantics">{text.accountSemanticsSubmit}</option></select></label>
     {#if site === 'konachan'}<p role="status" class="notice">{text.accountSiteUnavailable}</p>{/if}
     <label>{text.accountUsername}<input bind:this={usernameInput} data-setting="account-username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="128" required disabled={busy || site !== 'yandere'} /></label>

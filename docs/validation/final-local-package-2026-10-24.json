@@ -1,0 +1,98 @@
+{
+  "date": "2026-10-24",
+  "ordinary_a": {
+    "binary_sha256": "8a43c0873f1de3491223ccb62396bee6adcea8d8f77cd21af04c389494268944",
+    "scope": "account verification binding and IME confirm key fix; does not include pagination probe",
+    "upgrade_report": ".tools/runtime/trial-upgrade-c-to-a-2026-10-24/report.json"
+  },
+  "ordinary_b": {
+    "binary_sha256": "5e67b81d91da0cf4f1cd8ffafbc6f66d0f1fa8670782baee985f24fab5848afd",
+    "archive": ".tools/trials/animewallpapers-local-trial-2026-10-24-b.tar.gz",
+    "archive_sha256": "c1110c09acc5045c9871b9cb92100f43f97e22b92f3b0c595ccfacae2819df45",
+    "archive_bytes": 8656515,
+    "files": 23,
+    "runtime_metadata": ".tools/runtime/system-runtime-2026-10-24-b.json",
+    "frontend_audit": ".tools/runtime/frontend-bundle-audit-2026-10-24-b/report.json",
+    "upgrade_report": ".tools/runtime/trial-upgrade-a-to-b-2026-10-24/report.json",
+    "validation": {
+      "ordinary_rust_passed": 632,
+      "all_features_rust_passed": 673,
+      "ignored_each": 13,
+      "frontend_and_tools": "passed",
+      "native_report": ".tools/runtime/account-samples-pagination-final-2026-10-24/report.json",
+      "synthetic_pagination_cases": 9,
+      "original_post_routes": 10
+    },
+    "known_implementation_error": "Pagination probe wrongly used legacy fav query while UI claimed website favorites. Not recommended for website-favorites contract verification; correction underway. No business writes from probe.",
+    "user_result": "legacy fav query returned short empty first page; not evidence that website favorites are empty"
+  },
+  "limitations": [
+    "No complete collection, source writeback, real expiry, physical IME, full license review or cross-platform acceptance.",
+    "Static runtime metadata is distinct from blocked actual process mapping provenance."
+  ],
+  "progress": {
+    "local_percent_approx": 65,
+    "long_term_percent_approx": 50,
+    "remaining_effective_days": [
+      15,
+      26
+    ],
+    "confidence": "low"
+  },
+  "ordinary_c": {
+    "binary_sha256": "052b2658ccd2954a19138a24e50a88db79f1c18f0e464e64b696e1b7e196df51",
+    "archive": ".tools/trials/animewallpapers-local-trial-2026-10-24-c.tar.gz",
+    "archive_sha256": "8ac20c5d50f2e5e08e5a7570ead0960e6fee6612d01fb610ae66b9982aec6eed",
+    "archive_bytes": 8645813,
+    "files": 23,
+    "runtime_metadata": ".tools/runtime/system-runtime-2026-10-24-c.json",
+    "frontend_audit": ".tools/runtime/frontend-bundle-audit-2026-10-24-c/report.json",
+    "upgrade_report": ".tools/runtime/trial-upgrade-a-to-c-2026-10-24/report.json",
+    "validation": {
+      "ordinary_rust_passed": 632,
+      "all_features_rust_passed": 673,
+      "ignored_each": 13,
+      "frontend_and_tools": "passed",
+      "native_report": ".tools/runtime/account-samples-score3-2026-10-24/report.json",
+      "synthetic_pagination_cases": 10,
+      "original_post_routes": 10
+    },
+    "real_user_feedback": "24/24/24,72 posts, scores3, unmapped0; not full collection",
+    "supersedes_b_query_error": true
+  },
+  "ordinary_d": {
+    "binary_sha256": "6b301871ae5bba7d7f6b23522c2ae12a7ac727e3ca5d04426fa80fc42b2a5154",
+    "archive": ".tools/trials/animewallpapers-local-trial-2026-10-24-d.tar.gz",
+    "archive_sha256": "543c66bd744f39b9f9363b04a395ada6e25f6e3735ef63b2802164d1e67d1497",
+    "archive_bytes": 8655977,
+    "files": 23,
+    "archive_member_hashes_checked": true,
+    "runtime_metadata": ".tools/runtime/system-runtime-2026-10-24-d.json",
+    "frontend_audit": ".tools/runtime/frontend-bundle-audit-2026-10-24-d/report.json",
+    "upgrade_report": ".tools/runtime/trial-upgrade-c-to-d-2026-10-24/report.json",
+    "validation": {
+      "ordinary_rust_passed": 638,
+      "all_features_rust_passed": 679,
+      "ignored_each": 13,
+      "frontend_and_tools": "passed",
+      "format_and_strict_clippy": "passed",
+      "native_first_report": ".tools/runtime/account-samples-continuation-2026-10-24/report.json",
+      "native_final_wait_fix": {
+        "passed": true,
+        "report": ".tools/runtime/account-samples-continuation-wait-fixed-2026-10-24/report.json",
+        "account_list_report": ".tools/runtime/account-list-states-continuation-2026-10-24/report.json"
+      }
+    },
+    "user_readonly_feedback": "48→96 with continue button, then432 at batch limit; user stopped due to collection size. No short/end page observed.",
+    "scope": "Explicit two-page chunks within current in-memory account; original limited scan token and first/last boundary recheck; no source writeback or full stable-snapshot authority"
+  },
+  "pause": {
+    "date": "2026-10-24",
+    "reason": "User quota threshold reached: primary remaining10%, weekly remaining85%",
+    "development": "paused; no new implementation after threshold",
+    "ordinary_target": "Restored atomically from hash-verified ordinary D package after in-flight native tests completed; CLI build-info confirmed",
+    "generated_dist": "Last produced by smoke build; ignored output, not ordinary artifact. Regenerate before any later bundle audit, do not claim current dist matches ordinary binary.",
+    "running_user_app": "Own session73163 ordinary D remains open; memory credentials not inspected",
+    "next": "After explicit resume, continue M4-02 actual short-page completion and expiry/account scope/missing-state authority.432 observed is partial. No source writes authorized."
+  }
+}

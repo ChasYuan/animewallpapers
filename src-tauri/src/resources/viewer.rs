@@ -10,20 +10,45 @@ pub enum ViewerVariant {
 
 pub(crate) const MAX_VIEWER_DIMENSION: u32 = 4096;
 pub(crate) const MAX_VIEWER_PIXELS: u64 = 16 * 1024 * 1024;
-pub(super) fn validate_body(
+pub(crate) struct ViewerBudget {
+    pub bytes: usize,
+    pub dimension: u32,
+    pub pixels: u64,
+}
+impl ViewerBudget {
+    pub fn allows(&self, bytes: u64, width: u32, height: u32) -> bool {
+        bytes > 0
+            && bytes <= self.bytes as u64
+            && width > 0
+            && height > 0
+            && width <= self.dimension
+            && height <= self.dimension
+            && u64::from(width) * u64::from(height) <= self.pixels
+    }
+}
+pub(crate) fn budget(kind: ViewerVariant, format: crate::core::image::FileFormat) -> ViewerBudget {
+    if kind == ViewerVariant::Original && format == crate::core::image::FileFormat::Jpeg {
+        ViewerBudget {
+            bytes: providers::sample::MAX_ORIGINAL_JPEG_BYTES,
+            dimension: 6144,
+            pixels: 24 * 1024 * 1024,
+        }
+    } else {
+        ViewerBudget {
+            bytes: providers::sample::MAX_SAMPLE_BYTES,
+            dimension: MAX_VIEWER_DIMENSION,
+            pixels: MAX_VIEWER_PIXELS,
+        }
+    }
+}
+pub(crate) fn validate_body(
     body: &[u8],
     format: crate::core::image::FileFormat,
     expected: (u32, u32),
+    kind: ViewerVariant,
 ) -> Result<(), AppError> {
     let invalid = || AppError::new("download_integrity", "高清正文尺寸或格式与声明不符");
-    if body.is_empty()
-        || body.len() > providers::sample::MAX_SAMPLE_BYTES
-        || expected.0 == 0
-        || expected.1 == 0
-        || expected.0 > MAX_VIEWER_DIMENSION
-        || expected.1 > MAX_VIEWER_DIMENSION
-        || u64::from(expected.0) * u64::from(expected.1) > MAX_VIEWER_PIXELS
-    {
+    if !budget(kind, format).allows(body.len() as u64, expected.0, expected.1) {
         return Err(invalid());
     }
     let mut limits = image::Limits::default();
@@ -147,16 +172,10 @@ impl Resources {
                 post.site == crate::core::Site::Yandere && post.post_id == sample.post_id
             });
         if !valid_post
-            || sample.bytes == 0
-            || sample.bytes > providers::sample::MAX_SAMPLE_BYTES as u64
+            || !budget(kind, sample.format).allows(sample.bytes, sample.width, sample.height)
             || (kind != ViewerVariant::Original
                 && sample.format != crate::core::image::FileFormat::Jpeg)
             || (kind == ViewerVariant::Original && sample.md5.is_none())
-            || sample.width == 0
-            || sample.height == 0
-            || sample.width > MAX_VIEWER_DIMENSION
-            || sample.height > MAX_VIEWER_DIMENSION
-            || u64::from(sample.width) * u64::from(sample.height) > MAX_VIEWER_PIXELS
         {
             return Err(AppError::new(
                 "sample_unavailable",
@@ -182,6 +201,7 @@ impl Resources {
             resource.clone(),
             Arc::new(Lease {
                 entry: Arc::new(Entry {
+                    authority: None,
                     generation: parent.generation,
                     source: Source::ViewerImage {
                         image: sample,
@@ -203,10 +223,75 @@ impl Resources {
 mod tests {
     use super::*;
     #[test]
+    fn only_original_jpeg_expands_bytes_dimensions_and_pixels() {
+        use crate::core::image::FileFormat;
+        for kind in [
+            ViewerVariant::Sample,
+            ViewerVariant::Jpeg,
+            ViewerVariant::Original,
+        ] {
+            for format in [FileFormat::Jpeg, FileFormat::Png] {
+                let limits = budget(kind, format);
+                let large = kind == ViewerVariant::Original && format == FileFormat::Jpeg;
+                assert_eq!(limits.allows(9_343_190, 4962, 3508), large);
+                assert_eq!(limits.allows(16 * 1024 * 1024, 6144, 4096), large);
+                for (bytes, width, height) in [
+                    (16 * 1024 * 1024 + 1, 32, 24),
+                    (1, 6145, 1),
+                    (1, 6144, 4097),
+                    (0, 32, 24),
+                    (1, 0, 24),
+                ] {
+                    assert!(!limits.allows(bytes, width, height));
+                }
+            }
+        }
+    }
+    #[test]
+    fn larger_jpeg_actual_header_and_complete_decode_use_variant_budget() {
+        use crate::core::image::FileFormat;
+        let image = image::RgbImage::from_pixel(4962, 3508, image::Rgb([72, 114, 159]));
+        let mut body = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut body, 80)
+            .encode_image(&image)
+            .unwrap();
+        assert!(
+            validate_body(
+                &body,
+                FileFormat::Jpeg,
+                (4962, 3508),
+                ViewerVariant::Original
+            )
+            .is_ok()
+        );
+        for kind in [ViewerVariant::Sample, ViewerVariant::Jpeg] {
+            assert!(validate_body(&body, FileFormat::Jpeg, (4962, 3508), kind).is_err());
+        }
+        assert!(
+            validate_body(
+                &body,
+                FileFormat::Jpeg,
+                (4961, 3508),
+                ViewerVariant::Original
+            )
+            .is_err()
+        );
+        body.truncate(body.len() / 2);
+        assert!(
+            validate_body(
+                &body,
+                FileFormat::Jpeg,
+                (4962, 3508),
+                ViewerVariant::Original
+            )
+            .is_err()
+        );
+    }
+    #[test]
     fn actual_png_header_is_checked_before_full_decode_and_never_expands_display_budget() {
         use crate::core::image::FileFormat;
         let (_, _, png) = with_variant(ViewerVariant::Original, FileFormat::Png);
-        assert!(validate_body(&png, FileFormat::Png, (32, 24)).is_ok());
+        assert!(validate_body(&png, FileFormat::Png, (32, 24), ViewerVariant::Original).is_ok());
         let mut broken = png.clone();
         let idat = broken
             .windows(4)
@@ -220,22 +305,32 @@ mod tests {
             (32, 24)
         );
         assert!(
-            validate_body(&broken, FileFormat::Png, (16, 16))
+            validate_body(&broken, FileFormat::Png, (16, 16), ViewerVariant::Original)
                 .unwrap_err()
                 .message
                 .contains("尺寸")
         );
         assert!(
-            validate_body(&broken, FileFormat::Png, (32, 24))
+            validate_body(&broken, FileFormat::Png, (32, 24), ViewerVariant::Original)
                 .unwrap_err()
                 .message
                 .contains("完整解码")
         );
-        assert!(validate_body(&png[..33], FileFormat::Png, (32, 24)).is_err());
+        assert!(
+            validate_body(
+                &png[..33],
+                FileFormat::Png,
+                (32, 24),
+                ViewerVariant::Original
+            )
+            .is_err()
+        );
         for expected in [(4097, 1), (1, 4097), (0, 24), (32, 0)] {
-            assert!(validate_body(&png, FileFormat::Png, expected).is_err());
+            assert!(
+                validate_body(&png, FileFormat::Png, expected, ViewerVariant::Original).is_err()
+            );
         }
-        assert!(validate_body(&png, FileFormat::Jpeg, (32, 24)).is_err());
+        assert!(validate_body(&png, FileFormat::Jpeg, (32, 24), ViewerVariant::Original).is_err());
     }
     #[test]
     fn static_alpha_and_sixteen_bit_png_are_bounded_and_animated_png_is_not_opened() {
@@ -256,7 +351,15 @@ mod tests {
             image
                 .write_to(&mut cursor, image::ImageFormat::Png)
                 .unwrap();
-            assert!(validate_body(&cursor.into_inner(), FileFormat::Png, (2, 2)).is_ok());
+            assert!(
+                validate_body(
+                    &cursor.into_inner(),
+                    FileFormat::Png,
+                    (2, 2),
+                    ViewerVariant::Original
+                )
+                .is_ok()
+            );
         }
         let animated = include_bytes!("../../fixtures/viewer-animation.png");
         assert!(
@@ -266,7 +369,7 @@ mod tests {
                 .unwrap()
         );
         assert!(
-            validate_body(animated, FileFormat::Png, (2, 2))
+            validate_body(animated, FileFormat::Png, (2, 2), ViewerVariant::Original)
                 .unwrap_err()
                 .message
                 .contains("静态PNG")
@@ -440,7 +543,7 @@ mod tests {
     }
 
     #[test]
-    fn all_variants_share_one_display_budget_and_reject_untrusted_or_missing_identity() {
+    fn variants_use_scoped_display_budgets_and_reject_untrusted_or_missing_identity() {
         use crate::core::image::FileFormat;
         for kind in [ViewerVariant::Jpeg, ViewerVariant::Original] {
             let (r, token, _) = with_variant(kind, FileFormat::Jpeg);
@@ -449,7 +552,8 @@ mod tests {
             } else {
                 &r.originals
             };
-            images.lock().unwrap().get_mut(&token).unwrap().width = 4097;
+            images.lock().unwrap().get_mut(&token).unwrap().width =
+                budget(kind, FileFormat::Jpeg).dimension + 1;
             assert!(r.acquire_viewer_image(&token, kind).is_err());
             images.lock().unwrap().get_mut(&token).unwrap().width = 32;
             images.lock().unwrap().get_mut(&token).unwrap().post_id += 1;
@@ -459,6 +563,10 @@ mod tests {
             assert!(r.acquire_viewer_image(&token, kind).is_err());
             r.release_preview(&lease);
             if kind == ViewerVariant::Original {
+                let bytes = images.lock().unwrap().get(&token).unwrap().bytes;
+                images.lock().unwrap().get_mut(&token).unwrap().bytes = 16 * 1024 * 1024 + 1;
+                assert!(r.acquire_viewer_image(&token, kind).is_err());
+                images.lock().unwrap().get_mut(&token).unwrap().bytes = bytes;
                 images.lock().unwrap().get_mut(&token).unwrap().md5 = None;
                 assert!(r.acquire_viewer_image(&token, kind).is_err());
             }

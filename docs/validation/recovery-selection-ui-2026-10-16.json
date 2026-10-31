@@ -175,5 +175,341 @@
     }
   ],
   "fixture_preserved": true,
-  "scope": "isolated KDE visible DOM and explicit smoke-only selector; no production switching, daily data, network, physical input, power loss or other platform validation"
+  "scope": "isolated KDE visible DOM and explicit smoke-only selector; no production switching, daily data, network, physical input, power loss or other platform validation",
+  "wall_clock_confirmation_2026_10_26": {
+    "scope": "M5-02恢复选择／孤立pending清理的5分钟确认期限。",
+    "failure": "/tmp/animewallpaper-selection-clock-red.log: monotonic-only proof accepted a constructed wall-expired selection",
+    "changes": "原单调期限及签发墙钟同时有效；过期或早于签发时消费当前令牌并拒绝。只有新审阅可继续选择／丢弃pending。",
+    "checks": {
+      "selection_unit": "25 passed,2 ignored; new test covers select/discard × expired/preissue, both DB byte identities, pending preservation, single use and fresh confirmation",
+      "full_rust": "664 passed,13 ignored",
+      "fmt_check": "passed",
+      "strict_clippy": "passed"
+    },
+    "native": {
+      "schema_version": 4,
+      "confirmation_fault": null,
+      "passed": true,
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "d9dea7add4ac32f1593d0ac44403caef63d33637ebac2b3179f180b1a4c414b5",
+      "source_sha256": {
+        "scripts/measure_recovery_selection.py": "e2f8b0b506f3325c7d9b3151dfca0de09c41f5bf48ca81ee097b0abba183b63d",
+        "scripts/webview-recovery-selection-smoke.js": "bca9f09d3133790e08454c473a76e8bca33eab6fcf7ba0bfc2c2d30520cb8953",
+        "src-tauri/src/lib.rs": "11106baad119c9e44a77064ab20cac90fd138823dfdf385f1e22d7a0041857bf",
+        "src-tauri/src/storage.rs": "07ccf340a94aa857ca9867ae999904290610224e0ed3f6f98c0c14392c9d8cc5",
+        "src-tauri/src/storage/startup.rs": "c3ce3d8dfe4bbef15905573583040aaeef02041814da3f07a74fe8026d196665",
+        "src-tauri/src/storage/snapshots.rs": "c378c537ae94b3ccc5cd24568d97c18810ff1299ed6d7afeb58a2c6c0e18638d",
+        "src-tauri/src/core.rs": "3bfb757f3a47cd5aa3a0e0bcff567c11bcd5307f8d42f05149bf58370fa5195d",
+        "src-tauri/src/core/recovery.rs": "ba207a9316e14f611c7fd84c79d4b0cac283d9c712631f4411dadb04c7cebe4e",
+        "src-tauri/src/storage/snapshots/profiles.rs": "3c626fdd4843fac2d192d7f37911a188c8277453321aee4cd89dc3e53ae86058",
+        "src-tauri/src/storage/snapshots/profiles/selection.rs": "bac7a5dabedb1bdf24c68c1d8b3f9616023193544afe7a6402bf04561e2d1620",
+        "src-tauri/src/storage/snapshots/profiles/selection/controller.rs": "e1a24f6a96b02c11fda60842bd47d794945d98906b72836b0c3c41ebe886985f",
+        "src/lib/RecoverySelection.svelte": "e476fd3f45c46a1f310a6342fc715cd8a1b0b4a46069bc36cbd948dcef8f0af6",
+        "src/lib/DatabaseSnapshots.svelte": "5fd79db11a08d005ef2000abd027ee7f7b0a094105ac8e2dadc80b69d3fcc556",
+        "src/lib/recovery-selection.ts": "976f048b2a22c4a2dfc34ca58d1e3e547302ad415129082115d4ea469f7020d7",
+        "src/lib/snapshots.ts": "8f1ec03ddd4a0c1d37cd414e1510ba93610a3391dbcb6d872e4b9fc9b6335538",
+        "src/lib/contracts.ts": "9d83e4dc36f3d750e96f0ebabae934171b37db5524897a21352c7b970c8097ad",
+        "src/lib/text.ts": "1dfb4a50ac6629ffd835bd13c1d6d2388e8f9b0bcdfe4a9ca7560d4c75546d3a",
+        "src-tauri/Cargo.toml": "8db0973017850cb802bc4fd1be7c6cc138524e17fc9cf0cfc1e1fe496450d806",
+        "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f"
+      },
+      "phases": [
+        {
+          "mode": "recovery-selection-create",
+          "case": "recovery-selection-create",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-create-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          }
+        },
+        {
+          "mode": "recovery-selection-open",
+          "case": "recovery-selection-open",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-open-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          }
+        },
+        {
+          "mode": "recovery-selection-reopen",
+          "case": "recovery-selection-reopen",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-reopen-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          }
+        },
+        {
+          "mode": "recovery-selection-original",
+          "case": "recovery-selection-original",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-original-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          }
+        },
+        {
+          "mode": "recovery-selection-reject",
+          "case": "corrupt-selection",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-reject-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          },
+          "databases_preserved": true,
+          "selection_preserved": true
+        },
+        {
+          "mode": "recovery-selection-reject",
+          "case": "missing-profile",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-reject-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          },
+          "databases_preserved": true,
+          "selection_preserved": true
+        },
+        {
+          "mode": "recovery-selection-reject",
+          "case": "replaced-directory",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-reject-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          },
+          "databases_preserved": true,
+          "selection_preserved": true
+        },
+        {
+          "mode": "recovery-selection-repair",
+          "case": "final-recovery-selection-repair",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-repair-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          }
+        },
+        {
+          "mode": "recovery-selection-repaired-open",
+          "case": "final-recovery-selection-repaired-open",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-repaired-open-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          }
+        },
+        {
+          "mode": "recovery-selection-original",
+          "case": "final-recovery-selection-original",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-original-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          }
+        },
+        {
+          "mode": "recovery-selection-pending",
+          "case": "final-recovery-selection-pending",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-pending-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          }
+        },
+        {
+          "mode": "recovery-selection-empty",
+          "case": "recovery-selection-empty",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-empty-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          },
+          "no_database_created_during_review": true
+        },
+        {
+          "mode": "recovery-selection-empty-start",
+          "case": "recovery-selection-empty-start",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "recovery-selection-empty-start-complete",
+            "alert": "",
+            "connection": "explicit-selection-review-and-controlled-startup"
+          },
+          "empty_start_valid": true
+        }
+      ],
+      "audits": [
+        {
+          "mode": "recovery-selection-create",
+          "original": {
+            "database_integrity": "ok",
+            "rating": "safe",
+            "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+            "directory_permission_revoked": true
+          },
+          "copy": {
+            "database_integrity": "ok",
+            "rating": "safe",
+            "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+            "directory_permission_revoked": true
+          },
+          "paths_consistent": true
+        },
+        {
+          "mode": "recovery-selection-open",
+          "original": {
+            "database_integrity": "ok",
+            "rating": "safe",
+            "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+            "directory_permission_revoked": true
+          },
+          "copy": {
+            "database_integrity": "ok",
+            "rating": "explicit",
+            "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+            "directory_permission_revoked": true
+          },
+          "paths_consistent": true
+        },
+        {
+          "mode": "recovery-selection-reopen",
+          "original": {
+            "database_integrity": "ok",
+            "rating": "safe",
+            "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+            "directory_permission_revoked": true
+          },
+          "copy": {
+            "database_integrity": "ok",
+            "rating": "explicit",
+            "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+            "directory_permission_revoked": true
+          },
+          "paths_consistent": true
+        },
+        {
+          "mode": "recovery-selection-original",
+          "original": {
+            "database_integrity": "ok",
+            "rating": "safe",
+            "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+            "directory_permission_revoked": true
+          },
+          "copy": {
+            "database_integrity": "ok",
+            "rating": "explicit",
+            "image_sha256": "cc3b46d89b61938d518359977b387b61cf9b42d35ba8bd7d105f381c8f9d13b7",
+            "directory_permission_revoked": true
+          },
+          "paths_consistent": true
+        }
+      ],
+      "fixture_preserved": true,
+      "selector": "production review/confirm UI and fail-closed startup",
+      "scope": "production selection and startup paths in isolated KDE visible DOM; no daily data, network, physical input, power loss or other platform validation",
+      "sources_unchanged": true
+    },
+    "source_sha256": "e1a24f6a96b02c11fda60842bd47d794945d98906b72836b0c3c41ebe886985f",
+    "limits": [
+      "Offline times constructed in private tests; no host clock changes or system suspend.",
+      "13 native phases use known Sample fixture copies and synthetic DOM events in KDE X11; not physical input, real power loss or other-platform proof.",
+      "Ordinary Release/D unchanged, no new stage package, daily data, installation, shared configuration, commits or publication."
+    ]
+  }
 }

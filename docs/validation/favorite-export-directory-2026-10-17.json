@@ -1,0 +1,525 @@
+{
+  "passed": true,
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "cd4244b8e9e720ccbb7f536c9803ddc7186f73a1a676938bc4263d8799dad5e3",
+  "phases": [
+    {
+      "mode": "favorites-export-directory-save",
+      "case": "favorites-export-directory-save",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 3,
+        "decoded": 3,
+        "stage": "favorites-export-directory-save-complete",
+        "alert": "",
+        "connection": "native-export-directory-synthetic-response"
+      }
+    },
+    {
+      "mode": "favorites-export-directory-cancel",
+      "case": "favorites-export-directory-cancel",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 3,
+        "decoded": 3,
+        "stage": "favorites-export-directory-cancel-complete",
+        "alert": "",
+        "connection": "native-export-directory-synthetic-response"
+      }
+    },
+    {
+      "mode": "favorites-export-directory-restore",
+      "case": "favorites-export-directory-restore",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 3,
+        "decoded": 3,
+        "stage": "favorites-export-directory-restore-complete",
+        "alert": "",
+        "connection": "native-export-directory-synthetic-response"
+      }
+    }
+  ],
+  "source_sha256": {
+    "scripts/measure_favorite_export_directory.py": "a033d579f6bf682ea1f3b3b1fedddaeab8eda240814adee0c6dad503fac927f0",
+    "scripts/webview-favorite-export-directory.js": "fb07325dccf91e554d7bd04bd361557cea92e0ea135fd0d916fb7165b9040cb2",
+    "src-tauri/src/favorite_export.rs": "57a366558f1a956a27c28fb7f018d13f78a8c18b4fb6f5ffe790db4763991aec",
+    "src-tauri/src/lib.rs": "13f428fe0051bf6c0967aaece5d338f82e52b53472f4ba620caa4dc888eeb0c9",
+    "src-tauri/src/platform.rs": "e484a1d0eb5c5bbf40e8622c97860e23eac6e0987aec0b45e74f7df2cce60a41",
+    "src-tauri/src/storage.rs": "985621d93eebbe56cc176c62175900af1a9e6258d33905666357e6b82cafb60e",
+    "src-tauri/src/storage/export.rs": "d224f57b548a4695c12ee6725075097cb72d7df8bb6be684da413fb0599c6603",
+    "src-tauri/src/storage/export_file.rs": "ee4df3d61da033deaf1d2094e48ea052fbfd21f4feb44c892f62d68a07d2ea70",
+    "src-tauri/src/downloads/directory.rs": "0f9363fd1ac286b8a67cb0ce44d56da05d570e446cb6c163fcc07dd70972695a",
+    "src/lib/LocalFavorites.svelte": "ee83d1dc72f9081ed83a419df3f7a54347cc662e5a5103982ebc05636042b2e0",
+    "src/lib/contracts.ts": "06668aeb81179f9c855f3069ef5bb3951e2a5709a02d3198a5b62d6ae0b6c208",
+    "src/lib/text.ts": "e55a0ef1a8e75bd592b97773a83261812342b2be22ade84dd4de3c1c9d0d46c2",
+    "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f"
+  },
+  "audit": {
+    "passed": true,
+    "exports": {
+      "data/io.github.ChasYuan.animewallpaper/collection-exports/local-favorites-v1-1792200348478732785-2.json": "2c385ccaed3fe07806841944b26daef66c36e2e577927973211909742a73a9d7",
+      "data/io.github.ChasYuan.animewallpaper/collection-exports/local-favorites-v1-1792200350178720915-0.json": "2c385ccaed3fe07806841944b26daef66c36e2e577927973211909742a73a9d7",
+      "data/favorite-export-selection-smoke/local-favorites-v1-1792200348356899878-0.json": "2c385ccaed3fe07806841944b26daef66c36e2e577927973211909742a73a9d7",
+      "data/favorite-export-selection-smoke/local-favorites-v1-1792200348397378117-1.json": "2c385ccaed3fe07806841944b26daef66c36e2e577927973211909742a73a9d7"
+    },
+    "files": 4,
+    "external_files": 2,
+    "default_files": 2,
+    "items_per_file": 31,
+    "unknown_per_file": 15,
+    "original_files_and_sentinel_preserved": true,
+    "private_files_and_existing_directory_mode_preserved": true,
+    "database_integrity": "ok",
+    "no_account_sync_or_download_records": true
+  },
+  "source_unchanged": true,
+  "date": "2026-10-17",
+  "tasks": [
+    "M3-01",
+    "M1-02"
+  ],
+  "raw_directory": ".tools/runtime/favorite-export-directory-2026-10-17-b",
+  "ordinary_release": {
+    "build_seconds": 27.44,
+    "audit": {
+      "sha256": "51415f1beaf96e253c06f4bcc4ddfb01c3c3ca15ec552d7b7e46bb42fb83fc25",
+      "diagnostics_absent": true,
+      "commands_present": true
+    },
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "51415f1beaf96e253c06f4bcc4ddfb01c3c3ca15ec552d7b7e46bb42fb83fc25",
+      "readiness": "own-pid-wm-state-normal",
+      "passed": true,
+      "duplicate_exit": 1,
+      "duplicate_refused": true,
+      "duplicate_page_started": null,
+      "first_survived": true,
+      "pending_unchanged": true,
+      "partial_preserved": true,
+      "lock_preserved": true,
+      "restart_ready": true,
+      "interrupted_paused": true,
+      "restart_partial_preserved": true
+    }
+  },
+  "checks": {
+    "ordinary_rust": 565,
+    "smoke_rust": 601,
+    "ignored_each": 12,
+    "frontend_file_groups": 11,
+    "types_errors": 0,
+    "types_warnings": 0,
+    "python_validation": 86,
+    "node_validation_groups": 1,
+    "export_audit_negative_tests": 3,
+    "strict_clippy": "passed"
+  },
+  "earlier_failure": {
+    "directory": ".tools/runtime/favorite-export-directory-2026-10-17-a",
+    "reason": "Native save phase passed, but audit mistakenly expected Konachan ID 1; existing seed uses ID 30. Assertion corrected and negative cases added; no production change for this failure."
+  },
+  "limitations": [
+    "Linux native dialog synthetic response; not physical input or portal proof.",
+    "Blocking-writer capacity and SQLite responsiveness verified by deterministic unit test, not physical slow disk or fsync/power failure.",
+    "No database migration, remote request/write, persistent external grant or cross-platform native selection."
+  ],
+  "readback_followup_2026_10_20": {
+    "date": "2026-10-20",
+    "tasks": [
+      "M3-01",
+      "M5-02",
+      "M5-03"
+    ],
+    "method": "真实进程内导出目录及SQLite空集合，提交后合成丢失回执；独立XDG，旧读取精确挂起，不操作真实选择器。",
+    "directory_before": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "20f8a0c09c5efb07adca04668c0acd0db244181e5ed42f55d43f639488f85ee2",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "export-directory-lost-receipt",
+        "alert": "{\"message\":\"lost-receipt-kept-old-export-path\",\"path\":\"/home/shirushi/Projects/animewallpaper/.tools/runtime/export-directory-state-before-2026-10-20/data/io.github.ChasYuan.animewallpaper/export-directory-fixture\"}",
+        "connection": "real-export-directory-synthetic-receipt-faults"
+      },
+      "audit": {
+        "passed": false,
+        "failure": "export_directory_scope_invalid"
+      }
+    },
+    "directory_after": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "fd0a251cc620c86e7988c54fe39452764cb14de7988889fde4e78f069e248e91",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 12,
+        "decoded": 0,
+        "stage": "export-directory-state-complete",
+        "alert": "",
+        "connection": "real-export-directory-synthetic-receipt-faults"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        },
+        "export": {
+          "files": 1,
+          "items": 0,
+          "bytes": 68,
+          "sha256": "df22c93f02185c5c30b5bbab9fa1d881ff07bea28a5608d7d8c10908bcb1ee84",
+          "directory": "collection-exports",
+          "external_directory_empty": true
+        }
+      }
+    },
+    "file_receipt_before": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "a423489bbf0cc55d6caf820870cba981079b598229d20ac8543da825f92c59f1",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 4,
+        "decoded": 0,
+        "stage": "export-file-lost-receipt",
+        "alert": "{\"message\":\"failed-export-kept-old-success\",\"path\":\"/home/shirushi/Projects/animewallpaper/.tools/runtime/export-directory-state-file-before-2026-10-20/data/io.github.ChasYuan.animewallpaper/collection-exports\"}",
+        "connection": "real-export-directory-synthetic-receipt-faults"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        },
+        "export": {
+          "files": 2,
+          "items": 0,
+          "bytes_per_file": 68,
+          "sha256": "df22c93f02185c5c30b5bbab9fa1d881ff07bea28a5608d7d8c10908bcb1ee84",
+          "directory": "collection-exports",
+          "external_directory_empty": true
+        }
+      }
+    },
+    "final": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "c8687fe96898eb88bef086aa741ae5bec03613965d3ef04ac4f4cc9a9879b774",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 14,
+        "decoded": 0,
+        "stage": "export-directory-state-complete",
+        "alert": "",
+        "connection": "real-export-directory-synthetic-receipt-faults"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        },
+        "export": {
+          "files": 2,
+          "items": 0,
+          "bytes_per_file": 68,
+          "sha256": "df22c93f02185c5c30b5bbab9fa1d881ff07bea28a5608d7d8c10908bcb1ee84",
+          "directory": "collection-exports",
+          "external_directory_empty": true
+        }
+      }
+    },
+    "fix": "导出目录读取未知时暂停导出，保留只读重试；选择/取消/默认切换后始终读回实际目录，提交回执失败不沿用旧路径。旧代次及关闭后读取隔离。每次明确导出撤销旧成功回显，未知结果不自动重发，不冒充本次成功。",
+    "source_snapshot": ".tools/runtime/export-directory-state-final-source-2026-10-20",
+    "source_sha256": {
+      "src/lib/LocalFavorites.svelte": "9a5f8c385ab9d75531ef0cd0823723b718bff78e8f8af06ab19d91ec1ec406c9",
+      "src/lib/text.ts": "edfcb565eaa6a358eb2600df4cba2358432207362a2ab55f2b40e21aa55228c8",
+      "src-tauri/src/favorite_export.rs": "0df865b33c02334d189ae01e3f041e8810abf7508a0fc36ec437860cf16fa3f3",
+      "src-tauri/src/lib.rs": "cca62cbcd9b65a2238c4d21b1b2f84bf19a4b10a7be63a331f43b58dcdeaadff",
+      "scripts/webview-export-directory-state.js": "aa92c262f3f71755f338dba178d7da7a39f4231ae1dd81ed29a5c5135bce7545",
+      "scripts/webview-favorite-export-directory.js": "0d0c68d03ece30329c0977bb80b6008f70af9c0995566d67c110b6f8cf4f5221",
+      "scripts/measure_identity.py": "d1da4d56e20f27f588e480e26e04bd47499cae0f81c770d24cd02c3b0cdf2cce",
+      "scripts/desktop_test.py": "8cf45c26b1660ecb615b25324662148e8a10c2b646e128a2f48197879254d391"
+    },
+    "checks": {
+      "svelte": "0 errors / 0 warnings",
+      "desktop_tools": 26,
+      "export_audit_tools": 3,
+      "full_frontend_and_tools": "passed; local-directory-full-front/full-tools-2026-10-20.log",
+      "rust_all_features": {
+        "passed": 663,
+        "ignored": 13
+      },
+      "fmt": "passed",
+      "strict_clippy": "passed; existing vendor glib warnings retained"
+    },
+    "prior_native_regression": ".tools/runtime/favorite-export-directory-readback-2026-10-20/report.json",
+    "final_native_first_attempt": {
+      "passed": false,
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "bf688c05dcfdc04d4bc7e179d5870ad89bcec88cde75076e3185b77161d09bd3",
+      "phases": [
+        {
+          "mode": "favorites-export-directory-save",
+          "case": "favorites-export-directory-save",
+          "passed": false,
+          "exit_code": 1,
+          "timed_out": false,
+          "receipt": {
+            "passed": false,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "favorites-export-directory-save",
+            "alert": "",
+            "connection": "native-export-directory-synthetic-response"
+          }
+        }
+      ],
+      "source_sha256": {
+        "scripts/measure_favorite_export_directory.py": "a033d579f6bf682ea1f3b3b1fedddaeab8eda240814adee0c6dad503fac927f0",
+        "scripts/webview-favorite-export-directory.js": "fb07325dccf91e554d7bd04bd361557cea92e0ea135fd0d916fb7165b9040cb2",
+        "src-tauri/src/favorite_export.rs": "0df865b33c02334d189ae01e3f041e8810abf7508a0fc36ec437860cf16fa3f3",
+        "src-tauri/src/lib.rs": "cca62cbcd9b65a2238c4d21b1b2f84bf19a4b10a7be63a331f43b58dcdeaadff",
+        "src-tauri/src/platform.rs": "e484a1d0eb5c5bbf40e8622c97860e23eac6e0987aec0b45e74f7df2cce60a41",
+        "src-tauri/src/storage.rs": "07ccf340a94aa857ca9867ae999904290610224e0ed3f6f98c0c14392c9d8cc5",
+        "src-tauri/src/storage/export.rs": "d224f57b548a4695c12ee6725075097cb72d7df8bb6be684da413fb0599c6603",
+        "src-tauri/src/storage/export_file.rs": "ee4df3d61da033deaf1d2094e48ea052fbfd21f4feb44c892f62d68a07d2ea70",
+        "src-tauri/src/downloads/directory.rs": "0f9363fd1ac286b8a67cb0ce44d56da05d570e446cb6c163fcc07dd70972695a",
+        "src/lib/LocalFavorites.svelte": "9a5f8c385ab9d75531ef0cd0823723b718bff78e8f8af06ab19d91ec1ec406c9",
+        "src/lib/contracts.ts": "0b2c00437a8ab541566d8b80ce4fdfcc0db5f09333bb4c16e615d199c6a49877",
+        "src/lib/text.ts": "edfcb565eaa6a358eb2600df4cba2358432207362a2ab55f2b40e21aa55228c8",
+        "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f"
+      },
+      "error": {
+        "type": "ValueError",
+        "reason": "export_gui_phase_failed"
+      },
+      "source_unchanged": true
+    },
+    "final_native_first_attempt_analysis": "旧脚本仅以every(images)判断全部解码，空网格也返回true；本次posts/decoded均为0即进入seed准备而失败。改为明确等待三张示例卡片/三图/解码，保留初版失败，不用应用修改掩盖。",
+    "limitations": [
+      "合成IPC回执故障，不是实际磁盘故障、掉电或实体输入",
+      "未读日常数据、访问源站/账号或验证其他平台"
+    ],
+    "final_native_directory_regression": {
+      "passed": true,
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "c8687fe96898eb88bef086aa741ae5bec03613965d3ef04ac4f4cc9a9879b774",
+      "phases": [
+        {
+          "mode": "favorites-export-directory-save",
+          "case": "favorites-export-directory-save",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 3,
+            "decoded": 3,
+            "stage": "favorites-export-directory-save-complete",
+            "alert": "",
+            "connection": "native-export-directory-synthetic-response"
+          }
+        },
+        {
+          "mode": "favorites-export-directory-cancel",
+          "case": "favorites-export-directory-cancel",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 3,
+            "decoded": 3,
+            "stage": "favorites-export-directory-cancel-complete",
+            "alert": "",
+            "connection": "native-export-directory-synthetic-response"
+          }
+        },
+        {
+          "mode": "favorites-export-directory-restore",
+          "case": "favorites-export-directory-restore",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 3,
+            "decoded": 3,
+            "stage": "favorites-export-directory-restore-complete",
+            "alert": "",
+            "connection": "native-export-directory-synthetic-response"
+          }
+        }
+      ],
+      "source_sha256": {
+        "scripts/measure_favorite_export_directory.py": "a033d579f6bf682ea1f3b3b1fedddaeab8eda240814adee0c6dad503fac927f0",
+        "scripts/webview-favorite-export-directory.js": "0d0c68d03ece30329c0977bb80b6008f70af9c0995566d67c110b6f8cf4f5221",
+        "src-tauri/src/favorite_export.rs": "0df865b33c02334d189ae01e3f041e8810abf7508a0fc36ec437860cf16fa3f3",
+        "src-tauri/src/lib.rs": "cca62cbcd9b65a2238c4d21b1b2f84bf19a4b10a7be63a331f43b58dcdeaadff",
+        "src-tauri/src/platform.rs": "e484a1d0eb5c5bbf40e8622c97860e23eac6e0987aec0b45e74f7df2cce60a41",
+        "src-tauri/src/storage.rs": "07ccf340a94aa857ca9867ae999904290610224e0ed3f6f98c0c14392c9d8cc5",
+        "src-tauri/src/storage/export.rs": "d224f57b548a4695c12ee6725075097cb72d7df8bb6be684da413fb0599c6603",
+        "src-tauri/src/storage/export_file.rs": "ee4df3d61da033deaf1d2094e48ea052fbfd21f4feb44c892f62d68a07d2ea70",
+        "src-tauri/src/downloads/directory.rs": "0f9363fd1ac286b8a67cb0ce44d56da05d570e446cb6c163fcc07dd70972695a",
+        "src/lib/LocalFavorites.svelte": "9a5f8c385ab9d75531ef0cd0823723b718bff78e8f8af06ab19d91ec1ec406c9",
+        "src/lib/contracts.ts": "0b2c00437a8ab541566d8b80ce4fdfcc0db5f09333bb4c16e615d199c6a49877",
+        "src/lib/text.ts": "edfcb565eaa6a358eb2600df4cba2358432207362a2ab55f2b40e21aa55228c8",
+        "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f"
+      },
+      "audit": {
+        "passed": true,
+        "exports": {
+          "data/io.github.ChasYuan.animewallpaper/collection-exports/local-favorites-v1-1792510458843015990-2.json": "2c385ccaed3fe07806841944b26daef66c36e2e577927973211909742a73a9d7",
+          "data/io.github.ChasYuan.animewallpaper/collection-exports/local-favorites-v1-1792510460782701516-0.json": "2c385ccaed3fe07806841944b26daef66c36e2e577927973211909742a73a9d7",
+          "data/favorite-export-selection-smoke/local-favorites-v1-1792510458720680415-0.json": "2c385ccaed3fe07806841944b26daef66c36e2e577927973211909742a73a9d7",
+          "data/favorite-export-selection-smoke/local-favorites-v1-1792510458761604814-1.json": "2c385ccaed3fe07806841944b26daef66c36e2e577927973211909742a73a9d7"
+        },
+        "files": 4,
+        "external_files": 2,
+        "default_files": 2,
+        "items_per_file": 31,
+        "unknown_per_file": 15,
+        "original_files_and_sentinel_preserved": true,
+        "private_files_and_existing_directory_mode_preserved": true,
+        "database_integrity": "ok",
+        "no_account_sync_or_download_records": true
+      },
+      "source_unchanged": true
+    },
+    "ordinary_release_and_package": {
+      "report": "final-local-package-2026-10-20.json",
+      "batch": "N",
+      "ordinary_sha256": "e03bc109c1bf76acf02402e98e9ad60e30a478c759ccf8d3b018c074f810c7c6",
+      "status": "built/packaged/isolated M->N upgrade passed"
+    }
+  },
+  "feedback_2026_10_27": {
+    "change": "导入审阅只定位说明，不自动确认；取消返回文件入口；提交／未知／失败及导出目录读回／文件结果按当前代次定位。关闭及主动移焦优先，继续沿原事务／不覆盖文件语义。",
+    "result": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "b71d69a531d94efe76f46235934c8f21917757667123f8d817d16117339a5ff2",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 18,
+        "decoded": 0,
+        "stage": "export-directory-state-complete",
+        "alert": "",
+        "connection": "real-export-directory-synthetic-receipt-faults"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        },
+        "export": {
+          "files": 2,
+          "items": 0,
+          "bytes_per_file": 68,
+          "sha256": "df22c93f02185c5c30b5bbab9fa1d881ff07bea28a5608d7d8c10908bcb1ee84",
+          "directory": "collection-exports",
+          "external_directory_empty": true
+        }
+      }
+    },
+    "source_sha256": {
+      "src/lib/LocalFavorites.svelte": "9f6d3f4ff68bbddfa43cdd965e30bc4ea820c572c271843ca82ffff4b980cac0",
+      "scripts/webview-import-readback.js": "3ad9ad0e2ab83d721b821cc7f21c18ef3ebf13550ac7572ba9758e301990b104",
+      "scripts/webview-export-directory-state.js": "96a9946ae1d5eb675483dd4f772f82f354f12c91d68ff49608df2f7e18476b5b"
+    },
+    "checks": [
+      "Svelte type0errors/warnings",
+      "viewer tests passed",
+      "changed JS syntax and diff-check passed"
+    ],
+    "limits": [
+      "KDE/X11 debug smoke、合成JSON／隔离真实SQLite与文件；非实体文件选择器或磁盘故障。",
+      "无真实账号、源站写回、日常数据或新阶段包。"
+    ]
+  }
+}

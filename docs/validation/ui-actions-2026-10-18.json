@@ -1,0 +1,757 @@
+{
+  "date": "2026-10-18",
+  "scope": "M2-01/M2-09/M3-03: search summaries, draft restoration, list cancellation, download-list failure states",
+  "passed": true,
+  "runs": {
+    "search-actions-2026-10-18-e": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "b360bb2e56959e7d5497005c7602a2f08513956aad9cdd07e48a2ad84b618596",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 22,
+        "decoded": 0,
+        "stage": "search-actions-complete",
+        "alert": "",
+        "connection": "offline-real-settings-synthetic-input",
+        "listRequests": {
+          "started": 14,
+          "ready": 11,
+          "cancelled": 3,
+          "lastGeneration": 1792323919398018
+        }
+      },
+      "database_audit": {
+        "quick_check": "ok",
+        "foreign_key_errors": 0,
+        "business_rows": {
+          "downloads": 0,
+          "sync_operations": 0,
+          "account_mirror": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "download-list-states-2026-10-18-a": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "b360bb2e56959e7d5497005c7602a2f08513956aad9cdd07e48a2ad84b618596",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 12,
+        "decoded": 0,
+        "stage": "download-list-states-complete",
+        "alert": "",
+        "connection": "synthetic-read-faults-real-empty-storage-no-downloads"
+      },
+      "database_audit": {
+        "quick_check": "ok",
+        "foreign_key_errors": 0,
+        "business_rows": {
+          "downloads": 0,
+          "sync_operations": 0,
+          "account_mirror": 0,
+          "local_favorites": 0
+        }
+      }
+    }
+  },
+  "sources_sha256": {
+    "src/App.svelte": "06e9563ef484a45456ca99343c72a6be637d10c98e7d34e6881637b1123d7cbf",
+    "src/lib/TagSearch.svelte": "d9792fba51f5ac13e2d40f4db848cf966b9e40880766ccb2316f3f96dec2c58f",
+    "src/lib/Downloads.svelte": "cbd85c5203d0b52aebb6ca40cd773b99bcd9680f018f440b3f66229b3dcc7b42",
+    "src/lib/text.ts": "f206882fe7d7161ea87086ebe203ec70367c7e4b84d0bb42bc5269c6e0884d04",
+    "src/app.css": "5ad1e06d3c2b15b1cc3295dd236c095727f042f70eb6ca48a44b28fd83dcb4d0",
+    "src-tauri/src/lib.rs": "34555871895e9fcd87dc779e75086926fa561aa0f573781598b9cbace6af8ffc",
+    "src-tauri/src/resources.rs": "caef4c2ab0fa2dc5fbce75be4c1daf9093cf78ddf8c1ca165658aa18857d010c",
+    "src-tauri/src/resources/list_requests.rs": "029e45e13501bcec67fb2dd332e807e348252fb4fe82660ab5e1d95d8028efc2",
+    "src-tauri/src/list_validation.rs": "224fe809d2a966bf96cf02e58974ea81c5c68c381e18b953ded6f98ad6ec4195",
+    "src-tauri/src/download_list_validation.rs": "1d5cac1f53b44271591fc0916f9d30887f6a2e471914d0c2feef12063e46ac7f",
+    "scripts/webview-search-actions.js": "cd3cb71c9a2b3ee3b197d9780b6aea355da33e4711973a9a051e88e9e69ff613",
+    "scripts/webview-download-list-states.js": "cbb28a1f4d58882255d650ef6abc843f8d64084fbd4a866ebfa94b64dfff1b10",
+    "scripts/measure_identity.py": "6e59d8d5b7286336fb1bb837759311bb85ee3d16202aeb35e065e3768c881665",
+    "scripts/desktop_test.py": "e88246756a0d2008c35479ef5e5d83f8f57e6eadaddf8a9c5790941b7bae2015"
+  },
+  "offline_checks": {
+    "rust_default": {
+      "passed": 603,
+      "ignored": 12
+    },
+    "rust_all_features": {
+      "passed": 641,
+      "ignored": 12
+    },
+    "resources_tests": 90,
+    "clippy_all_targets_all_features": "passed; 34 existing vendor-glib warnings",
+    "svelte_check": "0 errors, 0 warnings",
+    "frontend_full": "All 13 frontend files plus performance/validation tool groups passed; .tools/runtime/ui-actions-frontend-all.log"
+  },
+  "evidence_correction": "search-actions-a cannot prove request counts: Tauri invoke is read-only, JavaScript replacement did not take effect. search-actions-b failed in that harness. Superseded by e using Rust counters (14 started, 11 ready, 3 cancelled). d passed before adding typed counter receipts.",
+  "limits": [
+    "Offline fixtures and synthetic DOM input only; no physical keyboard/trackpad, source network, account credentials, or remote writes.",
+    "Download task row and read faults are synthetic; real isolated downloads table remains empty.",
+    "Blocking parsing already started retains its existing bounded budget; stopping drops the async wait.",
+    "Ordinary Release/package integration follows separately; existing d package retained."
+  ],
+  "source_snapshot": ".tools/runtime/ui-actions-source-2026-10-18",
+  "normal_release_integration": "Included in ordinary e package, sha256 9d314bb3b0e746a9ef39cfabf7e7d26e996ae9196ee114153fb722f257b10d0f; see running-build-2026-10-18.json",
+  "download_unknown_actions_2026_10_22": {
+    "date": "2026-10-22",
+    "source_snapshot": ".tools/runtime/download-list-source-2026-10-22",
+    "source_sha256": {
+      "src/lib/Downloads.svelte": "87cb3d51230cd01fdf8fb859681139a6dc736b0f779b5222bf6abf8764c15751",
+      "src/lib/text.ts": "d1053c50a9d61b19a7b572c4cd745369e469ad5531792821f30e3f94815016c1",
+      "src-tauri/src/lib.rs": "29d76d3ad8b578bae77fa04fb3eac8627e604b2958e209c14de6d82e26398345",
+      "src-tauri/src/history_list_validation.rs": "3501b103ff7e3c7263585b314cb619e4990876e5efabd641c747e4275f657005",
+      "scripts/webview-download-list-states.js": "8f8007b981818f1f1515c077fbd0df1ab559547a2e83442c0022f3dbddeca76d",
+      "scripts/webview-download-history-smoke.js": "aa57dac4bd0eac6e3640ec44b0b397b813e5d3c861f5dd7056bcc738c53544b1",
+      "scripts/measure_identity.py": "860ffb7029c8e596ff33f0ef4d943a44e138327da6b2c59aac86430fbd87f332",
+      "scripts/measure_download_history.py": "a169b33a3e354968daece08842ff4dd40d59901ef901da7c6b66b53974738890"
+    },
+    "download_list": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "9138eac1a6600d7d136d9692dd896bec1ca711ce7969d3a448ff6c16bf9296e3",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 15,
+        "decoded": 0,
+        "stage": "download-list-states-complete",
+        "alert": "",
+        "connection": "synthetic-read-faults-real-empty-storage-no-downloads"
+      }
+    },
+    "list_audit": {
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "local_favorites": 0,
+        "download_directory_permission": 0
+      }
+    },
+    "history": {
+      "schema_version": 1,
+      "passed": true,
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "af42b30e6bf57859bce518993fe330180d822634b89c9a7c84691b00972b2c31",
+      "source_sha256": {
+        "scripts/measure_download_history.py": "a169b33a3e354968daece08842ff4dd40d59901ef901da7c6b66b53974738890",
+        "scripts/webview-download-history-smoke.js": "aa57dac4bd0eac6e3640ec44b0b397b813e5d3c861f5dd7056bcc738c53544b1",
+        "src/lib/Downloads.svelte": "87cb3d51230cd01fdf8fb859681139a6dc736b0f779b5222bf6abf8764c15751",
+        "src/lib/download-state.ts": "774586ca9cb90cc35707ecce44b14716843115a91e60bbaa224d9b0aea22f7c1",
+        "src-tauri/src/downloads/manager/history.rs": "2e5ba35655d558097613f5f4889c8d7a3d16fe0afd8a4d8d8e649d9d03223c60",
+        "src-tauri/src/history_list_validation.rs": "3501b103ff7e3c7263585b314cb619e4990876e5efabd641c747e4275f657005",
+        "src-tauri/src/downloads/manager/history_smoke.rs": "c0da4652d882993fa1ac5f9f350a189395c0bc69a57f2ed6e63ccf810a036574",
+        "src-tauri/src/downloads/manager/recovery.rs": "5249ebbf872a21546cd93972b08ee85f45a4979b5a4ba00d8a4290677444cf91",
+        "src-tauri/src/storage/download_tasks/history.rs": "63ec68d906daf4bc6939e539179e690657ff30085c66cbec95101f781138d43f",
+        "src-tauri/src/storage/download_tasks.rs": "d3684cffd469f8e7bc5f004abde9e7d6f4dae80581a1da6e9051f2dab93387e2",
+        "src-tauri/src/storage.rs": "07ccf340a94aa857ca9867ae999904290610224e0ed3f6f98c0c14392c9d8cc5",
+        "src-tauri/src/lib.rs": "29d76d3ad8b578bae77fa04fb3eac8627e604b2958e209c14de6d82e26398345"
+      },
+      "phases": [
+        {
+          "mode": "download-history",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "download-history-complete",
+            "alert": "",
+            "connection": "isolated-download-history-ui"
+          }
+        },
+        {
+          "mode": "download-history-restart",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "download-history-restart-complete",
+            "alert": "",
+            "connection": "isolated-download-history-ui"
+          }
+        }
+      ],
+      "audits": [
+        {
+          "passed": true,
+          "task_ids": [
+            3
+          ],
+          "image_count": 4,
+          "file_sha256": {
+            "yandere-1-preview.jpg": "dad9cd53f82359e6f53c8fec796d2ca9757acbc3e421c2cfd6d90342dad5994f",
+            "yandere-2-preview.jpg": "b3645e3bef00b01c1ef0a1007595dd0206176360daba5398843e5d9707087733",
+            "yandere-3-preview.jpg": "1e466ca620da3d53e996cb1652dd78a6dc8a91775c72a4e369995f17f7cc79b8",
+            "yandere-4-preview.jpg": "e6c379d47616ab395a2248d9a80f9db93a4be97bb636bce21bd3cc5fa5bb7de9"
+          },
+          "database_integrity": "ok",
+          "task_id_high_watermark": 4,
+          "unresolved_record_and_file_preserved": true,
+          "images_preserved": true,
+          "no_partial_files": true
+        },
+        {
+          "passed": true,
+          "task_ids": [
+            3,
+            5
+          ],
+          "image_count": 5,
+          "file_sha256": {
+            "yandere-1-preview.jpg": "dad9cd53f82359e6f53c8fec796d2ca9757acbc3e421c2cfd6d90342dad5994f",
+            "yandere-2-preview.jpg": "b3645e3bef00b01c1ef0a1007595dd0206176360daba5398843e5d9707087733",
+            "yandere-3-preview.jpg": "1e466ca620da3d53e996cb1652dd78a6dc8a91775c72a4e369995f17f7cc79b8",
+            "yandere-4-preview.jpg": "e6c379d47616ab395a2248d9a80f9db93a4be97bb636bce21bd3cc5fa5bb7de9",
+            "yandere-5-preview.jpg": "77ac4aad80d478ac4492c4e397f718d130c9de9e903db185b518051d3c630596"
+          },
+          "database_integrity": "ok",
+          "task_id_high_watermark": 5,
+          "unresolved_record_and_file_preserved": true,
+          "images_preserved": true,
+          "no_partial_files": true
+        }
+      ],
+      "scope": "isolated synthetic download records and actual JPEG/sentinel files; visible KDE WebView programmatic events; no network, daily data, physical input or other platforms"
+    },
+    "limits": [
+      "Native KDE/WebKit synthetic DOM input and injected response/read faults; not physical input or real disk failure.",
+      "History operations use actual isolated SQLite records and JPEG/sentinel files; list-only row is synthetic.",
+      "Ordinary A package unchanged; final ordinary build integration remains pending."
+    ]
+  },
+  "download_poll_focus_2026_10_26": {
+    "date": "2026-10-26",
+    "tasks": [
+      "M2-09",
+      "M3-03"
+    ],
+    "ordinary_package_unchanged": true,
+    "failure": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "38a234969cec2e77f9aac53352584eac48b695168b43aea2782147c070de10f7",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 6,
+        "decoded": 0,
+        "stage": "download-states-poll-focus-download-states-assertion",
+        "alert": "{\"name\":\"Error\",\"message\":\"download-states-assertion\",\"loading\":false,\"empty\":false,\"row\":true,\"refreshDisabled\":false}",
+        "connection": "synthetic-read-faults-real-empty-storage-no-downloads"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "initial_fixed": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "49f3564810486c25f9541ec3d3ca683dfede6175a7fc5060f8a3a4702b8c5738",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 23,
+        "decoded": 0,
+        "stage": "download-list-states-complete",
+        "alert": "",
+        "connection": "synthetic-read-faults-real-empty-storage-no-downloads"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "final_native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "f41e05570869f0ffb1acdefa179a06e5451362e5d1f668dca7bb80ef6b40786c",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 24,
+        "decoded": 0,
+        "stage": "download-list-states-complete",
+        "alert": "",
+        "connection": "synthetic-read-faults-real-empty-storage-no-downloads"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "history_restart": {
+      "schema_version": 1,
+      "passed": true,
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "49f3564810486c25f9541ec3d3ca683dfede6175a7fc5060f8a3a4702b8c5738",
+      "source_sha256": {
+        "scripts/measure_download_history.py": "a169b33a3e354968daece08842ff4dd40d59901ef901da7c6b66b53974738890",
+        "scripts/webview-download-history-smoke.js": "aa57dac4bd0eac6e3640ec44b0b397b813e5d3c861f5dd7056bcc738c53544b1",
+        "src/lib/Downloads.svelte": "49f4f8fed908c83acfdde3b9f5cfc4b183787fdcfd67cc6a53e2a220c3dfc44c",
+        "src/lib/download-state.ts": "774586ca9cb90cc35707ecce44b14716843115a91e60bbaa224d9b0aea22f7c1",
+        "src-tauri/src/downloads/manager/history.rs": "2e5ba35655d558097613f5f4889c8d7a3d16fe0afd8a4d8d8e649d9d03223c60",
+        "src-tauri/src/history_list_validation.rs": "3501b103ff7e3c7263585b314cb619e4990876e5efabd641c747e4275f657005",
+        "src-tauri/src/downloads/manager/history_smoke.rs": "c0da4652d882993fa1ac5f9f350a189395c0bc69a57f2ed6e63ccf810a036574",
+        "src-tauri/src/downloads/manager/recovery.rs": "5249ebbf872a21546cd93972b08ee85f45a4979b5a4ba00d8a4290677444cf91",
+        "src-tauri/src/storage/download_tasks/history.rs": "63ec68d906daf4bc6939e539179e690657ff30085c66cbec95101f781138d43f",
+        "src-tauri/src/storage/download_tasks.rs": "d3684cffd469f8e7bc5f004abde9e7d6f4dae80581a1da6e9051f2dab93387e2",
+        "src-tauri/src/storage.rs": "07ccf340a94aa857ca9867ae999904290610224e0ed3f6f98c0c14392c9d8cc5",
+        "src-tauri/src/lib.rs": "22ab0afd36834601e02bf3f940dd412fef633b6cf1cb395968bceea222d32676"
+      },
+      "phases": [
+        {
+          "mode": "download-history",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "download-history-complete",
+            "alert": "",
+            "connection": "isolated-download-history-ui"
+          }
+        },
+        {
+          "mode": "download-history-restart",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "download-history-restart-complete",
+            "alert": "",
+            "connection": "isolated-download-history-ui"
+          }
+        }
+      ],
+      "audits": [
+        {
+          "passed": true,
+          "task_ids": [
+            3
+          ],
+          "image_count": 4,
+          "file_sha256": {
+            "yandere-1-preview.jpg": "dad9cd53f82359e6f53c8fec796d2ca9757acbc3e421c2cfd6d90342dad5994f",
+            "yandere-2-preview.jpg": "b3645e3bef00b01c1ef0a1007595dd0206176360daba5398843e5d9707087733",
+            "yandere-3-preview.jpg": "1e466ca620da3d53e996cb1652dd78a6dc8a91775c72a4e369995f17f7cc79b8",
+            "yandere-4-preview.jpg": "e6c379d47616ab395a2248d9a80f9db93a4be97bb636bce21bd3cc5fa5bb7de9"
+          },
+          "database_integrity": "ok",
+          "task_id_high_watermark": 4,
+          "unresolved_record_and_file_preserved": true,
+          "images_preserved": true,
+          "no_partial_files": true
+        },
+        {
+          "passed": true,
+          "task_ids": [
+            3,
+            5
+          ],
+          "image_count": 5,
+          "file_sha256": {
+            "yandere-1-preview.jpg": "dad9cd53f82359e6f53c8fec796d2ca9757acbc3e421c2cfd6d90342dad5994f",
+            "yandere-2-preview.jpg": "b3645e3bef00b01c1ef0a1007595dd0206176360daba5398843e5d9707087733",
+            "yandere-3-preview.jpg": "1e466ca620da3d53e996cb1652dd78a6dc8a91775c72a4e369995f17f7cc79b8",
+            "yandere-4-preview.jpg": "e6c379d47616ab395a2248d9a80f9db93a4be97bb636bce21bd3cc5fa5bb7de9",
+            "yandere-5-preview.jpg": "77ac4aad80d478ac4492c4e397f718d130c9de9e903db185b518051d3c630596"
+          },
+          "database_integrity": "ok",
+          "task_id_high_watermark": 5,
+          "unresolved_record_and_file_preserved": true,
+          "images_preserved": true,
+          "no_partial_files": true
+        }
+      ],
+      "scope": "isolated synthetic download records and actual JPEG/sentinel files; visible KDE WebView programmatic events; no network, daily data, physical input or other platforms"
+    },
+    "changes": [
+      "列表读取与任务操作各有忙碌状态；成功后台刷新不再禁用可用按钮／夺走焦点。",
+      "明确翻页使用已有首条／错误／空状态定位，后台刷新保留阅读位置。",
+      "任务核验／取消／打开／重试及历史审阅撤销旧列表回执，操作后读取不能被迟到结果覆盖。"
+    ],
+    "stale_read_proof": "测试专属慢记录计数确认旧读取已开始、操作后空页先返回、旧读取随后完成且不恢复旧行；测试控制和状态行均仅smoke场景，不创建真实任务。",
+    "checks": {
+      "typecheck": "0 errors 0 warnings",
+      "download_unit_tests": 18,
+      "offline": "16 frontend/tool groups passed with unchanged production frontend; final test-only counters checked by native and strict Clippy",
+      "desktop_tools": 35,
+      "rust": "fmt passed; final all-target/all-feature strict Clippy passed; ordinary 658 passed /13 ignored from immediately preceding batch reused for unchanged normal Rust",
+      "history_restart": "both phases and original generated JPEG/unresolved task audits passed"
+    },
+    "source_sha256": {
+      "src/lib/Downloads.svelte": "49f4f8fed908c83acfdde3b9f5cfc4b183787fdcfd67cc6a53e2a220c3dfc44c",
+      "src/lib/panel-page.ts": "f00006fb8cbc4844b94d67b5fefc9717c9e1a03a804c321471f23e5202791c24",
+      "src-tauri/src/download_list_validation.rs": "4c685ce64e428dea32c4f60ed9a7fad53f9944557b56a54de94585fc642e26f4",
+      "src-tauri/src/lib.rs": "1b3fe74b3557d8dcec7e8d1a1c51053d0d9feb42d234986624ed6d54b0098111",
+      "scripts/webview-download-list-states.js": "c7a8947d589bcf2bc6b5224681b1c8f4d7052dabd3ec76f3260a4dff995fc7ad",
+      "scripts/measure_identity.py": "f90b1cdcaf585d89cfa225aed3db253074f9d22f528612a7d8d12fa715fbdc31",
+      "scripts/desktop_test.py": "769795137472cc5b344279eac195a272daa3dc7ebd15c559ca16cd72becd7b6a"
+    },
+    "limits": [
+      "debug smoke in unlocked KDE/X11 and synthetic DOM input; not physical input, native Wayland or cross-platform acceptance.",
+      "No source network, credentials, real downloads, daily data, dependency installation, commits, push or publication.",
+      "Ordinary target/D package preserved; no new ordinary Release/archive/upgrade run."
+    ]
+  },
+  "long_entry_focus_2026_10_26": {
+    "scope": "400×500原生测试窗／DPR1.5 KDE X11合成路径，路径字符串只显示不访问；工作区与debug smoke，普通包不变。",
+    "failure": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "c6510114bf9b5012894c32aa209e231a4b5b925d2091366156b994e7e0b376c0",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 19,
+        "decoded": 0,
+        "stage": "download-states-long-entry-focus-download-states-assertion",
+        "alert": "{\"name\":\"Error\",\"message\":\"download-states-assertion\",\"loading\":false,\"empty\":false,\"row\":false,\"refreshDisabled\":false}",
+        "connection": "synthetic-read-faults-real-empty-storage-no-downloads"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "native": {
+      "downloads": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "3f9eed3e084cabc74bf6a756d657e160bc43a6607433c7c54f80221c955fe9b4",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 24,
+          "decoded": 0,
+          "stage": "download-list-states-complete",
+          "alert": "",
+          "connection": "synthetic-read-faults-real-empty-storage-no-downloads"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0,
+            "download_directory_permission": 0
+          }
+        }
+      },
+      "favorites": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "3f9eed3e084cabc74bf6a756d657e160bc43a6607433c7c54f80221c955fe9b4",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 42,
+          "decoded": 0,
+          "stage": "favorite-list-states-complete",
+          "alert": "",
+          "connection": "real-local-storage-synthetic-read-faults-no-network"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 24
+          },
+          "metadata_records_preserved": 27,
+          "tags_exact": true,
+          "favorite_keys_exact": true
+        }
+      },
+      "history": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "3f9eed3e084cabc74bf6a756d657e160bc43a6607433c7c54f80221c955fe9b4",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 64,
+          "decoded": 0,
+          "stage": "history-list-states-complete",
+          "alert": "",
+          "connection": "real-history-storage-synthetic-read-faults-no-network"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "search_history": 0,
+            "view_history": 0,
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0
+          }
+        }
+      }
+    },
+    "fix": "优先将首条操作按钮完整放入面板视野；条目过高时不强制整行顶部对齐，超长状态正文则从正文开头展示；所有滚动仅作用当前面板。",
+    "checks": {
+      "pagination": "9 + 4 passed",
+      "typecheck": "0 errors 0 warnings",
+      "desktop_tools": 35,
+      "fmt": "passed",
+      "strict_clippy": "passed",
+      "unchanged_regression": "沿用本批先前前端16组和普通Rust658/13忽略，仅共享定位与smoke长行夹具变化按影响重验"
+    },
+    "source_sha256": {
+      "src/lib/panel-page.ts": "9ebf3aedab534e16c6a094ce333c811e207737f340094618738b90e39e9934e3",
+      "scripts/panel-page.test.mjs": "d82edfd208ac6d4c59aab2ed68b50447e967d7473bcada848d93d6c911fb3f3d",
+      "src-tauri/src/download_list_validation.rs": "e6b76844d14efc2bcbc117e092cce44c25f3964a26b7c10c3ee559d8178701f4",
+      "src-tauri/src/lib.rs": "11106baad119c9e44a77064ab20cac90fd138823dfdf385f1e22d7a0041857bf",
+      "scripts/webview-download-list-states.js": "6f0cc299eb44633c4d1c427602a1511c1d155421a9f65d0ef7df42521d51c900"
+    },
+    "limits": [
+      "Not physical input, native Wayland or real directory proof.",
+      "No network, real downloads, credentials, daily data, new ordinary build/package, commits or publication."
+    ]
+  },
+  "history_review_clock_2026_10_26": {
+    "scope": "M3-03/M4-04/M5-02两类本地历史清理审阅期限；无源站写回。",
+    "offline_failures": {
+      "download": "/tmp/animewallpaper-history-clock-red.log: wall-clock-expired review cleared 1 synthetic record instead of rejecting",
+      "account": "/tmp/animewallpaper-account-history-clock-red.log: wall-clock-expired review cleared 24 synthetic confirmed records instead of rejecting"
+    },
+    "fix": [
+      "下载／账号同步历史同时要求原单调期限未到、墙钟不早于签发且经过少于5分钟。",
+      "有效当前令牌在失败／过期时也单次消费，重新审阅后才能清理；旧错误令牌不撤销新许可。"
+    ],
+    "checks": {
+      "download_history_unit": 4,
+      "account_history_unit": 7,
+      "full_rust": "663 passed,13 ignored",
+      "fmt_check": "passed",
+      "strict_clippy": "passed",
+      "frontend": "未变，沿用最新16组和原生界面证据"
+    },
+    "native_download_history": {
+      "schema_version": 1,
+      "passed": true,
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "6694666219b5554bc5fb88526509d7f62d7fbebbbe685d159b189712215ca5c4",
+      "source_sha256": {
+        "scripts/measure_download_history.py": "a169b33a3e354968daece08842ff4dd40d59901ef901da7c6b66b53974738890",
+        "scripts/webview-download-history-smoke.js": "aa57dac4bd0eac6e3640ec44b0b397b813e5d3c861f5dd7056bcc738c53544b1",
+        "src/lib/Downloads.svelte": "49f4f8fed908c83acfdde3b9f5cfc4b183787fdcfd67cc6a53e2a220c3dfc44c",
+        "src/lib/download-state.ts": "774586ca9cb90cc35707ecce44b14716843115a91e60bbaa224d9b0aea22f7c1",
+        "src-tauri/src/downloads/manager/history.rs": "c9ebf6150e747fe9b8de5572d3b872076659e78a01de756e2ff6a1197ad811af",
+        "src-tauri/src/history_list_validation.rs": "3501b103ff7e3c7263585b314cb619e4990876e5efabd641c747e4275f657005",
+        "src-tauri/src/downloads/manager/history_smoke.rs": "c0da4652d882993fa1ac5f9f350a189395c0bc69a57f2ed6e63ccf810a036574",
+        "src-tauri/src/downloads/manager/recovery.rs": "5249ebbf872a21546cd93972b08ee85f45a4979b5a4ba00d8a4290677444cf91",
+        "src-tauri/src/storage/download_tasks/history.rs": "63ec68d906daf4bc6939e539179e690657ff30085c66cbec95101f781138d43f",
+        "src-tauri/src/storage/download_tasks.rs": "d3684cffd469f8e7bc5f004abde9e7d6f4dae80581a1da6e9051f2dab93387e2",
+        "src-tauri/src/storage.rs": "07ccf340a94aa857ca9867ae999904290610224e0ed3f6f98c0c14392c9d8cc5",
+        "src-tauri/src/lib.rs": "11106baad119c9e44a77064ab20cac90fd138823dfdf385f1e22d7a0041857bf"
+      },
+      "phases": [
+        {
+          "mode": "download-history",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "download-history-complete",
+            "alert": "",
+            "connection": "isolated-download-history-ui"
+          }
+        },
+        {
+          "mode": "download-history-restart",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "download-history-restart-complete",
+            "alert": "",
+            "connection": "isolated-download-history-ui"
+          }
+        }
+      ],
+      "audits": [
+        {
+          "passed": true,
+          "task_ids": [
+            3
+          ],
+          "image_count": 4,
+          "file_sha256": {
+            "yandere-1-preview.jpg": "dad9cd53f82359e6f53c8fec796d2ca9757acbc3e421c2cfd6d90342dad5994f",
+            "yandere-2-preview.jpg": "b3645e3bef00b01c1ef0a1007595dd0206176360daba5398843e5d9707087733",
+            "yandere-3-preview.jpg": "1e466ca620da3d53e996cb1652dd78a6dc8a91775c72a4e369995f17f7cc79b8",
+            "yandere-4-preview.jpg": "e6c379d47616ab395a2248d9a80f9db93a4be97bb636bce21bd3cc5fa5bb7de9"
+          },
+          "database_integrity": "ok",
+          "task_id_high_watermark": 4,
+          "unresolved_record_and_file_preserved": true,
+          "images_preserved": true,
+          "no_partial_files": true
+        },
+        {
+          "passed": true,
+          "task_ids": [
+            3,
+            5
+          ],
+          "image_count": 5,
+          "file_sha256": {
+            "yandere-1-preview.jpg": "dad9cd53f82359e6f53c8fec796d2ca9757acbc3e421c2cfd6d90342dad5994f",
+            "yandere-2-preview.jpg": "b3645e3bef00b01c1ef0a1007595dd0206176360daba5398843e5d9707087733",
+            "yandere-3-preview.jpg": "1e466ca620da3d53e996cb1652dd78a6dc8a91775c72a4e369995f17f7cc79b8",
+            "yandere-4-preview.jpg": "e6c379d47616ab395a2248d9a80f9db93a4be97bb636bce21bd3cc5fa5bb7de9",
+            "yandere-5-preview.jpg": "77ac4aad80d478ac4492c4e397f718d130c9de9e903db185b518051d3c630596"
+          },
+          "database_integrity": "ok",
+          "task_id_high_watermark": 5,
+          "unresolved_record_and_file_preserved": true,
+          "images_preserved": true,
+          "no_partial_files": true
+        }
+      ],
+      "scope": "isolated synthetic download records and actual JPEG/sentinel files; visible KDE WebView programmatic events; no network, daily data, physical input or other platforms"
+    },
+    "source_sha256": {
+      "src-tauri/src/downloads/manager/history.rs": "c9ebf6150e747fe9b8de5572d3b872076659e78a01de756e2ff6a1197ad811af",
+      "src-tauri/src/providers/account_read/history.rs": "fb0eb5af8270c1f33e28a164df28927384a3b69c0c09e581ba7093c56e1ee5c1"
+    },
+    "limits": [
+      "过期／早于签发通过私有测试时刻构造；未修改宿主时钟或休眠。",
+      "原生两阶段验证正常清理／重启和生成JPEG／未决记录保留；不提供实际休眠或物理输入证据。",
+      "账号历史使用合成内存身份与真实隔离SQLite，33条跨账号／站点记录和镜像保留，新的明确审阅才能清理24条。",
+      "普通Release／D未改，无安装／共享配置／真实网络／提交或发布。"
+    ]
+  }
+}

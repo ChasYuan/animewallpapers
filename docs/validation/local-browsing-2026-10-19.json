@@ -1,0 +1,2595 @@
+{
+  "date": "2026-10-19",
+  "tasks": [
+    "M2-09",
+    "M3-01"
+  ],
+  "passed": true,
+  "native": {
+    "list": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "923edbb6384104736d1fff5d21544a7145ead95f86d8224f1ac16121b152b0ac",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 22,
+        "decoded": 0,
+        "stage": "favorite-list-states-complete",
+        "alert": "",
+        "connection": "real-local-storage-synthetic-read-faults-no-network"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 27
+        }
+      }
+    },
+    "reopen": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "923edbb6384104736d1fff5d21544a7145ead95f86d8224f1ac16121b152b0ac",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 3,
+        "decoded": 3,
+        "stage": "complete",
+        "alert": "",
+        "connection": "offline"
+      }
+    },
+    "list_final": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "6509240c032abbccc12a310c39325f071cb240fcc3d6983aa3f959201cf20d55",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 23,
+        "decoded": 0,
+        "stage": "favorite-list-states-complete",
+        "alert": "",
+        "connection": "real-local-storage-synthetic-read-faults-no-network"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 27
+        }
+      }
+    }
+  },
+  "first_batch": {
+    "path": ".tools/runtime/favorite-list-states-2026-10-19-a/report.json",
+    "passed": false,
+    "reason": "测试错误预期刷新停在第二页，实际既有刷新回第一页；已修正预期并增加随后翻页检查，未改生产刷新语义"
+  },
+  "checks": {
+    "frontend_typecheck": "0 errors, 0 warnings",
+    "frontend_offline": "all package.json groups passed, viewer separately",
+    "rust_default": {
+      "passed": 613,
+      "ignored": 12
+    },
+    "strict_clippy": "passed; 34 existing vendor-glib warnings",
+    "desktop_runner": 15,
+    "rust_all_features_before_account_fixture": {
+      "passed": 651,
+      "ignored": 12
+    },
+    "rust_all_features_after_account_fixture": {
+      "passed": 651,
+      "ignored": 12
+    },
+    "upgrade_tool_tests": 7,
+    "validation_tools_final": "passed after 15 desktop and 7 upgrade risk tests",
+    "rust_all_features_final": {
+      "passed": 651,
+      "ignored": 12
+    }
+  },
+  "scope": [
+    "真实SQLite导入27条跨站收藏及有界分页",
+    "合成读取延迟／失败，初始加载、成功空页、同页旧行与换站／换页隔离",
+    "草稿还原零读取、应用标签、跨站点与刷新不提交草稿",
+    "400px原生窗口无横向溢出",
+    "关闭迟到响应与取消重开恢复焦点，不抢主动转移焦点",
+    "既有收藏／查看历史离线重开取消与成功返回回归"
+  ],
+  "limitations": [
+    "WebKit合成事件，不是实体键盘或真实IME",
+    "未验证真实源站、账号、原生目录选择或跨平台",
+    "本轮未新增普通阶段包，原普通g包保留"
+  ],
+  "sources_sha256": {
+    "src/lib/LocalFavorites.svelte": "0f8fc977e592775f23456a734ce30dc8f7dcfb89e207f33af55b720ec7710e54",
+    "src/lib/ViewHistory.svelte": "b7792df440a1e32a1bb254cda8a966fae8925c92d02f8348e4875da2319f60be",
+    "src/lib/text.ts": "580370f53fb4fb72a1cc09d95aa910ed12bff0568afba31cf2593672b0c46ea8",
+    "src-tauri/src/lib.rs": "8d59ecb11a192ecd6231081a705b4675f3b1a2bbf53584deeb22f3404e0140a9",
+    "src-tauri/src/favorite_list_validation.rs": "f912ed2bc1c0d08ab97b692626ac607c1e0db5f8823e52b3c3bd9806655a6447",
+    "scripts/webview-favorite-list-states.js": "eb3700fc0537c03c688792c80a31a79a5eff8fa0b15f9a2cdeb6d5569ae97445",
+    "scripts/webview-smoke.js": "db9ff57db120070d1fc3c3ef578966eae4778d988af79f970452a237465b1573",
+    "scripts/measure_identity.py": "2a329d3f880087f41383ced5332a71dcbc9e40591f935164ad4fea47495d6ee5",
+    "scripts/desktop_test.py": "8acebfcf30b4f3d45b5be17784120f52a1abd6036606384d3dc3dd6e559c8e7b"
+  },
+  "account_list": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "028d190c2c00456b9b48689ea28b07e632d9d0634d02bc62a2f5e61b0b005321",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 13,
+      "decoded": 0,
+      "stage": "account-list-states-complete",
+      "alert": "",
+      "connection": "synthetic-account-mirror-page-faults-no-source-write"
+    },
+    "audit": {
+      "passed": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "local_favorites": 0
+      }
+    }
+  },
+  "account_viewer": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "028d190c2c00456b9b48689ea28b07e632d9d0634d02bc62a2f5e61b0b005321",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 2,
+      "decoded": 3,
+      "stage": "account-viewer-selection-complete",
+      "alert": "",
+      "connection": "synthetic-account-offline-lookup"
+    }
+  },
+  "account_viewer_audit": {
+    "passed": true,
+    "counts": {
+      "local_favorites": 0,
+      "downloads": 0,
+      "account_mirror": 0,
+      "sync_operations": 0
+    },
+    "viewed_posts": [
+      [
+        "yandere",
+        1270235
+      ],
+      [
+        "yandere",
+        1270237
+      ]
+    ],
+    "integrity": "ok",
+    "foreign_key_errors": 0
+  },
+  "account_scope": [
+    "合成内存账号，镜像失败／旧页／当前页重试／切站关闭迟到13项",
+    "同会话同页失败保留旧镜像并标明，换页和会话变化不串旧行",
+    "本页镜像重读与重新扫描源站分开",
+    "成功看图／取消后回到原按钮，保留原选择和两条查看历史"
+  ],
+  "account_sources_sha256": {
+    "src/lib/AccountRead.svelte": "18b731e13a33a9c15f349322f8e41a547b051fae8dc79e469a8801d35bec96b2",
+    "src-tauri/src/smoke_account.rs": "cfda390aadc406722e2e60897eb23bd882d53c00220ca5f7772df59194835e7c",
+    "src-tauri/src/lib.rs": "4c4ffb527c97d6fcadf4f5266acc605128579ed5ce3c4f5769065291ed35a36e",
+    "scripts/webview-account-list-states.js": "1bc9a09e357ef3c7e598d4a496c2e6f08705f4b81b9e011879fbeb74db4e1ed5",
+    "scripts/webview-account-viewer-smoke.js": "e5eec78b8cb8f4583b5035881841dbf0b228bea2ecc7f1ff5f7e20278fe871a1",
+    "scripts/measure_identity.py": "8f6eed0aa14893ea99a84b5a803f3dea6cfac131be24ee878bf6f0d4440ad028"
+  },
+  "package_h": {
+    "package": {
+      "directory": "/home/shirushi/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-19-h",
+      "archive": "/home/shirushi/Projects/animewallpaper/.tools/trials/animewallpapers-local-trial-2026-10-19-h.tar.gz",
+      "archive_sha256": "125aab97032050ec27ed3b408ed2fa0dadd27865ae0b13aa3c61de5e205bcfa8",
+      "archive_bytes": 8060166,
+      "binary_sha256": "6a441c06429ed731152665fb9f15c74982f9329b27913be13621caa990ff81ee",
+      "files": 15
+    },
+    "files_checked": 15,
+    "archive_members_checked": 15,
+    "runtime_absent": true,
+    "running_build": {
+      "bytes": 27309200,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "6a441c06429ed731152665fb9f15c74982f9329b27913be13621caa990ff81ee",
+      "version": "0.1.0"
+    },
+    "upgrade": {
+      "passed": true,
+      "scope": "在全新隔离安装目录更换本机阶段包；不移动runtime，不读取日常数据。; own-PID visible native windows, no physical input; test processes stopped with SIGTERM",
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "previous_sha256": "a3ce1b26a2fb5f27222e1ab8af4d442f32f9b657400b3ddc1505a75b6aaf88ea",
+      "candidate_sha256": "6a441c06429ed731152665fb9f15c74982f9329b27913be13621caa990ff81ee",
+      "phases": [
+        {
+          "name": "candidate",
+          "settings_favorite_preference_preserved": true,
+          "pending_paused_once": true,
+          "saved_searches_home_and_histories_preserved": true,
+          "partial_preserved": true,
+          "runtime_identity_preserved": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0
+        },
+        {
+          "name": "candidate-restart",
+          "settings_favorite_preference_preserved": true,
+          "pending_paused_once": true,
+          "saved_searches_home_and_histories_preserved": true,
+          "partial_preserved": true,
+          "runtime_identity_preserved": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0
+        }
+      ],
+      "source_packages_unchanged": true,
+      "backup_preserved": true,
+      "account_rows": 0,
+      "sync_rows": 0,
+      "not_tested": [
+        "GUI close event",
+        "full runtime relocation",
+        "active recovery-profile selection",
+        "real accounts or real downloads",
+        "physical input or cross-platform upgrade"
+      ]
+    },
+    "ordinary_target_matches": true
+  },
+  "mutation_followup": {
+    "date": "2026-10-19",
+    "passed": true,
+    "red_report": ".tools/runtime/favorite-list-states-2026-10-19-mutation-red/report.json",
+    "red_stage": "favorite-list-remove-refresh-failure",
+    "red_database": {
+      "favorites": 26,
+      "removed_post": 1,
+      "scope": "删除操作已提交；旧界面仍有原24行和已取消的条目。"
+    },
+    "fix": "仅在取消成功回执后移除同站的已确认条目，之后读取失败保留其余旧记录并标记过期；单项与审阅后批量共用此规则。",
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "ba18f82acd7a30abe319f7f67bfa166a2c433efbb262f70d6350a441476dff2a",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 28,
+        "decoded": 0,
+        "stage": "favorite-list-states-complete",
+        "alert": "",
+        "connection": "real-local-storage-synthetic-read-faults-no-network"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 24
+        }
+      }
+    },
+    "final_identity": {
+      "yandere": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "konachan": [
+        99
+      ]
+    },
+    "tool_first_green_failure": {
+      "path": ".tools/runtime/favorite-list-states-2026-10-19-mutation-green/report.json",
+      "reason": "脚本点击两个复选框后立即点击尚未由Svelte更新的禁用审阅按钮，超时；已等待按钮可用后复验。审计还按既有导入顺序核对精确身份，未以post_id逆序猜测。"
+    },
+    "checks": {
+      "svelte": "0 errors / 0 warnings",
+      "viewer_frontend": "passed",
+      "desktop_tools": 19,
+      "script_syntax": "passed"
+    },
+    "source_snapshot": ".tools/runtime/favorite-mutation-source-2026-10-19",
+    "source_sha256": {
+      "src/lib/LocalFavorites.svelte": "78140eb507ba9c4a9e47c57ec73187681513ddd2742f8e11ffd6f9079e2b51fb",
+      "scripts/webview-favorite-list-states.js": "94810e2b15bb0601a720033dc271f42696f4f8abb31a1529389dca4b49075e60",
+      "scripts/measure_identity.py": "3e8853398afcac97d1d8af6c4a12ba33c78bd63afcfdbb1a068111208a1def2e",
+      "scripts/desktop_test.py": "f1cc3d14823f616b658e79f48033a1db207c03959372e9dc7ed5b078ca4328e3"
+    },
+    "limits": [
+      "本批隔离SQLite／WebKit合成操作，零源站、真实账号或日常数据。",
+      "未改变后端取消、图片文件或导入格式；原生单项／批量测试数据为本批创建。",
+      "普通j包保留，当前target为诊断产物，待集成普通版本。"
+    ]
+  },
+  "account_connect_followup": {
+    "date": "2026-10-19",
+    "passed": true,
+    "red": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "08a56f0ba365d9bb6e40916436804d5469717a730414442c90c3bb521f64a416",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 12,
+        "decoded": 0,
+        "stage": "account-list-connect-input-failure",
+        "alert": "{\"message\":\"account-list-assertion\",\"rows\":0,\"site\":\"yandere\"}",
+        "connection": "synthetic-account-mirror-page-faults-no-source-write"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "green": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "7cdc37db281cc6a7af3f89b67da55cc9601571d0445390eb9d842044659d21db",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 15,
+        "decoded": 0,
+        "stage": "account-list-states-complete",
+        "alert": "",
+        "connection": "synthetic-account-mirror-page-faults-no-source-write"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "fix": "连接失败后重新读取当前权威身份／会话及镜像；同步序列化异常和异步失败共用收尾，密码在参数序列化后或同步失败时立即清空，旧响应受代次／关闭保护。",
+    "backend_unit": {
+      "name": "rejected_local_login_input_preserves_previous_authoritative_session",
+      "passed": 1,
+      "method": "真实AccountReader／独立SQLite，先离线建立会话7/gen1，再输入本地无效值，确认旧身份／许可／代次保留，下一次gen2可以建立替代会话8。login在构造认证Future前校验并拒绝；未执行真实认证。"
+    },
+    "native_method": "合成内存身份／镜像与真实connect命令的本地输入拒绝；不输入真实凭据，不把合成身份当真实登录证据。",
+    "checks": {
+      "native": 15,
+      "account_frontend": 10,
+      "desktop_tools": 19,
+      "svelte": "0 errors / 0 warnings",
+      "fmt_and_strict_clippy": "passed"
+    },
+    "source_snapshot": ".tools/runtime/account-connect-source-2026-10-19",
+    "source_sha256": {
+      "src/lib/AccountRead.svelte": "cf67f25fc929c105015f50c8b82bc6da5e88814089bdefd8f84d8557f966d51f",
+      "src-tauri/src/providers/account_read.rs": "5357de09bbcd68172e354f5917bdf8d41f35eca6675c2434848cea010bdd31f8",
+      "src-tauri/src/providers/identity.rs": "c73c85736c0f223e2d8376c5df520f3d74cd00ca86d78dc18c7a1c85f49f0f25",
+      "scripts/webview-account-list-states.js": "1b98f50f1d3951a4d943c81133e8f08591ddcdd92cff911acb1b0c39a7e05694",
+      "scripts/measure_identity.py": "112945a4bfddc31701d825402ab551d84f1eed6a3b01e8cf1fd7fe8b92a18018",
+      "scripts/desktop_test.py": "0fe378755ae45e2db2e87d55419db7590fc9786b1664c81c8637fe7a0af69c1f"
+    },
+    "limits": [
+      "不改变源站契约、完整集合、真实失效或生产写回验收。",
+      "独立数据目录，账号／同步／下载／收藏业务0行及完整性／外键通过。",
+      "普通k包保留，target当前诊断构建，后续集成恢复普通Release。"
+    ]
+  },
+  "account_transition_reconciliation": {
+    "date": "2026-10-19",
+    "tasks": [
+      "M4-01",
+      "M4-02",
+      "M4-05"
+    ],
+    "hypotheses": [
+      "退出在生效前被拒绝时，应重读旧会话和镜像；仅恢复身份会遗失可见镜像。",
+      "取消报错不能证明会话仍有效；撤销成功但回执失败后，应读回身份并丢弃迟到样本。",
+      "权威状态读取也失败时，应明确未知、暂停账号操作并提供本地重试。"
+    ],
+    "method": "独立XDG；smoke专用内存身份及镜像、四类取消/退出回执故障、独立状态读取失败；生产Svelte/IPC，零真实凭据、零源站访问/写回。",
+    "results": {
+      "transition_before": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "97edda888366fc81f4cccfefd1c766b2e6ad6d5f46857bbfe1690882a24047e7",
+        "passed": false,
+        "timed_out": false,
+        "exit_code": 1,
+        "receipt": {
+          "passed": false,
+          "mode": "offline",
+          "posts": 15,
+          "decoded": 0,
+          "stage": "account-transition-logout-rejected",
+          "alert": "{\"message\":\"account-list-assertion\",\"rows\":0,\"site\":\"yandere\"}",
+          "connection": "synthetic-account-mirror-page-faults-no-source-write"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0
+          }
+        }
+      },
+      "transition_after": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "2dc257e651613ad5c0770b7193f636548e72cfb0301bc560baffb5419ce99876",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 27,
+          "decoded": 0,
+          "stage": "account-list-states-complete",
+          "alert": "",
+          "connection": "synthetic-account-mirror-page-faults-no-source-write"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0
+          }
+        }
+      },
+      "unknown_before": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "e7d74e037f782a0f49cca2641149d0780089041eaee55e5d4ce261c819f4757b",
+        "passed": false,
+        "timed_out": false,
+        "exit_code": 1,
+        "receipt": {
+          "passed": false,
+          "mode": "offline",
+          "posts": 26,
+          "decoded": 0,
+          "stage": "account-transition-status-unknown",
+          "alert": "{\"message\":\"account-list-assertion\",\"rows\":0,\"site\":\"yandere\"}",
+          "connection": "synthetic-account-mirror-page-faults-no-source-write"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0
+          }
+        }
+      },
+      "unknown_after": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "0d9b05123e16edf3a653f6f159bce2a482bee1b302a55a0cc578d33ad6c16fc6",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 30,
+          "decoded": 0,
+          "stage": "account-list-states-complete",
+          "alert": "",
+          "connection": "synthetic-account-mirror-page-faults-no-source-write"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0
+          }
+        }
+      },
+      "final": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "cbd3d252981f8fe524568a9e5fb72d2a7559c49eb510724cb77ec6fa32f27124",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 33,
+          "decoded": 0,
+          "stage": "account-list-states-complete",
+          "alert": "",
+          "connection": "synthetic-account-mirror-page-faults-no-source-write"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0
+          }
+        }
+      }
+    },
+    "source_snapshot": ".tools/runtime/account-transition-source-2026-10-19",
+    "sources_sha256": {
+      "src/lib/AccountRead.svelte": "b9c439fe5f59f6265649ab233362658a0a968323e672653c41661fbbef6bfa02",
+      "src/lib/text.ts": "f233cea19f12f91517612fdd12752e20996e6e7f8bc59fcd1bf3dd620f5bb0d1",
+      "src/lib/TagSearch.svelte": "94d2a77c5ac7ea1685d110e799d8f4852d9cbf945babb0d223da2688f6df5130",
+      "src-tauri/src/lib.rs": "4d98c713ca4d5f991bd85ef7813179b17d55149701bdec8d132a462fde17d7c3",
+      "src-tauri/src/smoke_account.rs": "36ba8d6162e77eb01f39bdf691ee17f8cfbc04d5514f33f9362a787b7f34b3b0",
+      "scripts/webview-account-list-states.js": "16ceba328f4ef174edef077cbf5734beb9fe0422771908c0e94d06db48148f8e",
+      "scripts/webview-composition-input.js": "9a570f84203e1b73c0eec5aa99bedb6dac42839f2b619ddbbc43ed3e8022755d",
+      "scripts/measure_identity.py": "23428a4cc5b25a21cf221dca7aa029e16d1d124f371ed439b76db3ffe54a5119",
+      "scripts/desktop_test.py": "bd74f0294e22125c4336521735187c228ce463df9f1870b446f17ba659fc7274"
+    },
+    "checks": {
+      "svelte": "0 errors / 0 warnings",
+      "account_unit": 10,
+      "desktop_tools": 20,
+      "rust_all_features": {
+        "passed": 660,
+        "ignored": 13
+      },
+      "frontend_and_tools": "all package test scripts passed",
+      "rust_fmt": "passed",
+      "rust_clippy": "all targets/all features -D warnings passed; existing vendored glib warnings retained"
+    },
+    "limits": [
+      "合成身份/故障和WebKit合成事件，不替代真实失效、双账号隔离、完整集合或源站写回。",
+      "普通L包保留，当前源代码待本窗口普通包整合；账号读取仍限定48条。"
+    ]
+  },
+  "mutation_unknown_followup_2026_10_21": {
+    "before": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "28ea4cd447a47173dd1c799d3ce23979ddde23e00f89619a811195bff16bdac3",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 28,
+        "decoded": 0,
+        "stage": "favorite-list-single-unknown",
+        "alert": "{\"message\":\"favorite-list-assertion\",\"rows\":23,\"draft\":\"\"}",
+        "connection": "real-local-storage-synthetic-read-faults-no-network"
+      },
+      "audit": {
+        "passed": false,
+        "failure": "favorite_list_unexpected_write"
+      }
+    },
+    "final": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "1a7823ca00ba514ef2feacb1d55ce5c220fa77a25f0ef3a100036299de9856de",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 39,
+        "decoded": 0,
+        "stage": "favorite-list-states-complete",
+        "alert": "",
+        "connection": "real-local-storage-synthetic-read-faults-no-network"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 24
+        },
+        "metadata_records_preserved": 27,
+        "tags_exact": true,
+        "favorite_keys_exact": true
+      }
+    },
+    "source_snapshot": ".tools/runtime/final-o-source-2026-10-21",
+    "source_sha256": {
+      "src/lib/LocalFavorites.svelte": "548d3db7775ee44a371701c8dc99831eaf5ae1f356a5fae950273c6707846a28",
+      "src/lib/favorite-import.ts": "53988aab8705258e0cb5db98ffb3752ace291ee91f1f728f5859d83ffa799ad0",
+      "src/lib/text.ts": "899b4fef3ed86c99cecd4851dfdd7dc2c05e84c460cbe71ed98b6f5b1f56663b",
+      "src-tauri/src/lib.rs": "bcce9f7145363e1a09aee79e2755a61a5df9634028078840c9ad411fd0e03578",
+      "src-tauri/src/favorite_import_validation.rs": "f3bd39db0cddb8bdfb430bb99f607111302ec80da21e53165312e8077ce74bd0",
+      "src-tauri/src/favorite_list_validation.rs": "4e05f3bda9572698c69d72998756abc76b94717dc4507aea7a163bbfa2650034",
+      "scripts/webview-import-readback.js": "71cb58b5140ace8cc9a1c34fd8bd1d9a52d2c43f0b5c96044735670110d8714e",
+      "scripts/webview-favorite-list-states.js": "e40dcbf3c93b130aea43f882fbc6d104d5874e1b7956846ba992c6d7729ca34a",
+      "scripts/measure_identity.py": "aad11f93b289ecb4a55d56af9cd3c63f09a4f3737c60c3dfb3202737576079e0",
+      "scripts/desktop_test.py": "59d08edf81edf975d5f95a18a6fb421a8a87527bc45cfcb23c6f7f1e981ea8c3",
+      "scripts/favorite-import.test.ts": "b225cc90c58ae95305b6cd1a71f69c767ea72d81113b3e68b11a54216e8b054e",
+      "scripts/audit_frontend_bundle.mjs": "6144091314e230d3798c79d34d87e030fb4de87f2eb882de6fb671c93b97e234",
+      "scripts/frontend-bundle.test.mjs": "2ab3ada6ff3f34ab9dbdf45ef6728f7c9c7ee061330c5c68483435197b7b91df",
+      "scripts/package_third_party_sources.py": "4b88c81e395303e22b786b912a75a7483f6702de1efdf9e66043b1d1dff44b9e",
+      "scripts/third_party_sources_test.py": "1ba8d79126bc48ad82a1d5c3ca3d14123917d117867a9c5cb15c3c76bbf3c0b3",
+      "scripts/collect_license_texts.py": "180f6b41affe806ea7678f093de4c32f7c4f8ce0386aac191fe690a47235ac24",
+      "scripts/package_trial.py": "3d800eaee0cf370d46e6f34f435ac235cd1b2b6381972507e82306d2275fe826",
+      "package.json": "f3d96f286a3828fb66cd2d25470b003af49df437780741e0616ebd7ab10f1ab1",
+      "package-lock.json": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
+      "src-tauri/Cargo.toml": "8db0973017850cb802bc4fd1be7c6cc138524e17fc9cf0cfc1e1fe496450d806",
+      "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
+      "src-tauri/tauri.conf.json": "18edaaa144b85b252fa2993658b06d6c5ae067474b032309b33039df7071a7af"
+    },
+    "scope": "真实隔离SQLite及提交后合成丢失回执；单项/批量读回失败暂停再次取消，刷新恢复，无自动重发；39项含既有列表/返回/分级/分页回归。非实体输入、真实存储故障或其他平台。"
+  },
+  "initial_account_status_2026_10_22": {
+    "red": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "6dc3f4917c4b9d50aca1a7bb657395e3f7de66b34f49f7232a6dbf778c190eb1",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "account-initial-status-pending",
+        "alert": "{\"message\":\"account-list-assertion\",\"rows\":0,\"site\":\"yandere\"}",
+        "connection": "synthetic-account-mirror-page-faults-no-source-write"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "green": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "9b0becd9c5207d3dfeb831758e1ce26da332ec6b5373cc1079267b133a3cc66b",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 37,
+        "decoded": 0,
+        "stage": "account-list-states-complete",
+        "alert": "",
+        "connection": "synthetic-account-mirror-page-faults-no-source-write"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "source_snapshot": ".tools/runtime/account-initial-source-2026-10-22",
+    "source_sha256": {
+      "src/lib/AccountRead.svelte": "b179fa3bafed7dabacebe60fe6c46f96913e3030b107c5474199925a87fa79e6",
+      "src/lib/text.ts": "bb6552cf76605f26572beb3e82ee3674730b15f83c176ed0c282c30474080018",
+      "src-tauri/src/smoke_account.rs": "ce279c1e8191441920f5641d645cbd7441955ea9668b156c36e508fef27ba121",
+      "src-tauri/src/lib.rs": "b6d3de668d8f32a7893e8080c3146f482b6c47f794dc4035d65e413bfc522c6d",
+      "scripts/webview-account-list-states.js": "66b062c6edf299b671f1e3b4d2816489763c86b4bf91bdcdca588beb23810d64",
+      "scripts/measure_identity.py": "90347a6116818c196423135d748798d8f3112d26964c2ec3480f59b8b027306a",
+      "scripts/desktop_test.py": "5852c9018fae98974ec92b9cf9f5ee7dde931f2880d839a982a002f67a744ccd"
+    },
+    "checks": {
+      "type": "0 errors / 0 warnings",
+      "account_models": 10,
+      "desktop_tools": 30,
+      "strict_rust": "C integration passed: fmt, strict Clippy, normal 626 / all features 667, each 13 ignored"
+    },
+    "limits": "Synthetic identity/local status delay, DOM input and local invalid-input rejection only. No authentication, source requests, ordinary B integration, physical input or real account acceptance.",
+    "integration": "ordinary C Release/package completed; B-to-C standard and active recovery upgrades passed; final-local-package-2026-10-22.json ordinary_c"
+  },
+  "account_scope_response_2026_10_22": {
+    "date": "2026-10-22",
+    "source_snapshot": ".tools/runtime/account-scope-source-2026-10-22",
+    "source_sha256": {
+      "src/lib/AccountRead.svelte": "fa17b6633467e9b3ec6ffba76ab1878f1ea6d40f88270ed1f13e59b8018dfe69",
+      "src/lib/SyncHistory.svelte": "e67aec7f9328d7257575315e5f8bcbb661533a92b23997b20343763f0c717e3d",
+      "src/lib/text.ts": "bb6552cf76605f26572beb3e82ee3674730b15f83c176ed0c282c30474080018",
+      "src-tauri/src/smoke_account.rs": "819895202e7189dbe29417f87d5b6ef4f32d83c0d880bcf7274aa379dfdc7522",
+      "src-tauri/src/lib.rs": "b6d3de668d8f32a7893e8080c3146f482b6c47f794dc4035d65e413bfc522c6d",
+      "scripts/webview-account-list-states.js": "4a1e0d115f835f8d1fbcf5a3fcccb29fb56a52780052e9bba775e29e5c7df381",
+      "scripts/webview-sync-history-smoke.js": "90ff5835c140478a0cca857b678d287d14c705200c2ddbde823742470ca4aa73",
+      "scripts/measure_identity.py": "3111d13ee321ed9e5ba9c47a36606890ba34efef64919838d32aaf7829f53c02",
+      "scripts/desktop_test.py": "29b5c7e0f582cee3eaaf474f8ea87cb3d84bca57deae7bffd16402f6c141a61c"
+    },
+    "mirror_red": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "3f460699d8e71cc44324ab3f21078cc68d7c31aa3400fa0e86853caa26485c03",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 7,
+        "decoded": 0,
+        "stage": "account-list-current-scope-mismatch",
+        "alert": "{\"message\":\"account-list-assertion\",\"rows\":24,\"site\":\"yandere\"}",
+        "connection": "synthetic-account-mirror-page-faults-no-source-write"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "mirror_green": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "a916fa0e6730746e93cc4e01ee8b67a47d16b4465e2675434136b18b83d8c233",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 39,
+        "decoded": 0,
+        "stage": "account-list-states-complete",
+        "alert": "",
+        "connection": "synthetic-account-mirror-page-faults-no-source-write"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "history_red": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "3f460699d8e71cc44324ab3f21078cc68d7c31aa3400fa0e86853caa26485c03",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "sync-history-current-scope-mismatch-sync_history_ui_assertion",
+        "alert": "{\"rows\":0,\"stats\":{\"reads\":2,\"clears\":0,\"remaining\":31},\"clearUnconfirmed\":false}",
+        "connection": "account-sync-history-visible-synthetic-ipc"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "history_green": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "a916fa0e6730746e93cc4e01ee8b67a47d16b4465e2675434136b18b83d8c233",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "account-sync-history-complete",
+        "alert": "",
+        "connection": "account-sync-history-visible-synthetic-ipc"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "checks": {
+      "type": "0 errors / 0 warnings",
+      "account_models": 10,
+      "desktop_tools": 30,
+      "strict_rust": "C integration passed: fmt, strict Clippy, normal 626 / all features 667, each 13 ignored"
+    },
+    "limits": "Current-session wrong-generation responses injected only into synthetic in-memory account fixtures. No real account, source authentication/write, physical input or production misrouting observed. Ordinary B remains unchanged; C integration pending.",
+    "integration": "ordinary C Release/package completed; B-to-C standard and active recovery upgrades passed; final-local-package-2026-10-22.json ordinary_c"
+  },
+  "verification_scope_2026_10_23": {
+    "date": "2026-10-23",
+    "tasks": [
+      "M4-02",
+      "M2-09"
+    ],
+    "problem": "Current single-post verification silently dropped wrong-session receipts and accepted wrong-post or contradictory observations; mirror pagination remained enabled during verification or sync inspection.",
+    "fix": "Reuse accountSampleObservation to bind session, post ID and score/outcome; current invalid receipt is an explicit unconfirmed error followed by local mirror readback, never an automatic verification retry. Pagination button and handler share busy/sync/switch guards.",
+    "red": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "4b28599bcb2fceed3f513e163a6b61e9ed3485bd48e4595ef6dd6408e257a768",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "verification-invalid-wrongSession-verification_ui_assertion",
+        "alert": "",
+        "connection": "account-verification-visible-synthetic-ipc"
+      },
+      "audit": {
+        "business_counts": {
+          "local_favorites": 0,
+          "view_history": 0,
+          "downloads": 0,
+          "account_mirror": 0,
+          "sync_operations": 0
+        },
+        "integrity": "ok",
+        "foreign_key_errors": 0
+      }
+    },
+    "native": {
+      "account-verification-scope-green-2026-10-23": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "bdb1e18d308700eafa5d08a08c03f67d28657b78e5a5bcc6833ee893a188835d",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 8,
+          "decoded": 0,
+          "stage": "account-verification-complete",
+          "alert": "",
+          "connection": "account-verification-visible-synthetic-ipc"
+        },
+        "audit": {
+          "business_counts": {
+            "local_favorites": 0,
+            "view_history": 0,
+            "downloads": 0,
+            "account_mirror": 0,
+            "sync_operations": 0
+          },
+          "integrity": "ok",
+          "foreign_key_errors": 0
+        }
+      },
+      "account-list-states-verification-2026-10-23": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "bdb1e18d308700eafa5d08a08c03f67d28657b78e5a5bcc6833ee893a188835d",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 39,
+          "decoded": 0,
+          "stage": "account-list-states-complete",
+          "alert": "",
+          "connection": "synthetic-account-mirror-page-faults-no-source-write"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0
+          }
+        }
+      },
+      "account-sync-history-verification-2026-10-23": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "bdb1e18d308700eafa5d08a08c03f67d28657b78e5a5bcc6833ee893a188835d",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 0,
+          "decoded": 0,
+          "stage": "account-sync-history-complete",
+          "alert": "",
+          "connection": "account-sync-history-visible-synthetic-ipc"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0,
+            "download_directory_permission": 0
+          }
+        }
+      },
+      "account-samples-verification-2026-10-23": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "bdb1e18d308700eafa5d08a08c03f67d28657b78e5a5bcc6833ee893a188835d",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 10,
+          "decoded": 0,
+          "stage": "account-samples-complete",
+          "alert": "",
+          "connection": "sample-observations-synthetic-ipc-no-write"
+        },
+        "sample_route_ids": [
+          1000,
+          665115,
+          1001,
+          1270384,
+          42,
+          665115,
+          665115,
+          1270384,
+          665115,
+          1270384
+        ],
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0
+          }
+        }
+      }
+    },
+    "raw_directories": [
+      ".tools/runtime/account-verification-scope-red-2026-10-23",
+      ".tools/runtime/account-verification-scope-green-2026-10-23",
+      ".tools/runtime/account-list-states-verification-2026-10-23",
+      ".tools/runtime/account-sync-history-verification-2026-10-23",
+      ".tools/runtime/account-samples-verification-2026-10-23"
+    ],
+    "checks": {
+      "svelte": "0 errors, 0 warnings",
+      "account_model_tests": 10,
+      "desktop_tool_tests": 30,
+      "rust_fmt": "passed",
+      "strict_clippy": "passed; 34 existing vendor glib warnings"
+    },
+    "limitations": [
+      "Synthetic identity/IPC fault responses only; no observed production routing fault, true authentication or source write.",
+      "Native WebKit and DOM events on unlocked KDE; physical inputs and full account collection remain unverified.",
+      "Ordinary target is currently smoke build; 22 October C package is unchanged.",
+      "Final error wording shortened after native run to avoid claiming successful readback; subsequent integrated build will contain it."
+    ]
+  },
+  "scan_seen_2026_10_26": {
+    "behavior": "Read-only per-row seen-in-current-scan projection scoped to site/account/current mirror generation and persisted scan-seen membership. Partial/short scans keep unseen records and original vote/favorite/verification values. Re-login makes previous-scan rows old; no migration. Unconfirmed/loading/failed/pending UI hides badges while preserving geometry; authoritative pending-to-idle re-reads current page, with old status failure requiring manual retry.",
+    "source_snapshot": ".tools/runtime/account-seen-source-2026-10-26",
+    "source_sha256": {
+      "src-tauri/src/storage/mirror.rs": "40b8b5de5c6143ef48346d4e50b31a735dc55ad899f79a55775eb6b06dbd5496",
+      "src-tauri/src/smoke_account.rs": "6f61faf479c3ce6ad17b153e39e0fbf225015b053e3fde85dd8b7f1cb1e7bb35",
+      "src/lib/AccountRead.svelte": "494a9969e787f36db445520383473b1459085b95ef5b92b1f31e7e88f4faf821",
+      "src/lib/contracts.ts": "9d83e4dc36f3d750e96f0ebabae934171b37db5524897a21352c7b970c8097ad",
+      "src/lib/text.ts": "51d4a765258a0deaa31cf749fb75e248beff8fb84a58dcc2c133519f307e6f9c",
+      "scripts/webview-account-list-states.js": "44acadea58499b4ff978202abf92f8607bf5295682423ba82ad0c4820ab6e11d",
+      "scripts/measure_identity.py": "373e230d90ad0dfacb8c2ed7eb13174057c49237663ebe00fed9b16544875c37",
+      "scripts/desktop_test.py": "e454d3d1f886c5b82fb317c7a463a92f59a657f9e2d820b02da00b941313c6e7"
+    },
+    "native": {
+      "old_scan_red": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "e3953bba7c3489246f49173bf10f0e735a9dc25edb3fed14501664eb1c9c31b7",
+        "passed": false,
+        "timed_out": false,
+        "exit_code": 1,
+        "receipt": {
+          "passed": false,
+          "mode": "offline",
+          "posts": 9,
+          "decoded": 0,
+          "stage": "account-list-old-scan",
+          "alert": "{\"message\":\"account-list-assertion\",\"rows\":24,\"site\":\"yandere\"}",
+          "connection": "synthetic-account-mirror-page-faults-no-source-write"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0
+          }
+        }
+      },
+      "loading_red": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "1d0ed4eba039e10dc51840cb854c47cedf5d2737015dc193e5308df1607431bc",
+        "passed": false,
+        "timed_out": false,
+        "exit_code": 1,
+        "receipt": {
+          "passed": false,
+          "mode": "offline",
+          "posts": 13,
+          "decoded": 0,
+          "stage": "account-list-same-page-loading",
+          "alert": "{\"message\":\"account-list-assertion\",\"rows\":24,\"site\":\"yandere\"}",
+          "connection": "synthetic-account-mirror-page-faults-no-source-write"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0
+          }
+        }
+      },
+      "final": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "2734c450c84706d9a5f66d491c5bb5d2f19247500c592e1531b9a811965b9431",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 47,
+          "decoded": 0,
+          "stage": "account-list-states-complete",
+          "alert": "",
+          "connection": "synthetic-account-mirror-page-faults-no-source-write"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0
+          }
+        }
+      },
+      "samples": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "2734c450c84706d9a5f66d491c5bb5d2f19247500c592e1531b9a811965b9431",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 10,
+          "decoded": 0,
+          "stage": "account-samples-complete",
+          "alert": "{\"unvotedChecks\":8}",
+          "connection": "sample-observations-synthetic-ipc-no-write"
+        },
+        "sample_route_ids": [
+          1000,
+          665115,
+          1001,
+          1270384,
+          42,
+          665115,
+          665115,
+          1270384,
+          665115,
+          1270384
+        ],
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0
+          }
+        }
+      }
+    },
+    "query_plan": {
+      "query_plan": [
+        "SEARCH account_mirror USING INDEX sqlite_autoindex_account_mirror_1 (site=? AND remote_user_id=? AND post_id<?)",
+        "CORRELATED SCALAR SUBQUERY 1",
+        "SEARCH s USING INDEX sqlite_autoindex_account_scans_1 (site=? AND remote_user_id=?)",
+        "SEARCH seen USING COVERING INDEX sqlite_autoindex_account_scan_seen_1 (scan_id=? AND post_id=?)"
+      ],
+      "scope": "Read-only EXPLAIN on isolated schema19; verifies indexed owner/cursor/scan-seen lookup, not a latency or performance budget measurement."
+    },
+    "checks": {
+      "storage": 22,
+      "ordinary_rust": "653 passed / 13 ignored",
+      "all_features_rust": "694 passed / 13 ignored; business unchanged after full run, latest test fixture compiled by final strict Clippy/native",
+      "type": "0 errors / 0 warnings",
+      "models": 14,
+      "desktop_tools": 30,
+      "fmt_and_strict_clippy": "passed; existing glib vendor warnings retained"
+    },
+    "scope": "Actual isolated SQLite membership and collision tests plus synthetic DTO/native DOM tests. Not live missing/hidden/unfavorited source proof, physical input or latency budget. Ordinary A remains unchanged; next ordinary integration pending."
+  },
+  "account_previews_2026_10_26": {
+    "passed": true,
+    "tasks": [
+      "M4-02",
+      "M2-09"
+    ],
+    "scope": "Explicit anonymous thumbnails of the current account mirror page; no source authentication or writes in native fixtures. Production account scope and real SQLite/preview leases used with synthetic identity and images.",
+    "source_archive": ".tools/runtime/account-previews-source-2026-10-26",
+    "source_sha256": {
+      "src-tauri/src/accounts.rs": "77f9e00887dad2509d3f993c10dd219a37c54bc5122d5e2c3b845d317380e8bf",
+      "src-tauri/src/accounts/preview.rs": "9d11ced985e494740528fb5aa6ef6329d0e81d0b3649cc27511d16ab166f47a0",
+      "src-tauri/src/providers/account_read.rs": "a79bdac8337352c73ca8a7ec79d3cc33637485d5947dd995b0487eec16285e12",
+      "src-tauri/src/resources.rs": "56c98865f8a64fc8360cfeef93ecba8d4a4a523871195b12afadda4c0b4095e3",
+      "src-tauri/src/resources/disk.rs": "814d30c1be52b366f85c0218cd0df361d556633b205d7e9ab0606c64c3510499",
+      "src-tauri/src/resources/favorites.rs": "ce150cee394f738e775aef83fc1b6f26731cb7677f85e5bc79cc0d348f10a302",
+      "src-tauri/src/resources/saved.rs": "374020ba5115485bc5f20e5775c7115c12f621b440ad7d9908c6b1e5bf1ea876",
+      "src-tauri/src/resources/viewer.rs": "0fe59479644e21e7c441e2e5124e7bf5aa84d7b9bb1afa3601e660fe73f0a3ac",
+      "src-tauri/src/resources/competition.rs": "7466976d1857400514eccf4e8aca3db02d161820b53c279801ca9727110ebd90",
+      "src-tauri/src/performance_grid.rs": "bf547ae2feaa093d95675728baedd2d724fe0f4129f12d8c09ab220d493b7994",
+      "src-tauri/src/lib.rs": "74eb4da49337eeca0d0cf5399f4133c982862876e621c28f132ac6ba54cfc54c",
+      "src/lib/AccountRead.svelte": "a37bf761144a3d08cc658d090773a69eb4e19fc2aae40e71f38ccc99d9296bb3",
+      "src/lib/favorite-previews.ts": "b541b3e4892e67fbb010755e1e3dfe101392fe50fd71cd4be974b1335b8a7cfe",
+      "src/lib/text.ts": "bf6ff69bad3de6b0750cd0ad3e872ca97e5ea8529d43964ed6152d60636a2fd0",
+      "scripts/webview-account-previews.js": "a4bf0f5dc0e1e4b20758424fe04facfd18841b05cc83535e0ab85ec33a945afa",
+      "scripts/measure_identity.py": "83a8fe56e2bb55a7b494dd7c4cd1213166a075b050419f95e90f4f2fa339f354",
+      "scripts/desktop_test.py": "a452c3295bb4be09981164ea45a379043b44040741bd7112148a9ed865c9621e",
+      "package.json": "131e4511fcef8a935ece41a2c9dacc782fb2be342a3fd424b23bf3e735163907",
+      "package-lock.json": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
+      "src-tauri/Cargo.toml": "8db0973017850cb802bc4fd1be7c6cc138524e17fc9cf0cfc1e1fe496450d806",
+      "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f"
+    },
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "e7b225bafeeb134d14e3c33f7cf0a5443dbb0e663bbe41cc422acc6d740a0162",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 24,
+        "decoded": 0,
+        "stage": "account-previews-complete",
+        "alert": "",
+        "connection": "synthetic-account-preview-no-source"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 28,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        },
+        "mirror_identity_votes_favorites_and_metadata_unchanged": true
+      }
+    },
+    "list_regression": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "e7b225bafeeb134d14e3c33f7cf0a5443dbb0e663bbe41cc422acc6d740a0162",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 47,
+        "decoded": 0,
+        "stage": "account-list-states-complete",
+        "alert": "",
+        "connection": "synthetic-account-mirror-page-faults-no-source-write"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "viewer_regression": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "e7b225bafeeb134d14e3c33f7cf0a5443dbb0e663bbe41cc422acc6d740a0162",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 2,
+        "decoded": 3,
+        "stage": "account-viewer-selection-complete",
+        "alert": "",
+        "connection": "synthetic-account-offline-lookup"
+      }
+    },
+    "local_favorite_regression": {
+      "raw": ".tools/runtime/favorite-previews-account-regression-2026-10-26",
+      "passed": true,
+      "phases": [
+        "favorite-thumbnails",
+        "favorite-thumbnails-restore"
+      ],
+      "favorites_and_metadata_unchanged": 27
+    },
+    "checks": {
+      "ordinary_rust_passed": 658,
+      "all_features_rust_passed": 699,
+      "ignored_each": 13,
+      "frontend_all_groups": "passed; final layout type check 0 errors/warnings",
+      "desktop_tools": 32,
+      "account_preview_risk_tests": 5
+    },
+    "preserved_failures": [
+      {
+        "raw": ".tools/runtime/account-previews-tests-final-2026-10-26.log",
+        "reason": "Incorrect test expected weak registration count zero; existing weak registry intentionally keeps one expired weak reference. Assert active reads/members zero instead."
+      },
+      {
+        "raw": ".tools/runtime/account-previews-native-2026-10-26-a",
+        "reason": "Native 12 checks passed; audit incorrectly expected account snapshot in public posts. Corrected to account_mirror.snapshot, repeated with metadata integrity and zero public posts."
+      }
+    ],
+    "limitations": [
+      "No real credential/source account read or write, physical input, full account coverage, long stability or cross-platform proof.",
+      "Layout checks use two requested native window sizes and two themes; no display pixel or physical input claim.",
+      "No account status is inferred from anonymous lookup. Metadata and favorite state are not changed by thumbnail reads."
+    ]
+  },
+  "account_preview_live_2026_10_26": {
+    "passed": true,
+    "raw": ".tools/runtime/account-previews-live-2026-10-26-b",
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "c2689fed23c24c6bf8d90a769ed7dc7c9dae376c7ff60e13a3778eaa80529658",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 1,
+        "decoded": 1,
+        "stage": "account-previews-live-complete",
+        "alert": "",
+        "connection": "synthetic-account-single-safe-real-anonymous-api-cdn",
+        "accountPreview": {
+          "networkAttempts": 1,
+          "networkBytes": 17816,
+          "width": 300,
+          "height": 169
+        }
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 1,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        },
+        "mirror_identity_votes_favorites_and_metadata_unchanged": true
+      }
+    },
+    "source_scope": "Relevant source snapshot; later own-WebKit capture auditing changes do not change the tested anonymous lookup/body route.",
+    "source_archive": ".tools/runtime/account-previews-live-source-b-2026-10-26",
+    "source_sha256": {
+      "src-tauri/src/providers/account_read.rs": "01574cef75fb4f7963103d07bf3d9170bdd16d08389dc3f9b1d0461d00c342cb",
+      "src-tauri/src/resources/favorites.rs": "ce150cee394f738e775aef83fc1b6f26731cb7677f85e5bc79cc0d348f10a302",
+      "src-tauri/src/lib.rs": "aa2ecb75d49451677a5e26fe35d6d8c646c050736eff41994c1a81886cc6c1e8",
+      "src/lib/AccountRead.svelte": "a37bf761144a3d08cc658d090773a69eb4e19fc2aae40e71f38ccc99d9296bb3",
+      "src/lib/text.ts": "65730efd8566cc6f53485b5af4fb4684210fc0656f2749e496c5a078206047e6",
+      "scripts/webview-account-previews-live.js": "75042e72a1de44208ced0ce779a1abcd217f001c6cb3b9417aab8cd54826c00d",
+      "scripts/measure_identity.py": "f61fcbb0e380aac31066fed6b942e6a6cdb50cc2bb087202d9aecb8339f8cd9a",
+      "scripts/desktop_test.py": "a6a73fbfb4facd1c8f34b87db18e3fb196477a282f80586619f3a19cc7fe1beb"
+    },
+    "test_fault": {
+      "raw": ".tools/runtime/account-previews-live-2026-10-26-a",
+      "reason": "Report used snake_case account_preview, rejected by camelCase SmokeReport DTO. Timed out and not passed; corrected payload and validator then reran."
+    },
+    "limits": [
+      "Synthetic account identity/mirror only; this proves anonymous Safe API/CDN/preview route, not real account authority or private collection.",
+      "Global main list remained offline; explicit account button performed real anonymous lookup and body read.",
+      "Original mirror snapshot and score/favorite retained; no source writes."
+    ]
+  },
+  "account_browsing_final_2026_10_26": {
+    "passed": true,
+    "source_archive": ".tools/runtime/account-browsing-final-source-2026-10-26",
+    "source_sha256": {
+      "src-tauri/src/accounts.rs": "77f9e00887dad2509d3f993c10dd219a37c54bc5122d5e2c3b845d317380e8bf",
+      "src-tauri/src/accounts/preview.rs": "9d11ced985e494740528fb5aa6ef6329d0e81d0b3649cc27511d16ab166f47a0",
+      "src-tauri/src/providers/account_read.rs": "01574cef75fb4f7963103d07bf3d9170bdd16d08389dc3f9b1d0461d00c342cb",
+      "src-tauri/src/resources.rs": "56c98865f8a64fc8360cfeef93ecba8d4a4a523871195b12afadda4c0b4095e3",
+      "src-tauri/src/resources/disk.rs": "814d30c1be52b366f85c0218cd0df361d556633b205d7e9ab0606c64c3510499",
+      "src-tauri/src/resources/favorites.rs": "ce150cee394f738e775aef83fc1b6f26731cb7677f85e5bc79cc0d348f10a302",
+      "src-tauri/src/resources/saved.rs": "374020ba5115485bc5f20e5775c7115c12f621b440ad7d9908c6b1e5bf1ea876",
+      "src-tauri/src/resources/viewer.rs": "0fe59479644e21e7c441e2e5124e7bf5aa84d7b9bb1afa3601e660fe73f0a3ac",
+      "src-tauri/src/resources/competition.rs": "7466976d1857400514eccf4e8aca3db02d161820b53c279801ca9727110ebd90",
+      "src-tauri/src/performance_grid.rs": "bf547ae2feaa093d95675728baedd2d724fe0f4129f12d8c09ab220d493b7994",
+      "src-tauri/src/lib.rs": "ac2e62946c5e4a5c8fc1391237971f7de99d76b596f0e399c3a64d71f9f3b6e9",
+      "src/lib/AccountRead.svelte": "fae98b9fdb351dfda962e9023fc1d5abb363d868b6140cfdbb1219b8fd480902",
+      "src/lib/favorite-previews.ts": "b541b3e4892e67fbb010755e1e3dfe101392fe50fd71cd4be974b1335b8a7cfe",
+      "src/lib/text.ts": "1dfb4a50ac6629ffd835bd13c1d6d2388e8f9b0bcdfe4a9ca7560d4c75546d3a",
+      "scripts/webview-account-previews.js": "8a62881c0eb8f86f0519ddcfdb85970d9084f1c5c96084d357f553d99151d3b0",
+      "scripts/measure_identity.py": "79c45bce285c518acfefc861f5434bc6e593e5ef01e21a9eb0714a4077416a05",
+      "scripts/desktop_test.py": "a1047a4bd948d34d8e804cc39b5cec29fea49cae3cf6532b1a7af8e766b8e2bf",
+      "package.json": "131e4511fcef8a935ece41a2c9dacc782fb2be342a3fd424b23bf3e735163907",
+      "package-lock.json": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801",
+      "src-tauri/Cargo.toml": "8db0973017850cb802bc4fd1be7c6cc138524e17fc9cf0cfc1e1fe496450d806",
+      "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
+      "src-tauri/src/render_validation.rs": "8587fe41b5099effdc236306bb8d0e61ff475135b9e3bb59b5ffca04c30c9c69",
+      "src-tauri/src/smoke_account.rs": "6b15149ed2fad2ffa7eb19c89b0b2acaafd337be73875850d14f7dae4146867c",
+      "scripts/webview-account-list-states.js": "3447941d530ac432f8db1a865e2b38f7e63883bc6416ebee2aad744f0a698b44",
+      "scripts/webview-account-previews-live.js": "814dd5a275f97d8618b2da44bbb420d1256f8ea42fd926cdb4ed7420b18477ce"
+    },
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "78e3e52f2faad1e439cff9772deee0eb81c30e1b3fa84f9ac329ad3c6bd26ec7",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 41,
+        "decoded": 0,
+        "stage": "account-previews-complete",
+        "alert": "",
+        "connection": "synthetic-account-preview-no-source"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 28,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        },
+        "mirror_identity_votes_favorites_and_metadata_unchanged": true
+      },
+      "render_captures": {
+        "passed": true,
+        "pillow": "13.0.0",
+        "files": [
+          {
+            "capture": "account-wide-light",
+            "width": 700,
+            "height": 650,
+            "bytes": 93261,
+            "sha256": "3066b7e18476f39cd5eb65c13d43aced15c8c0d44a65dd088662ff12355cdf27",
+            "geometry": {
+              "x": 16.0,
+              "y": 16.0,
+              "width": 434.6666870117187,
+              "height": 401.3333435058594,
+              "viewportWidth": 466.0,
+              "viewportHeight": 433.0,
+              "clipX": 16.0,
+              "clipY": 16.0,
+              "clipWidth": 434.6666870117187,
+              "clipHeight": 401.3333435058594,
+              "dpr": 1.5
+            }
+          },
+          {
+            "capture": "account-narrow-light",
+            "width": 400,
+            "height": 500,
+            "bytes": 55577,
+            "sha256": "08bb3c28a5ee5f5bfd79f3b82998224b0ba925dd0c71a415379e693cdab1a966",
+            "geometry": {
+              "x": 16.0,
+              "y": 16.0,
+              "width": 234.6666717529297,
+              "height": 301.3333435058594,
+              "viewportWidth": 266.0,
+              "viewportHeight": 333.0,
+              "clipX": 16.0,
+              "clipY": 16.0,
+              "clipWidth": 234.6666717529297,
+              "clipHeight": 301.3333435058594,
+              "dpr": 1.5
+            }
+          },
+          {
+            "capture": "account-wide-dark",
+            "width": 700,
+            "height": 650,
+            "bytes": 92728,
+            "sha256": "e5d7dd55e687af29681d3d1ce53c1ce550656d6f41651308c5bd22a81efccbca",
+            "geometry": {
+              "x": 16.0,
+              "y": 16.0,
+              "width": 434.6666870117187,
+              "height": 401.3333435058594,
+              "viewportWidth": 466.0,
+              "viewportHeight": 433.0,
+              "clipX": 16.0,
+              "clipY": 16.0,
+              "clipWidth": 434.6666870117187,
+              "clipHeight": 401.3333435058594,
+              "dpr": 1.5
+            }
+          },
+          {
+            "capture": "account-narrow-dark",
+            "width": 400,
+            "height": 500,
+            "bytes": 54794,
+            "sha256": "c012b374f14cbaf44b545d24682f8ddb43d4f63db51087788bd23c0cd3dc6b4a",
+            "geometry": {
+              "x": 16.0,
+              "y": 16.0,
+              "width": 234.6666717529297,
+              "height": 301.3333435058594,
+              "viewportWidth": 266.0,
+              "viewportHeight": 333.0,
+              "clipX": 16.0,
+              "clipY": 16.0,
+              "clipWidth": 234.6666717529297,
+              "clipHeight": 301.3333435058594,
+              "dpr": 1.5
+            }
+          }
+        ],
+        "scope": "Own visible WebKit composition only, not physical display capture."
+      }
+    },
+    "list": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "78e3e52f2faad1e439cff9772deee0eb81c30e1b3fa84f9ac329ad3c6bd26ec7",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 51,
+        "decoded": 0,
+        "stage": "account-list-states-complete",
+        "alert": "",
+        "connection": "synthetic-account-mirror-page-faults-no-source-write"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "viewer_raw": ".tools/runtime/account-viewer-browsing-final-2026-10-26",
+    "checks": {
+      "ordinary_rust": 658,
+      "all_features_rust": 699,
+      "ignored_each": 13,
+      "frontend_all_groups": "passed",
+      "desktop_tools": 35,
+      "strict_clippy": "passed",
+      "type": "0 errors/warnings"
+    },
+    "failures_preserved": [
+      "account-previews-captures-2026-10-26-a: clipped errors and narrow controls found by visual review",
+      "account-previews-page-position-2026-10-26-a: first next-page item not visible",
+      "account-list-states-page-transition-2026-10-26-a and b: previous page geometry not settled",
+      "account-list-states-page-transition-2026-10-26-c: obsolete loading blocks synthetic reconnect",
+      "account-list-states-page-transition-2026-10-26-d and e: position probe needed both viewport bounds and settled frame"
+    ],
+    "limits": [
+      "GTK X11 in KDE session; own WebKit composition, not physical display/input or native Wayland/cross-platform proof.",
+      "Synthetic login/refresh are one-shot test-only seams; no authentication or source writes.",
+      "Real account complete/expiry/unvoted feedback remains pending."
+    ]
+  },
+  "local_page_focus_2026_10_26": {
+    "date": "2026-10-26",
+    "tasks": [
+      "M2-09",
+      "M3-01"
+    ],
+    "scope": "工作区前端和debug smoke本机合成验证；普通D及其包原件不变，无新普通Release或阶段包。",
+    "observed_failure": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "cfc3a0279ca1b643d2ef78f93bee954778b0c434f76bd99dede3a115f9f09c51",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 12,
+        "decoded": 0,
+        "stage": "search-history-page-position",
+        "alert": "{\"message\":\"history-list-assertion\"}",
+        "connection": "real-history-storage-synthetic-read-faults-no-network"
+      },
+      "audit": {
+        "passed": false,
+        "failure": "history_list_unexpected_rows"
+      }
+    },
+    "other_attempts": [
+      {
+        "path": ".tools/runtime/history-list-states-2026-10-26-pagination-red",
+        "result": "测试尺寸入口未授权该合成场景，业务断言未执行；新增仅smoke场景白名单。"
+      },
+      {
+        "path": ".tools/runtime/history-list-states-2026-10-26-pagination-red2",
+        "result": "旧前端几何检查通过，未发现此样本首条不可见；随后新增键盘断言复现未聚焦新页首条。"
+      },
+      {
+        "path": ".tools/runtime/history-list-states-2026-10-26-pagination-fixed",
+        "result": "首次修复后64项通过；最终另批绑定新增产物协议。"
+      }
+    ],
+    "native": {
+      "favorites": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "70c3b5aa8f2d7724bf1e19612047cc7a04fc0a2281d7b016c2e45e89d358aa51",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 42,
+          "decoded": 0,
+          "stage": "favorite-list-states-complete",
+          "alert": "",
+          "connection": "real-local-storage-synthetic-read-faults-no-network"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 24
+          },
+          "metadata_records_preserved": 27,
+          "tags_exact": true,
+          "favorite_keys_exact": true
+        }
+      },
+      "history": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "70c3b5aa8f2d7724bf1e19612047cc7a04fc0a2281d7b016c2e45e89d358aa51",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 64,
+          "decoded": 0,
+          "stage": "history-list-states-complete",
+          "alert": "",
+          "connection": "real-history-storage-synthetic-read-faults-no-network"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "search_history": 0,
+            "view_history": 0,
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0
+          }
+        }
+      }
+    },
+    "behavior": [
+      "明确翻页后等待最终DOM和布局帧，聚焦首条查看／应用按钮并只调整本面板。",
+      "翻页失败展示可聚焦错误；空页可聚焦状态。",
+      "仅翻页触发；刷新／查看返回保持既有行为；主动移焦、请求过期、关闭／销毁优先。"
+    ],
+    "checks": {
+      "frontend_offline": "16 groups passed; svelte 0 errors 0 warnings",
+      "pagination": "9 existing + 3 async focus protection groups passed",
+      "desktop_tools": "35 passed",
+      "rust": "658 passed, 13 ignored; fmt and all-target all-feature strict Clippy passed; existing vendor glib 34 warnings retained",
+      "diff_check": "passed"
+    },
+    "source_sha256": {
+      "src/lib/panel-page.ts": "f00006fb8cbc4844b94d67b5fefc9717c9e1a03a804c321471f23e5202791c24",
+      "src/lib/LocalFavorites.svelte": "aba50e7a9630c038e2351d23d7b0749f40e7fd2ab996dc8b8fb11ec6d980a4f7",
+      "src/lib/SearchHistory.svelte": "e8c47577be605c063d86712bd8e6217f8db1f6023b5b4a603890bf272df4a267",
+      "src/lib/ViewHistory.svelte": "e6fbb68dbe45361c2a5f66e581da77240b378a39360f75b13258368de26e26eb",
+      "src-tauri/src/lib.rs": "22ab0afd36834601e02bf3f940dd412fef633b6cf1cb395968bceea222d32676",
+      "scripts/webview-favorite-list-states.js": "efed1a4fd162814ae80ce85ed412aac463d9a3c62c1040872dffed9b8a18c421",
+      "scripts/webview-history-list-states.js": "692a6c3b40a8949d71da9a72b9395eead299a9805aecce3c50f008f1d2bda887",
+      "scripts/measure_identity.py": "2525f7ba3604efd4538e436b40c0cc9f1972208376846252caa8f92b0f7f752c",
+      "scripts/panel-page.test.mjs": "8603e644b57226b1cde3518634d8c1645e0db77f980e1da9bac9d26364012ad6",
+      "scripts/desktop_test.py": "68a59b4a6ee3f371853a92acab465693da5355281b5eeb4af9d4a79960f24236",
+      "package.json": "2327e62e4a395e476c5fbdc2714df9edc4e03eef131513d9b9a6e152efc19773"
+    },
+    "logs": [
+      "/tmp/animewallpaper-pagination-offline.log",
+      "/tmp/animewallpaper-pagination-rust.log",
+      "/tmp/animewallpaper-pagination-desktop-tests.log"
+    ],
+    "limits": [
+      "GTK X11 in unlocked KDE session; synthetic WebKit input, not physical input or native Wayland proof.",
+      "No source network, credentials, source writes, daily data changes, commits, publication or new ordinary package.",
+      "First failed runs stop before cleanup and their generic business-row audits fail; preserved as failed experiments, not completion evidence.",
+      "Real complete account, expiry/two-account, physical directory and daily end-to-end acceptance remain pending."
+    ]
+  },
+  "favorite_mutation_focus_2026_10_26": {
+    "scope": "M2-09/M3-01本地收藏单项／批量取消后的键盘反馈。",
+    "failure": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "e88834ef1e93ca507b07a955adce657c2a2f17be4e2f2177cd76d0bc5b5f1213",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 30,
+        "decoded": 0,
+        "stage": "favorite-list-remove-refresh-failure",
+        "alert": "{\"message\":\"favorite-list-assertion\",\"rows\":23,\"error\":\"合成本地收藏读取失败\",\"draft\":\"\"}",
+        "connection": "real-local-storage-synthetic-read-faults-no-network"
+      },
+      "audit": {
+        "passed": false,
+        "failure": "favorite_list_unexpected_write"
+      }
+    },
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "951b946b2d506f102c3e33b8781f0c2e0a290be80a95b944935c5a40fbce52e5",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 59,
+        "decoded": 0,
+        "stage": "favorite-list-states-complete",
+        "alert": "",
+        "connection": "real-local-storage-synthetic-read-faults-no-network"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 24
+        },
+        "metadata_records_preserved": 27,
+        "tags_exact": true,
+        "favorite_keys_exact": true
+      }
+    },
+    "behavior": [
+      "单项确认取消后显示条目结果，定位相邻条目的查看按钮；无条目时定位空状态。",
+      "批量成功定位结果摘要；回执未知／读回失败定位错误，保留原有只读核对与禁止重复写入规则。",
+      "读取或其他导入导出进行中、请求过期、关闭以及主动移焦优先，不抢用户新动作的焦点。"
+    ],
+    "checks": {
+      "frontend_offline": "16 groups passed; typecheck 0 errors/warnings",
+      "rust": "生产Rust未变，沿用完整664/13忽略与格式/严格Clippy"
+    },
+    "source_sha256": {
+      "src/lib/LocalFavorites.svelte": "633f0d2119994bd0d8224aee16edc149e2a59b3fdafc1db2d5c9c38e9f84b2d4",
+      "src/lib/panel-page.ts": "9ebf3aedab534e16c6a094ce333c811e207737f340094618738b90e39e9934e3",
+      "scripts/webview-favorite-list-states.js": "43c93dbe500c6aac36d88d6e15deddff77f4a5faefbf016c8964be529e5af6b7"
+    },
+    "limits": [
+      "59 synthetic DOM checks, isolated actual SQLite; final 24 exact favorite keys,27 metadata records and tags preserved, integrity/FK passed.",
+      "Failed red run stops before later cleanup, so generic final-fixture audit also fails; preserved as incomplete experiment, not data corruption.",
+      "No source network, real authentication, ordinary Release/package, daily data, installation, commits or publication."
+    ]
+  },
+  "mutation_count_2026_10_27": {
+    "date": "2026-10-27",
+    "tasks": [
+      "M2-09",
+      "M3-02",
+      "M3-03",
+      "M4-07"
+    ],
+    "scope": "Finite integer mutation count <= reviewed batch size across local favorite batch removal, download history cleanup, account history cleanup. Invalid response never renders raw value/success; existing unknown-result readonly reconciliation is reused without repeat mutation.",
+    "favorite_report": ".tools/runtime/favorite-list-states-2026-10-27-count-01/report.json",
+    "favorite_result": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "0522eb1621f5c62c12def2414aee929309dc93b000dcaca7a5dad3ef4360224b",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 61,
+        "decoded": 0,
+        "stage": "favorite-list-states-complete",
+        "alert": "",
+        "connection": "real-local-storage-synthetic-read-faults-no-network"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 24
+        },
+        "metadata_records_preserved": 27,
+        "tags_exact": true,
+        "favorite_keys_exact": true
+      }
+    },
+    "download_report": ".tools/runtime/download-history-2026-10-27-count-01/report.json",
+    "download_result": {
+      "schema_version": 1,
+      "passed": true,
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "0522eb1621f5c62c12def2414aee929309dc93b000dcaca7a5dad3ef4360224b",
+      "source_sha256": {
+        "scripts/measure_download_history.py": "a169b33a3e354968daece08842ff4dd40d59901ef901da7c6b66b53974738890",
+        "scripts/webview-download-history-smoke.js": "aa57dac4bd0eac6e3640ec44b0b397b813e5d3c861f5dd7056bcc738c53544b1",
+        "src/lib/Downloads.svelte": "f89971b0e30a25a1455aaffc454981f8c4c532d60e884cb7fe57cb7ab6e23ee2",
+        "src/lib/download-state.ts": "774586ca9cb90cc35707ecce44b14716843115a91e60bbaa224d9b0aea22f7c1",
+        "src-tauri/src/downloads/manager/history.rs": "c9ebf6150e747fe9b8de5572d3b872076659e78a01de756e2ff6a1197ad811af",
+        "src-tauri/src/history_list_validation.rs": "3501b103ff7e3c7263585b314cb619e4990876e5efabd641c747e4275f657005",
+        "src-tauri/src/downloads/manager/history_smoke.rs": "c0da4652d882993fa1ac5f9f350a189395c0bc69a57f2ed6e63ccf810a036574",
+        "src-tauri/src/downloads/manager/recovery.rs": "5249ebbf872a21546cd93972b08ee85f45a4979b5a4ba00d8a4290677444cf91",
+        "src-tauri/src/storage/download_tasks/history.rs": "63ec68d906daf4bc6939e539179e690657ff30085c66cbec95101f781138d43f",
+        "src-tauri/src/storage/download_tasks.rs": "d3684cffd469f8e7bc5f004abde9e7d6f4dae80581a1da6e9051f2dab93387e2",
+        "src-tauri/src/storage.rs": "07ccf340a94aa857ca9867ae999904290610224e0ed3f6f98c0c14392c9d8cc5",
+        "src-tauri/src/lib.rs": "80843dba779d2dade68d217aba87a2c86226f013d7d22e1c33b8d8b01a97bbc1"
+      },
+      "phases": [
+        {
+          "mode": "download-history",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "download-history-complete",
+            "alert": "",
+            "connection": "isolated-download-history-ui"
+          }
+        },
+        {
+          "mode": "download-history-restart",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "offline",
+            "posts": 0,
+            "decoded": 0,
+            "stage": "download-history-restart-complete",
+            "alert": "",
+            "connection": "isolated-download-history-ui"
+          }
+        }
+      ],
+      "audits": [
+        {
+          "passed": true,
+          "task_ids": [
+            3
+          ],
+          "image_count": 4,
+          "file_sha256": {
+            "yandere-1-preview.jpg": "dad9cd53f82359e6f53c8fec796d2ca9757acbc3e421c2cfd6d90342dad5994f",
+            "yandere-2-preview.jpg": "b3645e3bef00b01c1ef0a1007595dd0206176360daba5398843e5d9707087733",
+            "yandere-3-preview.jpg": "1e466ca620da3d53e996cb1652dd78a6dc8a91775c72a4e369995f17f7cc79b8",
+            "yandere-4-preview.jpg": "e6c379d47616ab395a2248d9a80f9db93a4be97bb636bce21bd3cc5fa5bb7de9"
+          },
+          "database_integrity": "ok",
+          "task_id_high_watermark": 4,
+          "unresolved_record_and_file_preserved": true,
+          "images_preserved": true,
+          "no_partial_files": true
+        },
+        {
+          "passed": true,
+          "task_ids": [
+            3,
+            5
+          ],
+          "image_count": 5,
+          "file_sha256": {
+            "yandere-1-preview.jpg": "dad9cd53f82359e6f53c8fec796d2ca9757acbc3e421c2cfd6d90342dad5994f",
+            "yandere-2-preview.jpg": "b3645e3bef00b01c1ef0a1007595dd0206176360daba5398843e5d9707087733",
+            "yandere-3-preview.jpg": "1e466ca620da3d53e996cb1652dd78a6dc8a91775c72a4e369995f17f7cc79b8",
+            "yandere-4-preview.jpg": "e6c379d47616ab395a2248d9a80f9db93a4be97bb636bce21bd3cc5fa5bb7de9",
+            "yandere-5-preview.jpg": "77ac4aad80d478ac4492c4e397f718d130c9de9e903db185b518051d3c630596"
+          },
+          "database_integrity": "ok",
+          "task_id_high_watermark": 5,
+          "unresolved_record_and_file_preserved": true,
+          "images_preserved": true,
+          "no_partial_files": true
+        }
+      ],
+      "scope": "isolated synthetic download records and actual JPEG/sentinel files; visible KDE WebView programmatic events; no network, daily data, physical input or other platforms"
+    },
+    "checks": [
+      "61 favorite native assertions, restored exact24keys/27metadata/tags and integrity/FKs passed",
+      "Download cleanup/restart phases with generated JPEGs preserve images, pending record and IDs",
+      "Frontend/tools16 and type0errors/warnings, strict Clippy passed"
+    ],
+    "limitations": [
+      "No physical disk/IPC corruption or real daily data touched",
+      "Download malformed count not separately injected natively; guard unit boundaries plus valid/rejected/lost-receipt/readback/restart paths checked"
+    ]
+  },
+  "favorite_page_guard_2026_10_27": {
+    "passed": true,
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "4a877437a311af08753c15bd9ca2b34ee18a137c18f1c6c474bf64cd26083eef",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 75,
+        "decoded": 0,
+        "stage": "favorite-list-states-complete",
+        "alert": "",
+        "connection": "real-local-storage-synthetic-read-faults-no-network"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 24
+        },
+        "metadata_records_preserved": 27,
+        "tags_exact": true,
+        "favorite_keys_exact": true
+      }
+    },
+    "integer_restart_report": ".tools/runtime/local-integer-2026-10-27-page-guard/report.json",
+    "source_sha256": {
+      "src/lib/local-integer.ts": "ad2f8fec987b27e9932940e2d72119547050183c0660e04fcda08ac9ab764134",
+      "src/lib/LocalFavorites.svelte": "a1877af2359c887e4f26b43265a715043333611bce80f69e8120cf730064ba2c",
+      "src/lib/text.ts": "2b6b51b0dd55c55fb107d12e18c57b3e7c52cbbce819a0f240f158ada0db6f64",
+      "scripts/local-integer.test.ts": "5927c00d3e72c19f5a651e131ec08346b64a7244946cc97b8c57970a4e089c69",
+      "src-tauri/src/favorite_list_validation.rs": "7196776a65318aab24feafbd163b6a92ef6d2c749a4dd07c060f3ee4e67035b4",
+      "src-tauri/src/lib.rs": "67066a38b44d7219ea6330ba227d5dcb3a7738b14175718d529beca7e3b39cff",
+      "scripts/webview-favorite-list-states.js": "ac6af7a762057036968d5fa2a38022cc199a6cd522b2be76cf5345a6c261b3c5"
+    },
+    "checks": {
+      "typecheck": "0 errors, 0 warnings",
+      "viewer_group": "passed",
+      "desktop_tool_tests": 36,
+      "fmt": "passed",
+      "strict_all_target_all_feature_clippy": "passed; existing 34 vendor glib warnings"
+    },
+    "scope": [
+      "当前站点、分级、标签、64位精确降序与before窗口、唯一图片身份、完整页末游标及元数据字节预算",
+      "错误页保留旧安全行并暂停重开、缩略图与单条／批量取消，成功读回恢复",
+      "75项原生合成故障、真实隔离SQLite精确身份／标签／27元数据及完整性审计",
+      "大整数原生两阶段、v1文件数字、相邻身份与重启导出不变"
+    ],
+    "limitations": [
+      "DOM合成输入，无实体输入／真实源站／账号或原生选择器",
+      "收藏75项原生时标签空白采用旧等价检查；随后改为Unicode White_Space与Rust字符规则对齐，最终类型／单元及大整数两阶段覆盖最终前端",
+      "生产Rust存储与schema未变，Rust改动仅smoke回执注入及条件编译桥接",
+      "没有新普通Release、阶段包或提交／发布"
+    ]
+  },
+  "account_page_focus_2026_10_27": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "4121ad59b6ee58b1f4a0fa528b6df3c9826514592995143fb39fd6100c97b509",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 65,
+      "decoded": 0,
+      "stage": "account-list-states-complete",
+      "alert": "",
+      "connection": "synthetic-account-mirror-page-faults-no-source-write"
+    },
+    "audit": {
+      "passed": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "local_favorites": 0
+      }
+    },
+    "sources_sha256": {
+      "src/lib/AccountRead.svelte": "c1dbfac5eae3220ce8b6b0168339d4ebaef354e92f8754307b838051c14473ac",
+      "src/lib/panel-page.ts": "9ebf3aedab534e16c6a094ce333c811e207737f340094618738b90e39e9934e3",
+      "scripts/webview-account-list-states.js": "12ad61e2d5d7fe80bd6f423db6ac7c5f8e6584560b9c3c915681b99215e4734d",
+      "scripts/measure_identity.py": "e75f0b98a11ebcb22025084d419a538da29315d089f4c1628f450cd6a3e29802",
+      "scripts/desktop_test.py": "9d2a372ac16b4aef378f61d47c6301ba79cece765bbada2765bc9c3064e91dc7"
+    },
+    "scope": "账号镜像明确翻页／本页重读首个可用操作、错误与空页焦点；主动移焦、关闭及换站代次隔离；背景轮询不主动定位。",
+    "checks": {
+      "svelte": "0 errors/0 warnings",
+      "pagination_focus": 16,
+      "desktop_tools": 37
+    },
+    "limits": [
+      "synthetic account and native DOM events; no source authentication, real write or physical keyboard",
+      "debug smoke only; ordinary Release unchanged"
+    ]
+  },
+  "download_previous_2026_10_28": {
+    "passed": true,
+    "batch": ".tools/runtime/download-list-states-2026-10-28-previous-a",
+    "report": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "5527c919fc6fac2fc5164ea062f77345425fc34d2fee5c312bde747451970cb6",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 64,
+        "decoded": 0,
+        "stage": "download-list-states-complete",
+        "alert": "",
+        "connection": "synthetic-read-faults-real-empty-storage-no-downloads"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "coverage": [
+      "窗口内最多1000个有界游标，上一页pop、下一页push、最新页／清理成功／重试成功重置",
+      "失败页、空页返回；再次前进身份不变；轮询不添加轨迹",
+      "400×500焦点／长路径与主动移焦／迟到读取既有相关检查，共64项",
+      "详情任务直达／偏好返回29项定向回归通过"
+    ],
+    "regressions": {
+      "submission": ".tools/runtime/download-submission-2026-10-28-previous-regression/report.json",
+      "history": ".tools/runtime/download-history-2026-10-28-previous-regression/report.json",
+      "history_phases": [
+        "download-history passed",
+        "download-history-restart passed"
+      ],
+      "history_scope": "隔离生成JPEG／哨兵与真实SQLite清理和重启保留，无日常数据"
+    },
+    "checks": {
+      "type_errors": 0,
+      "type_warnings": 0,
+      "downloads": 25,
+      "pagination": "passed",
+      "desktop": 41
+    },
+    "limits": [
+      "合成列表与程序化事件，非实体键盘／真实下载正文",
+      "新增页轨迹只保留当前面板，不承诺跨窗口恢复；历史／重试仍沿原已授权机制",
+      "同轮补显式偏好重读在离线成功后的关闭按钮落点，未作离线故障专项"
+    ],
+    "source_snapshot": ".tools/runtime/download-list-states-2026-10-28-previous-a/sources"
+  },
+  "download_items_2026_10_28": {
+    "passed": true,
+    "batch": ".tools/runtime/download-list-states-2026-10-28-items-green",
+    "report": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "d5ff5fef07873455df93479c8e7d4e55b4ffbdc713884c5d793ad2a47f9d14ca",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 71,
+        "decoded": 0,
+        "stage": "download-list-states-complete",
+        "alert": "",
+        "connection": "synthetic-read-faults-real-empty-storage-no-downloads"
+      },
+      "render_captures": [
+        {
+          "capture": "download-narrow-light",
+          "width": 400,
+          "height": 500,
+          "bytes": 53468,
+          "sha256": "12fbff4f2fa89a21a7814e0fd072fd2e320d36a94275c1142337576c16ac6434",
+          "geometry": {
+            "x": 16.0,
+            "y": 25.0,
+            "width": 234.6666717529297,
+            "height": 283.3333435058594,
+            "viewportWidth": 266.0,
+            "viewportHeight": 333.0,
+            "clipX": 16.0,
+            "clipY": 25.0,
+            "clipWidth": 234.6666717529297,
+            "clipHeight": 283.3333435058594,
+            "dpr": 1.5
+          }
+        },
+        {
+          "capture": "download-narrow-dark",
+          "width": 400,
+          "height": 500,
+          "bytes": 51876,
+          "sha256": "75ffb1cad53dd2cfeb8cf627e0995b1c9b969eb9583b8a371f22d9ab1bc96bb2",
+          "geometry": {
+            "x": 16.0,
+            "y": 25.0,
+            "width": 234.6666717529297,
+            "height": 283.3333435058594,
+            "viewportWidth": 266.0,
+            "viewportHeight": 333.0,
+            "clipX": 16.0,
+            "clipY": 25.0,
+            "clipWidth": 234.6666717529297,
+            "clipHeight": 283.3333435058594,
+            "dpr": 1.5
+          }
+        }
+      ],
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "red_poll_batch": ".tools/runtime/download-list-states-2026-10-28-items-red-poll",
+    "root_cause": "明确翻页落点等待布局帧时过早listLoading=false，1秒后台轮询换代取消落点；保持读取标记到落点结束，用户换页／关闭仍可换代。相同1200ms帧延迟反例先失败再通过。",
+    "coverage": [
+      "任务／图片／状态、POSIX文件名与可展开原始路径，操作和错误保持可见",
+      "Unicode／反斜杠显示名单测；完整位置展开与Unicode字节长度核对",
+      "默认折叠与展开、轮询保持summary焦点和展开状态、上一页及原状态矩阵，共71项",
+      "实际浅深两图已逐图查看，PNG字节／SHA核对通过；仅本测试WebKit窗口",
+      "400×500请求窗口；实际CSS viewport266×333、DPR1.5，不是400CSS像素宽的声明"
+    ],
+    "regressions": {
+      "task_entry": ".tools/runtime/download-submission-2026-10-28-items-regression/report.json"
+    },
+    "checks": {
+      "downloads": 26,
+      "desktop": 41,
+      "type_errors": 0,
+      "type_warnings": 0,
+      "render_rust_tests": 3,
+      "fmt": "passed",
+      "strict_clippy": "passed"
+    },
+    "limits": [
+      "CachyOS KDE宿主、GDK_BACKEND=x11独立XDG；程序化事件，非实体键盘／门户／直接Wayland或跨平台验收",
+      "items-a偶发翻页落点失败；b为测试枚举大小写不匹配；c为Unicode字符数误当字节数，均保留原false报告",
+      "新默认折叠去除了旧长目录占满首行的默认场景；展开可访问和焦点另验，不把旧版高行证据原样搬用",
+      "没有真实下载正文、日常数据或普通包变化"
+    ],
+    "source_snapshot": ".tools/runtime/download-list-states-2026-10-28-items-green/sources"
+  },
+  "download_path_whitespace_2026_10_28": {
+    "passed": true,
+    "batch": ".tools/runtime/download-list-states-2026-10-28-path-whitespace",
+    "report": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "b9fb9643c9e4b6960abd09076893f42876d7deaea3a02c09a9130e32dcb32fae",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 73,
+        "decoded": 0,
+        "stage": "download-list-states-complete",
+        "alert": "",
+        "connection": "synthetic-read-faults-real-empty-storage-no-downloads"
+      },
+      "render_captures": [
+        {
+          "capture": "download-narrow-light",
+          "width": 400,
+          "height": 500,
+          "bytes": 53469,
+          "sha256": "17a0dc63551e2956d7bca7f629f08cce226edc21b468ea2dfc0a1da4028039c2",
+          "geometry": {
+            "x": 16.0,
+            "y": 25.0,
+            "width": 234.6666717529297,
+            "height": 283.3333435058594,
+            "viewportWidth": 266.0,
+            "viewportHeight": 333.0,
+            "clipX": 16.0,
+            "clipY": 25.0,
+            "clipWidth": 234.6666717529297,
+            "clipHeight": 283.3333435058594,
+            "dpr": 1.5
+          }
+        },
+        {
+          "capture": "download-narrow-dark",
+          "width": 400,
+          "height": 500,
+          "bytes": 86036,
+          "sha256": "d642ef879a08f7a5c606a060f47a251b5474895538144217a1538008cfe4810f",
+          "geometry": {
+            "x": 16.0,
+            "y": 25.0,
+            "width": 234.6666717529297,
+            "height": 283.3333435058594,
+            "viewportWidth": 266.0,
+            "viewportHeight": 333.0,
+            "clipX": 16.0,
+            "clipY": 25.0,
+            "clipWidth": 234.6666717529297,
+            "clipHeight": 283.3333435058594,
+            "dpr": 1.5
+          }
+        }
+      ],
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "coverage": [
+      "完整保存位置的连续空格／换行／制表符／双斜杠与夹具逐字符相等，UTF8字节长度核对",
+      "路径与文件名使用pre-wrap，保留空白且可换行；不改路径／文件或任务",
+      "浅色折叠、深色展开两图已逐图查看并核对SHA／字节，极窄窗内无横向溢出",
+      "原分页／轮询帧竞态与展开焦点继续通过，共73项；业务五表0"
+    ],
+    "checks": {
+      "full_frontend_tools": 16,
+      "downloads": 26,
+      "desktop": 41,
+      "type_errors": 0,
+      "type_warnings": 0,
+      "fmt": "passed",
+      "strict_clippy": "passed",
+      "ordinary_rust": "691通过／13忽略；其后仅改smoke夹具输入及CSS／工具测试，普通Rust业务未变"
+    },
+    "limits": [
+      "独立XDG／程序化事件／合成路径，不代表实际文件门户／实体按键",
+      "固定窗口400×500，CSS266×333、DPR1.5，GDK x11宿主KDE；非直接Wayland或其他平台",
+      "浅深两图分别为折叠和展开状态，不声称相同内容的像素对照",
+      "没有普通包／账号写回／数据迁移或文件写入"
+    ],
+    "source_snapshot": ".tools/runtime/download-list-states-2026-10-28-path-whitespace/sources"
+  },
+  "saved_search_recovery_2026_10_28": {
+    "tasks": [
+      "M3-05",
+      "M5-02"
+    ],
+    "raw_directory": ".tools/runtime/saved-search-recovery-2026-10-28-a",
+    "report_sha256": "64a0d2c290f79a3b4f7630ef2c784f732ea7076a757f088ebe3a72c915f2e6ce",
+    "method": "Current production Storage snapshots + database recovery profiles + selection Controller, independent subprocess startup twice in the recovered copy and once back in original data; no GUI or Tauri IPC dispatch. DTO serialization checked.",
+    "result": {
+      "gui": false,
+      "method": "production-storage-and-startup-controller-in-independent-processes",
+      "parentPid": 160,
+      "passed": true,
+      "phases": [
+        {
+          "audit": {
+            "homeId": "9007199254740993",
+            "ids": [
+              "9007199254740995",
+              "9007199254740993",
+              "9007199254740994"
+            ],
+            "integrity": "ok",
+            "ipcStringIds": true,
+            "rawQueriesPreserved": true,
+            "unrelatedBusinessRows": 0
+          },
+          "passed": true,
+          "phase": "recovered-first",
+          "pid": 305,
+          "recovered": true
+        },
+        {
+          "audit": {
+            "homeId": "9007199254740993",
+            "ids": [
+              "9007199254740995",
+              "9007199254740993",
+              "9007199254740994"
+            ],
+            "integrity": "ok",
+            "ipcStringIds": true,
+            "rawQueriesPreserved": true,
+            "unrelatedBusinessRows": 0
+          },
+          "passed": true,
+          "phase": "recovered-return",
+          "pid": 306,
+          "recovered": true
+        },
+        {
+          "audit": {
+            "homeId": "9007199254740993",
+            "ids": [
+              "9007199254740995",
+              "9007199254740993",
+              "9007199254740994"
+            ],
+            "integrity": "ok",
+            "ipcStringIds": true,
+            "rawQueriesPreserved": true,
+            "unrelatedBusinessRows": 0
+          },
+          "passed": true,
+          "phase": "original",
+          "pid": 307,
+          "recovered": false
+        }
+      ],
+      "protocol": "ANIMEWALLPAPER_SAVED_SEARCH_RECOVERY_V1",
+      "snapshotSha256": "fffa22a950b8886929ad3b7409229409bb8774e5426e566d890f5ec3a325d719",
+      "sourceAndCopyPreserved": true,
+      "sourceSnapshotUnchanged": true
+    },
+    "probe": "src-tauri/examples/saved_search_recovery_probe.rs",
+    "probe_sha256": "0eb620f311bd9c744df0a5561c8314bbea6f46222294a657d6b26cfab95c36bd",
+    "audit_negative_tests": {
+      "passed": 2,
+      "covers": [
+        "ID rounding",
+        "raw query re-encoding",
+        "home reference change",
+        "order change",
+        "unrelated business write",
+        "unrelated paths",
+        "existing output preservation"
+      ]
+    },
+    "limitations": [
+      "Linux production storage/controller path, not final normal candidate GUI or entity input.",
+      "Original and copy contain only three fixed synthetic rules; not scale/power-loss/platform acceptance."
+    ]
+  }
+}

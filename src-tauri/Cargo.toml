@@ -1,6 +1,6 @@
 [package]
 name = "anime-wallpaper"
-version = "0.1.0"
+version = "1.0.1"
 edition = "2024"
 rust-version = "1.99"
 
@@ -27,6 +27,8 @@ tokio = { version = "1", features = ["sync", "time", "macros"] }
 [features]
 custom-protocol = ["tauri/custom-protocol"]
 smoke-test = ["dep:webkit2gtk"]
+# 受控诊断构建额外限制启动器与单图范围；普通版本复用显式审阅／确认链路。
+account-write = []
 resume-probe = ["dep:libc"]
 
 [[example]]

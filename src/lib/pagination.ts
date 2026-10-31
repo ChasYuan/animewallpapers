@@ -2,6 +2,19 @@ import type { ConnectionPath, Mode, Page, Post, Site } from './contracts';
 
 export const MAX_PAGE = 1000;
 
+export interface WindowPage { page: number; posts: Post[] }
+export function mergePageWindow(previous: readonly WindowPage[], incoming: WindowPage, prepend = false): WindowPage[] {
+  const retained = new Set(previous.flatMap(item => item.posts.map(post => `${post.site}:${post.postId}`)));
+  const seen = new Set<string>();
+  const posts = incoming.posts.filter(post => {
+    const key = `${post.site}:${post.postId}`;
+    if (retained.has(key) || seen.has(key)) return false;
+    seen.add(key); return true;
+  });
+  const next = { page: incoming.page, posts };
+  return prepend ? [next, ...previous].slice(0, 5) : [...previous, next].slice(-5);
+}
+
 interface Request {
   generation: number;
   page: number;

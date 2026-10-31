@@ -148,7 +148,7 @@
           await wait(async () => (await invoke('get_settings')).rating === 'explicit');
           document.querySelector('.settings-panel').close();
           await wait(() => !button('latest').disabled);
-          await invoke('save_search', { spec: { site: 'yandere', rating: 'explicit', page: 1, limit: 24, tags: ['recovery_selection_current_summary_probe'] } });
+          await invoke('save_search', { generation: Date.now() * 1000, spec: { site: 'yandere', rating: 'explicit', page: 1, limit: 24, tags: ['recovery_selection_current_summary_probe'] } });
           await invoke('create_database_snapshot');
           assert(await invoke('export_local_favorites'), 'active-export');
         } else if (['recovery-selection-reopen', 'recovery-selection-repaired-open'].includes(mode)) {

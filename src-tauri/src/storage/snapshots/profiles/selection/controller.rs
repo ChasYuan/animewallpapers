@@ -2,7 +2,7 @@
 use super::*;
 use std::{
     sync::Mutex,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
 const TTL: Duration = Duration::from_secs(300);
@@ -99,6 +99,7 @@ enum Intent {
 struct Proof {
     token: String,
     created: Instant,
+    issued_wall: SystemTime,
     intent: Intent,
 }
 
@@ -281,6 +282,7 @@ impl Controller {
         *proof = Some(Proof {
             token: token.clone(),
             created: Instant::now(),
+            issued_wall: SystemTime::now(),
             intent,
         });
         Ok(ReviewReply {
@@ -306,7 +308,12 @@ impl Controller {
         let proof = guard
             .take()
             .ok_or_else(|| selection_error("recovery_selection_stale"))?;
-        if proof.created.elapsed() >= TTL {
+        if proof.created.elapsed() >= TTL
+            || !proof
+                .issued_wall
+                .elapsed()
+                .is_ok_and(|elapsed| elapsed < TTL)
+        {
             return Err(selection_error("recovery_selection_stale"));
         }
         match proof.intent {
@@ -370,6 +377,63 @@ mod tests {
     use super::*;
     fn start(f: &Fixture) -> Controller {
         Controller::start(&f.root, APP, f.root.join("cache")).unwrap()
+    }
+
+    #[test]
+    fn wall_clock_expired_or_preissue_confirmation_preserves_choices_and_pending_files() {
+        for discard in [false, true] {
+            for reversed in [false, true] {
+                let f = Fixture::new();
+                if discard {
+                    fs::write(f.root.join(PENDING), b"preserve-expired-pending").unwrap();
+                }
+                let original = fs::read(f.root.join("wallpaper.sqlite3")).unwrap();
+                let target = fs::read(f.data.join("wallpaper.sqlite3")).unwrap();
+                let controller = start(&f);
+                let id = if discard { None } else { Some(f.id.as_str()) };
+                let review = controller.prepare(id, discard).unwrap();
+                controller
+                    .proof
+                    .lock()
+                    .unwrap()
+                    .as_mut()
+                    .unwrap()
+                    .issued_wall = if reversed {
+                    SystemTime::now() + Duration::from_secs(3600)
+                } else {
+                    SystemTime::now() - TTL - Duration::from_secs(1)
+                };
+                assert_eq!(
+                    controller.confirm(&review.token).unwrap_err().code,
+                    "recovery_selection_stale"
+                );
+                assert!(controller.proof.lock().unwrap().is_none());
+                assert!(!f.root.join(RECORD).exists());
+                assert_eq!(
+                    fs::read(f.root.join("wallpaper.sqlite3")).unwrap(),
+                    original
+                );
+                assert_eq!(fs::read(f.data.join("wallpaper.sqlite3")).unwrap(), target);
+                if discard {
+                    assert_eq!(
+                        fs::read(f.root.join(PENDING)).unwrap(),
+                        b"preserve-expired-pending"
+                    );
+                }
+                assert!(controller.confirm(&review.token).is_err());
+                assert!(InstanceGuard::acquire(&f.data).is_ok());
+                let fresh = controller.prepare(id, discard).unwrap();
+                controller.confirm(&fresh.token).unwrap();
+                assert!(controller.confirm(&fresh.token).is_err());
+                assert_eq!(f.root.join(RECORD).exists(), !discard);
+                assert!(!f.root.join(PENDING).exists());
+                assert_eq!(
+                    fs::read(f.root.join("wallpaper.sqlite3")).unwrap(),
+                    original
+                );
+                assert_eq!(fs::read(f.data.join("wallpaper.sqlite3")).unwrap(), target);
+            }
+        }
     }
 
     #[test]

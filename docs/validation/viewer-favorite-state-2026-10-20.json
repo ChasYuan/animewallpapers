@@ -1,0 +1,251 @@
+{
+  "date": "2026-10-20",
+  "scope": "M2-03/09、M3-01 详情本地收藏状态读取重试及写入回执未知恢复",
+  "environment": "本机CachyOS/KDE/Wayland/x86_64; native smoke Release; process X11/DMABUF兼容变量",
+  "method": "真实Storage读写；smoke专用读取错误／400ms延迟与提交后一次性回执错误。新XDG、固定离线三图；不访问账号或源站。",
+  "before": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "7ee51a2fa420873bd16af185e9264aa62a5dbeebcd962bf3093a8d2fc14c0db3",
+    "passed": false,
+    "timed_out": false,
+    "exit_code": 1,
+    "receipt": {
+      "passed": false,
+      "mode": "offline",
+      "posts": 0,
+      "decoded": 0,
+      "stage": "viewer-favorite-initial-read",
+      "alert": "{\"message\":\"favorite-initial-no-retry\"}",
+      "connection": "real-local-favorites-synthetic-read-and-committed-receipt-faults"
+    }
+  },
+  "after": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "053af32fae1a48e6fac7d064c2aeaa40842bdcabfbff848e6211f5fc3c4351f2",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 10,
+      "decoded": 0,
+      "stage": "viewer-favorite-state-complete",
+      "alert": "",
+      "connection": "real-local-favorites-synthetic-read-and-committed-receipt-faults"
+    },
+    "audit": {
+      "passed": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "local_favorites": 0
+      },
+      "view_history": [
+        [
+          "yandere",
+          1270237
+        ],
+        [
+          "yandere",
+          1270235
+        ]
+      ]
+    }
+  },
+  "final": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "3f21281c1798d6fb3f8f565a11f69f36a04f294b4138694ec5037d2cc1170cc9",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 10,
+      "decoded": 0,
+      "stage": "viewer-favorite-state-complete",
+      "alert": "",
+      "connection": "real-local-favorites-synthetic-read-and-committed-receipt-faults"
+    },
+    "audit": {
+      "passed": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "local_favorites": 0
+      },
+      "view_history": [
+        [
+          "yandere",
+          1270237
+        ],
+        [
+          "yandere",
+          1270235
+        ]
+      ]
+    }
+  },
+  "navigation_regression": {
+    "passed": true,
+    "expected_red": false,
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "3f21281c1798d6fb3f8f565a11f69f36a04f294b4138694ec5037d2cc1170cc9",
+    "source_sha256": {
+      "scripts/measure_viewer_navigation_write.py": "9b2bd1e632a3573a334b00830766366569f3c3cd62c40b5bb570adf4db6fad49",
+      "scripts/webview-viewer-navigation-write.js": "8c8bb49b88ded86cfcab334c42d52301f99afd73264c2aa89833c7013deb6deb",
+      "src-tauri/src/lib.rs": "2888e954bad860e775dd649b5dfe74c130b67346d69b8d65174411a18e57f093",
+      "src/lib/ImageViewer.svelte": "873cb54ac3b2c5ba93274cd967b1b601eb097085433a50f729679373e9b0ee4f",
+      "src/lib/text.ts": "b347a4276ae756a5726d99014d1ba04d559f20f954a985dc0dde14a7c760c717",
+      "src-tauri/fixtures/yandere-safe.json": "3bb97dc56b5ebbd6c56b4ab8da8c9207b5736d9ed3b14b9ee9c6543148c93ea5"
+    },
+    "phases": [
+      {
+        "mode": "viewer-navigation-write-success",
+        "case": "viewer-navigation-write-success",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 3,
+          "decoded": 0,
+          "stage": "viewer-navigation-write-success-complete",
+          "alert": "",
+          "connection": "pending-local-write-navigation-order"
+        },
+        "audit": {
+          "passed": true,
+          "favorites": [
+            1270235,
+            1270237
+          ],
+          "view_history": [
+            1270235,
+            1270237
+          ],
+          "queued_close_did_not_visit_third": true,
+          "unrelated_business_unchanged": true
+        }
+      },
+      {
+        "mode": "viewer-navigation-write-failure",
+        "case": "viewer-navigation-write-failure",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 3,
+          "decoded": 0,
+          "stage": "viewer-navigation-write-failure-complete",
+          "alert": "",
+          "connection": "pending-local-write-navigation-order"
+        },
+        "audit": {
+          "passed": true,
+          "favorites": [
+            1270237
+          ],
+          "view_history": [
+            1270237
+          ],
+          "queued_close_did_not_visit_third": true,
+          "unrelated_business_unchanged": true
+        }
+      }
+    ],
+    "source_unchanged": true
+  },
+  "reconcile_regression": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "3f21281c1798d6fb3f8f565a11f69f36a04f294b4138694ec5037d2cc1170cc9",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 3,
+      "decoded": 3,
+      "stage": "complete",
+      "alert": "",
+      "connection": "offline"
+    },
+    "read_only_audit": {
+      "integrity": [
+        [
+          "ok"
+        ]
+      ],
+      "foreign_key_errors": [],
+      "counts": {
+        "local_favorites": 1,
+        "view_history": 2,
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0
+      }
+    }
+  },
+  "checks": {
+    "favorite_native": 10,
+    "navigation_native_processes": 2,
+    "reconcile_native": "3 decoded images; real local storage",
+    "viewer_models": "local integer + 4 favorite preview + 8 viewer tests passed",
+    "desktop_tools": 24,
+    "full_frontend_and_validation": "passed; recovery-favorites-full-front-2026-10-20.log",
+    "svelte_errors": 0,
+    "svelte_warnings": 0,
+    "fmt": "passed",
+    "strict_clippy": "passed; existing vendor glib 34 warnings retained",
+    "all_feature_rust": "663 passed / 13 ignored; 0 failed; recovery-favorites-all-features-2026-10-20.log"
+  },
+  "source_snapshot": ".tools/runtime/viewer-favorite-source-2026-10-20",
+  "source_sha256": {
+    "src/lib/ImageViewer.svelte": "873cb54ac3b2c5ba93274cd967b1b601eb097085433a50f729679373e9b0ee4f",
+    "src/lib/text.ts": "b347a4276ae756a5726d99014d1ba04d559f20f954a985dc0dde14a7c760c717",
+    "src-tauri/src/lib.rs": "2888e954bad860e775dd649b5dfe74c130b67346d69b8d65174411a18e57f093",
+    "src-tauri/src/favorite_list_validation.rs": "7c9a645aae6d6d938281ab2fe7902cb359a0e1187c254b356c676988bf5e0dd8",
+    "scripts/webview-viewer-favorite-state.js": "290a2b3c53b196dac7191fc5b1f03dd3c6b568655c1fe85605be02b057c4d319",
+    "scripts/webview-viewer-navigation-write.js": "8c8bb49b88ded86cfcab334c42d52301f99afd73264c2aa89833c7013deb6deb",
+    "scripts/webview-smoke.js": "ec00052516d7b90fbd5d0cd263e31235b3034b5fda2332e6b1a44615e72baab3",
+    "scripts/measure_identity.py": "394d5cbc6782ca3cee873aefb9a06ab86d297f73ea900f10d5d5a8320f229ee8",
+    "scripts/desktop_test.py": "79831b79c2859686d7768bc8a50d262adeb7c0eea633912717e6885b3313803f"
+  },
+  "limitations": [
+    "合成错误不代表真实磁盘故障／进程被杀／实体输入验收",
+    "不触及生产账号写回、完整账号集合与跨平台",
+    "按用户要求完成收尾并暂停，普通Release已恢复；未创建新阶段包，旧M包不变。"
+  ],
+  "ordinary_release": {
+    "build": "passed",
+    "log": ".tools/runtime/recovery-favorites-ordinary-build-2026-10-20.log",
+    "static_check": "ELF and smoke markers excluded; no new GUI launch",
+    "new_package": "not_created; user requested pause"
+  }
+}

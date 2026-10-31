@@ -1,0 +1,1001 @@
+{
+  "date": "2026-10-19",
+  "tasks": [
+    "M3-03",
+    "M5-03"
+  ],
+  "hypothesis": "明确重试在准备阶段失败时临时lookup仍注册；正常入队后必须由任务持有至真实终态，迟到释放不能取消新lookup。",
+  "before": {
+    "log": ".tools/runtime/retry-lookup-before-2026-10-19.log",
+    "result": "one deterministic no-network assertion failed: trusted temporary post still accessible"
+  },
+  "after": {
+    "risk_tests": {
+      "retry_rejection_cleanup": 1,
+      "scoped_resources": 2,
+      "frontend_transfer": 3
+    },
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "b98ad8200e18b922ee241ff9314c0372b2ef5689f8d65a35c689c8ae9e1ae5b8",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 10,
+        "decoded": 3,
+        "stage": "saved-post-release-complete",
+        "alert": "",
+        "connection": "scoped-lookup-release-real-ipc-no-network"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "loopback": {
+      "tests": 2,
+      "scenarios": [
+        {
+          "case": "QueuedCancel",
+          "expectedBytes": 648,
+          "maxActive": 2,
+          "networkReleased": true,
+          "newTaskId": 3,
+          "noPrematureFile": true,
+          "oldTaskId": 2,
+          "passed": true,
+          "prefixBytes": 324,
+          "queuedRequestNotSent": true,
+          "queuedSlotReleased": true,
+          "requests": 2,
+          "sentinelPreserved": true,
+          "thirdRejected": true
+        },
+        {
+          "case": "Disconnect",
+          "expectedBytes": 648,
+          "lookupReleased": true,
+          "networkReleased": true,
+          "newTaskId": 2,
+          "noPrematureFile": true,
+          "oldTaskId": 1,
+          "passed": true,
+          "prefixBytes": 324,
+          "requests": 2,
+          "restartVerified": true,
+          "sentinelPreserved": true,
+          "sourceFailure": "network",
+          "variant": "sample"
+        },
+        {
+          "case": "Timeout",
+          "expectedBytes": 648,
+          "lookupReleased": true,
+          "networkReleased": true,
+          "newTaskId": 2,
+          "noPrematureFile": true,
+          "oldTaskId": 1,
+          "passed": true,
+          "prefixBytes": 324,
+          "requests": 2,
+          "restartVerified": true,
+          "sentinelPreserved": true,
+          "sourceFailure": "network",
+          "variant": "sample"
+        },
+        {
+          "case": "Cancel",
+          "expectedBytes": 648,
+          "lookupReleased": true,
+          "networkReleased": true,
+          "newTaskId": 2,
+          "noPrematureFile": true,
+          "oldTaskId": 1,
+          "passed": true,
+          "prefixBytes": 324,
+          "requests": 2,
+          "restartVerified": true,
+          "sentinelPreserved": true,
+          "sourceFailure": "cancelled",
+          "variant": "sample"
+        },
+        {
+          "case": "Disconnect",
+          "expectedBytes": 648,
+          "lookupReleased": true,
+          "networkReleased": true,
+          "newTaskId": 2,
+          "noPrematureFile": true,
+          "oldTaskId": 1,
+          "passed": true,
+          "prefixBytes": 0,
+          "requests": 2,
+          "restartVerified": true,
+          "sentinelPreserved": true,
+          "sourceFailure": "network",
+          "variant": "preview"
+        }
+      ],
+      "command": "npm run rust -- test --locked --offline --manifest-path src-tauri/Cargo.toml downloads::manager::transport_tests -- --ignored --nocapture",
+      "ordinary_filtered_run": "2 ignored, not counted as transport validation"
+    }
+  },
+  "checks": {
+    "strict_clippy": "passed after moving test module below implementations; 34 existing vendor-glib warnings",
+    "typecheck": "0 errors, 0 warnings",
+    "frontend_offline_regression": "all groups passed",
+    "desktop_tool_tests": 16,
+    "rust_default": {
+      "passed": 621,
+      "ignored": 13
+    },
+    "scoped_request_clippy": "passed; typecheck and 16 desktop tools passed",
+    "phase3_rust_default": {
+      "passed": 616,
+      "ignored": 12
+    },
+    "rust_all_features": {
+      "passed": 659,
+      "ignored": 13
+    }
+  },
+  "source_snapshot": ".tools/runtime/saved-release-source-2026-10-19",
+  "source_sha256": {
+    "src-tauri/src/resources.rs": "f9509b2c97403cbe042845ea89dfdf1c11bf81d75fdd7dd6d9746639d7cf7ed0",
+    "src-tauri/src/resources/saved.rs": "9251e6f9e9821f11766a94896b585b2512673b666181d3a9220031d90c9b072a",
+    "src-tauri/src/lib.rs": "094f866dd30082ee0e09fd3777bd80faf534eab52de53a4069daf4267f161c59",
+    "src-tauri/src/downloads/manager.rs": "4bc0a0ae71d42486c19b949000abef0cddb97c989c07d60c48a22d3a4aafc1b6",
+    "src-tauri/src/downloads/manager/retry.rs": "cbfbddc63152af084c4cac42089bb071e8af5d938a22993b123d674a8e53cc0b",
+    "src-tauri/src/downloads/manager/transport_tests.rs": "8e403f1fb8e10667860216321458c82788b0acd4e87a09f61326f3c91392e2ca",
+    "src/lib/Downloads.svelte": "752d34993c90bd16907e5a8cdcdff7f0789ac9e050bdf04fdd3c11817a933c87",
+    "src/lib/retry-post.ts": "c6c656b2e3fc302727d7b9ef7b436edfc4cc6f12dcd72f512589b75998bec494",
+    "scripts/downloads.test.ts": "fda9e288f909dbebfdabfc9da23d67571f5264a6cf714ff630ac18402468bbca",
+    "scripts/webview-saved-post-release.js": "1f07c7a9d0709e59bbc1f91e4bd4c3c43a753084ded88d12835e56770ab1222b",
+    "scripts/measure_identity.py": "8bd4c82c5f94b2aaa6457f24f48ecbaa69155e99aa26663bfe91be06330e29ec"
+  },
+  "limits": [
+    "原生为离线样本与合成事件，回环HTTP不代表真实CDN或物理输入",
+    "回执未知时前端不提前释放，未送达IPC仍可能保留既有单个lookup槽，下一重开／代次按原边界撤销",
+    "最终普通i包与target一致，旧h包保留；见final-local-package-2026-10-19.json"
+  ],
+  "request_scope": {
+    "before": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "8d843442f3809c569ccc6e2acb343d2d04d37e8021d7ee3683b64a49e9714832",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 8,
+        "decoded": 3,
+        "stage": "saved-request-stale-cancel",
+        "alert": "{\"message\":\"saved-release-assertion\"}",
+        "connection": "scoped-lookup-release-real-ipc-no-network"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "after": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "481ccc9c9ceb12119aaf97e1ada3c9ccff638885d5785d97f1fac6141d2323b9",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 20,
+        "decoded": 3,
+        "stage": "saved-post-release-complete",
+        "alert": "",
+        "connection": "scoped-lookup-release-real-ipc-no-network"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0
+        }
+      }
+    },
+    "rust_scoped_tests": 5,
+    "frontend_clock_rollback_test": 1,
+    "method": "旧取消不改变新请求；先到取消拦截对应请求；重复／非法请求不清新资源；原生受控等待中取消并重新读取。",
+    "compatibility": "现有内部无代次IPC保留显式全局语义，生产UI全部传入共用递增代次。"
+  },
+  "download_preview_ownership": {
+    "before": {
+      "log": ".tools/runtime/preview-download-owner-before-2026-10-19.log",
+      "result": "受控回环中释放查看token并换列表后，旧版任务paused，预期completed断言失败"
+    },
+    "after": {
+      "unit_tests": 2,
+      "loopback_tests": 3,
+      "ownership_scenarios": [
+        {
+          "bytes": 648,
+          "cacheCleared": false,
+          "explicitCancel": false,
+          "listGenerationChanged": true,
+          "oldGenerationCacheNotRefilled": true,
+          "passed": true,
+          "requests": 1,
+          "taskCompleted": true,
+          "viewerReleased": true
+        },
+        {
+          "bytes": 648,
+          "cacheCleared": false,
+          "explicitCancel": true,
+          "listGenerationChanged": true,
+          "oldGenerationCacheNotRefilled": true,
+          "passed": true,
+          "requests": 1,
+          "taskCompleted": false,
+          "viewerReleased": true
+        },
+        {
+          "bytes": 648,
+          "cacheCleared": true,
+          "explicitCancel": false,
+          "listGenerationChanged": false,
+          "oldGenerationCacheNotRefilled": true,
+          "passed": true,
+          "requests": 1,
+          "taskCompleted": true,
+          "viewerReleased": true
+        }
+      ],
+      "transport_regression": [
+        {
+          "case": "QueuedCancel",
+          "expectedBytes": 648,
+          "maxActive": 2,
+          "networkReleased": true,
+          "newTaskId": 3,
+          "noPrematureFile": true,
+          "oldTaskId": 2,
+          "passed": true,
+          "prefixBytes": 324,
+          "queuedRequestNotSent": true,
+          "queuedSlotReleased": true,
+          "requests": 2,
+          "sentinelPreserved": true,
+          "thirdRejected": true
+        },
+        {
+          "case": "Disconnect",
+          "expectedBytes": 648,
+          "lookupReleased": true,
+          "networkReleased": true,
+          "newTaskId": 2,
+          "noPrematureFile": true,
+          "oldTaskId": 1,
+          "passed": true,
+          "prefixBytes": 324,
+          "requests": 2,
+          "restartVerified": true,
+          "sentinelPreserved": true,
+          "sourceFailure": "network",
+          "variant": "sample"
+        },
+        {
+          "case": "Timeout",
+          "expectedBytes": 648,
+          "lookupReleased": true,
+          "networkReleased": true,
+          "newTaskId": 2,
+          "noPrematureFile": true,
+          "oldTaskId": 1,
+          "passed": true,
+          "prefixBytes": 324,
+          "requests": 2,
+          "restartVerified": true,
+          "sentinelPreserved": true,
+          "sourceFailure": "network",
+          "variant": "sample"
+        },
+        {
+          "case": "Cancel",
+          "expectedBytes": 648,
+          "lookupReleased": true,
+          "networkReleased": true,
+          "newTaskId": 2,
+          "noPrematureFile": true,
+          "oldTaskId": 1,
+          "passed": true,
+          "prefixBytes": 324,
+          "requests": 2,
+          "restartVerified": true,
+          "sentinelPreserved": true,
+          "sourceFailure": "cancelled",
+          "variant": "sample"
+        },
+        {
+          "case": "Disconnect",
+          "expectedBytes": 648,
+          "lookupReleased": true,
+          "networkReleased": true,
+          "newTaskId": 2,
+          "noPrematureFile": true,
+          "oldTaskId": 1,
+          "passed": true,
+          "prefixBytes": 0,
+          "requests": 2,
+          "restartVerified": true,
+          "sentinelPreserved": true,
+          "sourceFailure": "network",
+          "variant": "preview"
+        }
+      ],
+      "real_safe_preview_six_phases": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "1729a592dcc870a7b7988077ae19a417fb0ca3876d0cb1aaf5ceb00d0b74c70f",
+        "phases": [
+          {
+            "phase": "downloads-live",
+            "passed": true,
+            "exit_code": 0,
+            "timed_out": false,
+            "receipt": {
+              "passed": true,
+              "mode": "live",
+              "posts": 1,
+              "decoded": 1,
+              "stage": "downloads-live-complete",
+              "alert": "",
+              "connection": "preview-save-visible-dom"
+            }
+          },
+          {
+            "phase": "downloads-restore",
+            "passed": true,
+            "exit_code": 0,
+            "timed_out": false,
+            "receipt": {
+              "passed": true,
+              "mode": "live",
+              "posts": 1,
+              "decoded": 0,
+              "stage": "downloads-restore-complete",
+              "alert": "",
+              "connection": "preview-save-visible-dom"
+            }
+          },
+          {
+            "phase": "downloads-damaged",
+            "passed": true,
+            "exit_code": 0,
+            "timed_out": false,
+            "receipt": {
+              "passed": true,
+              "mode": "live",
+              "posts": 1,
+              "decoded": 0,
+              "stage": "downloads-damaged-complete",
+              "alert": "",
+              "connection": "preview-save-visible-dom"
+            }
+          },
+          {
+            "phase": "downloads-missing",
+            "passed": true,
+            "exit_code": 0,
+            "timed_out": false,
+            "receipt": {
+              "passed": true,
+              "mode": "live",
+              "posts": 1,
+              "decoded": 0,
+              "stage": "downloads-missing-complete",
+              "alert": "",
+              "connection": "preview-save-visible-dom"
+            }
+          },
+          {
+            "phase": "downloads-retry",
+            "passed": true,
+            "exit_code": 0,
+            "timed_out": false,
+            "receipt": {
+              "passed": true,
+              "mode": "live",
+              "posts": 2,
+              "decoded": 0,
+              "stage": "downloads-retry-complete",
+              "alert": "",
+              "connection": "preview-save-visible-dom"
+            }
+          },
+          {
+            "phase": "downloads-retry-restore",
+            "passed": true,
+            "exit_code": 0,
+            "timed_out": false,
+            "receipt": {
+              "passed": true,
+              "mode": "live",
+              "posts": 2,
+              "decoded": 0,
+              "stage": "downloads-retry-restore-complete",
+              "alert": "",
+              "connection": "preview-save-visible-dom"
+            }
+          }
+        ],
+        "passed": true,
+        "variant": "preview",
+        "format": "jpeg",
+        "file_audit": {
+          "passed": true,
+          "database_integrity": "ok",
+          "task_count": 2,
+          "variant": "preview",
+          "format": "jpeg",
+          "bytes": 20611,
+          "sha256": "81088d8a51946698fc587fa82f2e15073b04c8e15862da7c0d08e182ade6149f",
+          "original_record_preserved": true,
+          "original_destination_preserved": true,
+          "repeated_request_created_no_third_task": true,
+          "temporary_files_remaining": 0
+        }
+      }
+    },
+    "behavior": "入队前捕获当前已校验来源及预览尺寸；之后关闭查看／换列表／清缓存不撤销已提交保存；明确下载取消仍有效，旧列表代次不回填缓存。",
+    "cache_scope": "复用共享URL锁／优先级／槽及内存和磁盘命中，当前代次可回填内存；此独立保存路径不发布旧代次磁盘写入。",
+    "limits": "真实源站仅单张Safe预览／本机WebKit合成事件与专属目录，非完整浏览竞争、实体输入或跨平台验收。"
+  },
+  "integrated_source_snapshot": ".tools/runtime/saved-preview-source-2026-10-19",
+  "integrated_sources_sha256": {
+    "src-tauri/src/lib.rs": "25a30d01d58a1becff85359fddda94e9cb013b09de8abdb8ead549eb2a95e11c",
+    "src-tauri/src/resources.rs": "01617646ce568b42ca869e6470153f6074ea2a5dace43025cf3d2ac1c6133dab",
+    "src-tauri/src/resources/saved.rs": "a0791230e66ee59c5af8ef91d8724b08d4aa17ce8cdbe8b31611ed111c9caf3b",
+    "src-tauri/src/resources/download_preview.rs": "38b83a42a26de4d23242b4b4d577b317e466c5ab5864048d094274cf545a4246",
+    "src-tauri/src/downloads/manager.rs": "40484cb5d41c5f6b4f7114d7971e404a6e567aa91c45c1b3ca9ff1b9e02279af",
+    "src-tauri/src/downloads/manager/retry.rs": "cbfbddc63152af084c4cac42089bb071e8af5d938a22993b123d674a8e53cc0b",
+    "src-tauri/src/downloads/manager/transport_tests.rs": "7b87ef3c36c3ac1c0e7d70b5b8d23fe6db4838eb038a051ce78ba4f8847fe7d4",
+    "src/lib/Downloads.svelte": "9f3c3544cefebc2e832fc349e3d14265c4cef1e13f90758ecb70a829bc5d4797",
+    "src/lib/SavedPostViewer.svelte": "7f120910874a277cff31903b697817869c22d9c4e34b7cec57b9ef685b1e1625",
+    "src/lib/retry-post.ts": "c6c656b2e3fc302727d7b9ef7b436edfc4cc6f12dcd72f512589b75998bec494",
+    "src/lib/saved-post-request.ts": "d40bb141035c14ffc161812f0a4f42ec2381c4f307d19e1276c379a746cd2b93",
+    "src/lib/LocalFavorites.svelte": "a5495d1c666975bc91c3d13c2c922c40ad415362c9a8ff0663221aaf90b62a30",
+    "src/lib/text.ts": "4bd60c95fa670392f8bb81da2571e5d3e5e5563bb7355d8712e8ebe839f7926e",
+    "scripts/downloads.test.ts": "c9945958e0ad31bb8993774170ccee0bb50c8363b8128bab43fb9a0dcf9d9e50",
+    "scripts/webview-saved-post-release.js": "d532048491f4a504b1088e3caf65aae3843301b4a4bebbbff21195b2b6d24ac5",
+    "scripts/measure_identity.py": "2ae8023b9841a0c3c3a417e37eb0843d0632993b1429fe01228b2c78add7e8e8"
+  },
+  "loading_focus_2026_10_27": {
+    "change": "收藏、查看历史与账号图片重开时，在当前父对话框定位加载区的取消按钮；错误可聚焦，关闭、旧代次及主动移焦不抢焦点；成功详情仍由其自身模态管理。",
+    "account_initial": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "ab258ae930e47c8edec5076f330048b651b8e73c4e1fe38d08bbd11b2e88fa64",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 2,
+        "decoded": 2,
+        "stage": "account-viewer-error-selection-account-viewer-assertion",
+        "alert": "{\"scoreChecks\":13}",
+        "connection": "synthetic-account-offline-lookup"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      },
+      "score_route_ids": [
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237
+      ]
+    },
+    "account_final": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "58f66efcdb44fb6042ceca0ca15f32f2504891e636d55ade5ba63e9d6ecc5dc7",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 2,
+        "decoded": 3,
+        "stage": "account-viewer-selection-complete",
+        "alert": "{\"scoreChecks\":13}",
+        "connection": "synthetic-account-offline-lookup"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      },
+      "score_route_ids": [
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237,
+        1270237
+      ]
+    },
+    "local_final": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "58f66efcdb44fb6042ceca0ca15f32f2504891e636d55ade5ba63e9d6ecc5dc7",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 3,
+        "decoded": 3,
+        "stage": "complete",
+        "alert": "",
+        "connection": "offline"
+      }
+    },
+    "initial_failure": "测试在组件onMount启动请求前就移焦，误把新请求发起时的焦点作为在途移焦。只将测试改为看到本次加载区后再移焦；产品实现未改变，复验通过。",
+    "checks": {
+      "frontend_tool_groups": 16,
+      "type_errors": 0,
+      "type_warnings": 0,
+      "rust_passed": 685,
+      "rust_ignored": 13,
+      "fmt": "passed",
+      "strict_clippy": "passed"
+    },
+    "source_sha256": {
+      "src/lib/SavedPostViewer.svelte": "98b7743f7a3acbdb9f0bbab46154134244ba55e9f1cb07c654c0599f799595c4",
+      "scripts/webview-account-viewer-smoke.js": "91cf114d8a5a320b9371c8f0b07f9e410b328c9b29c91c307cb888b1756ea99a",
+      "scripts/webview-smoke.js": "0d4e536410586681da87abecbde7fecfde33393a9f05c21d18fe31bf87bf6875"
+    },
+    "limits": [
+      "KDE/X11 debug smoke、合成账号／离线图片和DOM输入；不是实体或真实源站操作。",
+      "普通E/D未修改，无新阶段包、远端写回或日常数据变更。"
+    ]
+  },
+  "download_receipts_2026_10_27": {
+    "change": "下载重试核验绑定原任务、站点／图片、变体／格式、目标目录及不倒退安全整数修订；错配不读取源站。列表只接受24条以内降序唯一安全整数身份、合法DTO和实际末条游标；拒绝无效回执并保留旧行／禁用操作，不舍入或删除库记录。",
+    "old_condition_counterexample": {
+      "different_task_missing_receipt_accepted": true,
+      "source_requests": 0,
+      "scope": "合成数据证明旧UI条件只判断文件缺失，非真实Provider产生错配的证据。"
+    },
+    "list_result": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "df0bed86c14800d5b5f07a789049e64714803778d0cabab69c788429dd79fe60",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 38,
+        "decoded": 0,
+        "stage": "download-list-states-complete",
+        "alert": "",
+        "connection": "synthetic-read-faults-real-empty-storage-no-downloads"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "sample_result": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "df0bed86c14800d5b5f07a789049e64714803778d0cabab69c788429dd79fe60",
+      "phases": [
+        {
+          "phase": "downloads-sample-live",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 1,
+            "decoded": 1,
+            "stage": "downloads-sample-live-complete",
+            "alert": "",
+            "connection": "sample-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-sample-restore",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 1,
+            "decoded": 0,
+            "stage": "downloads-sample-restore-complete",
+            "alert": "",
+            "connection": "sample-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-sample-damaged",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 1,
+            "decoded": 0,
+            "stage": "downloads-sample-damaged-complete",
+            "alert": "",
+            "connection": "sample-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-sample-missing",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 1,
+            "decoded": 0,
+            "stage": "downloads-sample-missing-complete",
+            "alert": "",
+            "connection": "sample-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-sample-retry",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 2,
+            "decoded": 0,
+            "stage": "downloads-sample-retry-complete",
+            "alert": "",
+            "connection": "sample-save-visible-dom"
+          }
+        },
+        {
+          "phase": "downloads-sample-retry-restore",
+          "passed": true,
+          "exit_code": 0,
+          "timed_out": false,
+          "receipt": {
+            "passed": true,
+            "mode": "live",
+            "posts": 2,
+            "decoded": 0,
+            "stage": "downloads-sample-retry-restore-complete",
+            "alert": "",
+            "connection": "sample-save-visible-dom"
+          }
+        }
+      ],
+      "passed": true,
+      "variant": "sample",
+      "format": "jpeg",
+      "file_audit": {
+        "passed": true,
+        "database_integrity": "ok",
+        "task_count": 2,
+        "variant": "sample",
+        "format": "jpeg",
+        "bytes": 340904,
+        "sha256": "adce408e57d71060bf65268ce090ef92d237c75c7670aaccadc59b826afb72eb",
+        "original_record_preserved": true,
+        "original_destination_preserved": true,
+        "repeated_request_created_no_third_task": true,
+        "temporary_files_remaining": 0
+      }
+    },
+    "sample_identity": {
+      "site": "yandere",
+      "post_id": 1271442,
+      "variant": "sample",
+      "format": "jpeg",
+      "width": 1061,
+      "height": 1500,
+      "bytes": 340904
+    },
+    "checks": {
+      "download_units": 22,
+      "type_errors": 0,
+      "type_warnings": 0,
+      "frontend_tools_groups": 16,
+      "desktop_tools": 36,
+      "fmt": "passed",
+      "all_targets_all_features_strict_clippy": "passed"
+    },
+    "source_sha256": {
+      "src/lib/Downloads.svelte": "47880efbd8575257067a1d30d8676b08434caccb0eaa0ed3e207e164f1b0ac4b",
+      "src/lib/download-state.ts": "fb46eb33ce5838581f7168731876c9b27e7f3b124237093bc60462c26a9c9a55",
+      "src/lib/text.ts": "1c869109c6a6559d7c908a57299864dafcd7d985915d3e8fe5b92cfd1d1c47f4",
+      "scripts/downloads.test.ts": "5d3d269522e0edab122a7b0fef974d9399ac18dbaefbd8c43d350f20732a03c0",
+      "scripts/webview-download-list-states.js": "3803b937bee830ac18122b7c575098574f59a5ec6ec6499dfca601f11ffe28bc",
+      "src-tauri/src/download_list_validation.rs": "9f3b86b7090dc31667428cf0eacd6c6d0a0d31ad9200ffd2a8d72b230dd051a6"
+    },
+    "limits": [
+      "真实匿名一张Safe Sample的隔离GUI与合成输入，不替代实体选择器／全格式／完整日常竞争。",
+      "超过JS安全整数的下载身份当前只拒绝操作，不宣称新增全64位下载IPC支持；库记录／文件保持。",
+      "错配重试回执按单元验证；本批未做该分支原生故障注入，真实正常重试另有六阶段。",
+      "Rust只改smoke故障夹具；正常完整685／13忽略沿用该生产后端未变范围。"
+    ]
+  },
+  "download_ipc_ids_2026_10_27": {
+    "change": "下载分页／清理游标、核验、取消与系统打开在Rust IPC入口校验1..JS_MAX_SAFE；重试先接管临时图片再校验，拒绝仍精确释放，不改内部i64存储。",
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "11a9f4a5850c6baea89ef6ab1c36dddc44ea3b34ec3a9305a09b317178aa4ef1",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 57,
+        "decoded": 0,
+        "stage": "download-list-states-complete",
+        "alert": "",
+        "connection": "synthetic-read-faults-real-empty-storage-no-downloads"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "checks": {
+      "download_rust_passed": 78,
+      "download_rust_ignored": 7,
+      "full_rust_passed": 686,
+      "full_rust_ignored": 13,
+      "fmt": "passed",
+      "all_targets_all_features_strict_clippy": "passed"
+    },
+    "limits": [
+      "仅合成非法ID和隔离SQLite；未新增任意64位IPC支持。",
+      "前段真实正常Sample重试发生在入口上限添加前；该入口范围内正常值另由Rust回归覆盖，未机械重复真实六阶段。"
+    ]
+  },
+  "download_integer_wire_2026_10_28": {
+    "tasks": [
+      "M3-03",
+      "M5-02"
+    ],
+    "scope": "Lossless local task IDs and revisions across download list, receipt, verification, retry, cancellation, progress, open and reviewed history; remote post IDs, byte budgets, directory authorization and no-overwrite rules unchanged.",
+    "raw_directory": ".tools/runtime/download-integer-2026-10-28",
+    "source_sha256": {
+      "src-tauri/src/lib.rs": "c9fc3b30ca561c95ef45db26603734b4f82c494b0351514950e870f04990aa4a",
+      "src-tauri/src/storage/ipc_integer.rs": "4a8c2ef8b90d31fb2010c316d9abf62099f6907fec35cbcd85f5038df8cebcc7",
+      "src-tauri/src/storage/download_tasks.rs": "f7dd61ee2a3e975fc5b9984535530bd64180a36ca38fdd22883ed44a93fd5b61",
+      "src-tauri/src/storage/download_tasks/history.rs": "5009429a5a3213556aa0bb8e7091ad555115d391e07b768682bdbd834409f0a4",
+      "src-tauri/src/downloads.rs": "73e4e363ba9f328ded89d418cc16e186b0e354da3a34807767b7c8fcae50d27d",
+      "src-tauri/src/downloads/tests.rs": "e8978293a2f947c6138316f5b89e03f83fdfc797da1188ee6f890fb1f9cb1640",
+      "src-tauri/src/downloads/manager.rs": "5970ee52cdd8918994ba69a8c2bbd0834efd58325f051c40b41879588dbb195d",
+      "src-tauri/src/downloads/manager/progress.rs": "a6fb2fea2b68fa8b2e23246c73df53c38221fbd8080d1fdf26b602346677171c",
+      "src-tauri/src/downloads/manager/retry.rs": "51a7e78d03a16d7fb7b8281ca9879430599d95dc40205ef8e1ff3fed2d3d136f",
+      "src-tauri/src/download_list_validation.rs": "97e91fcda8bab505b9df1f13aa4729de0f1d122debdfc4d5dd418c2955a09729",
+      "src/lib/contracts.ts": "51cb66cec0070a3b70885243d3acfd7c144a9242dfb173c648477a4ca59c63da",
+      "src/lib/download-state.ts": "c3668dba47c85fef4575ea3d2aeff1419ece58c3d8c1a97462760cc07ef81bbe",
+      "src/lib/Downloads.svelte": "c989970acf6828bae2b81173e62d09351835a5fe61b4c6f38c5cc8b2b973b15c",
+      "scripts/download-integer.test.ts": "cb792ec947a10d59121fc0cd4201905b7696a27d6055b1f3d77dbb272a00c2a7",
+      "scripts/downloads.test.ts": "964ece67c9b93b4d7fa4d240659fbaf675e44d8bfde6eba253bd6397f2a744c0",
+      "scripts/webview-download-list-states.js": "c48699d3c346b0fa5ff0c334d398bdb2ce1af1fff439d954b78caf386e0a7d95",
+      "scripts/measure_identity.py": "c09fda8b708441c22c51200a0952048ddc7ec620aece014e2bdc0525b9b48ab2",
+      "scripts/desktop_test.py": "48ae1cbf5810955d4f6669638d58294f044f78ef8a5e10c9f1a06d1a906d8461",
+      "package.json": "fe1aa454a561b36711921b12fc56b0dc2309f295984fc5d7eca23e895cb59bbf"
+    },
+    "red_cases": [
+      "Two frontend behavior cases rejected valid large task data before the fix. Initial import typo was corrected before these failures; it is not a behavior red case.",
+      "Production manager test showed the default page returned ID1 instead of i64::MAX because strict-less-than used maximum ID as absent-cursor sentinel.",
+      "First native run failed at a new test expecting storage instead of the existing cancelled response for a nonexistent synthetic task. Only test expectation changed; both reports retained."
+    ],
+    "revision_hypothesis": "Actual production STRICT tables already reject overflowing revision arithmetic and roll back startup recovery atomically. The new preservation tests pass with the existing storage error; no production overflow intervention or corruption claim.",
+    "checks": {
+      "frontend_tools_full_groups_before_final_tool_only_change": 16,
+      "final_type_errors": 0,
+      "final_type_warnings": 0,
+      "final_download_frontend_tests": 29,
+      "final_tools_groups": 3,
+      "rust_ordinary_passed": 703,
+      "rust_all_features_passed": 744,
+      "ignored_each": 13,
+      "strict_clippy": true,
+      "fmt": true,
+      "vendor_glib_existing_warnings": 34
+    },
+    "production_storage": [
+      "Large AUTOINCREMENT sequence creates exact task IDs, receipt and revisions serialize losslessly",
+      "Maximum i64 record appears on default page and in clear-history review; explicit previous cursor remains exclusive",
+      "Real 32x24 JPEG verifies, reviewed cleanup removes only record while original image bytes and other task remain",
+      "New task after cleanup retains sequence; max task progress serializes exactly",
+      "Three revision transitions and two startup states preserve every row when STRICT overflow is rejected"
+    ],
+    "native_first_report": ".tools/runtime/download-list-states-2026-10-28-integer/report.json",
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "54678d7eb00fea91a8712755a344ecb441fab431fc70473ae806e91cde49ee5f",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 77,
+        "decoded": 0,
+        "stage": "download-list-states-complete",
+        "alert": "",
+        "connection": "synthetic-read-faults-real-empty-storage-no-downloads"
+      },
+      "render_captures": [
+        {
+          "capture": "download-narrow-light",
+          "width": 400,
+          "height": 500,
+          "bytes": 53468,
+          "sha256": "12fbff4f2fa89a21a7814e0fd072fd2e320d36a94275c1142337576c16ac6434",
+          "geometry": {
+            "x": 16.0,
+            "y": 25.0,
+            "width": 234.6666717529297,
+            "height": 283.3333435058594,
+            "viewportWidth": 266.0,
+            "viewportHeight": 333.0,
+            "clipX": 16.0,
+            "clipY": 25.0,
+            "clipWidth": 234.6666717529297,
+            "clipHeight": 283.3333435058594,
+            "dpr": 1.5
+          }
+        },
+        {
+          "capture": "download-narrow-dark",
+          "width": 400,
+          "height": 500,
+          "bytes": 86036,
+          "sha256": "d642ef879a08f7a5c606a060f47a251b5474895538144217a1538008cfe4810f",
+          "geometry": {
+            "x": 16.0,
+            "y": 25.0,
+            "width": 234.6666717529297,
+            "height": 283.3333435058594,
+            "viewportWidth": 266.0,
+            "viewportHeight": 333.0,
+            "clipX": 16.0,
+            "clipY": 25.0,
+            "clipWidth": 234.6666717529297,
+            "clipHeight": 283.3333435058594,
+            "dpr": 1.5
+          }
+        }
+      ],
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "native_report": ".tools/runtime/download-list-states-2026-10-28-integer-green/report.json",
+    "native_report_sha256": "592817ab500ef6d15219c3c3b61028dd538452777fff8af6c947928c587d0916",
+    "limitations": [
+      "Synthetic IPC/DOM in a fresh XDG on KDE/GDK x11; no source HTTP, physical input or direct Wayland acceptance.",
+      "The production real-file verification/cleanup uses isolated unit fixture; it is separate from the zero-write synthetic native scene.",
+      "No schema migration, ordinary Release, trial package, remote account change or host modification."
+    ]
+  }
+}

@@ -192,7 +192,7 @@ fn confirm_source(
     Ok(())
 }
 
-fn self_contained_journal(path: &Path) -> Result<(), AppError> {
+pub(crate) fn self_contained_journal(path: &Path) -> Result<(), AppError> {
     let mut file = fs::File::open(path).map_err(|_| failure("storage_preflight"))?;
     let size = file
         .metadata()

@@ -1,0 +1,22 @@
+[
+  {
+    "source": "AGENTS.md",
+    "archive": "AGENTS.before-iteration.md.txt",
+    "sha256": "3bb2a43437fcd13bcee74783c80b9a67210767925c94cb1dc2dbc3447f45f999"
+  },
+  {
+    "source": "README.md",
+    "archive": "README.before-iteration.md.txt",
+    "sha256": "76d8407fa61cfac99688bac4ab264a578ab2ecfe6fe30f83908ab80b119bb93f"
+  },
+  {
+    "source": "TODO.md",
+    "archive": "TODO.before-iteration.md.txt",
+    "sha256": "e1472b3341ba5810715089c1a4b9e14aaeae2352162c66ec8dd45c3d2f577dc9"
+  },
+  {
+    "source": "STATUS.md",
+    "archive": "STATUS.before-iteration.md.txt",
+    "sha256": "9dc07b6df7f9b075af1b2aaec8dd4cf28a277045c2a04214e4a25e7c7c279352"
+  }
+]

@@ -2,6 +2,7 @@
 (async () => {
   const mode = '__DOWNLOAD_MODE__';
   const preparedPostId = Number('__DOWNLOAD_POST_ID__');
+  const detailSave = __DOWNLOAD_DETAIL_SAVE__;
   const directoryMode = mode.startsWith('downloads-directory-');
   const rememberMode = mode.startsWith('downloads-directory-remember-');
   const jpeg = mode.startsWith('downloads-jpeg-');
@@ -101,8 +102,21 @@
         assert((jpeg || original) && Number.isSafeInteger(preparedPostId));
         stage = mode + '-prepare-fixed-post';
         const result = await invoke('reopen_saved_post', {key:{site:'yandere',postId:preparedPostId},mode:'live',connection:'api'});
-        await invoke(original ? 'save_post_original' : 'save_post_jpeg', {token:result.post.previewToken});
+        if (detailSave) {
+          await invoke('add_local_favorite',{token:result.post.previewToken});
+          button('local-favorites').click();
+          const reopen=()=>document.querySelector(`[data-favorite-id="${preparedPostId}"] [data-action="reopen-favorite"]`);
+          await wait(()=>reopen() && !reopen().disabled);reopen().click();
+          await wait(()=>document.querySelector('.image-viewer[open] img[data-decoded="true"]'));
+          const action=original?'save-original':'save-jpeg';await wait(()=>button(action) && !button(action).disabled);
+          button(action).click();
+        } else await invoke(original ? 'save_post_original' : 'save_post_jpeg', {token:result.post.previewToken});
         await wait(async () => (await invoke('get_download_tasks',{before:null})).items[0]?.state === 'completed');
+        if(detailSave) {
+          button('close-viewer').click();await wait(()=>!document.querySelector('.image-viewer[open]'));
+          button('close-favorites').click();await wait(()=>!document.querySelector('.favorites-panel[open]'));
+          decoded=1;
+        }
       } else {
       stage = mode + '-eligible-grid';
       const eligible = img => img.dataset.decoded === 'true' && img.naturalWidth > 0 && (!sample || img.closest('.post-card')?.dataset.sampleDownload === 'true') && (!jpeg || img.closest('.post-card')?.dataset.jpegDownload === 'true') && (!original || img.closest('.post-card')?.dataset.originalDownload === 'true' && (png ? img.closest('.post-card').dataset.originalFormat==='png' : ['jpg','jpeg'].includes(img.closest('.post-card').dataset.originalFormat)));

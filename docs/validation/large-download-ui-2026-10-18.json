@@ -1,0 +1,223 @@
+{
+  "passed": true,
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "seed": {
+    "bytesPerFile": 16777216,
+    "count": 2,
+    "height": 24,
+    "protocol": "ANIMEWALLPAPER_BACKUP_SCALE_V1",
+    "sha256": "8d2ef30f31d13552cfab94c946daa5a6418b9a6820f50b100a3032a178018e0b",
+    "totalBytes": 33554432,
+    "width": 32
+  },
+  "binary_sha256": "b42a6e5f0124e942906e157e1c788f270116c0e2ba2b635f95b741daed32be60",
+  "generator_sha256": "05eed49233dabb6c5396f7149f290ccfeae69cd05426a16df81cf793f8921fce",
+  "source_sha256": {
+    "scripts/measure_large_download_ui.py": "92311b3f994518010b0c821990695633ca2f2eb07c4e38ab353c859354ece923",
+    "scripts/webview-large-download-history.js": "d9a48154f13bdaa6f15e1135b51ae04d1b482c007fc8659d27539d94a0a1bb46",
+    "scripts/webview-download-progress-smoke.js": "a493b85bff6ae4b797e371b8bcbf7c138dcb5415ce22fd6227b3de1fbe055ead",
+    "src-tauri/src/lib.rs": "776bc0a535cc11be239d3e479f3f320fc177fb06292f05cf0b1e5190e1b11539",
+    "src-tauri/src/downloads/manager/progress.rs": "feda0840fb972617a81c3c7ec9b2f9ec55638310a44946fe1d552e31e2a8a850",
+    "src-tauri/examples/backup_scale_probe.rs": "499712b03b80e164bd83f09409f89f5a225f16fdf40f6f78040a670c2fd3adfe",
+    "src/lib/download-state.ts": "81118417beb0e744db48197eb00eb96d4eb1abe96ff7400a7737db7eaa5402d6",
+    "src/lib/Downloads.svelte": "ee212d03e108a374ce68e1517e64c6be7943bedaa8f8dcd44197a410722294f8",
+    "src-tauri/src/downloads/manager/history.rs": "2e5ba35655d558097613f5f4889c8d7a3d16fe0afd8a4d8d8e649d9d03223c60",
+    "src-tauri/src/storage/download_tasks/history.rs": "63ec68d906daf4bc6939e539179e690657ff30085c66cbec95101f781138d43f",
+    "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
+    "package-lock.json": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801"
+  },
+  "progress": {
+    "mode": "download-progress",
+    "case": "download-progress",
+    "passed": true,
+    "exit_code": 0,
+    "timed_out": false,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 2,
+      "decoded": 0,
+      "stage": "download-progress-complete",
+      "alert": "",
+      "connection": "synthetic-large-progress-orphan-visible-dom"
+    }
+  },
+  "history": {
+    "mode": "backup-scale",
+    "case": "backup-scale",
+    "passed": true,
+    "exit_code": 0,
+    "timed_out": false,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 2,
+      "decoded": 0,
+      "stage": "large-history-complete",
+      "alert": "",
+      "connection": "generated-large-jpeg-history-ui"
+    }
+  },
+  "audit": {
+    "passed": true,
+    "files_preserved": 2,
+    "bytes_preserved": 33554432,
+    "sha256": "8d2ef30f31d13552cfab94c946daa5a6418b9a6820f50b100a3032a178018e0b",
+    "history_rows": 0,
+    "integrity": "ok",
+    "foreign_key_errors": 0,
+    "download_sequence_preserved": true
+  },
+  "sources_unchanged": true,
+  "scope": "仅生成JPEG／合成进度：核对16MiB原JPEG进度与历史清理，文件独立保留。；非真实网络传输、实体输入或资源预算验收",
+  "date": "2026-10-18",
+  "tasks": [
+    "M3-02",
+    "M3-03",
+    "M3-05"
+  ],
+  "raw_directory": ".tools/runtime/backup-scale-download-ui-b-2026-10-18",
+  "status": "validated_original_jpeg_ui_budget_consistency",
+  "production_change": "download-state.ts uses existing per-site/variant/format byte limits for history review and activity; original JPEG 16MiB, other limits unchanged",
+  "unit_red": "Two new download tests failed on the previous helper, then passed after the production fix.",
+  "first_run": {
+    "passed": true,
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "seed": {
+      "bytesPerFile": 16777216,
+      "count": 2,
+      "height": 24,
+      "protocol": "ANIMEWALLPAPER_BACKUP_SCALE_V1",
+      "sha256": "8d2ef30f31d13552cfab94c946daa5a6418b9a6820f50b100a3032a178018e0b",
+      "totalBytes": 33554432,
+      "width": 32
+    },
+    "binary_sha256": "015a8e712f094f3d0e9a8881ded7f64e2dad4f03c68036d0509cba7ac8757461",
+    "generator_sha256": "05eed49233dabb6c5396f7149f290ccfeae69cd05426a16df81cf793f8921fce",
+    "source_sha256": {
+      "scripts/measure_large_download_ui.py": "373fd29d6642fcb4e38adbf50e695262d11452d3cee71fcfed5c8f7a33dfaa14",
+      "scripts/webview-large-download-history.js": "d9a48154f13bdaa6f15e1135b51ae04d1b482c007fc8659d27539d94a0a1bb46",
+      "scripts/webview-download-progress-smoke.js": "cf421d1ab15d332f394e7eedb14af086d7951235f609f2e23d378ebbccc8e1e1",
+      "src-tauri/src/lib.rs": "776bc0a535cc11be239d3e479f3f320fc177fb06292f05cf0b1e5190e1b11539",
+      "src-tauri/src/downloads/manager/progress.rs": "feda0840fb972617a81c3c7ec9b2f9ec55638310a44946fe1d552e31e2a8a850",
+      "src-tauri/examples/backup_scale_probe.rs": "499712b03b80e164bd83f09409f89f5a225f16fdf40f6f78040a670c2fd3adfe",
+      "src/lib/download-state.ts": "81118417beb0e744db48197eb00eb96d4eb1abe96ff7400a7737db7eaa5402d6",
+      "src/lib/Downloads.svelte": "ee212d03e108a374ce68e1517e64c6be7943bedaa8f8dcd44197a410722294f8",
+      "src-tauri/src/downloads/manager/history.rs": "2e5ba35655d558097613f5f4889c8d7a3d16fe0afd8a4d8d8e649d9d03223c60",
+      "src-tauri/src/storage/download_tasks/history.rs": "63ec68d906daf4bc6939e539179e690657ff30085c66cbec95101f781138d43f",
+      "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
+      "package-lock.json": "c4a3427f48464404dcfa4bf1b2836de281dcd54072fa811846f39548ad06d801"
+    },
+    "progress": {
+      "mode": "download-progress",
+      "case": "download-progress",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "download-progress-complete",
+        "alert": "",
+        "connection": "synthetic-progress-orphan-visible-dom"
+      }
+    },
+    "history": {
+      "mode": "backup-scale",
+      "case": "backup-scale",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "large-history-complete",
+        "alert": "",
+        "connection": "generated-large-jpeg-history-ui"
+      }
+    },
+    "audit": {
+      "passed": true,
+      "files_preserved": 2,
+      "bytes_preserved": 33554432,
+      "sha256": "8d2ef30f31d13552cfab94c946daa5a6418b9a6820f50b100a3032a178018e0b",
+      "history_rows": 0,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "download_sequence_preserved": true
+    },
+    "sources_unchanged": true,
+    "scope": "仅生成JPEG／合成进度：核对16MiB原JPEG进度与历史清理，文件独立保留。；非真实网络传输、实体输入或资源预算验收",
+    "date": "2026-10-18",
+    "tasks": [
+      "M3-02",
+      "M3-03",
+      "M3-05"
+    ],
+    "raw_directory": ".tools/runtime/backup-scale-download-ui-2026-10-18",
+    "status": "first_gui_passed_receipt_discriminator_follow_up_pending",
+    "production_change": "download-state.ts uses existing per-site/variant/format byte limits for history review and activity; original JPEG 16MiB, other limits unchanged",
+    "unit_red": "Two new download tests failed on the previous helper, then passed after the production fix."
+  },
+  "small_progress_regression": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "b42a6e5f0124e942906e157e1c788f270116c0e2ba2b635f95b741daed32be60",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 2,
+      "decoded": 0,
+      "stage": "download-progress-complete",
+      "alert": "",
+      "connection": "synthetic-progress-orphan-visible-dom"
+    }
+  },
+  "ordinary_release": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "9fe09028987c1ac3b32bdca51d78f68222c6367e3232dc86668f6c73567150a8",
+    "readiness": "own-pid-wm-state-normal",
+    "passed": true,
+    "duplicate_exit": 1,
+    "duplicate_refused": true,
+    "duplicate_page_started": null,
+    "first_survived": true,
+    "pending_unchanged": true,
+    "partial_preserved": true,
+    "lock_preserved": true,
+    "restart_ready": true,
+    "interrupted_paused": true,
+    "restart_partial_preserved": true
+  },
+  "checks": {
+    "frontend": "13 test files / check 0 errors and warnings",
+    "rust_smoke": "625 passed / 12 ignored",
+    "ordinary_rust": "587 / 12 ignored reused from preceding unchanged production Rust paths; added Rust hooks cfg(smoke-test) only",
+    "tools": "validation suite including 17 download tool tests; performance 71+7+5 and JS probe",
+    "strict": "fmt and all-targets/all-features Clippy passed",
+    "ordinary_release_build_seconds": 24.45,
+    "known_warnings": "34 existing vendored glib style warnings"
+  },
+  "limitations": [
+    "Progress uses synthetic bounded counters; history uses generated 32x24 JPEG padded with comments. Not real network throughput, physical input, complex pixels or performance budget.",
+    "No source/account writes, daily data or host toolchain changes. History clearing only removes generated fixture rows; file SHA independently verified."
+  ]
+}

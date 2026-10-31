@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FavoriteKey {
     pub site: Site,
+    #[serde(deserialize_with = "super::ipc_integer::deserialize")]
     pub post_id: i64,
 }
 impl FavoriteKey {
@@ -50,6 +51,7 @@ pub(super) fn validate_post(post: &Post) -> Result<i64, AppError> {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FavoriteBatch {
     pub site: Site,
+    #[serde(deserialize_with = "super::ipc_integer::deserialize_vec")]
     pub post_ids: Vec<i64>,
 }
 impl FavoriteBatch {
@@ -80,6 +82,7 @@ pub struct FavoriteQuery {
     pub site: Site,
     pub rating: Rating,
     pub tag: Option<String>,
+    #[serde(default, deserialize_with = "super::ipc_integer::deserialize_option")]
     pub before: Option<i64>,
     pub limit: u32,
 }
@@ -102,13 +105,16 @@ impl FavoriteQuery {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LocalFavorite {
+    #[serde(serialize_with = "super::ipc_integer::serialize")]
     pub favorite_id: i64,
     pub site: Site,
+    #[serde(serialize_with = "super::ipc_integer::serialize")]
     pub post_id: i64,
     pub width: u32,
     pub height: u32,
     pub uploader: String,
     pub content_rating: ContentRating,
+    #[serde(serialize_with = "super::ipc_integer::serialize")]
     pub aggregate_score: i64,
     pub tags: Vec<String>,
 }
@@ -116,6 +122,7 @@ pub struct LocalFavorite {
 #[serde(rename_all = "camelCase")]
 pub struct FavoritePage {
     pub items: Vec<LocalFavorite>,
+    #[serde(serialize_with = "super::ipc_integer::serialize_option")]
     pub next_before: Option<i64>,
 }
 

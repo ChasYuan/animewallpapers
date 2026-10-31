@@ -5,9 +5,39 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 from measure_recovery_selection import PROTOCOL, check_database, require_binary, run
+from measure_startup_recovery import STARTUP_MARKERS, require_startup_binary, run as run_startup
 
 
 class SelectionValidationTests(unittest.TestCase):
+    def test_startup_rejects_ordinary_and_old_protocol_before_desktop_or_output(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            binary = root / 'candidate'
+            for body in [b'', b'ordinary', *[b'\0'.join(marker for marker in STARTUP_MARKERS if marker != missing) for missing in STARTUP_MARKERS]]:
+                binary.write_bytes(body)
+                with patch('measure_startup_recovery.require_unlocked_desktop') as desktop, \
+                        patch('measure_startup_recovery.subprocess.Popen') as process:
+                    with self.assertRaisesRegex(ValueError, 'startup_recovery_smoke_artifact_required'):
+                        run_startup(binary, root / 'missing-fixture', root / 'unused')
+                    desktop.assert_not_called(); process.assert_not_called()
+                    self.assertFalse((root / 'unused').exists())
+
+    def test_startup_accepts_required_markers_without_executing_target(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            binary = Path(temporary) / 'candidate'
+            binary.write_bytes(b'\0'.join(STARTUP_MARKERS))
+            require_startup_binary(binary)
+
+    def test_startup_rejects_arbitrary_output_before_desktop_or_fixture(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            binary = root / 'candidate'
+            binary.write_bytes(b'\0'.join(STARTUP_MARKERS))
+            with patch('measure_startup_recovery.require_unlocked_desktop') as desktop:
+                with self.assertRaisesRegex(ValueError, 'new_dedicated_startup_output_required'):
+                    run_startup(binary, root / 'missing-fixture', root / 'unused')
+                desktop.assert_not_called()
+
     def test_unsupported_fault_is_rejected_before_binary_desktop_or_output(self):
         with patch('measure_recovery_selection.require_binary') as binary, \
                 patch('measure_recovery_selection.require_unlocked_desktop') as desktop:

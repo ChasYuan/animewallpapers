@@ -13,9 +13,12 @@ impl Downloads {
         id: i64,
         token: String,
     ) -> Result<DownloadTask, AppError> {
+        let saved_post = resources.own_saved_post(&token);
+        // 先接管临时资源；拒绝不安全标识时也由RAII精确释放，不遗留重开租约。
+        crate::downloads::validate_ipc_task_id(id)?;
         let (source, path) = self.prepare_retry(&resources, id, &token).await?;
         // 新任务留存旧记录，仍受两任务槽、1000条记录与原子不覆盖提交约束。
-        self.start_file_at(resources, token, source, Some(path))
+        self.start_file_at(resources, token, source, Some(path), saved_post)
             .await
     }
     async fn prepare_retry(
@@ -146,6 +149,34 @@ mod tests {
                 .unwrap()
         }
     }
+    #[tokio::test]
+    async fn retry_failure_releases_its_temporary_saved_post_without_network() {
+        for id in [999, 0, -1, 9_007_199_254_740_992, i64::MAX] {
+            let fixture = Fixture::new();
+            assert!(fixture.resources.trusted_post(&fixture.token).is_ok());
+            let error = fixture
+                .manager
+                .retry(fixture.resources.clone(), id, fixture.token.clone())
+                .await
+                .unwrap_err();
+            if id <= 0 {
+                assert_eq!(error.code, "invalid_input");
+            }
+            assert!(fixture.resources.trusted_post(&fixture.token).is_err());
+            assert_eq!(fixture.resources.preview_read_stats().network_attempts, 0);
+            assert!(
+                fixture
+                    .manager
+                    .storage
+                    .download_page(None, 24)
+                    .await
+                    .unwrap()
+                    .items
+                    .is_empty()
+            );
+        }
+    }
+
     #[tokio::test]
     async fn retry_keeps_original_directory_and_old_record_after_explicit_missing_check() {
         let fixture = Fixture::new();

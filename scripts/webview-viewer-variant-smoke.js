@@ -1,4 +1,4 @@
-// ANIMEWALLPAPER_VIEWER_VARIANT_SMOKE_V1；仅独立XDG，真实Safe公开正文，不使用账号。
+// ANIMEWALLPAPER_VIEWER_VARIANT_SMOKE_V2；仅独立XDG，真实Safe公开正文，不使用账号。
 (async()=>{
  const invoke=window.__TAURI_INTERNALS__.invoke,button=name=>document.querySelector(`[data-action="${name}"]`);
  const kind='__VIEWER_VARIANT__',postId=__VIEWER_POST__;
@@ -42,7 +42,8 @@
   assert(document.querySelector('[data-viewer-quality]').dataset.viewerQuality==='preview');
   await wait(()=>document.querySelector('[data-viewer-quality]')?.dataset.viewerQuality===kind&&decoded(image(kind)));
   const high=image(kind);assert(low.isConnected&&low.src===lowSource&&getComputedStyle(low).visibility==='hidden');
-  assert(high.naturalWidth<=4096&&high.naturalHeight<=4096&&high.naturalWidth*high.naturalHeight<=16*1024*1024);
+  const variant=reopened.post.imageVariants.find(image=>image.kind===kind),large=kind==='original'&&['jpg','jpeg'].includes(variant?.format);
+  assert(high.naturalWidth<=(large?6144:4096)&&high.naturalHeight<=(large?6144:4096)&&high.naturalWidth*high.naturalHeight<=(large?24:16)*1024*1024);
   assert((await invoke('preview_read_stats')).viewerSampleLeases===1);
   assert(button('view-sample').disabled&&button('view-jpeg').disabled&&button('view-original').disabled);
   await capture(kind,high);await reference(kind,high);

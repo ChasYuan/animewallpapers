@@ -3,14 +3,30 @@ import argparse
 from contextlib import closing, contextmanager
 import hashlib
 import json
+import mmap
 import os
 from pathlib import Path
 import shutil
+import re
 import signal
 import sqlite3
 import subprocess
 import time
 from check_desktop import require_unlocked_desktop
+
+RUNTIME = Path(__file__).resolve().parents[1] / '.tools/runtime'
+DOWNLOAD_MARKERS = (b'M0_SMOKE_START', b'get_download_tasks', b'downloads-sample-live')
+
+
+def require_download_artifact(binary, needs_snapshot=False):
+    if not binary.is_file() or not 0 < binary.stat().st_size <= 512 * 1024 * 1024:
+        raise ValueError('download_smoke_artifact_required')
+    markers = DOWNLOAD_MARKERS + ((b'ANIMEWALLPAPER_SNAPSHOT_BASELINE_V1',) if needs_snapshot else ())
+    # debug测试程序可大于300MiB；仅映射扫描，不把整份程序读进Python堆。
+    with binary.open('rb') as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as body:
+        if any(body.find(marker) < 0 for marker in markers):
+            raise ValueError('download_smoke_artifact_required')
+        return hashlib.sha256(body).hexdigest()
 
 
 def audit_directory(output, permission_revoked=False):
@@ -69,7 +85,7 @@ def audit_retry(output, variant, image_format='jpeg', external_directory=False):
     if directory.is_symlink() or expected_path.is_symlink() or not expected_path.is_file() or list(directory.glob("*.jpg"))+list(directory.glob("*.png")) != [expected_path] or list(directory.glob("*.part")) or list(directory.glob(".*.part")):
         raise ValueError("unexpected_retry_files")
     size = expected_path.stat().st_size
-    if not 0 < size <= 8 * 1024 * 1024:
+    if not 0 < size <= (16 if variant=='original' and image_format=='jpeg' else 8) * 1024 * 1024:
         raise ValueError("invalid_retry_length")
     digest = hashlib.sha256(expected_path.read_bytes()).hexdigest()
     for task in tasks:
@@ -195,7 +211,9 @@ def audit_external_backup(output):
     return {'passed':True,'snapshot_count':2,'backup_count':1,'included_count':1,'bytes':record[6],'sha256':record[8],'original_source_restored':True,'source_snapshot_permissions_preserved':True,'current_permission_revoked':True,'ungranted_backup_not_published':True,'rehearsal_temporary_copies_removed':True,'no_default_directory_images':True}
 
 
-def run(binary, output, recovery_faults=False, sample=False, directory_mode=False, jpeg=False, retry=False, post_id=None, original=False, original_format='jpeg', remember_directory=False, directory_permissions=False, external_backup=False, viewer_sample=False, recovery_profile=False):
+def run(binary, output, recovery_faults=False, sample=False, directory_mode=False, jpeg=False, retry=False, post_id=None, original=False, original_format='jpeg', remember_directory=False, directory_permissions=False, external_backup=False, viewer_sample=False, recovery_profile=False, detail_save=False):
+    if detail_save and (post_id is None or not (original or jpeg) or viewer_sample or recovery_profile):
+        raise ValueError('详情按钮保存专项须指定JPEG／原文件和公开图片ID')
     if recovery_profile and (any((recovery_faults,sample,directory_mode,jpeg,retry,original,remember_directory,directory_permissions,external_backup,viewer_sample)) or post_id is not None):
         raise ValueError('持久恢复副本专项须独立运行')
     if viewer_sample and (any((recovery_faults,sample,directory_mode,jpeg,retry,original,remember_directory,directory_permissions,external_backup)) or post_id is not None):
@@ -216,14 +234,23 @@ def run(binary, output, recovery_faults=False, sample=False, directory_mode=Fals
         raise ValueError("重试专项须与本批应用目录损坏／缺失阶段配套")
     if post_id is not None and (not (jpeg or original) or not isinstance(post_id, int) or not 0 < post_id <= 9_007_199_254_740_991):
         raise ValueError("固定公开样本仅用于JPEG隔离准备，图片ID须为正安全整数")
-    desktop = require_unlocked_desktop()
     binary = binary.resolve(strict=True)
-    output.mkdir(parents=True, exist_ok=False)
+    needs_snapshot = external_backup or recovery_profile
+    binary_sha = require_download_artifact(binary, needs_snapshot)
+    output = output.absolute()
+    if output.parent != RUNTIME or RUNTIME.resolve(strict=True) != RUNTIME or output.exists() or output.is_symlink() \
+            or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', output.name):
+        raise ValueError('new_dedicated_download_output_required')
+    desktop = require_unlocked_desktop()
+    output.mkdir(mode=0o700, exist_ok=False)
     copied = output.resolve() / "anime-wallpaper-smoke"
     shutil.copy2(binary, copied)
+    if require_download_artifact(copied, needs_snapshot) != binary_sha or require_download_artifact(binary, needs_snapshot) != binary_sha:
+        raise ValueError('download_smoke_binary_changed')
     environment = os.environ.copy()
     environment.update(GDK_BACKEND="x11", WEBKIT_DISABLE_DMABUF_RENDERER="1")
     environment.pop("ANIMEWALLPAPER_SMOKE_DOWNLOAD_POST_ID", None)
+    environment['ANIMEWALLPAPER_SMOKE_DOWNLOAD_DETAIL_SAVE']='1' if detail_save else '0'
     if post_id is not None:
         environment["ANIMEWALLPAPER_SMOKE_DOWNLOAD_POST_ID"] = str(post_id)
     for variable, name in [("XDG_DATA_HOME", "data"), ("XDG_CONFIG_HOME", "config"), ("XDG_CACHE_HOME", "cache")]:
@@ -233,9 +260,9 @@ def run(binary, output, recovery_faults=False, sample=False, directory_mode=Fals
     variant="original" if original else "jpeg" if jpeg else "sample" if sample or directory_mode or recovery_profile else "preview"
     image_format = original_format if original else 'jpeg'
     extension = 'png' if image_format=='png' else 'jpg'
-    report = {"desktop": desktop, "binary_sha256": hashlib.sha256(copied.read_bytes()).hexdigest(), "phases": [], "passed": False,"variant":variant,"format":image_format}
+    report = {"desktop": desktop, "binary_sha256": binary_sha, "phases": [], "passed": False,"variant":variant,"format":image_format}
     if post_id is not None:
-        report["initial_setup"] = {"post_id": post_id, "method": "fresh Safe API lookup + save command; retry uses visible UI; initial detail save button not exercised"}
+        report["initial_setup"] = {"post_id": post_id, "method": "fresh Safe API lookup seeds isolated local favorite; visible favorite reopen, decoded preview and detail save button; synthetic DOM input" if detail_save else "fresh Safe API lookup + save command; retry uses visible UI; initial detail save button not exercised"}
     prefix="downloads" if variant=='preview' else f"downloads-{variant}"
     if original and original_format=='png': prefix+='-png'
     phases = [prefix+"-live", prefix+"-restore"] + ([prefix+"-damaged", prefix+"-missing"] if recovery_faults else [])
@@ -281,7 +308,7 @@ def run(binary, output, recovery_faults=False, sample=False, directory_mode=Fals
         with isolated_readonly_directory(output, phase=='downloads-permission-fail') as prior_permission_mode, isolated_missing_external_source(output,phase=='snapshots-external-restore'), (output / (phase + ".log")).open("w+") as log:
             process = subprocess.Popen([str(copied)], env=environment, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
             try:
-                if viewer_sample:
+                if viewer_sample or detail_save:
                     from measure_performance import sample_tree
                     known=set();started=time.monotonic()
                     while process.poll() is None:
@@ -317,6 +344,10 @@ def run(binary, output, recovery_faults=False, sample=False, directory_mode=Fals
                 report['failure_audit'] = {'passed':False,'reason':'permission_failure_audit_failed'}
                 passed=False
         report["phases"].append({"phase": phase, "passed": passed, "exit_code": process.returncode, "timed_out": timed_out, "receipt": receipt})
+        if detail_save:
+            trace=phase+'-resources.json';(output/trace).write_text(json.dumps(samples,indent=2)+'\n')
+            report['phases'][-1]['resources']={'samples':len(samples),'pss_missing':sum(sample['pss_sum_bytes'] is None for sample in samples),
+                'peak_pss_sum_bytes':max((sample['pss_sum_bytes'] for sample in samples if sample['pss_sum_bytes'] is not None),default=None),'trace':trace}
         if viewer_sample:
             report['resources']={'samples':samples,'peak_pss_sum_bytes':max((sample['pss_sum_bytes'] for sample in samples if sample['pss_sum_bytes'] is not None),default=None),'peak_rss_sum_bytes':max((sample['rss_sum_bytes'] for sample in samples),default=0)}
         if not passed:
@@ -375,7 +406,7 @@ def run(binary, output, recovery_faults=False, sample=False, directory_mode=Fals
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, default=Path(".tools/target/release/anime-wallpaper"))
-    parser.add_argument("--output", type=Path, required=True, help="全新批次目录，保留日志与独立测试数据")
+    parser.add_argument("--output", type=Path, required=True, help="全新项目.tools/runtime直属批次目录，保留日志与独立测试数据")
     parser.add_argument("--recovery-faults", action="store_true", help="仅在本次隔离预览上模拟损坏／缺失并保留证据")
     parser.add_argument("--sample", action="store_true", help="验证已核验的高清Sample保存／重启；仍只写本次隔离目录")
     parser.add_argument('--jpeg',action='store_true',help='验证专用JPEG版本保存／重启／可选隔离故障；不开放原文件回退')
@@ -388,6 +419,7 @@ if __name__ == "__main__":
     parser.add_argument("--retry", action="store_true", help="在本批缺失后通过UI明确重试，核验新旧记录／不覆盖及再次重启；须配合--recovery-faults")
     parser.add_argument("--post-id", type=int, help="JPEG专项以已知公开图片ID准备首条记录，当前Safe API重新读取；初始保存命令不算详情按钮验收")
     parser.add_argument("--original", action="store_true", help="验证已核验的有界JPEG／PNG原文件保存／恢复，不含更大文件")
+    parser.add_argument('--detail-save',action='store_true',help='配合固定公开ID，从本批本地收藏重开并点击实际详情保存按钮；采集各阶段进程树资源，非实体输入')
     parser.add_argument("--original-format", choices=('jpeg','png'),default='jpeg',help='仅原文件专项：按格式选择样本和核验原件扩展名')
     args = parser.parse_args()
-    raise SystemExit(run(args.binary, args.output, args.recovery_faults,args.sample,args.directory,args.jpeg,args.retry,args.post_id,args.original,args.original_format,args.remember_directory,args.directory_permissions,args.external_backup,args.viewer_sample,args.recovery_profile))
+    raise SystemExit(run(args.binary, args.output, args.recovery_faults,args.sample,args.directory,args.jpeg,args.retry,args.post_id,args.original,args.original_format,args.remember_directory,args.directory_permissions,args.external_backup,args.viewer_sample,args.recovery_profile,args.detail_save))

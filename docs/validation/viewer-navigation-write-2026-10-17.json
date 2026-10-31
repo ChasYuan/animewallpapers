@@ -1,0 +1,207 @@
+{
+  "date": "2026-10-17",
+  "tasks": [
+    "M2-03",
+    "M3-01"
+  ],
+  "passed": true,
+  "scope": "Local favorite/history writes finish before queued viewer navigation. Failed write cancels queued navigation and preserves current error. Explicit close/tag search overrides navigation. No write replay or database/source contract change.",
+  "red": {
+    "raw_directory": ".tools/runtime/viewer-navigation-write-red-2026-10-17-a",
+    "passed": true,
+    "expected_red": true,
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "dea4199f656bd1ac3abe7c9e89de372dd8219991ebdfc828b6c9c648f6f339dd",
+    "source_sha256": {
+      "scripts/measure_viewer_navigation_write.py": "9b2bd1e632a3573a334b00830766366569f3c3cd62c40b5bb570adf4db6fad49",
+      "scripts/webview-viewer-navigation-write.js": "4b7940c07b74e35712ea1cb9c989b81a1cf3aadbd094004157a761c84efad2e6",
+      "src-tauri/src/lib.rs": "68c46a2dcc274ffa6fa2415aa67aea13196e5ea0cbce7b1cec5f487de96077fa",
+      "src/lib/ImageViewer.svelte": "fb09eabd540cb497ac91604cfcfb5565668462b4642fb1c6efbf77a202a9aeff",
+      "src/lib/text.ts": "d182de13355285d66bb1349af588b6116f686142ea5f2a238b922d226f943d85",
+      "src-tauri/fixtures/yandere-safe.json": "3bb97dc56b5ebbd6c56b4ab8da8c9207b5736d9ed3b14b9ee9c6543148c93ea5"
+    },
+    "phases": [
+      {
+        "mode": "viewer-navigation-write-success",
+        "case": "viewer-navigation-write-success",
+        "passed": false,
+        "exit_code": 1,
+        "timed_out": false,
+        "receipt": {
+          "passed": false,
+          "mode": "offline",
+          "posts": 3,
+          "decoded": 0,
+          "stage": "viewer-navigation-write-success-pending-navigation_early",
+          "alert": "",
+          "connection": "pending-local-write-navigation-order"
+        },
+        "red_reproduced": true,
+        "audit": {
+          "passed": true,
+          "favorites": [
+            1270237
+          ],
+          "view_history": [
+            1270235,
+            1270237
+          ],
+          "queued_close_did_not_visit_third": true,
+          "unrelated_business_unchanged": true
+        }
+      },
+      {
+        "mode": "viewer-navigation-write-failure",
+        "case": "viewer-navigation-write-failure",
+        "passed": false,
+        "exit_code": 1,
+        "timed_out": false,
+        "receipt": {
+          "passed": false,
+          "mode": "offline",
+          "posts": 3,
+          "decoded": 0,
+          "stage": "viewer-navigation-write-failure-pending-navigation_lost_failure",
+          "alert": "",
+          "connection": "pending-local-write-navigation-order"
+        },
+        "red_reproduced": true,
+        "audit": {
+          "passed": true,
+          "favorites": [],
+          "view_history": [
+            1270235,
+            1270237
+          ],
+          "queued_close_did_not_visit_third": true,
+          "unrelated_business_unchanged": true
+        }
+      }
+    ],
+    "source_unchanged": true
+  },
+  "fixed": {
+    "raw_directory": ".tools/runtime/viewer-navigation-write-fixed-2026-10-17-b",
+    "passed": true,
+    "expected_red": false,
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "d86c30aba59cf421de4fa74afe82edf0941f11f89bcc62da715f6565bc47457d",
+    "source_sha256": {
+      "scripts/measure_viewer_navigation_write.py": "9b2bd1e632a3573a334b00830766366569f3c3cd62c40b5bb570adf4db6fad49",
+      "scripts/webview-viewer-navigation-write.js": "c255d4d88e5d88a29be249df5da3e571ecd31dde1d8755aa20f0eaece28b7f69",
+      "src-tauri/src/lib.rs": "68c46a2dcc274ffa6fa2415aa67aea13196e5ea0cbce7b1cec5f487de96077fa",
+      "src/lib/ImageViewer.svelte": "91cbe4bf3a2eb880de580f33246d24ef6df4eac267f1a6afc3f75586b8046f75",
+      "src/lib/text.ts": "1761ab40c884c0c891353de47880cb0c134190e7e46adf996f77329a7806ef1e",
+      "src-tauri/fixtures/yandere-safe.json": "3bb97dc56b5ebbd6c56b4ab8da8c9207b5736d9ed3b14b9ee9c6543148c93ea5"
+    },
+    "phases": [
+      {
+        "mode": "viewer-navigation-write-success",
+        "case": "viewer-navigation-write-success",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 3,
+          "decoded": 0,
+          "stage": "viewer-navigation-write-success-complete",
+          "alert": "",
+          "connection": "pending-local-write-navigation-order"
+        },
+        "audit": {
+          "passed": true,
+          "favorites": [
+            1270235,
+            1270237
+          ],
+          "view_history": [
+            1270235,
+            1270237
+          ],
+          "queued_close_did_not_visit_third": true,
+          "unrelated_business_unchanged": true
+        }
+      },
+      {
+        "mode": "viewer-navigation-write-failure",
+        "case": "viewer-navigation-write-failure",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 3,
+          "decoded": 0,
+          "stage": "viewer-navigation-write-failure-complete",
+          "alert": "",
+          "connection": "pending-local-write-navigation-order"
+        },
+        "audit": {
+          "passed": true,
+          "favorites": [
+            1270237
+          ],
+          "view_history": [
+            1270237
+          ],
+          "queued_close_did_not_visit_third": true,
+          "unrelated_business_unchanged": true
+        }
+      }
+    ],
+    "source_unchanged": true
+  },
+  "ordinary_release": {
+    "build_seconds": 31.07,
+    "audit": {
+      "sha256": "bbc52e114097807c89a79e75cb5bbaa8e3fc1164ef69aab9ea3b8e768273cf82",
+      "diagnostics_absent": true,
+      "production_commands_present": true
+    },
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "bbc52e114097807c89a79e75cb5bbaa8e3fc1164ef69aab9ea3b8e768273cf82",
+      "readiness": "own-pid-wm-state-normal",
+      "passed": true,
+      "duplicate_exit": 1,
+      "duplicate_refused": true,
+      "duplicate_page_started": null,
+      "first_survived": true,
+      "pending_unchanged": true,
+      "partial_preserved": true,
+      "lock_preserved": true,
+      "restart_ready": true,
+      "interrupted_paused": true,
+      "restart_partial_preserved": true
+    }
+  },
+  "limitations": [
+    "Synthetic DOM/native WebView control with fixed 400ms local command fault; not physical input or actual disk-full error.",
+    "Existing storage tests cover write errors; this batch isolates UI ordering and exact favorite/view history records.",
+    "No source writes, accounts, downloads, daily data or global changes."
+  ],
+  "checks": {
+    "ordinary_rust_reused_from_previous_delivery": 576,
+    "smoke_rust_rerun": 612,
+    "ignored_each": 12,
+    "frontend_files": 13,
+    "type_errors": 0,
+    "type_warnings": 0,
+    "validation_python": 105,
+    "node_provenance_groups": 1,
+    "strict_clippy": "passed",
+    "rust_fmt": "passed"
+  }
+}

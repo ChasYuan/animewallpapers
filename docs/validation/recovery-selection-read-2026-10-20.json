@@ -1,0 +1,155 @@
+{
+  "date": "2026-10-20",
+  "scope": "M5-02/03 恢复选择状态首次失败原位重试及刷新失败禁用审阅",
+  "environment": "CachyOS/KDE/Wayland/x86_64; native smoke Release; process GDK_BACKEND=x11 / WEBKIT_DISABLE_DMABUF_RENDERER=1",
+  "method": "原生WebView真实IPC状态读取；smoke专用命令使下一次读取返回contract错误；不提交恢复选择、不联网；独立XDG目录。",
+  "before": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "71345fe8834393fb3adca4dea5830e2c05513ebb33c9ee5e0731d8c5b9460e31",
+    "passed": false,
+    "timed_out": false,
+    "exit_code": 1,
+    "receipt": {
+      "passed": false,
+      "mode": "offline",
+      "posts": 1,
+      "decoded": 0,
+      "stage": "selection-read-initial-failure",
+      "alert": "{\"message\":\"initial-failure-no-retry\"}",
+      "connection": "real-recovery-status-synthetic-read-failure-no-selection-write"
+    },
+    "audit": {
+      "passed": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "local_favorites": 0,
+        "download_directory_permission": 0,
+        "saved_searches": 0,
+        "view_history": 0
+      }
+    }
+  },
+  "after": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "2a1cd382875e013033e6a884c113920b3377621ea58e9d9faa3ff927e2d08c18",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 10,
+      "decoded": 0,
+      "stage": "selection-read-states-complete",
+      "alert": "",
+      "connection": "real-recovery-status-synthetic-read-failure-no-selection-write"
+    },
+    "audit": {
+      "passed": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "local_favorites": 0,
+        "download_directory_permission": 0,
+        "saved_searches": 0,
+        "view_history": 0
+      }
+    }
+  },
+  "commands": [
+    "VITE_ANIMEWALLPAPER_PERFORMANCE=1 npm run tauri -- build --no-bundle --features smoke-test -- --locked --offline",
+    "python3 scripts/measure_identity.py --scenario selection-read-states --output .tools/runtime/selection-read-states-after-2026-10-20",
+    "npm run check",
+    "npm run test:snapshots",
+    "python3 scripts/desktop_test.py",
+    "npm run rust -- fmt --check --manifest-path src-tauri/Cargo.toml",
+    "npm run rust -- clippy --locked --offline --manifest-path src-tauri/Cargo.toml --all-targets --all-features -- -D warnings"
+  ],
+  "checks": {
+    "native": 10,
+    "snapshot_model": 17,
+    "desktop_tools": 23,
+    "svelte_errors": 0,
+    "svelte_warnings": 0,
+    "fmt": "passed after formatting new smoke include",
+    "strict_clippy": "passed; existing vendor glib 34 warnings retained"
+  },
+  "source_snapshot": ".tools/runtime/selection-read-source-2026-10-20",
+  "source_sha256": {
+    "src/lib/RecoverySelection.svelte": "e476fd3f45c46a1f310a6342fc715cd8a1b0b4a46069bc36cbd948dcef8f0af6",
+    "src-tauri/src/lib.rs": "2079e51a19316046bf1a168e80402ef8404ad7047e35bf829a6a7a647bbb867a",
+    "scripts/webview-selection-read-states.js": "f1470acb896843dea5ce9a542ee55ece6152d56ad57513b712308e94628651b7",
+    "scripts/measure_identity.py": "9f8d4a5c26125739d165a07ea30ab6a5e21612ff8a8de97ddaed48f7ad5e05e2",
+    "scripts/desktop_test.py": "bc2d9b466df309ea70b268648f1fdee045031e4aab6e3c168e5cf99ec19b37da"
+  },
+  "limitations": [
+    "合成读取故障；非实际文件权限失效或选择提交故障",
+    "非实体键盘／输入法或跨平台验收",
+    "普通Release已恢复且新smoke标记剔除；用户要求暂停，未生成新包，旧M包保留。"
+  ],
+  "final": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "3f21281c1798d6fb3f8f565a11f69f36a04f294b4138694ec5037d2cc1170cc9",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 10,
+      "decoded": 0,
+      "stage": "selection-read-states-complete",
+      "alert": "",
+      "connection": "real-recovery-status-synthetic-read-failure-no-selection-write"
+    },
+    "audit": {
+      "passed": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "local_favorites": 0,
+        "download_directory_permission": 0,
+        "saved_searches": 0,
+        "view_history": 0
+      }
+    }
+  },
+  "additional_confirmation_regression": {
+    "date": "2026-10-20",
+    "status": "passed",
+    "scope": "--confirmation-fault lost-readback; production review/confirm and 13 isolated startup/recovery phases",
+    "report": ".tools/runtime/recovery-selection-resume-lost-readback-2026-10-20/report.json",
+    "binary_sha256": "3f21281c1798d6fb3f8f565a11f69f36a04f294b4138694ec5037d2cc1170cc9",
+    "phases": 13,
+    "fixture_preserved": true,
+    "sources_unchanged": true,
+    "previous_not_run_reason": "前轮用户暂停时自动审批拒绝，未运行；本轮用户重新授权继续开发后执行。",
+    "limitations": "production selection and startup paths in isolated KDE visible DOM; no daily data, network, physical input, power loss or other platform validation"
+  },
+  "ordinary_release": {
+    "build": "passed",
+    "log": ".tools/runtime/recovery-favorites-ordinary-build-2026-10-20.log",
+    "static_check": "ELF and smoke markers excluded; no new GUI launch",
+    "new_package": "not_created; user requested pause"
+  },
+  "final_source_snapshot": ".tools/runtime/viewer-favorite-source-2026-10-20; RecoverySelection.svelte unchanged from this report source_snapshot"
+}

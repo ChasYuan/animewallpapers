@@ -15,5 +15,537 @@
     "stage": "account-sync-history-complete",
     "alert": "",
     "connection": "account-sync-history-visible-synthetic-ipc"
+  },
+  "unknown_clear_2026_10_22": {
+    "red": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "d6dfcd2148094841ceb63d6dfc12653f4c53bab77dfd06cdb0b4256b60f12f50",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "sync-history-unknown-clear-sync_history_ui_assertion",
+        "alert": "",
+        "connection": "account-sync-history-visible-synthetic-ipc"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "green": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "59fae968fa8ed9121cd39a304565da7590435a488e9200253e82c05a2b8635a2",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "account-sync-history-complete",
+        "alert": "",
+        "connection": "account-sync-history-visible-synthetic-ipc"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "source_snapshot": ".tools/runtime/sync-history-unknown-source-2026-10-22",
+    "source_sha256": {
+      "src/lib/SyncHistory.svelte": "c72fe588b4c81299465ecaabdb41568c369b81914bb897c56f29b6160943279c",
+      "src/lib/text.ts": "77f2af53a21f6d249f707d05ccc26eb22c4d7285e88c3dcd576aef15c9688eec",
+      "src-tauri/src/smoke_account.rs": "0de554e6f999a98423899b9732ba1c99fce56dd730f1bc9688de10ea2bf49637",
+      "scripts/webview-sync-history-smoke.js": "d0d2e904129203565c7856bf10202e0a6e775a57625b924abe76d477ef6d20ca",
+      "scripts/measure_identity.py": "7a14b0d2a79029f074b4f3842a4a4ec4a0e2e22bf642fdbc210a47f20b0a4463",
+      "scripts/desktop_test.py": "38736693aa10b8fe3329b74f3c9559bafc29b2eaca9d4b68b52a6b19ea72c931"
+    },
+    "checks": {
+      "type": "0 errors / 0 warnings",
+      "account_models": 10,
+      "desktop_tools": 30,
+      "native": "lost receipt plus failed readback; lost receipt plus successful readback; exact fixture clear counts 1 then 2; original pagination/review/cancel/late-response/session-rejection matrix passed"
+    },
+    "scope": "Synthetic in-memory account operations and DOM events; actual isolated ordinary SQLite remains empty; no authentication, source requests, credentials or remote writes. Not real production clear failure or physical input.",
+    "integration": "ordinary C Release/package completed; B-to-C standard and active recovery upgrades passed; final-local-package-2026-10-22.json ordinary_c"
+  },
+  "inspection_receipt_2026_10_26": {
+    "red": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "b211aef37c53f0ee111bc3dbd2e0175877e33dc5fe1e96130b884772f6d04b21",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "sync-inspection-wrongSession-sync_history_ui_assertion",
+        "alert": "{\"rows\":7,\"stats\":{\"reads\":8,\"clears\":2,\"remaining\":7},\"clearUnconfirmed\":false}",
+        "connection": "account-sync-history-visible-synthetic-ipc"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "green": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "200b40d79a4421cef99605ebc15fdb3c9e28d6dcd04a09696c3271cd2a46b902",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "account-sync-history-complete",
+        "alert": "",
+        "connection": "account-sync-history-visible-synthetic-ipc"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "source_snapshot": ".tools/runtime/sync-inspection-source-2026-10-26",
+    "source_sha256": {
+      "src/lib/SyncHistory.svelte": "5c06667601fc85ff52051886dfbec76aa2494d3dc27403fd004ae56297ea397d",
+      "src/lib/sync-history.ts": "d35836e2d5fee1ba650599521f605a9449d25facd58c95ef90c77e84d9ea9ad2",
+      "src/lib/text.ts": "30d7cfb391ad7f7821d396e0e3d7ad477d6d421d64c75c94762f0d4e0c1fe790",
+      "scripts/account-check.test.ts": "99474172e06a1d99642e67c53372580212705c674ca18542ebc01924ac376b5d",
+      "src-tauri/src/smoke_account.rs": "74dc15285c0372d5d54e38aeb22fb3697a7173d62dd0860182adfa61d698a877",
+      "scripts/webview-sync-history-smoke.js": "432de4c3db5d2989d81822db14eed3a1066421511a95c7fd3f224dc369cda1db",
+      "scripts/measure_identity.py": "676da6395a063c6f8d84ae783078cb7e9b9e436a41f5fa08a8babb3d3b72a3d4"
+    },
+    "checks": {
+      "type": "0 errors / 0 warnings",
+      "account_models": 13,
+      "desktop_tools": 30,
+      "strict_clippy": "passed; 34 existing vendor glib warnings",
+      "native": "wrong session / operation id; committed inspection lost receipt with successful / failed readback; refresh recovery; original cleanup / cancellation / late / session rejection matrix"
+    },
+    "scope": "Synthetic account and DOM events in isolated XDG; all five audited real business tables empty, integrity and foreign keys passed. No source authentication, credentials or writes, physical input or real disk fault. Ordinary integration pending.",
+    "integration": "Ordinary 2026-10-26 A and isolated D-to-A upgrade completed; final-local-package-2026-10-26.json."
+  },
+  "cancel_unknown_2026_10_26": {
+    "red": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "08dbf8d2beb67274dc60676fa7af0f50ee4a9b575ca30e650663bdf9cdd98b70",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "sync-inspection-cancelReceipt-sync_history_ui_timeout",
+        "alert": "{\"rows\":7,\"stats\":{\"reads\":2,\"clears\":0,\"remaining\":31},\"clearUnconfirmed\":false}",
+        "connection": "account-sync-history-visible-synthetic-ipc"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "green": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "f4060f024cf0b63594a1a0e56ffc481b19536c318b74f2b745fda310b1d3e8c9",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "account-sync-history-complete",
+        "alert": "",
+        "connection": "account-sync-history-visible-synthetic-ipc"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "behavior": "Cancellation keeps local and parent activity protection until read-only history and authoritative account readback finish. Lost receipt and failed readback clears old rows/review, preserves distinct errors and explicit refresh. If authoritative account status is still pending, inspection/clear remain blocked; one local history read on pending-to-idle refreshes the current page and preserves cancellation notice. No automatic cancel/inspection replay.",
+    "new_native_cases": [
+      "cancel receipt lost after local verification committed",
+      "cancel receipt and local readback both lost; refresh recovers confirmed state",
+      "cancel rejected before processing; original verification completes later, pending guard and read-only history recovery without late success message"
+    ],
+    "source_snapshot": ".tools/runtime/sync-cancel-source-2026-10-26",
+    "source_sha256": {
+      "src/lib/SyncHistory.svelte": "b4eb814b1a1b7feeb3a34b4f46a6279677f719bd9a0eecd8189ea49ca32b7325",
+      "src/lib/AccountRead.svelte": "b91a7996e23b58e278fb1b0482c9c659fd07054ed26ed7ef0d3d404b2e4b3faa",
+      "src/lib/text.ts": "766f61635794c8b50336b15261533e2c375926670f668241f9d69589e18eb7af",
+      "src-tauri/src/smoke_account.rs": "2732b61a2b69118c40e02e8b120ada2cd2e076ce60999e34f6f601db9410a9b9",
+      "scripts/webview-sync-history-smoke.js": "6aa3015ed4a29b50ddce3f56f7926ce4258fc5169921201d1c0409f45a5099b2",
+      "scripts/measure_identity.py": "ac6131cc62a2ce2a67de2cb3fb7fcd1308e510d86d3f747454a31952fd2ab68f",
+      "scripts/desktop_test.py": "2b4b594b04bbe092fb0efa64a468c5ea7f3fb6f84e7d798065b8de9af3e09038"
+    },
+    "checks": {
+      "type": "0 errors / 0 warnings",
+      "account_models": 14,
+      "desktop_tools": 30,
+      "fmt_and_strict_clippy": "passed; existing vendor glib warnings retained"
+    },
+    "scope": "Synthetic in-memory operation28 and DOM events. Five actual isolated business tables zero; integrity and foreign keys passed. Not real source authentication, cancellation or remote writes, physical input or disk faults. Ordinary integration pending."
+  },
+  "page_focus_2026_10_26": {
+    "scope": "M2-09/M4-04只读同步历史和关闭返回焦点；不新增写回入口。",
+    "failure": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "ab25e79ed625d43ecf119c64f63d7ed51b0960df5a4f230dd6cfdb253abd1ff9",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 0,
+        "decoded": 0,
+        "stage": "sync-history-pagination-sync_history_ui_assertion",
+        "alert": "{\"rows\":7,\"stats\":{\"reads\":2,\"clears\":0,\"remaining\":31},\"clearUnconfirmed\":false}",
+        "connection": "account-sync-history-visible-synthetic-ipc"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "5a68d33a382fa48249112fe2d3752cdb35c64beb2663a322136c8dc47956d966",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 52,
+        "decoded": 0,
+        "stage": "account-sync-history-complete",
+        "alert": "",
+        "connection": "account-sync-history-visible-synthetic-ipc"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "behavior": [
+      "明确前后翻页聚焦首条可核验按钮或只读行，失败则聚焦错误。",
+      "焦点可见范围排除账号面板原有固定底栏；用户在读取中移焦不被覆盖。",
+      "关闭同步历史返回其打开按钮，主动移到其他控件则保留。"
+    ],
+    "checks": {
+      "frontend_offline": "16 groups passed, typecheck 0 errors/warnings",
+      "account_unit_tests": 14,
+      "rust": "复用未变生产Rust范围的658/13忽略及最近严格Clippy/fmt；仅前端/嵌入冒烟脚本变化，无新Rust业务"
+    },
+    "source_sha256": {
+      "src/lib/SyncHistory.svelte": "561442570d2b6a20cb76a3c674ec043af1f72bf5665caa02383130f7893bb4e2",
+      "src/lib/AccountRead.svelte": "86ca8173e8db439a81cda8fe57e4e6a6b3a2ec84841effa5b7e46bbd80db43d7",
+      "src/lib/panel-page.ts": "9ebf3aedab534e16c6a094ce333c811e207737f340094618738b90e39e9934e3",
+      "scripts/webview-sync-history-smoke.js": "c82150758aafae33ab2e7ef7632afce77a11594dd33f5a97ebf33e0701df07a2"
+    },
+    "limits": [
+      "52 synthetic DOM checks in debug smoke, KDE/X11; not real account, expiry, complete collections, source writes, physical input or native Wayland.",
+      "Five isolated business tables empty; integrity and foreign keys passed.",
+      "Ordinary release/D package unchanged; no installation, commit or publication."
+    ]
+  },
+  "feedback_2026_10_27": {
+    "date": "2026-10-27",
+    "scope": "Inspection, cancellation and cleanup focus their local result/error after readback; user focus changes win. Explicit cancellation is a request to stop reading, not remote undo. Cleanup rejects invalid count and reloads without resend.",
+    "native_report": ".tools/runtime/account-sync-history-2026-10-27-feedback-01/report.json",
+    "result": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "5351682002bfebd6b16712589464d1cc687ecff0db9a2644753e1ef325471103",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 59,
+        "decoded": 0,
+        "stage": "account-sync-history-complete",
+        "alert": "",
+        "connection": "account-sync-history-visible-synthetic-ipc"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "checks": [
+      "59 native assertions passed",
+      "frontend account group/type check and strict all-feature Clippy passed"
+    ],
+    "subsequent_change": "Count validation was generalized to exact reviewed item count and shared with downloads/favorites; below24 limits covered by unit tests and two-item favorite native mismatch, download positive/lost-receipt workflow."
+  },
+  "integer_wire_2026_10_28": {
+    "tasks": [
+      "M4-03",
+      "M4-07",
+      "M5-02"
+    ],
+    "scope": "Lossless local signed-64-bit operation identities and revisions; remote post/session/review IDs retain their existing safe-integer contracts. Ordinary sending remains closed.",
+    "raw_directory": ".tools/runtime/sync-integer-2026-10-28",
+    "sources": [
+      {
+        "path": "src-tauri/src/storage.rs",
+        "sha256": "65723458eeab90d5b9f2dbf6569f502121c4de8719c5d818b681a7b9044cbde1",
+        "bytes": 89241
+      },
+      {
+        "path": "src-tauri/src/storage/ipc_integer.rs",
+        "sha256": "c6f1de9d512f1a4353d1f0dc6284be42d6d9bfa2d0e09718a9a2800aa832028b",
+        "bytes": 4369
+      },
+      {
+        "path": "src-tauri/src/storage/sync_queue.rs",
+        "sha256": "df967acae805920af10ed6e3349b08b6949235fda75f98c341562eab3c96286d",
+        "bytes": 64965
+      },
+      {
+        "path": "src-tauri/src/providers/account_read/history.rs",
+        "sha256": "83ed8ca60a5aaaed04165aba3597d8b428f459d99519cc7009a0b8def09b96a6",
+        "bytes": 28694
+      },
+      {
+        "path": "src-tauri/src/providers/account_read/inspection.rs",
+        "sha256": "2c4cb41a057a182bf999a362303d306315461bf8f7bb63fcfecad6bcfcc8c143",
+        "bytes": 5188
+      },
+      {
+        "path": "src-tauri/src/providers/account_read/vote.rs",
+        "sha256": "9e37f52fd6e6302c9a5a5b6de6fbd167b1310111b492600bc31c715df927e495",
+        "bytes": 34809
+      },
+      {
+        "path": "src-tauri/src/smoke_account.rs",
+        "sha256": "f6a66502d7c0ff43ca19903307133aad3c20369f0b1789fcf80b57c1a6f01315",
+        "bytes": 29723
+      },
+      {
+        "path": "src/lib/contracts.ts",
+        "sha256": "f1f3bec82e6d6b15916e5b738e56d222a882660ced3cd4170cd01e825b9d02c6",
+        "bytes": 10175
+      },
+      {
+        "path": "src/lib/sync-history.ts",
+        "sha256": "ca445d2454b536e36c17b2be62bf25d17239705f3c01512700072ee33275535e",
+        "bytes": 4960
+      },
+      {
+        "path": "src/lib/account-vote.ts",
+        "sha256": "20be07e506e5bf5466b0b3b4a73fa9800c93bc4c3c758c724223d80393a9c508",
+        "bytes": 4406
+      },
+      {
+        "path": "src/lib/SyncHistory.svelte",
+        "sha256": "749b8acfbcb79284239df9c3aed73440c1d7312f245413c448f5104727fcb0d2",
+        "bytes": 14328
+      },
+      {
+        "path": "src/lib/AccountVote.svelte",
+        "sha256": "3e28492aef1bf77d8c29b36296723841a00252c3464675820a5978476d3e3ccb",
+        "bytes": 10492
+      },
+      {
+        "path": "src/lib/AccountRead.svelte",
+        "sha256": "07b99b967afc379082a320c077289bf50c2fa6b14273200a047b17df4f650414",
+        "bytes": 40484
+      },
+      {
+        "path": "src/lib/ViewerAccountScore.svelte",
+        "sha256": "a3431bc9a8847ae5f83e9823c2ef8085ac9550f652b95a3beb2746d8f85f8b61",
+        "bytes": 9473
+      },
+      {
+        "path": "scripts/sync-integer.test.ts",
+        "sha256": "906c34878242bf8ffc1a702c1ad4597fd1bde4870eade35587996674db514875",
+        "bytes": 3542
+      },
+      {
+        "path": "scripts/webview-sync-history-smoke.js",
+        "sha256": "79615e9a7e5ab935af12a93563fdd67fad88f2aee76454f1b66ebb49727573a8",
+        "bytes": 20953
+      },
+      {
+        "path": "scripts/measure_identity.py",
+        "sha256": "be5618f66ca70c4e5a44912ee00bd95041dcab0f17581e4ee5d604a6d28f5059",
+        "bytes": 54534
+      }
+    ],
+    "red": "Before the fix, 2 of 3 new frontend regression cases failed with sync_history_contract (tool transcript); no frozen pre-fix source or native red run is claimed.",
+    "checks": {
+      "frontend_tools_groups": 16,
+      "type_errors": 0,
+      "type_warnings": 0,
+      "rust_ordinary_passed": 700,
+      "rust_all_features_passed": 741,
+      "rust_ignored_each": 13,
+      "fmt": true,
+      "strict_clippy_all_targets_all_features": true,
+      "vendor_glib_existing_warnings": 34,
+      "new_frontend_risk_tests": 3,
+      "new_production_sqlite_and_ipc_tests": 2
+    },
+    "production_database": [
+      "26 confirmed rows above JS safe range paged via string cursor, exact revisions retained",
+      "Only the two reviewed final-page rows were cleared; other account and site rows retained",
+      "i64::MAX unknown operation read through the production AccountReader/coordinator, then confirmed with exact ID/revision",
+      "VoteReceipt serializes i64::MAX as decimal string; unsafe JSON numbers and malformed decimal inputs rejected"
+    ],
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "d9fd4f3565babc5b3cedb50df75c233c1dcf38f4314ac967787115ac67263ee2",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 65,
+        "decoded": 0,
+        "stage": "account-sync-history-complete",
+        "alert": "",
+        "connection": "account-sync-history-visible-synthetic-ipc"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0
+        }
+      }
+    },
+    "native_report": ".tools/runtime/account-sync-history-2026-10-28-integer/report.json",
+    "native_report_sha256": "9aaba7228a12e9e1afd1761fad4417faf18fe293ba105ffe511c6013b0c8c1e8",
+    "limitations": [
+      "Native verification used synthetic IPC and isolated XDG on KDE with GDK x11, not real account HTTP, physical input, direct Wayland, other platforms or ordinary final release.",
+      "No database schema change or remote write authorization; no ordinary Release or new trial package built.",
+      "Real account write contract and formal release acceptance remain incomplete."
+    ]
   }
 }

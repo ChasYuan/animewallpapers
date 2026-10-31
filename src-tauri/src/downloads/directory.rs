@@ -14,18 +14,18 @@ pub(crate) struct DirectoryGrant {
 
 impl DirectoryGrant {
     pub(crate) fn open(path: &Path) -> Result<Arc<Self>, AppError> {
-        if !path.is_absolute()
-            || path
-                .to_str()
-                .is_none_or(|s| s.len() > 3500 || s.contains('\0'))
-        {
+        if !path.is_absolute() {
             return Err(denied());
         }
+        representable_path(path)?;
         let metadata = fs::symlink_metadata(path).map_err(|_| denied())?;
         if !metadata.is_dir() || metadata.file_type().is_symlink() {
             return Err(denied());
         }
         let path = fs::canonicalize(path).map_err(|_| denied())?;
+        // 中间目录链接可能让短UTF-8输入解析为超长或不可表示的实际路径。
+        // 签发许可前复核，保证后续IPC读回和持久身份可以使用同一规范路径。
+        representable_path(&path)?;
         let handle = File::open(&path).map_err(|_| denied())?;
         #[cfg(target_os = "linux")]
         {
@@ -97,9 +97,136 @@ impl DirectoryGrant {
     }
 }
 
+fn representable_path(path: &Path) -> Result<(), AppError> {
+    if path
+        .to_str()
+        .is_none_or(|value| value.len() > 3500 || value.contains('\0'))
+    {
+        return Err(AppError::new(
+            "download_directory_path",
+            "目录路径过长或无法表示，请选择其他目录；已有文件保留。",
+        ));
+    }
+    Ok(())
+}
+
 pub(crate) fn denied() -> AppError {
     AppError::new(
         "download_directory_denied",
         "目录未授权或已变化，请重新选择；已有文件保留",
     )
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+    use std::os::unix::{
+        ffi::OsStringExt,
+        fs::{PermissionsExt, symlink},
+    };
+
+    struct Fixture(PathBuf);
+    impl Fixture {
+        fn new() -> Self {
+            let stamp = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos();
+            let root = std::env::temp_dir().join(format!(
+                "animewallpaper-grant-canonical-{}-{stamp}",
+                std::process::id()
+            ));
+            fs::create_dir(&root).unwrap();
+            fs::set_permissions(&root, fs::Permissions::from_mode(0o700)).unwrap();
+            Self(fs::canonicalize(root).unwrap())
+        }
+    }
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn canonical_non_utf8_parent_is_rejected_before_issuing_unreadable_grant() {
+        let fixture = Fixture::new();
+        let physical = fixture
+            .0
+            .join(std::ffi::OsString::from_vec(b"parent-\xff".to_vec()));
+        fs::create_dir(&physical).unwrap();
+        let selected = physical.join("selected");
+        fs::create_dir(&selected).unwrap();
+        fs::write(selected.join("keep"), b"original sentinel").unwrap();
+        symlink(&physical, fixture.0.join("alias")).unwrap();
+        let logical = fixture.0.join("alias/selected");
+        assert!(logical.to_str().is_some());
+        let grant = DirectoryGrant::open(&logical);
+        if let Ok(grant) = &grant {
+            assert!(grant.identity().is_err());
+        }
+        assert_eq!(
+            fs::read(selected.join("keep")).unwrap(),
+            b"original sentinel"
+        );
+        assert_eq!(fs::read_dir(&selected).unwrap().count(), 1);
+        assert!(
+            grant.is_err(),
+            "accepted a canonical path that cannot be returned through IPC"
+        );
+        assert_eq!(grant.unwrap_err().code, "download_directory_path");
+    }
+
+    #[test]
+    fn canonical_parent_cannot_bypass_the_path_byte_limit_through_short_alias() {
+        let fixture = Fixture::new();
+        let mut physical = fixture.0.join("physical");
+        fs::create_dir(&physical).unwrap();
+        while physical.as_os_str().len() <= 3500 {
+            physical.push("p".repeat(180));
+            fs::create_dir(&physical).unwrap();
+        }
+        let selected = physical.join("selected");
+        fs::create_dir(&selected).unwrap();
+        fs::write(selected.join("keep"), b"long path sentinel").unwrap();
+        symlink(&physical, fixture.0.join("short")).unwrap();
+        let logical = fixture.0.join("short/selected");
+        assert!(logical.as_os_str().len() < 3500);
+        let grant = DirectoryGrant::open(&logical);
+        assert_eq!(
+            fs::read(selected.join("keep")).unwrap(),
+            b"long path sentinel"
+        );
+        assert!(
+            grant.is_err(),
+            "canonical target exceeded the accepted input path limit"
+        );
+        assert_eq!(grant.unwrap_err().code, "download_directory_path");
+    }
+
+    #[test]
+    fn representable_unicode_parent_alias_keeps_identity_access_and_permissions() {
+        let fixture = Fixture::new();
+        let physical = fixture.0.join("图片 保存 $目录");
+        fs::create_dir(&physical).unwrap();
+        fs::set_permissions(&physical, fs::Permissions::from_mode(0o750)).unwrap();
+        let selected = physical.join("selected");
+        fs::create_dir(&selected).unwrap();
+        symlink(&physical, fixture.0.join("alias")).unwrap();
+        let grant = DirectoryGrant::open(&fixture.0.join("alias/selected")).unwrap();
+        assert_eq!(grant.path(), selected);
+        assert_eq!(grant.identity().unwrap().path, selected.to_str().unwrap());
+        fs::write(
+            grant.access().unwrap().join("created"),
+            b"descriptor anchored",
+        )
+        .unwrap();
+        assert_eq!(
+            fs::read(selected.join("created")).unwrap(),
+            b"descriptor anchored"
+        );
+        assert_eq!(
+            fs::metadata(&physical).unwrap().permissions().mode() & 0o777,
+            0o750
+        );
+    }
 }

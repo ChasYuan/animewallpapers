@@ -91,6 +91,7 @@ pub async fn prepare(state: &Resources, generation: u64) -> Result<PreparedGrid,
         entries.insert(
             token.clone(),
             Arc::new(Entry {
+                authority: None,
                 generation,
                 source: Source::Remote(item.preview_url),
                 read_lock: Mutex::new(()),

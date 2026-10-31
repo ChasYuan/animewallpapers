@@ -1,0 +1,896 @@
+{
+  "desktop": {
+    "state": "unlocked",
+    "reason": "visibility_still_requires_validation"
+  },
+  "binary_sha256": "77cfc4437b60b7c11bd76212815c596542cdbf67c4442a6c7cadf26bb37cd7f2",
+  "passed": true,
+  "timed_out": false,
+  "exit_code": 0,
+  "receipt": {
+    "passed": true,
+    "mode": "offline",
+    "posts": 12,
+    "decoded": 0,
+    "stage": "composition-input-complete",
+    "alert": "",
+    "connection": "composition-suggestions-3-lists-5-cancels-12"
+  },
+  "audit": {
+    "quick_check": "ok",
+    "foreign_key_errors": 0,
+    "unrelated_business_rows": {
+      "saved_searches": 0,
+      "downloads": 0,
+      "local_favorites": 0,
+      "account_mirror": 0,
+      "sync_operations": 0
+    }
+  },
+  "sources_sha256": {
+    "src/lib/TagSearch.svelte": "8f26ad69362acd90807521d9bf6102110ac947604f52b7aa93b1871d6b37f387",
+    "src-tauri/src/input_validation.rs": "fb1f028591fc02a280c33cdc2362f29b980ebb2dae47298fdaf6cfbd497f4ec4",
+    "src-tauri/src/lib.rs": "c5cf1ce7de73cc4b64ba64b7a0abf58f4e67bc2316ebd34cb9bd12d1356bf32e",
+    "scripts/webview-composition-input.js": "546e48e60f96e5164817f76a80ea8094ff8bc5f4bf7e9c96a1797f35be9b5623",
+    "scripts/measure_identity.py": "1e07d2d404c7d3a6f4216877532757d8e18a86a3476edb7ba93f01c1cf7d60a3",
+    "scripts/desktop_test.py": "357dc3cddcf3a8d172655fa52172e262ef0c4fb078f26e8e0055607d858ca044"
+  },
+  "source_snapshot": ".tools/runtime/composition-source-2026-10-18",
+  "scope": "M2-02/09: composition session suspends completion, stale candidate selection and form submission; commit/blur/disabled recovery",
+  "checks": {
+    "svelte": "0 errors, 0 warnings",
+    "completion_unit_tests": 8,
+    "desktop_validator_tests": 11,
+    "clippy": "all targets/all features -D warnings passed; existing vendor warnings retained"
+  },
+  "references": [
+    {
+      "title": "UI Events Editor Draft (read 2026-10-18): composition event ordering",
+      "url": "https://w3c.github.io/uievents/#events-compositionevents"
+    },
+    {
+      "title": "MDN KeyboardEvent.isComposing (read 2026-10-18)",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/isComposing"
+    }
+  ],
+  "limits": [
+    "Synthetic CompositionEvent/InputEvent/KeyboardEvent and submit events in actual WebKit only; no physical IME/keyboard/trackpad or cross-platform evidence.",
+    "Counters record invoked command attempts; offline candidate was already available before composition, not a real remote in-flight transfer.",
+    "No provider/authentication or query contract change; ordinary e package retained, later source awaits final normal build."
+  ],
+  "caret_followup": {
+    "hypothesis": "Choosing a candidate clears focused; later keyboard caret movement should re-enable completion without changing the query or composition guard.",
+    "before": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "50ba51339b1f89e939e80c60692626504c27aafa054cfcffbc86d5fb5df37d10",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 7,
+        "decoded": 0,
+        "stage": "composition-caret-reopen-composition-timeout",
+        "alert": "{\"name\":\"Error\",\"message\":\"composition-timeout\",\"stats\":{\"suggestions\":2,\"lists\":1,\"cancels\":4},\"disabled\":false,\"candidates\":0}",
+        "connection": "composition-suggestions-2-lists-1-cancels-4"
+      }
+    },
+    "after": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "4f5bc0acce57444f15d5a751b65d2d18dba385ec83656d26582ab4c7ba9c3353",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 14,
+        "decoded": 0,
+        "stage": "composition-input-complete",
+        "alert": "",
+        "connection": "composition-suggestions-4-lists-5-cancels-14"
+      }
+    },
+    "checks": {
+      "svelte": "0 errors, 0 warnings",
+      "frontend": "all frontend script groups passed; previous Rust and validation tools unchanged; desktop guard 12 passed"
+    },
+    "source_snapshot": ".tools/runtime/composition-caret-source-2026-10-18",
+    "source_sha256": {
+      "src/lib/TagSearch.svelte": "3386c046d4145b164a46a1eaee58b2fd3e7c1b76e61a7ae12fea1ff8c7f6fb34",
+      "scripts/webview-composition-input.js": "b4631f93dab026c38ebdee49c96ca72ca96ab5c70ca25d535800f472fe3c3643"
+    },
+    "limits": [
+      "Synthetic keyup with explicitly positioned caret; not physical keyboard or real IME acceptance.",
+      "ArrowLeft/Right/Home/End restore focused completion only outside composition; Escape release stays closed."
+    ],
+    "db_checks": {
+      "composition-input-2026-10-18-caret-before": {
+        "quick_check": "ok",
+        "foreign_key_errors": 0
+      },
+      "composition-input-2026-10-18-caret-after": {
+        "quick_check": "ok",
+        "foreign_key_errors": 0
+      }
+    }
+  },
+  "keyboard_candidate_visibility_2026_10_19": {
+    "date": "2026-10-19",
+    "scope": "M2-02/09 候选框键盘导航只滚动内部容器；保留输入焦点与主页面位置",
+    "hypothesis": "候选被滚动容器裁剪后，方向键只改变aria-selected，选中行仍不可见。",
+    "method": "同一离线tattoo候选，临时将真实候选框高设为80px、说明高设为72px；方向键后核对边界、scrollTop、焦点与主页面scrollY。",
+    "results": {
+      "before": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "e29ae5a50a2357d4a7fa625a7e96c26b123d76c6c4bb4c5b02712fd7f24bb8c7",
+        "passed": false,
+        "timed_out": false,
+        "exit_code": 1,
+        "receipt": {
+          "passed": false,
+          "mode": "offline",
+          "posts": 1,
+          "decoded": 0,
+          "stage": "composition-keyboard-candidate-visibility-composition-assertion",
+          "alert": "{\"name\":\"Error\",\"message\":\"composition-assertion\",\"stats\":{\"suggestions\":1,\"lists\":1,\"cancels\":1},\"disabled\":false,\"candidates\":1}",
+          "connection": "composition-suggestions-1-lists-1-cancels-1"
+        }
+      },
+      "first_after": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "d6dba8b2d8ecbbf5eedf8ffb632cc6b589222d437efad35f47be161fcb0e84c8",
+        "passed": false,
+        "timed_out": false,
+        "exit_code": 1,
+        "receipt": {
+          "passed": false,
+          "mode": "offline",
+          "posts": 2,
+          "decoded": 0,
+          "stage": "composition-suspend",
+          "alert": "{\"name\":\"TypeError\",\"message\":\"null is not an object (evaluating 'stale.click')\",\"stats\":{\"suggestions\":1,\"lists\":1,\"cancels\":4},\"disabled\":false,\"candidates\":0}",
+          "connection": "composition-suggestions-1-lists-1-cancels-4"
+        }
+      },
+      "final": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "b300f8e899e8f3ee6a10e76db7c12ca8f96f91fe8dcba1a8b6a2b4ba67a939d7",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 16,
+          "decoded": 0,
+          "stage": "composition-input-complete",
+          "alert": "",
+          "connection": "composition-suggestions-5-lists-5-cancels-16"
+        }
+      }
+    },
+    "audit": {
+      "quick_check": [
+        [
+          "ok"
+        ]
+      ],
+      "foreign_key_errors": [],
+      "unrelated_business_rows": {
+        "downloads": 0,
+        "local_favorites": 0,
+        "saved_searches": 0,
+        "account_mirror": 0,
+        "sync_operations": 0
+      }
+    },
+    "checks": {
+      "svelte": "0 errors / 0 warnings",
+      "completion_unit": 8,
+      "desktop_tools": 20
+    },
+    "source_snapshot": ".tools/runtime/keyboard-candidate-source-2026-10-19",
+    "sources_sha256": {
+      "src/lib/TagSearch.svelte": "94d2a77c5ac7ea1685d110e799d8f4852d9cbf945babb0d223da2688f6df5130",
+      "scripts/webview-composition-input.js": "9a570f84203e1b73c0eec5aa99bedb6dac42839f2b619ddbbc43ed3e8022755d",
+      "scripts/measure_identity.py": "2d6ee622345cea46c962d97708635a0d736cc1774694c0504aa5356b76ef6c18"
+    },
+    "limits": [
+      "WebKit中的合成KeyboardEvent与可见DOM，未验实体键盘、输入法、屏幕阅读器和跨平台。",
+      "初次修复后滚动两项通过，但测试Escape后未等待DOM移除，产生stale.click空引用；保留失败并修正等待，最终16项通过。",
+      "原生普通L包仍保留；本批等待阶段整合后恢复普通Release，不把smoke交作试用。"
+    ],
+    "integrated_final": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "cbd3d252981f8fe524568a9e5fb72d2a7559c49eb510724cb77ec6fa32f27124",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 16,
+        "decoded": 0,
+        "stage": "composition-input-complete",
+        "alert": "",
+        "connection": "composition-suggestions-5-lists-5-cancels-16"
+      }
+    }
+  },
+  "gdk_native_method_2026_10_19": {
+    "passed": false,
+    "scope": "M2-02/09方法短验，不是应用输入缺陷结论。",
+    "report": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "8603add7be54b3e5422b620465bdfac5bb1ea5085de021bc3215d0f04ccc0343",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "native-keyboard-method-return",
+        "alert": "{\"message\":\"native-keyboard-timeout\",\"nativeKeydowns\":0,\"trustedSubmits\":0,\"untrustedKeydowns\":0,\"unexpectedKeydowns\":0}",
+        "connection": "gdk-native-window-key-default-submit-no-pointer-warp"
+      },
+      "audit": {
+        "passed": true,
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "business_counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0,
+          "local_favorites": 0,
+          "download_directory_permission": 0,
+          "saved_searches": 0,
+          "view_history": 0
+        }
+      }
+    },
+    "source_snapshot": ".tools/runtime/native-keyboard-method-source-2026-10-19",
+    "frozen_binary": ".tools/runtime/native-keyboard-method-2026-10-19-a/anime-wallpaper-smoke",
+    "sources_sha256": {
+      "src-tauri/src/native_keyboard_validation.rs": "7a284d4ee20922b4e311c3cbd628097c90b70bf845b382c1c37116248b56b6cd",
+      "scripts/webview-native-keyboard.js": "c3f1815bf5cdb2e3354dc9760b2fe627f7e1b48cd0cff9265ba7e7bae774c654",
+      "src-tauri/src/lib.rs": "5e38e07bd608f7b6d435a5f7bc84f1e774cae84df862853ff5489aa04162cc05",
+      "scripts/measure_identity.py": "c33e3f93b6ad17d940e09ce4f2d46b93c509c0d138dbc119dac7e426f6f07a92",
+      "scripts/desktop_test.py": "cd5e4aca0daa129ff612116b8fc4a19f1cf329b790a93ac6c984a7edacc26205"
+    },
+    "outcome": "前置焦点/可见性通过；GDK调用返回后10秒内无WebKit keydown或submit。未扩大工作流，不计原生默认动作或实体输入通过。",
+    "cleanup": "两份本次新增源码及三处共用文件的改动已归档并撤出常规构建；共用文件逐字节恢复至已通过安全批次；未安装宿主工具。",
+    "references": [
+      "https://docs.gtk.org/gdk3/func.test_simulate_key.html",
+      "https://docs.gtk.org/gtk3/func.test_widget_send_key.html"
+    ]
+  },
+  "popup_bounds_2026_10_21": {
+    "scope": "M2-02/09，短窗口标签候选框按实际剩余高度限制；选择只滚动候选框，关闭释放监听",
+    "runs": {
+      "red": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "621f6d8d84dc61b03c08e0e59551f53322d81a018b61220c39c42e4e6ddf6033",
+        "passed": false,
+        "timed_out": false,
+        "exit_code": 1,
+        "receipt": {
+          "passed": false,
+          "mode": "offline",
+          "posts": 0,
+          "decoded": 0,
+          "stage": "composition-short-window-popup-composition-assertion",
+          "alert": "{\"name\":\"Error\",\"message\":\"composition-assertion\",\"stats\":{\"suggestions\":1,\"lists\":1,\"cancels\":1},\"disabled\":false,\"candidates\":8}",
+          "connection": "composition-suggestions-1-lists-1-cancels-1"
+        }
+      },
+      "green": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "a760d816234e06024fb75711fda96e173d38f337118ae1100a76af04e729d4aa",
+        "passed": false,
+        "timed_out": false,
+        "exit_code": 1,
+        "receipt": {
+          "passed": false,
+          "mode": "offline",
+          "posts": 4,
+          "decoded": 0,
+          "stage": "composition-open-popup-resize-composition-timeout",
+          "alert": "{\"name\":\"Error\",\"message\":\"composition-timeout\",\"stats\":{\"suggestions\":1,\"lists\":1,\"cancels\":4},\"disabled\":false,\"candidates\":0,\"viewport\":{\"width\":733,\"height\":506,\"dpr\":3}}",
+          "connection": "composition-suggestions-1-lists-1-cancels-4"
+        }
+      },
+      "green2": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "279c932cf28a8fa35b10285311fc32406107213198f28238198e5feb037f41c6",
+        "passed": false,
+        "timed_out": false,
+        "exit_code": 1,
+        "receipt": {
+          "passed": false,
+          "mode": "offline",
+          "posts": 1,
+          "decoded": 0,
+          "stage": "composition-short-window-popup-composition-assertion",
+          "alert": "{\"name\":\"Error\",\"message\":\"composition-assertion\",\"stats\":{\"suggestions\":1,\"lists\":1,\"cancels\":1},\"disabled\":false,\"candidates\":8,\"viewport\":{\"width\":266,\"height\":266,\"dpr\":3},\"popup\":{\"x\":10,\"y\":48,\"width\":226.6666717529297,\"height\":210,\"top\":48,\"right\":236.6666717529297,\"bottom\":258,\"left\":10}}",
+          "connection": "composition-suggestions-1-lists-1-cancels-1"
+        }
+      },
+      "green3": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "231ad416ccb568fbf196159154419c90847b09193355c6bed925924d33f2374d",
+        "passed": false,
+        "timed_out": false,
+        "exit_code": 1,
+        "receipt": {
+          "passed": false,
+          "mode": "offline",
+          "posts": 15,
+          "decoded": 0,
+          "stage": "composition-caret-reopen-composition-timeout",
+          "alert": "{\"name\":\"Error\",\"message\":\"composition-timeout\",\"stats\":{\"suggestions\":4,\"lists\":1,\"cancels\":13},\"disabled\":false,\"candidates\":0,\"viewport\":{\"width\":733,\"height\":506,\"dpr\":3},\"active\":null,\"focused\":true,\"documentFocused\":false}",
+          "connection": "composition-suggestions-4-lists-1-cancels-13"
+        }
+      },
+      "green3-focus": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "231ad416ccb568fbf196159154419c90847b09193355c6bed925924d33f2374d",
+        "passed": false,
+        "timed_out": false,
+        "exit_code": 1,
+        "receipt": {
+          "passed": false,
+          "mode": "offline",
+          "posts": 3,
+          "decoded": 0,
+          "stage": "composition-open-popup-resize",
+          "alert": "{\"name\":\"TypeError\",\"message\":\"null is not an object (evaluating 'document.querySelector('.tag-popup').getBoundingClientRect')\",\"stats\":{\"suggestions\":1,\"lists\":1,\"cancels\":2},\"disabled\":false,\"candidates\":0,\"viewport\":{\"width\":426,\"height\":320,\"dpr\":3},\"active\":null,\"focused\":true,\"documentFocused\":false}",
+          "connection": "composition-suggestions-1-lists-1-cancels-2"
+        }
+      },
+      "green4": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "52b250248cec9b63d797d7331b3917d3727c0433e43c861bcf7e15305c409e0c",
+        "passed": false,
+        "timed_out": false,
+        "exit_code": 1,
+        "receipt": {
+          "passed": false,
+          "mode": "offline",
+          "posts": 3,
+          "decoded": 0,
+          "stage": "composition-open-popup-resize-composition-timeout",
+          "alert": "{\"name\":\"Error\",\"message\":\"composition-timeout\",\"stats\":{\"suggestions\":1,\"lists\":1,\"cancels\":4},\"disabled\":false,\"candidates\":0,\"viewport\":{\"width\":426,\"height\":320,\"dpr\":3},\"active\":null,\"focused\":true,\"documentFocused\":false}",
+          "connection": "composition-suggestions-1-lists-1-cancels-4"
+        }
+      },
+      "fixed": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "a11d1cf6516a5da960b928fb9380b7ef885391d6d86a6b844c1484da219c3b3f",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 7,
+          "decoded": 0,
+          "stage": "composition-popup-complete",
+          "alert": "{\"viewport\":{\"width\":266,\"height\":266,\"dpr\":3},\"popup\":{\"x\":10,\"y\":48,\"width\":226.6666717529297,\"height\":210,\"top\":48,\"right\":236.6666717529297,\"bottom\":258,\"left\":10}}",
+          "connection": "fixed-short-window-eight-synthetic-candidates-no-network"
+        },
+        "audit": {
+          "passed": true,
+          "business_counts": {
+            "local_favorites": 0,
+            "downloads": 0,
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "view_history": 0,
+            "saved_searches": 0
+          },
+          "integrity": "ok",
+          "foreign_key_errors": 0
+        }
+      },
+      "regression": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "a11d1cf6516a5da960b928fb9380b7ef885391d6d86a6b844c1484da219c3b3f",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 16,
+          "decoded": 0,
+          "stage": "composition-input-complete",
+          "alert": "",
+          "connection": "composition-suggestions-5-lists-5-cancels-16"
+        },
+        "audit": {
+          "passed": true,
+          "business_counts": {
+            "local_favorites": 0,
+            "downloads": 0,
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "view_history": 0,
+            "saved_searches": 0
+          },
+          "integrity": "ok",
+          "foreign_key_errors": 0
+        }
+      }
+    },
+    "method_change": "原组合混合resize后出现KDE真实blur／document.hasFocus=false；保留失败并停止该路径，拆分固定400逻辑窗口七项候选与默认窗口十六项原组合输入。未保留失焦候选或更改全局焦点／显示设置。",
+    "environment": {
+      "GDK_SCALE": "2",
+      "GDK_DPI_SCALE": "1",
+      "actual_dpr": 3
+    },
+    "source_snapshot": ".tools/runtime/tag-popup-source-2026-10-21",
+    "sources_sha256": {
+      "src/lib/TagSearch.svelte": "38f14d18905a755dbf4e5e9b646c781698466b4492fd0d605e2594d863b50237",
+      "src-tauri/src/lib.rs": "43963e844bc82f3b0ec4b572c5aefb805872d5f56c1a1f1fc59b8fee8b56dc7b",
+      "src-tauri/src/input_validation.rs": "e101d29c9139b5ffbf61660e7a2c4fba61307e2be0225e0c34c151a5e7d44e5f",
+      "scripts/webview-composition-input.js": "2bb2c6c37657eac68cbad743d38c266ddc7c6fa001a20f129221a80a5e1024a2",
+      "scripts/webview-composition-popup.js": "5711d05c9042e09e7e66a932d6972c7b4837a6c67412429875d193d33a089846",
+      "scripts/measure_identity.py": "3085d57af3ca461189832ff9beb5fa4f45075bf314f20b898999ede8c3d085bd",
+      "scripts/desktop_test.py": "71a9ff5fde094dadf44f9662fa3481bfd84e24c1a947bf47b060acb665299e55",
+      "scripts/completion.test.ts": "0cada7f9302849736fee9ce3cda25ee98867998874e15b9771789b9dd3b6f5ba"
+    },
+    "checks": {
+      "completion_models": 8,
+      "desktop_tools": 28,
+      "types": "0 errors / 0 warnings",
+      "clippy": "passed, all targets/all features -D warnings; existing vendor glib 34 warnings"
+    },
+    "limits": [
+      "合成八条候选／键盘，不是实体输入或真实IME",
+      "未完成原生动态resize保持焦点／选中项组合，不把固定窗口通过当该组合通过",
+      "未访问源站、账号或日常数据；普通Release待窗口集成，O包保留"
+    ]
+  },
+  "legacy_confirm_2026_10_24": {
+    "date": "2026-10-24",
+    "tasks": [
+      "M2-02",
+      "M2-09"
+    ],
+    "scope": "Legacy IME key code 229 after compositionend; no observed physical IME defect claimed.",
+    "official_basis": [
+      {
+        "url": "https://www.w3.org/TR/uievents/#determine-keydown-keyup-keyCode",
+        "finding": "Working Draft legacy keyCode section describes 229 for IME processing; cancellation can affect composition, so active composition handling is preserved."
+      },
+      {
+        "url": "https://bugs.webkit.org/show_bug.cgi?id=165004",
+        "finding": "Upstream macOS event-order history describes compositionend before confirming keydown with isComposing=false; not proof of current Linux behavior."
+      }
+    ],
+    "browser_red": {
+      "observation": "CUA in-app-browser accessibility state",
+      "legacyKeyCode": 229,
+      "isComposing": false,
+      "defaultPrevented": false,
+      "searches": 1,
+      "suggestions": 1,
+      "passed": false,
+      "source_sha256": "38f14d18905a755dbf4e5e9b646c781698466b4492fd0d605e2594d863b50237",
+      "scope": "Real TagSearch mounted with memory-only suggestion IPC; untrusted keydown default simulated by explicit form submit only when not prevented."
+    },
+    "browser_green": {
+      "observation": "CUA in-app-browser accessibility state",
+      "legacyKeyCode": 229,
+      "isComposing": false,
+      "defaultPrevented": true,
+      "searches": 0,
+      "suggestions": 1,
+      "passed": true,
+      "source_sha256": "39c625751936b9774f28851833b8843e0858f80e329be6115585f6b94341fc2c",
+      "scope": "Same synthetic event order and memory IPC as red; not physical IME or WebKit proof."
+    },
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "86a5cdc69b6152b4f5ac79c8ec0e086fae0bcd91f5b2fefe613934c36e79946a",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 19,
+        "decoded": 0,
+        "stage": "composition-input-complete",
+        "alert": "",
+        "connection": "composition-suggestions-6-lists-5-cancels-18"
+      }
+    },
+    "checks": {
+      "svelte": "0 errors and warnings",
+      "completion": 8,
+      "search": 13,
+      "saved_search": 8,
+      "native_assertions": 19
+    },
+    "raw_directory": ".tools/runtime/ime-legacy-browser-2026-10-24",
+    "limits": [
+      "Synthetic composition/key events and explicitly simulated default submit only; no physical Linux or macOS IME acceptance.",
+      "No timestamp-based swallowing of next ordinary Enter; candidate, caret, blur, disabled/site and normal-submit regressions passed.",
+      "Browser tab and own temporary Vite server closed; ordinary A contains the fix and user subsequently verified two unrelated read-only account samples."
+    ]
+  },
+  "local_forms_2026_10_26": {
+    "scope": "M2-09/M2-08/M3-01本地收藏筛选和创建保存搜索；其他认证／数值表单未据此验收。",
+    "failure": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "569f34ce8d1a2f2d513c0c71844cbd13151a83362c1c88e3cf6f559ffada24e3",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 3,
+        "decoded": 0,
+        "stage": "saved-drafts-composition-saved-drafts-assertion",
+        "alert": "{\"name\":\"Error\",\"message\":\"saved-drafts-assertion\",\"rows\":1,\"loading\":false,\"drafts\":false}",
+        "connection": "saved-real-storage-reads-3-mutations-1"
+      }
+    },
+    "native": {
+      "saved": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "726af36caba38e507c81dd7167b1733ebeaa20ac71e857aed37741b10aadfea5",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 42,
+          "decoded": 0,
+          "stage": "saved-drafts-complete",
+          "alert": "",
+          "connection": "saved-real-storage-reads-21-mutations-17"
+        }
+      },
+      "favorites": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "726af36caba38e507c81dd7167b1733ebeaa20ac71e857aed37741b10aadfea5",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 46,
+          "decoded": 0,
+          "stage": "favorite-list-states-complete",
+          "alert": "",
+          "connection": "real-local-storage-synthetic-read-faults-no-network"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 24
+          },
+          "metadata_records_preserved": 27,
+          "tags_exact": true,
+          "favorite_keys_exact": true
+        }
+      }
+    },
+    "saved_database_audit": {
+      "integrity": [
+        [
+          "ok"
+        ]
+      ],
+      "foreign_key_errors": [],
+      "counts": {
+        "saved_searches": 0,
+        "local_favorites": 0,
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "view_history": 0
+      }
+    },
+    "changes": [
+      "共享表单动作在组合中阻止提交，保留IME按键本身；组合先结束而确认键仍为229时阻止隐式提交。",
+      "普通Enter／按钮仍可明确提交；失焦释放组合状态，销毁移除全部监听；各表单独立。"
+    ],
+    "checks": {
+      "frontend_offline": "16 groups passed; typecheck 0 errors/warnings",
+      "composition_unit_groups": 3,
+      "desktop_tools": 35,
+      "rust": "正常Rust代码未变，复用上一批658/13忽略与严格Clippy/fmt"
+    },
+    "source_sha256": {
+      "src/lib/form-composition.ts": "172e5b97dccda6fc65ebccd9623ead98a0775c9e5b4e1805bbe1c42ae4562b0a",
+      "src/lib/LocalFavorites.svelte": "b283f7643d2882206648b68a7780defbed5487ae76faa785cf6c71e20433ffd5",
+      "src/App.svelte": "7baaa52a616ad40656cd02aeb917dc257cbc2ef6603436a20681259514fbd9a2",
+      "scripts/form-composition.test.mjs": "f3db5a7e976d9c8d91f67253154240513273d4ebbaba86d54bc9be5d32689e39",
+      "scripts/webview-saved-drafts.js": "7854ce629cccbdeed413a15e4e1e31d5250c2917e38ac0d987a1563fd25afecc",
+      "scripts/webview-favorite-list-states.js": "ccad0748eeecbf824138de3de32db002e4e6a281a03087d727e1af2496959f80",
+      "package.json": "90c81806593f9217d4cea27942cdfab493bff65fe206d231adb611a8e44f1f53"
+    },
+    "tool_rejection": "首次误用saved-search-drafts-*输出前缀被工具在GUI前拒绝，无目录创建；改用saved-drafts-*后复现及验证。",
+    "limits": [
+      "Synthetic CompositionEvent/KeyboardEvent/SubmitEvent in KDE X11 debug smoke, not real IME or physical keyboard.",
+      "Only isolated local CRUD, no authentication, source network, daily data, ordinary build/package, dependency changes, commits or publication."
+    ]
+  },
+  "account_forms_late_confirm_2026_10_26": {
+    "scope": "M2-09/M4-01账号连接／单图样本／独立账号诊断表单复用共享组合输入动作；原生以一次性假登录验证连接表单，其他表单由类型／共享动作风险覆盖，不当真实认证验收。",
+    "failures": {
+      "native": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "c5fe5206be347197fa3f06120be3d1ca92c31ba9d3c4ccfcf6788fc43bcac99d",
+        "passed": false,
+        "timed_out": false,
+        "exit_code": 1,
+        "receipt": {
+          "passed": false,
+          "mode": "offline",
+          "posts": 9,
+          "decoded": 0,
+          "stage": "account-form-composition",
+          "alert": "{\"message\":\"account-list-assertion\",\"rows\":0,\"site\":\"yandere\",\"activeTag\":\"BODY\",\"activeSetting\":null,\"activeAction\":null,\"panelTop\":16,\"scroll\":214}",
+          "connection": "synthetic-account-mirror-page-faults-no-source-write"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0
+          }
+        }
+      },
+      "late_enter": "/tmp/animewallpaper-form-late-enter-red.log: compositionend preceding isComposing=true Enter allowed implicit submit"
+    },
+    "fix": "组合中提交和229确认拒绝；组合已结束但确认键仍带IME标记时记住该键并阻断隐式提交，保留输入法按键本身。下一次普通键盘提交／明确指针操作／失焦释放，不影响明确连接。",
+    "native": {
+      "account": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "43dd02cf0ee601d0a1bd2c8f43ee9222039f297d383e42411045e3e06594db74",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 58,
+          "decoded": 0,
+          "stage": "account-list-states-complete",
+          "alert": "",
+          "connection": "synthetic-account-mirror-page-faults-no-source-write"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 0
+          }
+        }
+      },
+      "favorites": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "43dd02cf0ee601d0a1bd2c8f43ee9222039f297d383e42411045e3e06594db74",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 59,
+          "decoded": 0,
+          "stage": "favorite-list-states-complete",
+          "alert": "",
+          "connection": "real-local-storage-synthetic-read-faults-no-network"
+        },
+        "audit": {
+          "passed": true,
+          "integrity": "ok",
+          "foreign_key_errors": 0,
+          "business_counts": {
+            "account_mirror": 0,
+            "sync_operations": 0,
+            "downloads": 0,
+            "local_favorites": 24
+          },
+          "metadata_records_preserved": 27,
+          "tags_exact": true,
+          "favorite_keys_exact": true
+        }
+      },
+      "saved": {
+        "desktop": {
+          "state": "unlocked",
+          "reason": "visibility_still_requires_validation"
+        },
+        "binary_sha256": "43dd02cf0ee601d0a1bd2c8f43ee9222039f297d383e42411045e3e06594db74",
+        "passed": true,
+        "timed_out": false,
+        "exit_code": 0,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 42,
+          "decoded": 0,
+          "stage": "saved-drafts-complete",
+          "alert": "",
+          "connection": "saved-real-storage-reads-21-mutations-17"
+        }
+      }
+    },
+    "checks": {
+      "offline": "16 frontend/tool groups passed, svelte 0 errors/warnings",
+      "shared_action_groups": 4,
+      "rust": "未改生产Rust，沿用最近完整664/13忽略及格式/严格Clippy"
+    },
+    "source_sha256": {
+      "src/lib/form-composition.ts": "fa7589519b6992687ffa9b916b4e48b20cd572cc7fe55aff5461d0409e8879a4",
+      "src/lib/AccountRead.svelte": "1b537a7a411adadf2b9c48184b963b69e3485e44ff1ae78c4ac3e36c0b4a6944",
+      "src/lib/AccountCheck.svelte": "15947e92060614cd4cfef8f7de0ca4a0bcfe5d134229feb3145d02a9acadf0dd",
+      "scripts/form-composition.test.mjs": "5eab45005ded12d45626a205ff7ad57eb0dda94f35daba655d1f0b27ec3e8358",
+      "scripts/webview-account-list-states.js": "6c50b26decb56a680ea3cdab4f69662b99870f4ddc5311c54f605365bfaf80d7"
+    },
+    "limits": [
+      "Account login/refresh are one-shot synthetic seams, inputs ignored and never forwarded to authentication; no real credentials read or recorded.",
+      "58 account,59 favorite,42 saved checks are synthetic DOM/KDE X11 debug smoke, not physical IME, real authentication, expiry or full account collection.",
+      "All account business tables zero, favorite exact keys/metadata/tags and integrity/FK passed; ordinary D, daily data, dependencies and Git state preserved."
+    ]
+  },
+  "numeric_filters_2026_10_27": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "eb6679adff63c9fd89295a103ff17427b43a5316c58ab6d4e1e46e3e7c32949b",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 39,
+      "decoded": 0,
+      "stage": "search-actions-complete",
+      "alert": "",
+      "connection": "offline-real-settings-synthetic-input",
+      "listRequests": {
+        "started": 22,
+        "ready": 18,
+        "cancelled": 4,
+        "lastGeneration": 1793115070264027
+      }
+    },
+    "red": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "d685e53feeaa6a91e59d0ed04259f523fb9231fe5e9b5095bbf8238523d5985d",
+      "passed": false,
+      "timed_out": false,
+      "exit_code": 1,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 1,
+        "decoded": 0,
+        "stage": "search-actions-filter-composition-score-min-search-actions-assertion",
+        "alert": "{\"name\":\"Error\",\"message\":\"search-actions-assertion\",\"stats\":{\"started\":2,\"ready\":2,\"cancelled\":0,\"lastGeneration\":1793114934454002},\"input\":\"\",\"stopped\":false,\"stopButton\":false,\"alerts\":[]}",
+        "connection": "offline-real-settings-synthetic-input",
+        "listRequests": {
+          "started": 2,
+          "ready": 2,
+          "cancelled": 0,
+          "lastGeneration": 1793114934454002
+        }
+      }
+    },
+    "sources_sha256": {
+      "src/App.svelte": "0aec720b1fcd26016d2ca7fa8424e82dda2ea369e36421e88e0d4b13e2942d0e",
+      "src/lib/form-composition.ts": "fa7589519b6992687ffa9b916b4e48b20cd572cc7fe55aff5461d0409e8879a4",
+      "scripts/webview-search-actions.js": "aaad0b4f293ca397c3a70d2e3d7640a075400876dc07f5f259f58c663b0f1c41",
+      "scripts/measure_identity.py": "596c3dbac80408b14051935d9c23f89f79d8d554922641a67d76a6dff09a84fc",
+      "scripts/desktop_test.py": "a9db7831a00bc351d13da23e7a4f1214b96338b0d5b9f818460e7e4cd2af4abf"
+    },
+    "scope": "总分／尺寸／比例表单组合中和compositionend后229确认键不触发读取，普通Enter仍提交；原生请求计数与持久查询核对。",
+    "checks": {
+      "svelte": "0 errors/0 warnings",
+      "completion_and_form": 12,
+      "desktop_tools": 37
+    },
+    "limits": [
+      "synthetic events only; physical IME remains unverified",
+      "ordinary Release unchanged; debug smoke only"
+    ]
+  }
+}

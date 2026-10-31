@@ -1,0 +1,272 @@
+{
+  "date": "2026-10-19",
+  "tasks": [
+    "M2-03",
+    "M2-09",
+    "M5-03"
+  ],
+  "passed": true,
+  "red": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "1257b39424de91e2022a7892446c6f593a4b02d0eea51b22511ba4f21e225140",
+    "passed": false,
+    "timed_out": false,
+    "exit_code": 1,
+    "receipt": {
+      "passed": false,
+      "mode": "offline",
+      "posts": 2,
+      "decoded": 1,
+      "stage": "grid-return-focus",
+      "alert": "{\"message\":\"grid-return-assertion\",\"active\":\"BODY\",\"columns\":\"1\"}",
+      "connection": "offline-real-grid-viewer-resize-focus"
+    },
+    "audit": {
+      "passed": false,
+      "failure": "grid_return_unexpected_rows"
+    }
+  },
+  "final": {
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "d50768a3414ec2012ffc144855de7b060d560f9433b754bb61ff55879f5f66e4",
+    "passed": true,
+    "timed_out": false,
+    "exit_code": 0,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 8,
+      "decoded": 3,
+      "stage": "grid-viewer-return-complete",
+      "alert": "",
+      "connection": "offline-real-grid-viewer-resize-focus"
+    },
+    "audit": {
+      "passed": true,
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "business_counts": {
+        "view_history": 2,
+        "account_mirror": 0,
+        "sync_operations": 0,
+        "downloads": 0,
+        "local_favorites": 0
+      }
+    }
+  },
+  "intermediate": {
+    "first_focus_fix": ".tools/runtime/grid-viewer-return-2026-10-19-green/report.json",
+    "legacy_keyboard_failure": {
+      "mode": "grid-keyboard",
+      "case": "grid-keyboard",
+      "passed": false,
+      "exit_code": 1,
+      "timed_out": false,
+      "receipt": {
+        "passed": false,
+        "mode": "offline",
+        "posts": 4,
+        "decoded": 4,
+        "stage": "keyboard-viewer-return",
+        "alert": "",
+        "connection": "offline"
+      },
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "d0dddc68836a65f29cfb082018f52458c02efd24fc6b3df166f1baea8cb56961"
+    },
+    "correction": "原生已恢复到卡片时不二次定位，只在BODY／列表容器补焦点，保留原焦点与滚动锚点；补验证用户主动选其他卡片。"
+  },
+  "keyboard_regression": {
+    "passed": true,
+    "receipt": {
+      "passed": true,
+      "mode": "offline",
+      "posts": 6,
+      "decoded": 6,
+      "stage": "complete",
+      "alert": "",
+      "connection": "offline"
+    },
+    "binary_sha256": "d50768a3414ec2012ffc144855de7b060d560f9433b754bb61ff55879f5f66e4",
+    "business_counts": {
+      "view_history": 1,
+      "local_favorites": 0,
+      "downloads": 0,
+      "account_mirror": 0,
+      "sync_operations": 0
+    },
+    "integrity": "ok",
+    "foreign_key_errors": 0,
+    "method": "逐项核对实际grid-keyboard的complete协议、唯一原始回执、正常退出及库状态；未重新执行GUI。",
+    "runner_protocol_mismatch": "复用的recovery-selection.launch要求grid-keyboard-complete，故其通用passed为false；原始native回执passed=true且stage=complete，与webview-smoke.js相符。保留原报告，不修改失败标记。"
+  },
+  "viewer_local_write_regression": {
+    "passed": true,
+    "expected_red": false,
+    "desktop": {
+      "state": "unlocked",
+      "reason": "visibility_still_requires_validation"
+    },
+    "binary_sha256": "d0dddc68836a65f29cfb082018f52458c02efd24fc6b3df166f1baea8cb56961",
+    "source_sha256": {
+      "scripts/measure_viewer_navigation_write.py": "9b2bd1e632a3573a334b00830766366569f3c3cd62c40b5bb570adf4db6fad49",
+      "scripts/webview-viewer-navigation-write.js": "c255d4d88e5d88a29be249df5da3e571ecd31dde1d8755aa20f0eaece28b7f69",
+      "src-tauri/src/lib.rs": "7577186951c5c23a051759c96a58d1332c0c18b47424afd876e373863805d6f4",
+      "src/lib/ImageViewer.svelte": "38f06b70c9c20110c6e584de78b8214df0d710096ca700b811aa5dd0b4f20087",
+      "src/lib/text.ts": "b6d39b4ce01ba9202a7fdddc4e0d5d952b82f7322ec2d01b049cb11e9c94347b",
+      "src-tauri/fixtures/yandere-safe.json": "3bb97dc56b5ebbd6c56b4ab8da8c9207b5736d9ed3b14b9ee9c6543148c93ea5"
+    },
+    "phases": [
+      {
+        "mode": "viewer-navigation-write-success",
+        "case": "viewer-navigation-write-success",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 3,
+          "decoded": 0,
+          "stage": "viewer-navigation-write-success-complete",
+          "alert": "",
+          "connection": "pending-local-write-navigation-order"
+        },
+        "audit": {
+          "passed": true,
+          "favorites": [
+            1270235,
+            1270237
+          ],
+          "view_history": [
+            1270235,
+            1270237
+          ],
+          "queued_close_did_not_visit_third": true,
+          "unrelated_business_unchanged": true
+        }
+      },
+      {
+        "mode": "viewer-navigation-write-failure",
+        "case": "viewer-navigation-write-failure",
+        "passed": true,
+        "exit_code": 0,
+        "timed_out": false,
+        "receipt": {
+          "passed": true,
+          "mode": "offline",
+          "posts": 3,
+          "decoded": 0,
+          "stage": "viewer-navigation-write-failure-complete",
+          "alert": "",
+          "connection": "pending-local-write-navigation-order"
+        },
+        "audit": {
+          "passed": true,
+          "favorites": [
+            1270237
+          ],
+          "view_history": [
+            1270237
+          ],
+          "queued_close_did_not_visit_third": true,
+          "unrelated_business_unchanged": true
+        }
+      }
+    ],
+    "source_unchanged": true
+  },
+  "write_regression_reuse_scope": "两组本地写入回归在初版返回回调上通过；最终收窄的焦点补偿条件不改变ImageViewer写入／关闭排序，其source_sha256范围保留，不冒称该回归运行于最终字节。最终版本另有8项／3次查看、两条历史审计。",
+  "checks": {
+    "svelte": "0 errors / 0 warnings",
+    "grid_tests": 7,
+    "viewer_tests": "passed",
+    "desktop_tools": 20,
+    "fmt_and_strict_clippy": "passed"
+  },
+  "source_snapshot": ".tools/runtime/grid-return-source-2026-10-19",
+  "source_sha256": {
+    "src/App.svelte": "8bcca694a26c789b52ddeb7fa1c8f70311a5dcde070486c75fb76107356191ab",
+    "src/lib/VirtualGrid.svelte": "0c3d0a78a3511789a6b94239837f0c5252c2a24fa92f234bb272103bbf3cb8b0",
+    "src/lib/grid.ts": "1cdc0d5bb05b33020325736beb139a8a9c1aa32b118d432350a206a81a3f75bb",
+    "src/lib/ImageViewer.svelte": "38f06b70c9c20110c6e584de78b8214df0d710096ca700b811aa5dd0b4f20087",
+    "src-tauri/src/lib.rs": "7577186951c5c23a051759c96a58d1332c0c18b47424afd876e373863805d6f4",
+    "scripts/webview-grid-viewer-return.js": "861c61041698d010b923580cd205a81adca38234645cfe3d74111bb1a7e7de63",
+    "scripts/webview-smoke.js": "9a80d674d77f125b33b71096d4f450a683ef3c9500163324cdc321475c223ceb",
+    "scripts/measure_identity.py": "2d6ee622345cea46c962d97708635a0d736cc1774694c0504aa5356b76ef6c18",
+    "scripts/desktop_test.py": "91fd05c42a5d658e44e92d7234d1472b388323561862858b3d844741384081cf"
+  },
+  "limits": [
+    "KDE／WebKit合成事件、私有窗口resize及独立SQLite；非实体键盘／触控板或显示器最终呈现。",
+    "千条构造元数据只验证有界键盘／焦点，不是性能测量／预算达标。",
+    "无真实账号／源站读取；普通k包保留，target当前诊断构建，待最终普通版本。"
+  ],
+  "image_tag_search_2026_10_28": {
+    "passed": true,
+    "red_batch": ".tools/runtime/image-tag-search-2026-10-28-red-b",
+    "red_failure": "主网格3项通过，收藏标签成功后activeElement为BODY，复现落点缺失",
+    "green_batch": ".tools/runtime/image-tag-search-2026-10-28-green-a",
+    "receipt": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "d2d4610135276c37a7fda172d6f5c76c2e7290fece55f0bc1d9985239dfcf652",
+      "passed": true,
+      "timed_out": false,
+      "exit_code": 0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 21,
+        "decoded": 0,
+        "stage": "image-tag-search-complete",
+        "alert": "",
+        "connection": "offline-image-tag-focus"
+      },
+      "audit": {
+        "passed": true,
+        "counts": {
+          "account_mirror": 0,
+          "sync_operations": 0,
+          "downloads": 0
+        },
+        "favorites": [
+          [
+            "yandere",
+            1270237
+          ]
+        ],
+        "history": [
+          [
+            "yandere",
+            1270237
+          ]
+        ]
+      }
+    },
+    "coverage": [
+      "网格／本地收藏／查看历史／合成账号详情标签搜索",
+      "沿用当前Safe分级与应用中的宽度过滤",
+      "成功首图／空结果／取消失败提示",
+      "主动移焦／迟到列表隔离",
+      "三张离线样本，预览网络尝试0，账号／同步／下载表0，收藏和查看历史仅yandere1270237"
+    ],
+    "limits": [
+      "合成DOM事件与账号，非实体键盘／真实账号／源站契约验收",
+      "未重跑此前网格缩放返回矩阵，关闭与本地写入等待代码未改",
+      "debug smoke不作为普通Release交付"
+    ],
+    "source_snapshot": ".tools/runtime/image-tag-search-2026-10-28-green-a/sources",
+    "audit_note": "原生报告生成后以同一独立数据库只读追加审计；原始report.json保留。工具补充审计未重新启动GUI。"
+  }
+}

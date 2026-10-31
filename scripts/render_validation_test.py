@@ -4,7 +4,7 @@ import unittest
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
-from measure_render_validation import pixel_comparison,SAMPLES,viewer_options,run
+from measure_render_validation import pixel_comparison,SAMPLES,viewer_options,run,reference_limits,memory_summary
 
 
 def receipt():
@@ -14,6 +14,14 @@ def receipt():
 
 
 class PixelTests(unittest.TestCase):
+    def test_only_original_jpeg_reference_budget_increases(self):
+        self.assertEqual(reference_limits('original','JPEG'),(16*1024*1024,6144,24*1024*1024))
+        for kind,format in [('sample','JPEG'),('jpeg','JPEG'),('original','PNG'),('preview','JPEG')]:self.assertEqual(reference_limits(kind,format),(8*1024*1024,4096,16*1024*1024))
+    def test_missing_memory_is_unknown_and_never_complete(self):
+        self.assertIsNone(memory_summary([])['peak_pss_bytes']);self.assertFalse(memory_summary([])['complete_pss'])
+        rows=[{'elapsed_ms':0,'pss_bytes':100,'rss_bytes':200,'processes':[{}]},{'elapsed_ms':200,'pss_bytes':None,'rss_bytes':300,'processes':[{}]}]
+        self.assertEqual(memory_summary(rows)['peak_pss_bytes'],100);self.assertFalse(memory_summary(rows)['complete_pss']);self.assertEqual(memory_summary(rows)['missing_pss_samples'],1)
+        self.assertTrue(memory_summary(rows[:1])['complete_pss'])
     def test_variant_parameters_reject_invalid_or_implicit_network_scope(self):
         viewer_options('original',1270411,'png')
         viewer_options('jpeg',1270411,'jpeg')
@@ -29,6 +37,10 @@ class PixelTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'missing_render_validation_build'):
                     run(binary,output,variant='original',post_id=1270411,image_format='png')
                 desktop.assert_not_called();self.assertFalse(output.exists())
+            binary.write_bytes(b'M2_RENDER_CAPTURE capture_render_validation ANIMEWALLPAPER_VIEWER_VARIANT_SMOKE_V1')
+            with patch('measure_render_validation.require_unlocked_desktop') as desktop:
+                with self.assertRaisesRegex(ValueError,'missing_render_validation_build'):run(binary,output,variant='original',post_id=1270585)
+                desktop.assert_not_called()
 
     def reader(self,scale=1):
         points={(round(u*320*scale),round(v*180*scale)):color for u,v,color in SAMPLES}

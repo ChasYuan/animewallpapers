@@ -5,7 +5,7 @@ use super::{
 };
 use crate::{
     core::AppError,
-    resources::{PreviewPriority, Resources},
+    resources::Resources,
     storage::{
         Storage,
         download_tasks::{DownloadPage, DownloadTask},
@@ -29,6 +29,8 @@ mod recovery;
 mod retry;
 #[cfg(all(test, target_os = "linux"))]
 pub(super) mod space_tests;
+#[cfg(feature = "smoke-test")]
+pub(crate) mod submission_smoke;
 #[cfg(test)]
 mod transport_tests;
 pub use directories::DirectoryPreferences;
@@ -383,7 +385,8 @@ impl Downloads {
         token: String,
         source: SaveSource,
     ) -> Result<DownloadTask, AppError> {
-        self.start_file_at(resources, token, source, None).await
+        self.start_file_at(resources, token, source, None, None)
+            .await
     }
     async fn start_file_at(
         self: &Arc<Self>,
@@ -391,8 +394,14 @@ impl Downloads {
         token: String,
         source: SaveSource,
         destination: Option<PathBuf>,
+        saved_post: Option<crate::resources::SavedPostOwner>,
     ) -> Result<DownloadTask, AppError> {
         let post = resources.trusted_live_post(&token)?;
+        let preview = if matches!(source.variant, FileVariant::Preview) {
+            Some(resources.download_preview(&token)?)
+        } else {
+            None
+        };
         let variant = match source.variant {
             FileVariant::Preview => "preview",
             FileVariant::Sample => "sample",
@@ -492,11 +501,12 @@ impl Downloads {
         let id = task.task_id;
         let copy = task.clone();
         tauri::async_runtime::spawn(async move {
+            // 明确重试转移的临时图片须持有至任务实际结束；普通查看页保存不转移。
             let mut current = copy;
             let result = this
                 .save(
                     &resources,
-                    &token,
+                    preview,
                     source,
                     grant,
                     &mut current,
@@ -509,6 +519,7 @@ impl Downloads {
             };
             // 落库失败仍保留transferring／核验标志，重启恢复不猜完成。
             let _ = this.storage.finish_download(current, complete, error).await;
+            drop(saved_post);
             this.active.lock().expect("下载状态锁").remove(&id);
         });
         Ok(task)
@@ -516,7 +527,7 @@ impl Downloads {
     async fn save(
         &self,
         resources: &Resources,
-        token: &str,
+        preview: Option<crate::resources::DownloadPreview>,
         source: SaveSource,
         grant: Option<Arc<DirectoryGrant>>,
         current: &mut DownloadTask,
@@ -542,22 +553,8 @@ impl Downloads {
         let declared = if let Some(sample) = &sample {
             Some((Some(sample.width), Some(sample.height)))
         } else {
-            resources
-                .trusted_live_post(token)?
-                .image_variants
-                .iter()
-                .find(|variant| variant.kind == crate::core::image::VariantKind::Preview)
-                .map(|variant| (variant.width, variant.height))
+            preview.as_ref().and_then(|preview| preview.dimensions)
         };
-        struct Lease<'a> {
-            resources: &'a Resources,
-            token: String,
-        }
-        impl Drop for Lease<'_> {
-            fn drop(&mut self) {
-                self.resources.release_preview(&self.token);
-            }
-        }
         if *cancelled.borrow() {
             return Err(AppError::cancelled());
         }
@@ -566,11 +563,8 @@ impl Downloads {
             (body, format.mime())
         } else {
             progress.reading(0);
-            let lease = Lease {
-                resources,
-                token: resources.acquire_preview_with_priority(token, PreviewPriority::Prefetch)?,
-            };
-            tokio::select! {_=cancelled.changed()=>return Err(AppError::cancelled()),result=resources.read(&lease.token)=>result?}
+            let preview = preview.ok_or_else(AppError::cancelled)?;
+            tokio::select! {_=cancelled.changed()=>return Err(AppError::cancelled()),result=resources.read_download_preview(&preview)=>result?}
         };
         progress.body_received(body.len());
         let (max_bytes, max_dimension, max_pixels) = current.file_limits()?;
@@ -952,6 +946,148 @@ mod tests {
             .write_to(&mut cursor, image::ImageFormat::Jpeg)
             .unwrap();
         cursor.into_inner()
+    }
+    #[tokio::test]
+    async fn recovered_download_integer_ids_verify_page_and_clear_without_removing_image() {
+        let dir = Directory::new();
+        let storage = Storage::start(dir.0.join("data")).unwrap();
+        let directory = dir.0.join("saved-previews");
+        fs::create_dir(&directory).unwrap();
+        let manager = Downloads::new(storage.clone(), directory.clone());
+        let bytes = jpeg();
+        let path = directory.join("yandere-42-preview.jpg");
+        fs::write(&path, &bytes).unwrap();
+        let old = storage
+            .create_download(
+                Site::Yandere,
+                1,
+                directory
+                    .join("yandere-1-preview.jpg")
+                    .to_str()
+                    .unwrap()
+                    .into(),
+            )
+            .await
+            .unwrap();
+        storage
+            .finish_download(old, false, Some("interrupted".into()))
+            .await
+            .unwrap();
+        let offset = 9_007_199_254_741_000_i64;
+        let db = rusqlite::Connection::open(dir.0.join("data/wallpaper.sqlite3")).unwrap();
+        db.execute(
+            "UPDATE sqlite_sequence SET seq=?1 WHERE name='downloads'",
+            [offset],
+        )
+        .unwrap();
+        let task = storage
+            .create_download(Site::Yandere, 42, path.to_str().unwrap().into())
+            .await
+            .unwrap();
+        assert_eq!(task.task_id, offset + 1);
+        let task = storage
+            .prepare_download(
+                task,
+                bytes.len() as u64,
+                format!("{:x}", Sha256::digest(&bytes)),
+                32,
+                24,
+            )
+            .await
+            .unwrap();
+        let task = storage.finish_download(task, true, None).await.unwrap();
+        db.execute(
+            "UPDATE downloads SET revision=?1,task_id=?3 WHERE task_id=?2",
+            rusqlite::params![offset, task.task_id, i64::MAX],
+        )
+        .unwrap();
+        let task = storage.download_task(i64::MAX).await.unwrap();
+        let verified = manager.verify(task.task_id).await.unwrap();
+        assert_eq!(verified.state, "completed");
+        let encoded = serde_json::to_value(&verified).unwrap();
+        assert_eq!(encoded["taskId"], i64::MAX.to_string());
+        assert!(encoded["revision"].is_string());
+        let page = manager.page(None).await.unwrap();
+        assert_eq!(page.items[0].task_id, task.task_id);
+        let older = manager.page(Some(task.task_id)).await.unwrap();
+        assert_eq!(older.items.len(), 1);
+        assert_eq!(older.items[0].task_id, 1);
+        let review = manager.review_history(None).await.unwrap();
+        assert_eq!(review.items.len(), 1);
+        assert_eq!(review.items[0].task_id, task.task_id);
+        assert_eq!(
+            manager
+                .clear_history(&review.review_id.unwrap())
+                .await
+                .unwrap(),
+            1
+        );
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+        assert_eq!(manager.page(None).await.unwrap().items[0].task_id, 1);
+        let next = storage
+            .create_download(
+                Site::Yandere,
+                43,
+                directory
+                    .join("yandere-43-preview.jpg")
+                    .to_str()
+                    .unwrap()
+                    .into(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(next.task_id, offset + 2);
+        crate::downloads::validate_ipc_task_id(i64::MAX).unwrap();
+        let maximum = super::progress::Progress::new(Some(100)).snapshot(i64::MAX, false);
+        assert_eq!(
+            serde_json::to_value(maximum).unwrap()["taskId"],
+            i64::MAX.to_string()
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn unsupported_canonical_selection_keeps_current_and_persistent_directory() {
+        use std::os::unix::{ffi::OsStringExt, fs::symlink};
+        let dir = Directory::new();
+        let storage = Storage::start(dir.0.join("data")).unwrap();
+        let manager = Downloads::new(storage.clone(), dir.0.join("saved-previews"));
+        let original = dir.0.join("original");
+        fs::create_dir(&original).unwrap();
+        manager.select_directory(original).await.unwrap();
+        manager.remember_directory(true).await.unwrap();
+        let before = storage
+            .download_directory_permission()
+            .await
+            .unwrap()
+            .unwrap();
+
+        let physical = dir
+            .0
+            .join(std::ffi::OsString::from_vec(b"parent-\xff".to_vec()));
+        fs::create_dir(&physical).unwrap();
+        fs::create_dir(physical.join("selected")).unwrap();
+        symlink(&physical, dir.0.join("alias")).unwrap();
+        let error = manager
+            .select_directory(dir.0.join("alias/selected"))
+            .await
+            .unwrap_err();
+        assert_eq!(
+            storage.download_directory_permission().await.unwrap(),
+            Some(before.clone())
+        );
+        assert_eq!(error.code, "download_directory_path");
+        assert_eq!(manager.directory().unwrap(), before.path);
+        assert_eq!(
+            storage.download_directory_permission().await.unwrap(),
+            Some(before)
+        );
+        let preferences = manager.directory_preferences().await.unwrap();
+        assert!(
+            preferences.external && preferences.remembered && preferences.restore_error.is_none()
+        );
+        assert!(manager.page(None).await.unwrap().items.is_empty());
+        assert_eq!(fs::read_dir(physical.join("selected")).unwrap().count(), 0);
     }
     #[tokio::test]
     async fn png_task_verification_uses_recorded_format_and_keeps_wrong_codec_files() {
@@ -1548,6 +1684,65 @@ mod tests {
         assert_eq!(fs::read(path).unwrap(), bytes);
     }
     #[tokio::test]
+    async fn larger_original_jpeg_survives_actor_restart_and_keeps_sample_budget() {
+        let dir = Directory::new();
+        let data = dir.0.join("data");
+        let directory = dir.0.join("saved-previews");
+        fs::create_dir(&directory).unwrap();
+        let (bytes, (width, height)) = crate::downloads::large_jpeg_fixture();
+        let path = directory.join("yandere-7-original.jpg");
+        fs::write(&path, bytes).unwrap();
+        let storage = Storage::start(data.clone()).unwrap();
+        let task = storage
+            .create_original_download(Site::Yandere, 7, path.to_str().unwrap().into())
+            .await
+            .unwrap();
+        let task = storage
+            .prepare_download(
+                task,
+                bytes.len() as u64,
+                format!("{:x}", Sha256::digest(bytes)),
+                width,
+                height,
+            )
+            .await
+            .unwrap();
+        storage.finish_download(task, true, None).await.unwrap();
+        drop(storage);
+        let reopened = Storage::start(data).unwrap();
+        let old = reopened.download_task(1).await.unwrap();
+        assert!(old.needs_verification);
+        let manager = Downloads::new(reopened.clone(), directory.clone());
+        let verified = manager.verify(1).await.unwrap();
+        assert_eq!(verified.state, "completed");
+        assert!(!verified.needs_verification);
+        let wrong = reopened
+            .create_sample_download(
+                Site::Yandere,
+                8,
+                directory
+                    .join("yandere-8-sample.jpg")
+                    .to_str()
+                    .unwrap()
+                    .into(),
+            )
+            .await
+            .unwrap();
+        assert!(
+            reopened
+                .prepare_download(
+                    wrong,
+                    bytes.len() as u64,
+                    format!("{:x}", Sha256::digest(bytes)),
+                    width,
+                    height
+                )
+                .await
+                .is_err()
+        );
+        assert_eq!(fs::read(path).unwrap(), bytes);
+    }
+    #[tokio::test]
     async fn open_file_rejects_missing_foreign_and_corrupt_files_before_external_launch() {
         let dir = Directory::new();
         let storage = Storage::start(dir.0.join("data")).unwrap();
@@ -1699,16 +1894,12 @@ mod tests {
                 )
                 .await
                 .unwrap();
-            let task = storage
-                .prepare_download(
-                    task,
-                    body.len() as u64,
-                    format!("{:x}", Sha256::digest(&body)),
-                    dimensions.0,
-                    dimensions.1,
-                )
-                .await
-                .unwrap();
+            // 模拟旧库／外部改写的坏记录；生产准备入口现在已拒绝越界尺寸／正文。
+            let connection =
+                rusqlite::Connection::open(dir.0.join("data/wallpaper.sqlite3")).unwrap();
+            connection.execute("UPDATE downloads SET expected_bytes=?1,sha256=?2,width=?3,height=?4,needs_verification=1,revision=revision+1 WHERE task_id=?5",
+                rusqlite::params![body.len() as i64,format!("{:x}",Sha256::digest(&body)),dimensions.0,dimensions.1,task.task_id]).unwrap();
+            drop(connection);
             assert_eq!(
                 manager.verify(task.task_id).await.unwrap_err().code,
                 "download_integrity"
@@ -1864,7 +2055,7 @@ mod tests {
             manager
                 .save(
                     &resources,
-                    &post.preview_token,
+                    None,
                     SaveSource::preview(),
                     None,
                     &mut task,

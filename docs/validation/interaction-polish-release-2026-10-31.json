@@ -1,0 +1,26 @@
+{
+  "date": "2026-10-31",
+  "scope": "普通本机试用交付及统一入口切换",
+  "product": "ordinary-interaction-polish-2026-10-31",
+  "build": "npm run tauri -- build --no-bundle -- --locked --offline：成功；既有glib警告",
+  "identity": "e2ea94ee78f1c3e30cef7ea09f64858eca9697970f2308a4524c404d1d2b832f",
+  "backup": {
+    "files": 723,
+    "databases": 5,
+    "checks": "摘要及SQLite integrity_check；激活前锁内复核现场未变化"
+  },
+  "entry": "scripts/run-trial.sh",
+  "previous": "ordinary-filter-polish-2026-10-31",
+  "rollback": ".tools/ordinary/interaction-polish-2026-10-31/rollback.sh",
+  "checks": [
+    "CLI摘要一致、无smoke／account-write标记",
+    "trial_checkpoint_test.py：4项通过",
+    "启动／回退bash语法通过",
+    "源码修改验证见DEVELOPMENT_LOG 2026-10-31评分与筛选交互增量"
+  ],
+  "limitations": [
+    "没有本轮原生GUI或真实账号写回验收",
+    "未重复执行本轮未修改的Rust测试",
+    "回退脚本未对真实数据执行；检查点恢复测试通过"
+  ]
+}

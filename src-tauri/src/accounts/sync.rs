@@ -13,7 +13,7 @@ use crate::{
 use std::{
     future::Future,
     sync::{Arc, Weak},
-    time::Duration,
+    time::{Duration, SystemTime},
 };
 use tokio::{sync::watch, time::Instant};
 
@@ -47,6 +47,8 @@ impl AccountCollections {
         base: i32,
         rules: &VoteSemantics,
     ) -> Result<SyncIntent, AppError> {
+        let expires = Instant::now() + INTENT_LIFETIME;
+        let issued_wall = SystemTime::now();
         let mut active = self.sync_active.lock().await;
         self.recover_sync_locked(&mut active[index(site)]).await?;
         let sessions = self.sessions.lock().await;
@@ -76,7 +78,8 @@ impl AccountCollections {
             read,
             session,
             operation,
-            expires: Instant::now() + INTENT_LIFETIME,
+            expires,
+            issued_wall,
         })
     }
     pub async fn sync_queue_page(
@@ -84,6 +87,37 @@ impl AccountCollections {
         site: Site,
         after: Option<i64>,
         limit: u32,
+    ) -> Result<SyncPage, AppError> {
+        self.sync_queue_page_with(site, after, limit, false, None)
+            .await
+    }
+    pub async fn unresolved_sync_queue_page(
+        &self,
+        site: Site,
+        after: Option<i64>,
+        limit: u32,
+    ) -> Result<SyncPage, AppError> {
+        self.sync_queue_page_with(site, after, limit, true, None)
+            .await
+    }
+    pub async fn post_sync_queue_page(
+        &self,
+        site: Site,
+        post_id: u64,
+        after: Option<i64>,
+        limit: u32,
+        unresolved_only: bool,
+    ) -> Result<SyncPage, AppError> {
+        self.sync_queue_page_with(site, after, limit, unresolved_only, Some(post_id))
+            .await
+    }
+    async fn sync_queue_page_with(
+        &self,
+        site: Site,
+        after: Option<i64>,
+        limit: u32,
+        unresolved_only: bool,
+        post_id: Option<u64>,
     ) -> Result<SyncPage, AppError> {
         let mut active = self.sync_active.lock().await;
         if active[index(site)]
@@ -93,9 +127,18 @@ impl AccountCollections {
             self.recover_sync_locked(&mut active[index(site)]).await?;
         }
         let sessions = self.sessions.lock().await;
-        self.storage
-            .sync_operations(Self::mirror_session(&sessions, site)?, after, limit)
-            .await
+        let session = Self::mirror_session(&sessions, site)?;
+        if let Some(post_id) = post_id {
+            self.storage
+                .post_sync_operations(session, post_id, after, limit, unresolved_only)
+                .await
+        } else if unresolved_only {
+            self.storage
+                .unresolved_sync_operations(session, after, limit)
+                .await
+        } else {
+            self.storage.sync_operations(session, after, limit).await
+        }
     }
     pub async fn review_sync_history(
         &self,
@@ -288,7 +331,7 @@ impl AccountCollections {
                     )?;
                 }
             }
-            if Instant::now() >= intent.expires {
+            if !intent.is_fresh() {
                 return Err(expired());
             }
             let request = SyncReadRequest {
@@ -303,7 +346,7 @@ impl AccountCollections {
             let decision = {
                 let sessions = self.sessions.lock().await;
                 validate(self, &sessions, &intent)?;
-                if Instant::now() >= intent.expires {
+                if !intent.is_fresh() {
                     return Err(expired());
                 }
                 self.storage.reconcile_sync_vote(probe, found).await?
@@ -318,7 +361,7 @@ impl AccountCollections {
                     let sessions = self.sessions.lock().await;
                     validate(self, &sessions, &intent)?;
                 }
-                if Instant::now() >= intent.expires {
+                if !intent.is_fresh() {
                     return Err(expired());
                 }
                 write(SyncWriteRequest {
@@ -371,6 +414,7 @@ impl AccountCollections {
                 session,
                 operation: probe.operation().clone(),
                 expires: Instant::now() + READ_TIMEOUT,
+                issued_wall: SystemTime::now(),
             };
             active[index(site)] = Some(ActiveSync {
                 lifetime: Arc::downgrade(&lifetime),
@@ -407,8 +451,17 @@ pub struct SyncIntent {
     session: MirrorSession,
     operation: SyncOperation,
     expires: Instant,
+    issued_wall: SystemTime,
 }
 impl SyncIntent {
+    fn is_fresh(&self) -> bool {
+        fresh_at(
+            self.issued_wall,
+            self.expires,
+            Instant::now(),
+            SystemTime::now(),
+        )
+    }
     pub fn operation(&self) -> &SyncOperation {
         &self.operation
     }
@@ -421,6 +474,13 @@ impl SyncIntent {
             revision: self.operation.revision,
         }
     }
+}
+fn fresh_at(issued: SystemTime, expires: Instant, monotonic: Instant, wall: SystemTime) -> bool {
+    // Instant的休眠语义因平台而异；墙钟超期或早于签发时保守要求重新确认。
+    monotonic < expires
+        && wall
+            .duration_since(issued)
+            .is_ok_and(|elapsed| elapsed < INTENT_LIFETIME)
 }
 #[derive(Clone)]
 pub struct SyncCancellation {
@@ -563,6 +623,100 @@ mod tests {
     }
     async fn started<F: Future>(future: std::pin::Pin<&mut F>, signal: oneshot::Receiver<()>) {
         tokio::select! { _=signal=>{}, _=future=>panic!("等待中的服务提前结束") }
+    }
+
+    #[test]
+    fn wall_clock_expiry_or_preissue_time_rejects_intent() {
+        let issued = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000);
+        let start = Instant::now();
+        let expires = start + INTENT_LIFETIME;
+        assert!(fresh_at(issued, expires, start, issued));
+        assert!(fresh_at(
+            issued,
+            expires,
+            start,
+            issued + INTENT_LIFETIME - Duration::from_nanos(1)
+        ));
+        assert!(!fresh_at(issued, expires, expires, issued));
+        assert!(!fresh_at(issued, expires, start, issued + INTENT_LIFETIME));
+        assert!(!fresh_at(
+            issued,
+            expires,
+            start,
+            issued + Duration::from_secs(3600)
+        ));
+        assert!(!fresh_at(
+            issued,
+            expires,
+            start,
+            issued - Duration::from_nanos(1)
+        ));
+    }
+
+    #[tokio::test]
+    async fn wall_clock_expired_or_reversed_intent_pauses_without_polling_provider() {
+        for reversed in [false, true] {
+            let dir = Directory::new();
+            let manager = dir.manager();
+            login(&manager, Site::Yandere, 101).await;
+            let rules = rules(Site::Yandere);
+            let mut intent = manager
+                .queue_sync_vote(Site::Yandere, 42, 3, 0, &rules)
+                .await
+                .unwrap();
+            intent.issued_wall = if reversed {
+                SystemTime::now() + Duration::from_secs(3600)
+            } else {
+                SystemTime::now() - INTENT_LIFETIME - Duration::from_secs(1)
+            };
+            let reads = AtomicUsize::new(0);
+            let writes = AtomicUsize::new(0);
+            let remote = AtomicI32::new(0);
+            let result = manager
+                .run_sync(
+                    intent,
+                    &rules,
+                    |request| {
+                        reads.fetch_add(1, Ordering::SeqCst);
+                        std::future::ready(Ok(evidence(
+                            request,
+                            Some(remote.load(Ordering::SeqCst)),
+                        )))
+                    },
+                    |request| {
+                        writes.fetch_add(1, Ordering::SeqCst);
+                        remote.store(request.target_vote, Ordering::SeqCst);
+                        std::future::ready(Ok(()))
+                    },
+                )
+                .await;
+            assert_eq!(result.unwrap_err().code, "sync_expired");
+            assert_eq!(reads.load(Ordering::SeqCst), 0);
+            assert_eq!(writes.load(Ordering::SeqCst), 0);
+            assert_eq!(state(&manager, Site::Yandere).await, SyncState::Paused);
+        }
+    }
+
+    #[tokio::test]
+    async fn wall_clock_intent_lifetime_starts_before_queue_lock_wait() {
+        let dir = Directory::new();
+        let manager = dir.manager();
+        login(&manager, Site::Yandere, 101).await;
+        let rules = rules(Site::Yandere);
+        let blocker = manager.sync_active.lock().await;
+        let pending = manager.queue_sync_vote(Site::Yandere, 42, 3, 0, &rules);
+        tokio::pin!(pending);
+        tokio::select! {
+            biased;
+            _ = &mut pending => panic!("队列锁尚未释放"),
+            _ = tokio::time::sleep(Duration::from_millis(5)) => {}
+        }
+        let released = Instant::now();
+        let released_wall = SystemTime::now();
+        drop(blocker);
+        let intent = pending.await.unwrap();
+        assert!(intent.expires < released + INTENT_LIFETIME);
+        assert!(intent.issued_wall <= released_wall);
     }
 
     #[tokio::test]
@@ -815,6 +969,8 @@ mod tests {
         let dir = Directory::new();
         let manager = dir.manager();
         login(&manager, Site::Yandere, 101).await;
+        let db = rusqlite::Connection::open(dir.0.join("wallpaper.sqlite3")).unwrap();
+        db.execute_batch("INSERT INTO account_mirror(site,remote_user_id,post_id,my_vote,favorite,needs_verification) VALUES ('yandere',101,42,0,0,0)").unwrap();
         let rules = rules(Site::Yandere);
         let intent = manager
             .queue_sync_vote(Site::Yandere, 42, 3, 0, &rules)
@@ -848,7 +1004,15 @@ mod tests {
             .unwrap_err();
         assert_eq!(error.code, "network");
         assert_eq!(state(&manager, Site::Yandere).await, SyncState::Unknown);
+        assert_eq!(db.query_row("SELECT my_vote,favorite,needs_verification FROM account_mirror WHERE site='yandere' AND remote_user_id=101 AND post_id=42",[],|r|Ok((r.get::<_,i32>(0)?,r.get::<_,bool>(1)?,r.get::<_,bool>(2)?))).unwrap(),(0,false,true));
         assert_eq!(dropped.load(Ordering::SeqCst), 1);
+        // 模拟旧程序曾漏标记；真正重开数据库后，新协调器只能只读核验旧未知记录。
+        drop(manager);
+        db.execute("UPDATE account_mirror SET needs_verification=0 WHERE site='yandere' AND remote_user_id=101 AND post_id=42",[]).unwrap();
+        drop(crate::storage::Database::open(&dir.0.join("wallpaper.sqlite3")).unwrap());
+        let manager = dir.manager();
+        login(&manager, Site::Yandere, 101).await;
+        assert!(db.query_row("SELECT needs_verification FROM account_mirror WHERE site='yandere' AND remote_user_id=101 AND post_id=42",[],|r|r.get::<_,bool>(0)).unwrap());
         assert_eq!(
             manager
                 .inspect_sync(Site::Yandere, id, &rules, |request| std::future::ready(Ok(
@@ -858,8 +1022,100 @@ mod tests {
                 .unwrap(),
             SyncOutcome::Confirmed
         );
+        assert_eq!(db.query_row("SELECT my_vote,favorite,needs_verification FROM account_mirror WHERE site='yandere' AND remote_user_id=101 AND post_id=42",[],|r|Ok((r.get::<_,i32>(0)?,r.get::<_,bool>(1)?,r.get::<_,bool>(2)?))).unwrap(),(3,true,false));
         assert_eq!(writes.load(Ordering::SeqCst), 1);
     }
+    #[tokio::test]
+    async fn remote_zero_after_unknown_preserves_local_favorite_and_committed_image_across_restart()
+    {
+        use sha2::Digest;
+        let dir = Directory::new();
+        let manager = dir.manager();
+        login(&manager, Site::Yandere, 101).await;
+        let path = dir.0.join("saved-local-image.jpg");
+        let mut encoded = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::new_rgb8(2, 2)
+            .write_to(&mut encoded, image::ImageFormat::Jpeg)
+            .unwrap();
+        let body = encoded.into_inner();
+        std::fs::write(&path, &body).unwrap();
+        let checksum = format!("{:x}", sha2::Sha256::digest(&body));
+        let db = rusqlite::Connection::open(dir.0.join("wallpaper.sqlite3")).unwrap();
+        db.execute_batch("INSERT INTO posts VALUES ('yandere',42,2,2,'模拟投稿者','safe',123); INSERT INTO local_favorites(site,post_id) VALUES ('yandere',42); INSERT INTO account_mirror(site,remote_user_id,post_id,my_vote,favorite,needs_verification) VALUES ('yandere',101,42,3,1,0);").unwrap();
+        db.execute("INSERT INTO downloads(task_id,site,post_id,destination,state,expected_bytes,committed_bytes,sha256,width,height,needs_verification) VALUES(1,'yandere',42,?1,'completed',?2,?2,?3,2,2,0)",rusqlite::params![path.to_str().unwrap(),body.len() as i64,checksum]).unwrap();
+        let preserved = || {
+            assert_eq!(std::fs::read(&path).unwrap(), body);
+            assert_eq!(
+                db.query_row(
+                    "SELECT count(*) FROM local_favorites WHERE site='yandere' AND post_id=42",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )
+                .unwrap(),
+                1
+            );
+            let stored=db.query_row("SELECT destination,sha256,committed_bytes,state FROM downloads WHERE task_id=1",[],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,i64>(2)?,r.get::<_,String>(3)?))).unwrap();
+            assert_eq!(
+                stored,
+                (
+                    path.to_string_lossy().into_owned(),
+                    checksum.clone(),
+                    body.len() as i64,
+                    "completed".into()
+                )
+            );
+            assert_eq!(
+                db.query_row("SELECT count(*) FROM downloads", [], |r| r.get::<_, i64>(0))
+                    .unwrap(),
+                1
+            );
+        };
+        let rules = rules(Site::Yandere);
+        let intent = manager
+            .queue_sync_vote(Site::Yandere, 42, 0, 3, &rules)
+            .await
+            .unwrap();
+        let id = intent.operation().operation_id;
+        let remote = AtomicI32::new(3);
+        let writes = AtomicUsize::new(0);
+        let error = manager
+            .run_sync(
+                intent,
+                &rules,
+                |request| {
+                    std::future::ready(Ok(evidence(request, Some(remote.load(Ordering::SeqCst)))))
+                },
+                |request| {
+                    writes.fetch_add(1, Ordering::SeqCst);
+                    remote.store(request.target_vote, Ordering::SeqCst);
+                    std::future::ready(Err(AppError::network()))
+                },
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(error.code, "network");
+        assert_eq!(state(&manager, Site::Yandere).await, SyncState::Unknown);
+        preserved();
+        drop(manager);
+        drop(crate::storage::Database::open(&dir.0.join("wallpaper.sqlite3")).unwrap());
+        let manager = dir.manager();
+        login(&manager, Site::Yandere, 101).await;
+        preserved();
+        assert_eq!(writes.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            manager
+                .inspect_sync(Site::Yandere, id, &rules, |request| std::future::ready(Ok(
+                    evidence(request, Some(remote.load(Ordering::SeqCst)))
+                )))
+                .await
+                .unwrap(),
+            SyncOutcome::Confirmed
+        );
+        assert_eq!(db.query_row("SELECT my_vote,favorite,needs_verification FROM account_mirror WHERE site='yandere' AND remote_user_id=101 AND post_id=42",[],|r|Ok((r.get::<_,i32>(0)?,r.get::<_,bool>(1)?,r.get::<_,bool>(2)?))).unwrap(),(0,false,false));
+        preserved();
+        assert_eq!(writes.load(Ordering::SeqCst), 1);
+    }
+
     #[tokio::test]
     async fn cancellation_drops_actual_write_and_requires_readback_before_new_explicit_retry() {
         let dir = Directory::new();

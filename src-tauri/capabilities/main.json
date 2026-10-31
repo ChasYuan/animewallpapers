@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main-local",
-  "description": "仅本地 main 窗口可调用原型命令，无文件、shell 或远程页面权限。",
+  "description": "本地 main 窗口的最小内建／插件能力集合；自定义命令另受来源与 Rust 作用域校验。",
   "windows": ["main"],
   "permissions": []
 }

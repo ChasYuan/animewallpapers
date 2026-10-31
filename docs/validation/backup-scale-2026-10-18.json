@@ -1,0 +1,406 @@
+{
+  "date": "2026-10-18",
+  "tasks": [
+    "M5-02",
+    "M3-03"
+  ],
+  "passed": true,
+  "status": "completed_32_and_128_mib_functional_capacity",
+  "scope": "generated valid 32x24 JPEGs padded with COM segments to exactly 16MiB per file; functional logical-byte capacity, not pixel/decode stress or physical throughput",
+  "cases": [
+    {
+      "mib": 32,
+      "raw_directory": ".tools/runtime/backup-scale-32mib-2026-10-18",
+      "passed": true,
+      "scope": "生成JPEG注释填充夹具，验证32/128MiB图片备份、演练与持久副本；非复杂像素或掉电验收。",
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "seed": {
+        "bytesPerFile": 16777216,
+        "count": 2,
+        "height": 24,
+        "protocol": "ANIMEWALLPAPER_BACKUP_SCALE_V1",
+        "sha256": "8d2ef30f31d13552cfab94c946daa5a6418b9a6820f50b100a3032a178018e0b",
+        "totalBytes": 33554432,
+        "width": 32
+      },
+      "source_sha256": {
+        "scripts/measure_backup_scale.py": "1ee41e4e40a9380e1866df593af13b478667948cbbc984f3bfc0443ad1f17aa4",
+        "scripts/webview-backup-scale.js": "5782766bfd13e60bba6516054b790d4cbae08a9e7c2de4c64f037d0457166eb2",
+        "src-tauri/examples/backup_scale_probe.rs": "499712b03b80e164bd83f09409f89f5a225f16fdf40f6f78040a670c2fd3adfe",
+        "src-tauri/src/lib.rs": "b4ed7355e9a304ffbff145797083b2263a4e3edf63d04196ca201f908c4b2e60",
+        "src-tauri/src/storage/snapshots/files.rs": "a9d90362c11fd250887039135adc2e707bfd1633423a4f66fd1277d7407b2243",
+        "src-tauri/src/storage/snapshots/profiles.rs": "3c626fdd4843fac2d192d7f37911a188c8277453321aee4cd89dc3e53ae86058",
+        "src-tauri/src/storage/snapshots.rs": "c378c537ae94b3ccc5cd24568d97c18810ff1299ed6d7afeb58a2c6c0e18638d",
+        "src-tauri/src/storage/download_tasks.rs": "d3684cffd469f8e7bc5f004abde9e7d6f4dae80581a1da6e9051f2dab93387e2",
+        "src-tauri/src/downloads.rs": "be6e8aa27316dd42a6bdc2dc64c7700e19a8508771614f7506f83f5938475464",
+        "src-tauri/src/providers/sample.rs": "80a3e99b246238903efa03dac60085694627202d49bb0464287d0bc3e6219849",
+        "src/lib/DatabaseSnapshots.svelte": "d7ac32a9a27a3f4d5ddb9ff4d11e78e9864a8277a7bf02aedc13cd0bb2daad2a",
+        "src/lib/snapshots.ts": "8f1ec03ddd4a0c1d37cd414e1510ba93610a3391dbcb6d872e4b9fc9b6335538",
+        "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
+        "scripts/measure_performance.py": "85fd9330f9510b9a194fcd738be88655bf7167ef57816353398fb4e97a0f15ab",
+        "scripts/check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f"
+      },
+      "binary_sha256": "5e7bea0dfabd27796c3e5396df47c7e23df44deec3af5d3b06868e1d41ed33fb",
+      "probe_sha256": "05eed49233dabb6c5396f7149f290ccfeae69cd05426a16df81cf793f8921fce",
+      "exit_code": 0,
+      "timed_out": false,
+      "declared_refresh_hz": 160.0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 2,
+        "decoded": 0,
+        "stage": "backup-scale-complete",
+        "alert": "",
+        "connection": "generated-jpeg-capacity",
+        "snapshots": {
+          "framesMs": [
+            653.0,
+            669.0,
+            685.0,
+            701.0,
+            712.0,
+            718.0,
+            734.0,
+            750.0,
+            756.0,
+            766.0,
+            778.0,
+            784.0,
+            798.0,
+            807.0,
+            814.0,
+            830.0,
+            846.0,
+            862.0,
+            878.0,
+            894.0,
+            910.0,
+            925.0,
+            928.0,
+            942.0,
+            958.0,
+            961.0,
+            975.0,
+            991.0,
+            1007.0,
+            1023.0,
+            1039.0,
+            1055.0,
+            1071.0,
+            1087.0,
+            1103.0,
+            1107.0,
+            1114.0,
+            1119.0,
+            1135.0,
+            1151.0,
+            1162.0,
+            1167.0,
+            1184.0,
+            1186.0,
+            1200.0,
+            1216.0
+          ],
+          "operations": [
+            {
+              "name": "backup",
+              "startedMs": 654.0,
+              "finishedMs": 754.0
+            },
+            {
+              "name": "verify-backup",
+              "startedMs": 755.0,
+              "finishedMs": 805.0
+            },
+            {
+              "name": "restore",
+              "startedMs": 805.0,
+              "finishedMs": 956.0
+            },
+            {
+              "name": "restore",
+              "startedMs": 956.0,
+              "finishedMs": 1161.0
+            },
+            {
+              "name": "verify-backup",
+              "startedMs": 1161.0,
+              "finishedMs": 1212.0
+            }
+          ],
+          "width": 733,
+          "height": 506,
+          "dpr": 1.5
+        }
+      },
+      "audit": {
+        "passed": true,
+        "source_count": 2,
+        "backup_count": 2,
+        "persistent_copy_count": 2,
+        "total_bytes_each": 33554432,
+        "independent_inodes": 6,
+        "integrity": "ok",
+        "foreign_keys": "ok"
+      },
+      "frames": {
+        "interval_count": 45,
+        "p50_ms": 16.0,
+        "p95_ms": 16.0,
+        "p99_ms": 17.0,
+        "max_ms": 17.0,
+        "over_50_ms": 0,
+        "over_1_5_budget": 33,
+        "estimated_missed_callbacks": 57
+      },
+      "resources": {
+        "samples": 7,
+        "missing_pss": 0,
+        "peak_pss_bytes": 342977536
+      },
+      "sources_unchanged": true
+    },
+    {
+      "mib": 128,
+      "raw_directory": ".tools/runtime/backup-scale-128mib-2026-10-18",
+      "passed": true,
+      "scope": "生成JPEG注释填充夹具，验证32/128MiB图片备份、演练与持久副本；非复杂像素或掉电验收。",
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "seed": {
+        "bytesPerFile": 16777216,
+        "count": 8,
+        "height": 24,
+        "protocol": "ANIMEWALLPAPER_BACKUP_SCALE_V1",
+        "sha256": "8d2ef30f31d13552cfab94c946daa5a6418b9a6820f50b100a3032a178018e0b",
+        "totalBytes": 134217728,
+        "width": 32
+      },
+      "source_sha256": {
+        "scripts/measure_backup_scale.py": "1ee41e4e40a9380e1866df593af13b478667948cbbc984f3bfc0443ad1f17aa4",
+        "scripts/webview-backup-scale.js": "5782766bfd13e60bba6516054b790d4cbae08a9e7c2de4c64f037d0457166eb2",
+        "src-tauri/examples/backup_scale_probe.rs": "499712b03b80e164bd83f09409f89f5a225f16fdf40f6f78040a670c2fd3adfe",
+        "src-tauri/src/lib.rs": "b4ed7355e9a304ffbff145797083b2263a4e3edf63d04196ca201f908c4b2e60",
+        "src-tauri/src/storage/snapshots/files.rs": "a9d90362c11fd250887039135adc2e707bfd1633423a4f66fd1277d7407b2243",
+        "src-tauri/src/storage/snapshots/profiles.rs": "3c626fdd4843fac2d192d7f37911a188c8277453321aee4cd89dc3e53ae86058",
+        "src-tauri/src/storage/snapshots.rs": "c378c537ae94b3ccc5cd24568d97c18810ff1299ed6d7afeb58a2c6c0e18638d",
+        "src-tauri/src/storage/download_tasks.rs": "d3684cffd469f8e7bc5f004abde9e7d6f4dae80581a1da6e9051f2dab93387e2",
+        "src-tauri/src/downloads.rs": "be6e8aa27316dd42a6bdc2dc64c7700e19a8508771614f7506f83f5938475464",
+        "src-tauri/src/providers/sample.rs": "80a3e99b246238903efa03dac60085694627202d49bb0464287d0bc3e6219849",
+        "src/lib/DatabaseSnapshots.svelte": "d7ac32a9a27a3f4d5ddb9ff4d11e78e9864a8277a7bf02aedc13cd0bb2daad2a",
+        "src/lib/snapshots.ts": "8f1ec03ddd4a0c1d37cd414e1510ba93610a3391dbcb6d872e4b9fc9b6335538",
+        "src-tauri/Cargo.lock": "a93640e7dab08300611e7e5ba90d18e880890187478fde0d100ba3cfec0b5c0f",
+        "scripts/measure_performance.py": "85fd9330f9510b9a194fcd738be88655bf7167ef57816353398fb4e97a0f15ab",
+        "scripts/check_desktop.py": "80d1eb9d221c5a1bdf3b48993638d8f7b8984645515907d99ed76be7da07cc9f"
+      },
+      "binary_sha256": "5e7bea0dfabd27796c3e5396df47c7e23df44deec3af5d3b06868e1d41ed33fb",
+      "probe_sha256": "05eed49233dabb6c5396f7149f290ccfeae69cd05426a16df81cf793f8921fce",
+      "exit_code": 0,
+      "timed_out": false,
+      "declared_refresh_hz": 160.0,
+      "receipt": {
+        "passed": true,
+        "mode": "offline",
+        "posts": 8,
+        "decoded": 0,
+        "stage": "backup-scale-complete",
+        "alert": "",
+        "connection": "generated-jpeg-capacity",
+        "snapshots": {
+          "framesMs": [
+            2227.0,
+            2244.0,
+            2261.0,
+            2277.0,
+            2294.0,
+            2311.0,
+            2328.0,
+            2344.0,
+            2361.0,
+            2377.0,
+            2394.0,
+            2410.0,
+            2427.0,
+            2444.0,
+            2460.0,
+            2477.0,
+            2494.0,
+            2510.0,
+            2527.0,
+            2544.0,
+            2560.0,
+            2578.0,
+            2594.0,
+            2610.0,
+            2627.0,
+            2644.0,
+            2660.0,
+            2677.0,
+            2694.0,
+            2710.0,
+            2727.0,
+            2743.0,
+            2761.0,
+            2777.0,
+            2794.0,
+            2811.0,
+            2827.0,
+            2844.0,
+            2861.0,
+            2877.0,
+            2894.0,
+            2911.0,
+            2927.0,
+            2944.0,
+            2961.0,
+            2977.0,
+            2994.0,
+            3011.0,
+            3027.0,
+            3044.0,
+            3061.0,
+            3078.0,
+            3094.0,
+            3111.0,
+            3127.0,
+            3144.0,
+            3160.0,
+            3177.0,
+            3194.0,
+            3211.0,
+            3228.0,
+            3244.0,
+            3261.0,
+            3278.0,
+            3294.0,
+            3310.0,
+            3327.0,
+            3344.0,
+            3360.0,
+            3377.0,
+            3394.0,
+            3411.0,
+            3427.0,
+            3444.0,
+            3461.0,
+            3477.0,
+            3494.0,
+            3510.0,
+            3527.0,
+            3544.0,
+            3560.0,
+            3578.0,
+            3594.0,
+            3611.0,
+            3628.0,
+            3643.0,
+            3661.0,
+            3677.0
+          ],
+          "operations": [
+            {
+              "name": "backup",
+              "startedMs": 2228.0,
+              "finishedMs": 2480.0
+            },
+            {
+              "name": "verify-backup",
+              "startedMs": 2480.0,
+              "finishedMs": 2582.0
+            },
+            {
+              "name": "restore",
+              "startedMs": 2583.0,
+              "finishedMs": 3047.0
+            },
+            {
+              "name": "restore",
+              "startedMs": 3047.0,
+              "finishedMs": 3568.0
+            },
+            {
+              "name": "verify-backup",
+              "startedMs": 3569.0,
+              "finishedMs": 3670.0
+            }
+          ],
+          "width": 733,
+          "height": 506,
+          "dpr": 1.5
+        }
+      },
+      "audit": {
+        "passed": true,
+        "source_count": 8,
+        "backup_count": 8,
+        "persistent_copy_count": 8,
+        "total_bytes_each": 134217728,
+        "independent_inodes": 24,
+        "integrity": "ok",
+        "foreign_keys": "ok"
+      },
+      "frames": {
+        "interval_count": 87,
+        "p50_ms": 17.0,
+        "p95_ms": 17.0,
+        "p99_ms": 18.0,
+        "max_ms": 18.0,
+        "over_50_ms": 0,
+        "over_1_5_budget": 87,
+        "estimated_missed_callbacks": 173
+      },
+      "resources": {
+        "samples": 18,
+        "missing_pss": 0,
+        "peak_pss_bytes": 340748288
+      },
+      "sources_unchanged": true
+    }
+  ],
+  "limits": [
+    "No cold disk, physical power loss, real large-pixel image workload, physical input, final compositor presentation or cross-platform acceptance.",
+    "Offline checks ran concurrently during capacity cases; rAF and sampled PSS are descriptive, not matched performance or a budget.",
+    "Unfinished-task preservation and over-128MiB preflight rejection reuse unchanged production files.rs tests in current full smoke regression.",
+    "No credentials, source requests/writes, daily data, host shared changes or publication."
+  ],
+  "checks": {
+    "smoke_rust_passed": 625,
+    "ignored": 12,
+    "generator_tests_passed": 1,
+    "fmt": "passed",
+    "strict_clippy": "passed all targets/all features",
+    "validation_tools": "full suite including 4 capacity safety/receipt tests passed",
+    "ordinary_rust": "587 passed/12 ignored reused preceding account delivery; no ordinary application business change"
+  },
+  "ordinary_release": {
+    "restored": true,
+    "build_seconds": 24.17,
+    "diagnostic_markers_absent": true,
+    "production_commands_retained": true,
+    "native": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "binary_sha256": "e5ec07654eb1327d395e4e4271e1a882e322815e226a048e2cabe75320984ef2",
+      "readiness": "own-pid-wm-state-normal",
+      "passed": true,
+      "duplicate_exit": 1,
+      "duplicate_refused": true,
+      "duplicate_page_started": null,
+      "first_survived": true,
+      "pending_unchanged": true,
+      "partial_preserved": true,
+      "lock_preserved": true,
+      "restart_ready": true,
+      "interrupted_paused": true,
+      "restart_partial_preserved": true
+    }
+  }
+}
