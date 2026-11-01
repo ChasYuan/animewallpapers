@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
+  import { accountSession } from './account-api';
   import { invoke } from '@tauri-apps/api/core';
   import type { LocalInteger, Site, AccountVoteReview, AccountVoteScope } from './contracts';
   import { accountSampleId } from './account-samples';
@@ -117,7 +118,7 @@
     if (!generation) { discard(); return; }
     stopping = true;
     const current = ++revision; pendingGeneration = 0; discard(); busy = true;
-    try { await invoke('cancel_account_read', { site, generation }); }
+    try { await accountSession.cancel(site, generation); }
     catch { if (!disposed && current === revision) { error = submitting ? text.accountVoteCancelUnknown : text.accountVoteReviewCancelUnknown; unconfirmed = submitting; } }
     finally {
       if (!disposed && current === revision) {
@@ -125,7 +126,7 @@
       }
     }
   }
-  onDestroy(() => { disposed = true; ++revision; discard(); if (pendingGeneration) void invoke('cancel_account_read', { site, generation: pendingGeneration }).catch(() => {}); onactivity(false); });
+  onDestroy(() => { disposed = true; ++revision; discard(); if (pendingGeneration) void accountSession.cancel(site, pendingGeneration).catch(() => {}); onactivity(false); });
 </script>
 
 <details bind:this={section} bind:open={expanded} class="account-vote" data-account-vote>

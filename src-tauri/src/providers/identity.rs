@@ -34,16 +34,38 @@ impl fmt::Debug for CheckInput {
     }
 }
 impl CheckInput {
-    pub(crate) fn saved_secret(&self, user_id: u64) -> Result<Zeroizing<Vec<u8>>, AppError> {
-        serde_json::to_vec(&(user_id, &self.username, self.password.0.as_str()))
-            .map(Zeroizing::new)
-            .map_err(|_| AppError::contract())
+    pub(crate) fn site(&self) -> Site {
+        self.site
     }
-    pub(crate) fn from_saved(bytes: &[u8]) -> Result<(u64, Self), AppError> {
-        let (id, username, password): (u64, String, Secret) =
-            serde_json::from_slice(bytes).map_err(|_| AppError::contract())?;
+    pub(crate) fn saved_secret(&self, user_id: u64) -> Result<Zeroizing<Vec<u8>>, AppError> {
+        // v2显式绑定站点；旧v1元组只允许按yande.re恢复。
+        serde_json::to_vec(&(
+            2u8,
+            self.site,
+            user_id,
+            &self.username,
+            self.password.0.as_str(),
+        ))
+        .map(Zeroizing::new)
+        .map_err(|_| AppError::contract())
+    }
+    pub(crate) fn from_saved(bytes: &[u8], expected_site: Site) -> Result<(u64, Self), AppError> {
+        // 直接反序列化Secret，避免untagged的通用中间值额外保存明文密码副本。
+        let current: Result<(u8, Site, u64, String, Secret), _> = serde_json::from_slice(bytes);
+        let (site, id, username, password) = match current {
+            Ok((2, site, id, username, password)) => (site, id, username, password),
+            Err(_) if expected_site == Site::Yandere => {
+                let (id, username, password): (u64, String, Secret) =
+                    serde_json::from_slice(bytes).map_err(|_| AppError::contract())?;
+                (Site::Yandere, id, username, password)
+            }
+            _ => return Err(AppError::contract()),
+        };
+        if site != expected_site {
+            return Err(AppError::contract());
+        }
         let input = Self {
-            site: Site::Yandere,
+            site,
             username,
             password,
         };
@@ -54,12 +76,7 @@ impl CheckInput {
         Ok((id, input))
     }
     pub(crate) fn validate(&self) -> Result<(), AppError> {
-        if self.site != Site::Yandere {
-            return Err(AppError::new(
-                "auth_unverified",
-                "Konachan身份检查契约尚未验证",
-            ));
-        }
+        crate::sites::require_account(self.site)?;
         if self.username.is_empty()
             || self.username.len() > 128
             || self.username.trim() != self.username

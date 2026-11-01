@@ -1,0 +1,192 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-31",
+  "version": "1.0.3",
+  "kind": "browse-preview-local-candidate",
+  "source_base_commit": "be2791864ee8914f4dc1627d28177780944dc318",
+  "source_snapshot": ".tools/snapshots/2026-10-31-v103-browse-preview",
+  "source_sha256": {
+    "src/App.svelte": "af3f4b74240e20892da8c6141afda67ba7ca5357b79930fbbb38890e41a9483f",
+    "src/app.css": "a8192ed8733318924477f90fcbb8d564ec83a47661f45da47ed4ebadcaa85db4",
+    "src/lib/AccountLogin.svelte": "ab9d02504b2aeea59886d1dbef84a1847d33a09bee9927933a02bb3c79bbae93",
+    "src/lib/VirtualGrid.svelte": "b1322df47498c2e065db77491d0bae0897ff989a0623cc6c8505b93f9be78f59",
+    "src/lib/Preview.svelte": "7719708e4615e31ca04df0a86b7496e04458969be1fd56c31f3e2b76c7a627d0",
+    "src/lib/preview.ts": "11babc1cad50fd6cf98be314cd440c00e2c126ac62545aab3d42c3e934cdf27c",
+    "scripts/preview.test.ts": "ddd56a0a39e090d1d382fb9b739bb7621e10c387a13625a01c220e8685c31368",
+    "scripts/webview-grid-viewer-return.js": "fd8903a1c2656725620694f4f705c72fafd49edd4aa80fb86af722ec51422804",
+    "scripts/measure_identity.py": "6d91164c95aff3549b09cf1a3975ec9a3dccb65e458d05c0ef89e79fb3c1082b",
+    "scripts/desktop_test.py": "067d646637abd9234b2899ee5e7744410cd68ac9f90f281718e78923992c1e03",
+    "vite.config.ts": "c2f3e0f63afd11713a5c304473b0884f251297fb90fc3e91e4a7b8f4376f7fb9",
+    "package.json": "e97758ccb3cb34cbd656c7fa02d2e16bba9a6038e838dfd522d9b51bf9b16843",
+    "package-lock.json": "15de9161b11ce0b4d1ef76eba4a27253861163a4f35a11344431f9db2abac0de",
+    "src-tauri/Cargo.toml": "fc1b218d58091378a3e409be952f95e180a08b4fd35b1b7dc41ce00d4ebb7082",
+    "src-tauri/Cargo.lock": "265ef085a6997b6b508181aebfa9cb34efb341c75255c2a2618342aa765796b8",
+    "src-tauri/tauri.conf.json": "29dc75a7b8cb8c10d50cfe632af26f59f64001dd9787e98c9b345145507a23de"
+  },
+  "artifact": {
+    "bytes": 27978704,
+    "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+    "sha256": "cd0710c41a2f7146b9befaff613891d94aa8069d123e8eab55e1e39fcb7094d7",
+    "version": "1.0.3",
+    "kind": "ordinary-native-release",
+    "features": [
+      "custom-protocol"
+    ],
+    "source_base_commit": "be2791864ee8914f4dc1627d28177780944dc318",
+    "source_snapshot": ".tools/snapshots/2026-10-31-v103-browse-preview",
+    "appimage": false,
+    "scope": "current Linux x86_64 host, system GTK/WebKit libraries"
+  },
+  "checks": {
+    "frontend_and_tools": "16 offline groups passed (frontend 13 + tools 3); final UI positioning followed by zero-error/zero-warning svelte-check and native regression",
+    "rust_default": {
+      "passed": 727,
+      "ignored": 13
+    },
+    "rust_all_features": {
+      "passed": 767,
+      "ignored": 13
+    },
+    "fmt": "passed",
+    "strict_clippy": "all targets/features passed; vendored glib lifetime warnings unchanged",
+    "preview_unit": {
+      "passed": 27,
+      "includes": "load/error/cached/invalid/abort/timeout listener cleanup; cancelled four-slot queue can load resized and refreshed tasks"
+    },
+    "grid_unit": {
+      "passed": 7
+    },
+    "desktop_tool_unit": {
+      "passed": 43,
+      "includes": "reject old V2 return-grid artifact; V3 checks retained card instead of requiring remount"
+    },
+    "trial_checkpoint_unit": {
+      "passed": 5
+    },
+    "vite_build": "passed; 174 modules; no login probe panel import",
+    "ordinary_release": "custom-protocol only; no smoke/account-write; CLI version/hash checked",
+    "trial_launcher": "bash -n and checkpoint regression passed; existing trial pointer/data not changed",
+    "ordinary_native_startup": {
+      "alive": true,
+      "native_icon_matches": true,
+      "isolated_xdg": true
+    }
+  },
+  "native_synthetic": {
+    "engine": "system WebKitGTK 2.54, GTK3, X11; no browser sandbox disable",
+    "context": "ephemeral, synthetic SVG image URIs and mocked Tauri IPC; no real login, wallet or remote writes",
+    "method": "actual GTK resize/maximize/unmaximize; product Svelte components; DOM/focus/lease assertions; 180 programmatic scroll steps of 35 CSS pixels, 16ms timer; rAF intervals, not GPU presentation latency",
+    "candidate": {
+      "done": true,
+      "baseline": false,
+      "passed": true,
+      "checks": 19,
+      "reused": true,
+      "retainedImages": 4,
+      "resizeAcquisitions": 11,
+      "scrollAcquisitions": 54,
+      "stats": {
+        "acquired": 97,
+        "released": 93,
+        "commands": {
+          "get_settings": 1,
+          "get_account_read_status": 3,
+          "get_login_persistence_notice": 3,
+          "get_saved_searches": 1,
+          "list_posts": 5,
+          "save_search": 5,
+          "acquire_preview": 97,
+          "checkpoint_navigation": 2,
+          "release_preview": 93,
+          "set_preview_priority": 98,
+          "connect_account_read": 3,
+          "disconnect_account_read": 1,
+          "cancel_account_read": 1
+        },
+        "maxLeases": 24
+      },
+      "queue": {
+        "tasks": 0,
+        "waiting": 0,
+        "running": 0,
+        "ready": 0,
+        "cancelledRunning": 0,
+        "frameScheduled": false
+      },
+      "frames": {
+        "count": 319,
+        "p95": 17,
+        "over50": 0,
+        "max": 18
+      },
+      "headingHeight": 57.66666793823242
+    },
+    "baseline": {
+      "done": true,
+      "baseline": true,
+      "passed": true,
+      "checks": 16,
+      "reused": true,
+      "retainedImages": 2,
+      "resizeAcquisitions": 15,
+      "scrollAcquisitions": 54,
+      "stats": {
+        "acquired": 105,
+        "released": 101,
+        "commands": {
+          "get_settings": 1,
+          "get_account_read_status": 3,
+          "get_login_persistence_notice": 3,
+          "get_saved_searches": 1,
+          "list_posts": 5,
+          "save_search": 5,
+          "acquire_preview": 105,
+          "checkpoint_navigation": 2,
+          "release_preview": 101,
+          "connect_account_read": 3,
+          "disconnect_account_read": 1,
+          "cancel_account_read": 1,
+          "set_preview_priority": 90
+        },
+        "maxLeases": 24
+      },
+      "queue": {
+        "tasks": 0,
+        "waiting": 0,
+        "running": 0,
+        "ready": 0,
+        "cancelledRunning": 0,
+        "frameScheduled": false
+      },
+      "frames": {
+        "count": 317,
+        "p95": 17,
+        "over50": 0,
+        "max": 19
+      },
+      "headingHeight": 57.66666793823242
+    },
+    "baseline_scope": "same compact toolbar and new login UI, with HEAD 1.0.2 VirtualGrid/Preview copied into isolated harness; this is a grid/preview comparison, not whole-app 1.0.2 benchmarking",
+    "comparison": "resize preview acquisitions 15 -> 11; retained visible image nodes 2 -> 4; both baseline and final candidate rAF p95 17 ms, zero >50ms samples; no measured scroll speedup claimed",
+    "raw_directory": ".tools/runtime/ui-1.0.3",
+    "harness_sha256": {
+      "main.js": "17d5c0dc99a4a605dbd44b2f1667cf8e89072a88f0fc8481712adb526ad85448",
+      "run.py": "c7498d4ff1a98068a2e0d3cf7be5ef88f25ecafab51c38db0c8fce3b58d8a0ec",
+      "OldGrid.svelte": "16305830b58425ded909659fe93b722b0b46991b7cd22e43a38694f3fe9ec0ab",
+      "OldPreview.svelte": "40a1866885fe06ec13083f79cca3356324b6e496ed1f39a2657e278bd1db4dda",
+      "BaselineAppFixed.svelte": "e2dedf28872ab18cf251d9e60ba46888e8097b012d3ebf7470c3fac0f40d6905"
+    },
+    "inspected_snapshot": ".tools/runtime/ui-1.0.3/browse-wide.png"
+  },
+  "limits": [
+    "Original real-source 1.0.2 blank-preview failure was not reproduced with synthetic data; cancellation-stall path is covered by controlled regression, and structural causes were removed. Real-source resize/refresh still needs trial acceptance.",
+    "Synthetic SVG and mocked IPC do not measure real network/JPEG decode, HTTP preview protocol, prolonged resource usage or native wheel/touchpad performance.",
+    "Real credential persistence/restart and locked/denied wallet behavior were not tested.",
+    "1.0.3 native host trial only; no AppImage, cross-distribution package, public release, commit, tag or push."
+  ],
+  "trial_entry": "/home/shirushi/Projects/animewallpaper/.tools/ordinary/1.0.3-browse-preview-2026-10-31/run.sh",
+  "rollback_entry": "/home/shirushi/Projects/animewallpaper/.tools/ordinary/1.0.3-browse-preview-2026-10-31/rollback.sh",
+  "user_changes_preserved": [
+    "src-tauri/icons/icon.png deletion"
+  ]
+}

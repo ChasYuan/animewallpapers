@@ -1,3 +1,4 @@
+import './install-backend-capabilities.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseTagSearch, formatTagSearch, imageTagQuery } from '../src/lib/search.ts';
@@ -18,7 +19,17 @@ test('图片单标签按字面值查询，不能注入排除、组合、分级�
   assert.deepEqual(imageTagQuery('yandere', 'abby_(wuthering_waves)'), { tags: ['abby_(wuthering_waves)'], excludedTags: [] });
   assert.deepEqual(imageTagQuery('yandere', 'fortune×world'), { tags: ['fortune×world'], excludedTags: [] });
   for (const tag of ['-tattoo', ' tattoo', 'tattoo ', 'a b', 'a a', 'rating:safe', 'id:123', '~foo', 'foo*', '', '猫'.repeat(43)]) assert.throws(() => imageTagQuery('yandere', tag));
-  assert.throws(() => imageTagQuery('konachan', 'tattoo'));
+  assert.deepEqual(imageTagQuery('konachan', 'tattoo'),{tags:['tattoo'],excludedTags:[]});
+  assert.throws(() => imageTagQuery('konachan', 'rating:e'));
+});
+
+test('Konachan详情标签与手动输入同一字面标签产生相同查询', () => {
+  for (const tag of ['landscape', 'long_hair', 'hatsune_miku', 'abby_(wuthering_waves)', 'fortune×world']) {
+    const manual = parseSearchSyntax(tag, 2);
+    assert.deepEqual(imageTagQuery('konachan', tag), {
+      tags: manual.tags, excludedTags: manual.excludedTags,
+    });
+  }
 });
 
 test('标签与排除规范化、去重和空查询', () => {
@@ -77,4 +88,9 @@ test('站点比例文案明确单边与相等值', () => {
   assert.equal(aspectRangeLabel(null),'');
   assert.equal(aspectRangeLabel({min:1.778,max:1.778}),'站点比例 = 1.778');
   assert.equal(aspectRangeLabel({max:0.7}),'站点比例 不限 ～ 0.7');
+});
+
+test('标签数量限制由已验证站点能力传入，字面标签解析与站点分发分离', () => {
+  assert.deepEqual(parseTagSearch('a b c', 3).tags, ['a','b','c']);
+  assert.throws(() => parseTagSearch('a b c', 2));
 });

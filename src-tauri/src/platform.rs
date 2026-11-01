@@ -1,3 +1,25 @@
+pub(crate) mod credentials;
+pub(crate) mod files;
+pub(crate) mod startup;
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlatformCapabilities {
+    pub directory_picker: bool,
+    pub persistent_directory: bool,
+    pub secure_storage: bool,
+    pub recovery_selection: bool,
+    pub system_open: bool,
+}
+pub fn capabilities() -> PlatformCapabilities {
+    PlatformCapabilities {
+        directory_picker: cfg!(target_os = "linux"),
+        persistent_directory: cfg!(target_os = "linux"),
+        secure_storage: cfg!(target_os = "linux"),
+        recovery_selection: cfg!(target_os = "linux"),
+        system_open: cfg!(any(target_os = "linux", target_os = "macos")),
+    }
+}
 use crate::core::{AppError, Post, image::FileFormat, links::external_url};
 use serde::Deserialize;
 use std::{
@@ -104,6 +126,16 @@ fn directory_smoke_selection(purpose: DirectoryPurpose) -> Option<(PathBuf, bool
         let path = PathBuf::from(root).join("favorite-export-selection-smoke");
         std::fs::create_dir_all(&path).ok()?;
         return Some((path, mode.ends_with("-cancel")));
+    }
+    if mode == "navigation-history" {
+        use std::sync::atomic::{AtomicU8, Ordering};
+        static PROMPTS: AtomicU8 = AtomicU8::new(0);
+        let sequence = PROMPTS.fetch_add(1, Ordering::SeqCst);
+        eprintln!("M0_DIRECTORY_PROMPT {}", sequence + 1);
+        let path =
+            PathBuf::from(std::env::var_os("XDG_DATA_HOME")?).join("directory-selection-smoke");
+        std::fs::create_dir_all(&path).ok()?;
+        return Some((path, sequence == 0));
     }
     if !matches!(
         mode.as_str(),

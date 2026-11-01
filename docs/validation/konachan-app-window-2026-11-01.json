@@ -1,0 +1,82 @@
+{
+  "date": "2026-11-01",
+  "title": "Konachan 初始隐藏普通图库候选",
+  "status": "ordinary_gui_user_confirmed",
+  "previous_success": "dea579d6",
+  "change": "只将BrowserWindow初始show设为false，正常读取／挑战显示／成功收起／内存会话不变；同步提示",
+  "baselines_preserved": [
+    "0591f45d",
+    "61db3d7f",
+    "dea579d6"
+  ],
+  "sources": {
+    "host_sha256": "3ebe48c5c8df0dd9afc9bbc57acea3bba2e80cfbde6cc1dfe9d8b7e65ae072e4",
+    "extractor_sha256": "552406a7a203c3c49ae27af7e317f8f2eb76d3cfda69efe4b762c7be8441f754"
+  },
+  "local_visibility": {
+    "initial_window_visible": false,
+    "hidden_window": true,
+    "hidden_visibility": "visible",
+    "hidden_timers": 9,
+    "hidden_frames": 21,
+    "restored_window": true,
+    "rust_posts": 1,
+    "exit_code": 0
+  },
+  "source_probe": {
+    "posts_per_step": [
+      24,
+      24,
+      24
+    ],
+    "exit_code": 0,
+    "user_feedback": "验证窗口自动显示，验证后自动收起",
+    "samples": 28,
+    "observed_seconds": 14.44,
+    "pss_mib_min": 438.45,
+    "pss_mib_max": 451.14,
+    "cpu_percent_one_core_mean": 0.35,
+    "cpu_percent_one_core_max": 1.89,
+    "scope": "原生宿主与Rust探测器读取后短时驻留，仅CPU/PSS，不等同完整应用性能",
+    "source_report": ".tools/runtime/konachan-native-host/initially-hidden.json"
+  },
+  "checks": {
+    "host_tests": "16 passed",
+    "frontend_typecheck": "0 errors, 0 warnings",
+    "ordinary_release_build": "passed locked offline",
+    "embedded_host": "exact bytes matched",
+    "rust_checks": "复用上一阶段fmt、严格Clippy及恢复检查点760／800回归；Rust逻辑未变"
+  },
+  "candidate": {
+    "identity": {
+      "bytes": 28380512,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "120d586b307a9f3cf8dfc6227cc1faa2b9e17a96a309d5110c05f0523b7a84f6",
+      "version": "1.0.3"
+    },
+    "directory": ".tools/ordinary/konachan-app-window-2026-11-01",
+    "launcher": "scripts/run-konachan-app-window-trial.sh",
+    "data": ".tools/ordinary/konachan-provider-2026-11-01/runtime",
+    "source_snapshot": ".tools/snapshots/2026-11-01-konachan-app-window"
+  },
+  "limits": [
+    "内存会话；退出后可能需要人工验证，不承诺永久通行",
+    "关闭可见验证窗口仍结束会话；主应用取消保留会话",
+    "当前本机Linux普通Release依赖宿主Electron43，非正式AppImage或跨平台验收",
+    "短时原生探测不等于完整应用性能，长期稳定性未验"
+  ],
+  "ordinary_gui": {
+    "candidate": "120d586b",
+    "user_feedback": "窗口呈现与图库操作都正常",
+    "confirmed_scope": [
+      "首次加载与验证窗口呈现",
+      "搜索",
+      "翻页",
+      "详情标签",
+      "取消后立即重试",
+      "停留约1分钟后继续"
+    ],
+    "source": "本轮普通图库试用问题的用户回执",
+    "limits": "不外推为长期稳定或每次重启均无需验证"
+  }
+}

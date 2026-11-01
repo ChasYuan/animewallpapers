@@ -46,11 +46,11 @@ def copy_program(source,target,files):
         shutil.copy2(source/name,destination)
 
 
-def database_ready(path):
+def database_ready(path, versions=(20,)):
     if not path.is_file():return False
     try:
         with closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True)) as db:
-            return db.execute('PRAGMA user_version').fetchone()==(19,)
+            return db.execute('PRAGMA user_version').fetchone() in [(version,) for version in versions]
     except sqlite3.Error:return False
 
 
@@ -152,7 +152,7 @@ def run(previous,candidate,output,with_account_data=False):
                                      stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
             processes.append(process);wait_ready(process,log,native=True)
             until=time.monotonic()+5
-            while not database_ready(database):
+            while not database_ready(database, (19,20) if label == 'previous' else (20,)):
                 if process.poll() is not None or time.monotonic()>until:raise ValueError('upgrade_database_not_ready')
                 time.sleep(.05)
             stop(process)

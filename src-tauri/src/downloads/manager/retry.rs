@@ -331,7 +331,7 @@ mod tests {
             } else {
                 crate::core::image::VariantKind::Jpeg
             };
-            let mut metadata = crate::core::image::RawImageMetadata::default()
+            let mut metadata = crate::providers::image_metadata::RawImageMetadata::default()
                 .variants(32, 24)
                 .unwrap()
                 .into_iter()
@@ -362,14 +362,15 @@ mod tests {
                 )
                 .unwrap()
             };
-            (if variant == "sample" {
-                &fixture.resources.samples
-            } else {
-                &fixture.resources.jpegs
-            })
-            .lock()
-            .unwrap()
-            .insert(fixture.token.clone(), declared);
+            fixture.resources.replace_image_for_test(
+                fixture.token.clone(),
+                if variant == "sample" {
+                    crate::resources::ViewerVariant::Sample
+                } else {
+                    crate::resources::ViewerVariant::Jpeg
+                },
+                declared,
+            );
             let (source, found) = fixture
                 .manager
                 .prepare_retry(&fixture.resources, task.task_id, &fixture.token)
@@ -424,12 +425,11 @@ mod tests {
             &metadata,
         )
         .unwrap();
-        fixture
-            .resources
-            .originals
-            .lock()
-            .unwrap()
-            .insert(fixture.token.clone(), image);
+        fixture.resources.replace_image_for_test(
+            fixture.token.clone(),
+            crate::resources::ViewerVariant::Original,
+            image,
+        );
         assert_eq!(
             fixture
                 .manager

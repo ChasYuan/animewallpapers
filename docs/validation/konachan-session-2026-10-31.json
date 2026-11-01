@@ -1,0 +1,76 @@
+{
+  "date": "2026-10-31",
+  "title": "Konachan内存匿名通行与读取契约候选",
+  "scope": "延续已通过的fix2单次通行，新增候选内存会话和固定只读检查；不是完整浏览或账号验收",
+  "prerequisite": "用户已明确反馈fix2进入正常列表且Rust单条核验成功，见konachan-navigation-2026-10-31.json",
+  "transport": {
+    "credential": "仅cf_clearance；忽略账号及其他Cookie",
+    "allowed_origin": "https://konachan.com",
+    "allowed_paths": [
+      "/post.json",
+      "/tag.json"
+    ],
+    "redirects": "复用既有禁重定向Client",
+    "persistence": false,
+    "max_local_lifetime_seconds": 3600,
+    "expiry": "Cookie Max-Age优先于Expires，另受本地上限约束；不假设源站会话固定有效期",
+    "rotation": "检查同源Set-Cookie；撤销／挑战取消旧请求；过期禁止新请求并丢弃迟到结果，旧会话不能覆盖新状态",
+    "concurrency": 2,
+    "readiness_requests": "单操作串行3个GET：Safe列表page1/page2各limit1；tag.json候选前缀land*、limit8",
+    "image_requests": 0,
+    "account_requests": 0,
+    "writes": 0
+  },
+  "checks": {
+    "rust_default_passed": 756,
+    "rust_all_features_passed": 796,
+    "ignored_each": 14,
+    "frontend_offline_groups": 16,
+    "frontend_production_build": true,
+    "strict_clippy": true,
+    "fmt": true,
+    "provider_final_tests_passed": 5,
+    "ordinary_release_build": true
+  },
+  "trial": {
+    "entry": ".tools/ordinary/konachan-access-2026-10-31-fix3/run.sh",
+    "identity": {
+      "bytes": 28605672,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "1f4633e737b5d8d93db5ac56a30684d321d4625bdb12af3c1349387f6a71bb73",
+      "version": "1.0.3"
+    },
+    "source_snapshot": ".tools/snapshots/2026-10-31-konachan-session-readiness-fix3",
+    "data": "试用目录内runtime/{data,config,cache}；未替换旧入口"
+  },
+  "pending": [
+    "fix3重新人工通行及内存Cookie延续",
+    "两页Safe元数据、标签候选契约与预览主机／路径形态",
+    "普通结构化搜索、分页、图片与账号功能"
+  ],
+  "user_feedback_fix3": {
+    "source": "用户明确反馈及脱敏加载诊断",
+    "window_normal_before_rust_check": true,
+    "rust_result": "challenge",
+    "reached_reading_check": false,
+    "diagnostic_summary": {
+      "id": 1,
+      "open": false,
+      "elapsedMs": 13864,
+      "nativeAttached": true,
+      "ephemeral": true,
+      "javascriptEnabled": true,
+      "deniedNavigation": 0,
+      "deniedBlank": 0,
+      "resourcesObserved": 117,
+      "lastPageFinishedAtMs": 13419,
+      "many_site_resources_http_200": true
+    },
+    "unknown": [
+      "固定API地址在WebKit中是否可读JSON",
+      "cf_clearance是否实际取得",
+      "Rust实际HTTP状态及当前进程代理环境标记"
+    ],
+    "interpretation": "iframe拦截已解决；本次失败发生在初始Rust核验，不能归因于内存延续或视为新Transport回归已确认"
+  }
+}

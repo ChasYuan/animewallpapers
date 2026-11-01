@@ -282,11 +282,11 @@ fn register_sample(
     let sample = Sample::from_metadata(Site::Yandere, post.post_id, Some(&raw), &metadata)
         .unwrap()
         .loopback_for_transport_test(server.url.clone());
-    resources
-        .samples
-        .lock()
-        .unwrap()
-        .insert(post.preview_token.clone(), sample);
+    resources.replace_image_for_test(
+        post.preview_token.clone(),
+        crate::resources::ViewerVariant::Sample,
+        sample,
+    );
     post
 }
 

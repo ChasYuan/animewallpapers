@@ -2,7 +2,7 @@
 
 在 Linux 桌面浏览、收藏和下载 yande.re 动漫图片。
 
-animewallpapers 将在线搜索、高清查看、本地图库与下载管理放在一个轻量桌面界面中。当前正式版本为 **1.0.1**，以 **Linux x86_64 AppImage** 分发。
+animewallpapers 将在线搜索、高清查看、本地图库与下载管理放在一个轻量桌面界面中。当前正式版本为 **1.0.3**，以 **Linux x86_64 AppImage** 分发。
 
 ## 功能
 
@@ -15,20 +15,20 @@ animewallpapers 将在线搜索、高清查看、本地图库与下载管理放�
 
 ## 获取与启动
 
-使用正式交付中的 `animewallpapers-1.0.1-x86_64.AppImage`。交付同时包含校验清单、许可与对应第三方源码材料；仓库仅跟踪源码和发行记录，二进制附件不纳入 Git。目前仓库没有已核实的 GitHub Release 下载地址。
+使用正式交付中的 `animewallpapers-1.0.3-x86_64.AppImage`。交付同时包含校验清单、许可与对应第三方源码材料；仓库仅跟踪源码和发行记录，二进制附件不纳入 Git。目前仓库没有已核实的 GitHub Release 下载地址。
 
 ```bash
-chmod +x animewallpapers-1.0.1-x86_64.AppImage
-./animewallpapers-1.0.1-x86_64.AppImage
+chmod +x animewallpapers-1.0.3-x86_64.AppImage
+./animewallpapers-1.0.3-x86_64.AppImage
 ```
 
 若系统无法使用 FUSE：
 
 ```bash
-./animewallpapers-1.0.1-x86_64.AppImage --appimage-extract-and-run
+./animewallpapers-1.0.3-x86_64.AppImage --appimage-extract-and-run
 ```
 
-在完整交付目录执行 `sha256sum -c SHA256SUMS` 可核对文件。详细说明见 [1.0.1 发行说明](docs/releases/appimage-1.0.1.md)。
+在完整交付目录执行 `sha256sum -c SHA256SUMS` 可核对文件。详细说明见 [1.0.3 发行说明](docs/releases/appimage-1.0.3.md)。
 
 ## 系统要求
 
@@ -38,17 +38,21 @@ chmod +x animewallpapers-1.0.1-x86_64.AppImage
 
 当前维护 yande.re；Konachan、macOS 与自动设置壁纸尚未开放。图片查看和下载有格式、尺寸与内存预算限制，详见 [使用指南](docs/TRIAL.md)。
 
+当前开发主线为 **1.0.4 Konachan**。保留Tauri图库与yande.re链路，Konachan使用隔离Electron网页角色，共用Rust解析、图片和本地业务；暂不迁移统一外壳。**120d586b**本机候选的搜索、翻页、详情标签、取消后重试及窗口显示／收起已获确认，现有5分钟采样已按用户决定接受。当前优先补齐功能和正式交付，具体顺序见[TODO](TODO.md)。候选依赖本机Electron43，尚非正式AppImage，数据独立于正式1.0.3；启动与回退见[使用指南](docs/TRIAL.md#konachan-工作区候选)，新源码与冻结程序的区别见[状态](STATUS.md)。
+
 ## 数据与隐私
 
-收藏、历史、设置、下载记录和账号镜像保存在本机。账号会话仅保留在内存，退出后需重新登录；登录和评分操作会与源站通信。超时或结果未知时先核验，不自动重复写入。
+收藏、历史、设置、下载记录和账号镜像保存在本机。可使用系统钱包记住登录，重启会重新认证并核对账号身份；钱包不可用时只保留内存会话。登录和评分操作会与源站通信。超时或结果未知时先核验，不自动重复写入。
 
 默认数据目录为 `~/.local/share/io.github.ChasYuan.animewallpaper`，缓存目录为 `~/.cache/io.github.ChasYuan.animewallpaper`，遵循 XDG 设置；下载使用你选择的目录。清理缓存不会删除本地收藏或已下载文件。
 
 升级或回退前请退出应用并备份完整数据目录。仓库试用数据不会自动导入正式 AppImage。参见 [隐私说明](docs/PRIVACY.md)与[升级恢复指南](docs/UPGRADE_RECOVERY.md)。
 
-## 开发中的 1.0.2
+## 1.0.3 更新
 
-源码已加入系统安全存储记住登录、会话内返回／前进、投稿者投稿页，并调整详情下载区、标签分组与应用图标。按用户最新要求暂不打包 AppImage，当前正式下载与启动入口仍为上面的 1.0.1；本机普通 Release 试用已提供 `bash scripts/run-trial.sh`，详见 [试用入口](docs/TRIAL.md#本机-102-试用入口)。实现与实际验证见 [状态](STATUS.md)，后续打包草案见 [1.0.2 说明](docs/releases/appimage-1.0.2.md)。
+简化登录与筛选入口，采用紧凑磁贴界面，增加图库内编辑的“灵感书签”；修正缩放时预览组件复用、取消与高清等待边界。预览和高清共用默认 5 GiB 可调整磁盘缓存，账号与平台边界已为后续扩展准备。Konachan 仍未开放。
+
+正式包位于 `releases/1.0.3/`，源码与发行记录同步私有仓库，不创建公开 Release。升级包含迁移 020，回退 1.0.2 必须恢复升级前完整数据备份，详见[升级恢复指南](docs/UPGRADE_RECOVERY.md)。仓库普通试用入口保留旧身份，不自动替换或导入正式数据。
 
 ## 文档与开发
 
@@ -57,11 +61,14 @@ chmod +x animewallpapers-1.0.1-x86_64.AppImage
 | 日常操作 | [使用指南](docs/TRIAL.md) |
 | 当前版本与验证边界 | [状态](STATUS.md)、[变更记录](CHANGELOG.md) |
 | 待验证事项与后续需求 | [TODO](TODO.md) |
+| 1.0.4–1.0.7 版本方向 | [版本路标](ROADMAP.md) |
 | 源码运行、检查与打包 | [开发指南](docs/DEVELOPMENT.md)、[环境基准](docs/DEVELOPMENT_BASELINE.md) |
 | 架构与源站契约 | [架构](docs/ARCHITECTURE.md)、[源站审视](SOURCE_ADAPTER_REVIEW.md) |
 
-技术栈为 Tauri 2、Rust、Svelte 5、TypeScript 与 SQLite。HTTP 和数据库操作统一由 Rust 管理。
+技术栈为Tauri2、Rust、Svelte5、TypeScript与SQLite。业务HTTP、数据库和图片由Rust管理；Konachan最新候选通过隔离Electron原生网页角色读取HTML，Rust校验元数据，主界面不直接请求源站。当前路线、备选方案及官方依据见[Konachan网页会话方案](docs/KONACHAN_SESSION_PLAN.md)。
+
+1.0.3 本机候选入口保留为历史试用记录；正式版本使用上面的 AppImage。实际验证及待验边界见[状态](STATUS.md)。
 
 ## 许可
 
-应用自有代码目前**保留版权，未授予公开复制、修改或再分发许可**，详见[应用许可](docs/APPLICATION_LICENSE.md)。第三方组件与图标适用各自许可证，参见[第三方声明](docs/THIRD_PARTY_NOTICES.md)和[AppImage 许可材料说明](docs/releases/appimage-1.0.1-licenses.md)。图片权利属于各自权利人，请遵守源站条款及作品授权。
+应用自有代码目前**保留版权，未授予公开复制、修改或再分发许可**，详见[应用许可](docs/APPLICATION_LICENSE.md)。第三方组件与图标适用各自许可证，参见[第三方声明](docs/THIRD_PARTY_NOTICES.md)和[AppImage 许可材料说明](docs/releases/appimage-1.0.3-licenses.md)。图片权利属于各自权利人，请遵守源站条款及作品授权。

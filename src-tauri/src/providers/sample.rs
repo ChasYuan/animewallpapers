@@ -3,8 +3,8 @@ use crate::core::image::{FileFormat, VariantKind};
 use crate::core::{AppError, Site, image::ImageVariant};
 use reqwest::{Client, Url};
 
-pub const MAX_SAMPLE_BYTES: usize = 8 * 1024 * 1024;
-pub const MAX_ORIGINAL_JPEG_BYTES: usize = 16 * 1024 * 1024;
+pub const MAX_SAMPLE_BYTES: usize = crate::core::image_policy::SAMPLE_BYTES;
+pub const MAX_ORIGINAL_JPEG_BYTES: usize = crate::core::image_policy::ORIGINAL_JPEG_BYTES;
 pub const MAX_SAMPLE_DIMENSION: u32 = 16384;
 pub const MAX_SAMPLE_PIXELS: u64 = 64 * 1024 * 1024;
 
@@ -18,6 +18,7 @@ pub fn download_byte_limit(kind: VariantKind, format: FileFormat) -> usize {
 
 #[derive(Clone, Debug)]
 pub struct Sample {
+    pub(crate) site: Site,
     url: Url,
     pub(crate) post_id: u64,
     pub(crate) width: u32,
@@ -170,7 +171,10 @@ impl Sample {
         kind: VariantKind,
         format: FileFormat,
     ) -> Option<Self> {
-        if site != Site::Yandere || metadata.kind != kind {
+        if site != Site::Yandere
+            || !crate::sites::capabilities(site).images
+            || metadata.kind != kind
+        {
             return None;
         }
         let (width, height, bytes) = (metadata.width?, metadata.height?, metadata.size_bytes?);
@@ -185,6 +189,7 @@ impl Sample {
             return None;
         }
         Some(Self {
+            site,
             url: validate_variant_url(raw?, post_id, kind, format).ok()?,
             post_id,
             width,
@@ -439,6 +444,7 @@ mod tests {
             .build()
             .unwrap();
         let sample = Sample {
+            site: Site::Yandere,
             url: Url::parse(&format!("http://{address}/sample")).unwrap(),
             post_id: 1,
             width: 1,
@@ -470,6 +476,7 @@ mod tests {
             let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: 7\r\nConnection: close\r\n\r\n1234567");
         });
         let sample = Sample {
+            site: Site::Yandere,
             url: Url::parse(&format!("http://{address}/sample")).unwrap(),
             ..sample
         };
@@ -516,6 +523,7 @@ mod tests {
             });
             // 测试模块可构造本地响应；应用只能经上面的固定HTTPS构造器取得Sample。
             let sample = Sample {
+                site: Site::Yandere,
                 url: Url::parse(&format!("http://{address}/sample")).unwrap(),
                 post_id: 1,
                 width: 1,
@@ -531,7 +539,7 @@ mod tests {
     }
     #[test]
     fn sample_is_only_complete_bounded_yandere_jpeg_metadata() {
-        let mut metadata = crate::core::image::RawImageMetadata::default()
+        let mut metadata = crate::providers::image_metadata::RawImageMetadata::default()
             .variants(1, 1)
             .unwrap()
             .remove(1);

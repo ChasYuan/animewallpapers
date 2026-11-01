@@ -1,0 +1,160 @@
+{
+  "date": "2026-11-01",
+  "title": "原生宿主后台调度与成功后收起的分步验证",
+  "status": "ordinary_hide_after_ready_user_confirmed",
+  "baseline": {
+    "original": "0591f45d",
+    "recovery": "61db3d7f",
+    "recovery_feedback": "最终候选正常，取消后立即重试也正常",
+    "overwritten": false
+  },
+  "stages": {
+    "visible_throttled": {
+      "state": "passed",
+      "background_throttling": true,
+      "hide_after_ready": false,
+      "user_feedback": "验证后可以进入列表",
+      "posts_per_step": [
+        24,
+        24,
+        24
+      ],
+      "measurement": {
+        "exit_code": 0,
+        "samples": 29,
+        "observed_seconds": 14.89,
+        "pss_mib_min": 617.81,
+        "pss_mib_max": 625.7,
+        "cpu_percent_one_core_mean": 0.47,
+        "cpu_percent_one_core_max": 1.89,
+        "source_report": ".tools/runtime/konachan-native-host/visible-throttled-baseline.json"
+      }
+    },
+    "visible_unthrottled": {
+      "state": "passed",
+      "background_throttling": false,
+      "hide_after_ready": false,
+      "host_sha256": "a6445c240fef1161fa8e612a33d25161f55f7f6c0f054996e29f74e082a48439",
+      "user_feedback": "验证后可以进入列表",
+      "posts_per_step": [
+        24,
+        24,
+        24
+      ],
+      "measurement": {
+        "exit_code": 0,
+        "samples": 28,
+        "observed_seconds": 14.3,
+        "pss_mib_min": 630.31,
+        "pss_mib_max": 632.51,
+        "cpu_percent_one_core_mean": 0.49,
+        "cpu_percent_one_core_max": 5.63,
+        "source_report": ".tools/runtime/konachan-native-host/visible-unthrottled.json"
+      }
+    },
+    "hide_after_ready": {
+      "state": "ordinary_gui_user_confirmed",
+      "initially_hidden": false,
+      "background_throttling": false,
+      "posts_per_step": [
+        24,
+        24,
+        24
+      ],
+      "measurement": {
+        "exit_code": 0,
+        "samples": 28,
+        "observed_seconds": 14.31,
+        "pss_mib_min": 623.57,
+        "pss_mib_max": 625.8,
+        "cpu_percent_one_core_mean": 0.21,
+        "cpu_percent_one_core_max": 1.89,
+        "source_report": ".tools/runtime/konachan-native-host/hidden-after-ready.json"
+      },
+      "scope": "初始窗口可见；第一个成功回执前收起，同一进程／会话继续两次读取并驻留；普通图库及可见呈现另验"
+    }
+  },
+  "measurement_scope": "Rust原生探测器与网页角色的读取后三页、15秒短时驻留；不能外推完整应用或长期性能",
+  "limits": [
+    "不重复WebKit／CDP失败实验，不主动制造生产挑战",
+    "本轮仍沿用内存会话与原生隔离世界DOM读取",
+    "成功后收起通过前不实施初始隐藏",
+    "15秒驻留采样仅用于短时对照，不能说明完整应用活跃性能或长期稳定性"
+  ],
+  "sources": {
+    "baseline_host_sha256": "f3497ff9f473971e26984ca377b5257709e58cee519897a114292a9b90e1f74c",
+    "candidate_host_sha256": "26483ecab49424a83fbf228a200b6b90b000880c7c9a6fd98e82c53461c19155"
+  },
+  "official_sources": [
+    "https://raw.githubusercontent.com/electron/electron/v43.0.0/docs/api/browser-window.md",
+    "https://raw.githubusercontent.com/electron/electron/v43.0.0/docs/api/structures/web-preferences.md"
+  ],
+  "local_visibility": {
+    "result": "passed",
+    "hidden_window": true,
+    "hidden_visibility": "visible",
+    "timer_delta": 9,
+    "raf_delta": 21,
+    "restored_window": true,
+    "restored_visibility": "visible",
+    "scope": "真实Electron本地合成夹具；不等于生产隐藏通行"
+  },
+  "checks": {
+    "host_node_tests": 15,
+    "native_local_post_parser": "passed 1 Post",
+    "frontend_typecheck": "passed 0 errors 0 warnings",
+    "strict_clippy": "passed all-targets all-features -D warnings",
+    "fmt": "passed",
+    "rust_regression": "复用连接恢复检查点的760／800项；本轮Rust生产业务逻辑未变，仅更新独立探测器CLI"
+  },
+  "candidate": {
+    "identity": {
+      "bytes": 28380016,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "dea579d6467007a20b6d68722a0c4cbb8daf1383039f1b91cdc5a40c73f62a5d",
+      "version": "1.0.3"
+    },
+    "directory": ".tools/ordinary/konachan-window-2026-11-01",
+    "launcher": "scripts/run-konachan-window-trial.sh",
+    "data": ".tools/ordinary/konachan-provider-2026-11-01/runtime",
+    "source_snapshot": ".tools/snapshots/2026-11-01-konachan-window",
+    "smoke": false,
+    "controlled_write": false
+  },
+  "ordinary_gui": {
+    "state": "user_confirmed",
+    "candidate": "dea579d6",
+    "user_feedback": "窗口收起、图标消失，图库操作和停留后继续均正常",
+    "scope": "本机普通图库功能确认；不外推长期稳定性或未单独计时的活跃区间"
+  },
+  "ordinary_active_observation": {
+    "state": "complete",
+    "samples": 61,
+    "observed_seconds": 302.6,
+    "main_pid_sets": [
+      [
+        104765
+      ]
+    ],
+    "host_pid_sets": [
+      [
+        104922
+      ]
+    ],
+    "pss_mib_min": 924.45,
+    "pss_mib_max": 990.23,
+    "cpu_percent_one_core_mean": 4.02,
+    "cpu_percent_one_core_max": 41.98,
+    "emitted_host_hashes": [
+      "26483ecab49424a83fbf228a200b6b90b000880c7c9a6fd98e82c53461c19155"
+    ],
+    "source_report": ".tools/runtime/konachan-window-2026-11-01/active-samples.json",
+    "scope": "原生宿主出现后观测普通应用及其后代5分钟；交互操作与挑战结果另由用户确认",
+    "cpu_method": "仅比较前后样本都存在且start_ticks相同的进程；不含两次采样之间已退出进程的耗时"
+  },
+  "ordinary_exit": {
+    "exit_code": 0,
+    "scope": "观测结束后进程已退出；正常关闭探测发现无目标进程，未发送关闭事件；停机库quick_check=ok，无关闭前后数据等同性证据",
+    "source_report": ".tools/runtime/konachan-window-exit-2026-11-01/before-exit.json"
+  }
+}

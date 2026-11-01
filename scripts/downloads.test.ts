@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { installCapabilities } from '../src/lib/capabilities.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+installCapabilities(JSON.parse(readFileSync(new URL('../src/lib/fixtures/backend-contract.json', import.meta.url),'utf8')).capabilities);
 import { downloadTaskBefore, downloadFileName } from '../src/lib/download-state.ts';
 
 test('保存文件显示名保留Unicode与POSIX合法反斜杠，不改完整路径', () => {
@@ -183,9 +186,10 @@ test('重试入口仅限已支持的暂停记录，必须确认文件缺失才�
     assert.equal(canRetryDownload({...missing,variant}),true);
     assert.equal(retryFileMissing({...missing,variant}),true);
   }
-  for (const blocked of [task, {...missing,site:'konachan' as const}, {...missing,variant:'unverified'}, {...missing,state:'transferring' as const}]) {
+  for (const blocked of [task, {...missing,site:'konachan' as const,variant:'sample'}, {...missing,variant:'unverified'}, {...missing,state:'transferring' as const}]) {
     assert.equal(canRetryDownload(blocked),false); assert.equal(retryFileMissing(blocked),false);
   }
+  assert.equal(canRetryDownload({...missing,site:'konachan',variant:'preview'}),true);
   for (const unknown of [{...missing,needsVerification:true}, {...missing,errorCode:'interrupted'}, {...missing,errorCode:'download_integrity'}]) assert.equal(retryFileMissing(unknown),false);
   assert.equal(retryFileMissing({...missing,variant:'original',format:'png'}),true);
   assert.equal(canRetryDownload({...missing,format:'png'}),false);
@@ -283,4 +287,10 @@ test('空间和权限失败保留具体恢复入口，未知提交仍不能打�
     assert.equal(downloadStatus(failed),text.downloadUnknown);
     assert.equal(downloadFailureHint({...failed,errorCode:'/private/raw/errno'}),text.downloadFailureHint);
   }
+});
+
+test('取消首次目录选择是明确未提交，不提示结果未知', () => {
+  const result = downloadSubmissionError({code:'download_directory_cancelled'});
+  assert.equal(result.unknown, false);
+  assert.match(result.message, /取消.*未开始下载/);
 });

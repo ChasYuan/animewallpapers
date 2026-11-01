@@ -1,6 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { confirmPreference, savedRating, savedDisplay, sameDisplay } from '../src/lib/settings-persistence.ts';
+import { confirmPreference, savedRating, savedDisplay, sameDisplay, savedCacheLimit } from '../src/lib/settings-persistence.ts';
+
+test('缓存大小只接受有界整数，丢失保存回执时读回核对且不重复写入', async () => {
+  for (const limit of [1,5,100]) assert.equal(savedCacheLimit({cacheLimitGib:limit}),limit);
+  for (const limit of [0,101,-1,NaN,Infinity,1.5,'5',null,undefined]) assert.equal(savedCacheLimit({cacheLimitGib:limit}),null);
+  let writes=0;
+  assert.equal(await confirmPreference(8,async()=>{writes++;throw Error('lost');},async()=>({cacheLimitGib:8}),savedCacheLimit,(a,b)=>a===b),'readBack');
+  assert.equal(writes,1);
+});
 
 test('分级保存成功不追加读取；丢回执时只写一次并核对持久值', async () => {
   for (const lost of [false, true]) {

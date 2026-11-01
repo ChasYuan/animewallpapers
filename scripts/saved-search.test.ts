@@ -1,3 +1,4 @@
+import './install-backend-capabilities.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Rating, SearchSpec } from '../src/lib/contracts.ts';
@@ -71,20 +72,14 @@ test('未编辑名称跟随权威刷新，已编辑名称不被外部变化覆�
   assert.deepEqual(savedNameDrafts(previous, { 1: '草稿' }, []), {});
 });
 
-test('没有可用首页时显示yande.re当天总分排行，保留全局分级且不修改旧保存规则', () => {
+test('无首页使用yande.re默认排行，Konachan首页恢复公开搜索并保留全局分级', () => {
   const old: SearchSpec = { site: 'konachan', rating: 'explicit', page: 9, limit: 48, tags: ['tattoo'] };
-  for (const homeSearch of [old, null]) {
-    const selected = startupSearch({ homeSearch, lastSearch: old, rating: 'safe' });
-    assert.equal(selected?.site, 'yandere');
-    assert.equal(selected?.rating, 'safe');
-    assert.equal(selected?.page, 1);
-    assert.equal(selected?.limit, 24);
-    assert.equal(selected?.sort, 'score');
-    assert.equal(selected?.direction, 'desc');
-    assert.equal(selected?.discovery?.kind, 'rankedPeriod');
-    assert.deepEqual(selected?.tags, []);
-    assert.equal(old.site, 'konachan');
-  }
+  const selected=startupSearch({homeSearch:old,lastSearch:old,rating:'safe'});
+  assert.equal(selected?.site,'konachan');assert.equal(selected?.rating,'safe');assert.equal(selected?.page,1);
+  assert.deepEqual(selected?.tags,['tattoo']);assert.equal(old.page,9);assert.equal(old.rating,'explicit');
+  const fallback=startupSearch({homeSearch:null,lastSearch:old,rating:'safe'});
+  assert.equal(fallback?.site,'yandere');assert.equal(fallback?.rating,'safe');assert.equal(fallback?.limit,24);
+  assert.equal(fallback?.discovery?.kind,'rankedPeriod');
 });
 
 test('收藏筛选设为首页后启动恢复规则，当前分级优先且重置页码', () => {

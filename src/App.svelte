@@ -1,27 +1,30 @@
 <script lang="ts">
   import { onMount, onDestroy, tick } from 'svelte';
   import { invoke, isTauri } from '@tauri-apps/api/core';
-  import brandHero from './assets/brand-hero.png';
+  import brandTile from './assets/brand-tile.png';
   import VirtualGrid from './lib/VirtualGrid.svelte';
   import ImageViewer from './lib/ImageViewer.svelte';
   import LocalFavorites from './lib/LocalFavorites.svelte';
   import SearchHistory from './lib/SearchHistory.svelte';
   import ViewHistory from './lib/ViewHistory.svelte';
   import TagSearch from './lib/TagSearch.svelte';
-  import AccountRead from './lib/AccountRead.svelte';
+  import AccountLogin from './lib/AccountLogin.svelte';
+  import KonachanAccess from './lib/KonachanAccess.svelte';
   import Downloads from './lib/Downloads.svelte';
   import DatabaseSnapshots from './lib/DatabaseSnapshots.svelte';
   import { startupRecoveryError } from './lib/snapshots';
+  import { loadCapabilities, siteCapability } from './lib/capabilities.svelte.ts';
+  import { accountSession } from './lib/account-api';
   import { siteProfiles } from './lib/site-profiles';
   import type { PreviewFailure } from './lib/preview';
   import type { ConnectionPath, ConnectionPreference, DisplayPreferences, Mode, Page, Post, Rating, SavedSearch, SavedSearchAction, SearchSpec, Settings, Site } from './lib/contracts';
   import { text } from './lib/text';
   import { runningBuild, type RunningBuild } from './lib/build-identity';
-  import { confirmPreference, savedRating, savedDisplay, sameDisplay } from './lib/settings-persistence';
+  import { confirmPreference, savedRating, savedDisplay, sameDisplay, savedCacheLimit } from './lib/settings-persistence';
   const appInfo = __APP_INFO__;
   import { formatTagSearch, imageTagQuery, type TagQuery } from './lib/search';
   import { parseSearchSyntax } from './lib/search-syntax';
-  import { MAX_PAGE, Pagination, mergePageWindow } from './lib/pagination';
+  import { MAX_PAGE, Pagination, mergePageWindow, pageAtPosition, pageLinks, parsePageInput } from './lib/pagination';
   import { restoredSearch, startupSearch, savedNameDrafts, savedActionFocus, validateSavedSearches } from './lib/saved-search';
   import type { LocalInteger } from './lib/contracts';
   import { revealPanelPage } from './lib/panel-page';
@@ -36,6 +39,27 @@
 
   let site = $state<Site>('yandere');
   let accountReadOpen = $state(false);
+  let filterButton = $state<HTMLButtonElement>();
+  let filterPanel = $state<HTMLDivElement>();
+  let libraryButton = $state<HTMLButtonElement>();
+  let savedManagerButton = $state<HTMLButtonElement>();
+  let libraryPanel = $state<HTMLDivElement>();
+  function positionPopup(button: HTMLElement | undefined, panel: HTMLElement | undefined, maximumWidth: number) {
+    if (!button || !panel) return;
+    const bounds = button.getBoundingClientRect();
+    const top = Math.max(16, Math.min(bounds.bottom + 8, window.innerHeight - 180));
+    const width = Math.min(maximumWidth, window.innerWidth - 32);
+    panel.style.top = `${top}px`;
+    panel.style.right = `${Math.max(16, Math.min(window.innerWidth - bounds.right, window.innerWidth - width - 16))}px`;
+    panel.style.maxHeight = `${window.innerHeight - top - 16}px`;
+  }
+  function positionFilters() { positionPopup(filterButton, filterPanel, 620); }
+  function positionLibrary() { positionPopup(libraryButton, libraryPanel, 360); }
+  function dismissLibrary(event: PointerEvent) {
+    if (libraryPanel?.matches(':popover-open') && event.target instanceof Node
+      && !libraryPanel.contains(event.target) && !libraryButton?.contains(event.target)
+      && !savedManagerButton?.contains(event.target)) libraryPanel.hidePopover();
+  }
   let downloadsOpen = $state(false);
   let snapshotsOpen = $state(false);
   let rating = $state<Rating>('all');
@@ -66,16 +90,18 @@
   let settingsError = $state('');
   let settingsNotice = $state('');
   let startupRecovery = $state(false);
+  let initializationError = $state(false);
   let startupReason = $state('');
   let clearingPreviews = $state(false);
   let cacheError = $state('');
+  let cacheLimit = $state<number | undefined>(5), savingCacheLimit = $state(false), cacheLimitError = $state(''), cacheLimitNotice = $state('');
   let display = $state<DisplayPreferences>({ showInfo: true, theme: 'system', density: 'standard' });
   let savingDisplay = $state(false);
   let displayError = $state('');
   let displayNotice = $state('');
   let selectedIndex = $state<number | null>(null);
-  let grid = $state<{ restorePostFocus: (post: Post) => Promise<void>; position: () => {scrollTop: number; activeIndex: number; containerScrollTop?: number}; restorePosition: (position: {scrollTop: number; activeIndex: number; containerScrollTop?: number}) => Promise<void> }>();
-  type BrowsingState = { id?: number; spec: SearchSpec; mode: Mode; connection: ConnectionPreference; path: ConnectionPath | null; fallback: string | null; windows: {page: number; ids: number[]}[]; canNext: boolean; visiblePage: number; position: {scrollTop: number; activeIndex: number; containerScrollTop?: number}; selectedIndex: number | null };
+  let grid = $state<{ restorePostFocus: (post: Post) => Promise<void>; scrollToPost: (post: Post) => Promise<void>; position: () => {scrollTop: number; activeIndex: number; containerScrollTop?: number}; restorePosition: (position: {scrollTop: number; activeIndex: number; containerScrollTop?: number}) => Promise<void> }>();
+  import { restorePageWindows, type BrowsingState } from './lib/navigation';
   let backStack = $state<BrowsingState[]>([]), forwardStack = $state<BrowsingState[]>([]);
   let loadedView: BrowsingState | null = null;
   let navigationBusy = $state(false), navigationError = $state('');
@@ -104,11 +130,12 @@
       const outgoing = await checkpoint();
       const restored = await invoke<Post[]>('restore_navigation', {id: target.id, generation: current});
       if (disposed || current !== generation) return;
+      const windows = restorePageWindows(target.windows, restored, target.spec.site);
       if (direction === 'back') { backStack = backStack.slice(0, -1); if (outgoing) forwardStack = [...forwardStack, outgoing].slice(-10); }
       else { forwardStack = forwardStack.slice(0, -1); if (outgoing) backStack = [...backStack, outgoing].slice(-10); }
       applyBrowsingSpec(target.spec); mode = target.mode; connection = target.connection;
       activeConnection = target.path; fallbackReason = target.fallback; posts = restored;
-      pageWindow = target.windows.map(window => ({page: window.page, posts: window.ids.flatMap(id => { const post = restored.find(item => item.postId === id); return post ? [post] : []; })}));
+      pageWindow = windows;
       page = pageWindow.at(-1)?.page ?? 1; visiblePage = target.visiblePage; canNext = target.canNext; forwardAvailable = canNext;
       resourceGeneration = current; error = ''; loading = false; pendingList = 0; appendFailed = false; listStopped = false;
       pagination.reset(); ++gridRevision; selectedIndex = null;
@@ -125,13 +152,14 @@
     }
   }
   async function readUploader() {
-    const name = uploader; uploaderProfile = null; uploaderError = '';
-    if (!name || mode === 'offline') return;
-    try { const value = await invoke<{id: number; name: string}>('get_uploader_profile', {name}); if (uploader === name) uploaderProfile = value; }
-    catch (cause) { if (uploader === name) uploaderError = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : String(cause); }
+    const name = uploader, requestedSite = site; uploaderProfile = null; uploaderError = '';
+    if (!name || mode === 'offline' || !siteCapability(requestedSite).api) return;
+    try { const value = await invoke<{id: number; name: string}>('get_uploader_profile', {site: requestedSite, name}); if (site === requestedSite && uploader === name) uploaderProfile = value; }
+    catch (cause) { if (site === requestedSite && uploader === name) uploaderError = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : String(cause); }
   }
-  function openUploader(name: string) {
-    if (loading || clearingPreviews || navigationBusy) return;
+  function openUploader(selectedSite: Site, name: string) {
+    if (loading || clearingPreviews || navigationBusy || !siteCapability(selectedSite).uploader) return;
+    site = selectedSite;
     selectedIndex = null; favoritesOpen = false; viewHistoryOpen = false; accountReadOpen = false;
     uploader = name; connection = 'auto'; mode = 'live'; query = {tags: [], excludedTags: []}; searchInput = ''; restoreDiscovery(); sort = 'latest'; direction = 'desc'; queryLimit = 24;
     restoreScoreRange(null); restoreDimensions({}); restoreAspect(null); restoreDates(null);
@@ -148,7 +176,6 @@
   let favoritesOpen = $state(false);
   let historyOpen = $state(false);
   let viewHistoryOpen = $state(false);
-  let libraryOpen = $state(false);
   let searchInput = $state('');
   let query = $state<TagQuery>({ tags: [], excludedTags: [] });
   type FilterKind = 'width' | 'height' | 'aspect' | 'date' | 'score';
@@ -260,10 +287,11 @@
   let savedWriteError = $state('');
   let savedNotice = $state('');
   let savedFeedbackRevision = 0;
-  let savedName = $state('');
+  let directSaveFeedback = $state(false);
+  let bookmarkFeedbackTimer: ReturnType<typeof setTimeout> | undefined;
+  let bookmarksExpanded = $state(false);
   let savedDrafts = $state<Record<string, string>>({});
   const savedDirtyCount = $derived(savedSearches.filter(item => savedDrafts[item.id] !== item.name).length);
-  let savedDialog = $state<HTMLDialogElement>();
   let settingsDialog = $state<HTMLDialogElement>();
   let helpDialog = $state<HTMLDialogElement>();
   let buildIdentity = $state<RunningBuild | null>(null);
@@ -300,7 +328,7 @@
     await tick(); tagSearch?.focusInput();
   }
   async function clearSearchFilters() {
-    if (!settingsReady || clearingPreviews || popular || site !== 'yandere') return;
+    if (!settingsReady || clearingPreviews || popular || !siteCapability(site).browsing) return;
     query = { tags: [], excludedTags: [] };
     searchInput = ''; searchError = '';
     restoreScoreRange(null); restoreDimensions({}); restoreAspect(null); restoreDates(null);
@@ -381,10 +409,27 @@
       if (focusOrigin !== undefined) await revealListResult(focusOrigin, () => !disposed && current === generation && !loading);
     } }
   }
-  function changePage(delta: -1 | 1) {
-    if (loading || clearingPreviews || !settingsReady || delta === -1 && page === 1 || delta === 1 && (!canNext || !!error || page >= MAX_PAGE)) return;
-    if (delta === 1) { void loadNext(); return; }
-    void loadPrevious();
+  const lastNonEmptyPage = $derived(pageWindow.filter(item => item.posts.length > 0).at(-1)?.page ?? null);
+  const knownLastPage = $derived(mode === 'offline' || legacyPopular ? 1 : !loading && !forwardAvailable ? lastNonEmptyPage : null);
+  const numberedPages = $derived(pageLinks(visiblePage, knownLastPage));
+  const hasFollowingPage = $derived(visiblePage < (lastNonEmptyPage ?? visiblePage) || forwardAvailable && visiblePage < MAX_PAGE);
+  let pageInput = $state('');
+  let pageJumpError = $state('');
+  async function jumpToPage(event: SubmitEvent) {
+    event.preventDefault();
+    if (loading || clearingPreviews || navigationBusy) return;
+    const target = parsePageInput(pageInput, knownLastPage);
+    if (target === null) { pageJumpError = `${text.pageRange} 1–${knownLastPage ?? MAX_PAGE}`; return; }
+    pageJumpError = '';
+    await goToPage(target);
+    pageInput = '';
+  }
+  async function goToPage(target: number) {
+    if (loading || clearingPreviews || navigationBusy || !settingsReady || selectedIndex !== null || target < 1 || target > MAX_PAGE || target === visiblePage) return;
+    const loaded = pageWindow.find(item => item.page === target && item.posts.length > 0);
+    if (loaded) { await grid?.scrollToPost(loaded.posts[0]); return; }
+    page = target; pagination.reset();
+    await load(false, document.activeElement);
   }
   async function loadNext() {
     if (loading || clearingPreviews || !settingsReady || selectedIndex !== null || !canNext || error || page >= MAX_PAGE) return;
@@ -399,9 +444,8 @@
   function retryAppend() {
     if (!loading && appendFailed) void load(false, undefined, true, prependFailed);
   }
-  function gridPosition(index: number) {
-    const post = posts[index];
-    visiblePage = pageWindow.find(item => item.posts.includes(post))?.page ?? page;
+  function gridPosition(index: number, end?: number, atEnd = false) {
+    visiblePage = pageAtPosition(pageWindow, index, end, atEnd) ?? page;
   }
   async function stopList() {
     if (!pendingList) return;
@@ -412,12 +456,16 @@
     finally { await revealListResult(origin, () => !disposed && current === generation && !loading); }
   }
   async function initialize() {
+    initializationError = false;
     if (isTauri()) {
+      try { await loadCapabilities(); }
+      catch { if (!disposed) initializationError = true; return; }
       try {
         const settings = await invoke<Settings>('get_settings');
         if (disposed) return;
         rating = settings.rating;
         display = settings.display;
+        cacheLimit = settings.cacheLimitGib;
         settingsRestored = true;
         const initialSearch = startupSearch(settings);
         if (initialSearch) {
@@ -439,6 +487,11 @@
     }
     if (disposed) return;
     settingsReady = true;
+    if (isTauri() && siteCapability(site).accountRead) {
+      const initialSite = site;
+      void accountSession.status(initialSite).then(() => accountSession.notice(initialSite))
+        .then(value => { if (!disposed && site === initialSite) loginNotice = value; }).catch(() => {});
+    }
     if (isTauri()) void readSavedSearches();
     await load();
   }
@@ -470,6 +523,22 @@
     catch { if (!disposed) cacheError = text.clearPreviewsFailed; }
     finally { if (!disposed) { clearingPreviews = false; await load(true); } }
   }
+  async function saveCacheLimit(event: SubmitEvent) {
+    event.preventDefault();
+    if (savingCacheLimit || !settingsReady || !isTauri()) return;
+    if (cacheLimit === undefined || !Number.isInteger(cacheLimit) || cacheLimit < 1 || cacheLimit > 100) {
+      cacheLimitError = text.cacheLimitInvalid; return;
+    }
+    const requested = cacheLimit;
+    savingCacheLimit = true; cacheLimitError = ''; cacheLimitNotice = '';
+    const result = await confirmPreference(requested, () => invoke('save_cache_limit', { limitGib: requested }),
+      () => invoke('get_settings'), savedCacheLimit, (left, right) => left === right);
+    if (!disposed) {
+      cacheLimitError = result === 'different' ? text.settingsSaveDifferent : result === 'unknown' ? text.settingsSaveFailed : '';
+      cacheLimitNotice = result === 'saved' || result === 'readBack' ? text.cacheLimitSaved : '';
+      savingCacheLimit = false;
+    }
+  }
   async function displayChanged() {
     if (!isTauri() || savingDisplay || !settingsReady) return;
     const requested = { ...display };
@@ -486,7 +555,7 @@
   function search(event?: SubmitEvent) {
     event?.preventDefault();
     try {
-      const syntax = parseSearchSyntax(searchInput);
+      const syntax = parseSearchSyntax(searchInput, siteCapability(site).query.maxTags);
       const nextQuery = { tags: syntax.tags, excludedTags: syntax.excludedTags };
       const nextRange = syntax.aggregateScore ?? parseScoreRange(scoreMin, scoreMax);
       const nextWidth = syntax.width ?? parseDimensionRange(widthMin, widthMax), nextHeight = syntax.height ?? parseDimensionRange(heightMin, heightMax);
@@ -507,6 +576,9 @@
   }
   function siteChanged() {
     uploader = null; uploaderProfile = null;
+    if ((connection === 'api' && !siteCapability(site).api)
+      || (connection === 'webpage' && !siteCapability(site).webpage)) connection = 'auto';
+    if (site === 'konachan') mode = 'live';
     restoreDiscovery(); queryLimit = 24;
     restoreScoreRange(null);
     restoreDimensions({}); restoreAspect(null); restoreDates(null);
@@ -536,12 +608,22 @@
     savedDrafts = savedNameDrafts(savedSearches, savedDrafts, searches, renamedId);
     savedSearches = searches;
   }
+  async function openSavedManager() {
+    const origin = document.activeElement;
+    bookmarksExpanded = true;
+    libraryPanel?.showPopover();
+    await tick();
+    if (!disposed && libraryPanel?.matches(':popover-open')
+      && (document.activeElement === origin || document.activeElement === document.body)) {
+      libraryPanel.querySelector<HTMLElement>('.library-bookmarks')?.focus();
+    }
+  }
   async function restoreSavedName(item: SavedSearch, input?: HTMLInputElement | null) {
     if (savedSearchesBusy) return;
     const origin = document.activeElement;
     savedDrafts[item.id] = item.name;
     await tick();
-    if (!disposed && savedDialog?.open && input?.isConnected
+    if (!disposed && libraryPanel?.matches(':popover-open') && input?.isConnected
       && (document.activeElement === origin || document.activeElement === document.body)) input.focus({ preventScroll: true });
   }
   async function readSavedState() {
@@ -563,9 +645,29 @@
     } }
   }
   async function revealSavedFeedback(current: number, origin: Element | null, id: LocalInteger | null = null) {
-    if (!savedDialog) return;
-    await revealPanelPage(savedDialog, id === null ? '[data-status="saved-feedback"]' : `[data-saved-id="${id}"]`,
-      '[data-action="apply-saved"]:not(:disabled)', origin, () => !disposed && current === savedFeedbackRevision && !savedSearchesBusy);
+    await tick();
+    if (disposed || current !== savedFeedbackRevision || savedSearchesBusy || !libraryPanel?.matches(':popover-open')
+      || document.querySelector('dialog[open]') || document.activeElement !== origin && document.activeElement !== document.body) return;
+    const row = libraryPanel.querySelector<HTMLElement>(id === null ? '[data-status="saved-feedback"]' : `[data-saved-id="${id}"]`);
+    const control = row?.querySelector<HTMLElement>('[data-action="apply-saved"]:not(:disabled)') ?? row;
+    control?.focus({ preventScroll: true });
+    if (control) {
+      const bounds = control.getBoundingClientRect(), panel = libraryPanel.getBoundingClientRect();
+      if (bounds.bottom > panel.bottom) libraryPanel.scrollTop += bounds.bottom - panel.bottom + 8;
+      else if (bounds.top < panel.top) libraryPanel.scrollTop += bounds.top - panel.top - 8;
+    }
+  }
+  async function saveCurrentBookmark() {
+    if (loading || clearingPreviews || !settingsReady || searchDraftChanged || !savedSearchesConfirmed || savedSearchesBusy || savedSearches.length >= 20 || error) return;
+    const spec = currentSearch();
+    const name = Array.from([uploader || formatTagSearch(query) || discoveryLabel(spec), dimensionsLabel(spec), spec.aspectRatio ? aspectRangeLabel(spec.aspectRatio) : '', spec.aggregateScore ? scoreRangeLabel(spec.aggregateScore) : '', spec.dateRange ? `${formatDate(spec.dateRange.min) || '…'}～${formatDate(spec.dateRange.max) || '…'}` : '', rating === 'all' ? '' : text[rating]].filter(Boolean).join(' · ')).slice(0, 120).join('');
+    clearTimeout(bookmarkFeedbackTimer);
+    directSaveFeedback = true;
+    await changeSaved({ kind: 'create', name, spec });
+    if (!disposed && !savedWriteError) {
+      clearTimeout(bookmarkFeedbackTimer);
+      bookmarkFeedbackTimer = setTimeout(() => { directSaveFeedback = false; }, 3000);
+    }
   }
   function savedActionLabel(action: SavedSearchAction): string {
     switch (action.kind) {
@@ -589,7 +691,6 @@
         const changed = action.kind === 'delete' ? previous.find(item => item.id === action.id)
           : result.find(item => item.id === target);
         acceptSaved(result, action.kind === 'rename' ? action.id : undefined); savedSearchesConfirmed = true;
-        if (action.kind === 'create') savedName = '';
         savedNotice = `${text.savedActionDone} · ${savedActionLabel(action)}${changed ? ` · ${changed.name}` : ''}`;
       }
     } catch (cause) {
@@ -605,13 +706,14 @@
   }
   function applySaved(item: SavedSearch) {
     if (clearingPreviews || !savedSearchesConfirmed || savedSearchesBusy || !settingsReady) return;
-    savedDialog?.close();
+    libraryPanel?.hidePopover();
+    filterPanel?.hidePopover();
     applySearch(item.spec);
   }
   function applySearch(original: SearchSpec) {
     if (clearingPreviews || !settingsReady) return;
     const origin = document.activeElement;
-    if (original.site !== 'yandere') return;
+    if (!siteCapability(original.site).browsing) return;
     const spec = restoredSearch(original, rating);
     site = spec.site; uploader = spec.uploader ?? null; void readUploader();
     queryLimit = spec.limit;
@@ -628,7 +730,6 @@
   $effect(() => { document.documentElement.dataset.theme = display.theme; });
   onMount(() => {
     void initialize();
-    if (isTauri()) void invoke('get_account_read_status', {site: 'yandere'}).then(() => invoke<string>('get_login_persistence_notice')).then(value => { if (!disposed) loginNotice = value; }).catch(() => {});
     if (import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1') {
       let active = true;
       let cleanup: (() => void) | undefined;
@@ -668,12 +769,17 @@
       return () => { active = false; cleanup?.(); };
     }
   });
-  onDestroy(() => { disposed = true; ++generation; if (isTauri()) void invoke('cancel_requests').catch(() => {}); });
+  onDestroy(() => { disposed = true; ++generation; clearTimeout(bookmarkFeedbackTimer); if (isTauri()) void invoke('cancel_requests').catch(() => {}); });
 </script>
 
-<svelte:window onkeydown={navigationKey} />
+<svelte:window onkeydown={navigationKey} onpointerdown={dismissLibrary} onresize={() => { positionFilters(); positionLibrary(); }} />
 
-{#if startupRecovery}
+{#if initializationError}
+  <main class="startup-recovery" data-status="initialization-error">
+    <p class="error" role="alert">{text.initializationFailed}</p>
+    <button data-action="retry-initialization" onclick={() => { void initialize(); }}>{text.retry}</button>
+  </main>
+{:else if startupRecovery}
   <main class="startup-recovery" data-status="startup-recovery">
     <h1>{text.startupRecoveryTitle}</h1>
     <p role="alert">{startupReason}</p>
@@ -683,10 +789,10 @@
   {#if snapshotsOpen}<DatabaseSnapshots recoveryOnly onclose={()=>{snapshotsOpen=false;}} />{/if}
 {:else}
 <header class="app-header">
-  <div class="brand"><img src={brandHero} alt="" class="brand-hero" /><div><h1>animewallpapers</h1><p>{profile.name}</p></div></div>
+  <div class="brand"><img src={brandTile} alt="" class="brand-icon" /><h1>animewallpapers</h1></div>
   <div class="header-tools">
     <nav class="browse-navigation" aria-label="浏览导航"><button data-action="navigate-back" title="Alt+←" disabled={!backStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('back')}>← {text.back}</button><button data-action="navigate-forward" title="Alt+→" disabled={!forwardStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('forward')}>{text.forward} →</button></nav>
-    <TagSearch bind:this={tagSearch} bind:value={searchInput} {site} {mode} {connection} disabled={!settingsReady || clearingPreviews || site !== 'yandere' || !isTauri()} onsearch={search} />
+    <TagSearch bind:this={tagSearch} bind:value={searchInput} {site} {mode} {connection} disabled={!settingsReady || clearingPreviews || !siteCapability(site).browsing || !isTauri()} onsearch={search} />
     <button class="circle-button" aria-label={text.help} onclick={openHelp}>?</button>
     <button class="circle-button" data-action="settings" aria-label={text.settings} title={text.settings} onclick={() => settingsDialog?.showModal()}>⚙</button>
     <button class="circle-button account-button" aria-label={text.accountMenu} title={text.accountMenu} data-action="account-collections" disabled={!isTauri()} onclick={() => { accountReadOpen = true; }}><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></button>
@@ -696,23 +802,73 @@
 <main>
   <section class="browse-heading" aria-label="发现入口">
     <div class="home-entries">
-      {#if site === 'yandere'}
-        <button class="home-entry" class:active={popular} aria-pressed={popular} data-action="popular" disabled={!isTauri() || !settingsReady || clearingPreviews} onclick={() => openDiscovery('popular')}>{text.popular}</button>
+    <label>{text.site}<select data-setting="site" bind:value={site} disabled={!settingsReady || clearingPreviews} onchange={siteChanged}><option value="yandere">yande.re</option><option value="konachan" disabled={!siteCapability('konachan').browsing}>{siteCapability('konachan').browsing ? 'Konachan' : 'Konachan · 暂不可用'}</option></select></label>
+
+      {#if siteCapability(site).browsing}
+        <button class="home-entry" class:active={popular} aria-pressed={popular} data-action="popular" disabled={!siteCapability(site).query.ranking || !isTauri() || !settingsReady || clearingPreviews} onclick={() => openDiscovery('popular')}>{text.popular}</button>
         <button class="home-entry" class:active={!popular} aria-pressed={!popular} data-action="latest" disabled={!settingsReady || clearingPreviews} onclick={() => openDiscovery('latest')}>{text.newest}</button>
       {:else}
         {#each profile.entries as entry}<span title={text.discoveryPending}><button class="home-entry" disabled>{entry}<small>{text.pending}</small></button></span>{/each}
       {/if}
     </div>
-    <span class="badge">{mode === 'offline' ? text.offline : text.live}</span>
+    <div class="browse-actions">
+    <button data-action="refresh-list" title={activeConnection && fallbackReason ? `${text.activeConnection}：${text[activeConnection]} · ${text.fallback}` : text.refresh} onclick={() => load(false, document.activeElement)} disabled={loading || !settingsReady || clearingPreviews}>{loading ? text.loading : sort === 'random' ? text.randomBatch : text.refresh}</button>
+    {#if pendingList}<button data-action="stop-list" onclick={stopList}>{text.stopList}</button>{/if}
+    <button bind:this={filterButton} popovertarget="browse-filters" data-action="open-filters">{text.advancedFilters}{appliedFilters.length ? ` · ${appliedFilters.length}` : ''}{searchDraftChanged ? ' *' : ''}</button>
+    <span title={searchDraftChanged ? text.bookmarkApplyFirst : text.bookmarkSaveHint}><button class="bookmark-save" data-action="create-saved" disabled={!isTauri() || !settingsReady || !savedSearchesConfirmed || savedSearchesBusy || loading || clearingPreviews || searchDraftChanged || !!error || savedSearches.length >= 20} onclick={saveCurrentBookmark}>☆ {text.saveCurrentSearch}</button></span>
+    <button bind:this={savedManagerButton} data-action="manage-saved" aria-controls="library-popup" disabled={!isTauri()} onclick={openSavedManager}>{text.manageSavedSearches}</button>
+    {#if directSaveFeedback && savedNotice && !savedWriteError}<span class="bookmark-feedback" role="status">{text.bookmarkSaved}</span>{/if}
+    <button bind:this={libraryButton} popovertarget="library-popup" data-action="library-menu">{text.localLibrary}</button>
+    </div>
   </section>
-  <section class="toolbar browse-toolbar" aria-label="浏览选项">
+  {#if directSaveFeedback && savedWriteError}<p class="error" role="alert">{savedWriteError} {text.savedWriteUnconfirmed}</p>{/if}
+  <div bind:this={libraryPanel} id="library-popup" popover="auto" class="library-popup" role="group" aria-label={text.localLibrary} onbeforetoggle={positionLibrary}>
+    <button data-action="local-favorites" onclick={() => { libraryPanel?.hidePopover(); favoritesOpen = true; }} disabled={!isTauri()}>{text.localFavorite}</button>
+    <button data-action="saved-searches" aria-expanded={bookmarksExpanded} onclick={() => { bookmarksExpanded = !bookmarksExpanded; }} disabled={!isTauri()}>{text.savedSearches} · {savedSearches.length}</button>
+    <button data-action="search-history" onclick={() => { libraryPanel?.hidePopover(); historyOpen = true; }} disabled={!isTauri() || !settingsReady || clearingPreviews}>{text.searchHistory}</button>
+    <button data-action="view-history" onclick={() => { libraryPanel?.hidePopover(); viewHistoryOpen = true; }} disabled={!isTauri() || !settingsReady || clearingPreviews}>{text.viewHistory}</button>
+
+    {#if bookmarksExpanded}<section class="library-bookmarks" tabindex="-1" aria-label={text.manageSavedSearches}>
+      <div class="panel-heading"><strong title={text.savedHint}>{text.savedSearches}</strong><button class="circle-button" data-action="reload-saved" title={text.refresh} aria-label={text.refresh} disabled={savedSearchesBusy} onclick={readSavedSearches}>↻</button></div>
+  <div tabindex="-1" data-status="saved-feedback">
+  {#if savedNotice}<span class="visually-hidden" role="status" data-status="saved-result">{savedNotice}</span>{/if}
+  {#if savedSearchesError || savedWriteError}<p role="alert" class="error" data-status="saved-error">{savedSearchesError || savedWriteError}</p>{#if savedSearchesReady && !savedSearchesConfirmed}<p class="notice" data-status="saved-stale">{text.savedStateStale}</p>{/if}{/if}
+  {#if savedWriteError}<p class="notice" role="status" data-status="saved-write-error">{text.savedWriteUnconfirmed}</p>{/if}
+  {#if !savedSearchesBusy && !savedSearchesConfirmed}<p class="notice" data-status="saved-unknown">{text.savedReadRequired}</p>{/if}
+  {#if savedSearchesBusy}<p role="status" data-status="saved-loading">{savedSearchesReading ? text.loading : text.saving}</p>{/if}
+  </div>
+  {#if savedDirtyCount}<p class="notice" role="status" data-status="saved-drafts">{savedDirtyCount} · {text.savedDraftHint}</p>{/if}
+  {#if savedSearchesConfirmed && !savedSearchesBusy && savedSearches.length === 0}<p data-status="saved-empty">{text.noSavedSearches}</p>{/if}
+      <ol class="saved-list" aria-busy={savedSearchesBusy}>
+        {#each savedSearches as item, index (item.id)}<li data-saved-id={item.id}>
+          <div class="bookmark-row">
+          <button class="bookmark-entry" data-action="apply-saved" title={`${siteProfiles[item.spec.site].name} · ${formatTagSearch({tags:item.spec.tags ?? [],excludedTags:item.spec.excludedTags ?? []}) || discoveryLabel(item.spec)} · ${text[item.spec.rating]} · ${orderLabel(item.spec)}${dimensionsLabel(item.spec) ? ` · ${dimensionsLabel(item.spec)}` : ''}`} disabled={!siteCapability(item.spec.site).browsing || !savedSearchesConfirmed || !settingsReady || savedSearchesBusy || clearingPreviews} onclick={() => applySaved(item)}>{item.isHome ? '⌂ ' : ''}{item.name}</button>
+          <button data-action="delete-saved" aria-label={`${text.deleteSavedSearch}：${item.name}`} disabled={!savedSearchesConfirmed || savedSearchesBusy} onclick={() => changeSaved({kind:'delete',id:item.id})}>{text.deleteSavedSearch}</button>
+          </div>
+          <details class="bookmark-edit"><summary>{text.editBookmark}</summary>
+            <label>{text.searchName}<input data-setting="saved-rename-name" bind:value={savedDrafts[item.id]} maxlength="120" disabled={savedSearchesBusy} /></label>
+            {#if savedDrafts[item.id] !== item.name}<div class="saved-name-draft" data-saved-name-draft><button data-action="restore-saved-name" title={`${text.savedStoredName}：${item.name}`} disabled={savedSearchesBusy} onclick={event => restoreSavedName(item, event.currentTarget.closest('li')?.querySelector('input'))}>{text.restoreSavedName}</button></div>{/if}
+            <div class="saved-actions">
+              <button data-action="rename-saved" disabled={!savedSearchesConfirmed || savedSearchesBusy} onclick={() => changeSaved({kind:'rename',id:item.id,name:savedDrafts[item.id]})}>{text.renameSearch}</button>
+              <button data-action="home-saved" disabled={!siteCapability(item.spec.site).browsing || !savedSearchesConfirmed || savedSearchesBusy} onclick={() => changeSaved({kind:'setHome',id:item.isHome ? null : item.id})}>{item.isHome ? text.cancelHomeSearch : text.setHomeSearch}</button>
+              <button data-action="replace-saved" title={text.bookmarkSaveHint} disabled={!savedSearchesConfirmed || savedSearchesBusy || loading || clearingPreviews || searchDraftChanged || !!error} onclick={() => changeSaved({kind:'replace',id:item.id,spec:currentSearch()})}>{text.replaceSearch}</button>
+              <button data-action="move-saved-up" disabled={!savedSearchesConfirmed || savedSearchesBusy || index === 0} onclick={() => changeSaved({kind:'move',id:item.id,direction:'up'})}>{text.moveUp}</button>
+              <button data-action="move-saved-down" disabled={!savedSearchesConfirmed || savedSearchesBusy || index === savedSearches.length-1} onclick={() => changeSaved({kind:'move',id:item.id,direction:'down'})}>{text.moveDown}</button>
+            </div>
+          </details>
+        </li>{/each}
+      </ol>
+    </section>{/if}
+  </div>
+  <div bind:this={filterPanel} id="browse-filters" popover="auto" class="browse-filter-popover" aria-label={text.advancedFilters} onbeforetoggle={positionFilters}>
+    <div class="panel-heading"><strong>{text.advancedFilters}</strong><button class="circle-button" popovertarget="browse-filters" popovertargetaction="hide" aria-label={text.closeFilters}>×</button></div>
     <div class="filter-controls">
-    <label>{text.site}<select data-setting="site" bind:value={site} disabled={!settingsReady || clearingPreviews} onchange={siteChanged}><option value="yandere">yande.re</option><option value="konachan" disabled>Konachan · 暂不可用</option></select></label>
-    {#if !popular}
-    <label>{text.sortBy}<select data-setting="sort" bind:value={sort} disabled={!settingsReady || clearingPreviews || popular || site !== 'yandere'} onchange={sortChanged}><option value="latest">{text.postOrder}</option><option value="score">{text.score}</option><option value="random">{text.random}</option></select></label>
-    {#if sort !== 'random'}<label>{text.sortDirection}<select data-setting="direction" bind:value={direction} disabled={!settingsReady || clearingPreviews || popular || site !== 'yandere'} onchange={() => load(true)}><option value="desc">{orderLabel({sort, direction:'desc'})}</option><option value="asc" disabled={sort === 'ratio'}>{orderLabel({sort, direction:'asc'})}</option></select></label>{/if}
-    {/if}
     <label>{text.contentRating}<select data-setting="rating" bind:value={rating} disabled={!settingsReady || savingRating || clearingPreviews} onchange={ratingChanged}>{#each ratingOptions as value}<option value={value}>{text[value]}</option>{/each}</select></label>
+
+    {#if !popular}
+    <label>{text.sortBy}<select data-setting="sort" bind:value={sort} disabled={!settingsReady || clearingPreviews || popular || !siteCapability(site).browsing} onchange={sortChanged}><option value="latest">{text.postOrder}</option><option value="score" disabled={!siteCapability(site).query.score}>{text.score}</option><option value="area" disabled={!siteCapability(site).query.geometry}>{text.pixelArea}</option><option value="ratio" disabled={!siteCapability(site).query.geometry}>{text.aspectRatioOrder}</option><option value="random" disabled={!siteCapability(site).query.random}>{text.random}</option></select></label>
+    {#if sort !== 'random'}<label>{text.sortDirection}<select data-setting="direction" bind:value={direction} disabled={!settingsReady || clearingPreviews || popular || !siteCapability(site).browsing} onchange={() => load(true)}><option value="desc">{orderLabel({sort, direction:'desc'})}</option><option value="asc" disabled={!siteCapability(site).query.ascending || (sort === 'ratio' && !siteCapability(site).query.ratioAscending)}>{orderLabel({sort, direction:'asc'})}</option></select></label>{/if}
+    {/if}
     {#if popular}
     <form class="toolbar" onsubmit={(event) => { event.preventDefault(); changePopular(); }}>
       <label>{text.popularPeriod}<select data-setting="popular-period" bind:value={popularPeriod} onchange={selectPeriodKind} disabled={clearingPreviews}>
@@ -721,20 +877,44 @@
 
     </form>
     {/if}
-    <button data-action="refresh-list" onclick={() => load(false, document.activeElement)} disabled={loading || !settingsReady || clearingPreviews}>{loading ? text.loading : sort === 'random' ? text.randomBatch : text.refresh}</button>
-    {#if pendingList}<button data-action="stop-list" onclick={stopList}>{text.stopList}</button>{/if}
     </div>
-    <details class="library-menu" bind:open={libraryOpen}><summary>{text.localLibrary}</summary><div class="library-actions" role="group" aria-label={text.localLibrary}>
-    <button data-action="saved-searches" onclick={() => { libraryOpen = false; savedDialog?.showModal(); }} disabled={!isTauri()}>{text.savedSearches}</button>
-    <button data-action="search-history" onclick={() => { libraryOpen = false; historyOpen = true; }} disabled={!isTauri() || !settingsReady || clearingPreviews}>{text.searchHistory}</button>
-    <button data-action="view-history" onclick={() => { libraryOpen = false; viewHistoryOpen = true; }} disabled={!isTauri() || !settingsReady || clearingPreviews}>{text.viewHistory}</button>
-    <button data-action="local-favorites" onclick={() => { libraryOpen = false; favoritesOpen = true; }} disabled={!isTauri()}>{text.localFavorite}</button>
-    </div></details>
-  </section>
   <nav class="saved-shortcuts" aria-label={text.savedSearches}>
-    <button data-action="browse-saved" disabled={!isTauri()} onclick={() => savedDialog?.showModal()}>{text.savedSearches} ＋</button>
-    {#each savedSearches as item (item.id)}<button data-saved-search={item.id} disabled={item.spec.site !== 'yandere' || !settingsReady || !savedSearchesConfirmed || clearingPreviews || savedSearchesBusy} onclick={() => applySaved(item)} class:home-shortcut={item.isHome}>{item.isHome ? '⌂ ' : ''}{item.name}</button>{/each}
+    {#each savedSearches as item (item.id)}<button data-saved-search={item.id} disabled={!siteCapability(item.spec.site).browsing || !settingsReady || !savedSearchesConfirmed || clearingPreviews || savedSearchesBusy} onclick={() => applySaved(item)} class:home-shortcut={item.isHome}>{item.isHome ? '⌂ ' : ''}{item.name}</button>{/each}
   </nav>
+    {#if !popular}
+  <details open class="advanced-filters" data-action="advanced-filters">
+  <summary>{text.advancedFilters}{scoreRange || widthRange || heightRange || aspectRange || dateRange ? ` · ${text.activeFilters}` : ''}</summary>
+  <form use:guardFormComposition class="toolbar score-filter" aria-label={text.dimensionFilter} onsubmit={search}>
+    <label title={text.optionalFilters}>{text.addFilter}<select value="" onchange={event => { const kind = filterKinds.find(item => item === event.currentTarget.value); if (kind) showFilter(kind, true); event.currentTarget.value = ""; }}><option value="">{text.addFilter}</option>{#each filterKinds.filter(kind => !filters.includes(kind)) as kind}<option value={kind} disabled={kind === 'date' ? !siteCapability(site).query.dates : kind === 'score' ? !siteCapability(site).query.score : !siteCapability(site).query.geometry}>{filterLabels[kind]}</option>{/each}</select></label>
+{#if filters.includes("width")}<fieldset class="filter-condition"><legend>{filterLabels.width}</legend>    <label>{text.widthMinimum}<input data-setting="width-min" inputmode="numeric" maxlength="6" bind:value={widthMin} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
+    <label>{text.widthMaximum}<input data-setting="width-max" inputmode="numeric" maxlength="6" bind:value={widthMax} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
+<button type="button" onclick={() => removeFilter("width")} aria-label={`${text.removeFilter}：${filterLabels.width}`}>{text.removeFilter}</button></fieldset>{/if}
+{#if filters.includes("height")}<fieldset class="filter-condition"><legend>{filterLabels.height}</legend>    <label>{text.heightMinimum}<input data-setting="height-min" inputmode="numeric" maxlength="6" bind:value={heightMin} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
+    <label>{text.heightMaximum}<input data-setting="height-max" inputmode="numeric" maxlength="6" bind:value={heightMax} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
+<button type="button" onclick={() => removeFilter("height")} aria-label={`${text.removeFilter}：${filterLabels.height}`}>{text.removeFilter}</button></fieldset>{/if}
+{#if filters.includes("aspect")}<fieldset class="filter-condition"><legend>{filterLabels.aspect}</legend>    <label>{text.orientation}<select data-setting="orientation" value={aspectMin === '1.001' && !aspectMax ? 'landscape' : aspectMax === '0.999' && !aspectMin ? 'portrait' : aspectMin === '1' && aspectMax === '1' ? 'square' : 'all'} onchange={event => selectShape(event.currentTarget.value)}><option value="all">{text.allShapes}</option><option value="landscape">{text.landscape}</option><option value="portrait">{text.portrait}</option><option value="square">{text.square}</option></select></label>
+    <label>{text.aspectMinimum}<input data-setting="aspect-min" inputmode="decimal" maxlength="7" bind:value={aspectMin} placeholder={text.unlimited} /></label>
+    <label>{text.aspectMaximum}<input data-setting="aspect-max" inputmode="decimal" maxlength="7" bind:value={aspectMax} placeholder={text.unlimited} /></label>
+<button type="button" onclick={() => removeFilter("aspect")} aria-label={`${text.removeFilter}：${filterLabels.aspect}`}>{text.removeFilter}</button></fieldset>{/if}
+{#if filters.includes("date")}<fieldset class="filter-condition"><legend>{filterLabels.date}</legend>    <label>{text.dateFrom}<input data-setting="date-min" type="date" min="1970-01-01" max="9999-12-31" bind:value={dateMin} /></label>
+    <label>{text.dateTo}<input data-setting="date-max" type="date" min="1970-01-01" max="9999-12-31" bind:value={dateMax} /></label>
+<button type="button" onclick={() => removeFilter("date")} aria-label={`${text.removeFilter}：${filterLabels.date}`}>{text.removeFilter}</button></fieldset>{/if}
+    {#if filters.includes("score")}<fieldset class="filter-condition"><legend>{text.filterScore}</legend><input aria-label={text.scoreMinimum} inputmode="numeric" bind:value={scoreMin} placeholder={text.unlimited} /><input aria-label={text.scoreMaximum} inputmode="numeric" bind:value={scoreMax} placeholder={text.unlimited} /><button type="button" onclick={() => removeFilter("score")}>{text.removeFilter}</button></fieldset>{/if}
+    <button type="submit" data-action="apply-dimensions" disabled={!isTauri() || !settingsReady || clearingPreviews || !siteCapability(site).browsing}>{text.applyFilter}</button>
+  </form>
+  </details>
+  {#if appliedFilters.length || searchDraftChanged || searchError}
+    <section class="search-summary" aria-label={text.searchSummary} data-status="search-summary">
+      {#if appliedFilters.length}<p data-status="applied-filters"><strong>{text.appliedFilters}</strong>：{appliedFilters.join(' · ')}</p>{/if}
+      {#if searchDraftChanged}<p class="notice" role="status" data-status="search-draft">{text.searchDraftHint}</p>{/if}
+      <div class="actions">
+        <button data-action="restore-search-draft" disabled={!searchDraftChanged && !searchError || !settingsReady || clearingPreviews} onclick={restoreSearchDraft}>{text.restoreSearchDraft}</button>
+        <button data-action="clear-search-filters" disabled={!settingsReady || clearingPreviews || !siteCapability(site).browsing} onclick={clearSearchFilters}>{text.clearSearchFilters}</button>
+      </div>
+    </section>
+  {/if}
+    {/if}
+  </div>
   {#if popular}
 
     <nav class="period-tabs" aria-label={text.popularPeriod}>
@@ -745,48 +925,13 @@
       <button disabled={periods.length < 8 || periods.at(-1)?.value === '1970-01-01' || clearingPreviews} onclick={() => { periodOffset += 8; }}>{text.olderPeriods}</button>
     </nav>
     {#if mode === 'offline'}<p class="notice">{text.popularOfflineHint}</p>{/if}
-  {:else}
-  <details class="advanced-filters" data-action="advanced-filters">
-  <summary>{text.advancedFilters}{scoreRange || widthRange || heightRange || aspectRange || dateRange ? ` · ${text.activeFilters}` : ''}</summary>
-  <form use:guardFormComposition class="toolbar score-filter" aria-label={text.dimensionFilter} onsubmit={search}>
-    <label>{text.addFilter}<select value="" onchange={event => { const kind = filterKinds.find(item => item === event.currentTarget.value); if (kind) showFilter(kind, true); event.currentTarget.value = ""; }}><option value="">{text.addFilter}</option>{#each filterKinds.filter(kind => !filters.includes(kind)) as kind}<option value={kind}>{filterLabels[kind]}</option>{/each}</select></label>
-    <span class="notice">{text.optionalFilters}</span>
-{#if filters.includes("width")}<fieldset class="filter-condition"><legend>{filterLabels.width}</legend>    <label>{text.widthMinimum}<input data-setting="width-min" inputmode="numeric" maxlength="6" bind:value={widthMin} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || site !== 'yandere'} /></label>
-    <label>{text.widthMaximum}<input data-setting="width-max" inputmode="numeric" maxlength="6" bind:value={widthMax} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || site !== 'yandere'} /></label>
-<button type="button" onclick={() => removeFilter("width")} aria-label={`${text.removeFilter}：${filterLabels.width}`}>{text.removeFilter}</button></fieldset>{/if}
-{#if filters.includes("height")}<fieldset class="filter-condition"><legend>{filterLabels.height}</legend>    <label>{text.heightMinimum}<input data-setting="height-min" inputmode="numeric" maxlength="6" bind:value={heightMin} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || site !== 'yandere'} /></label>
-    <label>{text.heightMaximum}<input data-setting="height-max" inputmode="numeric" maxlength="6" bind:value={heightMax} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || site !== 'yandere'} /></label>
-<button type="button" onclick={() => removeFilter("height")} aria-label={`${text.removeFilter}：${filterLabels.height}`}>{text.removeFilter}</button></fieldset>{/if}
-{#if filters.includes("aspect")}<fieldset class="filter-condition"><legend>{filterLabels.aspect}</legend>    <label>{text.orientation}<select data-setting="orientation" value={aspectMin === '1.001' && !aspectMax ? 'landscape' : aspectMax === '0.999' && !aspectMin ? 'portrait' : aspectMin === '1' && aspectMax === '1' ? 'square' : 'all'} onchange={event => selectShape(event.currentTarget.value)}><option value="all">{text.allShapes}</option><option value="landscape">{text.landscape}</option><option value="portrait">{text.portrait}</option><option value="square">{text.square}</option></select></label>
-    <label>{text.aspectMinimum}<input data-setting="aspect-min" inputmode="decimal" maxlength="7" bind:value={aspectMin} placeholder={text.unlimited} /></label>
-    <label>{text.aspectMaximum}<input data-setting="aspect-max" inputmode="decimal" maxlength="7" bind:value={aspectMax} placeholder={text.unlimited} /></label>
-<button type="button" onclick={() => removeFilter("aspect")} aria-label={`${text.removeFilter}：${filterLabels.aspect}`}>{text.removeFilter}</button></fieldset>{/if}
-{#if filters.includes("date")}<fieldset class="filter-condition"><legend>{filterLabels.date}</legend>    <label>{text.dateFrom}<input data-setting="date-min" type="date" min="1970-01-01" max="9999-12-31" bind:value={dateMin} /></label>
-    <label>{text.dateTo}<input data-setting="date-max" type="date" min="1970-01-01" max="9999-12-31" bind:value={dateMax} /></label>
-<button type="button" onclick={() => removeFilter("date")} aria-label={`${text.removeFilter}：${filterLabels.date}`}>{text.removeFilter}</button></fieldset>{/if}
-    {#if filters.includes("score")}<fieldset class="filter-condition"><legend>{text.filterScore}</legend><input aria-label={text.scoreMinimum} inputmode="numeric" bind:value={scoreMin} placeholder={text.unlimited} /><input aria-label={text.scoreMaximum} inputmode="numeric" bind:value={scoreMax} placeholder={text.unlimited} /><button type="button" onclick={() => removeFilter("score")}>{text.removeFilter}</button></fieldset>{/if}
-    <button type="submit" data-action="apply-dimensions" disabled={!isTauri() || !settingsReady || clearingPreviews || site !== 'yandere'}>{text.applyFilter}</button>
-  </form>
-  </details>
-  {#if appliedFilters.length || searchDraftChanged || searchError}
-    <section class="search-summary" aria-label={text.searchSummary} data-status="search-summary">
-      {#if appliedFilters.length}<p data-status="applied-filters"><strong>{text.appliedFilters}</strong>：{appliedFilters.join(' · ')}</p>{/if}
-      {#if searchDraftChanged}<p class="notice" role="status" data-status="search-draft">{text.searchDraftHint}</p>{/if}
-      <div class="actions">
-        <button data-action="restore-search-draft" disabled={!searchDraftChanged && !searchError || !settingsReady || clearingPreviews} onclick={restoreSearchDraft}>{text.restoreSearchDraft}</button>
-        <button data-action="clear-search-filters" disabled={!settingsReady || clearingPreviews || site !== 'yandere'} onclick={clearSearchFilters}>{text.clearSearchFilters}</button>
-      </div>
-    </section>
   {/if}
-  {/if}
-  {#if mode === 'offline' && site === 'yandere'}
+  {#if mode === 'offline' && siteCapability(site).browsing}
     <div class="offline-entry" data-status="offline-entry">
       <p class="notice">{text.offlineEntryHint}</p>
       <button class="primary-button" data-action="go-live" disabled={!isTauri() || !settingsReady || loading || clearingPreviews} onclick={() => { mode = 'live'; void load(true); }}>{text.goLive}</button>
     </div>
   {/if}
-  <div class="browse-status">
-  {#if activeConnection && fallbackReason && !loading && !error}<p class="notice connection-status" data-connection={activeConnection}>{text.activeConnection}：{activeConnection === 'offline' ? text.offline : text[activeConnection]}{fallbackReason ? ` · ${text.fallback}` : ''}</p>{/if}</div>
   {#if appendFailed}<button data-action="retry-next-page" disabled={loading} onclick={retryAppend}>{text.retryReopen}</button>{/if}
   {#if error}<p role="alert" class="error" data-status="list-error" tabindex="-1">{error}</p>{/if}
   {#if searchError}<p role="alert" class="error">{searchError}</p>{/if}
@@ -797,30 +942,48 @@
   {#if listStopped}<p class="notice" role="status" data-status="list-stopped" tabindex="-1">{text.listStopped}</p>{/if}
   {#if loginNotice}<p class="notice" role="status">{loginNotice}</p>{/if}
   {#if navigationError}<p class="error" role="alert">{navigationError}</p>{/if}
-  {#if uploader}<section class="uploader-profile" aria-label={text.uploaderProfile}><h2>{uploader}</h2><p>{text.uploader}{uploaderProfile ? ` · ID ${uploaderProfile.id}` : ''}</p><p class="notice">{text.uploaderProfileLimited}</p>{#if uploaderError}<p class="error" role="alert">{uploaderError}</p><button onclick={readUploader}>{text.retry}</button>{/if}<h3>{text.uploaderPosts}</h3></section>{/if}
+  {#if uploader}<section class="uploader-profile" aria-label={text.uploaderProfile}><h2 title={text.uploaderProfileLimited}>{uploader}</h2><p>{text.uploader}{uploaderProfile ? ` · ID ${uploaderProfile.id}` : ''}</p>{#if uploaderError}<p class="error" role="alert">{uploaderError}</p><button onclick={readUploader}>{text.retry}</button>{/if}<h3>{text.uploaderPosts}</h3></section>{/if}
   <VirtualGrid bind:this={grid} {posts} {loading} resetKey={gridRevision} onnearend={loadNext} onnearstart={loadPrevious} onposition={gridPosition} showInfo={display.showInfo} density={display.density} renderPreviews={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE !== '1' || performancePreviewMode !== 'placeholder'} leaseOnly={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' && performancePreviewMode === 'lease-only'} onselect={(post) => { selectedIndex = posts.indexOf(post); }} onpreviewready={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' ? performancePreviewReady : undefined} onpreviewfailure={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' ? performancePreviewFailure : undefined} />
   {#if !loading && !error && duplicates > 0}<p class="notice" role="status" data-status="duplicates" tabindex="-1">{text.duplicates}：{duplicates} {text.count}{posts.length === 0 ? ` · ${text.duplicatePage}${canNext ? text.duplicateNext : ''}` : ''}</p>{/if}
   {#if !loading && !error && !listStopped && received === 0}<p data-status="empty-list" tabindex="-1">{sort === 'random' ? text.randomEmpty : text.empty}</p>{/if}
   {#if legacyPopular && !loading && !error && !listStopped}<p class="notice" data-status="popular-end">{text.popularEnd}</p>{/if}
   {#if !loading && !error && mode === 'live' && page === MAX_PAGE}<p class="notice">{text.pageLimit}</p>{/if}
-  <footer><span>第 {visiblePage} 页 · {pageWindow.length > 1 ? `已加载 ${pageWindow[0].page}–${pageWindow[pageWindow.length - 1].page} 页 · ` : ''}{posts.length} {text.count}{loading ? ` · ${text.loading}` : ''}</span><div><button data-action="previous-page" disabled={loading || clearingPreviews || (pageWindow[0]?.page ?? page) === 1} onclick={() => changePage(-1)}>{text.previous}</button><button data-action="next-page" disabled={loading || clearingPreviews || !canNext || !!error} onclick={() => changePage(1)}>{text.next}</button></div></footer>
+  <footer><span>第 {visiblePage} 页 · {pageWindow.length > 1 ? `已加载 ${pageWindow[0].page}–${pageWindow[pageWindow.length - 1].page} 页 · ` : ''}{posts.length} {text.count}{loading ? ` · ${text.loading}` : ''}</span>
+    <nav class="page-navigation" aria-label={text.pageNavigation}>
+      <button data-action="previous-page" disabled={loading || clearingPreviews || navigationBusy || visiblePage <= 1} onclick={() => goToPage(visiblePage - 1)}>{text.previous}</button>
+      {#each numberedPages as target}
+        {#if target === 'gap'}<span class="page-gap" aria-hidden="true">…</span>
+        {:else}<button data-page={target} class:current-page={target === visiblePage} aria-current={target === visiblePage ? 'page' : undefined} aria-label={`${text.pageNumber} ${target}`} disabled={loading || clearingPreviews || navigationBusy || target === visiblePage} onclick={() => goToPage(target)}>{target}</button>{/if}
+      {/each}
+      <button data-action="next-page" disabled={loading || clearingPreviews || navigationBusy || !hasFollowingPage || !!error} onclick={() => goToPage(visiblePage + 1)}>{text.next}</button>
+      <form class="page-jump" onsubmit={jumpToPage} novalidate>
+        <label><span>{text.jumpToPage}</span><input data-setting="jump-page" aria-label={text.jumpToPage} aria-invalid={!!pageJumpError} aria-describedby={pageJumpError ? 'page-jump-error' : undefined} inputmode="numeric" maxlength="4" placeholder={String(visiblePage)} bind:value={pageInput} oninput={() => { pageJumpError = ''; }} disabled={loading || clearingPreviews || navigationBusy} /></label>
+        <button data-action="jump-page" disabled={loading || clearingPreviews || navigationBusy}>{text.jump}</button>
+      </form>
+      {#if pageJumpError}<span id="page-jump-error" class="error" role="alert">{pageJumpError}</span>{/if}
+    </nav>
+  </footer>
 </main>
 
 <dialog bind:this={settingsDialog} class="settings-panel" aria-labelledby="settings-title">
   <div class="panel-heading"><h2 id="settings-title">{text.settings}</h2><button class="circle-button" aria-label={text.close} onclick={() => settingsDialog?.close()}>×</button></div>
-  <p class="notice">{text.settingsHint}</p>
-  <section class="device-support"><h3>{text.supportedDevices}</h3><p>{text.supportedDeviceCurrent}</p><p class="notice">{text.supportedDevicePending}</p></section>
-  <label>{text.data}<select data-setting="mode" bind:value={mode} disabled={!settingsReady || clearingPreviews} onchange={() => load(true)}><option value="offline">{text.offline}</option><option value="live">{text.live}</option></select></label>
-  <label>{text.connection}<select data-setting="connection" bind:value={connection} disabled={mode === 'offline' || clearingPreviews} onchange={() => load(true)}><option value="auto">{text.auto}</option><option value="api">{text.api}</option><option value="webpage">{text.webpage}</option></select></label>
-  <label class="checkbox-label"><input data-setting="show-info" type="checkbox" bind:checked={display.showInfo} disabled={!settingsReady || savingDisplay || !isTauri()} onchange={displayChanged} />{text.showInfo}</label>
+  <h3 title={text.settingsHint}>{text.displaySettings}</h3>
+  <label class="checkbox-label" title={text.displayPreference}><input data-setting="show-info" type="checkbox" bind:checked={display.showInfo} disabled={!settingsReady || savingDisplay || !isTauri()} onchange={displayChanged} />{text.showInfo}</label>
   <label>{text.theme}<select data-setting="theme" bind:value={display.theme} disabled={!settingsReady || savingDisplay || !isTauri()} onchange={displayChanged}><option value="system">{text.systemTheme}</option><option value="light">{text.lightTheme}</option><option value="dark">{text.darkTheme}</option></select></label>
   <label>{text.density}<select data-setting="density" bind:value={display.density} disabled={!settingsReady || savingDisplay || !isTauri()} onchange={displayChanged}><option value="compact">{text.compact}</option><option value="standard">{text.standard}</option><option value="spacious">{text.spacious}</option></select></label>
-  <p class="notice">{text.displayPreference}</p>
   {#if displayError}<p role="alert" class="error" data-status="display-save-error">{displayError}</p><button data-action="retry-save-display" disabled={savingDisplay} onclick={() => { void displayChanged(); }}>{text.settingsRetrySave}</button>{/if}
   {#if displayNotice}<p role="status" class="notice" data-status="display-save-readback">{displayNotice}</p>{/if}
-  <button data-action="clear-previews" onclick={clearPreviews} disabled={loading || !settingsReady || clearingPreviews || !isTauri()}>{clearingPreviews ? text.clearingPreviews : text.clearPreviews}</button>
+  <h3>{text.imageCache}</h3>
+  <form use:guardFormComposition class="cache-limit-form" title={text.imageCacheHint} onsubmit={saveCacheLimit}>
+    <label>{text.cacheLimit}<input data-setting="cache-limit" type="number" min="1" max="100" step="1" required bind:value={cacheLimit} disabled={!settingsReady || savingCacheLimit || clearingPreviews || !isTauri()} /></label>
+    <button data-action="save-cache-limit" disabled={!settingsReady || savingCacheLimit || clearingPreviews || !isTauri()}>{savingCacheLimit ? text.saving : text.saveSettings}</button>
+  </form>
+  {#if cacheLimitError}<p class="error" role="alert">{cacheLimitError}</p>{/if}
+  {#if cacheLimitNotice}<p class="notice" role="status">{cacheLimitNotice}</p>{/if}
+  <button title={text.themeHint} data-action="clear-previews" onclick={clearPreviews} disabled={loading || !settingsReady || clearingPreviews || savingCacheLimit || !isTauri()}>{clearingPreviews ? text.clearingPreviews : text.clearPreviews}</button>
   {#if cacheError}<p class="error">{cacheError}</p>{/if}
-  <p class="notice">{text.themeHint}</p>
+  <KonachanAccess />
+  <h3>{text.dataBackup}</h3>
   <button data-action="database-snapshots" disabled={!isTauri()} onclick={()=>{settingsDialog?.close();snapshotsOpen=true;}}>{text.snapshots}</button>
 </dialog>
 <dialog bind:this={helpDialog} class="help-panel" aria-labelledby="help-title">
@@ -843,42 +1006,8 @@
   <details class="help-section" data-help="privacy"><summary>{text.privacyTitle}</summary><p>{text.privacyLocal}</p><p>{text.privacyNetwork}</p><p>{text.privacyAccount}</p><p class="notice">{text.privacySharing}</p></details>
   <details class="help-section" data-help="recovery"><summary>{text.upgradeRecoveryTitle}</summary><p>{text.upgradeBackup}</p><p>{text.upgradeRestore}</p><p class="notice">{text.upgradeExternalFiles}</p></details>
 </dialog>
-<dialog bind:this={savedDialog} class="saved-panel" aria-labelledby="saved-title" onclose={() => { ++savedFeedbackRevision; }}>
-  <div class="panel-heading"><h2 id="saved-title">{text.savedSearches}</h2><button class="circle-button" data-action="close-saved" aria-label={text.close} onclick={() => savedDialog?.close()}>×</button></div>
-  <p class="notice">{text.savedHint}</p>
-  <form use:guardFormComposition onsubmit={(event) => { event.preventDefault(); void changeSaved({ kind: 'create', name: savedName, spec: currentSearch() }); }}>
-    <label>{text.searchName}<input data-setting="saved-name" bind:value={savedName} maxlength="120" disabled={!savedSearchesConfirmed || savedSearchesBusy} /></label>
-    <button data-action="create-saved" type="submit" disabled={!savedSearchesConfirmed || savedSearchesBusy || loading || !!error || savedSearches.length >= 20}>{text.saveCurrentSearch}</button>
-  </form>
-  <div tabindex="-1" data-status="saved-feedback">
-  {#if savedNotice}<p class="notice" role="status" data-status="saved-result">{savedNotice}</p>{/if}
-  {#if savedSearchesError || savedWriteError}<p role="alert" class="error" data-status="saved-error">{savedSearchesError || savedWriteError}</p>{#if savedSearchesReady && !savedSearchesConfirmed}<p class="notice" data-status="saved-stale">{text.savedStateStale}</p>{/if}{/if}
-  {#if savedWriteError}<p class="notice" role="status" data-status="saved-write-error">{text.savedWriteUnconfirmed}</p>{/if}
-  {#if !savedSearchesBusy && !savedSearchesConfirmed}<p class="notice" data-status="saved-unknown">{text.savedReadRequired}</p>{/if}
-  {#if savedSearchesBusy}<p role="status" data-status="saved-loading">{savedSearchesReading ? text.loading : text.saving}</p>{/if}
-  </div>
-  {#if savedDirtyCount}<p class="notice" role="status" data-status="saved-drafts">{savedDirtyCount} · {text.savedDraftHint}</p>{/if}
-  <button data-action="reload-saved" disabled={savedSearchesBusy} onclick={readSavedSearches}>{text.refresh}</button>
-  {#if savedSearchesConfirmed && !savedSearchesBusy && savedSearches.length === 0}<p data-status="saved-empty">{text.noSavedSearches}</p>{/if}
-  <ol class="saved-list" aria-busy={savedSearchesBusy}>
-    {#each savedSearches as item, index (item.id)}<li data-saved-id={item.id}>
-      <label>{text.searchName}<input data-setting="saved-rename-name" bind:value={savedDrafts[item.id]} maxlength="120" disabled={savedSearchesBusy} /></label>
-      {#if savedDrafts[item.id] !== item.name}<div class="saved-name-draft" data-saved-name-draft><p class="notice">{text.savedStoredName}：{item.name}</p><button data-action="restore-saved-name" disabled={savedSearchesBusy} onclick={event => restoreSavedName(item, event.currentTarget.closest('li')?.querySelector('input'))}>{text.restoreSavedName}</button></div>{/if}
-      <p class="notice">{siteProfiles[item.spec.site].name} · {formatTagSearch({ tags: item.spec.tags ?? [], excludedTags: item.spec.excludedTags ?? [] }) || discoveryLabel(item.spec)} · {text[item.spec.rating]} · {item.spec.discovery?.kind === 'recent' || item.spec.discovery?.kind === 'calendar' ? text.scoreDescending : orderLabel(item.spec)}{item.spec.aggregateScore ? ` · ${scoreRangeLabel(item.spec.aggregateScore)}` : ''}{dimensionsLabel(item.spec) ? ` · ${dimensionsLabel(item.spec)}` : ''}{item.spec.aspectRatio ? ` · ${aspectRangeLabel(item.spec.aspectRatio)}` : ''}</p>
-      <div class="saved-actions">
-        <button data-action="apply-saved" disabled={item.spec.site !== 'yandere' || !savedSearchesConfirmed || !settingsReady || savedSearchesBusy || clearingPreviews} onclick={() => applySaved(item)}>{text.applySearch}</button>
-        <button data-action="home-saved" disabled={item.spec.site !== 'yandere' || !savedSearchesConfirmed || savedSearchesBusy} onclick={() => changeSaved({ kind: 'setHome', id: item.isHome ? null : item.id })}>{item.isHome ? text.cancelHomeSearch : text.setHomeSearch}</button>
-        <button data-action="rename-saved" disabled={!savedSearchesConfirmed || savedSearchesBusy} onclick={() => changeSaved({ kind: 'rename', id: item.id, name: savedDrafts[item.id] })}>{text.renameSearch}</button>
-        <button data-action="replace-saved" disabled={!savedSearchesConfirmed || savedSearchesBusy || loading || !!error} onclick={() => changeSaved({ kind: 'replace', id: item.id, spec: currentSearch() })}>{text.replaceSearch}</button>
-        <button data-action="move-saved-up" disabled={!savedSearchesConfirmed || savedSearchesBusy || index === 0} onclick={() => changeSaved({ kind: 'move', id: item.id, direction: 'up' })}>{text.moveUp}</button>
-        <button data-action="move-saved-down" disabled={!savedSearchesConfirmed || savedSearchesBusy || index === savedSearches.length - 1} onclick={() => changeSaved({ kind: 'move', id: item.id, direction: 'down' })}>{text.moveDown}</button>
-        <button data-action="delete-saved" disabled={!savedSearchesConfirmed || savedSearchesBusy} onclick={() => changeSaved({ kind: 'delete', id: item.id })}>{text.removeSearch}</button>
-      </div>
-    </li>{/each}
-  </ol>
-</dialog>
-{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={site === 'yandere'} onsearch={(tag) => applyImageTag(site, tag)} onuploader={openUploader} onindexchange={(index) => { if (loadedView) loadedView.selectedIndex = index; }} onclose={finishGridViewer} />{/if}
-{#if accountReadOpen}<AccountRead initialSite={site} {rating} onsearch={applyImageTag} onuploader={openUploader} onclose={() => { accountReadOpen = false; void invoke<string>('get_login_persistence_notice').then(value => { if (!disposed) loginNotice = value; }).catch(() => {}); }} />{/if}
+{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={siteCapability(site).query.maxTags > 0} onsearch={(tag) => applyImageTag(site, tag)} onuploader={openUploader} onindexchange={(index) => { if (loadedView) loadedView.selectedIndex = index; }} onclose={finishGridViewer} />{/if}
+{#if accountReadOpen}<AccountLogin initialSite={site} onclose={() => { accountReadOpen = false; void accountSession.notice('yandere').then(value => { if (!disposed) loginNotice = value; }).catch(() => {}); }} />{/if}
 {#if downloadsOpen}<Downloads {mode} {connection} onclose={() => { downloadsOpen = false; }} />{/if}
 {#if snapshotsOpen}<DatabaseSnapshots onclose={()=>{snapshotsOpen=false;}} />{/if}
 {#if favoritesOpen}<LocalFavorites initialSite={site} {rating} {mode} {connection} onsearch={applyImageTag} onuploader={openUploader} onclose={() => { favoritesOpen = false; }} />{/if}

@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-31",
+  "version": "1.0.2",
+  "kind": "viewer-tag-tiles",
+  "reference": "reference/store-screenshots/3_preview_tags.jpg",
+  "changes": [
+    "横向彩色块，名称在上、类别在下；保留源站顺序、真实类别及点击搜索",
+    "移除类别分行；超宽内容横向滚动"
+  ],
+  "checks": {
+    "svelte_check": "0 errors, 0 warnings",
+    "vite_build": "passed",
+    "bundle_audit": ".tools/runtime/frontend-bundle-audit-tag-tiles/report.json",
+    "native": {
+      "mode": "navigation-history",
+      "case": "navigation-history",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 18,
+        "decoded": 0,
+        "stage": "navigation-history-complete",
+        "alert": "",
+        "connection": "synthetic-metadata-product-navigation"
+      },
+      "binary_sha256": "25ac610423ff39a8bf7c8eb5922994d1c74226982ddd67158d92ff0151853884",
+      "scope": "synthetic source metadata, native WebKit DOM/IPC, isolated data; no real account"
+    },
+    "native_assertions": 18,
+    "screenshot": ".tools/runtime/navigation-history-tag-tiles-2026-10-31/data/io.github.ChasYuan.animewallpaper/render-validation/viewer.png"
+  },
+  "ordinary_trial": {
+    "identity": {
+      "bytes": 27887528,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "b1f6b9390aa2d38fab6d04001abb0b5f461c5b524003ac67c273e5d4891faff4",
+      "version": "1.0.2",
+      "kind": "ordinary-native-release",
+      "features": [
+        "custom-protocol"
+      ],
+      "source_base_commit": "d689a7a5f74153bfa62d4e7ffb787bcf8930e622",
+      "source_snapshot": ".tools/snapshots/2026-10-31-v102-tag-tiles",
+      "appimage": false,
+      "scope": "current Linux x86_64 host, system GTK/WebKit libraries"
+    },
+    "run": ".tools/ordinary/1.0.2-tag-tiles-2026-10-31/run.sh",
+    "activation": "prepared; first launch backs up and activates after existing trial exits",
+    "rollback": ".tools/ordinary/1.0.2-tag-tiles-2026-10-31/rollback.sh"
+  },
+  "limits": [
+    "No AppImage",
+    "No Rust, database, IPC or dependencies changed; previous backend validation reused",
+    "Native layout and navigation use synthetic source metadata; not real account validation",
+    "Current ordinary trial window retained; new activation/backup pending"
+  ],
+  "source_sha256": {
+    "src/lib/ImageViewer.svelte": "e60510c9cbdef21d7a68290db1f8b13e04ba12612d6c00b9c1786067c518731c",
+    "src/app.css": "d584e84a25531893eb2a2705a1e1f9d6638aaebac96dc156576a6cb0fe3b4d19",
+    "scripts/webview-navigation-history.js": "b9536d7e30fb0b52bdfa57dba2eaa0313976b493d1b500adf835a43a783a40ca"
+  },
+  "launcher_correction": {
+    "cause": "prepared ordinary binary mistakenly named animewallpapers instead of required anime-wallpaper",
+    "binary_bytes_unchanged": true,
+    "activation": "run.sh completed; current points to 1.0.2-tag-tiles-2026-10-31",
+    "backup": {
+      "files": 726,
+      "databases": 5,
+      "verified": true
+    },
+    "ordinary_window_alive": true,
+    "ordinary_window_icon_matches": true,
+    "checkpoint_tests": 5,
+    "scope": "tests cover CLI backup, activation, launcher, rollback and retained later data; real user data only backed up, not rolled back"
+  }
+}

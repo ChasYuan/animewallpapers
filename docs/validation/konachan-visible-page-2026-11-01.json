@@ -1,0 +1,107 @@
+{
+  "date": "2026-11-01",
+  "title": "Konachan内嵌网页保持映射与后台脚本运行修正",
+  "feedback_evidence": "konachan-webpage-2026-11-01.json",
+  "authorization": "用户确认未手动关窗，拒绝浏览器扩展并要求继续内嵌方案",
+  "finding": "读取后hide窗口使实际WebKit文档进入hidden，动画帧停止；后续网页导航也在隐藏视图进行。此行为与可见浏览器不同，但未证明是全部源站重复挑战的根因",
+  "implementation": [
+    "读取完成／取消后不hide，保留映射并置底、取消焦点接收和降低自身窗口，不修改其他应用窗口",
+    "需要验证时取消置底并恢复焦点接收并正常显示窗口；不伪造可见性、指纹、User-Agent或通行材料",
+    "保留同一内嵌WebKit上下文及原网页／图片／缓存链路，不安装扩展或改变系统浏览器"
+  ],
+  "measurements": {
+    "before_fix": {
+      "visible": 16,
+      "after_hidden_600ms": 16,
+      "after_show": 32,
+      "after_keep_below": 48
+    },
+    "actual_park_window": {
+      "visible": 17,
+      "after_hidden_600ms": 17,
+      "after_show": 33,
+      "after_park": 49
+    },
+    "scope": "本地HTML及本机WebKitGTK真实GTK窗口测量；不访问源站或操作验证码，不外推挑战频率通过"
+  },
+  "checks": {
+    "default_library": {
+      "passed": 684,
+      "ignored": 16
+    },
+    "frontend_groups": 16,
+    "strict_clippy": "all-targets／all-features通过",
+    "native_webpage": {
+      "passed": 4,
+      "scope": "本地HTML／Cookie轮换／模拟挑战恢复／DOM边界"
+    },
+    "window_visibility": {
+      "passed": 1,
+      "actual_function": "park_window"
+    },
+    "ordinary_release": "通过",
+    "reused_full_integration": "网页版默认759／全特性799用于未改接口、存储、图片和Provider模型；本轮未重复完整集成",
+    "role_extra_arguments": "拒绝多余参数，stdout为空；不进入Tauri／数据库",
+    "fmt": "通过"
+  },
+  "trial": {
+    "launcher": ".tools/ordinary/konachan-visible-page-2026-11-01/run.sh",
+    "build": {
+      "bytes": 28328000,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "bc69ab5ecfc0d855425478bf3522755073784b0998ab45d934758d43e50d0803",
+      "version": "1.0.3"
+    },
+    "data": ".tools/ordinary/konachan-provider-2026-11-01/runtime",
+    "rollback": "退出本版，运行旧webpage/run.sh；同一schema／运行锁"
+  },
+  "pending": [
+    "后台窗口不显示界面／任务栏的呈现优化",
+    "正常退出、显式结束会话及重启恢复"
+  ],
+  "sources": [
+    "https://webkit.org/blog/8970/how-web-content-can-affect-power-usage/",
+    "https://developers.cloudflare.com/cloudflare-challenges/reference/supported-browsers/"
+  ],
+  "logs": {
+    "measure_before": {
+      "path": ".tools/runtime/konachan-visible-page-measure.log",
+      "sha256": "624d3b4b0c03fc656240862f44c34ad533d663860179816ccb5fdf23f3938b85"
+    },
+    "measure_after": {
+      "path": ".tools/runtime/konachan-visible-page-final-measure.log",
+      "sha256": "a1092fdd8a77d122e18447c156be7313d06c7b66087be1bce7b4f599f9a84e1e"
+    },
+    "native": {
+      "path": ".tools/runtime/konachan-visible-page-native.log",
+      "sha256": "98bc1678560fcd965c7b42382dbabbd67435ed084a7effceef5e8507776672b9"
+    },
+    "library": {
+      "path": ".tools/runtime/konachan-visible-page-library.log",
+      "sha256": "7b42427e1ce2a16f3410613def207b9b6c3ab10eecbf61e5d522ad17041cd695"
+    },
+    "frontend": {
+      "path": ".tools/runtime/konachan-visible-page-frontend.log",
+      "sha256": "15fc42a812066d37c8ca048db7e21cead518cc6352625b39dd659cc4599d5ff0"
+    },
+    "clippy": {
+      "path": ".tools/runtime/konachan-visible-page-clippy.log",
+      "sha256": "47a9847fbb79ae956305d6ac37715bf48d559064f66d94ce44baa475211ef92a"
+    },
+    "build": {
+      "path": ".tools/runtime/konachan-visible-page-build.log",
+      "sha256": "4a0120b2c57c90fece4a8a9778afd4e8f74a3eb9b6b9b91bd4c4948f92c5dbc8"
+    }
+  },
+  "user_feedback": {
+    "date": "2026-11-01",
+    "source": "用户回复bc69ab5e指定普通试用问题，未另附程序身份",
+    "answer": "可以了，这个是ok的",
+    "accepted_scope": "保持网页窗口映射、置底运行的内嵌方案在本次正常搜索／翻页通行试用中获用户确认，作为后续优化的成功基线",
+    "remaining_request": "后台不再显示额外界面／任务栏图标，仍在应用内保留浏览器运行",
+    "not_inferred": [
+      "长时间自然失效或永久免验证",
+      "重启恢复和其他平台验收"
+    ]
+  }
+}

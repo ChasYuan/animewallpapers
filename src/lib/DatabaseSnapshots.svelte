@@ -114,13 +114,9 @@
   onMount(()=>{dialog.showModal();void load();return()=>{closed=true;++revision;};});
 </script>
 <dialog bind:this={dialog} class="snapshot-panel" aria-labelledby="snapshot-title" onclose={onclose}>
-  <div class="panel-heading"><h2 id="snapshot-title">{text.snapshots}</h2><button data-action="close-snapshots" aria-label={text.close} onclick={()=>dialog.close()}>×</button></div>
+  <div class="panel-heading"><h2 id="snapshot-title" title={text.snapshotPrivacy}>{text.snapshots}</h2><button data-action="close-snapshots" aria-label={text.close} onclick={()=>dialog.close()}>×</button></div>
   {#if recoveryOnly}<p class="notice">{text.startupRecoveryFiles}</p>{/if}
-  <p class="notice">{text.snapshotHint}</p><p class="notice">{text.snapshotPrivacy}</p>
-  <p class="notice">{text.snapshotRehearsalHint}</p>
-  <p class="notice">{text.snapshotBackupHint}</p>
-  <p class="notice">{text.snapshotPreviewRehearsalHint}</p>
-  <div class="actions"><button data-action="create-snapshot" disabled={recoveryOnly||snapshotCreateBlocked} onclick={()=>{void create();}}>{text.snapshotCreate}</button><button data-action="refresh-snapshots" disabled={busy} onclick={()=>{message='';void load();}}>{text.refresh}</button><button data-action="open-snapshot-directory" disabled={busy||items.length+incomplete+unreadable===0} onclick={()=>{void openDirectory();}}>{text.snapshotOpenDirectory}</button></div>
+  <div class="actions"><button title={text.snapshotHint} data-action="create-snapshot" disabled={recoveryOnly||snapshotCreateBlocked} onclick={()=>{void create();}}>{text.snapshotCreate}</button><button data-action="refresh-snapshots" disabled={busy} onclick={()=>{message='';void load();}}>{text.refresh}</button><button data-action="open-snapshot-directory" disabled={busy||items.length+incomplete+unreadable===0} onclick={()=>{void openDirectory();}}>{text.snapshotOpenDirectory}</button></div>
   {#if busy}<p role="status">{text.snapshotWorking}</p>{/if}
   {#if error}<p role="alert" tabindex="-1" class="error" data-status="snapshot-operation-error">{error}</p>{/if}
   {#if snapshotListError}<p role="alert" tabindex="-1" class="error" data-status="snapshot-list-error">{text.snapshotListReadFailed} {snapshotListError}</p>{/if}
@@ -150,13 +146,12 @@
       </div>
     {/if}
     <button data-action="verify-snapshot" disabled={busy} onclick={()=>{void verify(item);}}>{text.snapshotVerify}</button>
-    <button data-action="rehearse-snapshot" disabled={busy} onclick={()=>{void rehearse(item);}}>{text.snapshotRehearse}</button>
-    <button data-action="backup-snapshot-previews" disabled={busy||recoveryOnly} onclick={()=>{void backupPreviews(item,true);}}>{text.snapshotBackupCreate}</button>
+    <button title={text.snapshotRehearsalHint} data-action="rehearse-snapshot" disabled={busy} onclick={()=>{void rehearse(item);}}>{text.snapshotRehearse}</button>
+    <button title={text.snapshotBackupHint} data-action="backup-snapshot-previews" disabled={busy||recoveryOnly} onclick={()=>{void backupPreviews(item,true);}}>{text.snapshotBackupCreate}</button>
     <button data-action="verify-snapshot-previews" disabled={busy} onclick={()=>{void backupPreviews(item,false);}}>{text.snapshotBackupVerify}</button>
-    <button data-action="rehearse-snapshot-previews" disabled={busy} onclick={()=>{void restorePreviews(item);}}>{text.snapshotPreviewRehearse}</button>
+    <button title={text.snapshotPreviewRehearsalHint} data-action="rehearse-snapshot-previews" disabled={busy} onclick={()=>{void restorePreviews(item);}}>{text.snapshotPreviewRehearse}</button>
     <button data-action="create-recovery-profile" disabled={profileCreateBlocked} onclick={()=>{void createProfile(item);}}>{text.recoveryCreate}</button>
-    <button data-action="create-database-recovery-profile" disabled={profileCreateBlocked} onclick={()=>{void createProfile(item,false);}}>{text.recoveryDatabaseCreate}</button>
-    <p class="notice">{text.recoveryDatabaseHint}</p>
+    <button title={text.recoveryDatabaseHint} data-action="create-database-recovery-profile" disabled={profileCreateBlocked} onclick={()=>{void createProfile(item,false);}}>{text.recoveryDatabaseCreate}</button>
     {#if previewBackup?.id===item.id}<div tabindex="-1" data-status="snapshot-preview-backup" data-snapshot-backup={item.id}>
       <p>{text.snapshotBackupIncluded}：<span data-count="included">{previewBackup.includedCount}</span> · {text.snapshotBackupOmitted}：<span data-count="omitted">{previewBackup.omittedCount}</span> · {previewBackup.bytes} B</p><p class="path">{previewBackup.path}</p><p class="notice">{text.snapshotSummaryHint}</p>
     </div>{/if}
@@ -167,7 +162,7 @@
   {#if profileListError}<p role="alert" tabindex="-1" class="error" data-status="snapshot-profiles-error">{text.profileListReadFailed} {profileListError}</p>{/if}
   {#if profileListError&&profilesReady}<p class="notice">{text.backupListStale}</p>{/if}
   <RecoverySelection profiles={profiles.items} disabled={busy} />
-  <h3>{text.recoveryProfiles}</h3><p class="notice">{text.recoveryHint}</p>
+  <h3 title={text.recoveryHint}>{text.recoveryProfiles}</h3>
   {#if profiles.incompleteCount||profiles.unreadableCount}<p data-status="recovery-unresolved">{text.snapshotIncomplete}：{profiles.incompleteCount} · {text.snapshotUnreadable}：{profiles.unreadableCount}</p>{/if}
   <ol data-recovery-profiles>{#each profiles.items as profile(profile.id)}<li data-recovery-profile={profile.id}>
     <strong>{new Date(profile.createdAt).toLocaleString()}</strong><p class="notice">{text.recoverySource}：{profile.sourceId}</p>

@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-31",
+  "version": "1.0.3",
+  "kind": "ui-detail-polish",
+  "source_base_commit": "be2791864ee8914f4dc1627d28177780944dc318",
+  "source_snapshot": ".tools/snapshots/2026-10-31-v103-detail-polish",
+  "source_sha256": {
+    "src/App.svelte": "6b03354ce7db157d5839655c058264f7c65f27ae5948912e2bbf26e6dfe26a27",
+    "src/app.css": "2fb6994559c40683e2025f86905ba80c908648678c54fa6f94e53842b6e9e7e2",
+    "src/lib/AccountLogin.svelte": "1b4278136c6096646d1b6c642c9f5c79da50e39c7b04e5cc8d1a41f1f474e820",
+    "src/lib/text.ts": "f71a3f3c234b1c7bb475910deb9c415e143da9bd52d81663257c1d631ce77718",
+    "src/lib/LocalFavorites.svelte": "0ed7eb91c9785dcdb164e1ee1f0c8dcd8296c84bc0b7b84d34886492dac70ade",
+    "src/lib/SearchHistory.svelte": "3a4bad7e9d3db865e5e2d5f8657d143e10b4d18ddd2b41e73b36d83fdd93607c",
+    "src/lib/ViewHistory.svelte": "d5500b70be368724a09fbae8d8bc766a5db7172a9b6faed60c826be5127e7e40",
+    "src/lib/DatabaseSnapshots.svelte": "b846e62813161abf91cdae1df37114e0412ed5ff97e8c4483e07851ed49c592b",
+    "src/lib/RecoverySelection.svelte": "f2a258424991915c21687aee3d9b22d843c698ef195e2517e12dd055f1b7e19e",
+    "src/lib/ImageViewer.svelte": "1b5f80800567ce94d2d8f20fc7daef714781129f17a0cb29326dd5cd23c572ba",
+    "src/lib/TagSearch.svelte": "b63b0c170e70472f0884d5865bb85c19ab75beab2e41161d628a32a6e4fa40a0",
+    "src/lib/SyncHistory.svelte": "534e39d70c84064210dac3bdb75a8a38b5d3ea3c5819788e4bcb7f96552d5c54"
+  },
+  "artifact": {
+    "bytes": 28036272,
+    "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+    "sha256": "327546b59c6d8eb63060f0fd7dea6c54c1a12d31ab413a4865b62438175ccd46",
+    "version": "1.0.3",
+    "kind": "ordinary-native-release",
+    "features": [
+      "custom-protocol"
+    ],
+    "schema_version": 20,
+    "cache_index_version": 2,
+    "source_base_commit": "be2791864ee8914f4dc1627d28177780944dc318",
+    "source_snapshot": ".tools/snapshots/2026-10-31-v103-detail-polish",
+    "appimage": false,
+    "scope": "current Linux x86_64 host; system GTK/WebKit",
+    "previous_trial": "1.0.3-tiles-cache-2026-10-31"
+  },
+  "checks": {
+    "frontend": "13 groups passed",
+    "final_svelte_check": "0 errors, 0 warnings",
+    "vite_build": "passed",
+    "ordinary_release": "custom-protocol; build-info hash/version checked",
+    "trial_checkpoint_unit": 5,
+    "launcher_syntax": "passed",
+    "native_startup": {
+      "alive": true,
+      "native_icon_matches": true,
+      "isolated_xdg": true
+    },
+    "rust_reused": {
+      "evidence": "docs/validation/ui-tiles-cache-1.0.3-2026-10-31.json",
+      "default_passed": 733,
+      "all_features_passed": 773,
+      "ignored_each": 13,
+      "fmt_and_clippy": "previous passed evidence reused; relevant Rust/migration hashes unchanged",
+      "verified_sha256": {
+        "src-tauri/src/lib.rs": "9706243571d54e2e1a7dee9da2c47a7facffd534f9e4cf4b5ae60c2c0efff626",
+        "src-tauri/src/resources.rs": "2eb9ebe67300badd35934cfd0685685ba046534bc8db6aae0205d4848d597276",
+        "src-tauri/src/resources/disk.rs": "7ca8b31424f693cc3c459b15a15e9f39077047ff95d75dc150f2e4230aed472b",
+        "src-tauri/src/resources/viewer.rs": "2d0290e5cbf8230da4f43a636e73b00240c09b1eb09b85f275fbb8ad42bbb7fd",
+        "src-tauri/src/storage.rs": "f28b8f55cdf20a1aa7dc014a769c2b0a5a51cad6efba0d309ae22e56b223d9fe",
+        "src-tauri/src/storage/viewed.rs": "a213e0b22ba694e1840107fcd7ca42233719ed7fbb923286060199cedbca956c",
+        "src-tauri/migrations/020-image-cache.sql": "5f25c85403662eb19bbdeb23e9dbb332380a35cd946ce20605015b8d50931c5f"
+      }
+    }
+  },
+  "native_synthetic": {
+    "engine": "system GTK3/WebKitGTK 2.54 X11, ephemeral browser context",
+    "method": "real product Svelte components; synthetic SVG images and mocked IPC; programmatic form/pointer events; actual native window resizing; no real credentials or remote writes",
+    "result": {
+      "done": true,
+      "baseline": false,
+      "passed": true,
+      "checks": 47,
+      "reused": true,
+      "retainedImages": 4,
+      "resizeAcquisitions": 11,
+      "scrollAcquisitions": 217,
+      "stats": {
+        "acquired": 260,
+        "released": 242,
+        "commands": {
+          "get_settings": 2,
+          "get_account_read_status": 5,
+          "get_login_persistence_notice": 4,
+          "get_saved_searches": 3,
+          "list_posts": 10,
+          "save_search": 10,
+          "acquire_preview": 260,
+          "checkpoint_navigation": 6,
+          "release_preview": 242,
+          "set_preview_priority": 99,
+          "connect_account_read": 3,
+          "disconnect_account_read": 1,
+          "cancel_account_read": 1,
+          "save_cache_limit": 1,
+          "save_display": 3,
+          "cancel_tag_suggestions": 2,
+          "cancel_requests": 1,
+          "change_saved_search": 4
+        },
+        "maxLeases": 30,
+        "lastDisplay": {
+          "theme": "dark",
+          "density": "compact",
+          "showInfo": false
+        },
+        "ratingPositions": {
+          "popular": {
+            "x": 253.1354217529297,
+            "y": 240,
+            "width": 190.21875,
+            "height": 42,
+            "top": 240,
+            "right": 443.3541717529297,
+            "bottom": 282,
+            "left": 253.1354217529297
+          },
+          "latest": {
+            "x": 253.1354217529297,
+            "y": 240,
+            "width": 190.21875,
+            "height": 42,
+            "top": 240,
+            "right": 443.3541717529297,
+            "bottom": 282,
+            "left": 253.1354217529297
+          }
+        }
+      },
+      "queue": {
+        "tasks": 0,
+        "waiting": 0,
+        "running": 0,
+        "ready": 0,
+        "cancelledRunning": 0,
+        "frameScheduled": false
+      },
+      "frames": {
+        "count": 317,
+        "p95": 17,
+        "over50": 0,
+        "max": 18
+      },
+      "headingHeight": 92.66667175292969
+    },
+    "accepted": [
+      "successful login closes dialog and does not issue cancellation",
+      "failed switch and inflight close retain authoritative read/cancel behavior",
+      "no online badge and no separate bookmark dialog",
+      "one click saves applied tag and width with bounded automatic name",
+      "inline bookmark rename, apply and delete",
+      "lost save reply creates once, reloads read-only, retains visible unknown-result warning",
+      "popular/latest retain same first rating DOM node with identical left/top/width/height",
+      "settings informational paragraphs removed and title hint attributes present",
+      "existing resize/refresh preview, keyboard, popover and preference restoration regressions"
+    ],
+    "raw_directory": ".tools/runtime/ui-103-detail",
+    "harness_sha256": {
+      "main.js": "cd0fca11ff4bf4c350cac555cd399afdc4326ddee559335f7e608b8b7b5b432f",
+      "run.py": "01cf9602927dca770f3a4ef894bdcb863b10c7977a019b8b2f6dd5b8c9cfc2cb"
+    },
+    "capture": ".tools/runtime/ui-103-detail/bookmarks.png",
+    "layout_note": "initial flex layout had a rating coordinate shift; fixed-column grid passed actual coordinate equality. Raw scroll acquisition total also includes later remounts and bookmark operations; no performance speedup claim."
+  },
+  "trial": {
+    "entry": "/home/shirushi/Projects/animewallpaper/.tools/ordinary/1.0.3-detail-polish-2026-10-31/run.sh",
+    "rollback": "/home/shirushi/Projects/animewallpaper/.tools/ordinary/1.0.3-detail-polish-2026-10-31/rollback.sh",
+    "previous": "1.0.3-tiles-cache-2026-10-31",
+    "active_pointer_unchanged": "1.0.3-tiles-cache-2026-10-31",
+    "activation": "not performed; user window kept running",
+    "migration": "none this round; business schema20, cache index2; same settings and data directory"
+  },
+  "limits": [
+    "Real credentials/wallet persistence, physical pointer tooltip display and real-source long browsing not tested here",
+    "Native UI uses mocked IPC and generated images, not a live account or site acceptance result",
+    "Historical GUI scripts for the removed separate bookmark panel were not rerun as this new UI acceptance",
+    "No 1.0.3 AppImage, public release, commit, tag or push"
+  ],
+  "preserved_user_changes": [
+    "unused src-tauri/icons/icon.png deletion"
+  ]
+}

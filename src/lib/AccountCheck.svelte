@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { siteCapability } from './capabilities.svelte.ts';
   import { onMount, onDestroy } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
   import type { Site } from './contracts';
@@ -29,7 +30,7 @@
   function changeSite() { changeScope(); usernameInput.value = ''; }
   async function check(event: SubmitEvent) {
     event.preventDefault();
-    if (busy || site !== 'yandere') return;
+    if (busy || !siteCapability(site).accountRead) return;
     const current = nextIdentityCheck(); generation = current;
     busy = true; error = ''; report = null; collectionReport = null;
     // 密码不进入响应式状态；invoke完成参数序列化后立即清空DOM。
@@ -61,9 +62,9 @@
     <label>{text.site}<select data-setting="account-site" bind:value={site} disabled={busy} onchange={changeSite}><option value="yandere">yande.re</option><option value="konachan" disabled>Konachan · 暂不可用</option></select></label>
     <label>{text.accountCheckScope}<select data-setting="account-scope" bind:value={scope} disabled={busy} onchange={changeScope}><option value="identity">{text.accountCheckSubmit}</option><option value="collection">{text.accountCollectionSubmit}</option><option value="semantics">{text.accountSemanticsSubmit}</option></select></label>
     {#if site === 'konachan'}<p role="status" class="notice">{text.accountSiteUnavailable}</p>{/if}
-    <label>{text.accountUsername}<input bind:this={usernameInput} data-setting="account-username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="128" required disabled={busy || site !== 'yandere'} /></label>
-    <label>{text.accountPassword}<input bind:this={passwordInput} data-setting="account-password" type="password" autocomplete="off" maxlength="1024" required disabled={busy || site !== 'yandere'} /></label>
-    <button type="submit" data-action="check-account" disabled={busy || site !== 'yandere'}>{busy ? text.accountChecking : scope === 'semantics' ? text.accountSemanticsSubmit : scope === 'collection' ? text.accountCollectionSubmit : text.accountCheckSubmit}</button>
+    <label>{text.accountUsername}<input bind:this={usernameInput} data-setting="account-username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="128" required disabled={busy || !siteCapability(site).accountRead} /></label>
+    <label>{text.accountPassword}<input bind:this={passwordInput} data-setting="account-password" type="password" autocomplete="off" maxlength="1024" required disabled={busy || !siteCapability(site).accountRead} /></label>
+    <button type="submit" data-action="check-account" disabled={busy || !siteCapability(site).accountRead}>{busy ? text.accountChecking : scope === 'semantics' ? text.accountSemanticsSubmit : scope === 'collection' ? text.accountCollectionSubmit : text.accountCheckSubmit}</button>
     {#if busy}<button type="button" data-action="cancel-account" onclick={cancel}>{text.cancel}</button>{/if}
   </form>
   {#if error}<p role="alert" class="error">{error}</p>{/if}

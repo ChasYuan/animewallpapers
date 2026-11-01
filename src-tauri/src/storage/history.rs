@@ -234,7 +234,7 @@ pub(super) fn read(connection: &Connection) -> Result<Vec<SearchHistory>, AppErr
         let invalid = || AppError::new("storage_contract", "查询历史结构无效，原记录已保留");
         let spec: SearchSpec = serde_json::from_str(&json).map_err(|_| invalid())?;
         let spec = spec.normalized().map_err(|_| invalid())?;
-        spec.validate_list_capability().map_err(|_| invalid())?;
+        crate::sites::validate_query(&spec).map_err(|_| invalid())?;
         if id <= 0 || spec.page != 1 {
             return Err(invalid());
         }

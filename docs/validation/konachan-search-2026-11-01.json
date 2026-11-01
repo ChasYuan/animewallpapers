@@ -1,0 +1,76 @@
+{
+  "date": "2026-11-01",
+  "title": "Konachan高级搜索实现与待验边界",
+  "status": "offline_passed_live_search_unverified",
+  "candidate": {
+    "bytes": 28187304,
+    "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+    "sha256": "ced497674636ff82c8d872103d1a5f4906b3f3391123259f54039f756b335b08",
+    "version": "1.0.3"
+  },
+  "entry": "bash scripts/run-konachan-search-trial.sh",
+  "daily_entry_unchanged": "bash scripts/run-konachan-app-window-trial.sh",
+  "implemented": [
+    "width/height/aspect/aggregate score ranges",
+    "score and area ascending/descending",
+    "landscape descending and oldest first",
+    "literal tags, rating, composite query and pagination",
+    "source result range and order validation without local resorting"
+  ],
+  "still_closed": [
+    "completion",
+    "dates and period ranking",
+    "random",
+    "uploader",
+    "high definition and downloads",
+    "accounts and writeback"
+  ],
+  "official_syntax_source": "https://konachan.com/help/cheatsheet",
+  "checks": {
+    "frontend_tools": "18 groups passed; includes typecheck",
+    "rust_default": "763 passed, 14 ignored",
+    "rust_all_features": "803 passed, 14 ignored",
+    "fmt": "passed",
+    "strict_clippy": "passed all targets all features",
+    "ordinary_release": "passed locked offline; no smoke/account-write features",
+    "host": "2 Python and 17 Node tests passed",
+    "packaging": "8 passed"
+  },
+  "live_search": {
+    "official_electron_43_8_6": "first query returned host_reply failure, no usable rows",
+    "existing_system_electron_43_8_6": "first query returned host_reply failure, no usable rows",
+    "limitations": "Cannot classify the reply failure as network or challenge from retained diagnostics; no query matrix pass or ordinary GUI acceptance. No automatic retries after these different-runtime attempts. No account or write operations."
+  },
+  "runtime_preparation": {
+    "archive_sha256": "1c657678e0701c5d55b18a3fe18cd9e8a0a375c976292fbfb8406ab13a763402",
+    "official_version": "43.8.6",
+    "bundled_files": 74,
+    "elf_glibc_max": "2.25",
+    "local_kde_wayland": "synthetic parse and visibility passed; sandbox true, NoNewPrivs=1, Seccomp=2, separate user namespace",
+    "jammy_missing": [
+      "libnspr4.so",
+      "libnss3.so",
+      "libnssutil3.so",
+      "libsmime3.so",
+      "libasound.so.2"
+    ],
+    "formal_appimage": "not built or accepted"
+  },
+  "source_sha256": {
+    "src-tauri/src/providers/konachan.rs": "b3c7850b6a9bd619e4cf917c9eeddceb9a5a570afffcef42516a32b9c1bc8919",
+    "src-tauri/src/providers/konachan/native.rs": "3654e4ae6723a55af23c9ccbd9ded8b29fe7a0855a2998406d905dbb4e5caca1",
+    "src-tauri/src/sites.rs": "66bfad765904c109eefc7b6b28e9b2f0fcf28bdf0fdfb48e8e836e2e5e5d51fa",
+    "src-tauri/src/site_access/electron_host.cjs": "b11f27c58d9edbd58c6825a2c9ad66ae5121759a7337b4550c6d8963809cd1fc",
+    "src-tauri/src/site_access/webpage_snapshot.js": "552406a7a203c3c49ae27af7e317f8f2eb76d3cfda69efe4b762c7be8441f754",
+    "src/lib/fixtures/backend-contract.json": "cd4b0986b33ffdbe4f0c6891995b3447c1a68e1e9b5e2bab9e735ba55244af44"
+  },
+  "logs": [
+    ".tools/runtime/konachan-search-offline.log",
+    ".tools/runtime/konachan-search-rust-default.log",
+    ".tools/runtime/konachan-search-rust-all.log",
+    ".tools/runtime/konachan-search-clippy-final.log",
+    ".tools/runtime/konachan-search-release.log",
+    ".tools/runtime/konachan-search-real.log",
+    ".tools/runtime/konachan-search-baseline-host.log"
+  ]
+}

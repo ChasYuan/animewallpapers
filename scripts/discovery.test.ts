@@ -1,3 +1,4 @@
+import './install-backend-capabilities.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calendarDate, popularDiscovery, rankedDiscovery, discoveryLabel, dateInput, siteToday, rankingToday } from '../src/lib/discovery.ts';

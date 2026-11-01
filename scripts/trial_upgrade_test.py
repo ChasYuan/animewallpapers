@@ -9,6 +9,15 @@ import measure_trial_upgrade as upgrade
 
 
 class TrialUpgradeTests(unittest.TestCase):
+    def test_readiness_keeps_old_schema_explicit_and_requires_current_candidate_schema(self):
+        with tempfile.TemporaryDirectory(prefix='animewallpaper-upgrade-schema-') as root:
+            path=Path(root)/'test.sqlite3'
+            for version in (0,19,20,21):
+                with sqlite3.connect(path) as db:
+                    db.execute('PRAGMA user_version='+str(version))
+                self.assertEqual(upgrade.database_ready(path),version==20)
+                self.assertEqual(upgrade.database_ready(path,(19,20)),version in (19,20))
+
     def personal_fixture(self):
         db=sqlite3.connect(':memory:');self.addCleanup(db.close)
         db.execute('PRAGMA foreign_keys=ON')

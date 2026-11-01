@@ -67,7 +67,7 @@
 
 {#if status?.supported !== false}
   <section data-recovery-selection>
-    <h3>{text.selectionTitle}</h3><p class="notice">{text.selectionHint}</p>
+    <h3 title={text.selectionHint}>{text.selectionTitle}</h3>
     <button data-action="refresh-recovery-selection" disabled={busy||disabled} onclick={()=>{void load();}}>{text.refresh}</button>
     {#if status}
     <p data-status="selection-current">{text.selectionCurrent}：{status.blocked?text.selectionBlocked:label(status.currentProfileId)}</p>

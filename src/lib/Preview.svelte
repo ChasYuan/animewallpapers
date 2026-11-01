@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { convertFileSrc, invoke, isTauri } from '@tauri-apps/api/core';
   import { text } from './text';
-  import { createPreviewLoader, PreviewLoadError, PreviewPriorityDispatch, previewFailure, previewReadFailure, type PreviewFailure } from './preview';
+  import { createPreviewLoader, loadPreviewImage, PreviewLoadError, PreviewPriorityDispatch, previewFailure, previewReadFailure, type PreviewFailure } from './preview';
   import { previewQueue, type PreviewJob } from './preview-queue';
   import type { PreviewPriority, ViewerVariant } from './contracts';
 
@@ -44,7 +44,7 @@
         if (requestedLeaseOnly) return;
         const target = image;
         if (!target) throw new Error('预览卡片已卸载');
-        // 同一个 DOM 图片负责加载、显式解码和展示，不另建重复图片。
+        // 同一个 DOM 图片负责加载和异步展示，不另建重复图片。
         const displayedResource = import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1'
           ? window.__ANIMEWALLPAPER_RESOURCE_URI__?.(value) ?? value : value;
         const originalSource = convertFileSrc(displayedResource, 'preview');
@@ -53,13 +53,17 @@
         try {
           if (import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' && window.__ANIMEWALLPAPER_LOAD_IMAGE__)
             await window.__ANIMEWALLPAPER_LOAD_IMAGE__(target, source, signal);
-          else { target.src = source; await target.decode(); }
+          else await loadPreviewImage(target, source, signal, requestedVariant !== null ? 60_000 : 30_000);
         }
-        catch {
-          // decode异常也可能是Rust读取失败；租约释放前只取固定分类，不重复网络请求。
+        catch (cause) {
+          if (signal.aborted) throw new PreviewLoadError('resource_denied');
+          // 显示异常也可能是 Rust 读取失败；租约释放前只取固定分类，不重复网络请求。
           let kind: PreviewFailure;
-          try { kind = previewReadFailure(await invoke<unknown>('get_preview_failure', { resource: value })); }
-          catch (cause) { kind = previewFailure(cause); }
+          try {
+            const readFailure = await invoke<unknown>('get_preview_failure', { resource: value });
+            kind = readFailure === null && cause instanceof PreviewLoadError ? cause.kind : previewReadFailure(readFailure);
+          }
+          catch (readError) { kind = previewFailure(readError); }
           throw new PreviewLoadError(kind);
         }
       },

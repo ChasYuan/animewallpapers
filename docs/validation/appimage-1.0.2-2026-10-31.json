@@ -1,0 +1,260 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-31",
+  "version": "1.0.2",
+  "kind": "personal-formal-appimage",
+  "manifest": {
+    "schema_version": 1,
+    "product": "animewallpapers",
+    "version": "1.0.2",
+    "channel": "release",
+    "scope": "personal local delivery; private repository; no public Release",
+    "date": "2026-10-31",
+    "architecture": "x86_64",
+    "file": "animewallpapers-1.0.2-x86_64.AppImage",
+    "appimage": {
+      "bytes": 85871096,
+      "sha256": "7e581cccc9de118596c4801978ae57d943e9f031d58c55e6c17799d62ed17ec5",
+      "embedded_binary_sha256": "6dc6bcc827b538c0f01e5591bb5bb1c73f529a8a4cb05f6242a522f50fc901bb"
+    },
+    "running_build": {
+      "bytes": 27737160,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "6dc6bcc827b538c0f01e5591bb5bb1c73f529a8a4cb05f6242a522f50fc901bb",
+      "version": "1.0.2"
+    },
+    "sources": {
+      "file": "third-party-sources-1.0.2.tar.zst",
+      "bytes": 450095863,
+      "sha256": "7985a39e04d18d9846c84337ea50888ba9c67398b948793ac0470cf5ac5b78b7",
+      "files_verified": 499
+    },
+    "ordinary_release": true,
+    "build": {
+      "userspace": "Ubuntu 22.04",
+      "cpu_target": "x86-64",
+      "gtk": "3.24.52",
+      "tracker3": false,
+      "runtime_commit": "fedfad51acc2860b2916a1eef32ba4a500ff31ef",
+      "images": {
+        "builder": "ef733e23ce689685c2b039cef0661cc5e7f446cc0515a1340dd706dd4bbb7a11",
+        "test": "f7362aa958c3a2483a9dd67d339900e5600bfe4bbbf69116e6b6f3858724a9e4"
+      },
+      "source_state": "uncommitted source snapshot; compiled src/scripts match checked separately from final documentation updates",
+      "source_snapshot": ".tools/snapshots/2026-10-31-appimage-1.0.2-formal",
+      "source_snapshot_sha256": "c71f7dc17a9bbdca9fb07df57457d434c209ae87be9c30951264803877942d62",
+      "compiled_source_files_verified": 617,
+      "frontend_files_identical_to_native_validation": 4,
+      "compression": "zstd"
+    },
+    "compatibility": {
+      "glibc_minimum": "2.35",
+      "glibcxx_minimum": "3.4.30",
+      "standard_desktop_libraries": "See bundle-audit.json system_libraries",
+      "validated": [
+        "ubuntu_22_04_xvfb_extract",
+        "kde_wayland_fuse",
+        "kde_x11_extract"
+      ]
+    },
+    "bundle_audit": {
+      "elf_files": 169,
+      "ubuntu_binary_and_resource_packages": 143,
+      "ubuntu_source_packages": 86,
+      "audited_regular_files": 493,
+      "links": 31,
+      "failures": [],
+      "excluded": [
+        "TinySPARQL",
+        "Tracker typelib",
+        "TIFF loader",
+        "JBIG"
+      ]
+    },
+    "limitations": [
+      "GNOME, macOS and other distributions not exercised",
+      "Native synthetic UI and wallet-helper roundtrip do not replace real-account restart/lock/denial tests",
+      "Full physical input/IME, native downloads/open/recovery and long-duration use remain follow-up scopes",
+      "Store artwork has no separate redistribution license; personal/private scope retained",
+      "No repository tag, merge or public GitHub Release created"
+    ]
+  },
+  "checks": {
+    "frontend_tools": "16 groups passed; svelte-check 0 errors/0 warnings",
+    "rust_default": {
+      "passed": 727,
+      "failed": 0,
+      "ignored": 13
+    },
+    "rust_all_features": {
+      "passed": 767,
+      "failed": 0,
+      "ignored": 13
+    },
+    "fmt": "passed",
+    "strict_clippy": "passed; existing vendored glib lifetime warnings retained",
+    "packaging_tests": 6,
+    "numbered_pages_input": {
+      "passed": true,
+      "binary_sha256": "618c9a0c45b147e7cb712cab71798e6ffa02c058b90168674b3c9eb4db22b85d",
+      "scope": "synthetic pages; native WebKit DOM and own-PID X11 icon; isolated XDG",
+      "native_titlebar_icon_matches_tile": true,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 23,
+        "decoded": 0,
+        "stage": "numbered-pages-complete",
+        "alert": "",
+        "connection": "synthetic-numbered-pagination"
+      },
+      "exit_code": 0
+    },
+    "navigation_viewer_and_directory": {
+      "mode": "navigation-history",
+      "case": "navigation-history",
+      "passed": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "receipt": {
+        "passed": true,
+        "mode": "live",
+        "posts": 28,
+        "decoded": 0,
+        "stage": "navigation-history-complete",
+        "alert": "",
+        "connection": "synthetic-metadata-product-navigation"
+      },
+      "binary_sha256": "618c9a0c45b147e7cb712cab71798e6ffa02c058b90168674b3c9eb4db22b85d",
+      "scope": "synthetic source metadata, native WebKit DOM/IPC, isolated data; no real account"
+    },
+    "packaged_wallet_helper": {
+      "scope": "packaged helper; synthetic isolated wallet item only; no real account or source writeback",
+      "store": true,
+      "lookup": true,
+      "clear": true,
+      "passed": true
+    },
+    "extraction": {
+      "passed": true,
+      "ordinary_release": true,
+      "identity": {
+        "bytes": 27737160,
+        "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+        "sha256": "6dc6bcc827b538c0f01e5591bb5bb1c73f529a8a4cb05f6242a522f50fc901bb",
+        "version": "1.0.2"
+      },
+      "audited_files": 493,
+      "links": 31,
+      "wallet_helper_identical_to_roundtrip_test": true,
+      "failures": []
+    },
+    "source_archive": {
+      "passed": true,
+      "verified_files": 499,
+      "manifest_matches_archive": true,
+      "failures": []
+    },
+    "compiled_source_match": {
+      "checked_files": 617,
+      "failures": [],
+      "user_deleted_icon_absent_in_both": true
+    },
+    "frontend_match": {
+      "passed": true,
+      "files": 4,
+      "sha256": {
+        "index.html": "6701e1ebf42ae6d24073f5bed91e4847bc2a3dec2c424179149e0d3719910461",
+        "assets/index-B5OillOY.js": "6219a407b868431362016ddf42a283e7250dbbcb77918f9fa03bd0366c17b00a",
+        "assets/brand-tile-Dp_dGOaF.png": "4a1bf550560a288cc93eca1f53dc01307818909894f692131f87e725f7ec9d74",
+        "assets/index-C0LJXev_.css": "ee1cada75b5cd74bd0753aef7f8b718138e3a396b991aaf6d448d963939111a7"
+      }
+    },
+    "ubuntu_22_04_xvfb_extract": {
+      "mode": "extract",
+      "backend": "x11",
+      "image": "/workspace/.tools/release-evidence/delivery/animewallpapers-1.0.2-x86_64.AppImage",
+      "image_sha256": "7e581cccc9de118596c4801978ae57d943e9f031d58c55e6c17799d62ed17ec5",
+      "isolated_xdg": "/workspace/.tools/release-evidence/probe-jammy-delivery",
+      "alive_after_20s": true,
+      "processes": [
+        "WebKitNetworkPr",
+        "animewallpapers",
+        "anime-wallpaper",
+        "WebKitWebProces"
+      ],
+      "unreadable_process_maps": [],
+      "tracker_loaded": false,
+      "window_created": true,
+      "window_visible": true,
+      "database_checks": {
+        "data/io.github.ChasYuan.animewallpaper/wallpaper.sqlite3": "ok",
+        "cache/io.github.ChasYuan.animewallpaper/previews-v1/index.sqlite3": "ok"
+      },
+      "image_unchanged": true,
+      "passed": true
+    },
+    "kde_wayland_fuse": {
+      "mode": "fuse",
+      "backend": "wayland",
+      "image": "/home/shirushi/Projects/animewallpaper/.tools/appimage-build/work/.tools/release-evidence/delivery/animewallpapers-1.0.2-x86_64.AppImage",
+      "image_sha256": "7e581cccc9de118596c4801978ae57d943e9f031d58c55e6c17799d62ed17ec5",
+      "isolated_xdg": "/home/shirushi/Projects/animewallpaper/.tools/appimage-build/probe-v102-delivery-kde-wayland-fuse",
+      "alive_after_20s": true,
+      "processes": [
+        "anime-wallpaper",
+        "WebKitWebProces",
+        "WebKitNetworkPr"
+      ],
+      "unreadable_process_maps": [],
+      "tracker_loaded": false,
+      "database_checks": {
+        "cache/io.github.ChasYuan.animewallpaper/previews-v1/index.sqlite3": "ok",
+        "data/io.github.ChasYuan.animewallpaper/wallpaper.sqlite3": "ok"
+      },
+      "image_unchanged": true,
+      "passed": true
+    },
+    "kde_x11_extract": {
+      "mode": "extract",
+      "backend": "x11",
+      "image": "/home/shirushi/Projects/animewallpaper/.tools/appimage-build/work/.tools/release-evidence/delivery/animewallpapers-1.0.2-x86_64.AppImage",
+      "image_sha256": "7e581cccc9de118596c4801978ae57d943e9f031d58c55e6c17799d62ed17ec5",
+      "isolated_xdg": "/home/shirushi/Projects/animewallpaper/.tools/appimage-build/probe-v102-delivery-kde-x11-extract",
+      "alive_after_20s": true,
+      "processes": [
+        "animewallpapers",
+        "WebKitNetworkPr",
+        "WebKitWebProces",
+        "anime-wallpaper"
+      ],
+      "unreadable_process_maps": [],
+      "tracker_loaded": false,
+      "database_checks": {
+        "cache/io.github.ChasYuan.animewallpaper/previews-v1/index.sqlite3": "ok",
+        "data/io.github.ChasYuan.animewallpaper/wallpaper.sqlite3": "ok"
+      },
+      "image_unchanged": true,
+      "passed": true
+    }
+  },
+  "delivery": "releases/1.0.2/",
+  "materials": {
+    "checksum_entries": 186,
+    "source_files_verified": 499,
+    "licenses": "releases/1.0.2/licenses/",
+    "source_manifest": "releases/1.0.2/SOURCE-MANIFEST.json",
+    "source_archive_sha256": "7985a39e04d18d9846c84337ea50888ba9c67398b948793ac0470cf5ac5b78b7"
+  },
+  "raw_evidence_root": ".tools/appimage-build/work/.tools/release-evidence",
+  "formal_scope": "Linux x86_64 personal local delivery, private source/record sync; no public release/tag/merge",
+  "build_notes": [
+    "Reused locked project Podman images and caches; host libraries/sysctl unchanged",
+    "Tauri CLI watch limit avoided by ordinary custom-protocol cargo build and 486-file baseline verification",
+    "Initial xz attempt rejected by bundled mksquashfs; successful final packaging uses its supported zstd",
+    "Final upgrade documentation was incorporated before delivery artifact probes; first candidate probe hashes retained as history",
+    "User local deletion of unused src-tauri/icons/icon.png preserved outside commit"
+  ],
+  "preserved_user_data": "All package probes used fresh XDG; current trial/formal data not migrated or overwritten"
+}

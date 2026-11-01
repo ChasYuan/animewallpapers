@@ -1,0 +1,213 @@
+{
+  "date": "2026-10-31",
+  "title": "Konachan有限元数据后单张匿名Rust预览候选",
+  "prerequisite": {
+    "evidence": "konachan-bounded-reading-2026-10-31.json",
+    "source": "用户V2反馈",
+    "reading_passed": true,
+    "distinct_post_ids": [
+      410288,
+      410286
+    ],
+    "exact_tag_count": 1
+  },
+  "implementation": [
+    "原生窗口及元数据传输保持现有实现，新增独立用户按钮，一次匿名Rust预览，不迁移Cookie",
+    "候选只来自固定第一页元数据：HTTPS精确konachan.com、已观测分片MD5 JPEG路径、无凭据／端口／查询／片段；完整URL不进入报告",
+    "复用providers::client／preview及512KiB读取上限、ImageBudget、downloads JPEG解码器；解码前检查JPEG标记和正尺寸，每边≤512；这是实验预算，不是所有预览契约",
+    "独立previewResult保留明确挑战，不覆盖readingPassed；不跟随重定向、自动重试或切换传输，关闭／角色超时中止请求，迟到不更新",
+    "不存图、不新增IPC或普通资源许可，正式浏览／账号仍关闭"
+  ],
+  "checks": {
+    "default": {
+      "passed": 764,
+      "ignored": 18
+    },
+    "frontend_tools_groups": 16,
+    "all_features": {
+      "passed": 804,
+      "ignored": 18
+    },
+    "strict_clippy_all_targets_all_features": true,
+    "fmt": true,
+    "ordinary_release_build": true,
+    "extra_cli_arguments_rejected": true,
+    "launcher_bash_syntax": true,
+    "ordinary_build_identity_verified": true
+  },
+  "pending": [
+    "原生元数据接入正式Provider的生命周期、取消／代次、分页及会话失效恢复",
+    "All搜索、补全、普通浏览和资源调度整合",
+    "账号及写回独立契约",
+    "AppImage及其他平台验收"
+  ],
+  "limits": [
+    "用户V2结果只证明有限元数据与精确标签；未据此认定图片或账号通行",
+    "独立浏览器调研被挑战阻挡，未操作验证码；该现象不能推断Rust图片请求结果",
+    "JPEG解码复用现有容错解码器，解码成功不保证所有损坏均可检出；未声明像素呈现、持久缓存或下载验收"
+  ],
+  "native_local_callbacks": {
+    "passed": 1,
+    "cases": [
+      {
+        "bad_tag": false,
+        "preview_challenge": false,
+        "metadata_requests": 4,
+        "preview_requests": 1,
+        "preview_outcome": "jpeg_validated_in_rust",
+        "normal_close": true
+      },
+      {
+        "bad_tag": true,
+        "preview_challenge": false,
+        "metadata_requests": 4,
+        "preview_requests": 0,
+        "outcome": "tag_contract",
+        "normal_close": true
+      },
+      {
+        "bad_tag": false,
+        "preview_challenge": true,
+        "metadata_requests": 4,
+        "preview_requests": 1,
+        "preview_outcome": "challenge",
+        "reading_passed_preserved": true,
+        "normal_close": true
+      }
+    ],
+    "source_requests": 0,
+    "captcha_automated": false,
+    "browser_synthetic_cookie_requests": 4,
+    "rust_preview_cookie_sent": false,
+    "ordinary_runtime_target_override": false,
+    "log": ".tools/runtime/konachan-preview-native-release.log",
+    "log_sha256": "0696a79cd2c1242a0b31051816371715b802d73f935f656c8a4d654bee13ef54",
+    "initial_test_setup_failure": "首次Debug测试二进制390739984字节，超出既有256MiB程序身份读取上限，GTK尚未启动即停止；改用项目既有Release测试配置通过，未放宽生产限额。"
+  },
+  "trial": {
+    "entry": ".tools/ordinary/konachan-preview-2026-10-31/run.sh",
+    "build": {
+      "bytes": 28816912,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "b1095dd55329799a25317209f15d4c67dd4c496f8f051a424b067f02ccd6d08d",
+      "version": "1.0.3"
+    },
+    "role": "--konachan-bounded-probe",
+    "formal_release": false,
+    "normal_main_capabilities_opened": false,
+    "source_snapshot": ".tools/snapshots/2026-10-31-konachan-preview",
+    "data": "独立runtime/{data,config,cache}；元数据逐步读取后删除临时文件，图片只在有界内存校验，无业务库或图片保存",
+    "rollback": "关闭角色，使用正式1.0.3；旧V1/V2保留",
+    "gui_scope": "交付时：Release原生测试已运行同一角色实际窗口／回调；普通候选只核对构建、CLI和身份，真实源站预览未验；后续真实结果单列user_feedback，不将模拟或CLI核对作为源站证明。"
+  },
+  "user_feedback": {
+    "source": "用户粘贴V3完整脱敏JSON；程序摘要匹配交付，非代理直接网络复现",
+    "result": {
+      "apiRequested": true,
+      "apiStatus": 200,
+      "bodyBytes": 1285,
+      "build": {
+        "bytes": 28816912,
+        "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+        "sha256": "b1095dd55329799a25317209f15d4c67dd4c496f8f051a424b067f02ccd6d08d",
+        "version": "1.0.3"
+      },
+      "cookieExported": false,
+      "deniedNavigation": 0,
+      "distinctPosts": true,
+      "ephemeral": true,
+      "fileLimitBytes": 2097152,
+      "metadataReadable": true,
+      "networkProcessLimited": true,
+      "outcome": "reading_sequence_complete",
+      "postsChecked": 1,
+      "protocol": "KONACHAN_BOUNDED_NATIVE_V3",
+      "readingPassed": true,
+      "readingRequested": true,
+      "readingSteps": [
+        {
+          "bodyBytes": 1285,
+          "observation": {
+            "postId": 410288,
+            "postsChecked": 1,
+            "preview": {
+              "credentialsPresent": false,
+              "customPort": false,
+              "fragmentPresent": false,
+              "host": "konachan.com",
+              "https": true,
+              "layout": "sharded-md5-jpeg",
+              "queryPresent": false,
+              "route": "data-preview"
+            },
+            "step": "pageOne",
+            "tagCount": null
+          },
+          "receivedBytes": 1285,
+          "step": "pageOne"
+        },
+        {
+          "bodyBytes": 1285,
+          "observation": {
+            "postId": 410286,
+            "postsChecked": 1,
+            "preview": {
+              "credentialsPresent": false,
+              "customPort": false,
+              "fragmentPresent": false,
+              "host": "konachan.com",
+              "https": true,
+              "layout": "sharded-md5-jpeg",
+              "queryPresent": false,
+              "route": "data-preview"
+            },
+            "step": "pageTwo",
+            "tagCount": null
+          },
+          "receivedBytes": 1285,
+          "step": "pageTwo"
+        },
+        {
+          "bodyBytes": 73,
+          "observation": {
+            "postId": null,
+            "postsChecked": 0,
+            "preview": null,
+            "step": "exactTag",
+            "tagCount": 1
+          },
+          "receivedBytes": 73,
+          "step": "exactTag"
+        }
+      ],
+      "receivedBytes": 73,
+      "requestsStarted": 4,
+      "previewCandidateReady": true,
+      "previewLimitBytes": 524288,
+      "previewRequested": true,
+      "previewResult": {
+        "observation": {
+          "bodyBytes": 20207,
+          "height": 210,
+          "jpegDecoded": true,
+          "width": 300
+        },
+        "outcome": "jpeg_validated_in_rust"
+      },
+      "previewTransport": "anonymousRust"
+    },
+    "interpretation": "完整.com原生会话内四次固定元数据读取通过；第一页410288的匿名Rust预览20207字节、300×210，JPEG解码成功，未导出浏览器Cookie。确认元数据原生传输＋预览匿名Rust传输的有限组合可行，不代表All搜索、资源呈现／缓存／保存、账号或长期会话通过。",
+    "received_date": "2026-11-01"
+  },
+  "integration_decision": {
+    "metadata": "保留浏览器会话的有界原生传输，由Rust Provider校验；不再搬运Cookie到reqwest",
+    "preview": "优先复用现有Rust匿名HTTP、资源许可、调度／取消和缓存链路；不新增浏览器图片传输",
+    "capabilities": "普通能力仍关闭，受控实验成功不能直接签发普通Resources或账号许可",
+    "next_acceptance": [
+      "结构化SearchSpec的完整.com All列表与标签搜索契约",
+      "原生会话接入Provider的请求关联、有界响应、取消／代次和关闭／挑战恢复",
+      "沿现有Resources签发、显示及缓存预览，不传图片Base64或原始源站URL到UI",
+      "账号稳定身份与写回单独验证，不由公开读取推断"
+    ]
+  }
+}
