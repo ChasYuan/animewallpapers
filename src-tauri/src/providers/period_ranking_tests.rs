@@ -71,7 +71,10 @@ fn ranked_period_routes_use_date_score_and_real_paging() {
     assert!(invalid.validate().is_err());
     invalid.direction = Direction::Desc;
     invalid.site = Site::Konachan;
-    assert!(invalid.validate_list_capability().is_err());
+    assert_eq!(
+        crate::sites::validate_query(&invalid).is_ok(),
+        cfg!(target_os = "linux")
+    );
 }
 
 #[test]

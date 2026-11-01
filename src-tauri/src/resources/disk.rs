@@ -1,7 +1,4 @@
-use crate::{
-    core::{AppError, Site},
-    providers,
-};
+use crate::{core::AppError, providers};
 use rusqlite::{Connection, OptionalExtension, params};
 use sha2::{Digest, Sha256};
 use std::{
@@ -9,19 +6,23 @@ use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
     path::{Path, PathBuf},
-    sync::mpsc,
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+        mpsc,
+    },
     time::Duration,
 };
 use tokio::sync::{oneshot, watch};
 
-pub const DISK_BYTES: usize = 128 * 1024 * 1024;
-pub const DISK_ENTRIES: usize = 1024;
+const GIB_BYTES: usize = 1024 * 1024 * 1024;
+pub const DISK_ENTRIES: usize = 65_536;
 const QUEUE_LIMIT: usize = 32;
-const SCAN_LIMIT: usize = 4096;
+const SCAN_LIMIT: usize = 131_072;
 type CacheResult<T> = Result<T, AppError>;
 
 fn failure<E>(_: E) -> AppError {
-    AppError::new("preview_cache", "预览磁盘缓存不可用，业务数据未被清理")
+    AppError::new("preview_cache", "图片磁盘缓存不可用，业务数据未被清理")
 }
 
 fn digest(body: &[u8]) -> String {
@@ -34,7 +35,40 @@ fn valid_digest(value: &str) -> bool {
             .all(|value| value.is_ascii_digit() || (b'a'..=b'f').contains(&value))
 }
 fn valid_url(url: &str) -> bool {
-    url.len() <= 4096 && providers::validate_preview(Site::Yandere, url).is_ok()
+    url.len() <= 4096
+        && (providers::site::valid_cached_preview(url)
+            || url
+                .strip_prefix("viewer-jpeg-")
+                .or_else(|| url.strip_prefix("viewer-png-"))
+                .is_some_and(valid_digest))
+}
+
+pub(super) fn viewer_key(key: &str, format: crate::core::image::FileFormat) -> String {
+    format!(
+        "viewer-{}-{}",
+        if format == crate::core::image::FileFormat::Png {
+            "png"
+        } else {
+            "jpeg"
+        },
+        digest(key.as_bytes())
+    )
+}
+fn body_limit(key: &str) -> usize {
+    if key.starts_with("viewer-jpeg-") {
+        providers::sample::MAX_ORIGINAL_JPEG_BYTES
+    } else if key.starts_with("viewer-png-") {
+        providers::sample::MAX_SAMPLE_BYTES
+    } else {
+        providers::MAX_PREVIEW_BYTES
+    }
+}
+fn body_matches(key: &str, body: &[u8]) -> bool {
+    body.starts_with(if key.starts_with("viewer-png-") {
+        b"\x89PNG\r\n\x1a\n"
+    } else {
+        b"\xff\xd8\xff"
+    })
 }
 fn filename(url: &str, checksum: &str) -> String {
     format!("{}-{checksum}.jpg", digest(url.as_bytes()))
@@ -78,7 +112,7 @@ struct FileCache {
     max_entries: usize,
     // SQLite连接与文件清理结束后才关闭目录FD。
     #[cfg(target_os = "linux")]
-    grant: std::sync::Arc<crate::downloads::directory::DirectoryGrant>,
+    grant: std::sync::Arc<crate::platform::files::DirectoryGrant>,
 }
 
 fn private_regular(path: &Path) -> CacheResult<Option<fs::Metadata>> {
@@ -119,8 +153,7 @@ impl FileCache {
             return Err(failure(()));
         }
         #[cfg(target_os = "linux")]
-        let grant =
-            crate::downloads::directory::DirectoryGrant::open(&directory).map_err(failure)?;
+        let grant = crate::platform::files::DirectoryGrant::open(&directory).map_err(failure)?;
         #[cfg(target_os = "linux")]
         let directory = grant.access().map_err(failure)?;
         check_index_files(&directory)?;
@@ -140,10 +173,10 @@ impl FileCache {
         let version: i64 = connection
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .map_err(failure)?;
-        if version > 1 {
+        if version > 2 {
             return Err(AppError::new(
                 "cache_newer",
-                "预览缓存来自较新版本，已保留并停止使用",
+                "图片缓存来自较新版本，已保留并停止使用",
             ));
         }
         if version == 0 {
@@ -167,15 +200,49 @@ impl FileCache {
                     "CREATE TABLE previews (
                 url TEXT PRIMARY KEY CHECK(length(url)<=4096),
                 checksum TEXT NOT NULL CHECK(length(checksum)=64),
-                bytes INTEGER NOT NULL CHECK(bytes>0 AND bytes<=524288),
+                bytes INTEGER NOT NULL CHECK(bytes>0 AND bytes<=16777216),
                 touched INTEGER NOT NULL CHECK(touched>0)
             ) STRICT;
             CREATE INDEX previews_lru ON previews(touched, url);
-            PRAGMA user_version=1;",
+            PRAGMA user_version=2;",
+                )
+                .map_err(failure)?;
+        }
+        if version == 1 {
+            connection
+                .execute_batch(
+                    "CREATE TABLE previews_v2 (
+                url TEXT PRIMARY KEY CHECK(length(url)<=4096),
+                checksum TEXT NOT NULL CHECK(length(checksum)=64),
+                bytes INTEGER NOT NULL CHECK(bytes>0 AND bytes<=16777216),
+                touched INTEGER NOT NULL CHECK(touched>0)
+            ) STRICT;
+            INSERT INTO previews_v2 SELECT url,checksum,bytes,touched FROM previews;
+            DROP TABLE previews;
+            ALTER TABLE previews_v2 RENAME TO previews;
+            CREATE INDEX previews_lru ON previews(touched,url);
+            PRAGMA user_version=2;",
                 )
                 .map_err(failure)?;
         }
         connection.execute_batch("COMMIT;").map_err(failure)?;
+        // 独占连接内维护配额，避免每写一张图片就扫描整个索引。
+        // TEMP 统计随连接重建，触发器与正文索引变更一起提交／回滚，不改变磁盘格式。
+        connection
+            .execute_batch(
+                "CREATE TEMP TABLE cache_usage(bytes INTEGER NOT NULL, entries INTEGER NOT NULL);
+            INSERT INTO cache_usage SELECT COALESCE(SUM(bytes),0), COUNT(*) FROM previews;
+            CREATE TEMP TRIGGER cache_usage_insert AFTER INSERT ON main.previews BEGIN
+                UPDATE cache_usage SET bytes=bytes+NEW.bytes, entries=entries+1;
+            END;
+            CREATE TEMP TRIGGER cache_usage_delete AFTER DELETE ON main.previews BEGIN
+                UPDATE cache_usage SET bytes=bytes-OLD.bytes, entries=entries-1;
+            END;
+            CREATE TEMP TRIGGER cache_usage_update AFTER UPDATE OF bytes ON main.previews BEGIN
+                UPDATE cache_usage SET bytes=bytes-OLD.bytes+NEW.bytes;
+            END;",
+            )
+            .map_err(failure)?;
         let mut cache = Self {
             directory,
             #[cfg(target_os = "linux")]
@@ -254,7 +321,7 @@ impl FileCache {
             let valid = valid_url(&url)
                 && valid_digest(&checksum)
                 && bytes > 0
-                && bytes <= providers::MAX_PREVIEW_BYTES as i64
+                && bytes <= body_limit(&url) as i64
                 && fs::symlink_metadata(self.directory.join(&name))
                     .is_ok_and(|metadata| metadata.is_file() && metadata.len() == bytes as u64);
             if valid {
@@ -295,32 +362,74 @@ impl FileCache {
         }
         Ok(())
     }
+    fn remove_key(&self, key: &str) -> CacheResult<()> {
+        self.check_paths()?;
+        let checksum: Option<String> = self
+            .connection
+            .query_row("SELECT checksum FROM previews WHERE url=?1", [key], |row| {
+                row.get(0)
+            })
+            .optional()
+            .map_err(failure)?;
+        if let Some(checksum) = checksum {
+            self.remove(key, &checksum)?;
+        }
+        Ok(())
+    }
 
     fn trim(&self, extra_bytes: usize, extra_entries: usize) -> CacheResult<()> {
-        loop {
-            let (bytes, count): (i64, i64) = self
+        self.trim_replacing(extra_bytes, extra_entries, None)
+    }
+
+    fn trim_replacing(
+        &self,
+        extra_bytes: usize,
+        extra_entries: usize,
+        replacing: Option<&str>,
+    ) -> CacheResult<()> {
+        self.check_paths()?;
+        let (mut bytes, mut count): (i64, i64) = self
+            .connection
+            .query_row("SELECT bytes, entries FROM cache_usage", [], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })
+            .map_err(failure)?;
+        if let Some(url) = replacing {
+            let previous: i64 = self
                 .connection
-                .query_row(
-                    "SELECT COALESCE(SUM(bytes),0), COUNT(*) FROM previews",
-                    [],
-                    |row| Ok((row.get(0)?, row.get(1)?)),
-                )
+                .query_row("SELECT bytes FROM previews WHERE url=?1", [url], |row| {
+                    row.get(0)
+                })
                 .map_err(failure)?;
+            bytes -= previous;
+            count -= 1;
+        }
+        if bytes.saturating_add(extra_bytes as i64) <= self.max_bytes as i64
+            && count.saturating_add(extra_entries as i64) <= self.max_entries as i64
+        {
+            return Ok(());
+        }
+        // 一次收缩只提交一次索引事务；失败回滚后，缺失正文仍按缓存未命中恢复。
+        let transaction = self.connection.unchecked_transaction().map_err(failure)?;
+        loop {
             if bytes.saturating_add(extra_bytes as i64) <= self.max_bytes as i64
                 && count.saturating_add(extra_entries as i64) <= self.max_entries as i64
             {
-                return Ok(());
+                break;
             }
-            let (url, checksum): (String, String) = self
+            let (url, checksum, removed): (String, String, i64) = self
                 .connection
                 .query_row(
-                    "SELECT url, checksum FROM previews ORDER BY touched, url LIMIT 1",
-                    [],
-                    |row| Ok((row.get(0)?, row.get(1)?)),
+                    "SELECT url, checksum, bytes FROM previews WHERE (?1 IS NULL OR url<>?1) ORDER BY touched, url LIMIT 1",
+                    [replacing],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
                 )
                 .map_err(failure)?;
             self.remove(&url, &checksum)?;
+            bytes -= removed;
+            count -= 1;
         }
+        transaction.commit().map_err(failure)
     }
 
     fn get(&self, url: &str) -> CacheResult<Option<Vec<u8>>> {
@@ -340,10 +449,7 @@ impl FileCache {
         let Some((checksum, expected)) = record else {
             return Ok(None);
         };
-        if !valid_digest(&checksum)
-            || expected <= 0
-            || expected > providers::MAX_PREVIEW_BYTES as i64
-        {
+        if !valid_digest(&checksum) || expected <= 0 || expected > body_limit(url) as i64 {
             self.remove(url, &checksum)?;
             return Ok(None);
         }
@@ -356,11 +462,11 @@ impl FileCache {
             let mut body = Vec::with_capacity(expected as usize);
             File::open(path)
                 .map_err(failure)?
-                .take(providers::MAX_PREVIEW_BYTES as u64 + 1)
+                .take(body_limit(url) as u64 + 1)
                 .read_to_end(&mut body)
                 .map_err(failure)?;
             if body.len() as i64 != expected
-                || !body.starts_with(&[0xff, 0xd8, 0xff])
+                || !body_matches(url, &body)
                 || digest(&body) != checksum
             {
                 return Err(failure(()));
@@ -389,27 +495,28 @@ impl FileCache {
         if !valid() {
             return Err(AppError::cancelled());
         }
-        if !valid_url(url)
-            || !body.starts_with(&[0xff, 0xd8, 0xff])
-            || body.len() > providers::MAX_PREVIEW_BYTES
-        {
+        if !valid_url(url) || !body_matches(url, body) || body.len() > body_limit(url) {
             return Err(failure(()));
         }
         if body.len() > self.max_bytes || self.max_entries == 0 {
             return Ok(());
         }
         let checksum = digest(body);
-        let old: Option<String> = self
+        let mut old: Option<String> = self
             .connection
             .query_row("SELECT checksum FROM previews WHERE url=?1", [url], |row| {
                 row.get(0)
             })
             .optional()
             .map_err(failure)?;
-        if old.as_deref() == Some(&checksum) && self.get(url)?.is_some() {
-            return Ok(());
+        if old.as_deref() == Some(&checksum) {
+            if self.get(url)?.is_some() {
+                return Ok(());
+            }
+            // 校验失败的 get 已删除坏索引，后续按新增条目计配额。
+            old = None;
         }
-        self.trim(body.len(), 1)?;
+        self.trim_replacing(body.len(), 1, old.as_ref().map(|_| url))?;
         if !valid() {
             return Err(AppError::cancelled());
         }
@@ -493,6 +600,8 @@ enum Action {
     Get(String),
     Put(String, Vec<u8>, WriteValidity),
     Clear,
+    Trim,
+    Remove(String),
 }
 struct Request {
     action: Action,
@@ -501,30 +610,48 @@ struct Request {
 
 pub struct DiskCache {
     sender: mpsc::SyncSender<Request>,
+    limit: Arc<AtomicUsize>,
     _worker: Option<std::thread::JoinHandle<()>>,
 }
 impl DiskCache {
-    pub fn start(directory: PathBuf) -> CacheResult<Self> {
+    pub fn start(directory: PathBuf, limit_gib: u32) -> CacheResult<Self> {
+        if !(1..=100).contains(&limit_gib) {
+            return Err(AppError::contract());
+        }
+        let initial_limit = limit_gib as usize * GIB_BYTES;
         let (sender, receiver) = mpsc::sync_channel::<Request>(QUEUE_LIMIT);
+        let limit = Arc::new(AtomicUsize::new(initial_limit));
+        let current_limit = limit.clone();
         let worker = std::thread::Builder::new()
             .name("wallpaper-preview-cache".into())
             .spawn(move || {
-                let mut cache = FileCache::open(directory, DISK_BYTES, DISK_ENTRIES);
+                let mut cache = FileCache::open(directory, initial_limit, DISK_ENTRIES);
                 let mut reported = false;
                 while let Ok(request) = receiver.recv() {
                     if request.reply.is_closed() {
                         continue;
                     }
                     let result = match &mut cache {
-                        Ok(cache) => match request.action {
-                            Action::Get(url) => cache.get(&url),
-                            Action::Put(url, body, validity) => cache
-                                .put(&url, &body, || {
-                                    !request.reply.is_closed() && validity.valid()
-                                })
-                                .map(|()| None),
-                            Action::Clear => cache.clear().map(|()| None),
-                        },
+                        Ok(cache) => {
+                            let limit = current_limit.load(Ordering::Acquire);
+                            let resized = if cache.max_bytes != limit {
+                                cache.max_bytes = limit;
+                                cache.trim(0, 0)
+                            } else {
+                                Ok(())
+                            };
+                            resized.and_then(|()| match request.action {
+                                Action::Get(url) => cache.get(&url),
+                                Action::Put(url, body, validity) => cache
+                                    .put(&url, &body, || {
+                                        !request.reply.is_closed() && validity.valid()
+                                    })
+                                    .map(|()| None),
+                                Action::Clear => cache.clear().map(|()| None),
+                                Action::Trim => Ok(None),
+                                Action::Remove(key) => cache.remove_key(&key).map(|()| None),
+                            })
+                        }
                         Err(error) => Err(error.clone()),
                     };
                     if result
@@ -546,6 +673,7 @@ impl DiskCache {
             .map_err(failure)?;
         Ok(Self {
             sender,
+            limit,
             _worker: Some(worker),
         })
     }
@@ -571,6 +699,20 @@ impl DiskCache {
     }
     pub async fn clear(&self) -> CacheResult<()> {
         self.request(Action::Clear).await.map(|_| ())
+    }
+    pub async fn set_limit_gib(&self, limit: u32) -> CacheResult<()> {
+        if !(1..=100).contains(&limit) {
+            return Err(AppError::new(
+                "invalid_input",
+                "缓存大小须为 1–100 GB 的整数",
+            ));
+        }
+        self.limit
+            .store(limit as usize * GIB_BYTES, Ordering::Release);
+        self.request(Action::Trim).await.map(|_| ())
+    }
+    pub async fn remove(&self, key: String) -> CacheResult<()> {
+        self.request(Action::Remove(key)).await.map(|_| ())
     }
 
     #[cfg(test)]
@@ -608,6 +750,196 @@ impl Drop for TestDirectory {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    #[ignore = "定向缓存索引性能测量，不代表真实图片或端到端帧时间"]
+    fn measure_quota_lookup_at_entry_limit() {
+        let directory = TestDirectory::new();
+        let cache = open(&directory, 5 * GIB_BYTES, DISK_ENTRIES);
+        let tx = cache.connection.unchecked_transaction().unwrap();
+        {
+            let mut insert = tx
+                .prepare("INSERT INTO previews VALUES (?1,?2,4096,?3)")
+                .unwrap();
+            let checksum = digest(&body(1));
+            for id in 0..DISK_ENTRIES {
+                insert
+                    .execute(params![url(id as u64), checksum, (id + 1) as i64])
+                    .unwrap();
+            }
+        }
+        tx.commit().unwrap();
+        assert_usage(&cache);
+        let measure = |sql: &str| {
+            let mut query = cache.connection.prepare(sql).unwrap();
+            let start = std::time::Instant::now();
+            for _ in 0..1000 {
+                let usage: (i64, i64) = query
+                    .query_row([], |row| Ok((row.get(0)?, row.get(1)?)))
+                    .unwrap();
+                std::hint::black_box(usage);
+            }
+            start.elapsed().as_micros()
+        };
+        let scan = measure("SELECT COALESCE(SUM(bytes),0),COUNT(*) FROM previews");
+        let cached = measure("SELECT bytes,entries FROM cache_usage");
+        eprintln!(
+            "quota_lookup: entries={DISK_ENTRIES}, iterations=1000, scan_us={scan}, cached_us={cached}"
+        );
+    }
+    fn assert_usage(cache: &FileCache) {
+        let usage: (i64, i64) = cache
+            .connection
+            .query_row("SELECT bytes,entries FROM cache_usage", [], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })
+            .unwrap();
+        let actual: (i64, i64) = cache
+            .connection
+            .query_row(
+                "SELECT COALESCE(SUM(bytes),0), COUNT(*) FROM previews",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(usage, actual);
+    }
+
+    #[test]
+    fn replacing_at_capacity_preserves_unrelated_entries_and_exact_budget() {
+        let directory = TestDirectory::new();
+        let mut cache = open(&directory, 8, 2);
+        cache.put(&url(1), &body(1), || true).unwrap();
+        cache.put(&url(2), &body(2), || true).unwrap();
+        // 被替换条目可以是最旧的；不能因为重复计算容量而淘汰另一个条目。
+        cache.put(&url(1), &body(9), || true).unwrap();
+        assert_eq!(cache.get(&url(2)).unwrap(), Some(body(2)));
+        assert_eq!(cache.get(&url(1)).unwrap(), Some(body(9)));
+        assert_usage(&cache);
+        let mut bigger = body(7);
+        bigger.push(0);
+        cache.put(&url(1), &bigger, || true).unwrap();
+        assert_eq!(cache.get(&url(2)).unwrap(), None);
+        assert_eq!(cache.get(&url(1)).unwrap(), Some(bigger));
+        assert_usage(&cache);
+    }
+
+    #[test]
+    fn quota_tracks_rollback_corruption_cancellation_clear_and_restart() {
+        let directory = TestDirectory::new();
+        let mut cache = open(&directory, 100, 10);
+        cache.put(&url(1), &body(1), || true).unwrap();
+        let tx = cache.connection.unchecked_transaction().unwrap();
+        tx.execute("DELETE FROM previews", []).unwrap();
+        assert_usage(&cache);
+        tx.rollback().unwrap();
+        assert_usage(&cache);
+        let path = cache.directory.join(filename(&url(1), &digest(&body(1))));
+        fs::write(path, body(9)).unwrap();
+        // 同摘要候选的旧文件损坏时，put 内部 get 会先删坏索引，再重新添加。
+        cache.put(&url(1), &body(1), || true).unwrap();
+        assert_usage(&cache);
+        let mut calls = 0;
+        assert!(
+            cache
+                .put(&url(2), &body(2), || {
+                    calls += 1;
+                    calls < 5
+                })
+                .is_err()
+        );
+        assert_usage(&cache);
+        drop(cache);
+        let mut cache = open(&directory, 100, 10);
+        assert_usage(&cache);
+        cache.clear().unwrap();
+        assert_usage(&cache);
+    }
+
+    #[test]
+    fn failed_batch_trim_rolls_back_quota_and_missing_bodies_are_recoverable() {
+        let directory = TestDirectory::new();
+        let mut cache = open(&directory, 100, 10);
+        cache.put(&url(1), &body(1), || true).unwrap();
+        cache.put(&url(2), &body(2), || true).unwrap();
+        let path = cache.directory.join(filename(&url(2), &digest(&body(2))));
+        fs::remove_file(&path).unwrap();
+        fs::create_dir(&path).unwrap();
+        cache.max_bytes = 0;
+        assert!(cache.trim(0, 0).is_err());
+        assert_eq!(cache.records().unwrap().len(), 2);
+        assert_usage(&cache);
+        fs::remove_dir(path).unwrap();
+        assert_eq!(cache.get(&url(1)).unwrap(), None);
+        assert_eq!(cache.get(&url(2)).unwrap(), None);
+        assert_usage(&cache);
+    }
+    #[test]
+    fn v1_index_migrates_without_discarding_previews_or_unknown_files() {
+        let directory = TestDirectory::new();
+        let root = directory.0.join("previews");
+        fs::create_dir(&root).unwrap();
+        let db = Connection::open(root.join("index.sqlite3")).unwrap();
+        db.execute_batch("CREATE TABLE previews(url TEXT PRIMARY KEY,checksum TEXT NOT NULL,bytes INTEGER NOT NULL CHECK(bytes>0 AND bytes<=524288),touched INTEGER NOT NULL) STRICT; CREATE INDEX previews_lru ON previews(touched,url); PRAGMA user_version=1;").unwrap();
+        db.execute(
+            "INSERT INTO previews VALUES (?1,?2,?3,1)",
+            params![url(1), digest(&body(1)), body(1).len() as i64],
+        )
+        .unwrap();
+        fs::write(root.join(filename(&url(1), &digest(&body(1)))), body(1)).unwrap();
+        fs::write(root.join("user-notes.txt"), b"keep").unwrap();
+        drop(db);
+        let cache = open(&directory, 100, 10);
+        assert_eq!(cache.get(&url(1)).unwrap(), Some(body(1)));
+        assert_eq!(
+            cache
+                .connection
+                .pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
+                .unwrap(),
+            2
+        );
+        assert_eq!(fs::read(root.join("user-notes.txt")).unwrap(), b"keep");
+    }
+
+    #[test]
+    fn previews_jpeg_and_png_share_one_budget_and_shrinking_evicts_oldest() {
+        use crate::core::image::FileFormat;
+        let directory = TestDirectory::new();
+        let mut cache = open(&directory, 20, 10);
+        let jpeg = viewer_key("declaration-a", FileFormat::Jpeg);
+        let png = viewer_key("declaration-a", FileFormat::Png);
+        assert_ne!(jpeg, png);
+        assert_ne!(jpeg, viewer_key("declaration-b", FileFormat::Jpeg));
+        cache.put(&url(1), &body(1), || true).unwrap();
+        cache.put(&jpeg, &body(2), || true).unwrap();
+        let png_body = b"\x89PNG\r\n\x1a\n";
+        cache.put(&png, png_body, || true).unwrap();
+        cache.get(&url(1)).unwrap();
+        cache.max_bytes = 12;
+        cache.trim(0, 0).unwrap();
+        assert_eq!(cache.get(&jpeg).unwrap(), None);
+        assert_eq!(cache.get(&png).unwrap(), Some(png_body.to_vec()));
+        assert_eq!(cache.get(&url(1)).unwrap(), Some(body(1)));
+        drop(cache);
+        let cache = open(&directory, 12, 10);
+        assert_eq!(cache.get(&png).unwrap(), Some(png_body.to_vec()));
+        assert!(cache.get("viewer-png-../../outside").is_err());
+    }
+
+    #[tokio::test]
+    async fn worker_applies_new_limit_before_next_read_and_rejects_invalid_sizes() {
+        let directory = TestDirectory::new();
+        let mut files = open(&directory, 100, 10);
+        files.put(&url(1), &body(1), || true).unwrap();
+        files.put(&url(2), &body(2), || true).unwrap();
+        drop(files);
+        let cache = DiskCache::start(directory.0.join("previews"), 5).unwrap();
+        assert!(cache.set_limit_gib(0).await.is_err());
+        assert!(cache.set_limit_gib(101).await.is_err());
+        cache.limit.store(4, Ordering::Release);
+        assert_eq!(cache.get(url(1)).await.unwrap(), None);
+        assert_eq!(cache.get(url(2)).await.unwrap(), Some(body(2)));
+        cache.stop();
+    }
     fn url(id: u64) -> String {
         format!("https://assets.yande.re/data/preview/{id}.jpg")
     }
@@ -801,7 +1133,7 @@ mod tests {
         let root = directory.0.join("newer");
         fs::create_dir(&root).unwrap();
         let db = Connection::open(root.join("index.sqlite3")).unwrap();
-        db.execute_batch("PRAGMA user_version=2; CREATE TABLE future(value TEXT); INSERT INTO future VALUES ('keep');").unwrap();
+        db.execute_batch("PRAGMA user_version=3; CREATE TABLE future(value TEXT); INSERT INTO future VALUES ('keep');").unwrap();
         drop(db);
         assert!(
             matches!(FileCache::open(root.clone(), 100, 10), Err(error) if error.code == "cache_newer")
@@ -1053,6 +1385,7 @@ mod tests {
         let (sender, receiver) = mpsc::sync_channel(QUEUE_LIMIT);
         let cache = DiskCache {
             sender,
+            limit: Arc::new(AtomicUsize::new(5 * GIB_BYTES)),
             _worker: None,
         };
         for _ in 0..QUEUE_LIMIT {

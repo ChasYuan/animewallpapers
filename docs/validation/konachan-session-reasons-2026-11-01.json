@@ -1,0 +1,92 @@
+{
+  "date": "2026-11-01",
+  "title": "Konachan会话重建原因的有界诊断候选",
+  "feedback_evidence": "konachan-session-retain-2026-11-01.json",
+  "scope": "仅补齐会话丢弃诊断；不将重复验证记为已修复，不自动重试失败API",
+  "implementation": [
+    "沿用现有私有映射，固定32字节，仅增加读取阶段与HTTP状态数值；不含Cookie、URL、查询、正文或错误原文",
+    "保留最近8项会话丢弃记录：固定应用错误码、取消标志、是否已有成功读取、请求数、helper清理前退出码／信号及原生阶段；不读stderr或浏览器配置",
+    "明确顶层apiChallenges只属于最后会话，旧会话挑战计数随退出记录保留",
+    "不修改源站通行期限、挑战处理或会话保留策略；沿用既有Rust图片与缓存链路"
+  ],
+  "checks": {
+    "default_library": {
+      "passed": 698,
+      "ignored": 19
+    },
+    "konachan_targeted": 15,
+    "mapped_signals": 1,
+    "native_loopback": {
+      "passed": 1,
+      "cases": 4,
+      "scope": "本地GTK/WebKit模拟，不访问源站或操作验证码"
+    },
+    "strict_clippy": "all-targets／all-features通过",
+    "fmt": "通过",
+    "ordinary_release": "通过，非AppImage／非smoke",
+    "reused_full_regression": "上一版773／813完整结果仅复用于未改集成调用链；本轮未重复整套集成",
+    "ordinary_helper_startup": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "helperAliveBeforeContinue": true,
+      "stdoutEmptyBeforeContinue": true,
+      "stdinEofExitCode": 0,
+      "businessDatabaseCreated": false,
+      "captchaClicked": false
+    }
+  },
+  "pending": [
+    "真实会话重建的退出原因",
+    "重复验证最终修复与连续搜索／分页验收",
+    "正常退出重开及显式结束后的人工恢复"
+  ],
+  "trial": {
+    "launcher": ".tools/ordinary/konachan-session-reasons-2026-11-01/run.sh",
+    "build": {
+      "bytes": 29119952,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "26e8dea32d75aa6e1ef8f51eb1b957e81e2a4fc0033ace572e7906ca704b17c5",
+      "version": "1.0.3"
+    },
+    "data": ".tools/ordinary/konachan-provider-2026-11-01/runtime",
+    "rollback": "退出新候选，运行旧session-retain/run.sh；共用同一数据和运行锁"
+  },
+  "logs": {
+    "unit": {
+      "path": ".tools/runtime/konachan-session-reasons-unit.log",
+      "sha256": "5aaf5da9276c2e3282b1210e6f8f77c699aaf0b324524ea6ba5d233c8020dc32"
+    },
+    "slot": {
+      "path": ".tools/runtime/konachan-session-reasons-slot.log",
+      "sha256": "47fd4584c30c29194e9d4cae493a9ab3cdb0bf30391962e5d4b21b44b542e66d"
+    },
+    "native": {
+      "path": ".tools/runtime/konachan-session-reasons-native.log",
+      "sha256": "78cea3bfe2bb857d9aa38f1463c0eeed0e19d3059885c5c5cc757d6c30562aeb"
+    },
+    "library": {
+      "path": ".tools/runtime/konachan-session-reasons-library.log",
+      "sha256": "cbd585942cdf72e1aa27cb86a1b00748cf693648c0b193b04df9e1a9dda6b3ec"
+    },
+    "final-clippy": {
+      "path": ".tools/runtime/konachan-session-reasons-final-clippy.log",
+      "sha256": "1b5d100654a0bfd9806173db9a36b73d431c8cf13ced46f253baf99e16b76f4b"
+    },
+    "build": {
+      "path": ".tools/runtime/konachan-session-reasons-build.log",
+      "sha256": "14aa051cff0fa80216ff149ae76690eaf6e534c3bbc9e89988a219e866f38e8c"
+    },
+    "startup": {
+      "path": ".tools/runtime/konachan-session-reasons-startup.log",
+      "sha256": "3e4d166c9c0aebfc5f5d1e3bdcbef9cb7e0cd238c79b747239ceb1f9e7a19650"
+    }
+  },
+  "superseded_by_user": {
+    "date": "2026-11-01",
+    "request": "停止旧排查与API链路，保留现有图库，改用同一浏览器会话读取官网HTML",
+    "evidence": "konachan-webpage-2026-11-01.json",
+    "status": "旧诊断不再继续要求试用，旧反馈未记为问题修复通过"
+  }
+}

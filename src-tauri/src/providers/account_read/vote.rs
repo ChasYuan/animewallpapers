@@ -167,7 +167,7 @@ impl AccountReader {
     ) -> Result<VoteReviewReport, AppError> {
         validate_query(&query)?;
         let session = {
-            let mut state = self.state.lock().await;
+            let mut state = self.state[query.site.index()].lock().await;
             self.recover_abandoned(&mut state).await?;
             current(&state, query.session_generation)?
         };
@@ -199,7 +199,7 @@ impl AccountReader {
     {
         validate_query(&query)?;
         {
-            let mut state = self.state.lock().await;
+            let mut state = self.state[query.site.index()].lock().await;
             self.recover_abandoned(&mut state).await?;
             let session = current(&state, query.session_generation)?;
             validate_revision(&state, generation)?;
@@ -240,7 +240,7 @@ impl AccountReader {
             ));
         }
         require_controlled_transition(base, query.target_vote)?;
-        let mut state = self.state.lock().await;
+        let mut state = self.state[query.site.index()].lock().await;
         let session = current(&state, query.session_generation)?;
         if state.revision != generation || state.pending {
             return Err(AppError::cancelled());
@@ -270,7 +270,7 @@ impl AccountReader {
     }
     async fn cancel_vote_review_with(&self, query: VoteReviewScope) -> Result<(), AppError> {
         supported(query.site)?;
-        let mut state = self.state.lock().await;
+        let mut state = self.state[query.site.index()].lock().await;
         current(&state, query.session_generation)?;
         if state.vote_review.as_ref().is_some_and(|r| {
             r.revision == query.review_id && r.session_generation == query.session_generation
@@ -287,7 +287,7 @@ impl AccountReader {
         generation: u64,
     ) -> Result<VoteReceipt, AppError> {
         let session = {
-            let mut state = self.state.lock().await;
+            let mut state = self.state[query.site.index()].lock().await;
             self.recover_abandoned(&mut state).await?;
             current(&state, query.session_generation)?
         };
@@ -343,11 +343,12 @@ impl AccountReader {
         S: Future<Output = Result<(), AppError>>,
     {
         supported(query.site)?;
+        crate::sites::require_write(query.site)?;
         let lifetime = Arc::new(());
         // 读取仍识别评分2，以便发现源站已变化的冲突；写入目标与基准另受0／3限制。
         let rules = VoteSemantics::new(query.site, vec![0, 1, 2, 3], Some(3))?;
         let intent = {
-            let mut state = self.state.lock().await;
+            let mut state = self.state[query.site.index()].lock().await;
             self.recover_abandoned(&mut state).await?;
             let session = current(&state, query.session_generation)?;
             validate_revision(&state, generation)?;
@@ -407,7 +408,7 @@ impl AccountReader {
                 self.collections.run_sync(intent, &rules, read, write),
             )
             .await;
-        let mut state = self.state.lock().await;
+        let mut state = self.state[query.site.index()].lock().await;
         if state.revision != generation || !state.pending {
             return Err(AppError::cancelled());
         }
@@ -685,7 +686,13 @@ mod tests {
                     .await
                     .is_err()
             );
-            assert!(reader.state.lock().await.vote_review.is_none());
+            assert!(
+                reader.state[crate::core::Site::Yandere.index()]
+                    .lock()
+                    .await
+                    .vote_review
+                    .is_none()
+            );
         }
         assert!(queue(&directory).is_empty());
     }
@@ -699,7 +706,9 @@ mod tests {
             seed(&reader, &checks).await;
             review(&reader, &checks, 3).await;
             {
-                let mut state = reader.state.lock().await;
+                let mut state = reader.state[crate::core::Site::Yandere.index()]
+                    .lock()
+                    .await;
                 let review = state.vote_review.as_mut().unwrap();
                 review.base_vote = base;
                 review.target_vote = target;
@@ -718,7 +727,9 @@ mod tests {
                     .code,
                 "vote_base_scope_denied"
             );
-            let state = reader.state.lock().await;
+            let state = reader.state[crate::core::Site::Yandere.index()]
+                .lock()
+                .await;
             assert!(state.vote_review.is_none());
             assert!(!state.pending);
             assert!(queue(&directory).is_empty());
@@ -744,8 +755,7 @@ mod tests {
             let mut input = confirmation(3);
             match mode {
                 "wall-expired" => {
-                    reader
-                        .state
+                    reader.state[crate::core::Site::Yandere.index()]
                         .lock()
                         .await
                         .vote_review
@@ -754,8 +764,7 @@ mod tests {
                         .issued = SystemTime::UNIX_EPOCH
                 }
                 "wall-backwards" => {
-                    reader
-                        .state
+                    reader.state[crate::core::Site::Yandere.index()]
                         .lock()
                         .await
                         .vote_review
@@ -764,8 +773,7 @@ mod tests {
                         .issued = SystemTime::now() + Duration::from_secs(3600)
                 }
                 "monotonic" => {
-                    reader
-                        .state
+                    reader.state[crate::core::Site::Yandere.index()]
                         .lock()
                         .await
                         .vote_review
@@ -813,7 +821,13 @@ mod tests {
                 "vote_review_expired"
             );
             assert!(queue(&directory).is_empty());
-            assert!(reader.state.lock().await.vote_review.is_none());
+            assert!(
+                reader.state[crate::core::Site::Yandere.index()]
+                    .lock()
+                    .await
+                    .vote_review
+                    .is_none()
+            );
         }
     }
 
@@ -848,8 +862,7 @@ mod tests {
             "vote_review_expired"
         );
         assert_eq!(
-            reader
-                .state
+            reader.state[crate::core::Site::Yandere.index()]
                 .lock()
                 .await
                 .vote_review
@@ -1132,6 +1145,12 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(queue(&directory)[0].1, "unknown");
-        assert!(reader.state.lock().await.vote_review.is_none());
+        assert!(
+            reader.state[crate::core::Site::Yandere.index()]
+                .lock()
+                .await
+                .vote_review
+                .is_none()
+        );
     }
 }

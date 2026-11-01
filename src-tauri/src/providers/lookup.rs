@@ -1,6 +1,8 @@
 use super::{MAX_METADATA_BYTES, ParsedPost, bounded_body, check_status, parse_list};
+#[cfg(test)]
+use crate::core::Site;
 use crate::{
-    core::{AppError, ConnectionPath, ConnectionPreference, Rating, SearchSpec, Site},
+    core::{AppError, ConnectionPath, ConnectionPreference, Rating, SearchSpec},
     storage::FavoriteKey,
 };
 use reqwest::{Client, Url};
@@ -9,7 +11,7 @@ use tokio::sync::Semaphore;
 
 fn validate(key: FavoriteKey) -> Result<(), AppError> {
     key.validate()?;
-    if key.site != Site::Yandere {
+    if !crate::sites::capabilities(key.site).browsing {
         return Err(AppError::new(
             "lookup_unverified",
             "Konachan按图片ID读取尚未验证，原记录保留",
@@ -25,6 +27,12 @@ fn unavailable() -> AppError {
 }
 pub fn url(key: FavoriteKey, rating: Rating) -> Result<Url, AppError> {
     validate(key)?;
+    if !crate::sites::capabilities(key.site).api {
+        return Err(AppError::new(
+            "api_unavailable",
+            "Konachan按ID读取使用网页会话",
+        ));
+    }
     let mut url = Url::parse("https://yande.re/post.json").expect("固定源站URL");
     let mut tags = format!("id:{}", key.post_id);
     if let Some(filter) = rating.tag() {
@@ -169,6 +177,30 @@ pub async fn read(
     parsers: Arc<Semaphore>,
 ) -> Result<LookupPost, AppError> {
     validate(key)?;
+    #[cfg(target_os = "linux")]
+    if key.site == crate::core::Site::Konachan {
+        if offline || preference == ConnectionPreference::Api {
+            return Err(AppError::new(
+                "lookup_unverified",
+                "Konachan按ID读取使用实时网页，原记录保留",
+            ));
+        }
+        let body = super::konachan::native::read_post(key.post_id as u64, rating).await?;
+        let permit = parsers
+            .try_acquire_owned()
+            .map_err(|_| AppError::new("busy", "解析任务已满"))?;
+        let post = tauri::async_runtime::spawn_blocking(move || {
+            let _permit = permit;
+            parse_webpage(&body, key, rating)
+        })
+        .await
+        .map_err(|_| AppError::contract())??;
+        return Ok(LookupPost {
+            post,
+            connection: ConnectionPath::Webpage,
+            fallback_reason: None,
+        });
+    }
     if offline {
         return Ok(LookupPost {
             post: read_path(client, key, rating, ConnectionPath::Offline, parsers).await?,
@@ -223,22 +255,56 @@ async fn read_path(
         .map_err(|_| AppError::new("busy", "解析任务已满，请稍后重试"))?;
     tauri::async_runtime::spawn_blocking(move || {
         let _permit = permit;
-        if path == ConnectionPath::Webpage {
-            parse_webpage(&body, key, rating)
-        } else {
-            if offline {
-                parse(&body, key, rating, true)
-            } else {
-                parse_api(&body, key, rating)
-            }
-        }
+        parse_response(&body, key, rating, path)
     })
     .await
     .map_err(|_| AppError::contract())?
 }
 
+fn parse_response(
+    body: &[u8],
+    key: FavoriteKey,
+    rating: Rating,
+    path: ConnectionPath,
+) -> Result<ParsedPost, AppError> {
+    match path {
+        ConnectionPath::Api => parse_api(body, key, rating),
+        ConnectionPath::Webpage => parse_webpage(body, key, rating),
+        ConnectionPath::Offline => parse(body, key, rating, true),
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn reopen_dispatches_api_html_and_offline_to_their_own_contracts() {
+        let api = include_bytes!("../../fixtures/yandere-api-v2.json");
+        let html = include_bytes!("../../fixtures/yandere-lookup.html");
+        let offline = include_bytes!("../../fixtures/yandere-safe.json");
+        assert_eq!(
+            parse_response(api, key(1262252), Rating::Safe, ConnectionPath::Api)
+                .unwrap()
+                .post
+                .post_id,
+            1262252
+        );
+        assert_eq!(
+            parse_response(html, key(1270237), Rating::Safe, ConnectionPath::Webpage)
+                .unwrap()
+                .post
+                .post_id,
+            1270237
+        );
+        assert_eq!(
+            parse_response(offline, key(1270237), Rating::Safe, ConnectionPath::Offline)
+                .unwrap()
+                .post
+                .post_id,
+            1270237
+        );
+        assert!(parse_response(api, key(1262252), Rating::Safe, ConnectionPath::Webpage).is_err());
+        assert!(parse_response(html, key(1270237), Rating::Safe, ConnectionPath::Api).is_err());
+    }
     #[test]
     fn typed_lookup_retains_exact_identity_rating_and_missing_record_errors() {
         let body = include_bytes!("../../fixtures/yandere-api-v2.json");
@@ -289,18 +355,18 @@ mod tests {
         );
         assert!(url(key(0), Rating::All).is_err());
         assert!(url(key(-1), Rating::All).is_err());
-        assert_eq!(
-            url(
-                FavoriteKey {
-                    site: Site::Konachan,
-                    post_id: 1
-                },
-                Rating::All
-            )
-            .unwrap_err()
-            .code,
-            "lookup_unverified"
+        let native = url(
+            FavoriteKey {
+                site: Site::Konachan,
+                post_id: 1,
+            },
+            Rating::All,
         );
+        if cfg!(target_os = "linux") {
+            assert_eq!(native.unwrap_err().code, "api_unavailable");
+        } else {
+            assert_eq!(native.unwrap_err().code, "lookup_unverified");
+        }
     }
     #[test]
     fn verified_id_response_is_exact_and_unavailable_is_not_a_deleted_marker() {

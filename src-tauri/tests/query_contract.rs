@@ -64,8 +64,8 @@ fn ratio_sort_preserves_query_scope_and_rejects_unverified_direction_and_site() 
     input.tags.clear();
     input.excluded_tags.clear();
     assert_eq!(
-        providers::list_url(&input).unwrap_err().code,
-        "query_unverified"
+        providers::list_url(&input).is_ok(),
+        cfg!(target_os = "linux")
     );
 }
 
@@ -257,8 +257,8 @@ fn area_sort_encodes_valid_sizes_and_preserves_tag_rating_and_page() {
     input.tags.clear();
     input.excluded_tags.clear();
     assert_eq!(
-        providers::list_url(&input).unwrap_err().code,
-        "query_unverified"
+        providers::list_url(&input).is_ok(),
+        cfg!(target_os = "linux")
     );
 }
 
@@ -441,8 +441,8 @@ fn score_sort_is_structured_and_shared_by_both_paths() {
     }
     input.site = Site::Konachan;
     assert_eq!(
-        providers::list_url(&input).unwrap_err().code,
-        "query_unverified"
+        providers::list_url(&input).is_ok(),
+        cfg!(target_os = "linux")
     );
 }
 
@@ -521,8 +521,8 @@ fn oldest_order_uses_verified_moebooru_token_and_rejects_other_site() {
     input.tags.clear();
     input.excluded_tags.clear();
     assert_eq!(
-        providers::list_url(&input).unwrap_err().code,
-        "query_unverified"
+        providers::list_url(&input).is_ok(),
+        cfg!(target_os = "linux")
     );
 }
 
@@ -883,7 +883,7 @@ async fn unverified_filters_never_reach_api_webpage_or_offline_parser() {
     }
     for site in [Site::Yandere, Site::Konachan] {
         for input in &advanced {
-            if site == Site::Yandere
+            if (site == Site::Yandere || cfg!(target_os = "linux"))
                 && ((input.direction == Direction::Asc && input.sort != Sort::Ratio)
                     || input.aggregate_score.is_some()
                     || input.width.is_some()
@@ -948,10 +948,13 @@ fn verified_tag_query_preserves_rating_url_encoding_and_paging() {
         "2"
     );
     input.site = Site::Konachan;
-    assert_eq!(
-        providers::list_url(&input).unwrap_err().code,
-        "query_unverified"
-    );
+    if cfg!(target_os = "linux") {
+        let native = providers::list_url(&input).unwrap();
+        assert_eq!(native.host_str(), Some("konachan.com"));
+        assert_eq!(native.query(), api.query());
+    } else {
+        assert!(providers::list_url(&input).is_err());
+    }
 }
 
 #[tokio::test]
@@ -1011,8 +1014,8 @@ fn score_range_tokens_preserve_scope_and_reject_other_site() {
     input.site = Site::Konachan;
     input.tags.clear();
     assert_eq!(
-        providers::list_url(&input).unwrap_err().code,
-        "query_unverified"
+        providers::list_url(&input).is_ok(),
+        cfg!(target_os = "linux")
     );
 }
 #[tokio::test]
@@ -1155,8 +1158,8 @@ fn dimension_ranges_share_urls_and_do_not_duplicate_geometric_constraints() {
     input.excluded_tags.clear();
     input.sort = Sort::Latest;
     assert_eq!(
-        providers::list_url(&input).unwrap_err().code,
-        "query_unverified"
+        providers::list_url(&input).is_ok(),
+        cfg!(target_os = "linux")
     );
     input.site = Site::Yandere;
     input.height = None;
@@ -1399,8 +1402,8 @@ fn aspect_range_urls_preserve_other_filters_and_geometric_order() {
     input.aggregate_score = None;
     input.sort = Sort::Latest;
     assert_eq!(
-        providers::list_url(&input).unwrap_err().code,
-        "query_unverified"
+        providers::list_url(&input).is_ok(),
+        cfg!(target_os = "linux")
     );
     input.site = Site::Yandere;
     for (min, max, token) in [

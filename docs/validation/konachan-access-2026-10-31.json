@@ -1,0 +1,133 @@
+{
+  "date": "2026-10-31",
+  "title": "Konachan 匿名访问挑战与人工验证前置实现",
+  "scope": "公开接口只读核验；不含账号、源站写入或完整站点功能验收",
+  "documentation": [
+    "https://konachan.com/help/api",
+    "https://konachan.com/help/ratings",
+    "https://konachan.com/static/terms_of_service",
+    "https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/",
+    "https://developers.cloudflare.com/cloudflare-challenges/reference/supported-browsers/"
+  ],
+  "transport_probe": {
+    "client": "Python urllib HTTPS；独立请求；无凭据",
+    "user_agent": "AnimeWallpaper/1.0.3",
+    "requests": [
+      {
+        "path": "/post.json?limit=1&tags=rating:s",
+        "status": 403,
+        "content_type": "text/html; charset=UTF-8",
+        "cf_mitigated": "challenge"
+      },
+      {
+        "path": "/tag.json?limit=2&name_pattern=landscape",
+        "status": 403,
+        "content_type": "text/html; charset=UTF-8",
+        "cf_mitigated": "challenge"
+      },
+      {
+        "path": "/post?tags=rating:s",
+        "status": 403,
+        "content_type": "text/html; charset=UTF-8",
+        "cf_mitigated": "challenge"
+      }
+    ],
+    "interpretation": "当前网络下匿名HTTP受挑战；不能推断所有网络、普通浏览器或人工验证后的Rust结果",
+    "stored_response_body": false,
+    "account_requests": 0,
+    "remote_writes": 0
+  },
+  "implementation": {
+    "temporary_verification_window": true,
+    "platform": "Linux only",
+    "memory_context_source": "锁定wry 0.57.0/src/webkitgtk/mod.rs: incognito分支使用WebContext::new_ephemeral",
+    "read_probe": "固定Safe匿名列表一条；复用RawPost、Client、check_status与bounded_body；30秒核验上限",
+    "credential_persistence": false,
+    "production_capabilities_enabled": false
+  },
+  "pending": [
+    "本机WebKitGTK人工验证成功与临时窗口原生交互",
+    "Rust使用通行状态后的只读核验",
+    "搜索、分级、翻页、标签和图片真实契约",
+    "账号身份、独立认证、收藏与个人评分契约",
+    "账号存储、失效恢复及经单独授权的真实写回"
+  ],
+  "checks": {
+    "frontend_offline_groups": 16,
+    "svelte_check_errors": 0,
+    "svelte_check_warnings": 0,
+    "frontend_production_build": true,
+    "rust_default_passed": 751,
+    "rust_all_features_passed": 791,
+    "rust_ignored_each": 14,
+    "final_access_tests_passed": 3,
+    "fmt": true,
+    "strict_clippy_all_targets_all_features": true,
+    "ordinary_release_build": true
+  },
+  "trial": {
+    "entry": ".tools/ordinary/konachan-access-2026-10-31/run.sh",
+    "binary_sha256": "f0681d235a5877f6017e807c403b1eb2c5ace97fdc785457f305fd941933edcc",
+    "version_metadata": "1.0.3",
+    "purpose": "1.0.4开发前置核验；非正式发行",
+    "data": "试用目录内runtime/{data,config,cache}，未替换旧入口或正式数据",
+    "archive_created": false,
+    "archive_blocker": "既有docs/dependency-licenses.json与当前Cargo.lock摘要不一致：source_inventory_lock_mismatch；保留检查，未改依赖或许可清单"
+  },
+  "native_startup": {
+    "binary_unchanged": true,
+    "alive_after_20s": true,
+    "webkit_processes_present": true,
+    "database_quick_check": {
+      "business": "ok",
+      "cache": "ok"
+    },
+    "window_visibility_verified": false,
+    "human_challenge_verified": false,
+    "probe_aggregate_passed": false,
+    "reason": "复用AppImage探测器检查本机普通程序；宿主Tracker已加载，不满足该探测器的无Tracker包基线，未修改宿主",
+    "raw_report": ".tools/runtime/konachan-native-startup-2026-10-31/report.json"
+  },
+  "local_origin_fix": {
+    "feedback": "用户截图：点击打开验证窗口提示仅本地主窗口可操作访问验证",
+    "root_cause": "url库对tauri://localhost自定义协议的origin序列化为null，原origin字符串白名单误拒绝Linux主窗口",
+    "change": "校验scheme/host/port/username/password组件，保留main窗口标签限制；开发地址仅debug允许",
+    "red_test_reproduced": true,
+    "release_access_tests_passed": 3,
+    "strict_clippy_all_targets_all_features": true,
+    "fmt": true,
+    "ordinary_release_build": true,
+    "native_open_and_human_challenge_verified": false,
+    "entry": ".tools/ordinary/konachan-access-2026-10-31-fix1/run.sh",
+    "binary": {
+      "bytes": 28282568,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "fe72ee71222c8a854315f046d7936aaed305eea2e3f5046eaf5dfb33c73d4354",
+      "version": "1.0.3"
+    },
+    "old_trial_preserved": true
+  },
+  "embedded_challenge_feedback": {
+    "date": "2026-10-31",
+    "source": "用户提供fix1原生验证窗口截图并反馈卡住了",
+    "observed": "验证窗口与Cloudflare控件已呈现，停在Performing security verification / Verifying",
+    "window_presentation_observed": true,
+    "challenge_passed": false,
+    "rust_probe_passed": false,
+    "root_cause_confirmed": false,
+    "code_review": "当前未禁用JavaScript，导航策略允许konachan.com指定路径及challenges.cloudflare.com/cdn-cgi/challenge-platform/；无实际导航拒绝记录，不能据此排除所有子框架加载问题",
+    "next_evidence": "当前内嵌路线保留受限；后续需独立导航诊断或源站支持客户端方式，浏览器协作会改变Rust HTTP边界，另定范围。",
+    "actions": "不自动刷新、不搬运Cookie、不修改浏览器指纹或宿主WebKit；保留取消及系统浏览器入口",
+    "official_sources": [
+      "https://developers.cloudflare.com/cloudflare-challenges/reference/supported-browsers/",
+      "https://developers.cloudflare.com/cloudflare-challenges/troubleshooting/challenge-solve-issues/"
+    ],
+    "system_browser_control": {
+      "source": "用户明确反馈",
+      "same_computer_same_network": true,
+      "result": "系统浏览器能正常打开",
+      "raw_http_or_browser_trace_collected": false
+    },
+    "interpretation": "问题集中在应用内嵌环境；仍未区分WebKit兼容、子框架导航或加载细节。不能证明系统浏览器通行可迁入Rust。"
+  }
+}

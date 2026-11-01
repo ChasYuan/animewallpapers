@@ -18,7 +18,7 @@ impl AccountReader {
     ) -> Result<super::ReadUnvoted, AppError> {
         supported(query.site)?;
         let session = {
-            let mut state = self.state.lock().await;
+            let mut state = self.state[query.site.index()].lock().await;
             self.recover_abandoned(&mut state).await?;
             current(&state, query.session_generation)?
         };
@@ -70,7 +70,7 @@ impl AccountReader {
     ) -> Result<ReadVerification, AppError> {
         supported(query.site)?;
         let session = {
-            let mut state = self.state.lock().await;
+            let mut state = self.state[query.site.index()].lock().await;
             self.recover_abandoned(&mut state).await?;
             current(&state, query.session_generation)?
         };
@@ -128,7 +128,7 @@ impl AccountReader {
         supported(site)?;
         let operation_owner = Arc::new(());
         {
-            let mut state = self.state.lock().await;
+            let mut state = self.state[site.index()].lock().await;
             self.recover_abandoned(&mut state).await?;
             current(&state, session_generation)?;
             validate_revision(&state, generation)?;
@@ -144,7 +144,7 @@ impl AccountReader {
             state.operation_owner = Arc::downgrade(&operation_owner);
         }
         let result = checks.run(site, generation, response).await;
-        let mut state = self.state.lock().await;
+        let mut state = self.state[site.index()].lock().await;
         if state.revision != generation || !state.pending {
             return Err(AppError::cancelled());
         }
@@ -171,7 +171,7 @@ impl AccountReader {
     ) -> Result<super::ReadPagination, AppError> {
         supported(site)?;
         let session = {
-            let mut state = self.state.lock().await;
+            let mut state = self.state[site.index()].lock().await;
             self.recover_abandoned(&mut state).await?;
             current(&state, session_generation)?
         };

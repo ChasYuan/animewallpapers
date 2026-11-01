@@ -1,4 +1,4 @@
-//! 查看页明确加载的有界Sample／JPEG／原文件，不进入缩略图缓存，不以IPC传正文。
+//! 高清正文使用有界内存及共享配额的磁盘缓存，不以 IPC 传正文。
 use super::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -8,38 +8,18 @@ pub enum ViewerVariant {
     Original,
 }
 
-pub(crate) const MAX_VIEWER_DIMENSION: u32 = 4096;
-pub(crate) const MAX_VIEWER_PIXELS: u64 = 16 * 1024 * 1024;
-pub(crate) struct ViewerBudget {
-    pub bytes: usize,
-    pub dimension: u32,
-    pub pixels: u64,
-}
-impl ViewerBudget {
-    pub fn allows(&self, bytes: u64, width: u32, height: u32) -> bool {
-        bytes > 0
-            && bytes <= self.bytes as u64
-            && width > 0
-            && height > 0
-            && width <= self.dimension
-            && height <= self.dimension
-            && u64::from(width) * u64::from(height) <= self.pixels
-    }
-}
-pub(crate) fn budget(kind: ViewerVariant, format: crate::core::image::FileFormat) -> ViewerBudget {
-    if kind == ViewerVariant::Original && format == crate::core::image::FileFormat::Jpeg {
-        ViewerBudget {
-            bytes: providers::sample::MAX_ORIGINAL_JPEG_BYTES,
-            dimension: 6144,
-            pixels: 24 * 1024 * 1024,
-        }
-    } else {
-        ViewerBudget {
-            bytes: providers::sample::MAX_SAMPLE_BYTES,
-            dimension: MAX_VIEWER_DIMENSION,
-            pixels: MAX_VIEWER_PIXELS,
-        }
-    }
+pub(crate) fn budget(
+    kind: ViewerVariant,
+    format: crate::core::image::FileFormat,
+) -> crate::core::image_policy::ImageBudget {
+    crate::core::image_policy::viewer_budget(
+        match kind {
+            ViewerVariant::Sample => crate::core::image::VariantKind::Sample,
+            ViewerVariant::Jpeg => crate::core::image::VariantKind::Jpeg,
+            ViewerVariant::Original => crate::core::image::VariantKind::Original,
+        },
+        format,
+    )
 }
 pub(crate) fn validate_body(
     body: &[u8],
@@ -101,7 +81,65 @@ pub(crate) fn validate_body(
     }
     Ok(())
 }
+pub(super) fn cache_key(image: &providers::sample::Sample, kind: ViewerVariant) -> String {
+    format!(
+        "{}|{:?}|{:?}|{}|{}|{}|{}|{:?}|{}",
+        image.site.name(),
+        kind,
+        image.format,
+        image.post_id,
+        image.width,
+        image.height,
+        image.bytes,
+        image.md5,
+        image.request_key()
+    )
+}
+pub(super) async fn validate_loaded(
+    body: Vec<u8>,
+    sample: providers::sample::Sample,
+    kind: ViewerVariant,
+    validation: tokio::sync::OwnedSemaphorePermit,
+) -> Result<Vec<u8>, AppError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let _validation = validation;
+        if body.len() as u64 != sample.bytes || body.len() > budget(kind, sample.format).bytes {
+            return Err(AppError::new("contract", "高清正文与大小声明不符"));
+        }
+        if sample.md5.as_deref().is_some_and(|expected| {
+            use md5::Digest;
+            format!("{:x}", md5::Md5::digest(&body)) != expected
+        }) {
+            return Err(AppError::new(
+                "download_integrity",
+                "高清原文件摘要与声明不符",
+            ));
+        }
+        validate_body(&body, sample.format, (sample.width, sample.height), kind)?;
+        Ok(body)
+    })
+    .await
+    .map_err(|_| AppError::contract())?
+}
 impl Resources {
+    pub(super) fn cache_viewer(
+        &self,
+        lease: &Lease,
+        key: String,
+        body: &[u8],
+    ) -> Result<(), AppError> {
+        let _entries = self.entries.lock().expect("资源表锁");
+        if !(self.current(lease.entry.generation) && lease.entry.authorized())
+            || !*lease.active.borrow()
+        {
+            return Err(AppError::cancelled());
+        }
+        self.viewer_cache
+            .lock()
+            .expect("高清缓存锁")
+            .insert(key, body.to_vec());
+        Ok(())
+    }
     #[cfg(all(feature = "smoke-test", target_os = "linux"))]
     pub(crate) fn render_reference_kind(
         &self,
@@ -501,6 +539,145 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn revisiting_validated_viewer_avoids_network_but_not_permission_checks() {
+        let (r, token, body) = fixture();
+        let first = r.acquire_viewer_sample(&token).unwrap();
+        r.read_with_fetch(
+            &first,
+            |_| async { Err(AppError::contract()) },
+            |_| async { Ok(body.clone()) },
+        )
+        .await
+        .unwrap();
+        r.release_preview(&first);
+        let second = r.acquire_viewer_sample(&token).unwrap();
+        let (cached, _) = r
+            .read_with_fetch(
+                &second,
+                |_| async { Err(AppError::contract()) },
+                |_| async { panic!("缓存命中不应联网") },
+            )
+            .await
+            .unwrap();
+        assert_eq!(cached, body);
+        assert_eq!(r.preview_read_stats().network_attempts, 1);
+        r.release_preview(&second);
+        assert_eq!(r.read(&second).await.unwrap_err().code, "resource_denied");
+        // 声明变化不能命中原有校验结果。
+        r.samples.lock().unwrap().get_mut(&token).unwrap().bytes += 1;
+        let changed = r.acquire_viewer_sample(&token).unwrap();
+        assert!(
+            r.read_with_fetch(
+                &changed,
+                |_| async { Err(AppError::contract()) },
+                |_| async { Ok(body.clone()) }
+            )
+            .await
+            .is_err()
+        );
+        r.release_preview(&changed);
+        r.clear_preview_cache().await.unwrap();
+        assert_eq!(r.viewer_cache.lock().unwrap().usage(), (0, 0));
+        assert!(r.acquire_viewer_sample(&token).is_err());
+    }
+
+    #[tokio::test]
+    async fn viewer_disk_cache_survives_restart_for_each_display_variant_without_reviving_leases() {
+        use crate::core::image::FileFormat;
+        for (kind, format) in [
+            (ViewerVariant::Sample, FileFormat::Jpeg),
+            (ViewerVariant::Jpeg, FileFormat::Jpeg),
+            (ViewerVariant::Original, FileFormat::Jpeg),
+            (ViewerVariant::Original, FileFormat::Png),
+        ] {
+            let directory = disk::TestDirectory::new();
+            let (r, token, body) = with_variant(kind, format);
+            r.enable_disk_cache(directory.0.clone(), 5).unwrap();
+            let first = r.acquire_viewer_image(&token, kind).unwrap();
+            r.read_with_fetch(
+                &first,
+                |_| async { Err(AppError::contract()) },
+                |_| async { Ok(body.clone()) },
+            )
+            .await
+            .unwrap();
+            r.release_preview(&first);
+            let cache = r.disk.lock().unwrap().take().unwrap();
+            Arc::try_unwrap(cache).ok().unwrap().stop();
+            let (fresh, token, expected) = with_variant(kind, format);
+            fresh.enable_disk_cache(directory.0.clone(), 5).unwrap();
+            let resource = fresh.acquire_viewer_image(&token, kind).unwrap();
+            let result = fresh
+                .read_with_fetch(
+                    &resource,
+                    |_| async { panic!("高清磁盘命中不能读取缩略图") },
+                    |_| async { panic!("高清磁盘命中不能联网") },
+                )
+                .await
+                .unwrap();
+            assert_eq!(result.0, expected);
+            assert_eq!(fresh.preview_read_stats().disk_hits, 1);
+            assert_eq!(fresh.preview_read_stats().network_attempts, 0);
+            fresh.release_preview(&resource);
+            assert!(fresh.read(&resource).await.is_err());
+            fresh.clear_preview_cache().await.unwrap();
+            let cache = fresh.disk.lock().unwrap().take().unwrap();
+            Arc::try_unwrap(cache).ok().unwrap().stop();
+        }
+    }
+
+    #[tokio::test]
+    async fn invalid_cached_viewer_is_revalidated_evicted_and_replaced_once() {
+        let directory = disk::TestDirectory::new();
+        let (r, token, body) = fixture();
+        r.enable_disk_cache(directory.0.clone(), 5).unwrap();
+        let resource = r.acquire_viewer_sample(&token).unwrap();
+        let sample = r.samples.lock().unwrap().get(&token).unwrap().clone();
+        let key = disk::viewer_key(&cache_key(&sample, ViewerVariant::Sample), sample.format);
+        let lease = r
+            .leases
+            .lock()
+            .unwrap()
+            .entries
+            .get(&resource)
+            .unwrap()
+            .clone();
+        let validity = disk::WriteValidity {
+            authority: None,
+            generation: r.generation.subscribe(),
+            expected: 1,
+            active: lease.active.subscribe(),
+        };
+        r.disk_cache()
+            .unwrap()
+            .put(key, vec![0xff, 0xd8, 0xff, 0], validity)
+            .await
+            .unwrap();
+        let loaded = r
+            .read_with_fetch(
+                &resource,
+                |_| async { Err(AppError::contract()) },
+                |_| async { Ok(body.clone()) },
+            )
+            .await
+            .unwrap();
+        assert_eq!(loaded.0, body);
+        assert_eq!(r.preview_read_stats().network_attempts, 1);
+        r.viewer_cache.lock().unwrap().clear();
+        r.read_with_fetch(
+            &resource,
+            |_| async { panic!("不读缩略图") },
+            |_| async { panic!("已修复的磁盘缓存不能再次联网") },
+        )
+        .await
+        .unwrap();
+        assert_eq!(r.preview_read_stats().disk_hits, 1);
+        r.release_preview(&resource);
+        let cache = r.disk.lock().unwrap().take().unwrap();
+        Arc::try_unwrap(cache).ok().unwrap().stop();
+    }
+
+    #[tokio::test]
     async fn jpeg_and_original_png_use_actual_mime_complete_decode_and_original_digest() {
         use crate::core::image::FileFormat;
         for (kind, format) in [
@@ -621,6 +798,7 @@ mod tests {
         assert_eq!(mime, "image/jpeg");
         assert_eq!(r.preview_read_stats().memory_cache_bytes, Some(0));
         assert_eq!(r.preview_read_stats().viewer_validation_active, Some(0));
+        r.viewer_cache.lock().unwrap().clear();
         let broken = vec![0; expected.len()];
         assert_eq!(
             r.read_with_fetch(

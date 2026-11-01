@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import { getEventListeners } from 'node:events';
 import { ImageLoadingDiagnostic } from '../src/lib/image-loading-diagnostics.ts';
-import { createPreviewLoader, previewFailure, previewReadFailure, PreviewLoadError, PreviewPriorityDispatch } from '../src/lib/preview.ts';
+import { createPreviewLoader, loadPreviewImage, previewFailure, previewReadFailure, PreviewLoadError, PreviewPriorityDispatch } from '../src/lib/preview.ts';
 import { PreviewQueue } from '../src/lib/preview-queue.ts';
 import { ipcCallbackCount, installPreviewDiagnostics, DecodedGridObservation, DetachedGridObservation, measurementResourceUri } from '../src/lib/performance-diagnostics.ts';
 
@@ -45,6 +45,51 @@ class DiagnosticImage extends EventTarget {
   resolveDecode: () => void = () => {};
   decode(): Promise<void> { ++this.decodeCalls; return new Promise(resolve => { this.resolveDecode = resolve; }); }
 }
+
+class PreviewImage extends DiagnosticImage {
+  removeAttribute(name: string) { assert.equal(name, 'src'); this.src = ''; }
+}
+
+test('预览在加载、失败、取消和超时后均清理监听，热缓存直接完成', async () => {
+  for (const mode of ['load', 'error', 'abort', 'timeout', 'cached', 'invalid', 'already-aborted']) {
+    const image = new PreviewImage(), controller = new AbortController();
+    if (mode === 'cached') { image.complete = true; image.naturalWidth = 32; image.naturalHeight = 24; }
+    if (mode === 'already-aborted') controller.abort();
+    const task = loadPreviewImage(image, 'fixture', controller.signal, 5);
+    if (mode === 'load') { image.complete = true; image.naturalWidth = 32; image.naturalHeight = 24; image.dispatchEvent(new Event('load')); }
+    if (mode === 'invalid') image.dispatchEvent(new Event('load'));
+    if (mode === 'error') image.dispatchEvent(new Event('error'));
+    if (mode === 'abort') controller.abort();
+    if (mode === 'load' || mode === 'cached') await task;
+    else await assert.rejects(task, PreviewLoadError);
+    for (const event of ['load', 'error']) assert.equal(getEventListeners(image, event).length, 0);
+    assert.equal(getEventListeners(controller.signal, 'abort').length, 0);
+    assert.equal(image.decodeCalls, 0);
+    if (['abort', 'timeout', 'already-aborted'].includes(mode)) assert.equal(image.src, '');
+  }
+});
+
+test('缩放取消四个未完成预览后新窗口及刷新任务继续执行', async () => {
+  const h = queueHarness();
+  const images: PreviewImage[] = [];
+  const jobs = Array.from({ length: 4 }, () => h.queue.enqueue('visible', signal => {
+    const image = new PreviewImage(); images.push(image);
+    return loadPreviewImage(image, 'pending-fixture', signal);
+  }, () => assert.fail('取消结果不能发布'), () => assert.fail('取消不能显示失败')));
+  await setImmediate();
+  assert.equal(images.length, 4);
+  jobs.forEach(job => job.cancel());
+  const next = h.add('resized');
+  await setImmediate();
+  assert.deepEqual(h.started, ['resized']);
+  assert.equal(h.queue.snapshot().cancelledRunning, 0);
+  next.result.resolve(); await setImmediate(); h.frame();
+  assert.deepEqual(h.published, ['resized']);
+  const refreshed = h.add('refreshed'); await setImmediate();
+  refreshed.result.resolve(); await setImmediate(); h.frame();
+  assert.deepEqual(h.published, ['resized', 'refreshed']);
+  assert.equal(h.queue.snapshot().tasks, 0);
+});
 test('图片就绪对照的decode取消仍等实际完成，活动中不能切换模式', async () => {
   const diagnostic = new ImageLoadingDiagnostic(), image = new DiagnosticImage(), cancel = new AbortController();
   const running = diagnostic.run(image,'controlled-resource',cancel.signal);

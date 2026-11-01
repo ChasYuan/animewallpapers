@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-31",
+  "version": "1.0.3",
+  "kind": "ui-tiles-and-shared-image-cache",
+  "source_base_commit": "be2791864ee8914f4dc1627d28177780944dc318",
+  "source_snapshot": ".tools/snapshots/2026-10-31-v103-tiles-cache",
+  "source_sha256": {
+    "src/App.svelte": "75837b774012fcf3dd64481c2e5fdd15a65f223a8cbc0f88081d4c5ec2ec6660",
+    "src/app.css": "7c05a3da7fa8cd07c5ca99113b57143bf58fcfcdaad7f3b38c3103bbcc7926db",
+    "src/lib/contracts.ts": "78388a23f8408349d8f764df5682d3aa6b1665c8d69c77a445218403e0a9f639",
+    "src/lib/settings-persistence.ts": "3c426511644c54f9e7d685120e432d2ead25e16f51fafa4c52a56b3097fd335b",
+    "src/lib/text.ts": "c716296f3ffad04434f5c83771e1e68c55a99813d5d6c1da564442814f388f60",
+    "scripts/settings-persistence.test.ts": "99f97fc35b7cf6f41da7bdccc29e01ae0fbdf926367b17c78ee992e161b7df52",
+    "src-tauri/src/lib.rs": "9706243571d54e2e1a7dee9da2c47a7facffd534f9e4cf4b5ae60c2c0efff626",
+    "src-tauri/src/resources.rs": "2eb9ebe67300badd35934cfd0685685ba046534bc8db6aae0205d4848d597276",
+    "src-tauri/src/resources/disk.rs": "7ca8b31424f693cc3c459b15a15e9f39077047ff95d75dc150f2e4230aed472b",
+    "src-tauri/src/resources/viewer.rs": "2d0290e5cbf8230da4f43a636e73b00240c09b1eb09b85f275fbb8ad42bbb7fd",
+    "src-tauri/src/storage.rs": "f28b8f55cdf20a1aa7dc014a769c2b0a5a51cad6efba0d309ae22e56b223d9fe",
+    "src-tauri/src/storage/viewed.rs": "a213e0b22ba694e1840107fcd7ca42233719ed7fbb923286060199cedbca956c",
+    "src-tauri/migrations/020-image-cache.sql": "5f25c85403662eb19bbdeb23e9dbb332380a35cd946ce20605015b8d50931c5f",
+    "scripts/measure_trial_upgrade.py": "65862b2c3b86dd8891fe75fe8e0ebd1016ef2262e4ec158e0bd807984c9e8835",
+    "scripts/trial_upgrade_test.py": "b32e6c139cf74cc2ae0d218606990ea55e0e558683ebc6242d4a30557f9a1f94",
+    "scripts/measure_download_preference.py": "d4892553714cecc3ba5d48ad4f079f5cf9b01a43195c3ebcd83f93eee4f2ee37"
+  },
+  "artifact": {
+    "bytes": 28032640,
+    "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+    "sha256": "058d47ff3f1ac9ebc80b7403ca066cd4772abfffc73be3ca5d2a00ba6a1f6637",
+    "version": "1.0.3",
+    "kind": "ordinary-native-release",
+    "features": [
+      "custom-protocol"
+    ],
+    "schema_version": 20,
+    "cache_index_version": 2,
+    "source_base_commit": "be2791864ee8914f4dc1627d28177780944dc318",
+    "source_snapshot": ".tools/snapshots/2026-10-31-v103-tiles-cache",
+    "appimage": false,
+    "scope": "current Linux x86_64 host; system GTK/WebKit",
+    "previous_trial": "1.0.3-browse-preview-2026-10-31"
+  },
+  "changes": [
+    "Library auto popover toggles on trigger, dismisses on external pointer and item selection",
+    "Flat 2px tiles, solid color library actions, compact navigation and settings; no new visual assets",
+    "Ordinary settings remove offline samples, manual transport and device acceptance diagnostics",
+    "Preview and validated viewer JPEG/PNG bodies share a persistent default 5 GiB byte budget, configurable from 1 to 100 GiB; 65536 entry guard, memory caches independent",
+    "Cache index v1 -> v2 preserves old previews; checksums, declaration keys, full viewer decode, lease and cancellation checks retained",
+    "Business migration 020 adds capacity preference while retaining existing settings and data; same app identity and data directory across versions"
+  ],
+  "checks": {
+    "frontend_tools": "16 offline groups passed; final type check 0 errors/0 warnings",
+    "settings_unit": 7,
+    "upgrade_tool_unit": 10,
+    "trial_checkpoint_unit": 5,
+    "rust_default": {
+      "passed": 733,
+      "ignored": 13
+    },
+    "rust_all_features": {
+      "passed": 773,
+      "ignored": 13
+    },
+    "final_cache_unit": 22,
+    "strict_clippy": "all targets/features passed; vendored glib lifetime warnings remain",
+    "fmt": "passed",
+    "production_frontend": "passed",
+    "ordinary_release": "custom-protocol only; CLI byte size/hash/version verified",
+    "native_startup": {
+      "alive": true,
+      "native_icon_matches": true,
+      "isolated_xdg": true,
+      "schema_version": 20,
+      "cache_limit_gib": 5,
+      "cache_index_version": 2
+    }
+  },
+  "cache_regressions": [
+    "v1 preview index migration and unknown file preservation",
+    "preview/JPEG/PNG common LRU byte budget, reduction and reopen",
+    "worker applies resized budget before next read and rejects invalid sizes",
+    "Sample, JPEG and Original JPEG/PNG reuse disk body after Resources/disk worker restart, with network panic negative controls",
+    "Invalid cached viewer is decoded/declared invalid, evicted and fetched once; repaired disk body reused",
+    "Released leases cannot be revived by cached bodies; clearing revokes resources and deletes only cache",
+    "Schema 19 -> 20 retains rating/theme/density/info/query/download preference; capacity 5 default, 9 save/reopen, invalid writes preserve prior value"
+  ],
+  "native_synthetic": {
+    "engine": "system GTK3/WebKitGTK 2.54 X11; ephemeral browser context",
+    "inputs": "synthetic SVG images and mocked Tauri commands; programmatic DOM events including outside PointerEvent; actual GTK window resize/maximize/restore",
+    "result": {
+      "done": true,
+      "baseline": false,
+      "passed": true,
+      "checks": 30,
+      "reused": true,
+      "retainedImages": 4,
+      "resizeAcquisitions": 11,
+      "scrollAcquisitions": 143,
+      "stats": {
+        "acquired": 186,
+        "released": 168,
+        "commands": {
+          "get_settings": 2,
+          "get_account_read_status": 4,
+          "get_login_persistence_notice": 4,
+          "get_saved_searches": 2,
+          "list_posts": 6,
+          "save_search": 6,
+          "acquire_preview": 186,
+          "checkpoint_navigation": 2,
+          "release_preview": 168,
+          "set_preview_priority": 81,
+          "connect_account_read": 3,
+          "disconnect_account_read": 1,
+          "cancel_account_read": 1,
+          "save_cache_limit": 1,
+          "save_display": 3,
+          "cancel_tag_suggestions": 1,
+          "cancel_requests": 1
+        },
+        "maxLeases": 30,
+        "lastDisplay": {
+          "theme": "dark",
+          "density": "compact",
+          "showInfo": false
+        }
+      },
+      "queue": {
+        "tasks": 0,
+        "waiting": 0,
+        "running": 0,
+        "ready": 0,
+        "cancelledRunning": 0,
+        "frameScheduled": false
+      },
+      "frames": {
+        "count": 236,
+        "p95": 17,
+        "over50": 0,
+        "max": 24
+      },
+      "headingHeight": 48.333335876464844
+    },
+    "raw_directory": ".tools/runtime/ui-103-extra",
+    "harness_sha256": {
+      "main.js": "5a641f8744d4754dcc99a9f9752a7d047d191a6c57c31515e22f71ec33c79329",
+      "run.py": "12339d3effacf796b3af9af479a22c9f446777d266c33e0b9db5c5149744a1b5"
+    },
+    "inspected_images": [
+      ".tools/runtime/ui-103-extra/browse-wide.png",
+      ".tools/runtime/ui-103-extra/settings-tiles.png",
+      ".tools/runtime/ui-103-extra/grid-tiles.png"
+    ],
+    "note": "scrollAcquisitions in raw result includes later density changes and App remount; no isolated performance improvement claim"
+  },
+  "trial": {
+    "entry": "/home/user/Projects/animewallpaper/.tools/ordinary/1.0.3-tiles-cache-2026-10-31/run.sh",
+    "rollback": "/home/user/Projects/animewallpaper/.tools/ordinary/1.0.3-tiles-cache-2026-10-31/rollback.sh",
+    "previous_entry": "1.0.3-browse-preview-2026-10-31",
+    "pointer_at_preparation": "1.0.3-browse-preview-2026-10-31",
+    "activation": "not performed; user window and existing data left in place; first launch requires idle checkpoint and backup",
+    "downgrade": "restore before-trial backup; older binaries reject schema 20"
+  },
+  "limits": [
+    "No real credentials or remote writes used",
+    "No real-source cross-process JPEG/PNG cold/warm cache or physical pointer acceptance in this batch",
+    "Threshold behavior tested with bounded fixtures; did not fill 5 GiB or exhaust filesystem space",
+    "5 GiB quota counts owned compressed image bodies; index and WebKit cache are separate; memory remains bounded independently",
+    "No AppImage, new platform validation, public release, commit or push"
+  ],
+  "notes": [
+    "Initial schema8 migration fixture incorrectly used latest Settings before migration; fixture corrected, full default/all-feature reruns passed",
+    "One initial recovery-selection busy result did not recur in subsequent full default/all-feature runs; lock protections retained",
+    "Final outside-menu test uses explicit outside pointer handler; physical X11/GDK experiments are not used as acceptance evidence",
+    "Preserved user deletion of unused src-tauri/icons/icon.png"
+  ]
+}

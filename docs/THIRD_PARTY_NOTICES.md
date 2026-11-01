@@ -47,4 +47,4 @@
 
 ## 1.0.2 用户指定的图标素材
 
-Linux 图标采用仓库 store tile，应用页眉采用 store hero，来源与授权边界见 [图标记录](../src-tauri/icons/README.md)。这些作品未附独立再分发许可，不适用旧 favicon 的 ISC 声明；公开发行前需另行确认素材授权。后续拟随包的 Secret Service 助手为 Ubuntu `libsecret-tools 0.20.5-2`，其版权原文和对应 libsecret 源包在后续打包时随发行材料提供。
+Linux 标题栏、应用页眉和页签统一采用仓库 store tile（早期试用页眉曾用 store hero），来源与授权边界见 [图标记录](../src-tauri/icons/README.md)。这些作品未附独立再分发许可，不适用旧 favicon 的 ISC 声明；公开发行前需另行确认素材授权。后续拟随包的 Secret Service 助手为 Ubuntu `libsecret-tools 0.20.5-2`，其版权原文和对应 libsecret 源包在后续打包时随发行材料提供。

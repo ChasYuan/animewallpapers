@@ -530,7 +530,7 @@ def require_grid_return_artifact(binary):
     if binary.stat().st_size == 0:
         raise ValueError('grid_return_artifact_required')
     with binary.open('rb') as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as body:
-        if any(body.find(marker) < 0 for marker in (b'M0_SMOKE_START', b'ANIMEWALLPAPER_GRID_VIEWER_RETURN_V2', b'resize_layout_smoke')):
+        if any(body.find(marker) < 0 for marker in (b'M0_SMOKE_START', b'ANIMEWALLPAPER_GRID_VIEWER_RETURN_V3', b'resize_layout_smoke')):
             raise ValueError('grid_return_artifact_required')
 
 

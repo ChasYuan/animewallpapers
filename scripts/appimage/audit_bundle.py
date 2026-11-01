@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import struct
 import subprocess
+from electron_runtime import verified_files
 
 
 def digest(path):
@@ -29,7 +30,9 @@ def text_digest(path):
     return None
 
 
-def audit(appdir, output, native, apprun):
+def audit(appdir, output, native, apprun, electron_archive=None):
+    electron_files, electron_lock = (verified_files(electron_archive, appdir)
+                                     if electron_archive else (set(), None))
     installed = json.loads(Path('/gtk-build/meson-info/intro-installed.json').read_text())
     gtk_paths = {Path(value) for value in installed.values() if isinstance(value, str)}
     gtk_resolved = {path.resolve() for path in gtk_paths}
@@ -69,6 +72,9 @@ def audit(appdir, output, native, apprun):
                 assets.append({'file': relative, 'sha256': checksum, 'origin': 'distribution-notices'})
                 continue
             owner = None
+            if relative in electron_files:
+                assets.append({'file': relative, 'sha256': checksum, 'origin': 'electron-official-archive'})
+                continue
             for candidate, package in index.get(path.name, []):
                 if candidate.is_file() and digest(candidate) == checksum:
                     owner = 'custom-gtk' if candidate.resolve() in gtk_resolved else package
@@ -76,7 +82,9 @@ def audit(appdir, output, native, apprun):
             if owner in packages:
                 used.add(owner)
             elif owner is None:
-                if relative in ('AppRun', 'animewallpapers.png') or relative.startswith((
+                if relative.startswith('usr/lib/animewallpapers/konachan-electron/'):
+                    failures.append(f'unverified electron asset: {relative}')
+                elif relative in ('AppRun', 'animewallpapers.png') or relative.startswith((
                     'usr/lib/animewallpapers/', 'usr/share/applications/', 'usr/share/icons/hicolor/')):
                     owner = 'application/resources'
                 elif relative == 'apprun-hooks/linuxdeploy-plugin-gtk.sh':
@@ -97,6 +105,8 @@ def audit(appdir, output, native, apprun):
         glibc = sorted(set(re.findall(r'\bGLIBC_(\d+\.\d+)', versions)), key=lambda s: tuple(map(int, s.split('.'))))
         glibcxx = sorted(set(re.findall(r'\bGLIBCXX_(\d+\.\d+\.\d+)', versions)), key=lambda s: tuple(map(int, s.split('.'))))
         owner, original = known.get(text), None
+        if relative in electron_files:
+            owner = 'electron-official-archive'
         if owner is None:
             for candidate, package in index.get(path.name, []):
                 if not candidate.is_file():
@@ -131,6 +141,8 @@ def audit(appdir, output, native, apprun):
               'custom_gtk': {'version': '3.24.52', 'tracker3': False,
                              'archive_sha256': '80931fa472a77b9a164f6740e3c0b444fac6770054632d35a7ff9d679e5e7b9f'},
               'failures': failures}
+    if electron_lock:
+        result['electron_runtime'] = electron_lock
     output.write_text(json.dumps(result, indent=2) + '\n')
     print(json.dumps({'elf': len(rows), 'ubuntu_packages': len(used), 'failures': failures}))
     return not failures
@@ -142,5 +154,6 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--native', type=Path, required=True)
     parser.add_argument('--apprun', type=Path, required=True)
+    parser.add_argument('--electron-archive', type=Path)
     args = parser.parse_args()
-    raise SystemExit(0 if audit(args.appdir, args.output, args.native, args.apprun) else 1)
+    raise SystemExit(0 if audit(args.appdir, args.output, args.native, args.apprun, args.electron_archive) else 1)

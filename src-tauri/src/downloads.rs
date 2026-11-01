@@ -594,13 +594,15 @@ fn stage(
                 if cancelled.load(Ordering::Acquire) {
                     return Err(AppError::cancelled());
                 }
-                fs::hard_link(&partial.path, target).map_err(|error| {
-                    if error.kind() == std::io::ErrorKind::AlreadyExists {
-                        AppError::new("download_exists", "目标文件已存在，未覆盖")
-                    } else {
-                        file_io_error(error)
-                    }
-                })?;
+                crate::platform::files::publish_no_replace(&partial.path, target).map_err(
+                    |error| {
+                        if error.kind() == std::io::ErrorKind::AlreadyExists {
+                            AppError::new("download_exists", "目标文件已存在，未覆盖")
+                        } else {
+                            file_io_error(error)
+                        }
+                    },
+                )?;
                 #[cfg(test)]
                 crash_tests::exit_after_publication(target, spec, bytes, &checksum);
                 return Ok(FileReceipt {

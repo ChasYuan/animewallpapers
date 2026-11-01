@@ -1,24 +1,43 @@
-# Konachan 交互验证与会话候选方案
+# Konachan 网页会话方案
 
-日期：2026-10-12。关联M0-03／M0-06／M2-10／M4-01。本文件是调研与实验计划，不是已实现的认证方案，也不改变既有受限能力状态。
+## 当前唯一实现：120d586b验证方案
 
-## 已知事实与证据
+以用户已验证的120d586b为准：Tauri图库 → Rust查询与会话编排 → 隔离Electron原生网页角色 → 固定隔离世界DOM提取 → Rust解析／预览／缓存。搜索、翻页、详情标签、取消后立即重试、停留后继续，以及验证窗口显示／收起均获用户确认。程序与源码快照保留，清理不覆盖检查点。完整身份及边界见[验收记录](validation/konachan-app-window-2026-11-01.json)。
 
-- 用户报告：正常浏览器中手动完成Cloudflare验证后可以访问Konachan。尚未由本应用复验，不把所有403都认定为同一原因。
-- Cloudflare说明验证后可签发 `cf_clearance`，通行状态绑定访客／设备；有效期由站点设定，也可能提前失效。默认30分钟不是Konachan实测值。见[Clearance](https://developers.cloudflare.com/cloudflare-challenges/concepts/clearance/)与[Challenge Passage](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/challenge-passage/)。
-- 嵌入式浏览器支持有限，普通HTTP工具不能完成需要浏览器执行的挑战；人工验证可行与HTTP请求复用可行是两个问题。见[支持环境](https://developers.cloudflare.com/cloudflare-challenges/reference/supported-browsers/)与[挑战限制](https://developers.cloudflare.com/cloudflare-challenges/concepts/how-challenges-work/)。
-- 本项目锁定Tauri2.12.2源码提供Rust侧 `cookies_for_url` 和 `data_directory`，只能证明有接口，不能证明本机WebKitGTK能通过挑战、会话可靠持久化，或迁入reqwest后有效。
+当前保留此双运行时方案，不把Tauri主界面迁移到Electron；统一外壳留待未来评估。Electron只承担Konachan网页角色，yande.re和共用Rust业务继续沿用现有链路。正式运行时交付解决的是该网页角色的依赖分发，不另建图库／下载／数据库业务。
 
-## 建议实验顺序
+- 原生宿主正常加载`https://konachan.com/post`及官网脚本；不用CDP、浏览器扩展、preload、UA修改、API探测、Cookie迁移或响应转下载。
+- `BrowserWindow`初始`show:false`、`backgroundThrottling:false`。需要人工验证时显示同一窗口；读取就绪后收起。不移植旧WebKit透明映射技巧，不自动操作验证码。
+- 使用随机内存分区、自有临时XDG与用户配置目录。Cookie不导出给Rust或UI。主页面无Node、Tauri或业务IPC权限；拒绝额外窗口、下载与权限申请，主框架导航受官网／挑战地址约束。
+- Rust从结构化SearchSpec生成地址，校验有限DOM与Post。图片沿用Rust匿名请求、许可、缓存及解码约束。列表最多两个字面包含／排除标签；工作源码新增宽高／比例／分数／日期／投稿者及排序／时段评分排行，另行验证，不属于120d586b既有验收。账号、补全、随机、高清与写回未开放。
+- 只使用已配置的Electron宿主。未配置或无法启动时返回`native_host_missing`，不回退WebKit、不调用系统浏览器，也不静默尝试其他读取路线。
 
-1. 建立用户主动打开、可见、按站隔离的验证窗口；主应用能力仅授予本地主窗口，远端窗口无业务IPC／文件／数据库权限。正常导航和站点自身脚本留在隔离窗口，数据适配器继续只解析经过校验的数据，不执行抓取到的脚本。
-2. 用户手动完成验证后，确认返回正常源站内容；由Rust针对固定Konachan HTTPS源站读取必要会话，不将Cookie值经UI、日志或导出传递。先尝试内存会话，不改变浏览器UA／指纹或网络配置来规避挑战。
-3. 使用同网络条件进行有界、只读API／网页请求，独立验证是否仍被挑战、JSON／HTML结构是否正确。浏览器成功但Rust失败时保持受限，不重复搬运Cookie或循环请求；需另评估受支持的接入方式，不引入常驻自动化浏览器。
-4. 分别验证通行失效、网络变化、重启、清除会话和主动重新验证。再次受限时显示“需要重新验证”，保留本地数据。只存会话状态元数据，Cookie仅在已验证的系统安全存储可用时选择持久化；不可用则仅内存。
-5. 通行验证与源站登录分开。登录必须确认稳定账号ID；仅向已核对源站发送其凭据，不送往CDN／另一站／重定向目标。按站、账号隔离，退出／切换账号暂停旧队列。
+## 生命周期与连接恢复
 
-用户日常浏览器的Cookie不自动读取，也不要求手工发到聊天。系统浏览器打开网站本身不会把其Cookie共享给Tauri或Rust；如果嵌入式窗口无法通过验证，先提供打开官网及明确受限提示，保留接入阻碍。
+同一会话串行读取。普通取消保留上下文，代次校验丢弃迟到结果；网络失败、等待超时或连续挑战暂停读取。下一次用户搜索／手动重试继续原会话，不自动保活、重载或重建。
 
-## 尚未通过的验收
+同一次请求识别三个不同主文档为挑战后暂停；同DOM、子框架、同文档导航不累计。网页等待300秒，Rust端留10秒回执余量；取消确认3秒。命令8192字节、回复头512字节、DOM正文2MiB、会话4096次请求上限保持。DOM提取累计最多500000字符、100条图片和256段注册脚本；这些是提取／传输限制，不是主页面所有网络资源的硬上限。
 
-本机人工验证、正常页面读取、Rust复用、账号身份、重启存储、失效恢复均未测试。本轮仅匿名下载公开favicon／上游许可证，没有登录、读取私人Cookie、自动解决挑战或源站写入。实际写回仍须针对测试账号与操作授权，按M4恢复原状态。
+协议损坏、角色退出、设置中的“结束会话”、关闭可见验证窗口或退出应用会回收角色。关闭窗口仍表示结束会话；没有改成隐藏。内存会话退出后可能需要重新人工验证，不能承诺网站永久通行或不再挑战。异常强制终止可能遗留临时文件，清图片缓存不等于结束网页会话。
+
+## 启动与验证
+
+当前仍为本机Linux普通Release，程序版本号1.0.3，开发目标1.0.4；依赖本机已验证的Electron43，尚非正式AppImage。当前试用入口、数据位置及回退入口见[使用指南](TRIAL.md#konachan-工作区候选)。冻结程序与历史证据不因清理而改写为新源码验收。
+
+当前宿主离线测试：`npm run test:konachan-host`。必要的真实原生本地呈现检查使用`python3 scripts/konachan_native_host_trial.py --local`；不请求源站、不操作验证码。真实站／普通图库仅在读取契约或交互变化需要时复验，不重复已成功实验。完整检查按[开发指南](DEVELOPMENT.md#按改动运行检查)执行。
+
+0591f45d的正常退出、数据恢复与短时持续使用已有[证据](validation/konachan-native-lifecycle-2026-11-01.json)；61db3d7f恢复逻辑与取消重试已有[证据](validation/konachan-recovery-2026-11-01.json)；dea579d6后台调度、收起及约5分钟完整应用采样已有[证据](validation/konachan-background-scheduling-2026-11-01.json)。各记录保留自己的程序身份和观察范围；现有采样已按用户决定接受，实际发行环境按[TODO](../TODO.md#当前待办)核验。
+
+## 后续验证与停止条件
+
+用户已接受现有5分钟完整应用资源采样作为本轮稳定性基线，不再把追加长期采样或等待自然故障作为1.0.4上线前置。功能与交付的顺序和完成条件只在[当前待办](../TODO.md#当前待办)维护，自然使用反馈与恢复问题随出现定向处理。
+
+保留成功程序和源码，一次只改变一个关键变量；重复受限且没有新增证据时停止自动请求，保留数据与明确恢复入口。新平台分别验证原生窗口和真实会话，不将Linux结果推广到Wayland／X11之外的其他运行时。
+
+不重复WebKit／CDP失败实验。旧实现及诊断入口已从工作源码移除，历史程序、证据和方案记录保留供追溯，不作为可选择后端。清理范围见[审查记录](KONACHAN_CLEANUP_REVIEW.md)。
+
+## 历史依据
+
+清理前的设计比较、官方引用、各轮方案与停止条件见[历史方案](history/2026-11-01/KONACHAN_SESSION_PLAN.before-cleanup.md)。其中旧命令仅供历史追溯，不再提供执行入口；当时的通过／失败结论不回写。
+
+官方接口依据保留：[Electron43 BrowserWindow](https://raw.githubusercontent.com/electron/electron/v43.0.0/docs/api/browser-window.md)、[WebPreferences](https://raw.githubusercontent.com/electron/electron/v43.0.0/docs/api/structures/web-preferences.md)、[Konachan搜索说明](https://konachan.com/help/posts)。官方说明不能代替当前目标站与实际包验收。

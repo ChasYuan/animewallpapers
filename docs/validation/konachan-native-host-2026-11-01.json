@@ -1,0 +1,147 @@
+{
+  "date": "2026-11-01",
+  "title": "无调试模式Electron原生宿主：网页读取接回Rust图库链路",
+  "status": "ordinary_gallery_user_confirmed",
+  "engine": {
+    "electron": "43.8.6",
+    "chromium": "150.0.7871.250",
+    "node": "24.22.1",
+    "path": "/usr/lib/electron43/electron",
+    "installed_for_task": false
+  },
+  "decision": {
+    "selected": "原生executeJavaScriptInIsolatedWorld，不使用CDP或preload",
+    "retained": "Tauri/Svelte图库、SearchSpec、HTML解析、Rust预览及缓存",
+    "rejected": "不重复WebKit、调试管道；用户要求应用内搜索翻页，不做手动导入"
+  },
+  "local": {
+    "result": "passed",
+    "posts": 1,
+    "has_next": false,
+    "isolation": "主世界document.querySelector被替换为抛错函数，隔离世界仍成功读取并通过现有Rust解析器",
+    "scope": "本地合成HTML，无源站请求"
+  },
+  "real_source_probe": {
+    "result": "passed",
+    "same_browser_session": true,
+    "steps": [
+      {
+        "step": "list",
+        "posts": 24,
+        "has_next": true
+      },
+      {
+        "step": "page",
+        "posts": 24,
+        "has_next": true
+      },
+      {
+        "step": "tag",
+        "posts": 24,
+        "has_next": true
+      }
+    ],
+    "rust_parser": "providers::webpage::parse_list_html",
+    "user_visible_window": "用户反馈未看到窗口或其他错误；探测在三次解析成功后立即退出，不将日志等同可见窗口确认",
+    "cookies_exported": false,
+    "website_write": false
+  },
+  "integration": {
+    "state": "ordinary_gallery_search_pagination_detail_tags_user_confirmed",
+    "selector": "ANIMEWALLPAPER_KONACHAN_ELECTRON",
+    "request": "私有stdin结构化id+Rust生成URL；沿用有界回复帧",
+    "cancel": "沿用8字节共享取消代次，取消保留会话；迟到成功回执后补确认",
+    "temporary_profile": "Rust自有0700 scratch与隔离XDG；内存站点分区；显式结束或退出时回收",
+    "frontend_changed": false,
+    "database_migration": false,
+    "ordinary_gui": {
+      "state": "user_confirmed",
+      "candidate_main_process_observed": true,
+      "native_host_at_inspection": false,
+      "scope": "用户对0591f45d普通图库候选的实际交互确认；不外推正常退出／重启、持续使用或其他平台",
+      "user_feedback": "图库搜索、翻页、详情标签都正常",
+      "confirmed_actions": [
+        "应用内搜索",
+        "应用内翻页",
+        "详情标签"
+      ]
+    }
+  },
+  "checks": {
+    "frontend_tools_offline_groups": 17,
+    "native_host_node_tests": 7,
+    "rust_default": {
+      "passed": 759,
+      "ignored": 17
+    },
+    "rust_all_features": {
+      "passed": 799,
+      "ignored": 17
+    },
+    "strict_clippy": "passed all-targets all-features -D warnings",
+    "fmt": "passed",
+    "ordinary_release": "passed default no smoke/account-write markers",
+    "doc_links_and_diff": "passed"
+  },
+  "sources": [
+    {
+      "path": "src-tauri/src/site_access/electron_host.cjs",
+      "sha256": "ff5516cd638967a9a88c5864754ca546be012ba51c762b99abb2e30c97770247"
+    },
+    {
+      "path": "src-tauri/src/site_access/webpage_snapshot.js",
+      "sha256": "552406a7a203c3c49ae27af7e317f8f2eb76d3cfda69efe4b762c7be8441f754"
+    },
+    {
+      "path": "src-tauri/examples/konachan_native_host_probe.rs",
+      "sha256": "aceb427448fd09fd3c5b080573702e5e76a74c9ae7aa2a713f6fbcd229677bbb"
+    },
+    {
+      "path": "src-tauri/src/providers/konachan/native.rs",
+      "sha256": "07a5c0905cdfe627eadcdbb25bd3d6be0213bcd6e10bee6b0047abec3f29a935"
+    }
+  ],
+  "limitations": [
+    "一次正常退出、重启恢复及短时持续浏览已确认；长期稳定性、活跃资源开销和其他未单独确认的交互仍待验",
+    "网页会话窗口保持可见，不外推旧WebKit隐藏技巧",
+    "当前依赖本机Electron43，未分发运行时或生成正式AppImage",
+    "账号、补全、高级查询、高清及写回未开放",
+    "跨平台和长期通行未验证"
+  ],
+  "official_sources": [
+    "https://www.electronjs.org/docs/latest/api/web-contents#contentsexecutejavascriptinisolatedworldworldid-scripts-usergesture",
+    "https://raw.githubusercontent.com/electron/electron/v43.0.0/lib/browser/api/web-contents.ts",
+    "https://www.electronjs.org/docs/latest/api/browser-window"
+  ],
+  "candidate": {
+    "launcher": "scripts/run-konachan-native-trial.sh",
+    "ordinary_directory": ".tools/ordinary/konachan-native-host-2026-11-01",
+    "identity": {
+      "bytes": 28358800,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "0591f45d0dcd8a1205f31ef454646095930ac3f913f6ee4023bd1f4ad16a3834",
+      "version": "1.0.3"
+    },
+    "data": ".tools/ordinary/konachan-provider-2026-11-01/runtime",
+    "migration": false,
+    "smoke": false,
+    "controlled_write": false,
+    "source_snapshot": ".tools/snapshots/2026-11-01-konachan-native-host"
+  },
+  "baseline": {
+    "accepted": true,
+    "identity": "0591f45d",
+    "scope": "本机普通图库搜索、翻页和详情标签",
+    "previous_failures_reclassified": false
+  },
+  "lifecycle_validation": {
+    "evidence": "konachan-native-lifecycle-2026-11-01.json",
+    "normal_exit": "passed",
+    "local_data_after_restart": "passed",
+    "source_reconnect_after_restart": "user_confirmed",
+    "continuous_browsing": "user_confirmed",
+    "program_changed": false,
+    "user_feedback": "恢复正常，持续浏览也正常",
+    "active_resource_measurement": "not_measured"
+  }
+}

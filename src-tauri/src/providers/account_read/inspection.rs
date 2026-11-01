@@ -40,7 +40,7 @@ impl AccountReader {
     ) -> Result<SyncInspection, AppError> {
         let session = {
             supported(query.site)?;
-            let mut state = self.state.lock().await;
+            let mut state = self.state[query.site.index()].lock().await;
             self.recover_abandoned(&mut state).await?;
             current(&state, query.session_generation)?
         };
@@ -73,7 +73,7 @@ impl AccountReader {
         }
         let lifetime = Arc::new(());
         let owner = {
-            let mut state = self.state.lock().await;
+            let mut state = self.state[query.site.index()].lock().await;
             self.recover_abandoned(&mut state).await?;
             let session = current(&state, query.session_generation)?;
             validate_revision(&state, generation)?;
@@ -114,7 +114,7 @@ impl AccountReader {
                 ),
             )
             .await;
-        let mut state = self.state.lock().await;
+        let mut state = self.state[query.site.index()].lock().await;
         if state.revision != generation || !state.pending {
             return Err(AppError::cancelled());
         }

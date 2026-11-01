@@ -77,26 +77,7 @@ impl Downloads {
         variant: &str,
     ) -> Result<DownloadTask, AppError> {
         let denied = || AppError::new("invalid_input", "保存回执夹具不可用");
-        if !resources
-            .entries
-            .lock()
-            .expect("资源表锁")
-            .get(token)
-            .is_some_and(|entry| {
-                entry.authority.is_none()
-                    && resources.current(entry.generation)
-                    && matches!(&entry.source, crate::resources::Source::Offline(_))
-            })
-        {
-            return Err(denied());
-        }
-        let post = resources
-            .posts
-            .lock()
-            .expect("图片元数据锁")
-            .get(token)
-            .cloned()
-            .ok_or_else(denied)?;
+        let post = resources.submission_smoke_post(token)?;
         if !matches!(post.post_id, 1270237 | 1270235 | 1270233)
             || post.site != crate::core::Site::Yandere
         {

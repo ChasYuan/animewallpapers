@@ -1,0 +1,144 @@
+{
+  "date": "2026-10-31",
+  "title": "保留浏览器会话并限制正文文件的原生下载候选",
+  "scope": "普通构建的一次性Linux角色；完整.com固定一条Safe匿名元数据，不开放生产浏览／账号",
+  "implementation": [
+    "独立CLI角色不初始化Tauri业务／数据库，使用ephemeral WebContext；不更改UA或迁移Cookie",
+    "仅固定主文档正常JSON响应转为WebKit原生下载，固定私有目录／文件名，其他下载取消",
+    "在设置下载目标前仅对本角色所属NetworkProcess施加并核对RLIMIT_FSIZE软硬2MiB；主进程／渲染器保持原文件限额",
+    "下载成功后Rust在工作线程检查常规文件及长度，至多分配2MiB，校验额外增长并复用parse_probe；失败残片不解析为成功",
+    "最多一次API读取、5分钟生命周期，关闭取消并丢弃迟到回执；正常退出删除公开正文临时目录，无新增IPC"
+  ],
+  "native_local_cases": [
+    {
+      "case": "small",
+      "decoded_bytes": 1024,
+      "accepted": true
+    },
+    {
+      "case": "exact",
+      "decoded_bytes": 2097152,
+      "accepted": true
+    },
+    {
+      "case": "oversized",
+      "decoded_bytes": 8388608,
+      "chunked": true,
+      "accepted": false
+    },
+    {
+      "case": "gzip",
+      "wire_bytes": 8304,
+      "decoded_bytes": 8388608,
+      "accepted": false
+    },
+    {
+      "case": "cancel",
+      "accepted": false
+    }
+  ],
+  "native_local_assertions": {
+    "synthetic_browser_cookie_retained": true,
+    "source_site_requests": 0,
+    "network_soft_hard_limit_verified": true,
+    "worker_main_file_limit_unchanged": true,
+    "failed_partial_json_never_accepted": true,
+    "remaining_scratch_files_within_limit": true
+  },
+  "rendering_correction": {
+    "initial_whole_tree_limit_candidate_sha256": "058ad585c16207984f581dcf188732778075bcd965d48e39c3f14d9a79551cb3",
+    "observed": "较大视口在整进程树文件上限下空白；仅限制NetworkProcess后恢复正常挑战控件",
+    "mechanism_inference": "整进程树文件上限也覆盖绘制共享文件，未采集系统调用跟踪；不以缩小窗口或关闭渲染替代修正"
+  },
+  "final_native_window": {
+    "binary_sha256": "10521cf0bf41fa76301d674622fcb63ebb9d8170089b94e3711a8500152f0581",
+    "native_window_captured": true,
+    "passive_wait_seconds": 12,
+    "closed_via_owned_wm_delete": true,
+    "exit_code": 0,
+    "scratch_removed": true,
+    "source_api_requested_by_test": false,
+    "captcha_automated": false,
+    "human_checkbox_visible": true,
+    "result_panel_initially_collapsed": true,
+    "screenshot_sha256": "0d6d54a224941c5bfe3405d5122e1841ed7d34b27a99bccd142d3c119c6032ed",
+    "meaning": "仅证明普通角色呈现和正常关闭；未操作真人验证或请求固定API"
+  },
+  "checks": {
+    "rust_default_passed": 759,
+    "rust_all_features_passed": 799,
+    "ignored_each": 17,
+    "frontend_offline_groups": 16,
+    "strict_clippy_all_targets_all_features": true,
+    "fmt": true,
+    "ordinary_release_build": true,
+    "ordinary_identity_checked": true,
+    "extra_cli_arguments_rejected": true,
+    "launcher_bash_syntax": true,
+    "cargo_lock_unchanged": true
+  },
+  "trial": {
+    "entry": ".tools/ordinary/konachan-bounded-2026-10-31/run.sh",
+    "role": "--konachan-bounded-probe",
+    "identity": {
+      "bytes": 28722016,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "10521cf0bf41fa76301d674622fcb63ebb9d8170089b94e3711a8500152f0581",
+      "version": "1.0.3"
+    },
+    "source_snapshot": ".tools/snapshots/2026-10-31-konachan-bounded-download",
+    "data": "独立runtime/{data,config,cache}；公开正文在系统临时目录animewallpaper-konachan-bounded-<pid>-<nonce>，正常退出删除；异常强杀可能留残片",
+    "rollback": "关闭角色窗口，原试用入口和正式1.0.3保持不变，不导入业务数据",
+    "formal_appimage": false
+  },
+  "artifacts": {
+    "native_log": ".tools/runtime/konachan-download-bound-live.log",
+    "native_log_sha256": "493dfe0efcbb0765ee29b30bbbb7a66f8d7e61bb96ebfd5a4850bf45305d6af2",
+    "window_report": ".tools/runtime/konachan-bounded-network-presentation-2026-10-31/report.json"
+  },
+  "official_sources": [
+    "https://webkitgtk.org/reference/webkit2gtk/stable/method.PolicyDecision.download.html",
+    "https://github.com/WebKit/WebKit/blob/main/Source/WebKit/UIProcess/API/glib/WebKitDownload.cpp",
+    "https://github.com/WebKit/WebKit/blob/main/Source/WebKit/NetworkProcess/soup/NetworkDataTaskSoup.cpp",
+    "https://man7.org/linux/man-pages/man2/getrlimit.2.html"
+  ],
+  "pending": [
+    "同一会话内有限分页与标签契约",
+    "普通搜索、CDN及账号契约",
+    "AppImage基线及其他平台；当前仅宿主Linux实机"
+  ],
+  "limitations": [
+    "本地模拟与本次真人单条成功分别记录；单条成功不代表持续读取、分页或账号通过",
+    "2MiB是单个正文／临时文件限额，不是浏览器总内存或目录配额",
+    "没有引入后台常驻浏览器／JS桥／第三方代理，也没有源站写入",
+    "未生成归档或AppImage；既有发行材料摘要不一致问题未在本轮修复"
+  ],
+  "user_feedback": {
+    "source": "用户粘贴普通程序脱敏JSON，未采集Cookie或正文",
+    "apiRequested": true,
+    "apiStatus": 200,
+    "bodyBytes": 1912,
+    "build": {
+      "bytes": 28722016,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "10521cf0bf41fa76301d674622fcb63ebb9d8170089b94e3711a8500152f0581",
+      "version": "1.0.3"
+    },
+    "cookieExported": false,
+    "deniedNavigation": 0,
+    "ephemeral": true,
+    "fileLimitBytes": 2097152,
+    "metadataReadable": true,
+    "networkProcessLimited": true,
+    "outcome": "metadata_validated_in_rust",
+    "postsChecked": 1,
+    "protocol": "KONACHAN_BOUNDED_NATIVE_V1",
+    "receivedBytes": 1912
+  },
+  "real_source_single_metadata_confirmed": true,
+  "later_closure_issue": {
+    "source": "后续本地原生完整回调测试与gdb短回溯",
+    "finding": "完成的Download句柄仍被保留，关闭时再次webkit_download_cancel导致SIGSEGV；旧单条读取成功证据保留，完成后的关闭未由此前启动／关闭检查覆盖",
+    "fix_scope": "后续分页候选在finished中释放活动句柄，关闭只取消活动下载；单条旧程序身份与历史记录不回写为已修复"
+  }
+}

@@ -4,15 +4,17 @@
   import Preview from './Preview.svelte';
   import ViewerAccountScore from './ViewerAccountScore.svelte';
   import Downloads from './Downloads.svelte';
-  import type { ConnectionPath, DownloadPreference, DownloadTask, ImageVariant, Post, ViewerVariant } from './contracts';
-  import { downloadPreferenceLabel, preferredDownloadAvailable, preferredDownloadCommand, validDownloadPreference } from './download-preference';
+  import type { Site, ConnectionPath, DownloadPreference, DownloadTask, ImageVariant, Post, ViewerVariant } from './contracts';
+  import { downloadPreferenceLabel, preferredDownloadAvailable, validDownloadPreference } from './download-preference';
+  import { siteCapability } from './capabilities.svelte.ts';
+  import { submitDownload } from './download-actions';
   import { text } from './text';
   import { imageTagQuery } from './search';
   import { revealPanelPage } from './panel-page';
-  import { validDownloadSubmission, downloadSubmissionError } from './download-state';
+  import { downloadSubmissionError } from './download-state';
   import { canViewImage, canViewSample, imageViewIssue, clampView, fittedSize, fitView, MAX_ZOOM, panBy, wheelZoom, zoomAt, type Size } from './viewer';
 
-  let { posts, initialIndex, onclose, onsearch, canSearch, connection = null, fallbackReason = null, onaccountchange, onuploader, onindexchange }: { posts: Post[]; initialIndex: number; onclose: () => void; onsearch: (tag: string) => void; canSearch: boolean; connection?: ConnectionPath | null; fallbackReason?: string | null; onaccountchange?: () => void; onuploader?: (name: string) => void; onindexchange?: (index: number) => void } = $props();
+  let { posts, initialIndex, onclose, onsearch, canSearch, connection = null, fallbackReason = null, onaccountchange, onuploader, onindexchange }: { posts: Post[]; initialIndex: number; onclose: () => void; onsearch: (tag: string) => void; canSearch: boolean; connection?: ConnectionPath | null; fallbackReason?: string | null; onaccountchange?: () => void; onuploader?: (site: Site, name: string) => void; onindexchange?: (index: number) => void } = $props();
   let index = $state(untrack(() => initialIndex));
   let dialog: HTMLDialogElement;
   let surface: HTMLDivElement;
@@ -100,8 +102,7 @@
     saveBusy = true; saveMessage = '';
     saveState = 'idle'; saveTask = null;
     try {
-      const result = await invoke<unknown>(preferredDownloadCommand(kind), { token });
-      if (!validDownloadSubmission(result,{site:selected.site,postId:selected.postId,variant:kind})) throw new Error('download_submission_receipt');
+      const result = await submitDownload(invoke, {site:selected.site,postId:selected.postId,variant:kind,token});
       if (!previewClosed && current === saveRevision && post.previewToken === token) {
         saveState = 'queued'; saveTask = result; saveMessage = `${kind==='original'?text.saveOriginalQueued:kind==='jpeg'?text.saveJpegQueued:kind==='sample'?text.saveSampleQueued:text.savePreviewQueued} #${result.taskId}`;
       }
@@ -144,7 +145,7 @@
   let pendingIndex = $state<number | null>(null);
   let closeError = $state('');
   let pendingTag = $state<string | null>(null);
-  let pendingUploader: string | null = null;
+  let pendingUploader: {site: Site; name: string} | null = null;
   $effect(() => { onindexchange?.(index); });
   function writeFailed() {
     pendingIndex = null;
@@ -155,14 +156,13 @@
   function requestClose(tag: string | null = null, uploader: string | null = null) {
     pendingIndex = null;
     pendingTag = tag;
-    pendingUploader = uploader;
+    pendingUploader = uploader === null ? null : {site:post.site,name:uploader};
     if (pendingWrites > 0) closeRequested = true;
     else dialog.close();
   }
   function tagLabel(kind: string | undefined) {
     return kind === 'general' ? text.tagGeneral : kind === 'artist' ? text.tagArtist : kind === 'copyright' ? text.tagCopyright : kind === 'character' ? text.tagCharacter : kind === 'circle' ? text.tagCircle : kind === 'faults' ? text.tagFaults : kind === 'style' ? text.tagStyle : text.tagTypeUnknown;
   }
-  const tagGroups = $derived([...new Set(['artist', 'copyright', 'character', 'circle', 'style', 'general', 'faults', ...post.tags.map(tag => post.tagTypes[tag] ?? 'unknown')])].map(kind => ({ kind, tags: post.tags.filter(tag => (post.tagTypes[tag] ?? 'unknown') === kind) })).filter(group => group.tags.length));
   function fileSize(bytes: number | null | undefined) {
     if (bytes == null) return text.variantUnknown;
     if (bytes < 1024) return `${bytes} B`;
@@ -179,7 +179,7 @@
     requestClose(tag);
   }
   function finishClose() {
-    if (pendingUploader !== null) onuploader?.(pendingUploader);
+    if (pendingUploader !== null) onuploader?.(pendingUploader.site, pendingUploader.name);
     else if (pendingTag !== null) onsearch(pendingTag);
     else onclose();
   }
@@ -333,7 +333,7 @@
 
 <dialog bind:this={dialog} class="image-viewer" aria-label={text.imageView} onclose={finishClose} onkeydown={navigate} oncancel={(event) => { event.preventDefault(); requestClose(); }}>
   <div class="viewer-top">
-    <div class="metadata-chip user"><button class="uploader-link" disabled={!onuploader || !post.uploader || closeRequested || connection === 'offline'} onclick={() => requestClose(null, post.uploader)}><strong>{post.uploader || text.unknown}</strong></button><small>{text.uploader}</small></div>
+    <div class="metadata-chip user"><button class="uploader-link" disabled={!onuploader || !siteCapability(post.site).uploader || !post.uploader || closeRequested || connection === 'offline'} onclick={() => requestClose(null, post.uploader)}><strong>{post.uploader || text.unknown}</strong></button><small>{text.uploader}</small></div>
     <div class="metadata-chip size"><strong>{post.width} × {post.height}</strong><small>{text.size}</small></div>
     <div class="metadata-chip rating"><strong>{text[post.contentRating]}</strong><small>{text.contentRating}</small></div>
     <div class="metadata-chip score"><strong>{post.aggregateScore}</strong><small>{text.score}</small></div>
@@ -369,7 +369,7 @@
     <button data-action="zoom-out" disabled={!ready || view.zoom === 1} onclick={() => zoom(view.zoom / 1.25)}>{text.zoomOut}</button>
     <button data-action="fit-image" disabled={!ready} onclick={reset}>{text.fitImage}</button>
     <button data-action="zoom-in" disabled={!ready || view.zoom === MAX_ZOOM} onclick={() => zoom(view.zoom * 1.25)}>{text.zoomIn}</button>
-    <span>{Math.round(view.zoom * 100)}% · {text.relativeFit}</span>
+    <span title={text.relativeFit}>{Math.round(view.zoom * 100)}%</span>
   </div>
   {#if highError}<p class="notice" role="status" data-sample-error>{highError}</p>{/if}
   {#key `${post.site}:${post.postId}`}<ViewerAccountScore site={post.site} postId={post.postId} disabled={closeRequested} {onaccountchange} />{/key}
@@ -405,7 +405,7 @@
   </section>
   <div class="viewer-footer">
   <div class="viewer-tags" aria-label={text.tags}>
-    {#each tagGroups as group}<section class="viewer-tag-group" data-tag-group={group.kind}><h3>{tagLabel(group.kind)}</h3><div>{#each group.tags as tag}<button class="tag-chip" title={tagLabel(group.kind)} data-tag-type={group.kind} disabled={closeRequested || !tagAllowed(tag)} onclick={() => searchImageTag(tag)} aria-label={`${text.searchTag}：${tag}`}>{tag.replaceAll('_', ' ')}</button>{/each}</div></section>{:else}<span>{text.noTags}</span>{/each}
+    {#each post.tags as tag}<button class="viewer-tag-tile" data-tag-type={post.tagTypes[tag] ?? 'unknown'} disabled={closeRequested || !tagAllowed(tag)} onclick={() => searchImageTag(tag)} aria-label={`${text.searchTag}：${tag}（${tagLabel(post.tagTypes[tag])}）`}><span class="viewer-tag-name">{tag.replaceAll('_', ' ')}</span><span class="viewer-tag-kind">{tagLabel(post.tagTypes[tag])}</span></button>{:else}<span>{text.noTags}</span>{/each}
   </div>
   <div class="viewer-bottom">
     <div><strong>{post.site} #{post.postId} · {index + 1} / {posts.length}</strong><p class="notice" data-viewer-resolution>{highReady ? requestedVariant === 'original' ? text.originalViewShown : requestedVariant === 'jpeg' ? text.jpegViewShown : text.sampleViewShown : text.previewOnly}</p><span role="status" tabindex="-1" data-save-status data-save-result={saveState}>{saveMessage}</span>{#if saveState === 'queued' || saveState === 'unknown'}<button data-action="viewer-downloads" aria-haspopup="dialog" disabled={saveBusy || closeRequested} onclick={() => { downloadsOpen = true; }}>{text.viewerDownloads}</button>{/if}</div>

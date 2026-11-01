@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount, onDestroy, untrack, tick } from 'svelte';
+  import { accountSession } from './account-api';
+  import { siteCapability, platformCapability } from './capabilities.svelte.ts';
   import { invoke } from '@tauri-apps/api/core';
   import type { LocalInteger, Site, Rating, AccountReadStatus, AccountMirrorPage, AccountMirrorEntry, AccountVerification, AccountPagination, AccountUnvoted } from './contracts';
   import { nextIdentityCheck, identityError } from './account-check';
@@ -14,7 +16,7 @@
   import AccountVote from './AccountVote.svelte';
   import Preview from './Preview.svelte';
   import { FavoritePreviewLoader, type FavoriteThumbnail } from './favorite-previews';
-  let { initialSite, rating, onclose, onsearch, onuploader }: { initialSite: Site; rating: Rating; onclose: () => void; onuploader?: (name: string) => void; onsearch: (site: Site, tag: string) => void } = $props();
+  let { initialSite, rating, onclose, onsearch, onuploader }: { initialSite: Site; rating: Rating; onclose: () => void; onuploader?: (site: Site, name: string) => void; onsearch: (site: Site, tag: string) => void } = $props();
   let site = $state<Site>(untrack(() => initialSite));
   let dialog: HTMLDialogElement;
   let paginationFooter: HTMLElement;
@@ -91,7 +93,7 @@
     const origin = document.activeElement;
     if (reset) { cursors = [null]; verification = null; }
     const session = status?.sessionGeneration;
-    if (!session || statusUnavailable || site !== 'yandere') return;
+    if (!session || statusUnavailable || !siteCapability(site).accountRead) return;
     const key = JSON.stringify([site, session, rating, cursors.at(-1)]);
     if (key !== pageKey) { items = []; pageReady = false; pageKey = key; }
     const current = ++pageRevision; loading = true; pageError = ''; nextBefore = null; opened = null;
@@ -113,10 +115,10 @@
     } }
   }
   async function readStatus(current: number, readPage = false) {
-    if (site !== 'yandere') return;
+    if (!siteCapability(site).accountRead) return;
     const statusRequest = ++statusRevision;
     try {
-      const result = await invoke<AccountReadStatus>('get_account_read_status', { site });
+      const result = await accountSession.status(site);
       if (!disposed && current === revision && statusRequest === statusRevision) {
         const settled = status?.pending === true && result.pending === false;
         const scopeChanged = status?.sessionGeneration !== result.sessionGeneration;
@@ -146,16 +148,16 @@
     finally { if (!disposed && current === revision) busy = false; }
   }
   async function connect(event: SubmitEvent) {
-    event.preventDefault(); if (busy || !statusKnown || statusUnavailable || site !== 'yandere' || !usernameInput || !passwordInput) return;
+    event.preventDefault(); if (busy || !statusKnown || statusUnavailable || !siteCapability(site).accountRead || !usernameInput || !passwordInput) return;
     const restoreOnly = event.submitter instanceof HTMLButtonElement && event.submitter.value === 'mirror';
     const current = ++revision, generation = nextIdentityCheck(); pendingGeneration = generation;
     clearSample();
     busy = true; error = ''; ++pageRevision; loading = false; ++statusRevision; status = null; items = []; pageReady = false; pageError = ''; opened = null; verification = null; nextBefore = null;
     try {
-      const request = invoke<AccountReadStatus>('connect_account_read', { input: { site, username: usernameInput.value, password: passwordInput.value }, generation, remember });
+      const request = accountSession.connect({ input: { site, username: usernameInput.value, password: passwordInput.value }, generation, remember: remember && platformCapability().secureStorage });
       clearPassword();
       const result = await request;
-      persistenceNotice = await invoke<string>('get_login_persistence_notice');
+      persistenceNotice = await accountSession.notice(site);
       if (!disposed && current === revision) { ++statusRevision; status = result; statusKnown = true; statusUnavailable = false; switching = false; busy = false; pendingGeneration = 0; if (restoreOnly) await load(true); else await refresh(); }
     } catch (cause) {
       clearPassword();
@@ -291,7 +293,7 @@
       return;
     }
     const current = ++revision, generation = pendingGeneration; pendingGeneration = 0; ++pageRevision;
-    try { await invoke('cancel_account_read', { site, generation }); }
+    try { await accountSession.cancel(site, generation); }
     catch (cause) { if (!disposed && current === revision) error = safeError(cause); }
     finally {
       // 取消回执失败也可能已经撤销会话；始终读回身份，不能保留过期的已连接状态。
@@ -303,7 +305,7 @@
   async function logout() {
     const current = ++revision, generation = nextIdentityCheck(); pendingGeneration = 0;
     clearPassword(); clearSample(); ++pageRevision; loading = false; ++statusRevision; busy = true; opened = null; verification = null; items = []; pageReady = false; pageError = ''; nextBefore = null; error = '';
-    try { await invoke('disconnect_account_read', { site, generation }); if (!disposed && current === revision) { ++statusRevision; status = null; statusKnown = true; statusUnavailable = false; switching = false; } }
+    try { await accountSession.disconnect(site, generation); if (!disposed && current === revision) { ++statusRevision; status = null; statusKnown = true; statusUnavailable = false; switching = false; } }
     catch (cause) { if (!disposed && current === revision) { error = safeError(cause); await readStatus(current, true); } }
     finally { if (!disposed && current === revision) busy = false; }
   }
@@ -391,8 +393,8 @@
 <dialog bind:this={dialog} class="favorites-panel account-read" aria-labelledby="account-read-title" onfocusin={revealFocusedControl} oncancel={() => { void cancel(); }} onclose={onclose}>
   <div class="panel-heading"><h2 id="account-read-title">{text.accountReadTitle}</h2><button class="circle-button" aria-label={text.close} data-action="close-account-read" onclick={close}>×</button></div>
 
-  <label>{text.site}<select data-setting="account-read-site" bind:value={site} disabled={busy || syncBusy} onchange={changeSite}><option value="yandere">yande.re</option><option value="konachan" disabled>Konachan · 暂不可用</option></select></label>
-  {#if site !== 'yandere'}<p class="notice">{text.accountSiteUnavailable}</p>
+  <label>{text.site}<select data-setting="account-read-site" bind:value={site} disabled={busy || syncBusy} onchange={changeSite}><option value="yandere">yande.re</option><option value="konachan" disabled={!siteCapability('konachan').accountRead}>Konachan · 暂不可用</option></select></label>
+  {#if !siteCapability(site).accountRead}<p class="notice">{text.accountSiteUnavailable}</p>
   {:else}
     {#if error}<p role="alert" tabindex="-1" class="error" data-status="account-read-error">{error}</p><p class="notice">{text.accountReadFailureHint}</p>{/if}
     {#if !statusKnown && !statusUnavailable}<p class="notice" role="status" data-status="account-state-loading">{text.accountReadStatusLoading}</p>{/if}
@@ -506,7 +508,7 @@
     {#if busy && pendingGeneration && !continuous}<p role="status">{text.accountChecking}</p>{/if}
   {/if}
   <footer bind:this={paginationFooter} class="account-pagination" data-account-pagination-footer>
-    {#if site === 'yandere' && status?.identity && !statusUnavailable}
+    {#if siteCapability(site).accountRead && status?.identity && !statusUnavailable}
       <span aria-live="polite">{continuous ? `${text.accountReadThisScan} ${status.progress?.seen ?? 0}` : loading ? text.loading : `${text.accountMirrorPage} ${cursors.length} · ${items.length} ${text.count}`}</span>
       <div class="actions"><button data-action="account-mirror-previous" disabled={loading || busy || syncBusy || switching || cursors.length < 2} onclick={() => changePage(false)}>{text.previous}</button><button data-action="account-mirror-next" disabled={loading || busy || syncBusy || switching || nextBefore === null || cursors.length >= 1000} onclick={() => changePage(true)}>{text.next}</button></div>
     {/if}

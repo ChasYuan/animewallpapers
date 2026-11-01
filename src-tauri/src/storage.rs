@@ -48,6 +48,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/017-download-format.sql"),
     include_str!("../migrations/018-download-directory.sql"),
     include_str!("../migrations/019-download-preference.sql"),
+    include_str!("../migrations/020-image-cache.sql"),
 ];
 
 fn storage_error(_: rusqlite::Error) -> AppError {
@@ -115,6 +116,7 @@ pub struct DisplayPreferences {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
+    pub cache_limit_gib: u32,
     pub rating: Rating,
     pub display: DisplayPreferences,
     pub last_search: Option<SearchSpec>,
@@ -203,6 +205,20 @@ impl Database {
     }
 
     pub fn settings(&self) -> Result<Settings, AppError> {
+        let cache_limit_gib: u32 = self
+            .connection
+            .query_row(
+                "SELECT cache_limit_gib FROM settings WHERE singleton=1",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(storage_error)?;
+        if !(1..=100).contains(&cache_limit_gib) {
+            return Err(AppError::new(
+                "storage_contract",
+                "图片缓存设置无效，原设置已保留",
+            ));
+        }
         let (name, show_info, theme, density): (String, bool, String, String) = self
             .connection
             .query_row(
@@ -250,7 +266,7 @@ impl Database {
                     || AppError::new("storage_contract", "本地查询结构无效，原数据已保留");
                 let mut spec: SearchSpec = serde_json::from_str(&json).map_err(|_| invalid())?;
                 spec = spec.normalized().map_err(|_| invalid())?;
-                spec.validate_list_capability().map_err(|_| invalid())?;
+                crate::sites::validate_query(&spec).map_err(|_| invalid())?;
                 // 恢复查询从第一页开始，分级始终服从独立的全局设置。
                 spec.page = 1;
                 spec.rating = rating;
@@ -281,6 +297,7 @@ impl Database {
             })
             .transpose()?;
         Ok(Settings {
+            cache_limit_gib,
             rating,
             last_search,
             home_search,
@@ -294,7 +311,7 @@ impl Database {
 
     pub fn save_search(&mut self, spec: SearchSpec) -> Result<Settings, AppError> {
         let mut spec = spec.normalized()?;
-        spec.validate_list_capability()?;
+        crate::sites::validate_query(&spec)?;
         spec.page = 1;
         let json = serde_json::to_string(&spec)
             .map_err(|_| AppError::new("invalid_input", "无法保存查询条件"))?;
@@ -346,6 +363,30 @@ impl Database {
             ));
         }
         tx.commit().map_err(storage_error)?;
+        self.settings()
+    }
+
+    pub fn save_cache_limit(&mut self, limit_gib: u32) -> Result<Settings, AppError> {
+        if !(1..=100).contains(&limit_gib) {
+            return Err(AppError::new(
+                "invalid_input",
+                "缓存大小须为 1–100 GB 的整数",
+            ));
+        }
+        if self
+            .connection
+            .execute(
+                "UPDATE settings SET cache_limit_gib=?1 WHERE singleton=1",
+                [limit_gib],
+            )
+            .map_err(storage_error)?
+            != 1
+        {
+            return Err(AppError::new(
+                "storage_contract",
+                "本地设置记录缺失，原设置已保留",
+            ));
+        }
         self.settings()
     }
 
@@ -427,6 +468,7 @@ enum Action {
     ReadSettings,
     SaveRating(Rating),
     SaveDisplay(DisplayPreferences),
+    SaveCacheLimit(u32),
     SaveSearch(SearchSpec),
     SaveSearchVersioned(SearchSpec, u64),
     ReadSavedSearches,
@@ -623,6 +665,9 @@ impl Storage {
                                 Action::SaveDisplay(display) => database
                                     .save_display(display)
                                     .map(|value| Response::Settings(Box::new(value))),
+                                Action::SaveCacheLimit(limit) => database
+                                    .save_cache_limit(limit)
+                                    .map(|value| Response::Settings(Box::new(value))),
                                 Action::SaveSearch(spec) => database
                                     .save_search(spec)
                                     .map(|value| Response::Settings(Box::new(value))),
@@ -689,6 +734,10 @@ impl Storage {
     pub async fn save_display(&self, display: DisplayPreferences) -> Result<Settings, AppError> {
         self.request_settings(Action::SaveDisplay(display)).await
     }
+    pub async fn save_cache_limit(&self, limit_gib: u32) -> Result<Settings, AppError> {
+        self.request_settings(Action::SaveCacheLimit(limit_gib))
+            .await
+    }
     pub async fn save_search(&self, spec: SearchSpec) -> Result<Settings, AppError> {
         self.request_settings(Action::SaveSearch(spec)).await
     }
@@ -702,7 +751,7 @@ impl Storage {
             return Err(AppError::new("invalid_input", "查询保存代次无效"));
         }
         let spec = spec.normalized()?;
-        spec.validate_list_capability()?;
+        crate::sites::validate_query(&spec)?;
         self.request_settings(Action::SaveSearchVersioned(spec, generation))
             .await
     }
@@ -790,7 +839,7 @@ impl Storage {
     }
     pub(crate) async fn export_favorites_approved(
         &self,
-        grant: std::sync::Arc<crate::downloads::directory::DirectoryGrant>,
+        grant: std::sync::Arc<crate::platform::files::DirectoryGrant>,
     ) -> Result<ExportReceipt, AppError> {
         self.export_with(move |archive| export_file::save_approved(&grant, archive))
             .await
@@ -863,6 +912,41 @@ mod tests {
     use std::sync::atomic::{AtomicU64, Ordering};
 
     static NEXT: AtomicU64 = AtomicU64::new(0);
+
+    #[test]
+    fn cache_limit_upgrade_and_restart_preserve_applied_settings() {
+        let directory = TestDirectory::new();
+        let mut connection = Connection::open(directory.database()).unwrap();
+        migrate(&mut connection, &MIGRATIONS[..19]).unwrap();
+        connection.execute_batch("UPDATE settings SET rating='safe',show_info=0,theme='dark',density='compact'; UPDATE download_preferences SET variant='original';").unwrap();
+        connection
+            .execute(
+                "UPDATE settings SET last_search=?1",
+                [r#"{"site":"yandere","rating":"safe","page":1,"limit":24,"tags":["landscape"]}"#],
+            )
+            .unwrap();
+        migrate(&mut connection, MIGRATIONS).unwrap();
+        let mut database = Database { connection };
+        assert_eq!(database.settings().unwrap().cache_limit_gib, 5);
+        database.save_cache_limit(9).unwrap();
+        for invalid in [0, 101, u32::MAX] {
+            assert!(database.save_cache_limit(invalid).is_err());
+        }
+        assert_eq!(database.settings().unwrap().cache_limit_gib, 9);
+        drop(database);
+        let reopened = Database::open(&directory.database()).unwrap();
+        let settings = reopened.settings().unwrap();
+        assert_eq!(settings.cache_limit_gib, 9);
+        assert_eq!(settings.rating, Rating::Safe);
+        assert!(!settings.display.show_info);
+        assert_eq!(settings.display.theme, Theme::Dark);
+        assert_eq!(settings.display.density, Density::Compact);
+        assert_eq!(settings.last_search.unwrap().tags, vec!["landscape"]);
+        assert_eq!(
+            reopened.download_preference().unwrap(),
+            DownloadPreference::Original
+        );
+    }
     struct TestDirectory(PathBuf);
     impl TestDirectory {
         fn new() -> Self {
@@ -1050,6 +1134,7 @@ mod tests {
         );
         let mut unverified = saved.clone();
         unverified.site = Site::Konachan;
+        unverified.tags = vec!["one".into(), "two".into(), "three".into()];
         assert_eq!(
             database.save_search(unverified).unwrap_err().code,
             "query_unverified"

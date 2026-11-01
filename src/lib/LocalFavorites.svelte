@@ -12,7 +12,7 @@
   import { guardFormComposition } from './form-composition';
   import { FavoritePreviewLoader, type FavoriteThumbnail } from './favorite-previews';
   import type { ConnectionPreference, Mode } from './contracts';
-  let { initialSite, rating, mode, connection, onclose, onsearch, onuploader }: { initialSite: Site; rating: Rating; mode: Mode; connection: ConnectionPreference; onclose: () => void; onuploader?: (name: string) => void; onsearch: (site: Site, tag: string) => void } = $props();
+  let { initialSite, rating, mode, connection, onclose, onsearch, onuploader }: { initialSite: Site; rating: Rating; mode: Mode; connection: ConnectionPreference; onclose: () => void; onuploader?: (site: Site, name: string) => void; onsearch: (site: Site, tag: string) => void } = $props();
   let opened = $state<{site: Site; postId: LocalInteger} | null>(null);
   let site = $state<Site>(untrack(() => initialSite));
   let dialog: HTMLDialogElement;
@@ -326,15 +326,12 @@
 </script>
 
 <dialog bind:this={dialog} class="favorites-panel" aria-labelledby="favorites-title" onclose={onclose}>
-  <div class="panel-heading"><h2 id="favorites-title">{text.localFavorite}</h2><button class="circle-button" data-action="close-favorites" aria-label={text.close} onclick={() => dialog.close()}>×</button></div>
-  <p class="notice">{text.localFavoritesHint}</p>
+  <div class="panel-heading"><h2 id="favorites-title" title={text.localFavoritesHint}>{text.localFavorite}</h2><button class="circle-button" data-action="close-favorites" aria-label={text.close} onclick={() => dialog.close()}>×</button></div>
   <section class="favorite-export" aria-label={text.exportFavorites}>
-    <p class="notice">{text.favoriteExportHint}</p>
-    <p class="notice">{text.favoriteExportDirectoryHint}</p>
-    <label>{text.favoriteExportDirectory}<input data-setting="favorite-export-directory" readonly value={exportDirectory?.directory ?? text.favoriteExportDirectoryUnknown} /></label>
+    <label title={text.favoriteExportDirectoryHint}>{text.favoriteExportDirectory}<input data-setting="favorite-export-directory" readonly value={exportDirectory?.directory ?? text.favoriteExportDirectoryUnknown} /></label>
     <button data-action="choose-favorite-export-directory" disabled={busy || exportBusy || !exportDirectory?.canChoose} onclick={() => changeExportDirectory()}>{text.favoriteExportChooseDirectory}</button>
     <button data-action="default-favorite-export-directory" disabled={busy || exportBusy || (exportDirectory !== null && !exportDirectory.external)} onclick={() => changeExportDirectory(true)}>{text.favoriteExportDefaultDirectory}</button>
-    <button data-action="export-favorites" disabled={busy || exportBusy || exportDirectory === null} onclick={exportFavorites}>{exportBusy ? text.exportingFavorites : text.exportFavorites}</button>
+    <button title={text.favoriteExportHint} data-action="export-favorites" disabled={busy || exportBusy || exportDirectory === null} onclick={exportFavorites}>{exportBusy ? text.exportingFavorites : text.exportFavorites}</button>
     {#if exportDirectory === null}<button data-action="reload-favorite-export-directory" disabled={busy || exportBusy} onclick={() => { void reloadExportDirectory(); }}>{text.favoriteExportDirectoryReload}</button>{/if}
     {#if exportError}<p role="alert" tabindex="-1" class="error" data-status="favorite-export-directory-error">{exportError}</p>{/if}
     {#if exported}<p role="status" tabindex="-1" data-status="favorite-export-result">{text.exportedFavorites}：{exported.count} · {exported.bytes} B</p>
@@ -343,8 +340,7 @@
     {/if}
   </section>
   <section class="favorite-export" aria-label={text.importFavorites}>
-    <p class="notice">{text.favoriteImportHint}</p>
-    <label>{text.importFavorites}<input data-setting="favorite-import-file" type="file" accept=".json,application/json" disabled={importBusy} onchange={chooseImport} /></label>
+    <label title={text.favoriteImportHint}>{text.importFavorites}<input data-setting="favorite-import-file" type="file" accept=".json,application/json" disabled={importBusy} onchange={chooseImport} /></label>
     {#if importBusy}<p role="status">{text.loading}</p>{/if}
     {#if importError}<p role="alert" tabindex="-1" class="error" data-status="favorite-import-error">{importError}</p>{/if}
     {#if importRetry}
@@ -387,9 +383,8 @@
   {#if readError}<p role="alert" tabindex="-1" class="error" data-status="favorite-list-error">{readError}</p>{/if}
   {#if stale}<p class="notice" data-status="favorite-list-stale">{text.favoriteListStale}</p>{/if}
   <div class="favorite-thumbnail-controls">
-    <button data-action="load-favorite-thumbnails" disabled={listBlocked || thumbnailBusy || items.length === 0} onclick={loadThumbnails}>{thumbnailBusy ? text.favoriteThumbnailsLoading : text.favoriteThumbnailsLoad}</button>
+    <button title={text.favoriteThumbnailsHint} data-action="load-favorite-thumbnails" disabled={listBlocked || thumbnailBusy || items.length === 0} onclick={loadThumbnails}>{thumbnailBusy ? text.favoriteThumbnailsLoading : text.favoriteThumbnailsLoad}</button>
     {#if thumbnailEnabled}<button data-action="cancel-favorite-thumbnails" onclick={() => thumbnailLoader.stop()}>{text.favoriteThumbnailsHide}</button>{/if}
-    <p class="notice">{text.favoriteThumbnailsHint}</p>
     {#if thumbnailError}<p role="alert" class="error">{thumbnailError}</p>{/if}
   </div>
   {#if opened}{#key `${opened.site}-${opened.postId}`}<SavedPostViewer {onuploader} selected={opened} {mode} {connection} {onsearch} onclose={finishViewer} />{/key}{/if}

@@ -1,0 +1,172 @@
+{
+  "date": "2026-11-01",
+  "title": "Konachan成功基线的后台无界面／任务栏呈现优化",
+  "accepted_baseline": {
+    "evidence": "konachan-visible-page-2026-11-01.json",
+    "sha256": "bc69ab5ecfc0d855425478bf3522755073784b0998ab45d934758d43e50d0803",
+    "source_snapshot": ".tools/snapshots/2026-11-01-konachan-visible-page",
+    "user_feedback": "可以了，这个是ok的",
+    "scope": "本次搜索／翻页通行获用户确认；不外推永久免验证或跨平台"
+  },
+  "authorization": "用户要求将已通过方案作为成功基线，再使后台不显示界面／任务栏图标，仍在应用内持有会话",
+  "implementation": [
+    "保留相同WebView、映射、几何尺寸和绘制时钟，不调用hide／最小化或修改GTK Widget opacity",
+    "X11合成桌面仅将自有GDK原生表面透明度设0，去边框、跳过任务栏和桌面概览、置底且不接收焦点；输入穿透并清空原生输入形状，避免透明区域拦截点击",
+    "人工验证时恢复透明度1、默认输入形状、焦点／边框／任务栏属性并正常呈现；同一浏览器会话不重建",
+    "只读元数据、Rust图片／缓存、历史、取消与退出链路保持；无需扩展或系统配置更改"
+  ],
+  "scope": "当前普通启动器GDK_BACKEND=x11及本机KDE合成桌面；非X11或无合成器时不强行应用原生透明度，保留映射运行，不宣称其他桌面均已验收",
+  "checks": {
+    "presentation": {
+      "passed": 1,
+      "scope": "本机KDE／X11合成桌面，xprop仅查询自有测试窗口；后台／恢复WM属性、映射和动画帧通过，不作为实体鼠标或跨平台验收"
+    },
+    "native_webpage": {
+      "passed": 4,
+      "background_between_pages": true,
+      "synthetic_challenge_ui_restored": true,
+      "scope": "loopback模拟，不访问源站或操作验证码"
+    },
+    "default_library": {
+      "passed": 684,
+      "ignored": 16
+    },
+    "frontend_groups": 16,
+    "strict_clippy": "all-targets／all-features通过",
+    "fmt": "通过",
+    "ordinary_release": "普通Tauri Release构建通过，非smoke／非AppImage",
+    "reused_full_integration": "上一网页候选759／799完整结果只复用于未变接口／解析／图片／存储，不计为本轮重复运行",
+    "extra_role_arguments": "拒绝多余参数，stdout为空，不初始化Tauri或业务库"
+  },
+  "pending": [
+    "图片详情页点击tag要求重新验证，原列表翻页不触发；用户要求本轮仅记录，尚未排查",
+    "正常退出／重启及其他桌面恢复不由本轮外推"
+  ],
+  "sources": [
+    "https://docs.gtk.org/gdk3/method.Window.set_opacity.html",
+    "https://docs.gtk.org/gtk3/method.Window.set_skip_taskbar_hint.html",
+    "https://docs.gtk.org/gdk3/method.Window.set_pass_through.html",
+    "https://raw.githubusercontent.com/GNOME/gtk/gtk-3-24/gdk/gdkwindow.c"
+  ],
+  "measurements": [
+    {
+      "decorated": true,
+      "frames": 17,
+      "mapped": true,
+      "passThrough": false,
+      "skipPager": false,
+      "skipTaskbar": false,
+      "visible": "visible",
+      "wmNoFrame": false,
+      "wmOpacityZero": false,
+      "wmSkipPager": false,
+      "wmSkipTaskbar": false
+    },
+    {
+      "decorated": true,
+      "frames": 18,
+      "mapped": false,
+      "passThrough": false,
+      "skipPager": false,
+      "skipTaskbar": false,
+      "visible": "hidden",
+      "wmNoFrame": false,
+      "wmOpacityZero": false,
+      "wmSkipPager": false,
+      "wmSkipTaskbar": false
+    },
+    {
+      "decorated": true,
+      "frames": 34,
+      "mapped": true,
+      "passThrough": false,
+      "skipPager": false,
+      "skipTaskbar": false,
+      "visible": "visible",
+      "wmNoFrame": false,
+      "wmOpacityZero": false,
+      "wmSkipPager": false,
+      "wmSkipTaskbar": false
+    },
+    {
+      "decorated": false,
+      "frames": 50,
+      "mapped": true,
+      "passThrough": true,
+      "skipPager": true,
+      "skipTaskbar": true,
+      "visible": "visible",
+      "wmNoFrame": true,
+      "wmOpacityZero": true,
+      "wmSkipPager": true,
+      "wmSkipTaskbar": true
+    },
+    {
+      "decorated": true,
+      "frames": 66,
+      "mapped": true,
+      "passThrough": false,
+      "skipPager": false,
+      "skipTaskbar": false,
+      "visible": "visible",
+      "wmNoFrame": false,
+      "wmOpacityZero": false,
+      "wmSkipPager": false,
+      "wmSkipTaskbar": false
+    }
+  ],
+  "trial": {
+    "launcher": ".tools/ordinary/konachan-background-2026-11-01/run.sh",
+    "build": {
+      "bytes": 28324760,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "b6c8534bee0cdc90dfcec4990a399f23193b34886118b5a2e6084bd0e86281ab",
+      "version": "1.0.3"
+    },
+    "data": ".tools/ordinary/konachan-provider-2026-11-01/runtime",
+    "rollback": ".tools/ordinary/konachan-visible-page-2026-11-01/run.sh",
+    "source_snapshot": ".tools/snapshots/2026-11-01-konachan-background"
+  },
+  "logs": {
+    "presentation": {
+      "path": ".tools/runtime/konachan-background-presentation-final.log",
+      "sha256": "132b5f2b584fc899d7ca444859ef760f4414ad8a04d88b5210caec33dad5c473"
+    },
+    "native": {
+      "path": ".tools/runtime/konachan-background-native.log",
+      "sha256": "e8f5e2c25fbbcb4aab82ce5f4ea8423e58847bb02ecce2176dc485fbfc7d13d6"
+    },
+    "library": {
+      "path": ".tools/runtime/konachan-background-library.log",
+      "sha256": "f7a9485590fb7a26087aeb4d4331a924e2ff6442abe6ae7e867e26c0463db5cf"
+    },
+    "frontend": {
+      "path": ".tools/runtime/konachan-background-frontend.log",
+      "sha256": "d76ca715e62fae028fbd9c71a6e71bf0c0cf51f241d263c0c45ea35102cd1426"
+    },
+    "clippy": {
+      "path": ".tools/runtime/konachan-background-final-clippy.log",
+      "sha256": "4f8681efb195a166f17ad0d037491704efa8ec565c6440407c941466c77d603f"
+    },
+    "build": {
+      "path": ".tools/runtime/konachan-background-build.log",
+      "sha256": "b2a504c60b5781a2ff8e34ee781913af8a01e55d6e777dc89ab2052faf0e8373"
+    }
+  },
+  "user_feedback": {
+    "date": "2026-11-01",
+    "source": "用户回复b6c8534b指定普通试用问题；未另附程序身份",
+    "answer": "消失，搜索翻页正常了",
+    "accepted_scope": [
+      "额外任务栏图标消失",
+      "正常搜索和原列表翻页可用"
+    ],
+    "known_issue": {
+      "trigger": "图片详情页点击tag",
+      "observed": "会要求重新验证",
+      "control": "原来列表直接翻页不要求重新验证",
+      "cause": "未定位，不推断为会话重建或源站策略"
+    },
+    "instruction": "先记录状态，到此为止；本轮不继续排查、改代码或出包"
+  }
+}

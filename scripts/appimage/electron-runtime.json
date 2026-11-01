@@ -1,0 +1,7 @@
+{
+  "version": "43.8.6",
+  "archive": "electron-v43.8.6-linux-x64.zip",
+  "url": "https://github.com/electron/electron/releases/download/v43.8.6/electron-v43.8.6-linux-x64.zip",
+  "checksums_url": "https://github.com/electron/electron/releases/download/v43.8.6/SHASUMS256.txt",
+  "sha256": "1c657678e0701c5d55b18a3fe18cd9e8a0a375c976292fbfb8406ab13a763402"
+}

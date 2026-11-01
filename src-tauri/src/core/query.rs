@@ -141,6 +141,15 @@ pub struct SearchSpec {
     pub discovery: Discovery,
 }
 
+pub fn valid_uploader(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 128
+        && !name.starts_with(['-', '~'])
+        && !name
+            .chars()
+            .any(|c| c.is_whitespace() || c.is_control() || ":*~\"\\".contains(c))
+}
+
 impl SearchSpec {
     pub fn new(site: Site, rating: Rating, page: u32, limit: u32) -> Self {
         Self {
@@ -167,9 +176,8 @@ impl SearchSpec {
         if self
             .uploader
             .as_ref()
-            .is_some_and(|name| !crate::providers::uploader::valid_name(name))
-            || (self.uploader.is_some()
-                && (self.site != Site::Yandere || !matches!(self.discovery, Discovery::Latest {})))
+            .is_some_and(|name| !valid_uploader(name))
+            || (self.uploader.is_some() && !matches!(self.discovery, Discovery::Latest {}))
         {
             return Err(invalid());
         }
@@ -256,64 +264,6 @@ impl SearchSpec {
         result.excluded_tags.sort();
         result.excluded_tags.dedup();
         Ok(result)
-    }
-
-    /// 最新列表／筛选／排序和yande.re单批热门共用能力校验；不同响应走各自解析器。
-    pub fn validate_list_capability(&self) -> Result<(), AppError> {
-        self.validate()?;
-        if self.is_popular() {
-            if self.site == Site::Yandere
-                && self.limit == 40
-                && self.tags.is_empty()
-                && self.excluded_tags.is_empty()
-                && self.width.is_none()
-                && self.height.is_none()
-                && self.aspect_ratio.is_none()
-                && self.aggregate_score.is_none()
-                && self.date_range.is_none()
-            {
-                return Ok(());
-            }
-            return Err(AppError::new(
-                "query_unverified",
-                "热门仅支持 yande.re 的单批最多40张与本地分级过滤，不支持标签或其他筛选",
-            ));
-        }
-        if self.sort == Sort::Ratio && self.direction == Direction::Asc {
-            return Err(AppError::new(
-                "query_unverified",
-                "宽高比升序尚未通过源站精确顺序核验，暂不可执行",
-            ));
-        }
-        if ((!self.tags.is_empty() || !self.excluded_tags.is_empty())
-            && (self.site != Site::Yandere || self.tags.len() + self.excluded_tags.len() > 2))
-            || ((self.width.is_some() || self.height.is_some()) && self.site != Site::Yandere)
-            || (self.aspect_ratio.is_some() && self.site != Site::Yandere)
-            || (self.aggregate_score.is_some() && self.site != Site::Yandere)
-            || (self.date_range.is_some() && self.site != Site::Yandere)
-            || !(self.sort == Sort::Latest
-                || (self.site == Site::Yandere
-                    && matches!(
-                        self.sort,
-                        Sort::Score | Sort::Area | Sort::Ratio | Sort::Random
-                    )))
-            || (self.direction == Direction::Asc && self.site != Site::Yandere)
-            || !(self.discovery == (Discovery::Latest {})
-                || (self.site == Site::Yandere && self.is_period_ranking()))
-        {
-            return Err(AppError::new(
-                "query_unverified",
-                "所选查询条件的源站契约尚未验证，暂不可执行",
-            ));
-        }
-        Ok(())
-    }
-
-    pub fn api_only(&self) -> bool {
-        self.uploader.is_some()
-            || self.is_period_ranking()
-            || self.date_range.is_some()
-            || self.sort == Sort::Random
     }
 
     pub fn is_popular(&self) -> bool {

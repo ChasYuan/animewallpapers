@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { siteCapability } from './capabilities.svelte.ts';
   import { onMount, onDestroy } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
   import type { HistoryPage, SearchHistory, SearchSpec, LocalInteger } from './contracts';
@@ -75,8 +76,7 @@
 </script>
 
 <dialog bind:this={dialog} class="favorites-panel" aria-labelledby="history-title" onclose={onclose}>
-  <div class="panel-heading"><h2 id="history-title">{text.searchHistory}</h2><button class="circle-button" data-action="close-history" aria-label={text.close} onclick={() => dialog.close()}>×</button></div>
-  <p class="notice">{text.historyHint}</p>
+  <div class="panel-heading"><h2 id="history-title" title={text.historyHint}>{text.searchHistory}</h2><button class="circle-button" data-action="close-history" aria-label={text.close} onclick={() => dialog.close()}>×</button></div>
   <button data-action="refresh-history" disabled={busy} onclick={() => load()}>{text.refresh}</button>
   <button data-action="review-clear-history" disabled={busy || clearUnknown || !ready || !!error || items.length === 0} onclick={() => { confirming = true; }}>{text.clearHistory}</button>
   {#if confirming}<section class="favorite-batch-review">
@@ -93,7 +93,7 @@
   <ol class="favorites-list" aria-busy={busy}>
     {#each items as item (item.id)}<li data-history-id={item.id}>
       <span>{item.spec.site === 'yandere' ? 'yande.re' : 'Konachan'} · {formatTagSearch({ tags: item.spec.tags ?? [], excludedTags: item.spec.excludedTags ?? [] }) || discoveryLabel(item.spec)} · {text[item.spec.rating]} · {item.spec.limit} · {item.spec.discovery?.kind === 'recent' || item.spec.discovery?.kind === 'calendar' ? text.scoreDescending : orderLabel(item.spec)}{item.spec.aggregateScore ? ` · ${scoreRangeLabel(item.spec.aggregateScore)}` : ''}{dimensionsLabel(item.spec) ? ` · ${dimensionsLabel(item.spec)}` : ''}{item.spec.aspectRatio ? ` · ${aspectRangeLabel(item.spec.aspectRatio)}` : ''}</span>
-      <button data-action="apply-history" disabled={item.spec.site !== 'yandere' || busy || !!error} onclick={() => onapply(item.spec)}>{text.applySearch}</button>
+      <button data-action="apply-history" disabled={!siteCapability(item.spec.site).browsing || busy || !!error} onclick={() => onapply(item.spec)}>{text.applySearch}</button>
     </li>{/each}
   </ol>
   <nav aria-label={text.searchHistory}>

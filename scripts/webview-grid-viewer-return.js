@@ -1,4 +1,4 @@
-// ANIMEWALLPAPER_GRID_VIEWER_RETURN_V2：离线三图，重建卡片后的返回焦点／主动移焦保护。
+// ANIMEWALLPAPER_GRID_VIEWER_RETURN_V3：离线三图，换列复用卡片后的返回焦点／主动移焦保护。
 (async () => {
   const invoke = window.__TAURI_INTERNALS__.invoke;
   const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -24,10 +24,10 @@
     await invoke('resize_layout_smoke',{width:1400,height:850}); await pause(200);
     assert(Number(viewport().dataset.columns) >= 2);
     const opener = card(1); await open(1);
-    stage = 'grid-return-opener-rebuilt';
+    stage = 'grid-return-opener-retained';
     await invoke('resize_layout_smoke',{width:400,height:700});
-    await wait(() => Number(viewport().dataset.columns) === 1 && !opener.isConnected);
-    assert(!opener.isConnected);
+    await wait(() => Number(viewport().dataset.columns) === 1);
+    assert(opener.isConnected && opener === card(1));
     action('close-viewer').click(); await wait(() => !document.querySelector('.image-viewer'));
     await pause(100); stage = 'grid-return-focus';
     assert(document.activeElement === card(1));

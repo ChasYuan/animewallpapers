@@ -6,6 +6,7 @@ use serde::Serialize;
 #[derive(Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum VoteWriteAvailability {
+    ContractPending,
     Ready,
     ControlledOnly,
     OutsideControlledScope,
@@ -55,11 +56,18 @@ impl AccountReader {
         query: VerifyQuery,
     ) -> Result<VoteAvailability, AppError> {
         supported(query.site)?;
-        let mut state = self.state.lock().await;
+        let mut state = self.state[query.site.index()].lock().await;
         self.recover_abandoned(&mut state).await?;
         let session = current(&state, query.session_generation)?;
         if state.pending {
             return Err(AppError::new("busy", "账号操作仍在进行，请稍后重读"));
+        }
+        if !crate::sites::capabilities(query.site).account_write {
+            return Ok(VoteAvailability {
+                session_generation: query.session_generation,
+                post_id: query.post_id,
+                availability: VoteWriteAvailability::ContractPending,
+            });
         }
         #[cfg(feature = "account-write")]
         let scope = Some(super::controlled_vote_scope().map(|scope| scope.post_id));
@@ -147,7 +155,9 @@ mod tests {
         assert!(reader.vote_availability(query(2, 1000)).await.is_ok());
         let lifetime = std::sync::Arc::new(());
         {
-            let mut state = reader.state.lock().await;
+            let mut state = reader.state[crate::core::Site::Yandere.index()]
+                .lock()
+                .await;
             state.pending = true;
             state.operation_owner = std::sync::Arc::downgrade(&lifetime);
         }
@@ -160,7 +170,9 @@ mod tests {
             "busy"
         );
         {
-            let mut state = reader.state.lock().await;
+            let mut state = reader.state[crate::core::Site::Yandere.index()]
+                .lock()
+                .await;
             state.pending = false;
         }
         reader.logout(&checks, Site::Yandere, 3).await.unwrap();

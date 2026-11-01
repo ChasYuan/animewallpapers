@@ -1,39 +1,37 @@
 # 当前状态
 
-更新：2026-10-31。当前正式版为 **1.0.1 Linux x86_64 AppImage**；1.0.2 功能源码已更新，按用户最新要求暂不打包。使用与启动见 [README](README.md)，发行契约见 [1.0.1 说明](docs/releases/appimage-1.0.1.md)。
+更新：2026-11-01。当前正式交付为 **1.0.3 Linux x86_64 本机个人 AppImage**；开发目标为 **1.0.4 Konachan**。本页只记录当前程序、交付及验证边界，任务顺序统一见[TODO](TODO.md)。
 
-## 发行身份
+## 正式1.0.3
 
-- 文件：`animewallpapers-1.0.1-x86_64.AppImage`，85,539,320 字节。
-- SHA-256：`093a195db7462ae1e28fc6fd0550e3398afae3e32c999c66738acbb10c924cef`。
-- 隔离 Ubuntu 22.04 构建，要求 GLIBC 2.35／GLIBCXX 3.4.30；移除 TinySPARQL／Tracker 和未使用的 TIFF／JBIG 链。
-- 完整程序身份、源码附件和旧版本身份见 [manifest](docs/releases/manifest.json)；原始验证见 [1.0.1 证据](docs/validation/appimage-1.0.1-2026-10-31.json)。
+- 入口：`releases/1.0.3/animewallpapers-1.0.3-x86_64.AppImage`，普通Release，不启用smoke或受控写回特性。完整版本变化见[发行说明](docs/releases/appimage-1.0.3.md)，摘要、大小、ABI与材料身份见[manifest](docs/releases/manifest.json)。
+- 支持yande.re浏览、高清、下载、本地图库与可选账号；Konachan、其他平台与自动设置壁纸未在此正式包开放。
+- Ubuntu22.04隔离构建基线；Ubuntu可见窗口、免FUSE及KDE Wayland/FUSE、X11/免FUSE启动有既有证据。具体范围见[发行验证](docs/validation/appimage-1.0.3-2026-10-31.json)，不外推为所有桌面／发行版或完整实体交互通过。
+- 源码与发行记录按既有授权同步私有开发分支，不创建公开Release、标签或合并main；本页不代表本次未提交工作已同步。
 
-本次整理时 `releases/1.0.1/` 中仍有清单、许可和源码附件，但 AppImage 本体已不在该目录；以上身份来自冻结发行记录，未重新生成或改写。用户确认以已分发正式版为基线；仓库记录未提供远端公开 Release 地址。
+## Konachan当前候选
 
-## 已有验证
+保留Tauri主界面和yande.re链路，Konachan由隔离Electron原生网页角色读取同一官网会话的有限DOM，Rust继续负责解析、图片、缓存和本地业务。暂不迁移统一Electron外壳；当前优先完成Konachan功能及正式交付，架构边界见[架构](docs/ARCHITECTURE.md)。
 
-正式快照记录：前端／工具 16 组、Rust 默认 720 项／全特性 760 项（各 13 忽略）、格式及严格 Clippy 通过。168 个 ELF 来源与 ABI 审计通过；Ubuntu 22.04 Xvfb 免 FUSE、KDE Wayland/FUSE、X11/免 FUSE 启动、WebKit 子进程与隔离数据库检查通过。
+| 内容 | 当前事实 |
+| --- | --- |
+| 日常试用 | **120d586b**冻结普通程序，入口`bash scripts/run-konachan-app-window-trial.sh`；程序版本号仍为1.0.3，不是正式1.0.4 AppImage |
+| 已确认交互 | 搜索、翻页、详情标签、取消后立即重试、停留后继续，验证窗口按需显示、通过后收起，正常加载初始隐藏 |
+| 稳定性基线 | dea579d6约5分钟完整应用采样，PSS约924–990MiB、单核CPU均值4.02%；用户接受其作为本轮基线，不再追加长期采样作为上线前置。测量时长与程序身份保持原证据范围 |
+| 实现清理 | 工作源码只保留现行Electron路线；旧WebKit／调试管道实现及专属依赖已移除；修正yande.re按ID重开解析分派 |
+| 搜索开发 | **0a188afa**普通Release，入口`bash scripts/run-konachan-calendar-trial.sh`；包含宽高／比例／分数／日期／投稿者筛选、排序及日／周／月／年评分排行。前端／工具18组、Rust默认767／全特性807项（各14忽略）、fmt、严格Clippy、普通Release通过。本轮真实读取首项日期查询因`challenge`暂停，未取得结果，新程序GUI尚未验收；未切换120d586b日常入口 |
+| 清理版验证 | 前端／工具17组，Rust默认761／全特性801项（各14忽略）、fmt、严格Clippy与普通Release构建通过；宿主／提取脚本字节与120d586b一致。**新构建未单独启动GUI，日常入口未切换** |
+| 日常入口尚未开放 | 补全、高级查询／排序／排行、高清与下载、账号读取及写回；120d586b只开放有限匿名网页浏览和预览链路。开发候选新增查询与排行仍待实机／源站验收 |
+| 交付限制 | 依赖本机Electron43；正式运行时分发与实际AppImage待完成，仅有本机Linux KDE／X11的相关成功反馈 |
 
-1.0.1 归档整理时逐项核对源码、测试和构建配置与 `.tools/snapshots/2026-10-31-appimage-1.0.1-formal` 一致，复用上述证据；文档整理不增加平台或真实账号验收结论。
+当前用户验收见[初始隐藏记录](docs/validation/konachan-app-window-2026-11-01.json)，采样见[后台调度记录](docs/validation/konachan-background-scheduling-2026-11-01.json)，清理版身份与检查见[清理审查](docs/KONACHAN_CLEANUP_REVIEW.md)及[机器记录](docs/validation/konachan-cleanup-2026-11-01.json)。
 
-## 已知限制
+日期／排行实现、错误分类与本地原生验证见[本轮记录](docs/validation/konachan-calendar-2026-11-01.json)；原搜索候选ced49767及其未验范围保留于[上一轮记录](docs/validation/konachan-search-2026-11-01.json)。
 
-- GNOME、其他发行版和打包后的完整高 DPI、输入法、下载／系统打开、恢复窗口交互尚未穷尽。
-- 新 1／2 星真实写回、完整账号切换与认证失效、长程资源占用仍缺对应实测；超时／未知结果保护保留。
-- 正式 1.0.1 账号仅内存会话；1.0.2 已接入系统安全存储，真实账号重启登录仍待试用。Konachan、macOS 与壁纸设置未开放。
+0591f45d、61db3d7f、dea579d6与120d586b成功程序及源码检查点保留；启动、数据与回退见[使用指南](docs/TRIAL.md#konachan-工作区候选)。旧WebKit／CDP实验只作追溯，不作为当前可选后端。历史过程原文见[整理前状态](docs/history/2026-11-01/STATUS.before-konachan-priorities.md.txt)，各次通过／失败不改写。
 
-待验范围统一见 [TODO](TODO.md)。原仓库试用入口 `bash scripts/run-trial.sh` 仍使用 `.tools/trial-data`，不是正式 AppImage 的数据入口；旧程序、备份和回退脚本保留，具体身份查 manifest。升级与回退见[恢复指南](docs/UPGRADE_RECOVERY.md)。
+## 数据与限制
 
-## 1.0.2 源码更新（尚未打包）
+正式数据沿用应用标识及XDG目录；Konachan试用目录独立，不自动导入正式数据。升级前正常退出并备份完整数据及外部下载；迁移020后回退1.0.2须恢复升级前备份并保留新增数据，见[恢复指南](docs/UPGRADE_RECOVERY.md)。
 
-- 系统 Secret Service 记住登录，重启重新认证并核对稳定账号 ID；取消、退出与账号切换先撤销自动登录标记，钱包不可用时保留内存会话并提示。
-- 新增会话内返回／前进，恢复查询、分级、连接、有界列表、随机批次、内外层滚动位置及网格详情；历史受数量上限约束，恢复时签发新资源许可。
-- 详情去掉切换缩略图按钮，下载区常驻展开，标签按源站类型直接分组；投稿者可进入公开资料与投稿网格。应用图标和页眉改为指定的 store tile／store hero。
-- 前端／工具完整离线 16 组、前端构建与 5 个输出文件审计通过；原生 WebKit 的 150% 缩放窄窗导航场景通过 16 项断言，系统安全存储合成回环与测试条目删除通过。Rust 默认 726 项／全特性 766 项通过（各 13 项忽略），格式与严格 Clippy 通过；打包辅助测试 6 项及许可归档只读核对通过。详见 [本次证据](docs/validation/interaction-1.0.2-2026-10-31.json)。
-
-当前没有 1.0.2 AppImage，不以诊断构建充作日常入口。真实账号重启、钱包锁定／拒绝和完整账号切换仍待用户试用，未执行源站写回；新图标的独立再分发授权未提供，不创建公开 Release。保存的投稿者查询与 1.0.1 严格解析不兼容，后续试用前须保留升级前备份，回退见[恢复指南](docs/UPGRADE_RECOVERY.md#102-的登录与查询兼容性)。
-
-## 1.0.2 本机普通 Release 试用（2026-10-31）
-
-用户请求试用后，已构建并激活普通 `custom-protocol` Release，无 smoke 或受控写回特性。启动 `bash scripts/run-trial.sh`，程序位于 `.tools/ordinary/1.0.2-trial-2026-10-31/`；沿用项目试用数据，旧程序与升级前备份保留，回退入口在同目录 `rollback.sh`。版本／SHA-256、隔离窗口／WebKit／数据库启动验证及备份范围见 [本次证据](docs/validation/trial-1.0.2-2026-10-31.json)。应用源码与上一轮提交一致，复用其离线回归；本机试用不替代真实账号重启或跨发行版验收。仍未打包 1.0.2 AppImage，正式版本保持 1.0.1。
+自然故障随反馈定向修复；实际包、账号和新增能力按各自契约验收，不用匿名通行替代。旧版钱包、真实图片／实体输入、GNOME及其他发行版未验边界集中保留在[TODO](TODO.md#已知限制与后续反馈)，不因本轮接受5分钟采样而记为实测通过。图标素材继续限本机个人使用与私有仓库范围。

@@ -73,7 +73,7 @@ impl SavedSearchAction {
         match self {
             Self::Create { name, spec } => {
                 valid_name(name)?;
-                spec.normalized()?.validate_list_capability()?;
+                crate::sites::validate_query(&spec.normalized()?)?;
             }
             Self::Rename { id, name } => {
                 valid_id(*id)?;
@@ -81,7 +81,7 @@ impl SavedSearchAction {
             }
             Self::Replace { id, spec } => {
                 valid_id(*id)?;
-                spec.normalized()?.validate_list_capability()?;
+                crate::sites::validate_query(&spec.normalized()?)?;
             }
             Self::Delete { id } | Self::Move { id, .. } => valid_id(*id)?,
             Self::SetHome { id } => {
@@ -103,7 +103,7 @@ fn valid_id(id: i64) -> Result<(), AppError> {
 
 fn encoded_spec(spec: &SearchSpec) -> Result<String, AppError> {
     let mut spec = spec.normalized()?;
-    spec.validate_list_capability()?;
+    crate::sites::validate_query(&spec)?;
     spec.page = 1;
     serde_json::to_string(&spec).map_err(|_| AppError::new("invalid_input", "无法保存查询条件"))
 }
@@ -136,7 +136,7 @@ fn read(connection: &Connection) -> Result<Vec<SavedSearch>, AppError> {
         }
         let spec: SearchSpec = serde_json::from_str(&json).map_err(|_| invalid())?;
         let spec = spec.normalized().map_err(|_| invalid())?;
-        spec.validate_list_capability().map_err(|_| invalid())?;
+        crate::sites::validate_query(&spec).map_err(|_| invalid())?;
         if spec.page != 1 {
             return Err(invalid());
         }

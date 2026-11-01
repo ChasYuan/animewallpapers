@@ -1,4 +1,5 @@
 import type { LocalInteger, DownloadTask, DownloadPage, DownloadRecovery, DownloadActivity, DownloadHistoryReview } from './contracts';
+import { sitePolicy } from './capabilities.ts';
 import { text } from './text.ts';
 import { isLocalId, isLocalInteger } from './local-integer.ts';
 
@@ -37,7 +38,7 @@ export function validDownloadSubmission(value: unknown, expected: Pick<DownloadT
 export function downloadSubmissionError(cause: unknown): { message: string; unknown: boolean } {
   const code=typeof cause==='object'&&cause!==null&&'code' in cause?cause.code:'';
   if(code==='resource_denied'||code==='invalid_input')return {message:text.downloadSaveDenied,unknown:false};
-  if(['download_busy','download_capacity','download_unresolved','download_directory_denied','download_directory_path','download_directory_capacity','platform_unavailable'].includes(String(code)))
+  if(['download_busy','download_capacity','download_unresolved','download_directory_denied','download_directory_cancelled','download_directory_failed','download_directory_path','download_directory_capacity','platform_unavailable'].includes(String(code)))
     return {message:downloadError(cause),unknown:false};
   return {message:text.downloadSaveUnconfirmed,unknown:true};
 }
@@ -52,7 +53,7 @@ export function validDownloadPage(value:unknown,before:LocalInteger|null):value 
 
 function downloadByteLimit(task: DownloadTask): number {
   if (task.variant === 'preview') return task.format === 'jpeg' ? 512 * 1024 : 0;
-  if (task.site !== 'yandere') return 0;
+  if (!sitePolicy(task.site).images || task.site === 'konachan') return 0;
   if (task.variant === 'original' && task.format === 'jpeg') return 16 * 1024 * 1024;
   return task.variant === 'original' && task.format === 'png'
     || ['sample','jpeg'].includes(task.variant) && task.format === 'jpeg' ? 8 * 1024 * 1024 : 0;
@@ -75,7 +76,7 @@ export function validDownloadHistoryReview(review: DownloadHistoryReview): boole
     && new Set(review.items.map(task => String(task.taskId))).size === review.items.length;
 }
 export function canRetryDownload(task: DownloadTask): boolean {
-  return task.site === 'yandere' && task.state === 'paused' && ['preview', 'sample', 'jpeg', 'original'].includes(task.variant)
+  return sitePolicy(task.site).images && (task.site !== 'konachan' || task.variant === 'preview') && task.state === 'paused' && ['preview', 'sample', 'jpeg', 'original'].includes(task.variant)
     && ['jpeg','png'].includes(task.format) && (task.format !== 'png' || task.variant === 'original');
 }
 export function retryFileMissing(task: DownloadTask): boolean {
@@ -146,6 +147,7 @@ export function downloadError(cause: unknown): string {
     case 'download_capacity': return text.downloadCapacity;
     case 'post_unavailable': return text.reopenFailed;
     case 'download_busy': return text.downloadBusy;
+    case 'download_directory_cancelled': return text.downloadDirectoryCancelled;
     case 'download_directory_denied': return text.downloadDirectoryDenied;
     case 'download_directory_path': return text.downloadDirectoryPathInvalid;
     case 'download_directory_failed': return text.downloadDirectoryFailed;

@@ -1,0 +1,93 @@
+{
+  "date": "2026-11-01",
+  "title": "独立Chromium人工浏览与只读管道对照",
+  "status": "unresolved",
+  "browser": {
+    "path": "/opt/brave-origin-bin/brave",
+    "version": "Chromium 156.0 unknown"
+  },
+  "ordinary_browser": {
+    "reader_enabled": false,
+    "user_result": "已进入，搜索／翻页／标签都正常",
+    "profile_removed": true
+  },
+  "immediate_reader": {
+    "user_result": "首次验证仍循环",
+    "lifecycle": {
+      "schema_version": 1,
+      "browser": "/opt/brave-origin-bin/brave",
+      "version": "Chromium 156.0 unknown",
+      "mode": "konachan-manual",
+      "reader_enabled": true,
+      "started_at_utc": "2026-11-01T04:54:42Z",
+      "site_result": "not_observed",
+      "profile_removed": true,
+      "end_reason": "cancelled",
+      "duration_seconds": 42.48,
+      "reader": {
+        "protocol": "KONACHAN_CHROMIUM_READER_TRIAL_V1",
+        "snapshots": 13,
+        "ready": 0,
+        "challenge": 13,
+        "layout": 0,
+        "limit": 0,
+        "errors": 0,
+        "last": {
+          "kind": "challenge",
+          "bytes": 0,
+          "items": 0
+        },
+        "previousKind": "challenge"
+      }
+    }
+  },
+  "local_reader": {
+    "snapshots": 3,
+    "ready": 3,
+    "errors": 0,
+    "profile_removed": true,
+    "scope": "about:blank 隔离世界读取固定合成字符串，不是源站或Rust解析验收"
+  },
+  "deferred_reader": {
+    "user_result": "仍然首次验证循环",
+    "lifecycle": {
+      "schema_version": 1,
+      "browser": "/opt/brave-origin-bin/brave",
+      "version": "Chromium 156.0 unknown",
+      "mode": "konachan-manual",
+      "reader_enabled": true,
+      "reader_deferred": true,
+      "started_at_utc": "2026-11-01T04:56:14Z",
+      "site_result": "not_observed",
+      "profile_removed": true,
+      "end_reason": "cancelled",
+      "duration_seconds": 38.45,
+      "reader": {
+        "protocol": "KONACHAN_CHROMIUM_READER_TRIAL_V1",
+        "active": false,
+        "snapshots": 0,
+        "ready": 0,
+        "challenge": 0,
+        "layout": 0,
+        "limit": 0,
+        "errors": 0,
+        "last": null
+      }
+    },
+    "scope": "只开启remote-debugging-pipe；active=false、snapshots=0、errors=0，未发送CDP命令"
+  },
+  "limits": [
+    "未在同一进程动态切换管道标志，仍有时序／临时会话差异；不能断言具体检测机制",
+    "普通浏览器通过不等于可接回图库",
+    "无Cookie导出、UA修改、自动验证操作、端口监听或依赖安装"
+  ],
+  "conclusion": "普通独立Brave可用；立即读取与空闲管道均首次验证循环。本次空闲管道结果排除了主动DOM读取作为必要触发条件；不能证明Cloudflare内部判定原因或任意Chromium实现都失败。当前管道方案不接入图库。",
+  "checks": {
+    "python_tests": 7,
+    "reader_node_tests": 6,
+    "workflow_node_tests": 4,
+    "local_reader": "3次ready，零协议错误；临时配置清理",
+    "local_deferred": "管道空闲、未采集；超时清理",
+    "rust_or_product_ui_changed": false
+  }
+}

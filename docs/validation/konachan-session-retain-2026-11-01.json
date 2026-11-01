@@ -1,0 +1,131 @@
+{
+  "date": "2026-11-01",
+  "title": "Konachan普通请求取消保留原生会话与历史入口修复",
+  "feedback_evidence": "konachan-provider-2026-11-01.json",
+  "findings": [
+    "旧普通取消路径结束整个helper进程组，可能导致连续搜索丢失已验证WebContext；这是代码确认的应用问题，尚未证明所有再次挑战均由此造成",
+    "历史页Konachan选项硬编码禁用；查看器标签搜索误用标签补全能力判定",
+    "移除应用自设10分钟空闲退出；用户反馈发生于操作几次后，不能把空闲退出认定为该反馈主因"
+  ],
+  "implementation": [
+    "复用原生helper和Provider串行帧协议；私有16字节共享原子通道通知取消代次并记录挑战次数，无URL／Cookie／正文",
+    "普通取消停止当前加载、排空取消回执、丢弃迟到正文；已验证会话继续复用。初次验证取消／显式结束／关闭／退出／不可恢复错误回收进程组",
+    "请求取消确认最多等待3秒，单次请求300秒，上限4096次；既有2MiB文件限额和匿名Rust图片链路保持",
+    "历史站点入口按现有浏览能力启用；已有图片记录仍走按ID重开及资源许可／缓存",
+    "现有设置新增脱敏计数诊断，区分浏览器重建与同会话API挑战"
+  ],
+  "checks": {
+    "frontend_tools_groups": 16,
+    "native_fixture": {
+      "passed": 1,
+      "cases": [
+        "正常三页与每次响应轮换模拟Cookie",
+        "坏HTTP停止并非空页",
+        "同一浏览器合成挑战恢复",
+        "第二页取消后第三页成功，Cookie继续轮换"
+      ],
+      "initial_continue_clicks_per_case": 1,
+      "scope": "原生GTK/WebKit loopback模拟；不访问源站，不自动完成真实验证码"
+    },
+    "parent_protocol": "14项通过，含Broker真实保留策略、共享原子通道、进程撤销与有界帧",
+    "full_regression": "默认及全特性完整离线回归通过",
+    "default": {
+      "passed": 773,
+      "ignored": 19
+    },
+    "all": {
+      "passed": 813,
+      "ignored": 19
+    },
+    "strict_clippy": "all-targets／all-features，-D warnings通过；第三方glib已有编译器警告不作为项目代码失败",
+    "ordinary_release": "Tauri普通Release构建成功，前端产物182模块；非smoke／非AppImage",
+    "fmt": "通过",
+    "ordinary_helper_startup": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "helperAliveBeforeContinue": true,
+      "stdoutEmptyBeforeContinue": true,
+      "stdinEofExitCode": 0,
+      "businessDatabaseCreated": false,
+      "captchaClicked": false
+    }
+  },
+  "unchanged_bound_evidence": "konachan-provider-2026-11-01.json：本轮未改bounded_io文件限额实现，不重复计为新增源站证据",
+  "pending": [
+    "新版真实连续搜索／分页后的挑战频率",
+    "修复后已有Konachan历史重开与重启缓存",
+    "显式结束及正常退出后的真人验证恢复"
+  ],
+  "sources": [
+    {
+      "url": "https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/challenge-passage/",
+      "scope": "通行期限由站点策略控制，不能根据客户端预设期限"
+    },
+    {
+      "url": "https://developers.cloudflare.com/cloudflare-challenges/reference/supported-browsers/",
+      "scope": "嵌入浏览器支持限制；不保证同一会话永不挑战"
+    }
+  ],
+  "logs": {
+    "default": {
+      "path": ".tools/runtime/konachan-session-retain-default.log",
+      "sha256": "3329b5a806a278da169b58e5c37d94aa37a3a5e0821f0782a87f7b1ccab3a7a5"
+    },
+    "all": {
+      "path": ".tools/runtime/konachan-session-retain-all.log",
+      "sha256": "71eb448a76ff230130b14e86b0ebe6cf5b495d24644f313205001cba48b046d5"
+    },
+    "clippy": {
+      "path": ".tools/runtime/konachan-session-retain-clippy.log",
+      "sha256": "aaf617fbf12c2aa4d61ae75e1173ef15a49ae7ca42f6b24da813f32df1de94e2"
+    },
+    "frontend": {
+      "path": ".tools/runtime/konachan-session-retain-frontend.log",
+      "sha256": "ced9c7c0ee3e776910c187898a6ce1bf6d6d0b4a1034e884d4a60d8d5c34fe44"
+    },
+    "native": {
+      "path": ".tools/runtime/konachan-session-retain-native.log",
+      "sha256": "88ce52855ec9f8b1ce182ef7b4d5c0113f591a78c0ee8526cad90dfa4939adb0"
+    },
+    "unit": {
+      "path": ".tools/runtime/konachan-session-retain-unit.log",
+      "sha256": "1329f7b3983fddc12f6b549f3481460c7745f5c42f41f0c4bb776717245259d6"
+    },
+    "build": {
+      "path": ".tools/runtime/konachan-session-retain-build.log",
+      "sha256": "d385c629e682ecf56f5bd1f646338c671feca1d968f004cae3501ce74d9d9d16"
+    },
+    "startup": {
+      "path": ".tools/runtime/konachan-session-retain-startup.log",
+      "sha256": "3e4d166c9c0aebfc5f5d1e3bdcbef9cb7e0cd238c79b747239ceb1f9e7a19650"
+    }
+  },
+  "trial": {
+    "launcher": ".tools/ordinary/konachan-session-retain-2026-11-01/run.sh",
+    "build": {
+      "bytes": 29129368,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "b0e962e1b72a3712a3da47035ffccd871720a1b23dc3db908bca7fb779412c71",
+      "version": "1.0.3"
+    },
+    "shared_data": ".tools/ordinary/konachan-provider-2026-11-01/runtime",
+    "rollback": "退出新候选后运行旧provider/run.sh；同一schema与运行锁，正式AppImage数据不受影响"
+  },
+  "user_feedback": {
+    "date": "2026-11-01",
+    "source": "用户回复b0e962e1指定试用问题；未另附程序身份",
+    "diagnostics": {
+      "apiChallenges": 0,
+      "cancelSignals": 1,
+      "metadataReplies": 9,
+      "sessionOpen": false,
+      "sessionRevocations": 0,
+      "sessionStarts": 3
+    },
+    "history": "用户确认可以打开",
+    "verification": "依然需要重复验证；主界面没有错误提示",
+    "interpretation": "已发生3次会话启动，最后采样时会话已关闭；apiChallenges仅最后会话值，不能证明旧会话没有挑战。重复验证原因未定位，不能记为修复通过"
+  }
+}

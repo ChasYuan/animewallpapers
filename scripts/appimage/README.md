@@ -23,6 +23,16 @@ AppImage 没有加密、签名强制或库替换限制。`./程序.AppImage --ap
 
 生成目录可以在确认不再需要编译缓存后单独清理；保留 `releases/` 正式包及其源码材料。不要用全局 Podman 清理命令删除其他项目的镜像，也不要清理宿主共享工具或用户业务数据。
 
+## Konachan随包运行时（1.0.4开发中）
+
+选择官方Electron43.8.6 Linux x64档案，与应用一起更新，不在用户机器自动下载或搜索系统Electron。版本、官方地址与SHA-256锁在`electron-runtime.json`；`electron_runtime.py --archive <已下载档案> --appdir <新AppDir>`离线校验并装入`usr/lib/animewallpapers/konachan-electron/`，保留`LICENSE`及`LICENSES.chromium.html`。不从本机`/usr/lib/electron43`复制分发材料。更新需更改锁定记录，并重新验证真实会话、沙箱、ABI与许可材料。
+
+构建容器设置`ANIMEWALLPAPER_ELECTRON_ARCHIVE`为工作副本内档案路径；构建脚本装入运行时，审计通过`--electron-archive`重新核对每个包内字节、模式与完整文件集，再执行既有ELF ABI检查。AppRun强制选择包内`launch`，Rust恢复桌面库／插件环境后覆盖临时XDG；Electron仍只有网页角色权限。
+
+AppImage不能提供root所有的setuid helper。`launch`使用`--disable-setuid-sandbox`，保留`app.enableSandbox()`与renderer sandbox，依赖系统允许非特权用户命名空间；不使用`--no-sandbox`，受限平台保留失败。已在KDE/Wayland本地合成路径确认renderer独立user namespace、Seccomp及NoNewPrivs；尚未验证正式AppImage。Ubuntu22.04既有容器缺`libnspr4.so`、`libnss3.so`、`libnssutil3.so`、`libsmime3.so`与`libasound.so.2`，仍需在隔离配方内补齐并重新审计，不更改宿主系统库。
+
+官方依据：[预构建包分发](https://www.electronjs.org/docs/latest/tutorial/application-distribution)、[沙箱及更新责任](https://www.electronjs.org/docs/latest/tutorial/sandbox)、[43.8.6发行记录](https://github.com/electron/electron/releases/tag/v43.8.6)。功能开发优先，运行时剩余验收不阻塞独立功能。
+
 ## 文件监视资源不足时
 
 Tauri CLI 2.12.1 在初始化 Rust 接口时也会监视 Cargo.toml，即使是正式 build。1.0.2 本机遇到系统监视额度不足，未改宿主 sysctl：使用 `build-in-container.sh --verified-baseline` 直接以普通 `custom-protocol` 特性编译，再通过 `rebuild_verified_appdir.py` 逐项核对冻结基线的 ELF、资产与链接后复制到全新 AppDir，仅替换应用、图标、声明及 Secret Service 助手。`ANIMEWALLPAPER_BASELINE_APPDIR` 和 `ANIMEWALLPAPER_BASELINE_AUDIT` 必须指向同一已验证基线。之后重新执行完整包来源／ABI 审计、源码材料收集与最终封装；不把旧包启动证据直接算给新包。

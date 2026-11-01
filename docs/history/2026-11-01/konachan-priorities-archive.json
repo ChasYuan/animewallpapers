@@ -1,0 +1,24 @@
+{
+  "date": "2026-11-01",
+  "purpose": "Konachan优先级与规范整理前原文；不代表新增验收",
+  "files": [
+    {
+      "source": "STATUS.md",
+      "snapshot": "STATUS.before-konachan-priorities.md.txt",
+      "bytes": 9631,
+      "sha256": "1329305fcafcdde8dfd291c9ac973581a383e12c6043674fa94cf8a0791853ea"
+    },
+    {
+      "source": "docs/TRIAL.md",
+      "snapshot": "TRIAL.before-konachan-priorities.md.txt",
+      "bytes": 17894,
+      "sha256": "2c65690503e7d5a29cd2915b06845202f32db31c4e56529ce861cb0fd1b475d5"
+    },
+    {
+      "source": "SOURCE_ADAPTER_REVIEW.md",
+      "snapshot": "SOURCE_ADAPTER_REVIEW.before-konachan-priorities.md.txt",
+      "bytes": 54410,
+      "sha256": "0773e254e0e2d5390e0265e41dc36ed71a5d112c6230b7fd385d3fb6aa226c9e"
+    }
+  ]
+}

@@ -66,8 +66,8 @@ enum Operation {
     Probe,
     WriteVote,
 }
-#[derive(Default)]
 struct ReaderState {
+    site: Site,
     vote_review: Option<vote::Review>,
     continuation: Option<continuation::Continuation>,
     sync_review: Option<history::HistoryReview>,
@@ -80,9 +80,26 @@ struct ReaderState {
     // 强引用只由当前调用Future持有；丢弃调用后，下次入口可同步恢复持久状态。
     operation_owner: Weak<()>,
 }
+impl ReaderState {
+    fn new(site: Site) -> Self {
+        Self {
+            site,
+            vote_review: None,
+            continuation: None,
+            sync_review: None,
+            review_revision: 0,
+            revision: 0,
+            pending: false,
+            operation: None,
+            active: None,
+            scan: None,
+            operation_owner: Weak::new(),
+        }
+    }
+}
 pub struct AccountReader {
     collections: AccountCollections,
-    state: Mutex<ReaderState>,
+    state: [Mutex<ReaderState>; 2],
 }
 
 #[derive(Debug, Serialize)]
@@ -157,11 +174,9 @@ pub struct PaginationQuery {
     pub session_generation: u64,
 }
 fn supported(site: Site) -> Result<(), AppError> {
-    if site != Site::Yandere {
-        return Err(AppError::new("auth_unverified", "此站账号读取尚未验证"));
-    }
-    Ok(())
+    crate::sites::require_account(site)
 }
+
 fn account(session: &Session) -> AccountIdentity {
     AccountIdentity {
         site: session.identity.site,
@@ -209,7 +224,7 @@ impl AccountReader {
             (973..=1000).rev().collect()
         };
         let anchor = ids[0];
-        let mut state = self.state.lock().await;
+        let mut state = self.state[Site::Yandere.index()].lock().await;
         if state.active.is_some() {
             return Err(AppError::contract());
         }
@@ -284,7 +299,7 @@ impl AccountReader {
     pub fn new(storage: Storage) -> Self {
         Self {
             collections: AccountCollections::new(storage),
-            state: Mutex::new(ReaderState::default()),
+            state: Site::ALL.map(|site| Mutex::new(ReaderState::new(site))),
         }
     }
 
@@ -294,7 +309,7 @@ impl AccountReader {
         }
         // 持有同一状态锁；恢复失败仍保留标记供下次重试，不后台竞争新会话。
         if state.operation == Some(Operation::Login) {
-            self.collections.logout(Site::Yandere).await?;
+            self.collections.logout(state.site).await?;
             state.active = None;
             state.sync_review = None;
         } else {
@@ -306,7 +321,7 @@ impl AccountReader {
                     Err(error) => return Err(error),
                 }
             }
-            match self.collections.progress(Site::Yandere).await {
+            match self.collections.progress(state.site).await {
                 Ok(_) => {}
                 // 明确认证拒绝可能已在协调层撤销许可，读取器收尾却尚未执行。
                 Err(error) if error.code == "login_required" => {
@@ -401,7 +416,7 @@ impl AccountReader {
         supported(site)?;
         let operation_owner = Arc::new(());
         let attempt = {
-            let mut state = self.state.lock().await;
+            let mut state = self.state[site.index()].lock().await;
             validate_revision(&state, generation)?;
             state.revision = generation;
             state.pending = false;
@@ -417,7 +432,7 @@ impl AccountReader {
             attempt
         };
         let result = checks.run(site, generation, response).await;
-        let mut state = self.state.lock().await;
+        let mut state = self.state[site.index()].lock().await;
         if state.revision != generation || !state.pending {
             return Err(AppError::cancelled());
         }
@@ -447,7 +462,7 @@ impl AccountReader {
 
     pub async fn status(&self, site: Site) -> Result<ReadStatus, AppError> {
         supported(site)?;
-        let mut state = self.state.lock().await;
+        let mut state = self.state[site.index()].lock().await;
         self.recover_abandoned(&mut state).await?;
         self.status_locked(&state).await
     }
@@ -462,7 +477,7 @@ impl AccountReader {
             session_generation: state.active.as_ref().map(|session| session.generation),
             pending: state.pending,
             progress: if state.active.is_some() {
-                self.collections.progress(Site::Yandere).await?
+                self.collections.progress(state.site).await?
             } else {
                 None
             },
@@ -470,7 +485,7 @@ impl AccountReader {
     }
     pub async fn page(&self, query: ReadQuery) -> Result<ReadPage, AppError> {
         supported(query.site)?;
-        let mut state = self.state.lock().await;
+        let mut state = self.state[query.site.index()].lock().await;
         self.recover_abandoned(&mut state).await?;
         current(&state, query.session_generation)?;
         let page = self
@@ -496,7 +511,7 @@ impl AccountReader {
         query: ReadQuery,
     ) -> Result<(MirrorPage, Arc<crate::accounts::AccountPreviewScope>), AppError> {
         supported(query.site)?;
-        let mut state = self.state.lock().await;
+        let mut state = self.state[query.site.index()].lock().await;
         self.recover_abandoned(&mut state).await?;
         current(&state, query.session_generation)?;
         if state.pending {
@@ -566,7 +581,7 @@ impl AccountReader {
         supported(site)?;
         let operation_owner = Arc::new(());
         let scan = {
-            let mut state = self.state.lock().await;
+            let mut state = self.state[site.index()].lock().await;
             self.recover_abandoned(&mut state).await?;
             current(&state, session_generation)?;
             validate_revision(&state, generation)?;
@@ -605,7 +620,7 @@ impl AccountReader {
                     .read_scan_bounded(&scan, &rules, PAGE_COUNT, PAGE_LIMIT, read),
             )
             .await;
-        let mut state = self.state.lock().await;
+        let mut state = self.state[site.index()].lock().await;
         if state.revision != generation || !state.pending {
             return Err(AppError::cancelled());
         }
@@ -638,7 +653,7 @@ impl AccountReader {
     ) -> Result<ReadVerification, AppError> {
         supported(query.site)?;
         let session = {
-            let mut state = self.state.lock().await;
+            let mut state = self.state[query.site.index()].lock().await;
             self.recover_abandoned(&mut state).await?;
             current(&state, query.session_generation)?
         };
@@ -665,7 +680,7 @@ impl AccountReader {
         supported(query.site)?;
         let operation_owner = Arc::new(());
         let (check, owner) = {
-            let mut state = self.state.lock().await;
+            let mut state = self.state[query.site.index()].lock().await;
             self.recover_abandoned(&mut state).await?;
             let session = current(&state, query.session_generation)?;
             validate_revision(&state, generation)?;
@@ -700,7 +715,7 @@ impl AccountReader {
                 }),
             )
             .await;
-        let mut state = self.state.lock().await;
+        let mut state = self.state[query.site.index()].lock().await;
         if state.revision != generation || !state.pending {
             return Err(AppError::cancelled());
         }
@@ -730,7 +745,7 @@ impl AccountReader {
         if generation == 0 || generation > 9_007_199_254_740_991 {
             return Err(AppError::cancelled());
         }
-        let mut state = self.state.lock().await;
+        let mut state = self.state[site.index()].lock().await;
         if generation < state.revision {
             return Ok(());
         }
@@ -760,7 +775,7 @@ impl AccountReader {
         generation: u64,
     ) -> Result<(), AppError> {
         supported(site)?;
-        let mut state = self.state.lock().await;
+        let mut state = self.state[site.index()].lock().await;
         validate_revision(&state, generation)?;
         state.revision = generation;
         state.pending = false;
@@ -785,6 +800,31 @@ mod tests {
     };
     use tokio::sync::oneshot;
     static NEXT: AtomicU64 = AtomicU64::new(0);
+
+    #[tokio::test]
+    async fn site_state_locks_and_revisions_are_independent() {
+        let directory = Directory::new();
+        let reader = directory.reader();
+        let mut first = reader.state[Site::Yandere.index()].lock().await;
+        first.revision = 50;
+        first.pending = true;
+        // 持有A站锁期间，B站仍可独立推进；不需要开放B站网络。
+        let mut second = tokio::time::timeout(
+            std::time::Duration::from_secs(1),
+            reader.state[Site::Konachan.index()].lock(),
+        )
+        .await
+        .unwrap();
+        assert!(validate_revision(&second, 1).is_ok());
+        second.revision = 1;
+        second.pending = true;
+        second.operation = Some(Operation::Login);
+        reader.recover_abandoned(&mut second).await.unwrap();
+        assert!(!second.pending);
+        assert!(first.pending);
+        assert_eq!(first.revision, 50);
+        assert_eq!(second.site, Site::Konachan);
+    }
     pub(super) struct Directory(pub(super) PathBuf);
     impl Directory {
         pub(super) fn new() -> Self {
@@ -899,7 +939,12 @@ mod tests {
             .unwrap();
         assert!(start.can_continue);
         let scan_id = start.progress.unwrap().scan_id;
-        let resume = reader.state.lock().await.continuation.take().unwrap();
+        let resume = reader.state[crate::core::Site::Yandere.index()]
+            .lock()
+            .await
+            .continuation
+            .take()
+            .unwrap();
         let boundary = resume.boundary.clone();
         let mut pages = vec![];
         let next = reader
@@ -959,7 +1004,12 @@ mod tests {
             )
             .await
             .unwrap();
-        let resume = reader.state.lock().await.continuation.take().unwrap();
+        let resume = reader.state[crate::core::Site::Yandere.index()]
+            .lock()
+            .await
+            .continuation
+            .take()
+            .unwrap();
         let boundary = resume.boundary.clone();
         let (started, started_rx) = oneshot::channel();
         let task_reader = reader.clone();
@@ -1027,7 +1077,12 @@ mod tests {
                 .unwrap();
             match kind {
                 "failure" => {
-                    let resume = reader.state.lock().await.continuation.take().unwrap();
+                    let resume = reader.state[crate::core::Site::Yandere.index()]
+                        .lock()
+                        .await
+                        .continuation
+                        .take()
+                        .unwrap();
                     let boundary = resume.boundary.clone();
                     assert!(
                         reader
@@ -1329,7 +1384,14 @@ mod tests {
         assert_eq!(task.await.unwrap().unwrap_err().code, "cancelled");
         assert!(finish.is_closed());
         login(&reader, &checks, 7, 2).await;
-        let weak = Arc::downgrade(reader.state.lock().await.active.as_ref().unwrap());
+        let weak = Arc::downgrade(
+            reader.state[crate::core::Site::Yandere.index()]
+                .lock()
+                .await
+                .active
+                .as_ref()
+                .unwrap(),
+        );
         reader.cancel(&checks, Site::Yandere, 2).await.unwrap();
         assert!(weak.upgrade().is_none());
         login(&reader, &checks, 9, 3).await;
@@ -1497,7 +1559,14 @@ mod tests {
         let reader = directory.reader();
         let checks = IdentityChecks::new().unwrap();
         login(&reader, &checks, 7, 1).await;
-        let old = Arc::downgrade(reader.state.lock().await.active.as_ref().unwrap());
+        let old = Arc::downgrade(
+            reader.state[crate::core::Site::Yandere.index()]
+                .lock()
+                .await
+                .active
+                .as_ref()
+                .unwrap(),
+        );
         // 只破坏专属临时库，复现登录准备阶段的持久许可写入失败。
         let database = rusqlite::Connection::open(directory.0.join("wallpaper.sqlite3")).unwrap();
         database
@@ -1536,7 +1605,15 @@ mod tests {
                     .contains(&"a".repeat(40))
             );
             assert_eq!(
-                format!("{:?}", reader.state.lock().await.active.as_ref().unwrap()),
+                format!(
+                    "{:?}",
+                    reader.state[crate::core::Site::Yandere.index()]
+                        .lock()
+                        .await
+                        .active
+                        .as_ref()
+                        .unwrap()
+                ),
                 "ReadSession([redacted])"
             );
             reader
@@ -1656,7 +1733,14 @@ mod tests {
         let reader = directory.reader();
         let checks = Arc::new(IdentityChecks::new().unwrap());
         seed(&reader, &checks).await;
-        let old_session = Arc::downgrade(reader.state.lock().await.active.as_ref().unwrap());
+        let old_session = Arc::downgrade(
+            reader.state[crate::core::Site::Yandere.index()]
+                .lock()
+                .await
+                .active
+                .as_ref()
+                .unwrap(),
+        );
         let (started, start) = oneshot::channel();
         let (finish, response) = oneshot::channel::<Session>();
         let task = {
@@ -1804,7 +1888,9 @@ mod tests {
         };
         let request = start.await.unwrap();
         // 锁定读取器收尾，允许协调层先完成提交，确定性复现已提交但调用未返回。
-        let guard = reader.state.lock().await;
+        let guard = reader.state[crate::core::Site::Yandere.index()]
+            .lock()
+            .await;
         finish
             .send(page(request, 1, false))
             .unwrap_or_else(|_| panic!("测试响应接收者消失"));
@@ -1869,7 +1955,9 @@ mod tests {
             })
         };
         start.await.unwrap();
-        let guard = reader.state.lock().await;
+        let guard = reader.state[crate::core::Site::Yandere.index()]
+            .lock()
+            .await;
         finish.send(()).unwrap();
         tokio::time::timeout(std::time::Duration::from_secs(2), async {
             loop {
@@ -1938,7 +2026,12 @@ mod tests {
             reader.status(Site::Yandere).await.unwrap_err().code,
             "storage"
         );
-        assert!(reader.state.lock().await.pending);
+        assert!(
+            reader.state[crate::core::Site::Yandere.index()]
+                .lock()
+                .await
+                .pending
+        );
         let error = reader
             .verify_with(&checks, verify_query(1, 1000), 4, async {
                 panic!("清理失败不得发起新网络")

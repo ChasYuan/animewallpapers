@@ -89,7 +89,7 @@ impl AccountReader {
     ) -> Result<ReadStatus, AppError> {
         supported(site)?;
         let (session, continuation) = {
-            let mut state = self.state.lock().await;
+            let mut state = self.state[site.index()].lock().await;
             self.recover_abandoned(&mut state).await?;
             let session = current(&state, session_generation)?;
             validate_revision(&state, generation)?;

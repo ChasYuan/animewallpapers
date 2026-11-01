@@ -2,7 +2,45 @@ import type { ConnectionPath, Mode, Page, Post, Site } from './contracts';
 
 export const MAX_PAGE = 1000;
 
+export function parsePageInput(value: string, last: number | null = null): number | null {
+  const input = value.trim();
+  if (!/^\d{1,4}$/.test(input)) return null;
+  const page = Number(input);
+  return page >= 1 && page <= Math.min(last ?? MAX_PAGE, MAX_PAGE) ? page : null;
+}
+
 export interface WindowPage { page: number; posts: Post[] }
+
+/** 以可见图片占比确定浏览页；触底时让末尾不足一屏的页也能成为当前页。 */
+export function pageAtPosition(pages: readonly WindowPage[], start: number, end = start + 1, atEnd = false): number | null {
+  let offset = 0, best: number | null = null, largest = 0;
+  for (const item of pages) {
+    const next = offset + item.posts.length;
+    const overlap = Math.max(0, Math.min(end, next) - Math.max(start, offset));
+    if (overlap > largest || atEnd && overlap > 0) { best = item.page; largest = overlap; }
+    offset = next;
+  }
+  return best;
+}
+
+export function pageLinks(current: number, last: number | null): (number | 'gap')[] {
+  const upper = last ?? MAX_PAGE;
+  const selected = new Set([1]);
+  const start = current <= 4 ? 1 : current - 2;
+  const end = Math.min(upper, Math.max(5, current + 2));
+  for (let value = start; value <= end; value++) if (value >= 1) selected.add(value);
+  if (last !== null) selected.add(last);
+  const result: (number | 'gap')[] = [];
+  for (const value of [...selected].filter(value => value >= 1 && value <= MAX_PAGE).sort((a, b) => a - b)) {
+    const previous = result.at(-1);
+    if (typeof previous === 'number' && value > previous + 1) {
+      if (value === previous + 2) result.push(previous + 1);
+      else result.push('gap');
+    }
+    result.push(value);
+  }
+  return result;
+}
 export function mergePageWindow(previous: readonly WindowPage[], incoming: WindowPage, prepend = false): WindowPage[] {
   const retained = new Set(previous.flatMap(item => item.posts.map(post => `${post.site}:${post.postId}`)));
   const seen = new Set<string>();

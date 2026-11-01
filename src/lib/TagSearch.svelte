@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, tick, untrack } from 'svelte';
+  import { siteCapability } from './capabilities.svelte.ts';
   import { invoke } from '@tauri-apps/api/core';
   import type { ConnectionPreference, Mode, Site } from './contracts';
   import { candidateIndex, completionTarget, insertCompletion, CompletionController, type CompletionState, type CompletionTarget } from './completion';
@@ -19,7 +20,7 @@
     (next) => { completion = next; active = -1; },
   );
   $effect(() => {
-    const next = focused && !disabled && !composing ? completionTarget(value, caret) : null;
+    const next = focused && !disabled && !composing && siteCapability(site).tags ? completionTarget(value, caret) : null;
     target = next;
     controller.update(next ? { site, mode, connection, prefix: next.prefix } : null);
   });
@@ -56,7 +57,7 @@
   async function choose(index: number) {
     if (composing || !target || !completion.items[index]) return;
     try {
-      const result = insertCompletion(value, target, completion.items[index].name);
+      const result = insertCompletion(value, target, completion.items[index].name, siteCapability(site).query.maxTags);
       value = result.value; focused = false; controller.clear();
       await tick(); input.focus(); input.setSelectionRange(result.caret, result.caret);
       // 选择只修改草稿；再次输入或移动光标才重新打开候选。
@@ -105,11 +106,10 @@
     <button type="submit" aria-label={text.search} {disabled}>⌕</button>
   </form>
   {#if completion.items.length || completion.busy || completion.failed || completion.connection}
-    <div bind:this={popup} class="tag-popup" data-tag-completion>
-      {#if completion.connection}<p data-tag-connection={completion.connection}>{text.activeConnection}：{completion.connection === 'offline' ? text.offline : text[completion.connection]}{completion.fallbackReason ? ` · ${text.fallback}` : ''}</p>{/if}
+    <div bind:this={popup} class="tag-popup" data-tag-completion data-tag-connection={completion.connection ?? undefined}>
       {#if completion.busy}<p role="status">{text.tagCompleting}</p>{/if}
       {#if completion.failed}<p role="status">{completion.errorMessage ? `${completion.errorMessage} · ` : ''}{text.tagCompletionFailed}</p>{/if}
-      <div id="tag-options" role="listbox" aria-label={text.tagCandidates}>
+      <div id="tag-options" role="listbox" aria-label={text.tagCandidates} title={mode === 'offline' ? text.tagOfflineHint : text.tagCompletionHint}>
         {#each completion.items as item, index (item.name)}
           <button type="button" id={`tag-option-${index}`} role="option" aria-selected={active === index} tabindex="-1" data-tag-candidate={item.name}
             onpointerdown={(event) => event.preventDefault()} onclick={() => choose(index)}>
@@ -117,7 +117,6 @@
           </button>
         {/each}
       </div>
-      {#if completion.items.length}<p>{mode === 'offline' ? text.tagOfflineHint : text.tagCompletionHint}</p>{/if}
     </div>
   {/if}
 </div>
