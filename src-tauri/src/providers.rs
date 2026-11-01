@@ -2,6 +2,7 @@ pub mod account_read;
 pub mod collection_check;
 pub mod identity;
 pub(crate) mod image_metadata;
+pub mod konachan;
 pub mod lookup;
 #[cfg(test)]
 mod period_ranking_tests;
@@ -14,10 +15,8 @@ mod tags_webpage;
 pub mod uploader;
 pub mod webpage;
 mod yandere;
-#[cfg(test)]
-use crate::core::Site;
 use crate::core::{
-    AppError, ConnectionPath, ConnectionPreference, ContentRating, Post, SearchSpec,
+    AppError, ConnectionPath, ConnectionPreference, ContentRating, Post, SearchSpec, Site,
 };
 use reqwest::{Client, Url};
 use serde::Deserialize;
@@ -72,6 +71,20 @@ pub fn check_http_status(status: reqwest::StatusCode) -> Result<(), AppError> {
     Ok(())
 }
 
+// 挑战可能返回200；先读官方响应头，不能仅凭403或HTML推断。
+pub fn check_challenge(headers: &reqwest::header::HeaderMap) -> Result<(), AppError> {
+    if headers
+        .get("cf-mitigated")
+        .is_some_and(|value| value == "challenge")
+    {
+        return Err(AppError::new(
+            "challenge",
+            "源站需要人工访问验证；此结果不是空列表或账号失效",
+        ));
+    }
+    Ok(())
+}
+
 pub fn check_status(status: reqwest::StatusCode, content_type: &str) -> Result<(), AppError> {
     check_http_status(status)?;
     if !content_type
@@ -117,6 +130,15 @@ where
     HF: Future<Output = Result<ProviderPage, AppError>>,
 {
     crate::sites::validate_query(spec)?;
+    if spec.site == crate::core::Site::Konachan {
+        if preference == ConnectionPreference::Api {
+            return Err(AppError::new(
+                "api_unavailable",
+                "Konachan使用网页读取，请选择自动或网页连接",
+            ));
+        }
+        return html().await;
+    }
     if spec.is_popular() {
         return Err(AppError::new("query_unverified", "热门网页回退尚未验证"));
     }
@@ -174,10 +196,16 @@ pub async fn parse_body(
     // 把额度移入阻塞任务，调用方取消后也保持限额，直到解析确实完成。
     tauri::async_runtime::spawn_blocking(move || {
         let _permit = permit;
-        if crate::sites::api_only(&spec) && connection != ConnectionPath::Api {
+        if (crate::sites::api_only(&spec) && connection != ConnectionPath::Api)
+            || (spec.site == Site::Konachan
+                && (spec.uploader.is_some()
+                    || spec.date_range.is_some()
+                    || spec.is_period_ranking())
+                && connection != ConnectionPath::Webpage)
+        {
             return Err(AppError::new(
                 "discovery_unavailable",
-                "当前查询需要源站API实时读取",
+                "当前查询需要对应源站的实时读取",
             ));
         }
         if spec.is_popular() {
@@ -379,6 +407,9 @@ struct RawApiPage {
 
 pub fn parse_api_list(body: &[u8], spec: &SearchSpec) -> Result<Vec<ParsedPost>, AppError> {
     crate::sites::validate_query(spec)?;
+    if !crate::sites::capabilities(spec.site).api {
+        return Err(AppError::new("api_unavailable", "此站使用网页读取"));
+    }
     if spec.is_popular() {
         return Err(AppError::new("query_unverified", "热门使用独立响应契约"));
     }
@@ -386,35 +417,7 @@ pub fn parse_api_list(body: &[u8], spec: &SearchSpec) -> Result<Vec<ParsedPost>,
         return Err(AppError::contract());
     }
     let page: RawApiPage = serde_json::from_slice(body).map_err(|_| AppError::contract())?;
-    if let crate::core::query::Discovery::RankedPeriod { period, date } = spec.discovery {
-        let (start, end) = crate::core::query::ranking_bounds(period, date);
-        if page.posts.iter().any(|post| {
-            post.created_at
-                .is_none_or(|value| value < start || value >= end)
-        }) || page
-            .posts
-            .windows(2)
-            .any(|pair| pair[0].score < pair[1].score)
-        {
-            return Err(AppError::new(
-                "ranking_contract",
-                "时段评分排行的上传日期或分数顺序不符合预期",
-            ));
-        }
-    }
-    if let Some(range) = &spec.date_range {
-        use crate::core::query::epoch_day;
-        if page.posts.iter().any(|post| {
-            post.created_at.is_none_or(|time| {
-                range.min.is_some_and(|date| time < epoch_day(date) * 86400)
-                    || range
-                        .max
-                        .is_some_and(|date| time >= (epoch_day(date) + 1) * 86400)
-            })
-        }) {
-            return Err(AppError::new("date_contract", "源站返回的日期超出所选范围"));
-        }
-    }
+    validate_raw_dates(&page.posts, spec)?;
     let mut posts = parse_posts(page.posts, spec)?;
     if let Some(name) = &spec.uploader
         && posts.iter().any(|item| item.post.uploader != *name)
@@ -433,11 +436,18 @@ pub fn parse_api_list(body: &[u8], spec: &SearchSpec) -> Result<Vec<ParsedPost>,
 }
 
 pub async fn list_body(client: &Client, spec: &SearchSpec) -> Result<Vec<u8>, AppError> {
+    if spec.site == crate::core::Site::Konachan {
+        return Err(AppError::new(
+            "api_unavailable",
+            "Konachan使用网页读取，请选择自动或网页连接",
+        ));
+    }
     let response = client
         .get(typed_api_url(list_url(spec)?))
         .send()
         .await
         .map_err(|_| AppError::network())?;
+    check_challenge(response.headers())?;
     let content_type = response
         .headers()
         .get(reqwest::header::CONTENT_TYPE)
@@ -445,6 +455,36 @@ pub async fn list_body(client: &Client, spec: &SearchSpec) -> Result<Vec<u8>, Ap
         .unwrap_or("");
     check_status(response.status(), content_type)?;
     bounded_body(response, MAX_METADATA_BYTES).await
+}
+
+fn validate_raw_dates(raw: &[RawPost], spec: &SearchSpec) -> Result<(), AppError> {
+    if let crate::core::query::Discovery::RankedPeriod { period, date } = spec.discovery {
+        let (start, end) = crate::core::query::ranking_bounds(period, date);
+        if raw.iter().any(|post| {
+            post.created_at
+                .is_none_or(|value| value < start || value >= end)
+        }) || raw.windows(2).any(|pair| pair[0].score < pair[1].score)
+        {
+            return Err(AppError::new(
+                "ranking_contract",
+                "时段评分排行的上传日期或分数顺序不符合预期",
+            ));
+        }
+    }
+    if let Some(range) = &spec.date_range {
+        use crate::core::query::epoch_day;
+        if raw.iter().any(|post| {
+            post.created_at.is_none_or(|time| {
+                range.min.is_some_and(|date| time < epoch_day(date) * 86400)
+                    || range
+                        .max
+                        .is_some_and(|date| time >= (epoch_day(date) + 1) * 86400)
+            })
+        }) {
+            return Err(AppError::new("date_contract", "源站返回的日期超出所选范围"));
+        }
+    }
+    Ok(())
 }
 
 #[derive(Deserialize)]
@@ -622,7 +662,18 @@ pub fn parse_list(body: &[u8], spec: &SearchSpec) -> Result<Vec<ParsedPost>, App
         return Err(AppError::contract());
     }
     let raw: Vec<RawPost> = serde_json::from_slice(body).map_err(|_| AppError::contract())?;
+    if spec.site == Site::Konachan {
+        validate_raw_dates(&raw, spec)?;
+    }
     let mut posts = parse_posts(raw, spec)?;
+    if spec.site == Site::Konachan
+        && spec
+            .uploader
+            .as_ref()
+            .is_some_and(|name| posts.iter().any(|item| item.post.uploader != *name))
+    {
+        return Err(AppError::contract());
+    }
     // 网页／离线读取尚未独立核验Sample声明；只开放已验证API的候选。
     for item in &mut posts {
         item.sample = None;
@@ -736,11 +787,16 @@ fn parse_posts(raw: Vec<RawPost>, spec: &SearchSpec) -> Result<Vec<ParsedPost>, 
 }
 
 pub async fn preview(client: &Client, url: Url) -> Result<Vec<u8>, AppError> {
+    let konachan = url.host_str() == Some("konachan.com");
+    if konachan {
+        self::konachan::validate_preview(url.as_str())?;
+    }
     let response = client
         .get(url)
         .send()
         .await
         .map_err(|_| AppError::network())?;
+    check_challenge(response.headers())?;
     if !response.status().is_success()
         || response
             .headers()
@@ -760,7 +816,16 @@ pub async fn preview(client: &Client, url: Url) -> Result<Vec<u8>, AppError> {
     if !body.starts_with(&[0xff, 0xd8, 0xff]) {
         return Err(AppError::new("preview_failed", "预览格式与内容不一致"));
     }
-    Ok(body)
+    if konachan {
+        tauri::async_runtime::spawn_blocking(move || {
+            self::konachan::preview::validate(&body)?;
+            Ok(body)
+        })
+        .await
+        .map_err(|_| AppError::contract())?
+    } else {
+        Ok(body)
+    }
 }
 
 #[cfg(test)]
@@ -1266,19 +1331,26 @@ mod tests {
         assert_eq!(calls.get(), 0);
         let mut blocked = spec();
         blocked.site = Site::Konachan;
-        let error = route_list(
-            &blocked,
-            ConnectionPreference::Auto,
-            || async { Err(AppError::new("access_restricted", "API 受限")) },
-            || async {
-                calls.set(calls.get() + 1);
-                Ok(empty_page(ConnectionPath::Webpage))
-            },
-        )
-        .await
-        .err()
-        .unwrap();
-        assert_eq!(error.code, "access_restricted");
-        assert_eq!(calls.get(), 0);
+        if cfg!(target_os = "linux") {
+            let page = route_list(
+                &blocked,
+                ConnectionPreference::Auto,
+                || async { panic!("Konachan网页模式不能请求API") },
+                || async { Ok(empty_page(ConnectionPath::Webpage)) },
+            )
+            .await
+            .unwrap();
+            assert_eq!(page.connection, ConnectionPath::Webpage);
+            let error = route_list(
+                &blocked,
+                ConnectionPreference::Api,
+                || async { panic!("不能请求API") },
+                || async { panic!("显式API错误不应静默切换") },
+            )
+            .await
+            .err()
+            .unwrap();
+            assert_eq!(error.code, "api_unavailable");
+        }
     }
 }

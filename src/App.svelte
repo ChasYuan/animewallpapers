@@ -9,6 +9,7 @@
   import ViewHistory from './lib/ViewHistory.svelte';
   import TagSearch from './lib/TagSearch.svelte';
   import AccountLogin from './lib/AccountLogin.svelte';
+  import KonachanAccess from './lib/KonachanAccess.svelte';
   import Downloads from './lib/Downloads.svelte';
   import DatabaseSnapshots from './lib/DatabaseSnapshots.svelte';
   import { startupRecoveryError } from './lib/snapshots';
@@ -41,6 +42,7 @@
   let filterButton = $state<HTMLButtonElement>();
   let filterPanel = $state<HTMLDivElement>();
   let libraryButton = $state<HTMLButtonElement>();
+  let savedManagerButton = $state<HTMLButtonElement>();
   let libraryPanel = $state<HTMLDivElement>();
   function positionPopup(button: HTMLElement | undefined, panel: HTMLElement | undefined, maximumWidth: number) {
     if (!button || !panel) return;
@@ -55,7 +57,8 @@
   function positionLibrary() { positionPopup(libraryButton, libraryPanel, 360); }
   function dismissLibrary(event: PointerEvent) {
     if (libraryPanel?.matches(':popover-open') && event.target instanceof Node
-      && !libraryPanel.contains(event.target) && !libraryButton?.contains(event.target)) libraryPanel.hidePopover();
+      && !libraryPanel.contains(event.target) && !libraryButton?.contains(event.target)
+      && !savedManagerButton?.contains(event.target)) libraryPanel.hidePopover();
   }
   let downloadsOpen = $state(false);
   let snapshotsOpen = $state(false);
@@ -150,7 +153,7 @@
   }
   async function readUploader() {
     const name = uploader, requestedSite = site; uploaderProfile = null; uploaderError = '';
-    if (!name || mode === 'offline') return;
+    if (!name || mode === 'offline' || !siteCapability(requestedSite).api) return;
     try { const value = await invoke<{id: number; name: string}>('get_uploader_profile', {site: requestedSite, name}); if (site === requestedSite && uploader === name) uploaderProfile = value; }
     catch (cause) { if (site === requestedSite && uploader === name) uploaderError = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : String(cause); }
   }
@@ -573,6 +576,9 @@
   }
   function siteChanged() {
     uploader = null; uploaderProfile = null;
+    if ((connection === 'api' && !siteCapability(site).api)
+      || (connection === 'webpage' && !siteCapability(site).webpage)) connection = 'auto';
+    if (site === 'konachan') mode = 'live';
     restoreDiscovery(); queryLimit = 24;
     restoreScoreRange(null);
     restoreDimensions({}); restoreAspect(null); restoreDates(null);
@@ -601,6 +607,16 @@
   function acceptSaved(searches: SavedSearch[], renamedId?: LocalInteger) {
     savedDrafts = savedNameDrafts(savedSearches, savedDrafts, searches, renamedId);
     savedSearches = searches;
+  }
+  async function openSavedManager() {
+    const origin = document.activeElement;
+    bookmarksExpanded = true;
+    libraryPanel?.showPopover();
+    await tick();
+    if (!disposed && libraryPanel?.matches(':popover-open')
+      && (document.activeElement === origin || document.activeElement === document.body)) {
+      libraryPanel.querySelector<HTMLElement>('.library-bookmarks')?.focus();
+    }
   }
   async function restoreSavedName(item: SavedSearch, input?: HTMLInputElement | null) {
     if (savedSearchesBusy) return;
@@ -786,10 +802,10 @@
 <main>
   <section class="browse-heading" aria-label="发现入口">
     <div class="home-entries">
-    <label>{text.site}<select data-setting="site" bind:value={site} disabled={!settingsReady || clearingPreviews} onchange={siteChanged}><option value="yandere">yande.re</option><option value="konachan" disabled={!siteCapability('konachan').browsing}>Konachan · 暂不可用</option></select></label>
+    <label>{text.site}<select data-setting="site" bind:value={site} disabled={!settingsReady || clearingPreviews} onchange={siteChanged}><option value="yandere">yande.re</option><option value="konachan" disabled={!siteCapability('konachan').browsing}>{siteCapability('konachan').browsing ? 'Konachan' : 'Konachan · 暂不可用'}</option></select></label>
 
       {#if siteCapability(site).browsing}
-        <button class="home-entry" class:active={popular} aria-pressed={popular} data-action="popular" disabled={!isTauri() || !settingsReady || clearingPreviews} onclick={() => openDiscovery('popular')}>{text.popular}</button>
+        <button class="home-entry" class:active={popular} aria-pressed={popular} data-action="popular" disabled={!siteCapability(site).query.ranking || !isTauri() || !settingsReady || clearingPreviews} onclick={() => openDiscovery('popular')}>{text.popular}</button>
         <button class="home-entry" class:active={!popular} aria-pressed={!popular} data-action="latest" disabled={!settingsReady || clearingPreviews} onclick={() => openDiscovery('latest')}>{text.newest}</button>
       {:else}
         {#each profile.entries as entry}<span title={text.discoveryPending}><button class="home-entry" disabled>{entry}<small>{text.pending}</small></button></span>{/each}
@@ -800,6 +816,7 @@
     {#if pendingList}<button data-action="stop-list" onclick={stopList}>{text.stopList}</button>{/if}
     <button bind:this={filterButton} popovertarget="browse-filters" data-action="open-filters">{text.advancedFilters}{appliedFilters.length ? ` · ${appliedFilters.length}` : ''}{searchDraftChanged ? ' *' : ''}</button>
     <span title={searchDraftChanged ? text.bookmarkApplyFirst : text.bookmarkSaveHint}><button class="bookmark-save" data-action="create-saved" disabled={!isTauri() || !settingsReady || !savedSearchesConfirmed || savedSearchesBusy || loading || clearingPreviews || searchDraftChanged || !!error || savedSearches.length >= 20} onclick={saveCurrentBookmark}>☆ {text.saveCurrentSearch}</button></span>
+    <button bind:this={savedManagerButton} data-action="manage-saved" aria-controls="library-popup" disabled={!isTauri()} onclick={openSavedManager}>{text.manageSavedSearches}</button>
     {#if directSaveFeedback && savedNotice && !savedWriteError}<span class="bookmark-feedback" role="status">{text.bookmarkSaved}</span>{/if}
     <button bind:this={libraryButton} popovertarget="library-popup" data-action="library-menu">{text.localLibrary}</button>
     </div>
@@ -811,7 +828,7 @@
     <button data-action="search-history" onclick={() => { libraryPanel?.hidePopover(); historyOpen = true; }} disabled={!isTauri() || !settingsReady || clearingPreviews}>{text.searchHistory}</button>
     <button data-action="view-history" onclick={() => { libraryPanel?.hidePopover(); viewHistoryOpen = true; }} disabled={!isTauri() || !settingsReady || clearingPreviews}>{text.viewHistory}</button>
 
-    {#if bookmarksExpanded}<section class="library-bookmarks" aria-label={text.savedSearches}>
+    {#if bookmarksExpanded}<section class="library-bookmarks" tabindex="-1" aria-label={text.manageSavedSearches}>
       <div class="panel-heading"><strong title={text.savedHint}>{text.savedSearches}</strong><button class="circle-button" data-action="reload-saved" title={text.refresh} aria-label={text.refresh} disabled={savedSearchesBusy} onclick={readSavedSearches}>↻</button></div>
   <div tabindex="-1" data-status="saved-feedback">
   {#if savedNotice}<span class="visually-hidden" role="status" data-status="saved-result">{savedNotice}</span>{/if}
@@ -824,7 +841,10 @@
   {#if savedSearchesConfirmed && !savedSearchesBusy && savedSearches.length === 0}<p data-status="saved-empty">{text.noSavedSearches}</p>{/if}
       <ol class="saved-list" aria-busy={savedSearchesBusy}>
         {#each savedSearches as item, index (item.id)}<li data-saved-id={item.id}>
+          <div class="bookmark-row">
           <button class="bookmark-entry" data-action="apply-saved" title={`${siteProfiles[item.spec.site].name} · ${formatTagSearch({tags:item.spec.tags ?? [],excludedTags:item.spec.excludedTags ?? []}) || discoveryLabel(item.spec)} · ${text[item.spec.rating]} · ${orderLabel(item.spec)}${dimensionsLabel(item.spec) ? ` · ${dimensionsLabel(item.spec)}` : ''}`} disabled={!siteCapability(item.spec.site).browsing || !savedSearchesConfirmed || !settingsReady || savedSearchesBusy || clearingPreviews} onclick={() => applySaved(item)}>{item.isHome ? '⌂ ' : ''}{item.name}</button>
+          <button data-action="delete-saved" aria-label={`${text.deleteSavedSearch}：${item.name}`} disabled={!savedSearchesConfirmed || savedSearchesBusy} onclick={() => changeSaved({kind:'delete',id:item.id})}>{text.deleteSavedSearch}</button>
+          </div>
           <details class="bookmark-edit"><summary>{text.editBookmark}</summary>
             <label>{text.searchName}<input data-setting="saved-rename-name" bind:value={savedDrafts[item.id]} maxlength="120" disabled={savedSearchesBusy} /></label>
             {#if savedDrafts[item.id] !== item.name}<div class="saved-name-draft" data-saved-name-draft><button data-action="restore-saved-name" title={`${text.savedStoredName}：${item.name}`} disabled={savedSearchesBusy} onclick={event => restoreSavedName(item, event.currentTarget.closest('li')?.querySelector('input'))}>{text.restoreSavedName}</button></div>{/if}
@@ -834,7 +854,6 @@
               <button data-action="replace-saved" title={text.bookmarkSaveHint} disabled={!savedSearchesConfirmed || savedSearchesBusy || loading || clearingPreviews || searchDraftChanged || !!error} onclick={() => changeSaved({kind:'replace',id:item.id,spec:currentSearch()})}>{text.replaceSearch}</button>
               <button data-action="move-saved-up" disabled={!savedSearchesConfirmed || savedSearchesBusy || index === 0} onclick={() => changeSaved({kind:'move',id:item.id,direction:'up'})}>{text.moveUp}</button>
               <button data-action="move-saved-down" disabled={!savedSearchesConfirmed || savedSearchesBusy || index === savedSearches.length-1} onclick={() => changeSaved({kind:'move',id:item.id,direction:'down'})}>{text.moveDown}</button>
-              <button data-action="delete-saved" disabled={!savedSearchesConfirmed || savedSearchesBusy} onclick={() => changeSaved({kind:'delete',id:item.id})}>{text.removeSearch}</button>
             </div>
           </details>
         </li>{/each}
@@ -847,7 +866,7 @@
     <label>{text.contentRating}<select data-setting="rating" bind:value={rating} disabled={!settingsReady || savingRating || clearingPreviews} onchange={ratingChanged}>{#each ratingOptions as value}<option value={value}>{text[value]}</option>{/each}</select></label>
 
     {#if !popular}
-    <label>{text.sortBy}<select data-setting="sort" bind:value={sort} disabled={!settingsReady || clearingPreviews || popular || !siteCapability(site).browsing} onchange={sortChanged}><option value="latest">{text.postOrder}</option><option value="score">{text.score}</option><option value="random">{text.random}</option></select></label>
+    <label>{text.sortBy}<select data-setting="sort" bind:value={sort} disabled={!settingsReady || clearingPreviews || popular || !siteCapability(site).browsing} onchange={sortChanged}><option value="latest">{text.postOrder}</option><option value="score" disabled={!siteCapability(site).query.score}>{text.score}</option><option value="area" disabled={!siteCapability(site).query.geometry}>{text.pixelArea}</option><option value="ratio" disabled={!siteCapability(site).query.geometry}>{text.aspectRatioOrder}</option><option value="random" disabled={!siteCapability(site).query.random}>{text.random}</option></select></label>
     {#if sort !== 'random'}<label>{text.sortDirection}<select data-setting="direction" bind:value={direction} disabled={!settingsReady || clearingPreviews || popular || !siteCapability(site).browsing} onchange={() => load(true)}><option value="desc">{orderLabel({sort, direction:'desc'})}</option><option value="asc" disabled={!siteCapability(site).query.ascending || (sort === 'ratio' && !siteCapability(site).query.ratioAscending)}>{orderLabel({sort, direction:'asc'})}</option></select></label>{/if}
     {/if}
     {#if popular}
@@ -866,7 +885,7 @@
   <details open class="advanced-filters" data-action="advanced-filters">
   <summary>{text.advancedFilters}{scoreRange || widthRange || heightRange || aspectRange || dateRange ? ` · ${text.activeFilters}` : ''}</summary>
   <form use:guardFormComposition class="toolbar score-filter" aria-label={text.dimensionFilter} onsubmit={search}>
-    <label title={text.optionalFilters}>{text.addFilter}<select value="" onchange={event => { const kind = filterKinds.find(item => item === event.currentTarget.value); if (kind) showFilter(kind, true); event.currentTarget.value = ""; }}><option value="">{text.addFilter}</option>{#each filterKinds.filter(kind => !filters.includes(kind)) as kind}<option value={kind}>{filterLabels[kind]}</option>{/each}</select></label>
+    <label title={text.optionalFilters}>{text.addFilter}<select value="" onchange={event => { const kind = filterKinds.find(item => item === event.currentTarget.value); if (kind) showFilter(kind, true); event.currentTarget.value = ""; }}><option value="">{text.addFilter}</option>{#each filterKinds.filter(kind => !filters.includes(kind)) as kind}<option value={kind} disabled={kind === 'date' ? !siteCapability(site).query.dates : kind === 'score' ? !siteCapability(site).query.score : !siteCapability(site).query.geometry}>{filterLabels[kind]}</option>{/each}</select></label>
 {#if filters.includes("width")}<fieldset class="filter-condition"><legend>{filterLabels.width}</legend>    <label>{text.widthMinimum}<input data-setting="width-min" inputmode="numeric" maxlength="6" bind:value={widthMin} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
     <label>{text.widthMaximum}<input data-setting="width-max" inputmode="numeric" maxlength="6" bind:value={widthMax} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
 <button type="button" onclick={() => removeFilter("width")} aria-label={`${text.removeFilter}：${filterLabels.width}`}>{text.removeFilter}</button></fieldset>{/if}
@@ -963,6 +982,7 @@
   {#if cacheLimitNotice}<p class="notice" role="status">{cacheLimitNotice}</p>{/if}
   <button title={text.themeHint} data-action="clear-previews" onclick={clearPreviews} disabled={loading || !settingsReady || clearingPreviews || savingCacheLimit || !isTauri()}>{clearingPreviews ? text.clearingPreviews : text.clearPreviews}</button>
   {#if cacheError}<p class="error">{cacheError}</p>{/if}
+  <KonachanAccess />
   <h3>{text.dataBackup}</h3>
   <button data-action="database-snapshots" disabled={!isTauri()} onclick={()=>{settingsDialog?.close();snapshotsOpen=true;}}>{text.snapshots}</button>
 </dialog>
@@ -986,7 +1006,7 @@
   <details class="help-section" data-help="privacy"><summary>{text.privacyTitle}</summary><p>{text.privacyLocal}</p><p>{text.privacyNetwork}</p><p>{text.privacyAccount}</p><p class="notice">{text.privacySharing}</p></details>
   <details class="help-section" data-help="recovery"><summary>{text.upgradeRecoveryTitle}</summary><p>{text.upgradeBackup}</p><p>{text.upgradeRestore}</p><p class="notice">{text.upgradeExternalFiles}</p></details>
 </dialog>
-{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={siteCapability(site).tags} onsearch={(tag) => applyImageTag(site, tag)} onuploader={openUploader} onindexchange={(index) => { if (loadedView) loadedView.selectedIndex = index; }} onclose={finishGridViewer} />{/if}
+{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={siteCapability(site).query.maxTags > 0} onsearch={(tag) => applyImageTag(site, tag)} onuploader={openUploader} onindexchange={(index) => { if (loadedView) loadedView.selectedIndex = index; }} onclose={finishGridViewer} />{/if}
 {#if accountReadOpen}<AccountLogin initialSite={site} onclose={() => { accountReadOpen = false; void accountSession.notice('yandere').then(value => { if (!disposed) loginNotice = value; }).catch(() => {}); }} />{/if}
 {#if downloadsOpen}<Downloads {mode} {connection} onclose={() => { downloadsOpen = false; }} />{/if}
 {#if snapshotsOpen}<DatabaseSnapshots onclose={()=>{snapshotsOpen=false;}} />{/if}

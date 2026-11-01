@@ -38,6 +38,8 @@ chmod +x animewallpapers-1.0.3-x86_64.AppImage
 
 当前维护 yande.re；Konachan、macOS 与自动设置壁纸尚未开放。图片查看和下载有格式、尺寸与内存预算限制，详见 [使用指南](docs/TRIAL.md)。
 
+当前开发主线为 **1.0.4 Konachan**。保留Tauri图库与yande.re链路，Konachan使用隔离Electron网页角色，共用Rust解析、图片和本地业务；暂不迁移统一外壳。**120d586b**本机候选的搜索、翻页、详情标签、取消后重试及窗口显示／收起已获确认，现有5分钟采样已按用户决定接受。当前优先补齐功能和正式交付，具体顺序见[TODO](TODO.md)。候选依赖本机Electron43，尚非正式AppImage，数据独立于正式1.0.3；启动与回退见[使用指南](docs/TRIAL.md#konachan-工作区候选)，新源码与冻结程序的区别见[状态](STATUS.md)。
+
 ## 数据与隐私
 
 收藏、历史、设置、下载记录和账号镜像保存在本机。可使用系统钱包记住登录，重启会重新认证并核对账号身份；钱包不可用时只保留内存会话。登录和评分操作会与源站通信。超时或结果未知时先核验，不自动重复写入。
@@ -59,10 +61,11 @@ chmod +x animewallpapers-1.0.3-x86_64.AppImage
 | 日常操作 | [使用指南](docs/TRIAL.md) |
 | 当前版本与验证边界 | [状态](STATUS.md)、[变更记录](CHANGELOG.md) |
 | 待验证事项与后续需求 | [TODO](TODO.md) |
+| 1.0.4–1.0.7 版本方向 | [版本路标](ROADMAP.md) |
 | 源码运行、检查与打包 | [开发指南](docs/DEVELOPMENT.md)、[环境基准](docs/DEVELOPMENT_BASELINE.md) |
 | 架构与源站契约 | [架构](docs/ARCHITECTURE.md)、[源站审视](SOURCE_ADAPTER_REVIEW.md) |
 
-技术栈为 Tauri 2、Rust、Svelte 5、TypeScript 与 SQLite。HTTP 和数据库操作统一由 Rust 管理。
+技术栈为Tauri2、Rust、Svelte5、TypeScript与SQLite。业务HTTP、数据库和图片由Rust管理；Konachan最新候选通过隔离Electron原生网页角色读取HTML，Rust校验元数据，主界面不直接请求源站。当前路线、备选方案及官方依据见[Konachan网页会话方案](docs/KONACHAN_SESSION_PLAN.md)。
 
 1.0.3 本机候选入口保留为历史试用记录；正式版本使用上面的 AppImage。实际验证及待验边界见[状态](STATUS.md)。
 

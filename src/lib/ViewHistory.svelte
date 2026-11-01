@@ -3,6 +3,7 @@
   import { invoke } from '@tauri-apps/api/core';
   import type { ViewEntry, ViewPage, Rating, Site, LocalInteger } from './contracts';
   import { validateViewPage } from './history-page';
+  import { siteCapability } from './capabilities.svelte';
   import { text } from './text';
   import SavedPostViewer from './SavedPostViewer.svelte';
   import { revealPanelPage } from './panel-page';
@@ -88,7 +89,7 @@
 
 <dialog bind:this={dialog} class="favorites-panel" aria-labelledby="view-history-title" onclose={onclose}>
   <div class="panel-heading"><h2 id="view-history-title" title={text.viewHistoryHint}>{text.viewHistory}</h2><button class="circle-button" data-action="close-view-history" aria-label={text.close} onclick={() => dialog.close()}>×</button></div>
-  <label>{text.site}<select data-setting="view-history-site" bind:value={site} disabled={busy} onchange={() => load(true)}><option value="yandere">yande.re</option><option value="konachan" disabled>Konachan · 暂不可用</option></select></label>
+  <label>{text.site}<select data-setting="view-history-site" bind:value={site} disabled={busy} onchange={() => load(true)}><option value="yandere">yande.re</option><option value="konachan" disabled={!siteCapability('konachan').browsing}>{siteCapability('konachan').browsing ? 'Konachan' : 'Konachan · 暂不可用'}</option></select></label>
   <span>{text.contentRating}：{text[rating]}</span>
   <button data-action="refresh-view-history" disabled={busy} onclick={() => load()}>{text.refresh}</button>
   <button data-action="review-clear-view-history" disabled={busy || clearUnknown || !ready || !!error || items.length === 0} onclick={() => { confirming = true; }}>{text.clearViewHistory}</button>

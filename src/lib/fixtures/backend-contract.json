@@ -49,22 +49,22 @@
         "accountRead": false,
         "accountWrite": false,
         "api": false,
-        "browsing": false,
-        "images": false,
+        "browsing": true,
+        "images": true,
         "query": {
-          "dates": false,
-          "geometry": false,
-          "maxTags": 0,
+          "dates": true,
+          "geometry": true,
+          "maxTags": 2,
           "random": false,
-          "ranking": false,
+          "ranking": true,
           "ratioAscending": false,
-          "score": false,
-          "ascending": false
+          "score": true,
+          "ascending": true
         },
         "site": "konachan",
         "tags": false,
-        "uploader": false,
-        "webpage": false
+        "uploader": true,
+        "webpage": true
       }
     ],
     "version": 1

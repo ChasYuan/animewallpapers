@@ -1261,6 +1261,70 @@ mod tests {
         assert!(old.shared_reads_active.is_none());
     }
 
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn konachan_preview_reuses_resource_leases_memory_and_reopened_disk_cache() {
+        use crate::core::{Rating, SearchSpec, Site};
+        let directory = disk::TestDirectory::new();
+        let spec = SearchSpec::new(Site::Konachan, Rating::All, 1, 1);
+        let metadata=serde_json::to_vec(&serde_json::json!([{"id":42,"width":1920,"height":1080,"author":"synthetic","score":8,"rating":"q","tags":"landscape","preview_url":"https://konachan.com/data/preview/01/23/0123456789abcdef0123456789abcdef.jpg"}])).unwrap();
+        let parsed = || providers::parse_list(&metadata, &spec).unwrap().remove(0);
+        let mut body = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new(&mut body)
+            .encode_image(&image::RgbImage::new(300, 210))
+            .unwrap();
+        providers::konachan::preview::validate(&body).unwrap();
+        let r = Resources::new().unwrap();
+        r.enable_disk_cache(directory.0.clone(), 5).unwrap();
+        r.begin(1).unwrap();
+        let post = r.register_lookup(1, 0, parsed(), false).unwrap();
+        assert_eq!(post.site, Site::Konachan);
+        assert!(!post.preview_token.is_empty());
+        assert!(r.trusted_jpeg(&post.preview_token).is_err());
+        let lease = r.acquire_preview(&post.preview_token).unwrap();
+        let fresh = body.clone();
+        assert_eq!(
+            r.read_with(&lease, move |_| async move { Ok(fresh) })
+                .await
+                .unwrap()
+                .0,
+            body
+        );
+        assert_eq!(
+            r.read_with(&lease, |_| async {
+                panic!("内存命中不能重复传输")
+            })
+            .await
+            .unwrap()
+            .0,
+            body
+        );
+        r.release_preview(&lease);
+        r.begin(2).unwrap();
+        assert!(
+            r.read_with(&lease, |_| async { panic!("旧许可不能发起请求") })
+                .await
+                .is_err()
+        );
+        drop(r);
+        let reopened = Resources::new().unwrap();
+        reopened.enable_disk_cache(directory.0.clone(), 5).unwrap();
+        reopened.begin(1).unwrap();
+        let post = reopened.register_lookup(1, 0, parsed(), false).unwrap();
+        let lease = reopened.acquire_preview(&post.preview_token).unwrap();
+        assert_eq!(
+            reopened
+                .read_with(&lease, |_| async {
+                    panic!("重建后的磁盘命中不能请求网络")
+                })
+                .await
+                .unwrap()
+                .0,
+            body
+        );
+        assert_eq!(reopened.preview_read_stats().disk_hits, 1);
+    }
+
     #[tokio::test]
     async fn preview_failure_is_per_lease_cleared_by_success_and_revoked_on_release() {
         let r = Resources::new().unwrap();

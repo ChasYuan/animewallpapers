@@ -53,7 +53,7 @@ export function validDownloadPage(value:unknown,before:LocalInteger|null):value 
 
 function downloadByteLimit(task: DownloadTask): number {
   if (task.variant === 'preview') return task.format === 'jpeg' ? 512 * 1024 : 0;
-  if (!sitePolicy(task.site).images) return 0;
+  if (!sitePolicy(task.site).images || task.site === 'konachan') return 0;
   if (task.variant === 'original' && task.format === 'jpeg') return 16 * 1024 * 1024;
   return task.variant === 'original' && task.format === 'png'
     || ['sample','jpeg'].includes(task.variant) && task.format === 'jpeg' ? 8 * 1024 * 1024 : 0;
@@ -76,7 +76,7 @@ export function validDownloadHistoryReview(review: DownloadHistoryReview): boole
     && new Set(review.items.map(task => String(task.taskId))).size === review.items.length;
 }
 export function canRetryDownload(task: DownloadTask): boolean {
-  return sitePolicy(task.site).images && task.state === 'paused' && ['preview', 'sample', 'jpeg', 'original'].includes(task.variant)
+  return sitePolicy(task.site).images && (task.site !== 'konachan' || task.variant === 'preview') && task.state === 'paused' && ['preview', 'sample', 'jpeg', 'original'].includes(task.variant)
     && ['jpeg','png'].includes(task.format) && (task.format !== 'png' || task.variant === 'original');
 }
 export function retryFileMissing(task: DownloadTask): boolean {

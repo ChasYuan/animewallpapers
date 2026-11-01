@@ -8,16 +8,20 @@
 
 | 事实 | 维护位置 |
 | --- | --- |
-| 当前选用程序、启动与限制 | STATUS；完整产物身份只存 manifest |
-| 待修反馈、未验证事项 | TODO；完成后移出，结果简记开发日志 |
+| 当前选用程序与交付边界 | STATUS；启动操作在TRIAL，完整身份在发行manifest或对应候选验证记录，不互相冒用 |
+| 当前任务、优先级、完成条件与未验限制 | TODO；完成或用户接受后移出当前任务，结果与证据范围简记开发日志 |
 | 范围决定、接口契约、架构或使用方法 | 各领域原文；按需更新，不复制到多个入口 |
 | 常规检查 | 开发日志简记实际结果与限制 |
 | 新契约、复杂故障／恢复、实机验证 | 领域证据；有新增证据时运行 `python3 scripts/build_validation_index.py` |
 | 可重复执行的开发规则 | 仓库 AGENTS |
+| 版本方向与依赖顺序 | ROADMAP；不复制当前待办或声称能力已开放 |
+| 当前接入方案与停止条件 | KONACHAN_SESSION_PLAN；旧路线比较归history，当前不重复列为可选后端 |
 
 旧记录保留当时事实，不作为当前任务或强制流程。`scripts/check_doc_preservation.py` 仅核对 2026-10-28 的固定历史快照，不是后续通用门禁。日常只检查改动文档的链接、事实与差异；纯文档不强制全仓快照。未提交的可运行交付／重要恢复检查点使用 `scripts/snapshot_worktree.py` 保存源码身份。
 
 ## 本机开发与试用
+
+调整站点路线时区分官方说明、源码实现、离线／原生模拟、目标站与实际包反馈；保留成功程序及失败实验身份。当前保留Tauri主界面、yande.re链路与Konachan隔离Electron角色，暂不迁移统一外壳。功能与交付按[TODO](../TODO.md#当前待办)推进，不等待额外长期采样或自然挑战。跨平台分别验证主界面和网页角色，不外推已有结果。路线方法见[会话方案](KONACHAN_SESSION_PLAN.md#后续验证与停止条件)。
 
 先按[开发基准](DEVELOPMENT_BASELINE.md#安装与日常运行)把 `.tools/pinned-node-bin` 加入当前 shell 的 PATH；已有兼容环境时无需重复安装。
 
@@ -44,6 +48,7 @@ bash scripts/run-trial.sh
 | 纯文档 | 差异、事实、链接；不跑应用测试／构建，不扫描未变化的全仓库文档 |
 | Svelte／TypeScript | `npm run check`＋受影响测试组；共享查询／DTO、持久化或 IPC 变化同时检查 Rust 与调用方；交互变化验证相关原生 GUI 流程 |
 | Rust 业务逻辑 | 修改时跑相关单元／集成测试；收尾保留 fmt 与严格 Clippy；跨模块、依赖或影响不明时跑完整 Rust 离线组 |
+| Konachan网页宿主／提取脚本 | `npm run test:konachan-host`＋相关Rust契约测试；协议／DOM／导航／窗口变化定向验证受影响的原生路径，必要时用`python3 scripts/konachan_native_host_trial.py --local`；新能力仍需对应源站契约，保留成功基线 |
 | 数据库／账号／取消／写入恢复 | 覆盖旧库升级、数据保留、身份隔离、迟到／超时／中断等受影响风险；生产链路仍需真实场景验收 |
 | 验证／测量脚本 | 改动脚本语法与相关 `test:performance`／`test:validation`；这两组是工具测试，不等于应用性能或 GUI 验收 |
 | 构建配置／依赖／CSP／资源／权限 | 静态检查、完整受影响语言测试、正式构建及受影响运行路径 |
@@ -90,6 +95,8 @@ npm run rust -- test --locked --offline --manifest-path src-tauri/Cargo.toml --t
 本机 `.tools/ordinary/<阶段>/` 的可执行文件统一命名 `anime-wallpaper`，`binary.sha256` 须校验同一文件。`package_trial.py` 导出归档中的 `animewallpapers` 是另一种布局，不能直接作为 ordinary 激活目录。试用入口须验证备份、激活、实际启动与回退链路，不能只验证二进制单独启动。
 
 一次试用交付提供一个普通程序／必要归档、一个启动入口、可用范围和限制、数据位置及恢复说明；身份登记 manifest，操作说明复用 TRIAL。受控写回材料与smoke程序不交作日常版本。本机试用不替代其他平台或真实账号验收，后移能力不自动成为当前前置。
+
+Konachan当前试用依赖本机Electron43；正式交付需单独落实该角色的运行时、版本、依赖／沙箱、许可来源与更新方式。复用现有隔离AppImage流程，不以宿主程序启动成功替代包内宿主验收，不为此迁移整个应用。分发方案可以先明确、最终包在功能收尾后验收，期间继续推进独立功能。
 
 ## 许可、材料与第三方来源
 

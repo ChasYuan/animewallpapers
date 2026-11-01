@@ -1,0 +1,176 @@
+{
+  "date": "2026-11-01",
+  "title": "Konachan正式Provider浏览链路候选（Linux普通程序）",
+  "authorization": "用户明确要求把有界原生元数据接入正式Provider，接通All搜索、分页、图片显示／缓存及会话取消恢复；账号写回不在本轮范围",
+  "prerequisite": {
+    "evidence": "konachan-preview-2026-10-31.json",
+    "source": "用户V3实机反馈",
+    "metadata": "完整.com固定单条、两页不同ID及精确标签通过",
+    "preview": "匿名Rust读取20207字节、300×210、JPEG解码通过，Cookie未导出"
+  },
+  "implementation": [
+    "Provider现有route_list／parse_body接入原生有界JSON；Konachan数组响应复用RawPost／Post映射、全局分级、分页／代次和许可签发，不套用yande.re的v2包裹响应",
+    "Linux开放完整.com最新列表、All及独立分级、最多两个字面包含／排除标签、分页与按ID重开；不建立Safe入口，账号／补全／高级排序／高清候选保持关闭",
+    "预览复用现有Rust匿名HTTP、512KiB读取、JPEG解码前尺寸≤512、Resources许可／优先级／去重／取消和内存／磁盘缓存；其他站点与变体白名单不扩大",
+    "原生helper为当前实际程序映像的独立进程组，命令先于Tauri／数据库初始化分派；ephemeral WebContext只承载源站和人工挑战，无Tauri／业务IPC，不导出Cookie",
+    "父进程持有唯一串行会话；结构化请求帧≤8192字节、回复头≤512字节、正文≤2MiB并校对请求ID，二进制正文不进入前端IPC；子进程再次校验参数和目标响应",
+    "复用已验证的下载转换、NetworkProcess 2MiB软／硬文件限额与O_NOFOLLOW有界读取，抽出bounded_io供原实验和正式helper共享；限额不作用于主窗口／渲染器",
+    "取消／超时设置代次撤销并结束自有helper进程组，可中断管道读取不等待遗留writer；旧句柄先取走再后台清理，不能撤销后续新会话；排队请求在显式结束会话后不能另开窗口",
+    "角色闲置10分钟退出；在途人工等待最多5分钟。空闲角色已退出时下次明确读取重建，在途错误保持错误并由用户重试；挑战在原生窗由真人完成，不自动绕过或搬运Cookie",
+    "主程序退出结束helper并回收专属临时目录；异常强杀／主进程崩溃不宣称必然完成文件清理。清缓存不删除业务数据，结束通行不删除图片缓存"
+  ],
+  "checks": {
+    "frontend_tools_groups": 16,
+    "default": {
+      "passed": 771,
+      "ignored": 19
+    },
+    "all_features": {
+      "passed": 811,
+      "ignored": 19
+    },
+    "latest_default_library": {
+      "passed": 696,
+      "ignored": 19
+    },
+    "strict_clippy_all_targets_all_features": true,
+    "fmt": true,
+    "ordinary_release_build": true,
+    "build_identity_verified": true,
+    "extra_role_arguments_rejected": true,
+    "launcher_bash_syntax": true
+  },
+  "real_source_scope": "本轮尚未操作真人验证码，未验证新主程序的真实All搜索／显示／缓存／会话恢复；用户V3有限组合成功单独保留，不外推",
+  "pending": [
+    "新普通主程序的真实完整.com All列表、字面标签搜索及翻页",
+    "真实预览显示、再次查看与重启后缓存使用",
+    "真实取消人工等待、结束会话后重新搜索与再次挑战恢复",
+    "正式AppImage与其他平台",
+    "账号身份、补全、热门／高级排序及高清原图独立契约",
+    "真实主程序正常关窗退出时的会话与临时目录回收"
+  ],
+  "official_sources": [
+    "https://konachan.com/help/api",
+    "https://konachan.com/help/cheatsheet"
+  ],
+  "limits": [
+    "原生模拟与协议测试不能替代真实源站／实体输入",
+    "2MiB约束正文文件和Rust响应读取，不是整个WebKit进程的RSS／所有子资源总预算",
+    "单张JPEG解码复用现有容错解码器，不宣称检出所有损坏",
+    "当前工作区候选能力不同于已发行1.0.3，旧包／旧候选／历史证据保留"
+  ],
+  "check_scope": "完整默认／全特性回归后，私有清理任务回收与条件写法收尾复验默认库696项、严格全特性Clippy及当前Release原生测试；共享模型／迁移／依赖未再改变。",
+  "native_local_callbacks": {
+    "passed": 1,
+    "cases": [
+      "All两页＋Safe标签读取成功并复用同一浏览器模拟Cookie",
+      "错误HTTP不是空页并停止",
+      "模拟挑战页重新导航后同一请求继续成功"
+    ],
+    "source_requests": 0,
+    "captcha_automated": false,
+    "native_log": ".tools/runtime/konachan-provider-native-final.log",
+    "runtime_target_override": "仅cfg(test)的loopback，无普通程序URL覆盖或自动按钮入口"
+  },
+  "file_bounds_regression": {
+    "passed": 1,
+    "cases": [
+      "small",
+      "exact_2MiB",
+      "oversized_chunked",
+      "gzip_decoded_oversized",
+      "cancel"
+    ],
+    "source_requests": 0,
+    "log": ".tools/runtime/konachan-provider-bounds.log"
+  },
+  "resource_scope": "资源专项使用合成JPEG和真实Resources／DiskCache：首次读取、内存命中、重建资源层后磁盘命中及旧许可失效通过；不作为真实CDN／像素呈现或容量压力验收。",
+  "helper_startup": {
+    "binary_sha256": "b78a8c31b68641b82fbd4391edfcd0a829f8724a1bcd17e7ed845e8826e3d660",
+    "ordinary_helper_alive_before_cancel": true,
+    "stdout_clean_before_human_continue": true,
+    "descendants_seen": 2,
+    "active_descendants_after_group_cancel": 0,
+    "dedicated_scratch_removed": true,
+    "database_files_in_test_xdg": 0,
+    "captcha_automated": false,
+    "continue_clicked": false,
+    "visible_presentation_verified": false,
+    "scope": "真实普通helper启动／协议／进程组取消；未发送应用元数据API读取或核验All浏览，未验证主窗口退出路径"
+  },
+  "main_startup": {
+    "binary_sha256": "b78a8c31b68641b82fbd4391edfcd0a829f8724a1bcd17e7ed845e8826e3d660",
+    "ordinary_main_survived_seconds": 16,
+    "alive_before_stop": true,
+    "isolated_business_databases": [
+      {
+        "quick_check": "ok",
+        "schema": 20
+      }
+    ],
+    "stop": "本次启动检查使用SIGTERM／自有进程组清理，不作为正常窗口退出证据",
+    "visible_presentation_verified": false,
+    "konachan_selected": false,
+    "captcha_automated": false,
+    "scope": "普通主程序启动存活和隔离库完整性；未验证主界面实体交互或真实Konachan浏览"
+  },
+  "trial": {
+    "entry": ".tools/ordinary/konachan-provider-2026-11-01/run.sh",
+    "build": {
+      "bytes": 29137240,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "b78a8c31b68641b82fbd4391edfcd0a829f8724a1bcd17e7ed845e8826e3d660",
+      "version": "1.0.3"
+    },
+    "formal_release": false,
+    "ordinary": true,
+    "smoke_features": false,
+    "data": ".tools/ordinary/konachan-provider-2026-11-01/runtime/{data,config,cache}",
+    "source_snapshot": ".tools/snapshots/2026-11-01-konachan-provider",
+    "rollback": "关闭此试用并继续正式1.0.3；各自数据独立，无业务迁移",
+    "normal_main_capabilities": "仅Linux公开基本浏览／预览；账号与未验功能不开放"
+  },
+  "artifacts": {
+    "default-final": {
+      "path": ".tools/runtime/konachan-provider-default-final.log",
+      "sha256": "3e5365d82315dbf7ea5840adc687660c40221550f5f2acb19148cf32e313b6d0"
+    },
+    "all": {
+      "path": ".tools/runtime/konachan-provider-all.log",
+      "sha256": "f0b55edebd3f1969fe24c280e2e0e5407b94d389bf9e75fd7399d1bd2000a2c2"
+    },
+    "lib-final": {
+      "path": ".tools/runtime/konachan-provider-lib-final.log",
+      "sha256": "a6251ef0e81965c1e47651d157cced61bcceb2154f064488f4081204b5b7e112"
+    },
+    "clippy": {
+      "path": ".tools/runtime/konachan-provider-clippy.log",
+      "sha256": "af0b6c5e6f944f811114e5e923d889b13937dcf0f120c1541162a084218e0370"
+    },
+    "frontend": {
+      "path": ".tools/runtime/konachan-provider-frontend.log",
+      "sha256": "7251a5e473a9575abac4eec4de5ec40e00fd43f96904868849d57eb55df5656f"
+    },
+    "native-final": {
+      "path": ".tools/runtime/konachan-provider-native-final.log",
+      "sha256": "64215ef6e86a7d9df21890811f773a98799b0596d8d0ecf883b5760f2d382b50"
+    },
+    "bounds": {
+      "path": ".tools/runtime/konachan-provider-bounds.log",
+      "sha256": "58bd10b92d6bd62ca66f430ba5866c65652859a900e0e1418aee8f616f8663e3"
+    },
+    "build": {
+      "path": ".tools/runtime/konachan-provider-build.log",
+      "sha256": "c16ed1b8b30f880f54dd21ccdf1af996532b28647d6f66b048d8720abc7c188f"
+    }
+  },
+  "user_feedback": {
+    "date": "2026-11-01",
+    "source": "用户回复指定b78a8c31普通试用问题；未另附程序身份",
+    "list_and_images": "正常",
+    "pagination_and_search": "操作几次后频繁要求再次验证，尚不能记为通过",
+    "history": "Konachan入口不可用",
+    "explicit_end_and_restart": "未验证；已向用户解释恢复含义",
+    "limitation": "用户未区分重新初始继续步骤与API内挑战；不能认定全部重复验证均由应用重建导致"
+  }
+}

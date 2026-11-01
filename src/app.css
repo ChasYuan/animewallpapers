@@ -401,7 +401,9 @@ dialog, .image-viewer, .device-support, .tag-chip,
 .library-bookmarks { grid-column: 1 / -1; min-width: 0; padding: 8px 0 0; }
 .library-bookmarks .saved-list { padding: 0; list-style: none; margin: 8px 0 0; }
 .library-bookmarks .saved-list li { padding: 8px 0; }
-.library-bookmarks .bookmark-entry { width: 100%; text-align: left; overflow-wrap: anywhere; }
+.bookmark-row { display: flex; align-items: start; gap: 6px; }
+.library-bookmarks .bookmark-entry { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+.bookmark-row [data-action="delete-saved"] { flex-shrink: 0; }
 .bookmark-edit { margin-top: 4px; font-size: 12px; }
 .bookmark-edit summary { cursor: pointer; color: var(--muted); padding: 4px 0; }
 .bookmark-edit input { width: 100%; }

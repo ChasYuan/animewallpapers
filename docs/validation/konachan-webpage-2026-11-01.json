@@ -1,0 +1,148 @@
+{
+  "date": "2026-11-01",
+  "title": "Konachan同会话网页读取普通候选",
+  "authorization": "用户要求去掉旧逻辑，并明确选择保留现有图库、改用网页读取",
+  "implementation": [
+    "同一ephemeral WebContext／WebView正常导航.com /post列表、搜索、分页与固定ID查询，无API请求、Cookie导出、下载转换、NetworkProcess文件限额或独立API诊断",
+    "命名隔离脚本世界只读有界DOM快照，Rust复用现有HTML解析器、Post、分页与分级校验；不执行提取的注册语句",
+    "保留现有Rust图片传输、资源许可及内存／磁盘缓存，历史和数据目录不变",
+    "普通取消保留已建立上下文，迟到结果按ID丢弃；显式结束、关窗、退出及不可恢复协议故障回收自有helper",
+    "移除旧探测／试验模块、角色和前端诊断文案，历史验证文件与旧程序身份保留，不回写旧结论"
+  ],
+  "bounds": {
+    "commandBytes": 8192,
+    "headerBytes": 512,
+    "snapshotBytes": 2097152,
+    "snapshotCharacters": 500000,
+    "domPosts": 100,
+    "inlineScripts": 256,
+    "requestSeconds": 300,
+    "cancelAckSeconds": 3,
+    "scope": "约束提取与本地传输；官网主页面按普通浏览器加载，不再声称2MiB网络响应硬上限"
+  },
+  "checks": {
+    "native_dom_navigation": {
+      "passed": 1,
+      "pages": 3,
+      "cookie_rotations": 3,
+      "api_requests": 0,
+      "oversized_dom": "rejected",
+      "challenge_and_layout": "not_empty",
+      "scope": "本地WebKit导航与固定DOM脚本、Rust解析组合；不是完整helper／真实源站／验证码验收"
+    },
+    "frontend_groups": 16,
+    "default": {
+      "passed": 759,
+      "ignored": 15
+    },
+    "removed_tests": "旧API／下载转换专属测试随废弃实现移除；原路由断言改为验证Konachan永不调用API，新增HTML解析／正常空页／网页导航和DOM边界回归",
+    "strict_clippy": "all-targets／all-features通过",
+    "ordinary_release": "Tauri普通Release通过，非smoke／非AppImage",
+    "all_features": {
+      "passed": 799,
+      "ignored": 15
+    },
+    "ordinary_helper_startup": {
+      "desktop": {
+        "state": "unlocked",
+        "reason": "visibility_still_requires_validation"
+      },
+      "helperAliveAfterLoad": true,
+      "outcome": "waiting_for_webpage_or_human",
+      "bodyBytes": 0,
+      "stdinEofExitCode": 0,
+      "businessDatabaseCreated": false,
+      "captchaClicked": false
+    },
+    "fmt": "通过",
+    "full_regression_scope": "完整默认／全特性后追加原生挑战响应标记处理；最终4项原生回归覆盖该局部修正，完整集成结果复用于未改模块",
+    "final_native": {
+      "passed": 4,
+      "profile": "release",
+      "cases": [
+        "HTML分级／分页映射",
+        "明确正常空结构",
+        "网页导航与Cookie轮换／延迟模拟挑战后恢复／DOM上限／坏结构",
+        "网页导航白名单与查询身份"
+      ],
+      "scope": "本地WebKit与Rust组合；不操作真实验证码，不等于主程序持续浏览验收"
+    }
+  },
+  "pending": [
+    "真实官网HTML契约与首次验证后持续搜索／分页",
+    "网页实现的图片显示、历史重开与现有缓存复验",
+    "正常退出重启及显式结束网页会话后的恢复"
+  ],
+  "sources": [
+    "https://konachan.com/help/posts",
+    "https://webkitgtk.org/reference/webkit2gtk/stable/method.WebView.evaluate_javascript.html"
+  ],
+  "logs": {
+    "default": {
+      "path": ".tools/runtime/konachan-webpage-default.log",
+      "sha256": "d80d2a4d28582334b74517f086166a1d8c6c637a90d81932c561decfc0df0df7"
+    },
+    "frontend": {
+      "path": ".tools/runtime/konachan-webpage-final-frontend.log",
+      "sha256": "4790fa5fbf6c145a8bf928a357a68ceb774865a29d310558a5e9fa2c06e62f11"
+    },
+    "native": {
+      "path": ".tools/runtime/konachan-webpage-native.log",
+      "sha256": "5509d83b0b6ba8c872deb5dfc1520255f069663b42de307325b94cf745ab9245"
+    },
+    "clippy": {
+      "path": ".tools/runtime/konachan-webpage-final-clippy.log",
+      "sha256": "658c8d589947eaba2a0024e4fcf2c7f1f1a2a14081d16eb6cfc12ac22e1afaa0"
+    },
+    "build": {
+      "path": ".tools/runtime/konachan-webpage-build.log",
+      "sha256": "d99481c459266608d82148b82e17b77995c6c712ca40b0fb8fa1a11a390008d6"
+    },
+    "all_features": {
+      "path": ".tools/runtime/konachan-webpage-all.log",
+      "sha256": "5f0f451bd9b3cd9862fc6de25278bc4205104eeb9c697934ca88add6f3544f06"
+    },
+    "startup": {
+      "path": ".tools/runtime/konachan-webpage-startup.log",
+      "sha256": "c0e2e108b8d97fb3ab05cea6a2db5c00cfa634bfe1475589dcbb83e9cf5abe93"
+    },
+    "final_native": {
+      "path": ".tools/runtime/konachan-webpage-final-native.log",
+      "sha256": "71db5e75085d8561e3483e2afd86abbeb431344eece1344c402b74822f12a153"
+    }
+  },
+  "trial": {
+    "launcher": ".tools/ordinary/konachan-webpage-2026-11-01/run.sh",
+    "build": {
+      "bytes": 28345848,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "9d39ab1a9733e3ec0b56eb0955394e89bf054d30ecf20aa8288dafa2f6b487d8",
+      "version": "1.0.3"
+    },
+    "data": ".tools/ordinary/konachan-provider-2026-11-01/runtime",
+    "rollback": "退出新版，再运行旧版入口；同一数据库版本和运行锁，不回写旧程序验收"
+  },
+  "user_feedback": {
+    "date": "2026-11-01",
+    "source": "用户回复9d39ab1a指定普通试用问题，未另附程序身份",
+    "result": "仍频繁要求验证，系统浏览器不会；HTML切换未解决反复验证",
+    "unconfirmed": [
+      "重复验证时是否同一helper进程",
+      "新版图片／分页／历史是否完整正常"
+    ],
+    "window_close": "用户确认窗口自行消失，未手动关闭"
+  },
+  "followup_observation": {
+    "system_default_browser": "brave-origin.desktop，/usr/share/applications/brave-origin.desktop 的Exec为brave-origin",
+    "embedded_webkit_pkg_config": "2.54.2",
+    "process_check": "只读扫描本项目ordinary目录程序的/proc/exe摘要与父子关系，采样无运行进程；不能判断用户操作时是否重建",
+    "source_review": "成功读取保留Broker会话；初次成功后普通取消保留；显式结束、窗口delete-event、进程／协议故障等仍退出",
+    "official_context": "Cloudflare将内嵌浏览器列为有限支持；WebKit隐藏页会节流计时器。均是候选因素，未证明本次源站挑战根因",
+    "sources": [
+      "https://developers.cloudflare.com/cloudflare-challenges/reference/supported-browsers/",
+      "https://developers.cloudflare.com/cloudflare-challenges/challenge-types/javascript-detections/",
+      "https://webkit.org/blog/8970/how-web-content-can-affect-power-usage/"
+    ]
+  },
+  "followup_decision": "用户拒绝安装扩展，要求继续内嵌；后续仅修正已测得的hide导致页面脚本暂停，挑战频率仍待验"
+}

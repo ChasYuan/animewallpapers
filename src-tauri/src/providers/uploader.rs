@@ -31,6 +31,13 @@ pub async fn read(
     name: &str,
 ) -> Result<Profile, AppError> {
     crate::sites::require_browsing(site)?;
+    // 投稿列表和公开账号资料是两项契约；Konachan网页查询不能调用yande.re资料API。
+    if site != crate::core::Site::Yandere {
+        return Err(AppError::new(
+            "uploader_unavailable",
+            "此站尚未开放投稿者公开资料读取",
+        ));
+    }
     if !valid_name(name) {
         return Err(AppError::new("invalid_input", "投稿者名称无效"));
     }
@@ -54,6 +61,25 @@ pub async fn read(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn konachan_query_permission_never_sends_public_profile_to_yandere() {
+        let error = read(
+            &reqwest::Client::new(),
+            crate::core::Site::Konachan,
+            "synthetic",
+        )
+        .await
+        .err()
+        .unwrap();
+        assert_eq!(
+            error.code,
+            if cfg!(target_os = "linux") {
+                "uploader_unavailable"
+            } else {
+                "query_unverified"
+            }
+        );
+    }
     #[test]
     fn exact_public_identity_and_query_injection() {
         let body = br#"[{"id":3,"name":"someone2"},{"id":2,"name":"someone"}]"#;

@@ -33,6 +33,7 @@ mod login_persistence;
 mod measurement_preflight;
 #[cfg(feature = "smoke-test")]
 mod native_frames;
+mod site_access;
 pub mod sites;
 #[cfg(feature = "smoke-test")]
 use resources::performance_grid;
@@ -4086,6 +4087,7 @@ pub fn run() -> tauri::Result<()> {
     #[cfg(feature = "smoke-test")]
     let builder = builder
         .invoke_handler(tauri::generate_handler![
+            site_access::clear_konachan_access,
             get_capabilities,
             backup_write_smoke_control,
             get_recovery_selection,
@@ -5148,6 +5150,7 @@ pub fn run() -> tauri::Result<()> {
         });
     #[cfg(not(feature = "smoke-test"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
+        site_access::clear_konachan_access,
         get_capabilities,
         get_recovery_selection,
         review_recovery_selection,
@@ -5319,5 +5322,12 @@ pub fn run() -> tauri::Result<()> {
                 responder.respond(response.expect("资源响应"));
             });
         })
-        .run(context)
+        .build(context)?
+        .run(|_, event| {
+            #[cfg(target_os = "linux")]
+            if matches!(event, tauri::RunEvent::Exit) {
+                providers::konachan::native::shutdown();
+            }
+        });
+    Ok(())
 }

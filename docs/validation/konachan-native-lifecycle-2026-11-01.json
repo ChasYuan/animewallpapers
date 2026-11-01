@@ -1,0 +1,116 @@
+{
+  "date": "2026-11-01",
+  "title": "0591f45d正常退出、重启恢复与短时持续浏览验证",
+  "status": "normal_exit_restart_and_short_browsing_confirmed",
+  "baseline": {
+    "sha256": "0591f45d0dcd8a1205f31ef454646095930ac3f913f6ee4023bd1f4ad16a3834",
+    "read_route_changed": false,
+    "program_rebuilt": false,
+    "launcher": "scripts/run-konachan-native-trial.sh",
+    "original_success": "konachan-native-host-2026-11-01.json"
+  },
+  "normal_exit": {
+    "normal_close": "WM_DELETE_WINDOW",
+    "pid": 59684,
+    "window": "0x3600003",
+    "elapsed_seconds": 0.136,
+    "owned_processes_still_running": [],
+    "scratch_removed": true,
+    "business_tables_equal": true,
+    "cache_files_equal": true,
+    "launcher_lock_released": true,
+    "process_exit_code": 0,
+    "orphan_check": {
+      "old_main_pid": 59684,
+      "electron_processes_with_old_scratch_scope": [],
+      "scope": "只检查已知Electron可执行文件及旧自有临时目录前缀，不输出命令参数"
+    },
+    "database_quick_check": "ok",
+    "cache_index_quick_check": "ok",
+    "cache_entries": 968,
+    "business_row_counts": {
+      "settings": 1,
+      "search_history": 14,
+      "view_history": 54,
+      "local_favorites": 0,
+      "saved_searches": 0,
+      "downloads": 0,
+      "download_preferences": 1,
+      "download_directory_permission": 0
+    },
+    "owned_processes_before_exit": 11,
+    "scratch_directories_before_exit": 1
+  },
+  "restart": {
+    "old_main_pid": 59684,
+    "new_main_pid": [
+      68451
+    ],
+    "new_start_ticks": [
+      723440
+    ],
+    "preferences_equal": true,
+    "histories": {
+      "search_history": {
+        "before_count": 14,
+        "retained": true
+      },
+      "view_history": {
+        "before_count": 54,
+        "retained": true
+      }
+    },
+    "unchanged_business_tables": {
+      "local_favorites": true,
+      "saved_searches": true,
+      "downloads": true,
+      "download_preferences": true,
+      "download_directory_permission": true
+    },
+    "quick_check": "ok",
+    "foreign_key_errors": 0,
+    "old_cache_files_retained": 968,
+    "old_cache_file_count": 968,
+    "cache_byte_check": "文件名及大小保留；未重新对所有图片正文逐字节哈希",
+    "program_sha256": "0591f45d0dcd8a1205f31ef454646095930ac3f913f6ee4023bd1f4ad16a3834",
+    "main_window_state": "Normal / focused，仅窗口登记，不代替用户可见确认",
+    "user_feedback": "恢复正常，持续浏览也正常",
+    "source_reconnect": "user_confirmed"
+  },
+  "continuous": {
+    "state": "user_confirmed",
+    "user_feedback": "恢复正常，持续浏览也正常",
+    "scope": "用户按重启后约5分钟交替搜索、翻页、详情标签、返回及停留后继续的试用提示确认正常；未独立计时活跃区间或记录精确操作次数",
+    "resource_observation": {
+      "state": "idle_resource_observation",
+      "duration_seconds": 300.03,
+      "samples": 61,
+      "interval_seconds": 5,
+      "main_pid_sets": [
+        [
+          68451
+        ]
+      ],
+      "native_host_pids_observed": [],
+      "process_count_min": 3,
+      "process_count_max": 3,
+      "pss_mib_min": 344.87,
+      "pss_mib_max": 351.77,
+      "cpu_percent_one_core_mean": 0.01,
+      "cpu_percent_one_core_max": 0.2,
+      "scope": "此前300秒采样仅覆盖空闲段，不作为活跃浏览资源测量或用户操作计时",
+      "cpu_limit": "进程CPU计数区间近似值，进程退出可能导致低估，不是精确性能预算"
+    },
+    "active_browsing_cpu_memory": "not_measured"
+  },
+  "limits": [
+    "收藏、保存查询和下载表原本为空；只证明空表保持，不代表非空数据恢复验收",
+    "缓存检查覆盖清单、文件大小与索引完整性，不是重新校验所有图片正文或证明每次命中",
+    "运行中的缓存索引使用既有exclusive锁，完整性检查在正常退出后完成，没有绕过锁",
+    "启动页遵循既有主页规则；新的网页会话不承诺沿用旧通行状态或原列表滚动位置",
+    "一次短时浏览与一次退出重启不代表长期稳定性、断电恢复或其他平台验收",
+    "用户确认本次重启恢复及短时持续浏览正常；活跃浏览CPU／内存、重复挑战恢复未单独验证，资源采样仍仅为空闲段"
+  ],
+  "private_artifacts": ".tools/runtime/konachan-lifecycle-0591f45d-2026-11-01",
+  "observer_sha256": "34d850c488e208c70ee24c3875caa61e8b53d52bd68acc4fb8c8697edc97af91"
+}

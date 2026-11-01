@@ -1,12 +1,14 @@
 # 当前架构与后续边界
 
-源码复核：2026-10-31。本文件负责当前模块职责、复用入口和设计不变式；执行规则见 [AGENTS](../AGENTS.md)，交付顺序与验收只在 [TODO](../TODO.md)。1.0.2 新增链路见文末；实际验证见当前发行记录。包含逐日实现记录的[整理前完整原文](history/2026-10-29/ARCHITECTURE.before-delivery-rules.md.txt)保留追溯，旧“未实现／待接入”不能直接当作当前缺口。
+源码复核：2026-10-31；Konachan 边界复核：2026-11-01。本文件负责当前模块职责、复用入口和设计不变式；执行规则见 [AGENTS](../AGENTS.md)，交付顺序与验收只在 [TODO](../TODO.md)。1.0.2 新增链路见文末；实际验证见当前发行记录。包含逐日实现记录的[整理前完整原文](history/2026-10-29/ARCHITECTURE.before-delivery-rules.md.txt)保留追溯，旧“未实现／待接入”不能直接当作当前缺口。
 
-基于最新 1.0.3 工作树的[技术与实现框架复审](DEVELOPMENT_REVIEW.md#103-技术与实现框架复审2026-10-31)保留发现与建议；其后已完成本页文末的[扩展边界准备](#103-扩展边界准备)。当前开放能力仍为 yande.re／Linux；共享边界已调整，不代表 Konachan 或其他平台的实现与实机验收完成。
+基于最新 1.0.3 工作树的[技术与实现框架复审](DEVELOPMENT_REVIEW.md#103-技术与实现框架复审2026-10-31)保留发现与建议；其后已完成本页文末的[扩展边界准备](#103-扩展边界准备)。正式1.0.3范围仍为yande.re／Linux；Konachan工作区候选已开放有限匿名浏览，具体可用能力与程序身份见[STATUS](../STATUS.md)，不代表其他能力或平台已验收。
 
 ## 技术与模块
 
-现有工程为 Tauri 2／Rust、Svelte 5／TypeScript／Vite、SQLite；版本以清单与锁文件为准。UI 通过 Tauri 命令使用 Rust 业务模块，HTTP、数据库、文件提交由 Rust 管理。首版继续使用现有模块与本机原生 Release，不以新框架、服务或全局重构为前置。
+现有工程为Tauri2／Rust、Svelte5／TypeScript／Vite、SQLite；版本以清单与锁文件为准。UI通过Tauri命令使用Rust业务模块，业务HTTP、数据库、文件提交由Rust管理。Konachan元数据例外由Rust编排隔离网页角色正常加载官网并提取有限DOM；当前唯一实现为120d586b验证的无调试模式Electron原生宿主，旧WebKit实现已移除，历史程序／证据保留。本地主界面不直接请求源站，不替换现有业务框架。
+
+2026-11-01用户确认暂不迁移：保留Tauri主界面与yande.re链路，Konachan继续使用隔离Electron网页角色；两站共用Rust业务、本地图库及图片资源链路。当前以Konachan功能和正式交付为优先，统一桌面外壳留待未来评估，不纳入1.0.4前置。
 
 | 层 | 当前入口与职责 | 开发时复用什么 |
 | --- | --- | --- |
@@ -48,12 +50,20 @@
 
 本节是改动方式，不是新功能清单。范围与退出条件只在 TODO 维护。
 
-双站登录的后续设计见[双站登录与 Konachan 交互验证架构建议](KONACHAN_SESSION_PLAN.md)：保留 yande.re API 认证，按站点分离访问验证与账号身份，Konachan 须通过人工验证、Rust 会话复用和稳定身份核验后才能开放对应能力。该文档为后续版本指导，目标版本未定，不表示当前已实现或承诺纳入 1.0.3。
+站点访问设计见[Konachan 网页会话方案](KONACHAN_SESSION_PLAN.md)：yande.re 保留原 API 与账号链路；Konachan 以同一浏览器上下文读取公开网页，不再要求向 Rust 迁移通行材料。公开访问、稳定账号身份、资源读取与写回分别验证，当前候选只开放有限匿名浏览。版本顺序见[路标](../ROADMAP.md)，不能把网页通行当作账号登录。
 
 - 优先扩展现有函数、DTO、组件或状态分支。只有实际重复、边界混乱或可证实阻塞本次交付时才抽取公共模块；不提前实现多站通用写回引擎、全局事件总线、新状态管理或常驻服务。
 - 先确认权威状态与失败恢复，再接普通入口。最小闭环表达加载、成功、失败／未知及必要取消或返回；已有逻辑直接复用，未涉及模块不陪同重构。
 - 诊断优先放既有测试／夹具／测量入口；smoke 与受控诊断不进入普通交付。只为待验风险增加必要观测，不为一个交互再造永久诊断页或报告矩阵。
 - 陌生契约调查只回答会改变本次实现的具体问题；证据足够即回到实现。依赖未变不反复探测，已满足的准备不扩成新专项。
+
+### Konachan 原生元数据传输（2026-11-01 工作区候选）
+
+最新候选使用现有会话协调器启动独立Electron原生宿主，固定脚本由`executeJavaScriptInIsolatedWorld`读取，回复仍进入原Rust HTML解析与Post／Resources链路。Rust由SearchSpec生成受限URL，通过原有有界帧与共享取消代次编排；无CDP、preload、页面业务IPC或Cookie迁移。普通取消保留会话，显式结束或退出回收进程组及私有临时配置。初始窗口隐藏，挑战时显示、读取成功后收起，关闭后台节流；依赖本机Electron43。实际GUI范围见[证据](validation/konachan-app-window-2026-11-01.json)。未配置宿主时明确失败，不回退旧路线。
+
+Post、全局分级、列表回执、资源签发与图片链路没有另建实现。Konachan网页提取数据经既有HTML解析及Post映射，预览使用现有匿名Rust客户端和Resources许可、去重、背压、取消及磁盘缓存。120d586b验收仍限Linux基础浏览／预览；开发候选新增尺寸、比例、分数、日期、投稿者和时段评分排行，不扩大账号、补全、随机、高清或其他平台能力。日期／排行复用原始元数据校验，缺失时间、越界或错序拒绝；Konachan高级查询固定网页实时路径，不沿用yande.re的API限定，也不以离线样本模拟。投稿者列表与公开账号资料分开，Konachan不调用yande.re资料API。当前验证范围见[状态](../STATUS.md)，早期JSON Provider证据不代表现行传输。
+
+网页角色的脚本世界隔离仅隔离JavaScript上下文；共享DOM与提取结果仍按不可信输入处理。页面运行自己的脚本不等于Rust执行抓取脚本。主页面及子资源由选定浏览器宿主加载，应用DTO／快照限额不约束其全部网络与内存；后台开销须实测。平台后端只承担访问生命周期与受限数据提取，公共查询、存储、资源和下载继续复用，不另建通用浏览器RPC。
 
 ## 当前有界实现（不是性能验收预算）
 
@@ -86,7 +96,7 @@
 
 正式 1.0.3 已交付，后续按反馈提供普通试用程序，附启动方法、已知限制、数据位置及回退说明；验证范围按 [README](DEVELOPMENT.md#按改动运行检查) 选择，当前待验证事项见 [TODO](../TODO.md)。
 
-Konachan、GNOME、macOS ARM64、壁纸及其他后移项仍按明确需求推进。Linux 安全存储已接入 Secret Service，真实账号与钱包边界仍待验；GTK 使用隔离构建且关闭 Tracker。跨发行版、远端 CI、签名公证与公开发布未执行不宣称通过。包身份与当前选择分别由 [manifest](releases/manifest.json) 和 [STATUS](../STATUS.md)维护。
+Konachan是当前1.0.4主线；Windows／macOS按版本路标推进，GNOME扩展验收、壁纸及其他未明确功能不自动纳入当前交付。Linux安全存储已接入Secret Service，真实账号与钱包仍有未验边界；GTK使用隔离构建且关闭Tracker。新Electron角色的实际包须独立验收，跨发行版、远端CI、签名公证与公开发布未执行不宣称通过。包身份与当前选择分别由[manifest](releases/manifest.json)和[STATUS](../STATUS.md)维护。
 
 ## 1.0.2 登录与浏览恢复
 
@@ -108,7 +118,7 @@ Konachan、GNOME、macOS ARM64、壁纸及其他后移项仍按明确需求推�
 
 ## 1.0.3 扩展边界准备
 
-- **站点能力与分发。** `sites.rs` 是无 HTTP／数据库依赖的已验证能力目录及查询策略；Core 只校验通用输入。存储保留旧最简 Konachan 查询的可读性，不授予网络能力。`providers/site.rs` 在请求／资源签发前显式分发，现有 yande.re 查询编码与预览域校验归 `providers/yandere.rs`；Konachan 不存在网络实现。标签、重开、认证、写回与 CDN 仍有后端校验。`capabilities.rs` 的版本化 DTO 通过 `get_capabilities` 提供给 UI，站点能力与平台能力分别表达，静态支持不等于钱包已解锁或网络可用。
+- **站点能力与分发。** `sites.rs` 是无 HTTP／数据库依赖的已验证能力目录及查询策略；Core 只校验通用输入。存储保留旧最简 Konachan 查询的可读性，不授予网络能力。`providers/site.rs` 在请求／资源签发前显式分发，现有 yande.re 查询编码与预览域校验归 `providers/yandere.rs`；正式1.0.3尚无Konachan网络实现；当前工作区已增加Linux隔离Electron网页读取、按ID重开与预览校验，其他能力仍按各自开关拒绝。标签、重开、认证、写回与 CDN 仍有后端校验。`capabilities.rs` 的版本化 DTO 通过 `get_capabilities` 提供给 UI，站点能力与平台能力分别表达，静态支持不等于钱包已解锁或网络可用。
 - **账号状态。** `AccountReader` 每站独立持有 ReaderState，包含活动会话、扫描、操作代次、待处理状态及审阅；中断恢复用状态所属站点，不再固定清理 yande.re。`LoginPersistence` 也使用各站锁／标记／代次；原 yande.re 标记路径和钱包键保留。非敏感标记与平台凭证后端分开，密码仍仅经管道传输。格式兼容与回退见[升级说明](UPGRADE_RECOVERY.md#103-框架准备的凭证兼容性)。
 - **平台所有权。** `platform/files.rs` 拥有 DirectoryGrant、持久目录身份和不覆盖发布；下载、缓存、导出直接依赖共享文件层，旧 `downloads/directory.rs` 只兼容重导出。`platform/startup.rs` 负责已解析的数据／缓存路由、实例保护与 Linux XDG／AppImage 子进程环境。Storage 保存目录身份但不拥有平台文件操作；恢复副本仍由原事务／清单／摘要链校验。没有新增 macOS 目录许可、Keychain 或打包实现。
 - **资源封装。** `resources/registration.rs` 统一登记列表、变体、token 与元数据，拒绝跨站回执与过期代次；资源内部表私有，Commands 不再维护多表／锁顺序。专用诊断／测试通过受限辅助入口接入，不能在普通构建中调用。重复页保留已有 Entry 与租约身份。缓存预览键按已开放站点校验；高清缓存身份显式加入 Site，旧高清键逐步随 LRU 淘汰，图片缓存索引格式不变。

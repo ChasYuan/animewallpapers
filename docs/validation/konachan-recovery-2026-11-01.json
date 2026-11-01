@@ -1,0 +1,117 @@
+{
+  "date": "2026-11-01",
+  "title": "Konachan连接恢复候选：会话保留、错误分类与连续挑战暂停",
+  "status": "ordinary_recovery_user_confirmed",
+  "baseline": {
+    "sha256": "0591f45d0dcd8a1205f31ef454646095930ac3f913f6ee4023bd1f4ad16a3834",
+    "directory": ".tools/ordinary/konachan-native-host-2026-11-01",
+    "overwritten": false
+  },
+  "scope": {
+    "route": "保留Electron原生隔离世界DOM读取及原Rust解析／图片链路",
+    "window_visibility": "保持可见",
+    "background_throttling": true,
+    "runtime": {
+      "electron": "43.8.6",
+      "chromium": "150.0.7871.250",
+      "path": "/usr/lib/electron43/electron"
+    },
+    "database_migration": false,
+    "cookie_export_or_persistence_changed": false
+  },
+  "changes": [
+    "原生宿主合法取消／挑战／网络／超时等错误帧保留上下文，包括首次尚未成功读取；协议错误及显式结束仍回收",
+    "同一次搜索确认三个不同主文档挑战后暂停新网页请求；同一DOM反复读取、子框架及同文档导航不累计",
+    "主加载网络失败与未就绪超时分别分类；旧请求迟到错误不影响后续搜索",
+    "暂停后仅由下一次应用请求恢复；没有自动重载、重建或网站保活",
+    "宿主300秒等待，Rust原生传输310秒上限，为启动与健康超时回执留余量；取消3秒确认上限保留",
+    "修正设置提示，不再对当前可见窗口承诺自动隐藏",
+    "迟到的旧取消仅补旧代次确认，不暂停已开始的新搜索"
+  ],
+  "checks": {
+    "native_host_node_tests": 14,
+    "rust_native_transport_tests": 7,
+    "native_real_local_fixture": "passed 1 Post through existing Rust parser; no source request",
+    "frontend_tools_offline_groups": 17,
+    "rust_default": {
+      "passed": 760,
+      "ignored": 17
+    },
+    "rust_all_features": {
+      "passed": 800,
+      "ignored": 17
+    },
+    "strict_clippy": "passed all-targets all-features -D warnings",
+    "fmt": "passed",
+    "ordinary_release": "passed",
+    "embedded_host_source": "final binary contains exact current host bytes"
+  },
+  "ordinary_gui": {
+    "state": "user_confirmed",
+    "candidate": "61db3d7f",
+    "user_feedback": "最终候选正常，取消后立即重试也正常",
+    "confirmed": [
+      "正常搜索／翻页／详情标签",
+      "取消加载后立即重新搜索"
+    ],
+    "scope": "用户对最终候选普通流程的确认，不外推生产挑战恢复或长期稳定性"
+  },
+  "limits": [
+    "真实源站正常路径尚待本轮普通候选复验，不主动制造线上挑战",
+    "网络／连续挑战／超时恢复目前为本地模拟与传输夹具证据，不外推生产挑战恢复",
+    "三个不同主文档是本候选有界暂停策略，不是Cloudflare契约",
+    "隐藏及后台调度优化未实施；没有验证长期稳定性或活跃资源开销"
+  ],
+  "sources": [
+    {
+      "path": "src-tauri/src/site_access/electron_host.cjs",
+      "sha256": "f3497ff9f473971e26984ca377b5257709e58cee519897a114292a9b90e1f74c"
+    },
+    {
+      "path": "src-tauri/src/providers/konachan/native.rs",
+      "sha256": "8c7f552aaa90a254a99ddb7d2036a4de442de6e054a89a09ef3a6d9301582f87"
+    },
+    {
+      "path": "src/lib/text.ts",
+      "sha256": "8fae6b8e6f6044a62f84b490b82ea2320275c7bd0dd0cdd118e481fc036ce235"
+    },
+    {
+      "path": "scripts/konachan-native-host.test.mjs",
+      "sha256": "b12c907fe142ed435bede70f44e29aefaff636d5cc14fcf32f1a1a4794d97542"
+    }
+  ],
+  "official_sources": [
+    "https://raw.githubusercontent.com/electron/electron/v43.0.0/lib/browser/api/web-contents.ts",
+    "https://raw.githubusercontent.com/chromium/chromium/main/net/base/net_error_list.h",
+    "https://www.electronjs.org/docs/latest/api/web-request"
+  ],
+  "candidate": {
+    "identity": {
+      "bytes": 28376416,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "61db3d7fe98d8167afd486906f5dfa315054aad3ee544079d30a943082fcc2ad",
+      "version": "1.0.3"
+    },
+    "directory": ".tools/ordinary/konachan-recovery-final-2026-11-01",
+    "launcher": "scripts/run-konachan-recovery-trial.sh",
+    "data": ".tools/ordinary/konachan-provider-2026-11-01/runtime",
+    "smoke": false,
+    "controlled_write": false,
+    "source_snapshot": ".tools/snapshots/2026-11-01-konachan-recovery"
+  },
+  "intermediate_candidate": {
+    "identity": {
+      "bytes": 28375944,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "ae574aed5170e760e38c1a345cb576ee0ab6121305819258fedd9a44ac216500",
+      "version": "1.0.3"
+    },
+    "directory": ".tools/ordinary/konachan-recovery-2026-11-01",
+    "launcher": "scripts/run-konachan-recovery-trial.sh",
+    "data": ".tools/ordinary/konachan-provider-2026-11-01/runtime",
+    "smoke": false,
+    "controlled_write": false,
+    "note": "ae574aed为补齐跨代取消边界前的中间候选，保留二进制与独立入口，不作为最终交付",
+    "user_feedback": "正常浏览和取消后重试都正常"
+  }
+}
