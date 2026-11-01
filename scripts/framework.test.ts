@@ -20,7 +20,8 @@ test('Rust能力契约通过校验，未开放站点及损坏能力不能获得�
   duplicate.sites[1] = duplicate.sites[0];
   assert.equal(validCapabilities(duplicate), false);
   assert.throws(() => installCapabilities({...fixture.capabilities, version:2}));
-  assert.equal(sitePolicy('konachan').images, false);
+  assert.equal(sitePolicy('konachan').images, true);
+  assert.equal(sitePolicy('konachan').accountWrite, false);
 });
 test('后端查看能力区分可下载与可查看，不由UI重新扩大预算', () => {
   assert.equal(canViewImage(fixture.post.imageVariants, 'sample'), true);

@@ -36,9 +36,12 @@ else
   appdir=.tools/target/release/bundle/appimage/animewallpapers.AppDir
 fi
 python3 scripts/appimage/prepare_appdir.py "$appdir"
+python3 scripts/appimage/electron_runtime.py \
+  --archive "${ANIMEWALLPAPER_ELECTRON_ARCHIVE:?locked Electron archive required}" --appdir "$appdir"
 install -m 755 /usr/bin/secret-tool "$appdir/usr/bin/secret-tool"
 python3 scripts/appimage/audit_bundle.py \
   --appdir "$appdir" \
   --native .tools/target/release/anime-wallpaper \
   --apprun .tools/bundle-cache/tauri/AppRun-x86_64 \
+  --electron-archive "$ANIMEWALLPAPER_ELECTRON_ARCHIVE" \
   --output .tools/release-evidence/bundle-audit.json

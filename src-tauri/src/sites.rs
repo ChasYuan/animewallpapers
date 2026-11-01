@@ -33,24 +33,25 @@ pub struct QueryCapabilities {
 }
 pub fn capabilities(site: Site) -> SiteCapabilities {
     let verified = site == Site::Yandere;
+    let native = cfg!(target_os = "linux") && site == Site::Konachan;
     SiteCapabilities {
         site,
-        browsing: verified,
+        browsing: verified || native,
         api: verified,
-        webpage: verified,
+        webpage: verified || native,
         tags: verified,
-        uploader: verified,
+        uploader: verified || native,
         account_read: verified,
         account_write: verified,
-        images: verified,
+        images: verified || native,
         query: QueryCapabilities {
-            max_tags: if verified { 2 } else { 0 },
-            geometry: verified,
-            score: verified,
-            dates: verified,
-            ranking: verified,
+            max_tags: if verified || native { 2 } else { 0 },
+            geometry: verified || native,
+            score: verified || native,
+            dates: verified || native,
+            ranking: verified || native,
             random: verified,
-            ascending: verified,
+            ascending: verified || native,
             ratio_ascending: false,
         },
     }
@@ -87,7 +88,8 @@ pub fn validate_query(spec: &SearchSpec) -> Result<(), AppError> {
         return Err(AppError::new("invalid_input", "此站点尚未开放投稿者查询"));
     }
     if spec.is_popular() {
-        if query.ranking
+        if spec.site == Site::Yandere
+            && query.ranking
             && spec.limit == 40
             && spec.tags.is_empty()
             && spec.excluded_tags.is_empty()
@@ -135,8 +137,9 @@ pub fn validate_query(spec: &SearchSpec) -> Result<(), AppError> {
 }
 
 pub fn api_only(spec: &SearchSpec) -> bool {
-    spec.uploader.is_some()
-        || spec.is_period_ranking()
-        || spec.date_range.is_some()
-        || spec.sort == Sort::Random
+    spec.site == Site::Yandere
+        && (spec.uploader.is_some()
+            || spec.is_period_ranking()
+            || spec.date_range.is_some()
+            || spec.sort == Sort::Random)
 }

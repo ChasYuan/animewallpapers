@@ -29,6 +29,10 @@ pub async fn list_body(client: &Client, spec: &SearchSpec) -> Result<Vec<u8>, Ap
             "该站网页读取契约尚未验证，暂不可启用",
         ));
     }
+    #[cfg(target_os = "linux")]
+    if spec.site == Site::Konachan {
+        return super::konachan::native::read(spec).await;
+    }
     body_for_url(client, list_url(spec)?).await
 }
 
@@ -38,6 +42,7 @@ pub(super) async fn body_for_url(client: &Client, url: Url) -> Result<Vec<u8>, A
         .send()
         .await
         .map_err(|_| AppError::network())?;
+    super::check_challenge(response.headers())?;
     super::check_http_status(response.status())?;
     let mime = response
         .headers()

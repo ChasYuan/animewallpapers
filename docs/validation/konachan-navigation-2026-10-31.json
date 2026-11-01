@@ -1,0 +1,1315 @@
+{
+  "date": "2026-10-31",
+  "title": "Konachan内嵌验证iframe导航拦截诊断与修正",
+  "scope": "独立XDG、匿名、被动加载；无自动点击、账号、写入或日常浏览器Cookie读取",
+  "root_cause_evidence": "修正前原生记录8次应用导航拒绝，其中7次about:blank；Wry的WebKit导航回调覆盖内部frame。原白名单误拒绝内部文档。",
+  "change": "仅在远端隔离验证窗口允许标准about:blank和about:srcdoc；本地业务窗口/IPC/文件/其他来源边界不变。",
+  "diagnostic_bounds": {
+    "events_retained": 64,
+    "resources_watched": 128,
+    "only_last_closed_session_retained": true,
+    "sensitive_values_collected": false,
+    "note": "仅记录固定类别、HTTP状态及WebKit NetworkError码；不采集URI、请求头、Cookie、正文或错误消息。事件环仅保留最后64项；导航拒绝计数独立累计。"
+  },
+  "observations": {
+    "before": {
+      "artifact_sha256": "329bb7ead451c0050e79995dceb76dac907113ec201dad9dd42108ca6a35c249",
+      "observation_collected": true,
+      "elapsed_ms": 45067,
+      "diagnostics": {
+        "id": 1,
+        "open": true,
+        "elapsedMs": 45067,
+        "nativeAttached": true,
+        "ephemeral": true,
+        "javascriptEnabled": true,
+        "deniedNavigation": 8,
+        "deniedBlank": 7,
+        "resourcesObserved": 14,
+        "events": [
+          {
+            "atMs": 87,
+            "kind": "navigation-allowed",
+            "target": "site-list",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 107,
+            "kind": "resource-started",
+            "target": "site-list",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 431,
+            "kind": "resource-failed",
+            "target": "site-list",
+            "status": null,
+            "code": 302
+          },
+          {
+            "atMs": 431,
+            "kind": "resource-finished",
+            "target": "site-list",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 487,
+            "kind": "resource-started",
+            "target": "site-list",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 503,
+            "kind": "page-started",
+            "target": "site-list",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 509,
+            "kind": "resource-started",
+            "target": "site-challenge",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 509,
+            "kind": "resource-finished",
+            "target": "site-list",
+            "status": 403,
+            "code": null
+          },
+          {
+            "atMs": 655,
+            "kind": "resource-finished",
+            "target": "site-challenge",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 671,
+            "kind": "navigation-denied",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 680,
+            "kind": "resource-started",
+            "target": "site-other",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 683,
+            "kind": "resource-started",
+            "target": "internal-document",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 684,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 695,
+            "kind": "navigation-denied",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 704,
+            "kind": "resource-finished",
+            "target": "internal-document",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 760,
+            "kind": "resource-started",
+            "target": "site-challenge",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 765,
+            "kind": "resource-finished",
+            "target": "site-other",
+            "status": 403,
+            "code": null
+          },
+          {
+            "atMs": 895,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 899,
+            "kind": "page-finished",
+            "target": "site-list",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 1124,
+            "kind": "resource-started",
+            "target": "internal-document",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 1134,
+            "kind": "navigation-allowed",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 1135,
+            "kind": "resource-finished",
+            "target": "site-challenge",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 1136,
+            "kind": "resource-finished",
+            "target": "internal-document",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 1136,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 1325,
+            "kind": "navigation-denied",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 1326,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 1339,
+            "kind": "resource-started",
+            "target": "internal-document",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 1351,
+            "kind": "navigation-denied",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 1391,
+            "kind": "resource-finished",
+            "target": "internal-document",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 1402,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 1656,
+            "kind": "resource-started",
+            "target": "internal-document",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 1665,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 1666,
+            "kind": "resource-finished",
+            "target": "internal-document",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 1674,
+            "kind": "navigation-denied",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 1737,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 1737,
+            "kind": "resource-started",
+            "target": "other-https",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 1792,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 401,
+            "code": null
+          },
+          {
+            "atMs": 1797,
+            "kind": "resource-failed",
+            "target": "other-https",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 1797,
+            "kind": "resource-finished",
+            "target": "other-https",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 2225,
+            "kind": "navigation-denied",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 2241,
+            "kind": "navigation-denied",
+            "target": "internal-document",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 2242,
+            "kind": "navigation-denied",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          }
+        ]
+      },
+      "raw_report": ".tools/runtime/konachan-navigation-before-2026-10-31/report.json"
+    },
+    "after": {
+      "artifact_sha256": "46454b0e00a4046f82595f35e94a12956825c7ee52d21d0c5a7fb9b84be1045d",
+      "observation_collected": true,
+      "elapsed_ms": 45068,
+      "diagnostics": {
+        "id": 1,
+        "open": true,
+        "elapsedMs": 45068,
+        "nativeAttached": true,
+        "ephemeral": true,
+        "javascriptEnabled": true,
+        "deniedNavigation": 0,
+        "deniedBlank": 0,
+        "resourcesObserved": 55,
+        "events": [
+          {
+            "atMs": 36237,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 36237,
+            "kind": "resource-finished",
+            "target": "blob-document",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 36246,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 36291,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 36309,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 36309,
+            "kind": "resource-started",
+            "target": "other-https",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 36327,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 36367,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 36395,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 401,
+            "code": null
+          },
+          {
+            "atMs": 36395,
+            "kind": "resource-failed",
+            "target": "other-https",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 36395,
+            "kind": "resource-finished",
+            "target": "other-https",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 36825,
+            "kind": "navigation-allowed",
+            "target": "about-srcdoc",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 36825,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 36827,
+            "kind": "resource-started",
+            "target": "about-srcdoc",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 36828,
+            "kind": "resource-finished",
+            "target": "about-srcdoc",
+            "status": 0,
+            "code": null
+          },
+          {
+            "atMs": 36835,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 36927,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 36974,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 37283,
+            "kind": "resource-started",
+            "target": "blob-document",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 37287,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 37287,
+            "kind": "resource-finished",
+            "target": "blob-document",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 38847,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 39361,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 39377,
+            "kind": "resource-started",
+            "target": "site-challenge",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 39563,
+            "kind": "resource-finished",
+            "target": "site-challenge",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 43564,
+            "kind": "navigation-allowed",
+            "target": "site-list",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 43564,
+            "kind": "resource-started",
+            "target": "site-list",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 43660,
+            "kind": "page-started",
+            "target": "site-list",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 43661,
+            "kind": "resource-started",
+            "target": "site-challenge",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 43661,
+            "kind": "resource-finished",
+            "target": "site-list",
+            "status": 403,
+            "code": null
+          },
+          {
+            "atMs": 43787,
+            "kind": "resource-finished",
+            "target": "site-challenge",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 43802,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 43808,
+            "kind": "resource-started",
+            "target": "site-other",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 43810,
+            "kind": "resource-started",
+            "target": "blob-document",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 43810,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 43823,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 43834,
+            "kind": "resource-finished",
+            "target": "blob-document",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 43842,
+            "kind": "resource-started",
+            "target": "site-challenge",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 43893,
+            "kind": "resource-finished",
+            "target": "site-other",
+            "status": 403,
+            "code": null
+          },
+          {
+            "atMs": 43906,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 43907,
+            "kind": "page-finished",
+            "target": "site-list",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 44057,
+            "kind": "resource-started",
+            "target": "blob-document",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 44065,
+            "kind": "navigation-allowed",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 44066,
+            "kind": "resource-finished",
+            "target": "site-challenge",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 44066,
+            "kind": "resource-finished",
+            "target": "blob-document",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 44066,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 44246,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 44247,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 44259,
+            "kind": "resource-started",
+            "target": "blob-document",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 44271,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 44283,
+            "kind": "resource-finished",
+            "target": "blob-document",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 44298,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 44940,
+            "kind": "resource-started",
+            "target": "blob-document",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 44947,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 44964,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 44965,
+            "kind": "resource-finished",
+            "target": "blob-document",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 44992,
+            "kind": "navigation-allowed",
+            "target": "about-srcdoc",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 44992,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 44994,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 44994,
+            "kind": "resource-started",
+            "target": "other-https",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 44994,
+            "kind": "resource-started",
+            "target": "other-https",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 44994,
+            "kind": "resource-started",
+            "target": "other-https",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 44994,
+            "kind": "resource-started",
+            "target": "about-srcdoc",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 44997,
+            "kind": "resource-finished",
+            "target": "about-srcdoc",
+            "status": 0,
+            "code": null
+          }
+        ]
+      },
+      "raw_report": ".tools/runtime/konachan-navigation-after-blank-2026-10-31/report.json"
+    },
+    "presentation": {
+      "artifact_sha256": "46454b0e00a4046f82595f35e94a12956825c7ee52d21d0c5a7fb9b84be1045d",
+      "observation_collected": true,
+      "elapsed_ms": 45069,
+      "diagnostics": {
+        "id": 1,
+        "open": true,
+        "elapsedMs": 45069,
+        "nativeAttached": true,
+        "ephemeral": true,
+        "javascriptEnabled": true,
+        "deniedNavigation": 0,
+        "deniedBlank": 0,
+        "resourcesObserved": 77,
+        "events": [
+          {
+            "atMs": 16812,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 17104,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 17525,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 17856,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 18228,
+            "kind": "resource-started",
+            "target": "blob-document",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 18236,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 18236,
+            "kind": "resource-finished",
+            "target": "blob-document",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 19638,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 19977,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 20018,
+            "kind": "resource-started",
+            "target": "site-challenge",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 20205,
+            "kind": "resource-finished",
+            "target": "site-challenge",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 28211,
+            "kind": "navigation-allowed",
+            "target": "site-list",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 28213,
+            "kind": "resource-started",
+            "target": "site-list",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 28322,
+            "kind": "page-started",
+            "target": "site-list",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 28324,
+            "kind": "resource-started",
+            "target": "site-challenge",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 28324,
+            "kind": "resource-finished",
+            "target": "site-list",
+            "status": 403,
+            "code": null
+          },
+          {
+            "atMs": 28453,
+            "kind": "resource-finished",
+            "target": "site-challenge",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 28477,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 28491,
+            "kind": "resource-started",
+            "target": "site-other",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 28496,
+            "kind": "resource-started",
+            "target": "blob-document",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 28496,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 28532,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 28556,
+            "kind": "resource-finished",
+            "target": "blob-document",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 28575,
+            "kind": "resource-started",
+            "target": "site-challenge",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 28587,
+            "kind": "resource-finished",
+            "target": "site-other",
+            "status": 403,
+            "code": null
+          },
+          {
+            "atMs": 28596,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 28604,
+            "kind": "page-finished",
+            "target": "site-list",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 28834,
+            "kind": "resource-started",
+            "target": "blob-document",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 28857,
+            "kind": "navigation-allowed",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 28857,
+            "kind": "resource-finished",
+            "target": "site-challenge",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 28859,
+            "kind": "resource-finished",
+            "target": "blob-document",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 28859,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 29074,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 29075,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 29119,
+            "kind": "resource-started",
+            "target": "blob-document",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 29150,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 29180,
+            "kind": "resource-finished",
+            "target": "blob-document",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 29204,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 29709,
+            "kind": "resource-started",
+            "target": "blob-document",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 29718,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 29719,
+            "kind": "resource-finished",
+            "target": "blob-document",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 29747,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 29837,
+            "kind": "resource-started",
+            "target": "other-https",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 29837,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 29878,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 29933,
+            "kind": "resource-failed",
+            "target": "other-https",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 29933,
+            "kind": "resource-finished",
+            "target": "other-https",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 29933,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 401,
+            "code": null
+          },
+          {
+            "atMs": 29981,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 30011,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 30669,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 31018,
+            "kind": "navigation-allowed",
+            "target": "about-srcdoc",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 31018,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 31021,
+            "kind": "resource-started",
+            "target": "about-srcdoc",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 31025,
+            "kind": "resource-finished",
+            "target": "about-srcdoc",
+            "status": 0,
+            "code": null
+          },
+          {
+            "atMs": 31087,
+            "kind": "navigation-allowed",
+            "target": "about-blank",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 31370,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 31709,
+            "kind": "resource-started",
+            "target": "blob-document",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 31716,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 31720,
+            "kind": "resource-finished",
+            "target": "blob-document",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 32921,
+            "kind": "resource-started",
+            "target": "cloudflare",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 33451,
+            "kind": "resource-finished",
+            "target": "cloudflare",
+            "status": 200,
+            "code": null
+          },
+          {
+            "atMs": 33484,
+            "kind": "resource-started",
+            "target": "site-challenge",
+            "status": null,
+            "code": null
+          },
+          {
+            "atMs": 33699,
+            "kind": "resource-finished",
+            "target": "site-challenge",
+            "status": 200,
+            "code": null
+          }
+        ]
+      },
+      "raw_report": ".tools/runtime/konachan-navigation-presentation-2026-10-31/report.json"
+    }
+  },
+  "result": {
+    "application_denials_after_fix": 0,
+    "visible_human_checkbox": true,
+    "clearance_passed": true,
+    "rust_reuse_verified": true,
+    "note": "被动观测只证明修复本地frame拦截；随后用户明确反馈fix2真人验证进入正常列表且Rust单条核验成功。未扩大为持续会话、搜索、翻页、图片、账号或写回验收。"
+  },
+  "sources": [
+    "https://webkitgtk.org/reference/webkit2gtk/stable/signal.WebView.resource-load-started.html",
+    "https://webkitgtk.org/reference/webkit2gtk/stable/signal.WebView.load-failed.html",
+    "https://developers.cloudflare.com/cloudflare-challenges/troubleshooting/challenge-solve-issues/"
+  ],
+  "owned_window_capture": {
+    "path": ".tools/runtime/konachan-navigation-presentation.png",
+    "sha256": "60f3d09dd0ea645d327e630c3166d575d3292bfe4c831c51d0b2cad6002b3645",
+    "scope": "仅本次诊断二进制所属Konachan窗口；通过PID与固定标题筛选，不采集桌面或其他窗口"
+  },
+  "checks": {
+    "frontend_offline_groups": 16,
+    "frontend_production_build": true,
+    "frontend_type_errors": 0,
+    "frontend_type_warnings": 0,
+    "desktop_tool_tests_passed": 44,
+    "rust_default_passed": 752,
+    "rust_all_features_passed": 792,
+    "rust_ignored_each": 14,
+    "fmt": true,
+    "strict_clippy_all_targets_all_features": true,
+    "ordinary_release_build": true,
+    "native_before_after_observation": true,
+    "final_access_release_tests_passed": 4
+  },
+  "trial": {
+    "entry": ".tools/ordinary/konachan-access-2026-10-31-fix2/run.sh",
+    "identity": {
+      "bytes": 28435568,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "4754964cd4085a4fb862411c92ab122f6f035963a5088c7150aec5f16ce54066",
+      "version": "1.0.3"
+    },
+    "source_snapshot": ".tools/snapshots/2026-10-31-konachan-navigation-fix2",
+    "isolated_data": true,
+    "old_trial_preserved": true
+  },
+  "runtime_awaiting": "fix2单次通行已获用户反馈；下一步持续内存会话及普通读取契约",
+  "human_verification_feedback": {
+    "date": "2026-10-31",
+    "source": "用户对fix2普通试用的明确反馈",
+    "answer": "进入正常列表，Rust 核验也成功",
+    "scope": "同一本机窗口真人验证＋固定单条Safe匿名元数据Rust读取；未采集Cookie或私人HTTP轨迹",
+    "account_or_remote_write": false
+  }
+}

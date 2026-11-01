@@ -2,6 +2,14 @@
 
 整理基准：2026-10-12。日常优先本机原生试用；2026-10-31 按用户要求新增隔离 AppImage 构建，GNOME／Mac 完整实机验收仍后移。此文件给出继续开发的环境与恢复边界，不重复逐轮验证；原始安装／版本经过见[历史快照](history/README.md)，验证见[索引](validation/README.md)。
 
+## 当前环境边界（2026-11-01）
+
+正式基线已为1.0.3 Linux AppImage；下方1.0.1构建段及日期测量段保留当时方法，不表示当前版本或必跑清单。日常检查按[开发指南](DEVELOPMENT.md#按改动运行检查)选择，当前程序见[STATUS](../STATUS.md)。
+
+Konachan当前普通候选使用本机已有`/usr/lib/electron43/electron`，由试用启动器为Rust设置宿主路径；未安装新运行时。主界面仍是Tauri／WebKit，网页角色独立使用Electron，不迁移应用外壳。该宿主尚未随正式AppImage分发，不能将现有主机路径或Tauri构建通过当作可分发结论。后续运行时准备继续使用项目专属目录／隔离构建，不擅自安装或更换宿主共享包，具体任务见[TODO](../TODO.md#当前待办)。
+
+用户已接受现有5分钟采样，不再自动启动本页长期性能场景作为Konachan上线门槛；诊断工具按实际问题选用，保留原证据范围。
+
 ## AppImage 1.0.1 隔离构建（2026-10-31）
 
 使用已有 `/usr/bin/podman`，通过 `scripts/appimage/podman.sh` 将 rootless 镜像、运行目录、临时目录全部限定在 `.tools/appimage-build/`；未安装或替换宿主系统包、共享工具链或桌面库。只把项目工作副本挂载为容器 `/workspace`，无宿主 home 或容器引擎 socket 挂载。构建工具复用项目 Node 26.11.1、npm 12.2.0、Rust 1.99.0 及离线缓存；Rust 使用 x86-64 通用 CPU 目标。

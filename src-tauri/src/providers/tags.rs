@@ -88,6 +88,7 @@ async fn read_path(
         .send()
         .await
         .map_err(|_| AppError::network())?;
+    super::check_challenge(response.headers())?;
     let content = response
         .headers()
         .get(reqwest::header::CONTENT_TYPE)

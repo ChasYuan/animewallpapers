@@ -1,0 +1,69 @@
+{
+  "date": "2026-10-31",
+  "title": "完整Konachan客户端访问路线复核",
+  "scope": "官方资料、站内答复、第三方客户端原始PR与现有架构复用评估；非业务验收",
+  "sources": [
+    {
+      "url": "https://konachan.com/help/api",
+      "finding": "标准GET／POST及JSON／XML；没有检得当前专用挑战放行契约"
+    },
+    {
+      "url": "https://konachan.net/forum/show/92252",
+      "finding": "2024-03-17站内答复API不使用API key；历史答复不保证部署不变"
+    },
+    {
+      "url": "https://konachan.net/forum/show/16971?page=39",
+      "finding": "2019站长曾调整Cloudflare配置恢复外部API；不是当前承诺"
+    },
+    {
+      "url": "https://konachan.net/forum/show/16971?page=41",
+      "finding": "2024 API403故障讨论未给出专用客户端token"
+    },
+    {
+      "url": "https://github.com/end-4/dots-hyprland/pull/3232",
+      "finding": "2026-05-24合并的第三方UA配置修复，不是Konachan官方访问契约"
+    },
+    {
+      "url": "https://konachan.com/wiki/show?title=help%3Ahome",
+      "finding": "完整.com与Safe .net的官方区分"
+    },
+    {
+      "url": "https://webkitgtk.org/reference/webkit2gtk/stable/method.WebResource.get_data.html",
+      "finding": "原生异步读取资源；整体读取不等于有界流式读取"
+    },
+    {
+      "url": "https://webkitgtk.org/reference/webkit2gtk/stable/method.WebView.get_main_resource.html",
+      "finding": "可取得当前主资源；锁定webkit2gtk 2.0.2绑定含对应接口"
+    }
+  ],
+  "safe_endpoint_observation": {
+    "client": "Python urllib, not Rust",
+    "host": "konachan.net",
+    "path": "/post.json?limit=1&tags=rating:s",
+    "actual_network_requests": 1,
+    "status": 200,
+    "content_type": "application/json",
+    "cf_mitigated_challenge": false,
+    "one_safe_post": true,
+    "within_2_mib_limit": true,
+    "cookies_sent": false,
+    "redirect_followed": false,
+    "user_agent": "AnimeWallpaper/0.1.0 (anonymous M0 prototype)",
+    "scope_limit": "首个沙箱命令网络不可用；审批联网后一次GET成功，不证明分页、Rust或图片可用"
+  },
+  "user_scope": "只接完整Konachan，暂不做Safe入口；不继续.net实现与探测",
+  "decision": {
+    "production_capabilities_opened": false,
+    "new_dependencies": false,
+    "ua_or_fingerprint_changed": false,
+    "messages_sent": false,
+    "source_writes": false,
+    "candidate": "复用已有WebKit、访问协调器与Rust Provider，先评估固定主文档原生读取实验；当前方案验证专用边界需明确调整，硬字节上限仍需验证"
+  },
+  "limits": [
+    "未找到专用放行方式不等于不存在",
+    "原生WebKit接口可用不等于站点批准／业务通行",
+    "联系说明forum55083读取失败，未确认当前收件人",
+    "无新增程序或运行验收；既有fix4证据不升级"
+  ]
+}

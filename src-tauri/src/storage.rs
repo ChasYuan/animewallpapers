@@ -1134,6 +1134,7 @@ mod tests {
         );
         let mut unverified = saved.clone();
         unverified.site = Site::Konachan;
+        unverified.tags = vec!["one".into(), "two".into(), "three".into()];
         assert_eq!(
             database.save_search(unverified).unwrap_err().code,
             "query_unverified"

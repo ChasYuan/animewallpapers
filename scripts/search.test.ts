@@ -19,7 +19,17 @@ test('图片单标签按字面值查询，不能注入排除、组合、分级�
   assert.deepEqual(imageTagQuery('yandere', 'abby_(wuthering_waves)'), { tags: ['abby_(wuthering_waves)'], excludedTags: [] });
   assert.deepEqual(imageTagQuery('yandere', 'fortune×world'), { tags: ['fortune×world'], excludedTags: [] });
   for (const tag of ['-tattoo', ' tattoo', 'tattoo ', 'a b', 'a a', 'rating:safe', 'id:123', '~foo', 'foo*', '', '猫'.repeat(43)]) assert.throws(() => imageTagQuery('yandere', tag));
-  assert.throws(() => imageTagQuery('konachan', 'tattoo'));
+  assert.deepEqual(imageTagQuery('konachan', 'tattoo'),{tags:['tattoo'],excludedTags:[]});
+  assert.throws(() => imageTagQuery('konachan', 'rating:e'));
+});
+
+test('Konachan详情标签与手动输入同一字面标签产生相同查询', () => {
+  for (const tag of ['landscape', 'long_hair', 'hatsune_miku', 'abby_(wuthering_waves)', 'fortune×world']) {
+    const manual = parseSearchSyntax(tag, 2);
+    assert.deepEqual(imageTagQuery('konachan', tag), {
+      tags: manual.tags, excludedTags: manual.excludedTags,
+    });
+  }
 });
 
 test('标签与排除规范化、去重和空查询', () => {

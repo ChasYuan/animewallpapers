@@ -1,0 +1,115 @@
+{
+  "date": "2026-10-31",
+  "title": "Konachan浏览器API正常而Rust受挑战的实测对照",
+  "trigger": "用户fix3明确反馈：窗口已显示正常图片，Rust仍遇Cloudflare；脱敏诊断导航拒绝0、网页资源多项200，内存延续与两页读取尚未开始",
+  "implementation": [
+    "在同一隔离窗口固定导航到Rust探测所用API地址；只观察主文档HTTP状态与JSON类型，不解析／转发浏览器业务JSON",
+    "独立于128资源观察槽的主文档响应观察；尚无正常API JSON时不发送Rust请求",
+    "Cookie仅记录存在性，Rust只记录状态和错误分类；包含实际运行程序摘要及代理环境变量存在性，不读取或输出其值",
+    "维持固定源站、单次Rust探测、不自动解决挑战或更改UA／指纹／代理；业务能力保持关闭"
+  ],
+  "native_negative_control": {
+    "artifact_sha256": "88eb7486f202c32ceb9b1d4c951efb995563c6560ef3c481e497419d6c6e0400",
+    "observation_collected": true,
+    "api_requested": true,
+    "api_status": 403,
+    "api_json_ready": false,
+    "denied_navigation": 0,
+    "ephemeral": true,
+    "javascript_enabled": true,
+    "proxy_environment_present": false,
+    "raw_report": ".tools/runtime/konachan-navigation-api-stage-2026-10-31/report.json",
+    "meaning": "新空会话被动API加载的403负对照；不代表真人完成后仍失败，也不是通行成功证据"
+  },
+  "checks": {
+    "rust_default_passed": 757,
+    "rust_all_features_passed": 797,
+    "ignored_each": 14,
+    "frontend_offline_groups": 16,
+    "frontend_production_build": true,
+    "strict_clippy": true,
+    "fmt": true,
+    "final_access_tests_passed": 6,
+    "ordinary_release_build": true
+  },
+  "trial": {
+    "entry": ".tools/ordinary/konachan-access-2026-10-31-fix4/run.sh",
+    "identity": {
+      "bytes": 28637152,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "68a087a12585916c6e9ff349ce37f80018c97b9b5dad3d0e5c89e90c7636c14b",
+      "version": "1.0.3"
+    },
+    "source_snapshot": ".tools/snapshots/2026-10-31-konachan-api-preflight-fix4"
+  },
+  "pending": [
+    "源站支持的客户端访问契约或另行明确范围的架构方案",
+    "持续通行、两页读取及后续业务能力；本次未到达该检查"
+  ],
+  "user_feedback": {
+    "source": "用户提供fix4脱敏诊断，非本代理直接网络复现",
+    "build_identity_matches_trial": true,
+    "id": 1,
+    "open": false,
+    "elapsed_ms": 53524,
+    "native_attached": true,
+    "ephemeral": true,
+    "javascript_enabled": true,
+    "denied_navigation": 0,
+    "denied_blank": 0,
+    "resources_observed": 120,
+    "api_requested": true,
+    "api_json_ready": true,
+    "api_status": 200,
+    "proxy_environment_present": false,
+    "critical_events": [
+      {
+        "at_ms": 20330,
+        "kind": "api-json-response",
+        "status": 200
+      },
+      {
+        "at_ms": 53339,
+        "kind": "native-cookie-source",
+        "target": "clearance-present"
+      },
+      {
+        "at_ms": 53339,
+        "kind": "native-cookie-bm",
+        "target": "missing"
+      },
+      {
+        "at_ms": 53339,
+        "kind": "native-cookie-rate",
+        "target": "missing"
+      },
+      {
+        "at_ms": 53339,
+        "kind": "rust-cookie-snapshot",
+        "target": "clearance-present"
+      },
+      {
+        "at_ms": 53524,
+        "kind": "rust-api-response",
+        "status": 403
+      },
+      {
+        "at_ms": 53524,
+        "kind": "rust-api-result",
+        "target": "challenge"
+      }
+    ]
+  },
+  "conclusion": {
+    "browser_api_access_confirmed": true,
+    "rust_access_confirmed": false,
+    "stop_condition_reached": true,
+    "scope": "浏览器与Rust客户端访问结果不同；Cookie取得存在性确认，但不证明源站接受该材料。具体拒绝信号未知，不能仅凭此断言UA、TLS或IP是根因。",
+    "action": "停止重复Cookie搬运／循环请求／无差异出包；Konachan业务保持关闭，需源站支持的客户端访问契约。",
+    "official_sources": [
+      "https://developers.cloudflare.com/cloudflare-challenges/concepts/clearance/",
+      "https://konachan.com/help/api"
+    ],
+    "documentation_limit": "官方通行绑定访客／设备；本轮公开API文档未找到挑战放行契约，不证明该方式不存在。"
+  }
+}

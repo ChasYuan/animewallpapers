@@ -5,13 +5,19 @@ pub fn list_url(spec: &SearchSpec) -> Result<Url, AppError> {
     crate::sites::require_browsing(spec.site)?;
     match spec.site {
         Site::Yandere => super::yandere::list_url(spec),
-        Site::Konachan => Err(AppError::new("query_unverified", "此站点尚未开放浏览")),
+        Site::Konachan => super::konachan::list_url(spec),
     }
 }
 pub fn validate_preview(site: Site, raw: &str) -> Result<Url, AppError> {
     match site {
         Site::Yandere => super::yandere::validate_preview(site, raw),
-        Site::Konachan => Err(AppError::new("resource_denied", "此站点尚未开放图片资源")),
+        Site::Konachan if crate::sites::capabilities(site).images => {
+            super::konachan::validate_preview(raw)
+        }
+        Site::Konachan => Err(AppError::new(
+            "resource_denied",
+            "此平台尚未开放Konachan图片资源",
+        )),
     }
 }
 // 缓存重建只接受目录中已开放站点的合法预览键，不能反向赋予网络或账号许可。

@@ -186,9 +186,10 @@ test('重试入口仅限已支持的暂停记录，必须确认文件缺失才�
     assert.equal(canRetryDownload({...missing,variant}),true);
     assert.equal(retryFileMissing({...missing,variant}),true);
   }
-  for (const blocked of [task, {...missing,site:'konachan' as const}, {...missing,variant:'unverified'}, {...missing,state:'transferring' as const}]) {
+  for (const blocked of [task, {...missing,site:'konachan' as const,variant:'sample'}, {...missing,variant:'unverified'}, {...missing,state:'transferring' as const}]) {
     assert.equal(canRetryDownload(blocked),false); assert.equal(retryFileMissing(blocked),false);
   }
+  assert.equal(canRetryDownload({...missing,site:'konachan',variant:'preview'}),true);
   for (const unknown of [{...missing,needsVerification:true}, {...missing,errorCode:'interrupted'}, {...missing,errorCode:'download_integrity'}]) assert.equal(retryFileMissing(unknown),false);
   assert.equal(retryFileMissing({...missing,variant:'original',format:'png'}),true);
   assert.equal(canRetryDownload({...missing,format:'png'}),false);

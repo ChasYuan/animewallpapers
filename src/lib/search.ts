@@ -3,7 +3,7 @@ export interface TagQuery { tags: string[]; excludedTags: string[] }
 
 // 图片标签是单个字面值，不能把远端文本当作用户组合查询。
 export function imageTagQuery(site: string, tag: string): TagQuery {
-  if ((site !== 'yandere' && site !== 'konachan') || !sitePolicy(site).tags) throw new Error('unverified_site');
+  if ((site !== 'yandere' && site !== 'konachan') || !sitePolicy(site).browsing || sitePolicy(site).query.maxTags < 1) throw new Error('unverified_site');
   return literalImageTag(tag);
 }
 

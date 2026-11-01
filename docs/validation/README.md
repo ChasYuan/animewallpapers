@@ -3,7 +3,7 @@
 本页由 `scripts/build_validation_index.py` 从 `docs/validation/` 的文件名与元数据生成，**不要手工编辑**。
 按领域分组、日期倒序；每条证据的具体结论、方法与限制在文件内。带日期的时间线原文（含旧维护规则）见 [CHRONOLOGY](CHRONOLOGY.md)。
 
-共 260 份证据：下载与目录 31, 其他 9, 工程、构建与交付 33, 恢复与启动 30, 本地数据 18, 查看、预览与界面 56, 查询、搜索与标签 48, 稳定与性能 23, 账号与同步 12。
+共 285 份证据：下载与目录 31, 其他 34, 工程、构建与交付 33, 恢复与启动 30, 本地数据 18, 查看、预览与界面 56, 查询、搜索与标签 48, 稳定与性能 23, 账号与同步 12。
 
 证据边界：离线／模拟、真实源站、可见桌面与跨平台分别成立；旧报告的“待做”不代表当前状态，当前任务见 [TODO](../../TODO.md)。
 
@@ -302,6 +302,31 @@
 
 | 日期 | 证据 | 类型 |
 | --- | --- | --- |
+| 2026-11-01 | [konachan-webpage-2026-11-01.json](konachan-webpage-2026-11-01.json) | 结构化证据 |
+| 2026-11-01 | [konachan-visible-page-2026-11-01.json](konachan-visible-page-2026-11-01.json) | 结构化证据 |
+| 2026-11-01 | [konachan-session-retain-2026-11-01.json](konachan-session-retain-2026-11-01.json) | 结构化证据 |
+| 2026-11-01 | [konachan-session-reasons-2026-11-01.json](konachan-session-reasons-2026-11-01.json) | 结构化证据 |
+| 2026-11-01 | [konachan-search-2026-11-01.json](konachan-search-2026-11-01.json) | 结构化证据 |
+| 2026-11-01 | [konachan-recovery-2026-11-01.json](konachan-recovery-2026-11-01.json) | 结构化证据 |
+| 2026-11-01 | [konachan-provider-2026-11-01.json](konachan-provider-2026-11-01.json) | 结构化证据 |
+| 2026-11-01 | [konachan-native-lifecycle-2026-11-01.json](konachan-native-lifecycle-2026-11-01.json) | 结构化证据 |
+| 2026-11-01 | [konachan-native-host-2026-11-01.json](konachan-native-host-2026-11-01.json) | 结构化证据 |
+| 2026-11-01 | [konachan-cleanup-2026-11-01.json](konachan-cleanup-2026-11-01.json) | 结构化证据 |
+| 2026-11-01 | [konachan-chromium-2026-11-01.json](konachan-chromium-2026-11-01.json) | 结构化证据 |
+| 2026-11-01 | [konachan-challenge-loop-2026-11-01.json](konachan-challenge-loop-2026-11-01.json) | 结构化证据 |
+| 2026-11-01 | [konachan-calendar-2026-11-01.json](konachan-calendar-2026-11-01.json) | 结构化证据 |
+| 2026-11-01 | [konachan-background-scheduling-2026-11-01.json](konachan-background-scheduling-2026-11-01.json) | 结构化证据 |
+| 2026-11-01 | [konachan-background-2026-11-01.json](konachan-background-2026-11-01.json) | 结构化证据 |
+| 2026-11-01 | [konachan-app-window-2026-11-01.json](konachan-app-window-2026-11-01.json) | 结构化证据 |
+| 2026-10-31 | [konachan-session-2026-10-31.json](konachan-session-2026-10-31.json) | 结构化证据 |
+| 2026-10-31 | [konachan-preview-2026-10-31.json](konachan-preview-2026-10-31.json) | 结构化证据 |
+| 2026-10-31 | [konachan-navigation-2026-10-31.json](konachan-navigation-2026-10-31.json) | 结构化证据 |
+| 2026-10-31 | [konachan-native-resource-bounds-2026-10-31.json](konachan-native-resource-bounds-2026-10-31.json) | 结构化证据 |
+| 2026-10-31 | [konachan-client-access-review-2026-10-31.json](konachan-client-access-review-2026-10-31.json) | 结构化证据 |
+| 2026-10-31 | [konachan-bounded-reading-2026-10-31.json](konachan-bounded-reading-2026-10-31.json) | 结构化证据 |
+| 2026-10-31 | [konachan-bounded-download-2026-10-31.json](konachan-bounded-download-2026-10-31.json) | 结构化证据 |
+| 2026-10-31 | [konachan-api-preflight-2026-10-31.json](konachan-api-preflight-2026-10-31.json) | 结构化证据 |
+| 2026-10-31 | [konachan-access-2026-10-31.json](konachan-access-2026-10-31.json) | 结构化证据 |
 | 2026-10-31 | [interaction-polish-release-2026-10-31.json](interaction-polish-release-2026-10-31.json) | 结构化证据 |
 | 2026-10-31 | [interaction-1.0.2-2026-10-31.json](interaction-1.0.2-2026-10-31.json) | 结构化证据 |
 | 2026-10-31 | [filter-polish-release-2026-10-31.json](filter-polish-release-2026-10-31.json) | 结构化证据 |

@@ -29,7 +29,7 @@ custom-protocol = ["tauri/custom-protocol"]
 smoke-test = ["dep:webkit2gtk"]
 # 受控诊断构建额外限制启动器与单图范围；普通版本复用显式审阅／确认链路。
 account-write = []
-resume-probe = ["dep:libc"]
+resume-probe = []
 
 [[example]]
 name = "resume_probe"
@@ -39,7 +39,7 @@ required-features = ["resume-probe"]
 [target.'cfg(target_os = "linux")'.dependencies]
 webkit2gtk = { version = "=2.0.2", optional = true }
 gtk = { version = "=0.18.2" }
-libc = { version = "=0.2.190", optional = true }
+libc = { version = "=0.2.190" }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 libc = "=0.2.190"

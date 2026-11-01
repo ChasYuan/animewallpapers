@@ -1,0 +1,71 @@
+{
+  "date": "2026-11-01",
+  "title": "以120d586b为准的旧实现清理及关联审查",
+  "status": "offline_review_and_release_build_passed",
+  "scope": "工作源码仅保留Electron原生网页读取，移除旧Konachan WebKit／CDP实验；审查关联改动并修复yande.re重开解析分派",
+  "protected_checkpoint": "120d586b307a9f3cf8dfc6227cc1faa2b9e17a96a309d5110c05f0523b7a84f6",
+  "pre_cleanup_snapshot": ".tools/snapshots/2026-11-01-before-konachan-cleanup",
+  "review": "docs/KONACHAN_CLEANUP_REVIEW.md",
+  "deleted_source_files": [
+    "src-tauri/src/site_access/native_provider.rs",
+    "src-tauri/src/site_access/visibility_tests.rs",
+    "src-tauri/src/site_access/webpage_tests.rs",
+    "scripts/konachan_browser_trial.py",
+    "scripts/konachan_browser_trial_test.py",
+    "scripts/konachan-browser-reader.mjs",
+    "scripts/konachan-browser-reader.test.mjs"
+  ],
+  "preserved_tests": [
+    "two applicable HTML parser tests moved to providers/konachan/webpage_tests.rs",
+    "shared cancellation byte format and monotonic sequence",
+    "native environment isolation and owned-process cleanup"
+  ],
+  "review_fix": "yande.re按ID读取的API响应恢复交给API解析器；新增API／HTML／离线三路分派及交叉拒绝测试",
+  "unchanged_host_sources": {
+    "electron_host.cjs": "3ebe48c5c8df0dd9afc9bbc57acea3bba2e80cfbde6cc1dfe9d8b7e65ae072e4",
+    "webpage_snapshot.js": "552406a7a203c3c49ae27af7e317f8f2eb76d3cfda69efe4b762c7be8441f754"
+  },
+  "protected_binaries": {
+    "konachan-native-host-2026-11-01": "0591f45d0dcd8a1205f31ef454646095930ac3f913f6ee4023bd1f4ad16a3834",
+    "konachan-recovery-final-2026-11-01": "61db3d7fe98d8167afd486906f5dfa315054aad3ee544079d30a943082fcc2ad",
+    "konachan-window-2026-11-01": "dea579d6467007a20b6d68722a0c4cbb8daf1383039f1b91cdc5a40c73f62a5d",
+    "konachan-app-window-2026-11-01": "120d586b307a9f3cf8dfc6227cc1faa2b9e17a96a309d5110c05f0523b7a84f6"
+  },
+  "checks": {
+    "frontend_tools_offline": "passed 17 groups, including typecheck 0 errors 0 warnings",
+    "rust_default": "passed 761, 0 failed, 14 ignored",
+    "rust_all_features": "passed 801, 0 failed, 14 ignored",
+    "strict_clippy": "passed all-targets all-features -D warnings",
+    "ordinary_release": "passed locked offline; embedded host and extractor exactly match; legacy entry/protocol absent",
+    "fmt": "passed",
+    "legacy_reference_scan": "passed",
+    "local_document_links": "passed",
+    "dependency_lock": "locked offline metadata; no dependency version changes; Cargo.lock equals repository HEAD after removing the added direct dependency",
+    "known_warnings": "vendor/glib既有34项编译警告保留；项目严格Clippy通过"
+  },
+  "limits": [
+    "没有重新请求源站，复用字节未变的120d586b宿主／提取器实机验收",
+    "当前运行／入口仍为冻结成功程序，新源码构建不能冒用其身份",
+    "长期稳定性、运行时分发与实际AppImage仍待验",
+    "历史证据、程序快照及业务数据未清理"
+  ],
+  "logs": {
+    "frontend_tools": ".tools/runtime/konachan-cleanup-offline.log",
+    "rust_default": ".tools/runtime/konachan-cleanup-rust-default-verified.log",
+    "rust_all_features": ".tools/runtime/konachan-cleanup-rust-all.log",
+    "strict_clippy": ".tools/runtime/konachan-cleanup-clippy.log",
+    "release": ".tools/runtime/konachan-cleanup-release.log"
+  },
+  "candidate": {
+    "identity": {
+      "bytes": 28185640,
+      "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+      "sha256": "c6fe95c0fbc8b7a0cf5ee5e7665e0af67241e437059682172565cd77d365a8ac",
+      "version": "1.0.3"
+    },
+    "directory": ".tools/ordinary/konachan-cleanup-2026-11-01",
+    "launcher": ".tools/ordinary/konachan-cleanup-2026-11-01/run.sh",
+    "source_snapshot": ".tools/snapshots/2026-11-01-konachan-cleanup",
+    "gui_status": "未启动清理版GUI，不冒用120d586b实机结果；正常源站路线脚本字节与该检查点相同"
+  }
+}

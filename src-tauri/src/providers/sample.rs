@@ -171,7 +171,10 @@ impl Sample {
         kind: VariantKind,
         format: FileFormat,
     ) -> Option<Self> {
-        if !crate::sites::capabilities(site).images || metadata.kind != kind {
+        if site != Site::Yandere
+            || !crate::sites::capabilities(site).images
+            || metadata.kind != kind
+        {
             return None;
         }
         let (width, height, bytes) = (metadata.width?, metadata.height?, metadata.size_bytes?);

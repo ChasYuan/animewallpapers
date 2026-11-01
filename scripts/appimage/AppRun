@@ -20,6 +20,8 @@ if [[ ${ANIMEWALLPAPER_APPIMAGE_ENV_V1:-} != 1 ]]; then
 fi
 app_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 export APPDIR="$app_root"
+# 网页角色随包分发；不能继承调用者指向本机开发运行时的覆盖。
+export ANIMEWALLPAPER_KONACHAN_ELECTRON="$app_root/usr/lib/animewallpapers/konachan-electron/launch"
 # GTK 插件读取系统主题时仍使用宿主工具及其动态库。
 export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 source "$app_root/apprun-hooks/linuxdeploy-plugin-gtk.sh"

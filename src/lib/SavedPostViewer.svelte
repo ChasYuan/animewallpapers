@@ -46,7 +46,7 @@
   });
 </script>
 
-{#if result}<ImageViewer {onuploader} posts={[result.post]} initialIndex={0} canSearch={siteCapability(result.post.site).tags} connection={result.connection} fallbackReason={result.fallbackReason} {onaccountchange} onsearch={(tag) => onsearch(selected.site, tag)} onclose={() => onclose(true)} />
+{#if result}<ImageViewer {onuploader} posts={[result.post]} initialIndex={0} canSearch={siteCapability(result.post.site).query.maxTags > 0} connection={result.connection} fallbackReason={result.fallbackReason} {onaccountchange} onsearch={(tag) => onsearch(selected.site, tag)} onclose={() => onclose(true)} />
 {:else}<section bind:this={requestPanel} class="favorite-batch-review" aria-label={text.reopenPost} data-saved-post-request>
   <p>{selected.site} #{selected.postId}</p>
   {#if busy}<p role="status">{text.reopeningPost}</p>{/if}

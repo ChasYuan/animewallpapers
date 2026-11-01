@@ -7,6 +7,9 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
+import zipfile
+import electron_runtime
 
 from audit_bundle import text_digest
 from prepare_appdir import without_tiff_cache
@@ -15,6 +18,47 @@ from rebuild_verified_appdir import rebuild
 
 
 class LauncherTests(unittest.TestCase):
+    def test_electron_archive_is_locked_and_runtime_tampering_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archive = root / 'electron.zip'
+            with zipfile.ZipFile(archive, 'w') as bundle:
+                for name in ['electron', 'version', 'LICENSE', 'LICENSES.chromium.html',
+                             'icudtl.dat', 'resources.pak', 'chrome_crashpad_handler']:
+                    entry = zipfile.ZipInfo(name)
+                    entry.external_attr = (0o104755 if name == 'electron' else 0o100644) << 16
+                    bundle.writestr(entry, '43.8.6' if name == 'version' else 'fixture')
+            lock = {'version': '43.8.6', 'sha256': electron_runtime.sha(archive)}
+            (root / 'electron-runtime.json').write_text(json.dumps(lock))
+            (root / 'electron-launch').write_text('fixture launcher')
+            appdir = root / 'AppDir'
+            with patch.object(electron_runtime, 'HERE', root):
+                electron_runtime.stage(archive, appdir)
+                electron_runtime.verified_files(archive, appdir)
+                runtime = appdir / electron_runtime.RELATIVE
+                self.assertEqual((runtime / 'electron').stat().st_mode & 0o7777, 0o755)
+                with self.assertRaisesRegex(ValueError, 'new_output'):
+                    electron_runtime.stage(archive, appdir)
+                (runtime / 'electron').write_text('tampered')
+                with self.assertRaisesRegex(ValueError, 'content_or_mode'):
+                    electron_runtime.verified_files(archive, appdir)
+                archive.write_bytes(b'changed')
+                with self.assertRaisesRegex(ValueError, 'checksum'):
+                    electron_runtime.stage(archive, root / 'Other')
+                self.assertFalse((root / 'Other').exists())
+
+    def test_electron_archive_rejects_traversal_and_symlinks_before_writing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for filename, mode in [('../outside', 0o100644), ('/absolute', 0o100644), ('link', 0o120777)]:
+                archive = root / 'bad.zip'
+                with zipfile.ZipFile(archive, 'w') as bundle:
+                    entry = zipfile.ZipInfo(filename)
+                    entry.external_attr = mode << 16
+                    bundle.writestr(entry, 'fixture')
+                with self.assertRaisesRegex(ValueError, 'path_or_limit'):
+                    electron_runtime.archive_files(archive, {'sha256': electron_runtime.sha(archive)})
+
     def test_rebuild_rejects_changed_baseline_without_creating_output(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -77,7 +121,7 @@ class LauncherTests(unittest.TestCase):
             binary.write_text('#!/usr/bin/env bash\n/usr/bin/env -0\nprintf "ARG=%s\\0" "$@"\n')
             binary.chmod(0o755)
             env = {'PATH': '/usr/bin:/bin', 'GTK_THEME': 'HostTheme', 'LD_LIBRARY_PATH': '/host/lib',
-                   'XDG_DATA_HOME': '/host/data'}
+                   'XDG_DATA_HOME': '/host/data', 'ANIMEWALLPAPER_KONACHAN_ELECTRON': '/host/electron'}
             result = subprocess.check_output(['bash', str(root / 'AppRun'), 'with spaces', '--flag'], env=env)
             entries = result.decode().split('\0')
             values = dict(line.split('=', 1) for line in entries if '=' in line)
@@ -87,6 +131,8 @@ class LauncherTests(unittest.TestCase):
             self.assertNotIn('ANIMEWALLPAPER_DESKTOP_GIO_MODULE_DIR', values)
             self.assertEqual(values['GTK_THEME'], 'Adwaita:dark')
             self.assertEqual(values['PWD'], str(root / 'usr'))
+            self.assertEqual(values['ANIMEWALLPAPER_KONACHAN_ELECTRON'],
+                             str(root / electron_runtime.RELATIVE / 'launch'))
             self.assertTrue(values['LD_LIBRARY_PATH'].startswith(str(root)))
             self.assertIn('ARG=with spaces', entries)
             self.assertIn('ARG=--flag', entries)

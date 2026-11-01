@@ -1,0 +1,92 @@
+{
+  "date": "2026-11-01",
+  "title": "Konachan日期、投稿者及日周月年评分排行实现",
+  "status": "offline_and_native_synthetic_passed_live_challenge",
+  "candidate": {
+    "bytes": 28181848,
+    "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+    "sha256": "0a188afaf77cdde8daa77482ce2840d5e181ab36b60d2ac59af0578727c83065",
+    "version": "1.0.3"
+  },
+  "entry": "bash scripts/run-konachan-calendar-trial.sh",
+  "source_snapshot": ".tools/snapshots/2026-11-01-konachan-calendar-queries",
+  "daily_entry_unchanged": "bash scripts/run-konachan-app-window-trial.sh",
+  "implemented": [
+    "date ranges and uploader post lists in the same isolated web session",
+    "day/week/month/year score ranking with real paging",
+    "UTC created_at half-open bounds, missing-date/outlier/order/uploader rejection",
+    "source-specific API-only policy and rejection of API/offline misuse",
+    "uploader profile API refuses Konachan before HTTP; UI skips unsupported public identity",
+    "area/ratio sort controls and unsupported connection reset on site change"
+  ],
+  "closed": [
+    "tag completion",
+    "random",
+    "high definition and downloads",
+    "Konachan public account profile",
+    "account reads and writes"
+  ],
+  "official_syntax_source": "https://konachan.com/help/cheatsheet",
+  "checks": {
+    "frontend_tools": "18 groups passed",
+    "frontend_final_typecheck": "0 errors, 0 warnings",
+    "rust_default": "767 passed, 14 ignored",
+    "rust_all_features": "807 passed, 14 ignored",
+    "fmt": "passed",
+    "strict_clippy": "passed all targets all features",
+    "ordinary_release": "locked offline passed, no smoke/account-write features",
+    "host": "2 Python and 17 Node tests passed; timeout diagnostics contain fixed states only",
+    "native_local": {
+      "sandbox": {
+        "renderer_sandbox": true,
+        "no_new_privileges": true,
+        "seccomp_filter": true,
+        "separate_user_namespace": true
+      },
+      "visibility": {
+        "initial_window_visible": false,
+        "hidden_window": true,
+        "hidden_visibility": "visible",
+        "hidden_timers": 9,
+        "hidden_frames": 15,
+        "restored_window": true,
+        "restored_visibility": "visible"
+      }
+    },
+    "launcher": "binary checksum and busy-lock refusal passed; no GUI or site requests"
+  },
+  "live_read": {
+    "mode": "calendar",
+    "runtime": "existing system Electron43.8.6",
+    "first_step": "date:2024-02-29..2024-02-29",
+    "result": "challenge; paused; no usable rows",
+    "unreached": [
+      "day",
+      "week",
+      "month",
+      "year",
+      "ranking_page"
+    ],
+    "limitations": "No target deployment date/timezone/paging result acceptance or uploader live proof. No ordinary GUI acceptance. No automatic source requests after challenge, no accounts or writeback."
+  },
+  "source_sha256": {
+    "src-tauri/src/providers.rs": "b678d54793e0b66f1592dc63247a6a6885199a052e7d4e394597d03f267284e5",
+    "src-tauri/src/providers/konachan.rs": "48d6b253744f9138aa09178793b6aa60b4c184e2a59601ce50bc728ea00ffcce",
+    "src-tauri/src/providers/konachan/webpage_tests.rs": "4dfd7cb259258c9c04b20d2967eb371d8a6aeab87c475c887960d58a781d29d7",
+    "src-tauri/src/providers/uploader.rs": "3515c436624f59bf6a04a91c8fa9181f1a9cb57b8d4824afe5b11350c6095403",
+    "src-tauri/src/sites.rs": "f9463bb21bf6f0dc2edeabb0acfe60d1ecc38ac4f455d885ad392ed7e9c7f91e",
+    "src-tauri/src/site_access/electron_host.cjs": "74bdffc063f5f994b85afb3fc0197ee392188bfe2d9708f98a03bd7457806f8b",
+    "src/App.svelte": "e6dd978d0dd0c3e02736b812d9449967a3e410d6a365652624667da8e429af28",
+    "src/lib/fixtures/backend-contract.json": "073f8d2c36e47d671cda8e7f292c596ca77f1d0a3e35c2392ed99e85d6441afb"
+  },
+  "logs": [
+    ".tools/runtime/konachan-calendar-offline-final.log",
+    ".tools/runtime/konachan-calendar-typecheck-final.log",
+    ".tools/runtime/konachan-calendar-default.log",
+    ".tools/runtime/konachan-calendar-all.log",
+    ".tools/runtime/konachan-calendar-clippy.log",
+    ".tools/runtime/konachan-calendar-release-final.log",
+    ".tools/runtime/konachan-calendar-real.log",
+    ".tools/runtime/konachan-calendar-local.log"
+  ]
+}
