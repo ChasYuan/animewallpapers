@@ -146,7 +146,7 @@ export function readBinaryIdentity(binary, version) {
 
 /** 绑定本次全部前端输入；拒绝链接及超量目录，读取不触及凭据或运行数据。 */
 export function sourceSnapshot(root) {
-  const files = ['index.html','package.json','package-lock.json','src-tauri/Cargo.toml','src-tauri/tauri.conf.json',
+  const files = ['index.html','package.json','package-lock.json','backend/Cargo.toml','desktop/app.json',
     'vite.config.ts','scripts/release-info.mjs','scripts/verify_npm_provenance.mjs','scripts/audit_frontend_bundle.mjs'];
   let entries = 0, bytes = 0;
   const visit = (relative, depth) => {
@@ -200,7 +200,7 @@ export async function audit({output,binary}, root = ROOT) {
   requireValue(JSON.stringify(originalDist) === JSON.stringify(currentDist), 'dist_changed_during_audit');
   const lock = JSON.parse(readBounded(projectFile(root,'package-lock.json'),4 * 1024 * 1024));
   const packages = installedPackages(inventory,root,lock);
-  requireValue(['svelte','@tauri-apps/api'].every(name => packages.some(item => item.name === name && item.renderedModuleEntries > 0)), 'missing_application_runtime_modules');
+  requireValue(['svelte'].every(name => packages.some(item => item.name === name && item.renderedModuleEntries > 0)), 'missing_application_runtime_modules');
   const builder = { node:process.versions.node, packages:['vite','rolldown','@sveltejs/vite-plugin-svelte'].map(name => packageDeclaration(`node_modules/${name}`,root,lock)) };
   requireValue(JSON.stringify(before) === JSON.stringify(hashes()), 'audit_inputs_changed');
   if (identity) requireValue(sha256(readBounded(binary,256 * 1024 * 1024)) === identity.sha256, 'binary_changed_during_audit');

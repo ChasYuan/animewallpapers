@@ -1,0 +1,72 @@
+{
+  "date": "2026-11-03",
+  "title": "Rust目录中性命名与双站独立详情重开",
+  "status": "implemented_offline_passed_live_details_and_gui_pending",
+  "implementation": {
+    "rename": "src-tauri/ → backend/；更新活动构建、CI、脚本、测试、桌面宿主、文档及源码快照路径；历史Markdown只修正源码超链接，不改旧命令、摘要和JSON证据",
+    "retained_names": "backend/tauri.conf.json仍为旧外壳编译所需固定名配置；旧候选适配仍有调用。第三方Tauri许可证及历史发行记录按原身份保留；不声称Tauri依赖已退出",
+    "entry": "原LocalFavorites／ViewHistory → SavedPostViewer → reopen_saved_post → 同站/post/show/<ID>",
+    "reuse": "列表、补全及详情共用按站隔离的网页角色／队列；详情复用原RawPost元数据、标签类型、分级和媒体许可，不执行提取脚本，不进入业务API",
+    "bounds": "正安全整数ID、固定同站路径、无查询或片段；Rust核对DOM身份和单图响应。重复注册、非法JSON表达式、页面异常及分级不符均拒绝且保留原记录",
+    "persistent_login": false,
+    "business_api_fallback": false,
+    "cookie_export": false
+  },
+  "checks": {
+    "frontend_tools_groups": 19,
+    "rust_default": {
+      "passed": 785,
+      "ignored": 14
+    },
+    "fmt": "passed",
+    "strict_clippy": "passed; all-targets all-features -D warnings; existing vendor/glib warnings retained",
+    "desktop_debug": {
+      "worker_passed": 21,
+      "roles_passed": 9,
+      "skipped": 0
+    },
+    "vite_original_ui": "passed",
+    "legacy_cli": "tauri info recognized backend config",
+    "docs": "1313 local links checked; no missing files; generated index and diff whitespace checks passed",
+    "rust_all_features": {
+      "passed": 825,
+      "ignored": 14
+    },
+    "desktop_release": {
+      "worker_passed": 21,
+      "roles_passed": 9,
+      "skipped": 0
+    },
+    "ordinary_release": "passed; default features, locked offline, desktop-worker"
+  },
+  "unverified": [
+    "新Electron独立详情的两站部署投影与真实媒体；合成详情由既有列表样本派生，只证明解析及管道",
+    "普通GUI、实体输入与新框架短时测量：此前EPERM／session_unavailable边界保留，本轮本地浏览器工具明确禁用；用户暂不能协助，不作为独立开发前置",
+    "持久网页登录、账号、高清／下载和导入／恢复等其余迁移目标仍按TODO推进"
+  ],
+  "check_recovery": "初次Cargo任务发生共享target重叠，旧测试进程未找到被重建的集成可执行文件；丢弃该次结论，串行完整重跑默认组通过，后续Cargo检查串行",
+  "trial": {
+    "launcher": "bash scripts/run-electron-trial.sh",
+    "data": ".tools/electron-d1/",
+    "rollback": "正常退出后使用原正式包／冻结候选；不让旧程序打开试用库"
+  },
+  "source_snapshot": ".tools/snapshots/2026-11-03-backend-detail/",
+  "ordinary_build": {
+    ".tools/target/release/desktop-worker": {
+      "bytes": 14249912,
+      "sha256": "1b7ee5ff83f525f28fb61d5e4141041ef2c9dacab91415ef762e49ab931afe8d"
+    },
+    ".tools/electron-ui/index.html": {
+      "bytes": 474,
+      "sha256": "7ee29f59b3105b54a9d8ece1410e98fbc6a628f2795ecab0d1db739a9be2fd21"
+    },
+    "desktop/main.cjs": {
+      "bytes": 6604,
+      "sha256": "68c010351ffe2d0ead93839f2b5c48f06a7f412d8a2c71ccef681d5e8a898061"
+    },
+    "desktop/webpages.cjs": {
+      "bytes": 8178,
+      "sha256": "2c1d9baa964871084923f1aa5e32de556c04e06528b3dbbe4db906d7aa33b28c"
+    }
+  }
+}

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { invoke } from '@tauri-apps/api/core';
+  import { invoke, supportsDesktopAction } from './desktop';
   import { mutationCount } from './mutation-receipt';
   import type { LocalInteger, DownloadTask, DownloadRecovery, DownloadActivity, DownloadHistoryReview, DownloadPreference, Mode, ConnectionPreference, ReopenedPost } from './contracts';
   import { downloadPreferenceLabel, validDownloadPreference, validDirectoryPreferences } from './download-preference';
@@ -99,10 +99,11 @@
   let notice = $state('');
   let busy = $state(false);
   let listLoading = $state(false);
+  let activityKnown = $state(false);
   let historyReview = $state<DownloadHistoryReview | null>(null);
   const blocked = $derived(busy || historyReview !== null);
   // 读取失败时保留旧行供查看，但不能依据未确认的状态再次操作任务。
-  const taskActionsBlocked = $derived(blocked || !listReady || !!listError);
+  const taskActionsBlocked = $derived(blocked || !listReady || !!listError || !activityKnown);
   let recovery = $state<DownloadRecovery | null>(null);
   let activity = $state<DownloadActivity[]>([]);
   let closed = false;
@@ -131,10 +132,10 @@
       const [page, status, active] = await Promise.all([
         invoke<unknown>('get_download_tasks', { before: requestedBefore }),
         invoke<DownloadRecovery>('get_download_recovery').catch(() => null),
-        invoke<DownloadActivity[]>('get_download_activity').catch(() => []),
+        invoke<DownloadActivity[]>('get_download_activity').catch(() => null),
       ]);
       if (!validDownloadPage(page,requestedBefore)) throw {code:'download_list_invalid'};
-      if (!closed && current === revision) { items = page.items; next = page.nextBefore; recovery = status; activity = active; listReady = true; listError = ''; }
+      if (!closed && current === revision) { items = page.items; next = page.nextBefore; recovery = status; activityKnown = active !== null; activity = active ?? []; listReady = true; listError = ''; }
     } catch (cause) { if (!closed && current === revision) listError = downloadError(cause); }
     finally {
       if (current === revision) {
@@ -313,12 +314,13 @@
     </select>
   </label>
   {#if preference === null}<button data-action="reload-download-preference" disabled={blocked} onclick={() => { void loadPreference(); }}>{text.downloadPreferenceReload}</button>{/if}
+  {#if !activityKnown}<p role="status">{text.downloadActivityUnknown}</p>{/if}
   <p class="notice" role="status" data-status="download-recovery">{recoverySummary(recovery)}</p>
   <p class="directory" tabindex="-1" data-status="download-directory">{text.downloadDirectory}：{directoryKnown ? directory : text.downloadDirectoryUnknown}</p>
   <button data-action="choose-download-directory" disabled={blocked} onclick={() => { void changeDirectory(); }}>{text.downloadChooseDirectory}</button>
   <button data-action="default-download-directory" disabled={blocked} onclick={() => { void changeDirectory(true); }}>{text.downloadDefaultDirectory}</button>
   <button data-action="remember-download-directory" aria-pressed={directoryKnown ? remembered : undefined} disabled={blocked || !directoryKnown || !external} onclick={() => { void rememberDirectory(); }}>{directoryKnown && remembered ? text.downloadForgetDirectory : text.downloadRememberDirectory}</button>
-  <button data-action="open-download-directory" disabled={blocked || !directoryKnown} onclick={() => { void openDirectory(); }}>{text.downloadOpenDirectory}</button>
+  <button data-action="open-download-directory" title={supportsDesktopAction('open_download_directory') ? text.downloadOpenDirectory : text.desktopActionPending} disabled={blocked || !directoryKnown || !supportsDesktopAction('open_download_directory')} onclick={() => { void openDirectory(); }}>{text.downloadOpenDirectory}</button>
   {#if !directoryKnown}<button data-action="reload-download-directory" disabled={blocked} onclick={() => { void reloadDirectory(); }}>{text.downloadDirectoryReload}</button>{/if}
   </details>
   {#if busy}<p role="status" data-status="download-operation-pending">{text.downloadWorking}</p>{/if}
@@ -349,7 +351,7 @@
     {#if task.errorCode}<p class="notice" data-download-error={task.errorCode}>{downloadFailureHint(task)}</p>{/if}
     <div class="download-task-actions"><button data-action="verify-download" disabled={taskActionsBlocked} onclick={() => act(task, 'verify')}>{text.downloadVerify}</button>
     {#if canRetryDownload(task)}<button data-action="retry-download" disabled={taskActionsBlocked || mode === 'offline'} onclick={() => { void retry(task); }}>{text.downloadRetry}</button>{/if}
-    <button data-action="open-download-file" disabled={taskActionsBlocked || !canOpenDownload(task)} onclick={() => act(task, 'open')}>{text.downloadOpenFile}</button>
+    <button data-action="open-download-file" title={supportsDesktopAction('open_download_file') ? text.downloadOpenFile : text.desktopActionPending} disabled={taskActionsBlocked || !canOpenDownload(task) || !supportsDesktopAction('open_download_file')} onclick={() => act(task, 'open')}>{text.downloadOpenFile}</button>
     {#if task.state === 'transferring'}<button data-action="cancel-download" disabled={taskActionsBlocked} onclick={() => act(task, 'cancel')}>{text.downloadCancel}</button>{/if}</div>
   </li>{/each}</ol>
   <div class="actions"><button data-action="download-first-page" disabled={blocked || before === null} onclick={() => changePage(null)}>{text.downloadFirstPage}</button><button data-action="download-previous-page" disabled={blocked || cursors.length < 2} onclick={previousPage}>{text.previous}</button><button data-action="download-next-page" disabled={blocked || next === null || cursors.length >= 1000} onclick={() => changePage(next)}>{text.next}</button><button data-action="refresh-downloads" disabled={blocked || listLoading} onclick={() => { error = ''; void load(); }}>{text.refresh}</button></div>

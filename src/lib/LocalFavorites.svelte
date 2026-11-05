@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, onDestroy, untrack, tick } from 'svelte';
-  import { invoke } from '@tauri-apps/api/core';
+  import { invoke, supportsDesktopAction } from './desktop';
   import { mutationCount } from './mutation-receipt';
   import type { ImportReview, ExportReceipt, FavoriteExportDirectory, Rating, Site, LocalFavorite, LocalInteger } from './contracts';
   import { validateFavoritePage } from './local-integer';
@@ -340,7 +340,7 @@
     {/if}
   </section>
   <section class="favorite-export" aria-label={text.importFavorites}>
-    <label title={text.favoriteImportHint}>{text.importFavorites}<input data-setting="favorite-import-file" type="file" accept=".json,application/json" disabled={importBusy} onchange={chooseImport} /></label>
+    <label title={supportsDesktopAction('preview_favorite_import') ? text.favoriteImportHint : text.desktopActionPending}>{text.importFavorites}<input data-setting="favorite-import-file" type="file" accept=".json,application/json" disabled={importBusy || !supportsDesktopAction('preview_favorite_import')} onchange={chooseImport} /></label>
     {#if importBusy}<p role="status">{text.loading}</p>{/if}
     {#if importError}<p role="alert" tabindex="-1" class="error" data-status="favorite-import-error">{importError}</p>{/if}
     {#if importRetry}

@@ -1,0 +1,81 @@
+{
+  "date": "2026-11-03",
+  "title": "Electron本地快照、图片备份与隔离恢复演练",
+  "status": "implemented_offline_passed_native_pending",
+  "implementation": {
+    "entry": "原DatabaseSnapshots → 共用desktop桥接 → 原Storage快照／图片备份／恢复副本；不建立第二套业务实现。",
+    "paths": "Rust从独立数据根派生database-snapshots与recovery-profiles；UI仅提交原完整清单，不能指定根目录、文件路径或可执行文件。恢复副本沿用原应用标识，保存于独立试用目录。",
+    "safety": "不覆盖当前库或原图片；完整清单及摘要复核、8个快照／4个副本与原字节预算、后台单操作许可继续生效。图片备份仅使用Downloads授权目录；不包含Electron profile、Cookie或钱包。",
+    "failure": "创建回执未知后原UI刷新只读列表；不自动重发。清单过期、损坏、重复备份拒绝，当前数据及已发布副本保留。隔离演练撤销账号状态、暂停未决工作、清理临时副本。",
+    "system_open": "固定快照目录通过原Rust平台启动器与独立参数交给系统；单操作许可、失败可显式重试。测试替身只证明调用参数与失败恢复。",
+    "pending": "恢复窗口启动与下次启动选择尚未接入，UI禁用／提示，保留既有Tauri恢复入口及数据。副本创建不作为完整恢复验收。"
+  },
+  "checks": {
+    "frontend_tools_groups": 19,
+    "frontend": "svelte-check 0 errors 0 warnings；同一Svelte界面Vite production build通过",
+    "desktop_debug": {
+      "worker_passed": 54,
+      "roles_passed": 15,
+      "skipped": 0
+    },
+    "rust_default": {
+      "passed": 802,
+      "ignored": 16
+    },
+    "integration": "实际Rust管道覆盖双站同ID、快照清单变化拒绝、隔离演练／临时清理、空图片备份及重复拒绝、两类恢复副本、重启与损坏保留当前数据；系统打开使用临时xdg-open替身验证固定目录及显式失败重试，路径注入在协议层拒绝。",
+    "fixture_correction": "首次全特性回归中，新增测试错误预期未包含任务为0；夹具每站均保留一次同名冲突失败任务，实际2条应明确未包含。修正断言为2，生产逻辑未变；首次失败日志保留，最终结果以复验记录为准。",
+    "rust_all_features": {
+      "passed": 842,
+      "ignored": 16
+    },
+    "fmt": "passed",
+    "strict_clippy": "passed; all-targets all-features -D warnings; vendor/glib既有34项警告保留",
+    "nonempty_backup": "两站实际下载管理器合成JPEG：包含2条成功任务、明确未包含2条同名冲突失败任务；含图演练恢复2项并移除临时文件，恢复副本恢复2项并撤销会话。",
+    "docs": "本地链接、生成索引与git diff --check通过",
+    "ordinary_release": "not built; debug worker only; existing ordinary entry retained"
+  },
+  "unverified": [
+    "普通GUI的快照、原生系统处理器、恢复窗口与启动选择；此前EPERM／session_unavailable条件未变，本轮未重复受限启动。",
+    "D3持久登录与评分写回没有变化；无真实源站请求、账号操作、普通Release、安装依赖或宿主配置修改。"
+  ],
+  "logs": ".tools/validation/desktop-snapshots-2026-11-03/",
+  "source_snapshot": ".tools/snapshots/2026-11-03-desktop-snapshots-final/",
+  "artifacts": {
+    ".tools/target/debug/desktop-worker": {
+      "bytes": 337339888,
+      "sha256": "c71236f15c7a5c71a963a40c94d2f6c8cfb44bc01c6f73b423f7dfc49798f89a"
+    },
+    ".tools/electron-ui/index.html": {
+      "bytes": 474,
+      "sha256": "3d7d042c4cc8f09532518c722b5e900b48c8e92a82e6c27ad69ea8ff259b8a66"
+    },
+    "backend/src/desktop.rs": {
+      "bytes": 59546,
+      "sha256": "6bd7bccf67e284e7599dbfacece6494a4b09073950983d08014c4d2b6bc961a2"
+    },
+    "backend/src/desktop/download_tests.rs": {
+      "bytes": 20487,
+      "sha256": "5d6a8decd04aa0097cbe335c00032152dd5bb8bcd836f517a8ae4f9cde198228"
+    },
+    "desktop/worker.cjs": {
+      "bytes": 9304,
+      "sha256": "a16950de95f50e00e6f25ef25915d5c8798167dbd735d1129473c21369f3d9f1"
+    },
+    "desktop/preload.cjs": {
+      "bytes": 2923,
+      "sha256": "3e5cf362d689583f4957d9435e3985c27c103c09eba09ac71a168d942cb5fb5a"
+    },
+    "scripts/desktop-worker.test.cjs": {
+      "bytes": 119118,
+      "sha256": "13164d4025f57c43e52d8de34243794393fbabf48e4079d191663bf8e6c3e1c5"
+    },
+    "src/lib/DatabaseSnapshots.svelte": {
+      "bytes": 18316,
+      "sha256": "d70f09fb6e373feda8a8388bc8800f675f8b7f278b1cc6587e56dd69f3af5d93"
+    },
+    "src/lib/text.ts": {
+      "bytes": 74252,
+      "sha256": "633290f3620f96d9984277bcef0a2c9b508a2f1d30b2874463524b9cb5c1c842"
+    }
+  }
+}

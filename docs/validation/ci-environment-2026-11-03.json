@@ -1,0 +1,66 @@
+{
+  "date": "2026-11-03",
+  "title": "CI缺失Pillow与过期macOS作业修复",
+  "status": "local_validation_passed_remote_rerun_pending",
+  "remote_failure": {
+    "run_id": 41296246764,
+    "url": "https://github.com/ChasYuan/animewallpaper/actions/runs/41296246764",
+    "head_sha": "82b20ab64a7b3b4a5899567828217c7b3b86219f",
+    "created_at": "2026-11-01T10:09:45Z",
+    "ubuntu_job": 124817599602,
+    "ubuntu_error": "test:validation → RecoveryScaleTests → seed → from PIL import Image: ModuleNotFoundError: No module named PIL",
+    "macos_job": 124817599434,
+    "macos_error": "test:appimage → AppRun条件语法不兼容；/usr/bin/true非ELF导致text_digest返回None",
+    "later_steps": "两个作业均在Frontend checks and offline tests失败，Rust与Release步骤未执行。"
+  },
+  "fix": {
+    "dependencies": "scripts/requirements-ci.txt固定Pillow13.0.0；项目venv .tools/ci-python，--require-virtualenv与--only-binary=:all:；官方PyPI，不编译原生依赖。GitHub临时Ubuntu runner的现有apt步骤补python3-venv，确保创建venv所需的ensurepip可用；本机不执行该步骤。",
+    "cache": "pip仅使用.tools/pip-cache；PYTHONNOUSERSITE=1；GITHUB_PATH只在GitHub临时runner中指向venv。",
+    "scope": "依照2026-11-02已确定的Linux目标移除旧macos-26作业；Ubuntu24.04全部检查保留。没有将macOS失败记为通过，也没有跳过Linux AppImage检查。",
+    "preserved": "既有backend目录迁移路径、checkout/setup-node固定SHA、contents:read和persist-credentials:false保留。"
+  },
+  "local_environment": {
+    "python": "3.14.8",
+    "base_python": "/usr/bin/python3",
+    "venv": ".tools/ci-python",
+    "pillow": "13.0.0",
+    "pillow_import": "venv/lib/python3.14/site-packages/PIL/__init__.py",
+    "system_site_packages": false,
+    "user_site_enabled": false,
+    "venv_usage": "35MiB",
+    "cache_usage": "7.3MiB",
+    "system_changes": "未安装系统包、共享Python包或全局工具；未更改shell、默认工具链、系统服务；系统Pillow仍13.0.0 /usr/lib/python3.14/site-packages/PIL/__init__.py。",
+    "retained": "项目venv及缓存保留供复现；关闭检查进程后仅清理.tools/ci-python和.tools/pip-cache，不清其他环境。"
+  },
+  "checks": {
+    "pip_check": "passed",
+    "workflow": "既有PyYAML读取YAML；所有run段bash -n；只读权限、action40位SHA和安装步骤顺序核对通过。未额外安装YAML工具。",
+    "frontend_tools_groups": 19,
+    "desktop_worker": 56,
+    "webpage_roles": 15,
+    "appimage_tool_tests": 10,
+    "reused_rust": "Rust源码／依赖／工具链未变，复用desktop-recovery-selection-2026-11-03.json中的默认802／全特性842（各16忽略）、fmt与严格Clippy结果，不重复编译或构建普通Release。",
+    "docs": "本地链接、生成索引与git diff --check"
+  },
+  "sources": [
+    "https://pypi.org/project/pillow/13.0.0/",
+    "https://github.com/ChasYuan/animewallpaper/actions/runs/41296246764",
+    "https://packages.ubuntu.com/noble/python3-venv"
+  ],
+  "unverified": [
+    "修复未提交或推送；GitHub Ubuntu runner的新一轮全流程仍待修复进入远端后验证。",
+    "本地Python3.14不作为GitHub Ubuntu默认Python环境或完整原生Release的新验收证据。",
+    "本轮不运行GUI／真实站点、不执行宿主apt、不更改正式交付。"
+  ],
+  "logs": ".tools/validation/ci-environment-2026-11-03",
+  "artifacts": {
+    ".github/workflows/check.yml": {
+      "bytes": 3312,
+      "sha256": "1fe92d6c09507d640086f9a85ac460a19b7e169f20539cbc314a6952fdf4ac9a"
+    },
+    "scripts/requirements-ci.txt": {
+      "bytes": 98,
+      "sha256": "3249bd41ce9d619337659cafaa00b4be4dd26c540840498f36b5ae7f5bc484c5"
+    }
+  }
+}

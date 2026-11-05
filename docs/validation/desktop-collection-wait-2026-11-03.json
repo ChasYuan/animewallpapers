@@ -1,0 +1,50 @@
+{
+  "date": "2026-11-03",
+  "scope": "yande.re收藏慢读取与停止入口恢复",
+  "user_feedback": [
+    "窗口与yande.re登录正常，读取时显示0／读取中，截图显示普通操作禁用且底部控件未完全露出。",
+    "用户随后确认等待一段时间后读到收藏；应记为读取过慢，不记为收藏请求最终失败。实际耗时未提供，完整分页与取消仍未验。"
+  ],
+  "evidence": {
+    "regression_before": "新增正文就绪但isLoadingMainFrame持续true测试，旧逻辑复现timeout而非ready；原31项仍通过。",
+    "native_wait_probe": {
+      "topLevelDomReady": true,
+      "isLoadingMainFrame": true,
+      "isLoading": true,
+      "method": "同版43.8.6 Electron、临时profile、127.0.0.1合成页和未结束iframe，无真实账号或源站访问。"
+    },
+    "ui": "真实Electron渲染实际AccountRead、合成IPC，1000×760、700×500和1000×760页面150%缩放。进度停止按钮与页脚取消均可点击；页脚下边界分别721≤760、467≤500、455.33≤488，停止后重读按钮恢复。"
+  },
+  "changes": [
+    "每次导航监听正文dom-ready，不再等待慢资源结束后才提取；主文档切换重置，完成／取消释放监听，原URL／代次／DOM契约不放宽。",
+    "进度旁增加停止按钮，后台pending也显示停止；重开面板无原请求代次时使用新代次停止本站，保留账号及镜像。",
+    "页脚改为视口内bottom:0，不再向下移出可见范围；补首批0项等待说明。"
+  ],
+  "checks": {
+    "frontend": "svelte-check 0 errors／0 warnings，test:account-check与test:pagination通过。",
+    "desktop": "40项会话、85项真实worker／宿主、32项网页角色，共157项通过，0失败／跳过。新增首批0项、更新代次停止、迟到拒绝、保留身份及显式重试双站测试。",
+    "native_ui": "同版真实Electron的实际组件、合成IPC；验证呈现与停止接线，不替代真实源站。",
+    "release": "普通Release重建成功，375项清单通过loadLayout核验；Rust无变化，复用默认worker。",
+    "launch": "先前试用进程已退出，已通过审批重新启动最新普通Release，保持Chromium沙箱。窗口呈现、真实耗时与停止恢复待本轮反馈。"
+  },
+  "limits": [
+    "尚无修复后真实源站读取耗时或停止恢复反馈；不宣称已达到实际速度目标。",
+    "未删除首尾详情评分／身份／动态分页校验，仍有多次正常网页导航；不直接请求业务API。",
+    "未改Rust、共享IPC、依赖或数据库，未执行真实写回。持久会话仍关闭。",
+    "本机日志仍有既有Wayland/Vulkan提示；本地离线QA完成，不能外推为源站或随包完整GUI验收。"
+  ],
+  "official_sources": [
+    "https://www.electronjs.org/docs/latest/api/web-contents#event-dom-ready"
+  ],
+  "checkpoint": ".tools/snapshots/2026-11-03-desktop-collection-wait",
+  "qa_artifacts": ".tools/collection-ui-probe/（本轮离线呈现验证源文件／构建产物，无真实凭据）",
+  "identities": {
+    "desktop/webpages.cjs": "13fd5770df063d26475573fbb49c5bc204c07fa91ec76ed99382dc68202103a2",
+    "src/lib/AccountRead.svelte": "143818cac88d1574f8993ea40944081ad0b5491ea194f09b9ed04e9c077d1d60",
+    "src/lib/text.ts": "1242feb3952bb5f89460d3738f191c6790512c6759ca0b7c82a4971be5e1c369",
+    "scripts/desktop-webpages.test.cjs": "6c0a7d3767d6a4f54bb40b4e7781154d4948247484faa1608dfc48ced2d549c8",
+    "scripts/desktop-worker.test.cjs": "e1cc2b4bcd32b21ba882bdf0f1018598027bc916e0b04d71e01cb7ba8e8c0d7b",
+    ".tools/desktop-build-release.json": "bad439868a7b57059749bab8bddd300e57dba772bb0a0cc936fe21b1564e6454",
+    ".tools/target/release/desktop-worker": "b84a91dad91a1fe2d9200dfd634b88aa17bd9ce5920a3f77f4ca64a0fe86c757"
+  }
+}

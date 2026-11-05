@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
-  import { invoke } from '@tauri-apps/api/core';
+  import { invoke } from './desktop';
   import type { RecoveryProfile, RecoverySelectionReview, RecoverySelectionStatus } from './contracts';
   import { validSelectionStatus, validSelectionReview, validSelectionToken, selectionError, confirmSelection } from './recovery-selection';
   import { text } from './text';

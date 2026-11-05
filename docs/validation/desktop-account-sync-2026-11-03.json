@@ -1,0 +1,94 @@
+{
+  "date": "2026-11-03",
+  "title": "Electron双站同步记录与未决结果只读恢复",
+  "status": "implemented_offline_passed_native_and_deployment_pending",
+  "implementation": {
+    "entry": "原AccountRead及ViewerAccountScore → 原SyncHistory → get_account_sync_history／clear_account_sync_history／inspect_account_sync → 原AccountReader、AccountCollections和Storage。",
+    "history": "本地每页24条、全部／已确认／未决／单图筛选，按站点与稳定账号ID及会话隔离；安全整数外的操作ID使用十进制字符串，不使用浮点舍入。",
+    "cleanup": "仅清理原批已确认记录，许可按账号／会话／修订绑定并单次消费；新读取或核验使旧审阅失效。清理不触及未决、另一账号或源站状态，回执未知时原UI只读重载，不重发。",
+    "inspection": "同站固定详情前后核对稳定身份，复用webpage_account::read_post。目标一致为confirmed、已知基准仍在为retryRequired、其他明确评分为conflict、缺项为unknown；不将空映射当0，不授予发送许可。",
+    "cancellation": "复用原账号／队列代次、站点额度及取消；挑战／网络／布局保留队列，明确身份变化或退出撤权，迟到结果不能改旧账号或另一站。",
+    "bounds": "网页未决核验最长300秒、外层305秒／主进程320秒；旧传输保持20秒，拒绝零或大于300秒的预算。历史与清理保持本地32秒命令预算，未增加后台重试。",
+    "restart": "持久队列启动时submitting→unknown、pending→paused；重启先重新认证同一稳定账号，未决操作仅能显式只读核验，不自动重发。",
+    "compatibility": "旧Tauri／API／独立K宿主的未替代能力保留；新入口只调用共用网页详情，不回退旧传输。评分写回和持久登录仍未接入。"
+  },
+  "checks": {
+    "frontend_tools_groups": 19,
+    "frontend": "svelte-check 0 errors 0 warnings; original Svelte production UI build",
+    "fmt": "passed",
+    "strict_clippy": "passed; all-targets all-features -D warnings; vendor/glib existing 34 warnings retained",
+    "desktop_debug": {
+      "worker_passed": 53,
+      "roles_passed": 15,
+      "skipped": 0
+    },
+    "history": "双站／账号隔离、每页24条、未决／单图筛选、精确大整数ID、旧审阅失效和一次清理；历史／清理不发网页请求，重启重新认证后保留记录。",
+    "inspection": "目标3匹配为confirmed、明确2为conflict、基准1仍在为retryRequired、缺项为unknown；安全整数外的十进制ID核验／回执不丢精度，不安全数字在IPC层拒绝且不发网页请求。",
+    "failure_recovery": "挑战／网络／布局保留队列；取消／迟到结果不提交，身份变化撤权，另一站可独立核验；同一账号重连后显式只读恢复及worker重启后confirmed保留。",
+    "budget": "新增AccountCollections测试覆盖非法预算不读取、超时暂停但不写入、300秒预算下显式只读重试确认。",
+    "docs": "local links, generated validation index and git diff --check passed",
+    "rust_default": {
+      "passed": 802,
+      "ignored": 16
+    },
+    "rust_all_features": {
+      "passed": 842,
+      "ignored": 16
+    },
+    "ordinary_release": {
+      "worker_passed": 53,
+      "roles_passed": 15,
+      "skipped": 0,
+      "build": "default-feature locked offline desktop-worker and original Svelte production UI passed"
+    }
+  },
+  "unverified": [
+    "新增目标部署／真实账号的同步核验与普通GUI；临时旧队列和合成DOM配合实际Rust worker不能替代源站／桌面验收。",
+    "原生窗口、实体输入和新运行时短时资源测量；既有EPERM／session_unavailable条件未变，未重复启动或关闭沙箱。",
+    "真实评分写回／清除、缺项到0的证明、受保护持久登录／钱包及账号重启恢复仍未完成；本切片不执行源站写入。"
+  ],
+  "logs": ".tools/validation/desktop-account-sync-2026-11-03/",
+  "source_snapshot": ".tools/snapshots/2026-11-03-desktop-account-sync-final/",
+  "fixture_note": "Node同步Python夹具准备在当前工具沙箱下出现超时／EPERM；改为有界异步子进程，在已退出worker的临时库中播种合成旧队列，不增加产品播种接口。",
+  "scope": "本轮无真实源站账号请求／写入、业务数据清理、依赖安装、宿主配置变更、提交、推送或发布。",
+  "trial": {
+    "launcher": "bash scripts/run-electron-trial.sh",
+    "action": "本站官网登录 → 账号面板／详情个人评分 → 同步记录；可筛选／分页、显式核验未决或审阅清理已确认记录。无既有队列时显示空记录。",
+    "data": ".tools/electron-d1/data/",
+    "rollback": "正常退出后使用原正式AppImage或冻结候选，保留试用数据；旧程序不直接打开新库。"
+  },
+  "ordinary_build": {
+    ".tools/target/release/desktop-worker": {
+      "bytes": 16358088,
+      "sha256": "2af7207885a0ff244e140c5f16c3956b0ba5cab687ceb996527da6b4b855a6ba"
+    },
+    ".tools/electron-ui/index.html": {
+      "bytes": 474,
+      "sha256": "33f51e0ed2580394f74b64c6edbf23a0237803db7a047654fb4592a84f1a238c"
+    },
+    "desktop/main.cjs": {
+      "bytes": 7185,
+      "sha256": "e0ba4e6c6c41aa459554dc00f3412798c82201c0519a9e4b82fe0b38decdf072"
+    },
+    "desktop/worker.cjs": {
+      "bytes": 8935,
+      "sha256": "80607e66b6539cb893a011df8a54dc6275afa3f3282577c0a2a6842c9837df41"
+    },
+    "desktop/preload.cjs": {
+      "bytes": 2554,
+      "sha256": "5d7273430e3566f1e300e84eb3263ea1ca4c2133f94ff57f3b63775ebc396ae5"
+    },
+    "backend/src/desktop.rs": {
+      "bytes": 55368,
+      "sha256": "055fca232021c9c1f913ee1678acb810e6205b69493c85413d23a34765696719"
+    },
+    "backend/src/accounts/sync.rs": {
+      "bytes": 66869,
+      "sha256": "d739a8a895c2388cc59e4d74da1c4cdd0487afe9d5783fbee99e6e6b42f05284"
+    },
+    "backend/src/providers/account_read/inspection.rs": {
+      "bytes": 6010,
+      "sha256": "9880add87077274c6e3a993c663707d1eb45c210ad293f30f630590606b9187d"
+    }
+  }
+}

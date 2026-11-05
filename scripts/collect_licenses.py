@@ -17,7 +17,7 @@ def collect(project, metadata_path):
     nodes = {node["id"]: node for node in metadata["resolve"]["nodes"]}
     packages = {package["id"]: package for package in metadata["packages"]}
     root = metadata["resolve"]["root"]
-    if root is None or root not in nodes or packages[root]["manifest_path"] != str(project / "src-tauri/Cargo.toml"):
+    if root is None or root not in nodes or packages[root]["manifest_path"] != str(project / "backend/Cargo.toml"):
         raise ValueError("元数据不属于当前应用")
     selected, pending = set(), [root]
     while pending:
@@ -56,7 +56,7 @@ def collect(project, metadata_path):
         declared = manifest.get("license") if manifest else entry.get("license")
         node.append({"name": manifest.get("name", relative.split("node_modules/")[-1]) if manifest else relative.split("node_modules/")[-1], "version": entry["version"], "declared_license": declared, "evidence": "installed-package-manifest" if manifest else "lock-only", "manifest_sha256": digest(manifest_path) if manifest else None, "dev": entry.get("dev", False), "optional": entry.get("optional", False)})
     node.sort(key=lambda package: (package["name"], package["version"], package["evidence"]))
-    return {"schema_version": 1, "generated_on": datetime.now().astimezone().date().isoformat(), "scope": {"cargo": "x86_64-unknown-linux-gnu all-features resolved dependency closure including build/test dependencies", "npm": "all lock entries; installed manifests and uninstalled optional packages distinguished", "exclusions": ["system WebKitGTK/GTK/graphics libraries", "other-target Rust dependencies", "complete license texts and notices", "distribution license selection and legal review"]}, "inputs": {"cargo_lock_sha256": digest(project / "src-tauri/Cargo.lock"), "package_lock_sha256": digest(lock_path), "cargo_metadata_sha256": digest(metadata_path), "cargo_metadata_filename":metadata_path.name}, "application_declared_license": packages[root].get("license"), "cargo": rust, "npm": node}
+    return {"schema_version": 1, "generated_on": datetime.now().astimezone().date().isoformat(), "scope": {"cargo": "x86_64-unknown-linux-gnu all-features resolved dependency closure including build/test dependencies", "npm": "all lock entries; installed manifests and uninstalled optional packages distinguished", "exclusions": ["system WebKitGTK/GTK/graphics libraries", "other-target Rust dependencies", "complete license texts and notices", "distribution license selection and legal review"]}, "inputs": {"cargo_lock_sha256": digest(project / "backend/Cargo.lock"), "package_lock_sha256": digest(lock_path), "cargo_metadata_sha256": digest(metadata_path), "cargo_metadata_filename":metadata_path.name}, "application_declared_license": packages[root].get("license"), "cargo": rust, "npm": node}
 
 
 def render(report):

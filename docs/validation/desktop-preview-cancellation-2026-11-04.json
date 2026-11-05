@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-04",
+  "title": "Electron图片流取消与关闭额度恢复",
+  "status": "offline_passed_source_checkpoint_no_new_candidate",
+  "scope": "既有preview协议的打开、读取、取消及关闭生命周期；不变更Rust、IPC DTO、依赖或数据库",
+  "reproduction": {
+    "before": "两个新增宿主用例在修改前失败：已取消请求仍发open_preview；四个尚在打开的请求取消后，第五个仍进入worker（5而非4）。Rust MAX_STREAMS为4，宿主过早归还额度会继续挤占底层容量。",
+    "after": "提前取消直接499；取消后等待迟到打开，并只关闭一次流；关闭处理完成前保留四个并发额度。打开失败或关闭拒绝可释放额度，读取取消后的迟到错误不重复关闭或操作已关闭controller。"
+  },
+  "checks": {
+    "newRegressionTests": 3,
+    "frontendTools": {
+      "groups": 20,
+      "typecheck": "0 errors / 0 warnings"
+    },
+    "desktopPipe": {
+      "groups": [
+        14,
+        42,
+        106,
+        34
+      ],
+      "passed": 196,
+      "skipped": 0,
+      "worker": "existing default debug; Rust unchanged"
+    },
+    "syntax": "node --check desktop/main.cjs; node --check scripts/desktop-worker.test.cjs",
+    "log": ".tools/preview-lifecycle-offline.log"
+  },
+  "limits": [
+    "宿主测试运行生产main.cjs并使用worker替身；真实worker管道分别验证既有流与业务协议，不等于Electron原生图像加载／取消已实测",
+    "取消不新增底层打开中断命令；打开尚未返回时继续保留额度，沿用现有worker超时和退出边界",
+    "无普通Release或冻结候选更新；K通行、GUI和实际资源测量待验，无真实源站请求或账号写入"
+  ],
+  "files": [
+    {
+      "path": "desktop/main.cjs",
+      "sha256": "0ef120b75f2e124965958c0c31e12b75fd15f35014f36b306c07bdb325dc3feb"
+    },
+    {
+      "path": "scripts/desktop-worker.test.cjs",
+      "sha256": "9bcb667726d94c17cc4845b300333cf1c4a0bb9ce06484800e4d95b78b44777a"
+    }
+  ],
+  "sourceSnapshot": ".tools/snapshots/2026-11-04-preview-lifecycle"
+}

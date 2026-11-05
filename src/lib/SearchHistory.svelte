@@ -1,7 +1,7 @@
 <script lang="ts">
   import { siteCapability } from './capabilities.svelte.ts';
   import { onMount, onDestroy } from 'svelte';
-  import { invoke } from '@tauri-apps/api/core';
+  import { invoke } from './desktop';
   import type { HistoryPage, SearchHistory, SearchSpec, LocalInteger } from './contracts';
   import { validateHistoryPage } from './history-page';
   import { text } from './text';

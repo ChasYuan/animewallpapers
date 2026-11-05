@@ -1,0 +1,65 @@
+{
+  "date": "2026-11-05",
+  "title": "Konachan真实单图0→3→0同Session API写回与原状态恢复",
+  "status": "real_single_post_roundtrip_and_restore_confirmed",
+  "authorization": "用户明确同意本机输入测试账号，仅#410399，Safe且权威原分0才0→3→0，未知停止保留队列。",
+  "observed": {
+    "probe": "konachan_account_vote",
+    "site": "konachan",
+    "postId": 410399,
+    "expectedBase": 0,
+    "target": 3,
+    "stage": "done",
+    "kind": "ready",
+    "firstOutcome": "confirmed",
+    "restoreOutcome": "confirmed",
+    "restoreRequired": false,
+    "operationIds": [
+      1,
+      2
+    ],
+    "sameSession": true,
+    "dataRetained": true,
+    "dataDirectory": ".tools/validation/konachan-vote-nfk7cL",
+    "exitCode": 0,
+    "stderrSuppressed": true
+  },
+  "durableQueue": {
+    "operations": [
+      {
+        "operationId": 1,
+        "site": "konachan",
+        "postId": 410399,
+        "baseVote": 0,
+        "targetVote": 3,
+        "state": "confirmed"
+      },
+      {
+        "operationId": 2,
+        "site": "konachan",
+        "postId": 410399,
+        "baseVote": 3,
+        "targetVote": 0,
+        "state": "confirmed"
+      }
+    ],
+    "unresolved": 0,
+    "verification": "对独立试验数据库只读核对，未输出远端账号ID、名称或秘密。"
+  },
+  "build": {
+    "version": "1.0.3",
+    "sha256": "42323afc8d150ce90cf7f85a234fbdb296e04c3bcd1484038ac79339cad097fc",
+    "bytes": 186253456,
+    "features": [
+      "account-write"
+    ],
+    "ordinary": false
+  },
+  "limitations": [
+    "仅当前账号、Safe单图及0↔3；不代表1／2分、全部账号、并发或长期授权契约。",
+    "验证使用受控入口与原业务协调器；普通GUI与普通K写回仍未开放，不把受控结果冒记普通GUI验收。",
+    "未模拟真实挑战中断后的补偿操作；本轮恢复已完成，无需人工恢复。"
+  ],
+  "initialInputHandoff": "首个终端在输入前退出，无业务数据库／写回结果；重新打开保留提示的终端后完成本轮。",
+  "credentials": "仅本机隐藏终端输入及匿名管道；不记住登录，不复制到证据。"
+}

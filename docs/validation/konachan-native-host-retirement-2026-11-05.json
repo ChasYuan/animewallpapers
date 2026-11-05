@@ -1,0 +1,107 @@
+{
+  "date": "2026-11-05",
+  "title": "旧Konachan原生宿主及Rust原生网页传输退役",
+  "status": "native_host_retired_offline_and_source_gui_confirmed",
+  "changes": [
+    "删除providers/konachan/native.rs、原生宿主electron_host.cjs、DOM提取脚本及专属Scratch／CancelSlot、旧原生probe示例与专属启动诊断／测试。",
+    "删除Rust原生账号login／read_page／submit及native_epoch；移除账号取消／退出／异常恢复和Tauri退出中旧原生进程操作。",
+    "旧Tauri K登录／按ID／补全等入口不能启动进程，提示统一Electron API入口；旧网页列表传输明确失败，不进入Rust HTTP替代。",
+    "共用browser_role只保留站点、窗口与Session安全，删除snapshot／voteControl／sameTarget；Electron API／JPEG、账号许可、持久队列、钱包及数据迁移不变。",
+    "移除旧UI原生结束会话按钮及文案，保留Electron关闭验证窗口；冻结旧二进制含自身旧宿主，不改旧包／用户数据。",
+    "Rust desktop.rs非API HTML协调、webpage_account／identity等解析契约和旧Tauri外壳仍保留，属于剩余兼容退役范围。"
+  ],
+  "checks": {
+    "frontendGroups": 13,
+    "toolGroups": 6,
+    "typeErrors": 0,
+    "typeWarnings": 0,
+    "rustDefault": {
+      "passed": 822,
+      "ignored": 17,
+      "filtered": 6
+    },
+    "rustAllFeatures": {
+      "passed": 862,
+      "ignored": 17,
+      "filtered": 6
+    },
+    "fmt": "passed",
+    "strictClippy": "passed",
+    "sessionBoundaryTests": {
+      "passed": 49,
+      "skipped": 0
+    },
+    "rustRestriction": "复用已确认的沙箱回环端口限制，仅过滤desktop::account_api_tests六项，不计通过。",
+    "fullOfflineInitialFailure": "原Session边界用例仍调用已删除snapshot，已移除该专属断言并保留固定API导航／暂停边界；修复后49项通过，等待新worker完整工具复验。",
+    "sourceRequestsByAgent": 0,
+    "realWritesByAgent": 0,
+    "controlledWorkerSynthetic": {
+      "passed": 2,
+      "skipped": 0,
+      "realNetworkRequests": 0
+    },
+    "fullOfflineGroups": 19,
+    "actualNewDebugWorkerDesktopJavaScript": {
+      "passed": 244,
+      "skipped": 0
+    }
+  },
+  "delivery": {
+    "sourceLaunch": "bash scripts/run-electron-trial.sh",
+    "readOnlyLaunch": "bash scripts/run-electron-trial.sh --konachan-read-only",
+    "data": ".tools/electron-d1/",
+    "release": {
+      "sha256": "5e2e9c0b74a8eef2bcb7856368f36469989512c67130375676c93c3477c6484b",
+      "bytes": 17348632,
+      "sourceLayoutFiles": 378
+    },
+    "debug": {
+      "sha256": "f4e4172ec70656770b8f753b1af21f4cb3f8e956fb91643b68e39b48139171a3",
+      "bytes": 182103680,
+      "sourceLayoutFiles": 378
+    },
+    "newPackageCreated": false,
+    "gui": "用户确认5e2e9c0b的K账号进入、读取及明确退出／重连均正常",
+    "browserPolicySha256": "b7321fe49bff2d82a56b8b3acda0dd7c363794dcbb98dfed6561f53a05911752"
+  },
+  "limits": [
+    "未宣称Rust所有HTML兼容／Tauri已经退出；当前普通API能力与旧包回退保留。",
+    "旧原生宿主专属测试组随源码退役移除，不以保留无调用实现维持测试数；共用会话／安全组保留。",
+    "本轮5e2e9c0b普通只读账号进入／搜索／翻页／详情评分及明确退出／重新连接已获用户确认，其余GUI边界仍未扩大。",
+    "无新增数据库迁移、真实评分或旧队列重放；未提交／推送／合并／发布。"
+  ],
+  "sourceGui": {
+    "worker": "5e2e9c0b",
+    "launch": "bash scripts/run-electron-trial.sh --konachan-read-only",
+    "userFeedback": "账号进入、读取及退出重连均正常",
+    "confirmed": [
+      "K账号进入",
+      "搜索／翻页",
+      "详情个人评分刷新",
+      "明确退出后重新连接"
+    ],
+    "localQueue": {
+      "postId": 410399,
+      "operations": [
+        {
+          "operationId": 1,
+          "baseVote": 0,
+          "targetVote": 3,
+          "state": "confirmed"
+        },
+        {
+          "operationId": 2,
+          "baseVote": 3,
+          "targetVote": 0,
+          "state": "confirmed"
+        }
+      ],
+      "newSubmissions": 0,
+      "unresolvedForPost": 0
+    },
+    "limits": [
+      "未进行新worker真实评分，不外推真实写入／未知／冲突或异常退出GUI",
+      "不外推新随包或跨账号／Y在线会话隔离GUI"
+    ]
+  }
+}

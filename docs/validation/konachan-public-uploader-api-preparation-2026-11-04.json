@@ -1,0 +1,84 @@
+{
+  "date": "2026-11-04",
+  "title": "Konachan公开投稿者API受控接线与历史同图GUI确认",
+  "status": "source_prepared_offline_passed_target_contract_pending",
+  "userDecision": "继续K；Y人工验证延后；用户暂无法继续协助人工验证。继续独立实现与离线检查，不新增人工请求。",
+  "guiFeedback": {
+    "candidate": "502b3fef",
+    "newConfirmation": "从图片查看历史打开也是同一张图，正常。",
+    "scope": "补齐历史按ID重开反馈；不外推官网验证恢复、取消、身份、写回或资源采样。"
+  },
+  "contract": {
+    "source": "https://konachan.com/help/api#users",
+    "observed": "官网说明公开用户可按name查询，JSON使用.json后缀。没有给出完整字段，也不证明当前Session通行。",
+    "targetRead": "检索工具单次公开user.json读取不可用；未重试、未使用用户profile、未发送账号写入。",
+    "missing": [
+      "目标K Session的真实JSON字段与精确名称样本",
+      "普通投稿者入口GUI"
+    ]
+  },
+  "implementation": {
+    "scope": "仅受控宿主诊断probe_session_uploader，不在主界面COMMANDS白名单；普通get_uploader_profile保持原兼容入口，未切换未验API。",
+    "route": "仅Konachan固定HTTPS GET /user.json，字面name且UTF8最多128字节，limit固定100，无其他参数、凭据、写方法或重定向。",
+    "body": "主进程、同Session隔离世界1002、回执均限制65536字节；Rust复用原公开Profile解析器、精确名称匹配和解析槽。",
+    "lifecycle": "复用既有Webpages事件／取消／迟到、SessionApi额度及暂停，不增加第二套HTTP；Y只抽取同一固定API地址构造，无业务路径变化。",
+    "result": "只返回site、matched及identityVerified=false，不发布姓名／ID／正文或账号许可。",
+    "probe": "既有四项读取诊断显式附加--uploader-api时才增加首项公开资料，共最多5次元数据读取，首错停止且释放详情令牌；没有自动执行。"
+  },
+  "checks": {
+    "frontendGroups": 13,
+    "toolGroups": 7,
+    "totalFrontendToolGroups": 20,
+    "typecheck": "0 errors / 0 warnings",
+    "desktopPipe": {
+      "passed": 227,
+      "failed": 0,
+      "skipped": 0,
+      "breakdown": {
+        "sessionApi": 15,
+        "isolatedWorld": 11,
+        "nativeBody": 8,
+        "desktopSession": 46,
+        "desktopWorker": 112,
+        "desktopWebpages": 35
+      }
+    },
+    "rustDefault": {
+      "passed": 817,
+      "failed": 0,
+      "ignored": 17,
+      "filteredSandboxLoopback": 6
+    },
+    "rustAllFeatures": {
+      "passed": 857,
+      "failed": 0,
+      "ignored": 17,
+      "filteredSandboxLoopback": 6
+    },
+    "fmtAndStrictClippy": "通过；保留既有vendor glib警告，未修改vendor。",
+    "debugLayout": {
+      "version": "1.0.3",
+      "files": 381,
+      "workerBytes": 181299128,
+      "workerSha256": "327f1a63d381e7c9dba7d668df478632ccecbb980c9368cc81375b25b9b42e40"
+    },
+    "logs": [
+      ".tools/runtime/k-uploader-frontend-2026-11-04.log",
+      ".tools/runtime/k-uploader-tools-2026-11-04.log",
+      ".tools/runtime/k-uploader-rust-default-2026-11-04.log",
+      ".tools/runtime/k-uploader-rust-features-2026-11-04.log",
+      ".tools/runtime/k-uploader-clippy-2026-11-04.log",
+      ".tools/runtime/k-uploader-debug-layout-2026-11-04.log"
+    ]
+  },
+  "delivery": {
+    "newRelease": false,
+    "existingCandidate": "502b3fef随包目录未改写；新源码不冒充包内能力。",
+    "sourceSnapshot": ".tools/snapshots/2026-11-04-k-public-uploader-api-prepare"
+  },
+  "limits": [
+    "新公开资料API尚无目标Session／GUI通过证据，不切普通入口；不把官网说明或合成测试当作目标部署契约。",
+    "6项既有desktop::account_api_tests沿用已确认的沙箱loopback绑定限制，本轮过滤而未冒记通过。",
+    "未新增账号身份、收藏／评分写回、K安全登录恢复或Y人工验证证据。"
+  ]
+}

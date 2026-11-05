@@ -16,8 +16,8 @@ class VendorTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory(prefix='animewallpaper-vendor-')
         self.addCleanup(temporary.cleanup)
         self.project = Path(temporary.name)
-        self.vendor = self.project / 'src-tauri/vendor'
-        shutil.copytree(PROJECT / 'src-tauri/vendor', self.vendor)
+        self.vendor = self.project / 'backend/vendor'
+        shutil.copytree(PROJECT / 'backend/vendor', self.vendor)
         self.root = self.vendor / 'glib'
 
     def test_exact_patch_and_public_identity_are_bound(self):
@@ -45,7 +45,7 @@ class VendorTests(unittest.TestCase):
         path.write_bytes(path.read_bytes() + b'\n// unrelated change\n')
         with self.assertRaisesRegex(ValueError, 'original_files_changed'):
             verify(self.project)
-        shutil.copyfile(PROJECT / 'src-tauri/vendor/glib/src/lib.rs', path)
+        shutil.copyfile(PROJECT / 'backend/vendor/glib/src/lib.rs', path)
         (self.root / 'extra.rs').write_text('// extra\n')
         with self.assertRaisesRegex(ValueError, 'original_files_changed'):
             verify(self.project)
@@ -53,11 +53,11 @@ class VendorTests(unittest.TestCase):
     def test_license_symlink_and_origin_change_are_rejected(self):
         path = self.root / 'LICENSE'
         path.unlink()
-        path.symlink_to(PROJECT / 'src-tauri/vendor/glib/LICENSE')
+        path.symlink_to(PROJECT / 'backend/vendor/glib/LICENSE')
         with self.assertRaisesRegex(ValueError, 'unsafe_file'):
             verify(self.project)
         path.unlink()
-        shutil.copyfile(PROJECT / 'src-tauri/vendor/glib/LICENSE', path)
+        shutil.copyfile(PROJECT / 'backend/vendor/glib/LICENSE', path)
         provenance_path = self.vendor / 'glib-provenance.json'
         provenance = json.loads(provenance_path.read_text())
         provenance['crate_sha256'] = '0' * 64

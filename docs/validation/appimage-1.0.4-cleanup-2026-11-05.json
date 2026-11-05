@@ -1,0 +1,57 @@
+{
+  "date": "2026-11-05",
+  "before_free_bytes": 368984797184,
+  "podman_reclaimed_report": "11.62GB",
+  "protected": [
+    "business databases/profiles/credentials/downloads",
+    "current toolchains and Electron runtime",
+    "current desktop workers/build manifests",
+    "before-api and final source checkpoints"
+  ],
+  "after_free_bytes": 405632786432,
+  "filesystem_free_increase_bytes": 36647989248,
+  "logical_removed_bytes": 101324888320,
+  "categories": {
+    "old release": {
+      "paths": 3,
+      "logical_bytes": 1534882593
+    },
+    "superseded desktop package": {
+      "paths": 9,
+      "logical_bytes": 3167546029
+    },
+    "obsolete build cache/package": {
+      "paths": 6,
+      "logical_bytes": 3933302641
+    },
+    "rebuildable Cargo cache": {
+      "paths": 13,
+      "logical_bytes": 58045709618
+    },
+    "retired Tauri output": {
+      "paths": 12,
+      "logical_bytes": 2326857860
+    },
+    "redundant source-only checkpoint": {
+      "paths": 175,
+      "logical_bytes": 1196308852
+    },
+    "superseded diagnostic executable": {
+      "paths": 3066,
+      "logical_bytes": 26205770186
+    },
+    "obsolete isolated build dependencies/package copies": {
+      "paths": 10,
+      "logical_bytes": 4513080830
+    },
+    "superseded program-only archives": {
+      "paths": 34,
+      "logical_bytes": 401429711
+    }
+  },
+  "source_checkpoints_retained": [
+    ".tools/snapshots/2026-11-05-before-api-tauri-retirement",
+    ".tools/snapshots/2026-11-05-dual-api-1.0.4-final"
+  ],
+  "measurement_note": "逻辑文件字节与实际可用空间不同，受压缩／硬链接／文件系统计费影响；可用空间增量为本次操作窗口实测，不作为逐项相加回收量。"
+}

@@ -1,0 +1,117 @@
+{
+  "date": "2026-11-03",
+  "title": "未决评分先只读核验：能力回执、详情保护与普通候选",
+  "status": "superseded_by_fixed_candidate_with_manual_write_pass",
+  "implementation": {
+    "availability": "新增readbackRequired，只对当前站点／稳定账号／图片的submitting和unknown返回；使用既有索引和EXISTS查询，不受同步记录首24项分页遮挡。pending／paused保持原目标合并和新明确审阅语义。",
+    "review": "评分审阅在网络读取前检查同一持久状态；未知提交返回sync_unresolved，不产生新的读／写请求。确认入队时的原保护保留。",
+    "viewer": "确认开始即清除旧评分并暂时阻断星级；丢回执、错误、取消或非confirmed不恢复星级。同步记录仍可只读核验，刷新本地能力后才恢复新的明确操作；重开详情由后端持久状态复核。",
+    "storage": "仅增加既有存储actor内部只读动作；复用sync_operations_post索引，无迁移、依赖或秘密持久化变化。"
+  },
+  "checks": {
+    "storageGate": {
+      "passed": 1,
+      "coverage": "30条旧冲突后的未知项不被分页遮挡；站点／账号／图片隔离、失效会话拒绝、状态迁移和只读不改变记录"
+    },
+    "apiIntegration": {
+      "passed": 5,
+      "coverage": "未知提交重建后能力受限、审阅不发HTTP，其他图片不受阻；确认或只读得到retryRequired后恢复，换账号隔离"
+    },
+    "frontendAndTools": {
+      "groups": 20,
+      "passed": true
+    },
+    "rustDefault": {
+      "passed": 823,
+      "failed": 0,
+      "ignored": 16
+    },
+    "rustAllFeatures": {
+      "passed": 863,
+      "failed": 0,
+      "ignored": 16
+    },
+    "fmt": true,
+    "strictClippy": true,
+    "releaseDesktop": {
+      "groups": 4,
+      "passed": 175,
+      "failed": 0,
+      "skipped": 0,
+      "workerTests": 92
+    }
+  },
+  "delivery": {
+    "trigger": "为yande.re真实账号登录／收藏读取／个人评分显示的手动验收准备普通Release；不因单独源码检查点自动出包。",
+    "directory": ".tools/desktop-packages/animewallpapers-yandere-api-2026-11-03",
+    "data": "${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/；与此前独立随包候选共用标识，不同时运行；不导入正式／工作区数据。",
+    "runtime": "复用锁定Electron43.8.6归档及既有CookieEncryption启用副本策略；不安装系统依赖、不关闭沙箱、不解锁持久会话。",
+    "release": {
+      "sha256": "c8b8b4bcab92a0251b89c1894f53a3e3a195e2a677e511fe6f3e4adc19dd8d20",
+      "bytes": 18763112,
+      "version": "1.0.3",
+      "files": 379,
+      "workerIdentityPreflightPassed": true
+    },
+    "files": 144,
+    "checksumsPassed": true,
+    "packageLayoutPassed": true,
+    "copiedWorkerIdentityPassed": true,
+    "sha256sumsSha256": "596418281c021306b7e0a168a2338debc293b7fd668469471442b324c8f5f501",
+    "distributionManifestSha256": "d17505221d87fe045f861590a3e0b5085684727afa43b8abe2b407b41fd70df0"
+  },
+  "manual": {
+    "status": "read_feedback_and_open_failure_retained_write_completed_on_fixed_candidate",
+    "scope": "用户自行登录yande.re、确认身份、读取前两页／续读／停止后重读、查看已知个人评分；不点击星级或清除评分。",
+    "writeAuthorization": {
+      "status": "completed_on_fixed_candidate",
+      "operator": "用户在普通候选GUI中手动执行",
+      "candidate": "c8b8b4bc",
+      "account": "本候选中已由用户核对身份的当前yande.re账号，不记录凭据",
+      "postId": 1271998,
+      "originalVote": 0,
+      "targets": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "restoreVote": 0,
+      "userConsent": "1271998，当前评分0 ，同意测试",
+      "boundary": "每次保存后重新只读读取核对；3星核对源站收藏标识，0恢复原状态；异常／未知结果即停，先只读核验，不重复提交",
+      "result": "用户反馈主列表、打开及1→2→3→0均正常，已恢复0",
+      "resumedCandidate": "1d63fae2",
+      "originalAttempt": "c8b8b4bc按ID未打开，评分尚未开始；其失败记录保留"
+    },
+    "readFeedback": {
+      "date": "2026-11-03",
+      "source": "用户对本普通候选手动验收的回复",
+      "verbatim": "登录、收藏和评分读取均正常",
+      "acceptedScope": [
+        "yande.re登录与身份核对",
+        "收藏读取",
+        "个人评分读取的普通GUI路径"
+      ],
+      "notMeasured": [
+        "具体条目数与页码轨迹",
+        "各评分值的覆盖分布",
+        "耗时与CPU／PSS",
+        "故障与未知结果恢复的实体交互"
+      ]
+    },
+    "openFailure": {
+      "postId": 1271998,
+      "error": "请求已被新的查询替代",
+      "scope": "用户后续截图显示主列表克隆错误及0项；不把之前概括的读取正常反馈外推主列表／按ID打开",
+      "followup": "desktop-open-id-fix-2026-11-03.json"
+    }
+  },
+  "limits": [
+    "用户已报告本候选登录、收藏及个人评分读取GUI正常；未逐项实测全部实体交互与故障恢复，不能由该反馈外推完整GUI／全部评分值覆盖",
+    "图片1271998的专项写回已在1d63fae2由用户确认正常并恢复0，c8b8b4bc按ID失败保留；媒体、短时资源测量、钱包与有效登录重启无新增通过证据",
+    "记住登录门控关闭；Konachan同Session API挑战条件未变，未重复探测",
+    "不提交／推送／公开发布，不替换旧独立冻结候选或正式包，不迁移业务数据"
+  ],
+  "snapshot": ".tools/snapshots/2026-11-03-yandere-readback-trial",
+  "snapshotScope": "上述快照保存普通候选交付时的源码检查点；本次仅追加用户反馈与待办文档，不修改候选字节。"
+}

@@ -1,0 +1,89 @@
+{
+  "date": "2026-11-03",
+  "title": "统一Electron构建、独立目录交付与旧查询恢复",
+  "status": "packaged_offline_passed_native_gui_and_deployment_pending",
+  "scope": "本机Linux x86_64独立候选；用户要求统一交付触发一次配套普通Release。不公开发布、不安装全局工具、不迁移或覆盖旧数据，不执行真实账号请求或写入。",
+  "implementation": {
+    "consistency": "build_desktop.py按debug／release构建原Svelte界面及默认配置worker。清单绑定前端／宿主／Rust源码、锁、vendor及产物摘要；启动前核验，并以get_running_build核对实际加载的worker版本和摘要，拒绝混用旧程序、部分构建、额外资源或被其他特性覆盖的worker。",
+    "budgets": "desktop/protocol.json供Rust及JS共用。补齐评分读取、镜像／同步核验、审阅的网页等待：Rust315秒／父端320秒，普通本地30／32秒。实际管道覆盖延迟31秒的读取与审阅成功，避免30秒外层提前截断。",
+    "ci": "CI显式构建默认配置debug worker并设置DESKTOP_WORKER_BINARY运行真实管道；不再只跑缺二进制时跳过的协议替身。GitHub远端未运行，未提交／推送。 默认Release步骤改为统一Electron构建及清单，旧Tauri构建工具保留但不重复跑整套旧外壳Release。",
+    "legacy": "旧Recent／Calendar保持原值、原书签与默认主页不变。增加明确另开UTC上传时段评分排行的操作并说明+09:00／近期选图差异，允许另存新书签；不是等价迁移或旧热门契约完成。投稿者列表可用，公开ID未接时明示限制。",
+    "redundancy": "共享超时配置替代两端分类，交付复用原Electron档案校验、document_materials／source_materials与许可／源码工具；STATUS汇总现状、TODO单列手动验证，修正过期架构／使用／隐私／恢复说明。仍有旧生产调用的Tauri／API／独立K宿主保留，理由及退役条件写入DEVELOPMENT_REVIEW。"
+  },
+  "delivery": {
+    "directory": ".tools/desktop-packages/animewallpapers-electron-2026-11-03/",
+    "entry": ".tools/desktop-packages/animewallpapers-electron-2026-11-03/animewallpapers",
+    "title": "animewallpapers · Electron 网页试用",
+    "version": "1.0.3（候选身份，不是正式1.0.4）",
+    "worker": {
+      "bytes": 17393632,
+      "sha256": "f9f205594a533be6c569848bfcbbe6078fd13c0acd04e8d46dd2acefb60a7a6c",
+      "version": "1.0.3"
+    },
+    "runtime": {
+      "electron": "43.8.6",
+      "node": "24.22.1",
+      "packaged": true,
+      "version": "1.0.3"
+    },
+    "cookie_encryption": true,
+    "remember_login": false,
+    "files": 138,
+    "checksums_sha256": "65f9cfdd92ec1f3a2bd65507e91bb0686240ccddc10460aa7a322dc679ef901e",
+    "app_manifest_sha256": "a3bdb89457991936f21cd8535379af97604d3dacb2cf6185e6c1e9b4095fe22a",
+    "workspace_manifest_sha256": "447420d985826e1a95b427dbe0294e9856d94d8fcfe65782fe1478ba4e619503",
+    "data": "${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/{data,profile,recovery-ui}",
+    "rollback": "正常退出后使用原正式AppImage或冻结候选；保留新数据，不让旧程序原地打开新库，不自动导入工作区.tools/electron-d1。",
+    "requirements": "附带锁定Electron，无需全局Electron／Node或源码目录；Rust worker及Electron当前机器ldd依赖均无not found，记录于native-requirements.txt。未复制系统库，不是Ubuntu基线AppImage或其他Linux发行版验收。"
+  },
+  "checks": {
+    "frontend_tools_groups": 20,
+    "type_check": "0 errors, 0 warnings",
+    "fmt": "passed",
+    "strict_clippy": "all-targets all-features -D warnings passed; existing vendor/glib warnings retained",
+    "rust_default": {
+      "passed": 805,
+      "ignored": 16
+    },
+    "rust_all_features": {
+      "passed": 845,
+      "ignored": 16
+    },
+    "desktop_debug": {
+      "worker_passed": 69,
+      "roles_passed": 16,
+      "skipped": 0
+    },
+    "desktop_release": {
+      "worker_passed": 69,
+      "roles_passed": 16,
+      "skipped": 0
+    },
+    "delivery_unit": {
+      "node_passed": 3,
+      "python_passed": 2
+    },
+    "ordinary_release": "default features worker and same Svelte UI passed; one ordinary Release build for explicit unified delivery",
+    "package": "138 files SHA256SUMS passed; original Electron archive and all runtime file hashes／modes verified, CookieEncryption single-byte change checked",
+    "relocation": "实际移动候选目录后，用其自带Electron Node模式核验布局；Electron43.8.6／Node24.22.1。未启动GUI或访问网站。",
+    "packaged_worker": "使用随包Electron Node模式及随包Worker模块启动包内Rust，核对运行映像摘要、设置和默认0／1／2／3范围；临时数据已清理。此项不是普通GUI验收。",
+    "licenses": "Current Cargo339／npm86, current-lock Sigstore provenance and publish signatures verified; license index／original texts binding rechecked, necessary 132-file third-party source archive prepared. Two installed text-missing and 35 uninstalled entries retained as limitations.",
+    "docs": "changed document links／anchors, generated validation index and git diff --check"
+  },
+  "unverified_manual": [
+    "双站普通GUI／真实媒体／详情／收藏分页／挑战，Konachan JPEG仍单列。",
+    "持久实现完成后的真实钱包、profile落盘、登录重启／退出／切账号。",
+    "网页提交接入且专门授权后的真实评分／收藏操作与原值恢复。",
+    "目录对话框、系统打开、下载重启、导入导出、恢复窗口及实体输入／高DPI。",
+    "随包GUI／沙箱／父子生命周期、升级／独立回退及新框架短时测量，不追加长期采样。"
+  ],
+  "remaining_implementation": [
+    "受保护持久会话及启动身份恢复、持久退出禁用状态；本轮未开放persist分区。",
+    "双站网页固定评分控件提交／权威读回，未评分／清零证明、队列提交及未知／冲突恢复接线。",
+    "旧热门等价网页语义与投稿者公开ID网页契约；公开页面工具读取失败，未用上游或旧API证据冒充目标部署。",
+    "替代与恢复验收后退役仍有调用的Tauri、业务API、旧密码登录及独立K专属代码；正式数据切换与最终发行材料。"
+  ],
+  "environment": "无宿主安装／配置修改。复用现有Node／Rust环境；npm12.2.1／sigstore5.0.0仅读，官方元数据经审批写入项目专属.tools/runtime/sigstore-tuf-desktop-delivery-2026-11-03，新核验回执单独归档，旧回执不变。",
+  "logs": ".tools/validation/desktop-delivery-2026-11-03/",
+  "source_snapshot": ".tools/snapshots/2026-11-03-desktop-delivery-final/"
+}

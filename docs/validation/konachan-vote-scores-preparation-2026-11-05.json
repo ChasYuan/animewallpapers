@@ -1,0 +1,185 @@
+{
+  "date": "2026-11-05",
+  "title": "Konachan单图1／2分API写回受控准备",
+  "status": "real_first_submission_failed_remote_zero_confirmed_read_only_queue_paused",
+  "implementation": [
+    "独立account-write二进制与显式1-2模式，只允许0→1、1→2、2→0；默认仍为0↔3。",
+    "复用原审阅、持久队列、同图串行与权威回读；每步confirmed才继续，未知或失败立即停止，不补偿写入、不重发。",
+    "原分必须权威确认0且图片Safe；运行范围绑定指定单图，跨图拒绝。",
+    "终端隐藏输入／匿名管道不变；新旧脱敏结果文件分开且不覆盖。普通K API写回仍关闭。"
+  ],
+  "checks": {
+    "frontendGroups": 13,
+    "toolGroups": 7,
+    "typeErrors": 0,
+    "typeWarnings": 0,
+    "desktopJavaScript": {
+      "passed": 269,
+      "skipped": 0
+    },
+    "credentialInputPython": {
+      "passed": 5
+    },
+    "rustDefault": {
+      "passed": 832,
+      "ignored": 17,
+      "filtered": 6
+    },
+    "rustAllFeatures": {
+      "passed": 872,
+      "ignored": 17,
+      "filtered": 6
+    },
+    "fmt": "passed",
+    "strictClippyAllTargetsAllFeatures": "passed",
+    "controlledScope": {
+      "observations": [
+        {
+          "steps": "3",
+          "flag": "1",
+          "targets": [
+            0,
+            3
+          ],
+          "otherPostRejected": true
+        },
+        {
+          "steps": "1-2",
+          "flag": "1",
+          "targets": [
+            0,
+            1,
+            2
+          ],
+          "otherPostRejected": true
+        },
+        {
+          "steps": "1-2",
+          "flag": "0",
+          "targets": [
+            0,
+            3
+          ],
+          "otherPostRejected": true
+        }
+      ],
+      "networkRequests": 0
+    },
+    "faultCoverage": [
+      "三次提交分别返回未知均立即停止并保留restoreRequired",
+      "范围不符与基准不符写前停止",
+      "新步骤无授权／无效步骤不启动",
+      "普通worker收到两项受控开关仍不能开放K API写回"
+    ]
+  },
+  "controlledBuild": {
+    "version": "1.0.3",
+    "sha256": "650067cc1b903b454da39bc7d9e2102121f7efe7c4ab7fa616fbe2bced1c3e6e",
+    "bytes": 186303168,
+    "features": [
+      "account-write"
+    ],
+    "ordinary": false
+  },
+  "defaultBuild": {
+    "sha256": "e8459add69427da539218dbc871587d3327dc4161a8838bec3e5dbb7048f2525",
+    "bytes": 186292496,
+    "layoutFiles": 384,
+    "guiRestarted": false,
+    "ordinaryReleaseRebuilt": false
+  },
+  "validationLimitations": [
+    "完整Rust首轮6项回环TcpListener绑定因沙箱Operation not permitted失败；后续仅过滤这6项，不代表它们本轮通过。",
+    "桌面首轮误用共享Cargo路径遗留account-write worker，7项范围保护相关测试失败；重建并核对默认worker后全部通过，不修改保护以迁就错误二进制。",
+    "源站请求0、真实写入0；不代表1／2分部署契约或普通GUI通过。",
+    "既有vendor/glib警告保留；项目严格Clippy通过。"
+  ],
+  "realTestProposal": {
+    "approval": "user_approved_2026-11-05_same_test_account_post_410399_safe_base_0_sequence_0_1_2_0_unknown_stop",
+    "account": "与首轮相同测试账号，由用户本机隐藏输入，不经聊天",
+    "postId": 410399,
+    "preconditions": "同Session核验稳定身份、Safe且权威原分0，否则停止",
+    "sequence": [
+      0,
+      1,
+      2,
+      0
+    ],
+    "failureRecovery": "任何错误或未知停止并保留队列，先同账号同图只读核验；API恢复不可用时用户官网手动恢复0后只读核验，不自动重发。",
+    "command": "python3 scripts/run-konachan-account-probe.py --vote-post-id 410399 --approved-vote-test --vote-steps 1-2"
+  },
+  "logs": ".tools/validation/konachan-vote-scores-preparation-2026-11-05/",
+  "sourceCheckpoint": ".tools/snapshots/2026-11-05-konachan-vote-scores-preparation",
+  "realObserved": {
+    "probe": "konachan_account_vote",
+    "site": "konachan",
+    "postId": 410399,
+    "expectedBase": 0,
+    "target": 1,
+    "stage": "submit_target",
+    "kind": "probe_failed",
+    "firstOutcome": null,
+    "restoreOutcome": null,
+    "restoreRequired": true,
+    "operationIds": [],
+    "steps": "1-2",
+    "outcomes": [],
+    "sameSession": true,
+    "dataRetained": true,
+    "dataDirectory": ".tools/validation/konachan-vote-PMmGlr",
+    "exitCode": 0,
+    "stderrSuppressed": true
+  },
+  "durableQueue": [
+    {
+      "operationId": 1,
+      "site": "konachan",
+      "postId": 410399,
+      "baseVote": 0,
+      "targetVote": 1,
+      "state": "unknown"
+    }
+  ],
+  "failureAnalysis": {
+    "sourceFinding": "backend/src/desktop/webpages.rs的生产account-write检查仍固定base/target为0或3，在exchange发送前拒绝1分；上一轮只覆盖范围接口与上层转换，漏掉此生产特性分支。",
+    "remoteStatus": "authoritatively_confirmed_zero_by_same_session_read_only_inspection",
+    "action": "不重发；普通worker、无评分通道，读取原数据并核验原未知操作。"
+  },
+  "readOnlyRecovery": {
+    "status": "completed_zero_confirmed_without_score_write",
+    "account": "原测试账号须本机重新输入，原临时Session已退出",
+    "worker": "e8459add69427da539218dbc871587d3327dc4161a8838bec3e5dbb7048f2525",
+    "apiVotes": false,
+    "mode": "普通worker强制关闭K写入，固定原数据目录，先要求当前账号原队列仅有指定单图0→1 unknown，再调用inspect_account_sync；无审阅／提交动作。",
+    "desktopPassed": 270,
+    "desktopSkipped": 0,
+    "credentialInputPythonPassed": 7,
+    "sourceCheckpoint": ".tools/snapshots/2026-11-05-konachan-vote-inspection-preparation",
+    "observed": {
+      "probe": "konachan_vote_inspection",
+      "kind": "ready",
+      "site": "konachan",
+      "postId": 410399,
+      "score": 0,
+      "zeroConfirmed": true,
+      "operationId": 1,
+      "inspectionOutcome": "retryRequired",
+      "writeRequests": 0,
+      "sameSession": true,
+      "exitCode": 0,
+      "stderrSuppressed": true
+    },
+    "queueAfter": [
+      {
+        "operationId": 1,
+        "site": "konachan",
+        "postId": 410399,
+        "baseVote": 0,
+        "targetVote": 1,
+        "state": "paused"
+      }
+    ],
+    "meaning": "远端0已权威确认，原目标1尚未生效；retryRequired仅表示须另行明确重试，队列paused，不自动提交。不代表1／2分真实往返通过。"
+  },
+  "followup": "konachan-vote-scope-fix-2026-11-05.json"
+}

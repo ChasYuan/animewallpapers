@@ -1,0 +1,107 @@
+{
+  "date": "2026-11-02",
+  "title": "D2统一Electron双站网页标签补全切片",
+  "status": "implemented_offline_and_yandere_public_dom_replay_passed_native_gui_pending",
+  "implementation": {
+    "ui": "复用TagSearch.svelte与CompletionController，300ms防抖，至少2字符，最多8项",
+    "routing": "suggest_tags与cancel_tag_suggestions接有限桌面桥接；Rust注入read_webpage，不进入旧read的API路由",
+    "roles": "列表与补全共用本站窗口、内存session与串行队列，两站隔离；取消／超时回收本站窗口，迟到结果按rid及代次丢弃",
+    "target": "固定本站/tag，name=字面前缀*、limit=8、order=count；拒绝任意参数、元标签、API与跨站URL",
+    "parsing": "复用tags_webpage校验表头、8行上限、前缀、计数顺序、相对链接及类型，进入既有阻塞解析槽",
+    "timeouts_seconds": {
+      "role": 300,
+      "rust_dom": 305,
+      "suggestions": 310,
+      "worker": 315,
+      "parent": 320
+    },
+    "business_api_fallback": false,
+    "cookie_export": false,
+    "persistent_login": false,
+    "legacy_retention": "旧Tauri补全与8秒API／网页路由仅供未替代候选；相应功能替代验收且无调用后退役"
+  },
+  "public_dom_observation": {
+    "method": "工具浏览器只读页面DOM；不是应用Electron会话或GUI实测",
+    "yandere": {
+      "url": "https://yande.re/tag?name=tat*&limit=8&order=count",
+      "rows": 8,
+      "first": {
+        "name": "tattoo",
+        "count": 25357
+      },
+      "fixture": "src-tauri/fixtures/desktop-yandere-tags.html",
+      "projection": "保留公开表头／计数／名称／类型／链接，省略百科、历史及行样式，不含账号、表单、Cookie或脚本"
+    },
+    "konachan": "工具浏览器导航执行超时，本轮未取得新增部署DOM；停止重复探测，不以Y表格替代K部署证据"
+  },
+  "checks": {
+    "frontend_tools_groups": 19,
+    "type_errors": 0,
+    "type_warnings": 0,
+    "rust_default": {
+      "passed": 783,
+      "ignored": 14
+    },
+    "rust_all_features": {
+      "passed": 823,
+      "ignored": 14
+    },
+    "fmt": "passed",
+    "strict_clippy_all_targets_all_features": "passed; existing vendor/glib warnings retained",
+    "desktop_worker_tests": 19,
+    "desktop_role_tests": 7,
+    "desktop_skipped": 0,
+    "ordinary_release": "passed; default features, locked offline; Vite original App.svelte and Rust desktop-worker",
+    "debug_and_release_pipe": "both passed; includes current yande.re DOM projection, synthetic dual-site routing, empty/error/cancel/late reply, process lock and exit",
+    "test_boundary": "K管道使用既有Y表格模拟共享解析，不是K部署样本或账号证据",
+    "docs": "git diff --check and generated validation index check passed"
+  },
+  "unverified": [
+    "统一Electron双站实际补全、键盘选取、切站、取消与挑战恢复GUI",
+    "Konachan本轮统一入口的真实标签读取",
+    "新框架短时CPU／PSS与原生进程回收；此前沙箱EPERM／session_unavailable条件未变，未关闭沙箱重试",
+    "详情／按ID重开、持久登录、高清／下载和账号完整迁移"
+  ],
+  "source_snapshot": ".tools/snapshots/2026-11-02-desktop-tags/",
+  "entry": "bash scripts/run-electron-trial.sh",
+  "data": ".tools/electron-d1/；不导入或覆盖正式包、冻结候选和业务数据",
+  "artifacts": {
+    ".tools/target/release/desktop-worker": {
+      "sha256": "ba7b5f3513353ee6abb34f3c072d29e76b81c5e4cd278131ae46cb52f20d19d5",
+      "bytes": 14176056
+    },
+    "desktop/main.cjs": {
+      "sha256": "79f880214061a36d6d9ad6dfc43e7bf98f1617eca075e1b82e441db420eb0855",
+      "bytes": 6606
+    },
+    "desktop/worker.cjs": {
+      "sha256": "ec27b66e38ec5f7acc246aebb1b86c00fd2b5e26031a063a0178007d50168573",
+      "bytes": 7504
+    },
+    "desktop/preload.cjs": {
+      "sha256": "fb6a11d4a448e7ae1adab571c9ef15fa5f65e9532ad763b4421b013924f3fae0",
+      "bytes": 1523
+    },
+    "desktop/webpages.cjs": {
+      "sha256": "2a9c5dea2f23df61d9656d64d887ecaee15866929a930aaa17dbb67ac00f3359",
+      "bytes": 7614
+    },
+    "src-tauri/src/desktop.rs": {
+      "sha256": "67abbbd05bb14639dc8fd8b3c2a0bcd3ab1c6db8ec98ac7bcbed53ebc1fb44ea",
+      "bytes": 27793
+    },
+    "src-tauri/src/desktop/webpages.rs": {
+      "sha256": "9ac2f16a6f01c04673cbd81243248d70d4872d95354e6f307455a885b7ebab75",
+      "bytes": 11058
+    },
+    "src-tauri/src/providers/tags.rs": {
+      "sha256": "73707789f47360c8a58aa20aa571137bdb33af3938da0e92df05750a630bdc93",
+      "bytes": 22304
+    },
+    "src-tauri/fixtures/desktop-yandere-tags.html": {
+      "sha256": "93cf73d6c4038a955198f54036fa468620aa71aea780cd6598a822e4bf257442",
+      "bytes": 1626
+    }
+  },
+  "logs": ".tools/runtime/desktop-tags-2026-11-02"
+}

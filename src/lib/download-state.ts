@@ -53,7 +53,7 @@ export function validDownloadPage(value:unknown,before:LocalInteger|null):value 
 
 function downloadByteLimit(task: DownloadTask): number {
   if (task.variant === 'preview') return task.format === 'jpeg' ? 512 * 1024 : 0;
-  if (!sitePolicy(task.site).images || task.site === 'konachan') return 0;
+  if (!sitePolicy(task.site).images) return 0;
   if (task.variant === 'original' && task.format === 'jpeg') return 16 * 1024 * 1024;
   return task.variant === 'original' && task.format === 'png'
     || ['sample','jpeg'].includes(task.variant) && task.format === 'jpeg' ? 8 * 1024 * 1024 : 0;
@@ -76,7 +76,7 @@ export function validDownloadHistoryReview(review: DownloadHistoryReview): boole
     && new Set(review.items.map(task => String(task.taskId))).size === review.items.length;
 }
 export function canRetryDownload(task: DownloadTask): boolean {
-  return sitePolicy(task.site).images && (task.site !== 'konachan' || task.variant === 'preview') && task.state === 'paused' && ['preview', 'sample', 'jpeg', 'original'].includes(task.variant)
+  return sitePolicy(task.site).images && task.state === 'paused' && ['preview', 'sample', 'jpeg', 'original'].includes(task.variant)
     && ['jpeg','png'].includes(task.format) && (task.format !== 'png' || task.variant === 'original');
 }
 export function retryFileMissing(task: DownloadTask): boolean {
@@ -136,8 +136,18 @@ export function downloadStatus(task: DownloadTask): string {
   if (task.errorCode && task.errorCode !== 'interrupted') return text.downloadFailed;
   return text.downloadPaused;
 }
+function downloadAccessHint(code: unknown): string | null {
+  switch (code) {
+    case 'challenge': return text.downloadChallengeHint;
+    case 'access_restricted': return text.downloadRestrictedHint;
+    case 'rate_limited': return text.downloadRateLimitedHint;
+    default: return null;
+  }
+}
 export function downloadError(cause: unknown): string {
   const code = typeof cause === 'object' && cause !== null && 'code' in cause ? cause.code : '';
+  const accessHint = downloadAccessHint(code);
+  if (accessHint) return accessHint;
   switch (code) {
     case 'download_history_stale': return text.downloadHistoryStale;
     case 'download_list_invalid': return text.downloadListInvalid;
@@ -170,6 +180,8 @@ export function downloadHistoryError(cause: unknown, stage: 'review' | 'clear'):
     : stage === 'review' ? text.downloadHistoryReadFailed : text.downloadHistoryClearFailed;
 }
 export function downloadFailureHint(task: DownloadTask): string {
+  const accessHint = downloadAccessHint(task.errorCode);
+  if (accessHint) return accessHint;
   switch (task.errorCode) {
     case 'download_permission': return text.downloadPermissionFailed;
     case 'download_space': return text.downloadSpaceFailed;

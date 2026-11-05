@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, onDestroy, tick } from 'svelte';
-  import { invoke } from '@tauri-apps/api/core';
+  import { invoke } from './desktop';
   import ImageViewer from './ImageViewer.svelte';
   import type { ConnectionPreference, Mode, ReopenedPost, Site, LocalInteger } from './contracts';
   import { sourcePostId } from './local-integer';

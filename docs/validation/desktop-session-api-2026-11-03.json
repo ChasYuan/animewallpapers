@@ -1,0 +1,80 @@
+{
+  "date": "2026-11-03",
+  "title": "A1受限同Session API与真实授权后挑战结果",
+  "scope": "Konachan固定公开列表的只读实验及迁移传输准备；双站普通业务尚未切回API",
+  "implementation": [
+    "SessionApi仅从生产SessionProfiles选择会话，WebpageRoles核对其与授权窗口webContents.session严格相同；不导出Cookie，不使用Node fetch、默认net.fetch或页面脚本请求。",
+    "固定HTTPS站点、GET方法、post.json/tag.json路由与有界查询；不接收任意URL、方法、认证参数或请求头。redirect:error在网络层拒绝下一跳，不依赖Electron已知不准确的Response.url。",
+    "20秒超时、2MiB流式正文、固定缓冲、每站2个/全局4个请求；挑战、401/403/421/429与非JSON暂停本站并取消同站其他在途，用户显式恢复才允许新请求。",
+    "复用原Rust反向请求协调器、请求编号、取消与站点/URL校验，独立api_read/api_cancel/api_result消息；取消、账号准备/撤权、会话变更与窗口关闭均拒绝迟到结果。",
+    "内部probe_session_api仅固定请求Konachan列表1条并复用现有Rust RawPost解析；不进入主界面或preload白名单，不授予图片/账号许可。",
+    "原生诊断复用WebpageRoles、SessionProfiles和真实debug worker，临时数据/内存Session；官网窗口手动验证，终端probe只发一次读取。无业务DOM/控件操作或真实写入。",
+    "盘点现有yande.re v2列表/详情、标签/投稿者、独立热门、身份认证、收藏/个人评分与写回实现，保留原认证与协调器，不套用其鉴权到Konachan。"
+  ],
+  "target_observation": {
+    "source": "用户在本次聊天提供的普通桌面探测输出及随后确认，非工具自行复现",
+    "browser_state_reported_by_user": "同一Konachan窗口已完成挑战并确认登录，官网正常",
+    "result": {
+      "probe": "konachan_session_api",
+      "sameSession": true,
+      "kind": "challenge",
+      "count": null,
+      "elapsedMs": 106,
+      "identityVerified": false
+    },
+    "conclusion": "当前实验在官网授权后同Session API仍受挑战，未获得目标JSON或API身份。已停止同条件重复请求，不进入Konachan业务切换。源站拒绝原因未知。"
+  },
+  "tool_native_attempt": {
+    "result": "Electron沙箱初始化FATAL shutdown: Operation not permitted，exit 133，未发出目标请求；没有关闭沙箱或扩大权限重试",
+    "command": "env -u ELECTRON_RUN_AS_NODE /usr/lib/electron43/electron scripts/konachan-session-api-probe.cjs --once"
+  },
+  "checks": {
+    "frontend_tools": {
+      "result": "完整20组通过；最后新增管道断言另由真实worker桌面组复验",
+      "log": ".tools/session-api-offline.log"
+    },
+    "rust_default": {
+      "result": "809通过，0失败，16忽略；随后新增的两项API协调器测试由全特性回归覆盖",
+      "log": ".tools/session-api-rust-default.log"
+    },
+    "rust_all_features": {
+      "result": "851通过，0失败，16忽略，包含新增两项API协调器测试",
+      "log": ".tools/session-api-rust-all.log"
+    },
+    "clippy": {
+      "result": "all-targets/all-features严格Clippy及fmt --check通过；vendor glib既有34条生命周期警告保留，未修改第三方源码",
+      "log": ".tools/session-api-clippy.log"
+    },
+    "desktop": {
+      "result": "默认debug worker重建后170项通过（SessionApi 8、Session 40、真实worker 88、网页角色34），0失败/跳过；包括API/DOM消息隔离与preload拒绝探测命令",
+      "log": ".tools/session-api-desktop.log"
+    },
+    "debug_worker": {
+      "result": "全特性后默认配置debug worker重建通过；未构建普通Release或主界面构建清单",
+      "log": ".tools/session-api-build-final.log"
+    },
+    "docs": {
+      "result": "265处相关文档本地链接存在性、验证索引一致性和git diff --check通过；历史文档未扫描"
+    }
+  },
+  "official_sources": [
+    {
+      "url": "https://raw.githubusercontent.com/electron/electron/v43.8.6/docs/api/session.md",
+      "basis": "指定Session的Chromium网络栈、默认net.fetch差异与Response.url限制"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/electron/electron/v43.8.6/lib/browser/api/net-fetch.ts",
+      "basis": "fetchWithSession传入session、credentials与redirect；当前代码显式include，没有证据表明此次挑战由漏传此参数造成"
+    },
+    {
+      "url": "https://konachan.com/help/api",
+      "basis": "JSON公开API与用户搜索线索；不能代替当前登录身份或真实部署契约"
+    }
+  ],
+  "limits": [
+    "未完成A1目标JSON、稳定身份、收藏/评分、CSRF与媒体契约；未开始普通业务切换，旧网页路径尚未删除。",
+    "合成Session/响应和真实worker管道通过不能证明Chromium实际Cookie发送、API挑战通行或账号权限；用户确认官网登录不是API身份认证证据。",
+    "未修改UA、绕过挑战、导出Cookie、关闭沙箱或引入页面API回退；没有真实写回、持久会话解锁或性能提升证据。",
+    "没有普通Release、正式候选替换、依赖/数据库迁移、宿主配置修改、提交、推送或发布。"
+  ]
+}

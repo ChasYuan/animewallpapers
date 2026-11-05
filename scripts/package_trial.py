@@ -25,7 +25,7 @@ LICENSES=('docs/THIRD_PARTY_NOTICES.md','docs/THIRD_PARTY_LICENSE_TEXTS.txt',
           'docs/dependency-license-supplements.json',
           'docs/licenses/upstream/selectors-0.38.0-lib.rs.txt',
           'docs/licenses/upstream/mozilla-MPL-2.0.txt',
-          'src-tauri/icons/LICENSE.moebooru')
+          'backend/icons/LICENSE.moebooru')
 DOCUMENTS=LICENSES+('docs/APPLICATION_LICENSE.md','docs/PRIVACY.md','docs/UPGRADE_RECOVERY.md','CHANGELOG.md')
 LEGACY_LAUNCHER='''#!/usr/bin/env bash
 set -euo pipefail
@@ -167,6 +167,18 @@ def document_materials(root, relatives):
 
 
 def source_materials(project,documents):
+    inventory_body = documents.get('docs/dependency-licenses.json')
+    if inventory_body is None:
+        raise ValueError('源码补充缺少对应许可材料')
+    inventory = json.loads(inventory_body)
+    if not any(item.get('declared_license') == 'MPL-2.0' or item.get('local_patch') for item in inventory['cargo']):
+        lock_digest = hashlib.sha256((project / 'backend/Cargo.lock').read_bytes()).hexdigest()
+        if inventory['inputs']['cargo_lock_sha256'] != lock_digest:
+            raise ValueError('源码补充与Cargo锁不一致')
+        report = {'schema_version': 2, 'cargo_lock_sha256': lock_digest,
+                  'inventory_sha256': hashlib.sha256(inventory_body).hexdigest(),
+                  'scope': '当前清单没有MPL-2.0源包或本地补丁依赖；旧包源码补充独立保留。'}
+        return {'third-party-sources.json': (json.dumps(report, ensure_ascii=False, indent=2) + '\n').encode()}
     required={'inventory_sha256':'docs/dependency-licenses.json',
               'SELECTORS_MPL-2.0.txt':'docs/licenses/upstream/mozilla-MPL-2.0.txt',
               'SELECTORS_SOURCE_NOTICE.txt':'docs/licenses/upstream/selectors-0.38.0-lib.rs.txt'}

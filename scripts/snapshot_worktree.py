@@ -26,7 +26,8 @@ ROOT = Path(__file__).resolve().parent.parent
 # 参与快照的顶层路径；不存在的自动跳过
 INCLUDE_TOP = [
     "src",
-    "src-tauri",
+    "backend",
+    "desktop",
     "scripts",
     "docs",
     ".github",
@@ -37,6 +38,7 @@ INCLUDE_FILES = [
     "README.md",
     "TODO.md",
     "STATUS.md",
+    "ROADMAP.md",
     "CHANGELOG.md",
     "REFERENCE_REQUIREMENTS.md",
     "SOURCE_ADAPTER_REVIEW.md",

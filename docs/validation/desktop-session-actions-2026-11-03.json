@@ -1,0 +1,150 @@
+{
+  "date": "2026-11-03",
+  "title": "Electron详情外链、网页窗口关闭与登录保存条件检查",
+  "status": "implemented_offline_passed_native_pending",
+  "implementation": {
+    "external_links": "原ImageViewer接open_post_link(token,target)。旧Tauri与Electron共用Resources::open_post_link；按原实时图片许可、当前分级及platform::post_link派生本站帖子／校验http(s)来源，再由原系统启动器以独立参数打开。界面不能指定URL／路径。单并发许可在blocking任务结束前持有；失败允许显式重试，不自动打开。",
+    "window_close": "Electron KonachanAccess改为close_webpage_window({site})，仅本地主frame可调用，固定站点与参数白名单。统一WebpageRoles取消本站当前及排队读取、销毁窗口，不清session／账号身份／业务或另一站。清理中或阻塞拒绝窗口关闭；退出仍由原账号菜单撤权与清分区。旧外壳原结束会话路径保留。",
+    "security_status": "原AccountLogin显示WebpageLoginSecurity，主进程只读取选中后端分类，不调用isEncryptionAvailable或同步／异步加解密，不触发本功能的钱包交互或测试凭据写入。有限DTO始终mode=memory，弱／未知／缺失API／异常／profile未验分别表达，前端严格验证并可重新检查。",
+    "session_policy": "网页创建和清理共用仅接受双站的内存分区命名；getSelectedStorageBackend返回系统后端也不开放persist:，不宣称密钥可用、Cookie加密或profile保护通过。持久登录及重启身份恢复未完成。",
+    "help": "Electron帮助、隐私及实时入口说明与实际已接入能力一致；明确内存登录及评分写回缺项，旧外壳说明保留。"
+  },
+  "automated_cases": [
+    "真实worker配合双站合成网页及测试xdg-open：本站帖子URL、来源URL、单并发拒绝、分级隐藏、失效token、非法来源和离线样本拒绝；系统失败可重试。任意URL／非法目标被协议拒绝。",
+    "网页角色替身：关闭本站当前及排队读取均取消，重开使用原session，另一站窗口保留；非法参数、清理／阻塞状态拒绝。",
+    "主进程替身：网页关闭及安全检查只接受本地主frame；不把宿主动作转交Rust，不接受任意路径或额外参数。",
+    "安全策略：basic_text、unknown、接口缺失、异常、kwallet／kwallet5／kwallet6／gnome_libsecret及未来未知后端；所有结果保持内存。加解密方法不调用；前端拒绝未知／宽化模式或含多余字段回执。"
+  ],
+  "checks": {
+    "debug_worker": {
+      "result": "构建通过",
+      "log": ".tools/desktop-session-actions-build.log"
+    },
+    "desktop": {
+      "result": "最终66项worker及16项网页角色通过；0忽略／失败",
+      "log": ".tools/desktop-session-actions-tests.log"
+    },
+    "frontend_tools": {
+      "result": "最终前端／工具19组通过；随后仅调整系统启动器收据等待预算，并定向复验66项worker／16项网页角色通过。",
+      "log": ".tools/desktop-session-actions-offline.log"
+    },
+    "frontend_build": {
+      "result": "原界面Vite构建通过",
+      "log": ".tools/desktop-session-actions-ui.log"
+    },
+    "frontend_types": {
+      "result": "0 errors / 0 warnings",
+      "log": ".tools/desktop-session-actions-offline.log"
+    },
+    "clippy": {
+      "result": "all-targets/all-features -D warnings通过；既有vendor/glib依赖警告保留",
+      "log": ".tools/desktop-session-actions-clippy.log"
+    },
+    "rust_default": {
+      "result": "804 passed / 16 ignored / 0 failed",
+      "log": ".tools/desktop-session-actions-default.log"
+    },
+    "rust_all_features": {
+      "result": "844 passed / 16 ignored / 0 failed",
+      "log": ".tools/desktop-session-actions-all.log"
+    },
+    "fmt": {
+      "result": "fmt --check通过",
+      "log": ".tools/desktop-session-actions-fmt.log"
+    }
+  },
+  "official_sources": [
+    {
+      "url": "https://www.electronjs.org/docs/latest/api/safe-storage#safestoragegetselectedstoragebackend-linux",
+      "scope": "后端分类与basic_text弱保护说明；不是实际Linux钱包可用性证明。"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/electron/electron/v43.8.6/shell/browser/api/electron_api_safe_storage.cc",
+      "scope": "锁定43.8.6明确暴露getSelectedStorageBackend；实现只返回已选linux_storage_backend，独立于可触发密钥访问的加解密及可用性接口。"
+    }
+  ],
+  "limits": [
+    "普通Electron GUI、真实系统浏览器及网页窗口关闭／账号界面未验；此前沙箱EPERM与session_unavailable条件未变，没有关闭沙箱重试。",
+    "安全检查仅选中后端分类，不验证真实钱包可用性／CookieEncryption／profile落盘或重启身份；未开放持久会话，不导出Cookie。",
+    "合成DOM和测试系统启动器不是新增真实源站、媒体或真实浏览器证据；未发源站请求、真实写回或接触账号凭据。",
+    "无新增依赖、普通Release或AppImage；旧正式包和用户数据保留。新前端不能与旧普通worker混用后宣称完整交付。"
+  ],
+  "identities": {
+    "backend/src/lib.rs": {
+      "bytes": 211088,
+      "sha256": "745b9229aef13b69617deceebf8fd6d5852cad7dcbd1859e77b31b81d5b13915"
+    },
+    "backend/src/desktop.rs": {
+      "bytes": 69420,
+      "sha256": "95b5f09f953159ede679490c00d2f1b38e2e5c55f8b00cf7a66673fe44bdbdb5"
+    },
+    "backend/src/resources.rs": {
+      "bytes": 96183,
+      "sha256": "e01fc3779fb1e3d649b06a617cf8f2556e2a68f655ebe3cb02c0a58d3fa9be59"
+    },
+    "desktop/main.cjs": {
+      "bytes": 9311,
+      "sha256": "e5f2e69a45bad8e0dd4bee6e4a4b899e8431b7dc9b2db3fa932bb98d3914bfdc"
+    },
+    "desktop/worker.cjs": {
+      "bytes": 9706,
+      "sha256": "2f7706ae240d423b7b1ef90c597e8d026da7018c6f5288e1b5124e7d4b9810b2"
+    },
+    "desktop/preload.cjs": {
+      "bytes": 3401,
+      "sha256": "d6be55080c3476b49ec84b4d3e89341764ad43442f19c13879c5119a432179a5"
+    },
+    "desktop/webpages.cjs": {
+      "bytes": 10944,
+      "sha256": "b197310b8541f729a31385218412ce884a23a2d15c3aebc2b3bd63fac01870a8"
+    },
+    "desktop/session-policy.cjs": {
+      "bytes": 1012,
+      "sha256": "c170c4a721dd326888eb6935ec495c8fc121cf9d0aee0c40460286df1b973fe5"
+    },
+    "src/App.svelte": {
+      "bytes": 78957,
+      "sha256": "236af2e53a28b5a9738a67c8018842ddc0949dc0abe6c4301a2c62bab207b86d"
+    },
+    "src/lib/ImageViewer.svelte": {
+      "bytes": 31143,
+      "sha256": "e41bcaafda20edf354257afe5f9c1e0a936747b9dd49e06756e11071028c5a0c"
+    },
+    "src/lib/KonachanAccess.svelte": {
+      "bytes": 1379,
+      "sha256": "8d63fc1e51ac77a4aa68c9cc5f511c1eb3eb69d8f1813dda43356b5731f3c83c"
+    },
+    "src/lib/AccountLogin.svelte": {
+      "bytes": 6523,
+      "sha256": "341bd0adb5a671dfb2818faf909289340a3057f6bbc80990fa54733feeb471ee"
+    },
+    "src/lib/WebpageLoginSecurity.svelte": {
+      "bytes": 981,
+      "sha256": "1235634bdc341d87a6b1acb2fafc109b471468184b7b494857eb331898767e2a"
+    },
+    "src/lib/account-session.ts": {
+      "bytes": 3814,
+      "sha256": "bd313040756708760fdd87527e276d1f34c5da8f63ede9cbd84d5107ab2237bb"
+    },
+    "src/lib/text.ts": {
+      "bytes": 76505,
+      "sha256": "87c72f66e75ff66292f2d3276604dd38b802a891b6705e5fbd3d1002db5cbbdc"
+    },
+    "scripts/desktop-worker.test.cjs": {
+      "bytes": 148290,
+      "sha256": "a482ae89425bea97b8429724849d4eeaadce1f04f015cd717049d971e7928ddb"
+    },
+    "scripts/desktop-webpages.test.cjs": {
+      "bytes": 18592,
+      "sha256": "e60ac3737de9b58793bc18fad573d0f5c203584bf858479b0501ca48609aa79e"
+    },
+    ".tools/target/debug/desktop-worker": {
+      "bytes": 357383632,
+      "sha256": "3bd172b926cddd89f733ecc5e5b72ef2803529f7420f0ccd6cc1ec4389d5a44c"
+    },
+    ".tools/electron-ui/index.html": {
+      "bytes": 474,
+      "sha256": "f046b5e6447134ac59aedbe2ef55339a9ed82b11e844039b1270c4ce09eaf13a"
+    }
+  }
+}

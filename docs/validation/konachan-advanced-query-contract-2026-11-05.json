@@ -1,0 +1,67 @@
+{
+  "date": "2026-11-05",
+  "scope": "K高级查询的有限目标部署只读契约；复用普通worker及同Session隔离API流",
+  "entry": "scripts/konachan-session-api-probe.cjs --api-page --isolated-api --reads --queries",
+  "workerSha256": "b7b964c211176f0c9bd9cf1d9f4ba686c7135bcbea3f4d449c34a9e790ad7d98",
+  "debugManifestSha256": "d1a5e66269ba63f40e84d8a45e058133e2385eced7310372d509aff0e4fa3102",
+  "authorization": "用户允许继续验证，并确认独立官网窗口已显示JSON后，才执行一次诊断",
+  "observed": {
+    "probe": "konachan_api_reads",
+    "passed": true,
+    "steps": [
+      {"name": "safe_page_1", "kind": "ready", "elapsedMs": 634},
+      {"name": "safe_page_2", "kind": "ready", "elapsedMs": 241},
+      {"name": "tag_prefix", "kind": "ready", "elapsedMs": 455},
+      {"name": "detail_by_id", "kind": "ready", "elapsedMs": 258},
+      {"name": "ranked_day", "kind": "ready", "elapsedMs": 368},
+      {"name": "ranked_week", "kind": "ready", "elapsedMs": 607},
+      {"name": "ranked_month", "kind": "ready", "elapsedMs": 359},
+      {"name": "ranked_year", "kind": "ready", "elapsedMs": 414},
+      {"name": "combined_ranges", "kind": "ready", "elapsedMs": 261},
+      {"name": "latest_ascending", "kind": "ready", "elapsedMs": 319},
+      {"name": "random", "kind": "ready", "elapsedMs": 553}
+    ],
+    "identityVerified": false,
+    "pages": [2, 2],
+    "suggestions": 8,
+    "queryCoverage": {"completed": 7, "empty": []},
+    "apiRequests": 11,
+    "webpageRequests": 0,
+    "transport": "isolated_api_stream",
+    "diskWrites": 0,
+    "exitCode": 0
+  },
+  "querySamples": {
+    "limit": 2,
+    "rating": "safe",
+    "rankedDate": "2026-10-01",
+    "rankedPeriods": ["day", "week", "month", "year"],
+    "combined": {
+      "tags": ["landscape"], "excludedTags": ["comic"],
+      "width": [800, 4000], "height": [600, 4000],
+      "aspectRatio": [0.5, 2], "aggregateScore": [1, 1000],
+      "dateRange": ["2026-10-01", "2026-10-31"]
+    },
+    "other": ["latest ascending", "random without next page"]
+  },
+  "checks": {
+    "fullOfflineGroups": 20,
+    "desktopPipePassed": 256,
+    "desktopPipeFailed": 0,
+    "desktopPipeSkipped": 0,
+    "pythonInputTests": 3,
+    "syntaxAndDiffCheck": "通过",
+    "rust": "未修改Rust，复用b7b964c2已通过证据；本轮未重复Rust测试或构建"
+  },
+  "logs": [
+    ".tools/validation/konachan-query-desktop-2026-11-05.log",
+    ".tools/validation/konachan-query-offline-2026-11-05.log"
+  ],
+  "limits": [
+    "每个高级查询最多2条Safe样本，不外推全部查询组合、其他分级、全量分页或普通GUI交互",
+    "独立临时Session不使用普通业务库或profile，不验证账号、持久登录或真实写回",
+    "Chromium沙箱保持启用；工具沙箱内启动受系统调用限制，随后获审批在当前桌面启动；无自动换路或源站失败重试",
+    "退出码0；保留既有GLib退出断言和图形／网络告警，不声称无告警退出",
+    "仅扩展显式诊断编排，普通产品实现、候选和正式包未改写"
+  ]
+}

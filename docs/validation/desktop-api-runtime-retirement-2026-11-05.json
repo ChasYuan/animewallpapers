@@ -1,0 +1,135 @@
+{
+  "date": "2026-11-05",
+  "title": "退出Rust网页／Tauri兼容并冻结1.0.4双站普通Release",
+  "status": "local_release_packaged_offline_verified_gui_blocked",
+  "decision": "用户明确将故障恢复专项后移至正式使用反馈，优先完成兼容退役、双站交付与工程文档收口；保留现有数据保护。",
+  "changes": [
+    "移除旧Tauri命令注册／外壳及legacy-tauri、smoke-test、custom-protocol构建入口",
+    "删除Rust旧网页账号登录／重核／ID恢复、业务HTML与DOM解析、旧控件提交；宿主反向网页帧仅接受固定本站退出清理",
+    "移除Cargo Tauri／WebKit／GTK／dom_query及前端Tauri API／CLI依赖；保留旧数据枚举、独立旧包和必要安全／资源协调器",
+    "版本统一1.0.4，产品元数据迁至desktop/app.json，构建输入绑定fixtures与migrations",
+    "随包入口默认开放K普通审阅／确认，环境开关0可只读；清除继承的受控试验开关",
+    "现行许可证和锁重新绑定，rolldown用既有项目TUF缓存离线验签，无网络／共享安装"
+  ],
+  "checks": {
+    "offlineGroups": 19,
+    "typeErrors": 0,
+    "typeWarnings": 0,
+    "rustDefault": {
+      "passed": 779,
+      "ignored": 17,
+      "filtered": 6
+    },
+    "rustAllFeatures": {
+      "passed": 778,
+      "ignored": 17,
+      "filtered": 6
+    },
+    "rustRestriction": "初次完整默认测试六项desktop::account_api_tests因TcpListener绑定EPERM失败；后续仅过滤这六项，不计为通过。",
+    "fmt": "passed",
+    "strictClippyAllTargetsAllFeatures": "passed",
+    "actualDefaultDebugJavaScript": 185,
+    "actualDefaultReleaseJavaScript": 185,
+    "desktopPython": 7,
+    "controlledProductionWorkerSynthetic": 2,
+    "realSourceRequests": 0,
+    "realAccountWrites": 0,
+    "packageChecksums": 146,
+    "layoutFiles": 276,
+    "licenseInventory": {
+      "cargo": 143,
+      "npm": 73,
+      "localTexts": 188,
+      "upstreamTexts": 1,
+      "textMissing": 2,
+      "notInstalled": 25
+    },
+    "whitespace": "自有代码／文档git diff --check通过；生成许可合集保留上游CRLF和原有尾空格，按原文摘要核验，不作格式化。",
+    "frontendBundleAudit": {
+      "scope": "frontend-only",
+      "renderedPackages": [
+        "svelte@5.57.2"
+      ],
+      "tauriRuntimeModules": 0,
+      "report": ".tools/runtime/frontend-bundle-audit-retirement-ui-2026-11-05/report.json"
+    }
+  },
+  "delivery": {
+    "version": "1.0.4",
+    "workerSha256": "f25043be483d71de0117684bf6463c37fa3289406f593640b08e572f71668319",
+    "workerBytes": 15634696,
+    "directory": ".tools/desktop-packages/animewallpapers-1.0.4-linux-x86_64",
+    "launch": ".tools/desktop-packages/animewallpapers-1.0.4-linux-x86_64/animewallpapers",
+    "runtimeVersion": "43.8.6",
+    "runtimeArchiveAndEncryptedFuse": "verified_by_packager",
+    "data": "${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/",
+    "sourceData": ".tools/electron-d1/",
+    "noAutomaticImport": true,
+    "oldFormalAndCandidates": "preserved",
+    "debugWorkerSha256": "8d6fc87ff6405b1841a7baa448629adae3f5edd631b7feb1821903d5a5fdee03"
+  },
+  "compatibility": {
+    "passed": true,
+    "steps": [
+      {
+        "label": "old-1.0.3-seed",
+        "rating": "safe",
+        "theme": "system",
+        "favorites": 1,
+        "views": 1,
+        "searches": 1,
+        "home": true
+      },
+      {
+        "label": "new-1.0.4-read",
+        "rating": "safe",
+        "theme": "system",
+        "favorites": 1,
+        "views": 1,
+        "searches": 1,
+        "home": true
+      },
+      {
+        "label": "old-1.0.3-rollback",
+        "rating": "safe",
+        "theme": "dark",
+        "favorites": 1,
+        "views": 1,
+        "searches": 1,
+        "home": true
+      },
+      {
+        "label": "new-1.0.4-reopen",
+        "rating": "safe",
+        "theme": "dark",
+        "favorites": 1,
+        "views": 1,
+        "searches": 1,
+        "home": true
+      }
+    ],
+    "realNetworkRequests": 0,
+    "realAccounts": 0,
+    "scope": "仅临时合成库与1a466aa1旧Electron worker／当前1.0.4；不代表正式AppImage原地升级或GUI恢复通过"
+  },
+  "nonGuiTiming": {
+    "layoutMs": 11.775721999999998,
+    "workerIdentityAndStopMs": 17.83045,
+    "scope": "一次随包布局读取、无GUI worker身份与停止；不作为首屏／收藏／CPU／PSS数据"
+  },
+  "limits": [
+    "qdbus6桌面状态为session_unavailable；直接Electron --version在沙箱内因shutdown EPERM终止，未关闭沙箱或重试。新产物普通GUI、实际renderer沙箱／进程树、安全钱包重启和CPU／PSS未新增证据。",
+    "此前各候选真实GUI／源站授权仅保留原范围；本轮全部合成读取／写回，不访问真实账号，不重放旧队列。",
+    "临时库往返仅证明1a466aa1旧Electron worker与本轮1.0.4，不证明正式AppImage原地升级或未来任意降级。",
+    "故障恢复专项按用户决定后移；无新增数据库迁移。",
+    "本地未提交工作树交付；未暂存、提交、推送、合并、打标签或公开发布。"
+  ],
+  "beforeCheckpoint": ".tools/snapshots/2026-11-05-before-api-tauri-retirement",
+  "references": [
+    "STATUS.md",
+    "TODO.md",
+    "docs/TRIAL.md",
+    "docs/ARCHITECTURE.md"
+  ],
+  "sourceCheckpoint": ".tools/snapshots/2026-11-05-dual-api-1.0.4-final"
+}

@@ -1,0 +1,107 @@
+{
+  "date": "2026-11-05",
+  "title": "删除统一Electron宿主的旧DOM执行器",
+  "status": "executor_removed_offline_and_logout_reconnect_gui_confirmed",
+  "scope": [
+    "删除desktop/webpages.cjs的业务网页navigate、DOM快照／控件调用、轮询等待、HTML读取排队与DOM计时；不再导入snapshot／voteControl／sameTarget。",
+    "WebpageRoles.read在两种API传输配置中均只接受带正确账号代次的固定本站清理，不存在非API业务HTML执行分支。",
+    "保留共享Session／窗口安全、验证API、FrameApi／FrameJpeg、取消、清理失败阻断与持久撤权；保留旧持久状态的安全清理兼容。",
+    "旧native electron_host.cjs仍调用共用browser_role的DOM函数，Rust非API协调／DOM解析器及legacy-tauri尚未删除，不据本轮声称全部兼容退役。",
+    "validRequest仍供Worker识别旧有界帧并拒绝执行，尚不删除协议识别。"
+  ],
+  "checks": {
+    "frontendGroups": 13,
+    "toolGroups": 7,
+    "typeErrors": 0,
+    "typeWarnings": 0,
+    "actualDefaultWorkerDesktopJavaScript": {
+      "passed": 244,
+      "skipped": 0
+    },
+    "roleTests": {
+      "passed": 9,
+      "skipped": 0,
+      "coverage": [
+        "双站清理字段／路由／代次严格校验",
+        "两种API配置均拒绝旧HTML／DOM动作，不建窗不排队",
+        "固定API验证、显式恢复暂停、导航取消及Session保留",
+        "窗口沙箱／权限／下载／弹窗／跨站导航、固定广告iframe过滤",
+        "窗口关闭保留Session且不影响另一站",
+        "清理串行／取消隔离／失败阻断／显式重试",
+        "等待超时前持久撤权、重开阻断、不恢复旧账号",
+        "撤权或完成落盘失败保持阻断，关闭窗口不作退出",
+        "账号代次变化拒绝迟到清理切换",
+        "外部撤权立即阻断API，显式清理恢复"
+      ]
+    },
+    "testRetirement": "删除仅覆盖已删除桌面DOM业务执行器的用例及一项桌面持久浏览器HTML恢复集成；生命周期用例改在当前API／清理入口验证。旧原生宿主、Rust兼容、钱包与会话隔离测试保留。",
+    "rust": "未改Rust源码／协议，复用前轮默认832／全特性872通过、各17忽略6项既有沙箱过滤证据；构建直接复用原Rust worker。",
+    "sourceNetworkRequestsByAgent": 0,
+    "realWriteRequestsByAgent": 0
+  },
+  "identity": {
+    "release": {
+      "workerSha256": "7a8f39988d9f2d9c215a1576ba6f1185a9a133c58edc07031f2febcf94da8b16",
+      "layoutFiles": 384
+    },
+    "debug": {
+      "workerSha256": "da12c687c8ff9b18e80dd3770d6fa547a7fa0535c173864559556cd6ec69c4cc",
+      "layoutFiles": 384
+    },
+    "desktop/main.cjs": "0b4c1df414ea1f976a0db6bc7d30cf2efb09f82d3438a58623f468a30eb19d33",
+    "desktop/webpages.cjs": "e2a3312a2b9ef78ce11871cc395d38fa817e2acdd8dcb7e7e716b54ce2618851"
+  },
+  "delivery": {
+    "launch": "bash scripts/run-electron-trial.sh",
+    "readOnlyLaunch": "bash scripts/run-electron-trial.sh --konachan-read-only",
+    "data": ".tools/electron-d1/",
+    "newPackageCreated": false,
+    "previousFrozenPackagesRetained": true,
+    "newGui": "用户确认K明确退出、重新连接与读取正常"
+  },
+  "limits": [
+    "新会话模块K明确退出、重新连接及搜索／详情个人评分读取已获用户确认；故障及独立随包GUI仍保留未验边界。",
+    "受控真实写回授权不扩大，不重复评分往返或重放旧paused队列。",
+    "不删除用户数据、旧包或凭据，不改数据库迁移；未提交／推送／合并／发布。"
+  ],
+  "sourceGui": {
+    "sessionModule": "e2a3312a",
+    "main": "0b4c1df4",
+    "worker": "7a8f3998",
+    "launch": "bash scripts/run-electron-trial.sh --konachan-read-only",
+    "userFeedback": "退出、重新连接及读取均正常",
+    "confirmed": [
+      "K明确退出后显示未登录",
+      "重新连接同一账号",
+      "搜索和详情个人评分刷新"
+    ],
+    "localQueue": {
+      "postId": 410399,
+      "operations": [
+        {
+          "operationId": 1,
+          "baseVote": 0,
+          "targetVote": 3,
+          "state": "confirmed"
+        },
+        {
+          "operationId": 2,
+          "baseVote": 3,
+          "targetVote": 0,
+          "state": "confirmed"
+        }
+      ],
+      "newSubmissions": 0,
+      "unresolvedForPost": 0
+    },
+    "currentLocalDataCounts": {
+      "local_favorites": 0,
+      "downloads": 4
+    },
+    "localDataEvidenceLimit": "本次只读核对记录现存；不冒作新增文件摘要或完整前后数据一致性检验",
+    "scopeLimits": [
+      "未单独反馈Y账号是否已登录，故不计Y在线会话隔离GUI通过",
+      "不外推异常退出、离线、冲突／未知写回或独立随包GUI"
+    ]
+  }
+}

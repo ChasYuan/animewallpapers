@@ -29,7 +29,7 @@ def row(database):
 def run(binary, fixture_binary, output):
     desktop=require_unlocked_desktop()
     output=output.resolve();output.mkdir(parents=True,exist_ok=False,mode=0o700)
-    app=json.loads(Path('src-tauri/tauri.conf.json').read_text())['identifier']
+    app=json.loads(Path('desktop/app.json').read_text())['identifier']
     copied=output/'anime-wallpaper-smoke';shutil.copy2(binary,copied)
     fixture=output/'file-writer-test';shutil.copy2(fixture_binary,fixture)
     report={'schema_version':1,'desktop':desktop,'binary_sha256':sha(copied),'fixture_binary_sha256':sha(fixture),'passed':False,'cases':[], 'limits':['本批32×24合成JPEG，经过真正FileTransaction专用写盘线程；没有源站传输、账号或日常数据。','子进程std::process::exit绕过Rust析构，published点为cfg(test)专属钩子；不是断电、SIGKILL或所有平台验收。','可见DOM自动操作，不替代实体输入或图片呈现／性能预算。']}

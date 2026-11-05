@@ -1,0 +1,80 @@
+{
+  "date": "2026-11-03",
+  "title": "统一Electron持久撤权与异常重启阻断前置",
+  "scope": "D3独立切片；当前仍为内存网页会话，不是持久登录或自动身份恢复验收",
+  "implementation": [
+    "原AccountReader继续先撤账号许可，网页登录／切账号及退出复用原清理路由；WebpageRoles在清理浏览器状态前先同步cleanup_pending，全部清理成功后同步revoked。",
+    "每站固定状态文件只含v与state，0600文件／0700目录，原子替换并同步文件及目录；启动有界读取，未知／损坏／宽权限／链接记录按站阻断，不读取凭据或Cookie。目录本身不安全时拒绝启动。",
+    "失败或异常退出后的pending在重启后保持本站阻断，原登录／退出入口显式重试；完成状态只解除网页访问阻断，不恢复账号身份、写许可或重放队列。",
+    "正常关闭网页窗口／应用不写退出记录；原窗口与恢复副本使用不同profile下的webpage-session-state目录，记录不进入SQLite、图片缓存或业务快照。"
+  ],
+  "automated_cases": [
+    "实际临时目录：两站状态独立、落盘权限、有界字段、损坏／超量／未知版本、过期临时文件不作为状态、显式清理修复。",
+    "真实子进程：revoke完成后SIGKILL，重新加载仍阻断本站，另一站无阻断。此证据是进程中断，不是物理掉电。",
+    "符号链接／硬链接／宽权限记录阻断；原子修复不跟随或改动外部文件；目录符号链接及宽权限目录拒绝。",
+    "网页角色替身与真实文件：清理前可观察到持久阻断，失败后重建宿主不导航本站，显式重试成功才恢复读取；另一站继续使用。",
+    "网页角色替身：开始落盘失败不执行清理，完成落盘失败不解除阻断，关闭窗口不记退出。",
+    "主进程替身：先载入本profile撤权记录再创建worker；恢复窗口独立路径，不安全目录不启动业务或网页。"
+  ],
+  "checks": {
+    "frontend_tools": {
+      "result": "完整20组通过；svelte-check 0 errors / 0 warnings；撤权文件4项、worker／宿主74项、网页角色21项，0失败／忽略。随后仅为子进程测试添加5秒超时、限制只清理由本次写入创建的临时文件；定向复验4项文件／21项网页角色通过。",
+      "log": ".tools/desktop-session-lifecycle-offline.log"
+    },
+    "rust_default": {
+      "result": "807 passed / 16 ignored / 0 failed",
+      "log": ".tools/desktop-session-lifecycle-rust.log",
+      "note": "Rust源码未改；默认／全特性测试的既有vendor/glib依赖警告保留，不作无关修复。"
+    },
+    "debug_build": {
+      "result": "同版原界面、默认配置debug worker与构建清单通过；不是普通Release或原生启动验收",
+      "log": ".tools/desktop-session-lifecycle-build.log"
+    },
+    "final_targeted": {
+      "result": "4项文件／21项网页角色通过",
+      "log": ".tools/desktop-session-lifecycle-final-targeted.log"
+    },
+    "rust_all_features": {
+      "result": "847 passed / 16 ignored / 0 failed",
+      "log": ".tools/desktop-session-lifecycle-rust-all.log"
+    }
+  },
+  "limits": [
+    "当前分区仍仅内存；没有接入保存有效会话、记住登录或启动自动身份核对，D3目标未完成。实际钱包／CookieEncryption／profile落盘保护和重启登录仍待开发或实测。",
+    "未新增真实源站、账号、媒体、普通GUI或短时性能证据；原沙箱EPERM／session_unavailable条件未变，没有关闭沙箱重试。",
+    "持久化失败保持本次运行阻断并返回错误；无法落盘时不承诺已经持久保存退出状态。文件同步及SIGKILL测试不等同掉电耐久测试。",
+    "评分提交仍未开放；没有真实写回、凭据读取、新依赖、全局环境变更、普通Release、AppImage、提交或推送。旧正式包和冻结候选保留。",
+    "Rust源码未改；本轮复用原身份代次与队列恢复实现，没有以新增状态文件授予账号许可。"
+  ],
+  "checkpoint": ".tools/snapshots/2026-11-03-desktop-session-lifecycle",
+  "identities": {
+    "desktop/session-lifecycle.cjs": {
+      "bytes": 3764,
+      "sha256": "0e0f48520d64f493c17f647b476539b6157ccb6e6285b4c6129f9977a0ecc956"
+    },
+    "desktop/webpages.cjs": {
+      "bytes": 12341,
+      "sha256": "761302c85ec6d983d29cf7dee88c9a28bb25e2d31d0d0565ece8ebe304ef34b9"
+    },
+    "desktop/main.cjs": {
+      "bytes": 10120,
+      "sha256": "c074d090b27144df65beadb7627b344111c78323d665facbe9ad8ea987cee03d"
+    },
+    "scripts/desktop-session.test.cjs": {
+      "bytes": 4800,
+      "sha256": "1f1a4a5f86cc7ad9401471cab59540ce352428ccb4c821bab999b4f3827480fe"
+    },
+    "scripts/desktop-webpages.test.cjs": {
+      "bytes": 24859,
+      "sha256": "5de3b29cfee17d15ce6c3466a5e87a75fac5767d3b1cd0e4bacf8414d97624b0"
+    },
+    "scripts/desktop-worker.test.cjs": {
+      "bytes": 162400,
+      "sha256": "5061488b4f17f7d4cb2799ca1e9bd744bfe540ac0d71eeae0d11a5cabe5a0111"
+    },
+    "package.json": {
+      "bytes": 4747,
+      "sha256": "783ee65dc8c5a3b9551fcbb9b573f0581ebd8acdd2fb0e1b926f7bbbe7164f0a"
+    }
+  }
+}

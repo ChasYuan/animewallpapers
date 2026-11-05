@@ -1,0 +1,90 @@
+{
+  "date": "2026-11-04",
+  "title": "无需人工协助的调用链与恢复收尾",
+  "status": "offline_passed_source_checkpoint_no_new_candidate",
+  "scope": "worker退出生命周期、本地动作失败恢复、K既有API契约与兼容调用；不扩大业务接口或验证授权",
+  "goals": [
+    {
+      "task": "worker取消、超时、退出与崩溃在途回收",
+      "result": "复现并修复正常关闭不终结调用与旧计时器；保留退出宽限期和到期强杀"
+    },
+    {
+      "task": "本地导入导出、下载与恢复失败路径",
+      "result": "核对现有协调与实际worker临时数据测试，未发现需要追加修改的缺口"
+    },
+    {
+      "task": "K独立API读取接线与兼容退役边界",
+      "result": "白名单仅为传输许可，尚无合法部署JSON；无可独立开放的新业务契约，保留仍有调用的网页和Tauri路径"
+    },
+    {
+      "task": "离线收尾及源码检查点",
+      "result": "完整20组通过，保存源码快照，不出普通Release"
+    }
+  ],
+  "reproduction": {
+    "before": "新增关闭用例在旧实现失败：stop后在途Promise未拒绝（false != true），pending与旧请求计时器仍存活；重复stop各自发送EOF并建立退出计时器。旧请求超时可能在Rust清理宽限期内触发fail强杀。",
+    "after": "关闭时立即拒绝在途调用、清除旧计时器与反向请求集合；忽略迟到帧及反向结果，关闭共用一次EOF／5秒强杀上限，网页传输只关闭一次。"
+  },
+  "review": {
+    "local": [
+      "desktop/downloads.cjs:目录选择取消、frame失效及失败后释放busy",
+      "desktop/favorites.cjs及backend/src/desktop/favorites.rs:有界分片、finally取消、提交不重放",
+      "desktop/recovery.cjs:就绪确认、超时失败和独立恢复窗口",
+      "backend/src/desktop.rs:EOF后图片撤权、本地操作有界排空、下载shutdown"
+    ],
+    "konachan": [
+      "backend/src/desktop/webpages.rs:probe_api仅固定公开列表并校验结构，不授予媒体／账号许可",
+      "desktop/session-api.cjs:固定列表／标签白名单不等于部署契约",
+      "backend/src/desktop.rs:K列表／详情与read_webpage_chunk仍有生产调用",
+      "backend/src/providers/account_read.rs及webpage_account.rs:K网页身份与写回未被API替代",
+      "src/lib/desktop.ts及backend/src/lib.rs:旧桥接／外壳和tauri::async_runtime仍有兼容调用"
+    ],
+    "limits": "定向调用链核对，不是全仓逐行审计；既有DOM证据不能替代API契约，未新增K请求或功能开放"
+  },
+  "checks": {
+    "frontendTools": {
+      "groups": 20,
+      "typecheck": "0 errors / 0 warnings",
+      "status": "passed"
+    },
+    "desktopPipe": {
+      "groups": [
+        14,
+        42,
+        107,
+        34
+      ],
+      "passed": 197,
+      "skipped": 0,
+      "worker": "existing default debug; Rust unchanged"
+    },
+    "newRegressionTests": 1,
+    "scenarios": [
+      "在途调用与计时器立即终结",
+      "迟到业务回执与反向结果不发布／不强杀",
+      "重复关闭仅一次EOF与传输清理",
+      "正常退出取消强杀计时器",
+      "5秒到期仍强杀"
+    ],
+    "lateTestExpansion": "完整检查期间仅扩展新增用例的反向迟到与到期强杀断言，生产实现未再变；扩展后定向用例通过",
+    "log": ".tools/independent-closeout-offline.log",
+    "rust": "源码、依赖与IPC DTO未变，不重编或重复运行Rust全特性检查，保留此前证据范围"
+  },
+  "files": [
+    {
+      "path": "desktop/worker.cjs",
+      "sha256": "672152d2a0d9c4331b4ea564231e693f86ba3c44ed762206ed798c86a2c83578"
+    },
+    {
+      "path": "scripts/desktop-worker.test.cjs",
+      "sha256": "32a5e2b15c7fa46b85597943df9c924e3324b0c55862ab71643a891863ba271b"
+    }
+  ],
+  "sourceSnapshot": ".tools/snapshots/2026-11-04-independent-closeout",
+  "limits": [
+    "38b493ee候选未变；源码启动需重新生成匹配布局",
+    "无普通Release、源站请求、账号写入或人工GUI证据",
+    "K挑战、身份／写权限与API安全恢复仍受阻；Y原生完整轨迹、系统打开和资源表现待验",
+    "未暂存、提交、推送或变更用户业务数据"
+  ]
+}

@@ -301,7 +301,7 @@ class PackageTrialTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'意外启动业务数据'):package.running_build_information(self.binary,'0.1.0')
 
     def source_fixture(self):
-        documents={'docs/dependency-licenses.json':b'current inventory',
+        documents={'docs/dependency-licenses.json':json.dumps({'cargo':[{'declared_license':'MPL-2.0'}]}).encode(),
                    'docs/licenses/upstream/mozilla-MPL-2.0.txt':b'original MPL',
                    'docs/licenses/upstream/selectors-0.38.0-lib.rs.txt':b'original notice'}
         source={'schema_version':2,'inventory_sha256':hashlib.sha256(documents['docs/dependency-licenses.json']).hexdigest(),

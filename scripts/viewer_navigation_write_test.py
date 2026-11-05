@@ -9,7 +9,7 @@ from measure_viewer_navigation_write import audit,APP
 class NavigationWriteAuditTests(unittest.TestCase):
     def fixture(self,root,count):
         folder=root/'data'/APP;folder.mkdir(parents=True);path=folder/'wallpaper.sqlite3'
-        ids=[row['id'] for row in json.loads(Path('src-tauri/fixtures/yandere-safe.json').read_text())]
+        ids=[row['id'] for row in json.loads(Path('backend/fixtures/yandere-safe.json').read_text())]
         with closing(sqlite3.connect(path)) as db,db:
             for table in ('local_favorites','view_history'):db.execute('CREATE TABLE '+table+'(site TEXT,post_id INTEGER)')
             for table in ('account_mirror','sync_operations','downloads'):db.execute('CREATE TABLE '+table+'(id INTEGER)')

@@ -1,0 +1,36 @@
+[package]
+name = "anime-wallpaper"
+version = "1.0.4"
+edition = "2024"
+rust-version = "1.99"
+default-run = "desktop-worker"
+
+[lib]
+name = "anime_wallpaper"
+crate-type = ["rlib"]
+
+[dependencies]
+rusqlite = { version = "=0.40.2", default-features = false, features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "=0.10.9"
+md-5 = "=0.10.6"
+image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png"] }
+zeroize = "=1.9.1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
+tokio = { version = "1", features = ["sync", "time", "macros", "rt-multi-thread"] }
+
+[features]
+# 受控诊断构建额外限制启动器与单图范围；普通版本复用显式审阅／确认链路。
+account-write = []
+resume-probe = []
+
+[[example]]
+name = "resume_probe"
+required-features = ["resume-probe"]
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = { version = "=0.2.190" }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+libc = "=0.2.190"

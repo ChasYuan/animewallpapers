@@ -16,16 +16,16 @@ if ldd /usr/lib/x86_64-linux-gnu/libgtk-3.so.0 | grep -Ei 'tinysparql|tracker-sp
   echo 'GTK still links Tracker/TinySPARQL' >&2
   exit 1
 fi
-cargo fmt --check --manifest-path src-tauri/Cargo.toml
+cargo fmt --check --manifest-path backend/Cargo.toml
 npm run build > .tools/release-evidence/frontend-build.log 2>&1
 if [[ ${1:-} != --resume-after-default ]]; then
-  cargo test --release --locked --offline --manifest-path src-tauri/Cargo.toml > .tools/release-evidence/rust-default.log 2>&1
+  cargo test --release --locked --offline --manifest-path backend/Cargo.toml > .tools/release-evidence/rust-default.log 2>&1
 fi
-cargo test --release --locked --offline --manifest-path src-tauri/Cargo.toml --all-features > .tools/release-evidence/rust-all-features.log 2>&1
-cargo clippy --release --locked --offline --manifest-path src-tauri/Cargo.toml --all-targets --all-features -- -D warnings > .tools/release-evidence/clippy.log 2>&1
+cargo test --release --locked --offline --manifest-path backend/Cargo.toml --all-features > .tools/release-evidence/rust-all-features.log 2>&1
+cargo clippy --release --locked --offline --manifest-path backend/Cargo.toml --all-targets --all-features -- -D warnings > .tools/release-evidence/clippy.log 2>&1
 if [[ ${1:-} == --verified-baseline ]]; then
   # 与 CLI 正式构建相同的普通 custom-protocol 特性；不启动配置文件监视器。
-  cargo build --release --locked --offline --manifest-path src-tauri/Cargo.toml --features custom-protocol > .tools/release-evidence/appimage-build.log 2>&1
+  cargo build --release --locked --offline --manifest-path backend/Cargo.toml --features custom-protocol > .tools/release-evidence/appimage-build.log 2>&1
   appdir=.tools/release-evidence/AppDir
   python3 scripts/appimage/rebuild_verified_appdir.py \
     --baseline "${ANIMEWALLPAPER_BASELINE_APPDIR:?verified baseline required}" \

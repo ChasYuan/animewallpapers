@@ -92,7 +92,7 @@ export interface AccountVoteScope { postId: number; targets: (0 | 1 | 2 | 3)[] }
 export interface AccountVoteAvailability {
   sessionGeneration: number;
   postId: number;
-  availability: 'ready' | 'contractPending' | 'controlledOnly' | 'outsideControlledScope' | 'anchorProtected' | 'scopeUnavailable';
+  availability: 'ready' | 'readbackRequired' | 'contractPending' | 'controlledOnly' | 'outsideControlledScope' | 'anchorProtected' | 'scopeUnavailable';
 }
 export interface AccountVoteReceipt { sessionGeneration: number; operationId: LocalInteger; postId: number; outcome: 'confirmed' | 'conflict' | 'unknown' | 'retryRequired' }
 export interface AccountReadStatus {

@@ -2,7 +2,8 @@
   import { onMount, onDestroy, untrack, tick } from 'svelte';
   import { accountSession } from './account-api';
   import { siteCapability, platformCapability } from './capabilities.svelte.ts';
-  import { invoke } from '@tauri-apps/api/core';
+  import { invoke, isElectron, supportsDesktopAction } from './desktop';
+  import AccountLogin from './AccountLogin.svelte';
   import type { LocalInteger, Site, Rating, AccountReadStatus, AccountMirrorPage, AccountMirrorEntry, AccountVerification, AccountPagination, AccountUnvoted } from './contracts';
   import { nextIdentityCheck, identityError } from './account-check';
   import { accountSampleId, accountSampleObservation, accountUnvotedObservation } from './account-samples';
@@ -18,6 +19,8 @@
   import { FavoritePreviewLoader, type FavoriteThumbnail } from './favorite-previews';
   let { initialSite, rating, onclose, onsearch, onuploader }: { initialSite: Site; rating: Rating; onclose: () => void; onuploader?: (site: Site, name: string) => void; onsearch: (site: Site, tag: string) => void } = $props();
   let site = $state<Site>(untrack(() => initialSite));
+  const webpageLogin = isElectron();
+  let loginOpen = $state(false);
   let dialog: HTMLDialogElement;
   let paginationFooter: HTMLElement;
   let footerObserver: ResizeObserver | null = null;
@@ -148,13 +151,13 @@
     finally { if (!disposed && current === revision) busy = false; }
   }
   async function connect(event: SubmitEvent) {
-    event.preventDefault(); if (busy || !statusKnown || statusUnavailable || !siteCapability(site).accountRead || !usernameInput || !passwordInput) return;
+    event.preventDefault(); if (webpageLogin || busy || !statusKnown || statusUnavailable || !siteCapability(site).accountRead || (site === 'yandere' && (!usernameInput || !passwordInput))) return;
     const restoreOnly = event.submitter instanceof HTMLButtonElement && event.submitter.value === 'mirror';
     const current = ++revision, generation = nextIdentityCheck(); pendingGeneration = generation;
     clearSample();
     busy = true; error = ''; ++pageRevision; loading = false; ++statusRevision; status = null; items = []; pageReady = false; pageError = ''; opened = null; verification = null; nextBefore = null;
     try {
-      const request = accountSession.connect({ input: { site, username: usernameInput.value, password: passwordInput.value }, generation, remember: remember && platformCapability().secureStorage });
+      const request = site === 'konachan' ? accountSession.connectKonachan(generation) : accountSession.connect({ input: { site, username: usernameInput?.value ?? '', password: passwordInput?.value ?? '' }, generation, remember: remember && platformCapability().secureStorage });
       clearPassword();
       const result = await request;
       persistenceNotice = await accountSession.notice(site);
@@ -165,6 +168,19 @@
       if (!disposed && current === revision) { error = safeError(cause); await readStatus(current, true); }
     }
     finally { if (!disposed && current === revision) { busy = false; pendingGeneration = 0; } }
+  }
+  function openLogin() {
+    if (busy || loading || syncBusy || status?.pending) return;
+    thumbnailLoader.stop(); clearSample(); loginOpen = true;
+  }
+  async function finishLogin() {
+    loginOpen = false;
+    if (disposed) return;
+    // 官网窗口只负责登录；返回后核对身份并读本地镜像，不自动扫描源站收藏。
+    const current = ++revision;
+    busy = true; error = '';
+    try { await readStatus(current, true); }
+    finally { if (!disposed && current === revision) busy = false; }
   }
   async function refresh(continuing = false, continuously = false) {
     const origin = document.activeElement;
@@ -285,14 +301,16 @@
     continuousController?.abort(); continuousController = null; continuous = false;
     clearPassword();
     clearSample(false);
-    if (!pendingGeneration) {
+    // 重开面板时不持有原请求代次；明确停止仍须能撤销本站后台读取。
+    const generation = pendingGeneration || (status?.pending ? nextIdentityCheck() : 0);
+    if (!generation) {
       if (wasContinuous) {
         const current = ++revision;
         if (!disposed) { busy = false; await readStatus(current, true); await restoreFocus(current); }
       }
       return;
     }
-    const current = ++revision, generation = pendingGeneration; pendingGeneration = 0; ++pageRevision;
+    const current = ++revision; pendingGeneration = 0; ++pageRevision;
     try { await accountSession.cancel(site, generation); }
     catch (cause) { if (!disposed && current === revision) error = safeError(cause); }
     finally {
@@ -391,9 +409,9 @@
 </script>
 
 <dialog bind:this={dialog} class="favorites-panel account-read" aria-labelledby="account-read-title" onfocusin={revealFocusedControl} oncancel={() => { void cancel(); }} onclose={onclose}>
-  <div class="panel-heading"><h2 id="account-read-title">{text.accountReadTitle}</h2><button class="circle-button" aria-label={text.close} data-action="close-account-read" onclick={close}>×</button></div>
+  <div class="panel-heading"><h2 id="account-read-title">{text.accountSourceFavorites}</h2><button class="circle-button" aria-label={text.close} data-action="close-account-read" onclick={close}>×</button></div>
 
-  <label>{text.site}<select data-setting="account-read-site" bind:value={site} disabled={busy || syncBusy} onchange={changeSite}><option value="yandere">yande.re</option><option value="konachan" disabled={!siteCapability('konachan').accountRead}>Konachan · 暂不可用</option></select></label>
+  <label>{text.site}<select data-setting="account-read-site" bind:value={site} disabled={busy || syncBusy} onchange={changeSite}><option value="yandere">yande.re</option><option value="konachan" disabled={!siteCapability('konachan').accountRead}>{siteCapability('konachan').accountRead ? 'Konachan' : 'Konachan · 暂不可用'}</option></select></label>
   {#if !siteCapability(site).accountRead}<p class="notice">{text.accountSiteUnavailable}</p>
   {:else}
     {#if error}<p role="alert" tabindex="-1" class="error" data-status="account-read-error">{error}</p><p class="notice">{text.accountReadFailureHint}</p>{/if}
@@ -403,13 +421,21 @@
       <button data-action="retry-account-status" disabled={busy || syncBusy} onclick={retryStatus}>{busy ? text.loading : text.accountReadStatusRetry}</button>
     {/if}
     {#if statusKnown && !statusUnavailable && (!status?.identity || switching)}
+      {#if webpageLogin}
+        <p class="notice">{site === 'yandere' ? text.apiCollectionsHint : text.konachanCollectionsHint}</p>
+        <button data-action="connect-account-read" disabled={busy || loading || syncBusy || status?.pending} onclick={openLogin}>{text.accountReadConnect}</button>
+      {:else}
       <form use:guardFormComposition onsubmit={connect} autocomplete="off">
+        {#if site === 'konachan'}<p class="notice">{text.konachanLoginHint}</p>
+        {:else}
         <label>{text.accountUsername}<input bind:this={usernameInput} data-setting="account-read-username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="128" required disabled={busy || syncBusy} /></label>
         <label>{text.accountPassword}<input bind:this={passwordInput} data-setting="account-read-password" type="password" autocomplete="off" maxlength="1024" required disabled={busy || syncBusy} /></label>
         <label><input type="checkbox" bind:checked={remember} disabled={busy || syncBusy} />{text.rememberLogin}</label>
+        {/if}
         <div class="actions"><button data-action="connect-account-read" disabled={busy || syncBusy}>{busy ? text.accountChecking : text.accountReadConnect}</button><button data-action="restore-account-mirror" value="mirror" disabled={busy || syncBusy}>{text.accountReadRestore}</button></div>
 
       </form>
+      {/if}
     {/if}
     {#if persistenceNotice}<p class="notice" role="status">{persistenceNotice}</p>{/if}
     {#if status?.identity && !statusUnavailable}
@@ -422,7 +448,7 @@
 
       {#if status.limits}<p class="hint" data-status="account-read-limits">{text.accountReadLimits}：{status.limits.mirrorItems} {text.count} · {status.limits.scanPages} {text.accountReadPageLimit}</p>{/if}
       {#if continuous}<p role="status" data-status="account-continuous-reading">{text.accountReadContinuousRunning}</p>{/if}
-      <div class="actions"><button data-action="refresh-account-mirror" disabled={busy || syncBusy} onclick={() => refresh()}>{text.accountReadRefresh}</button><button data-action="switch-account-read" disabled={busy || syncBusy} onclick={() => { switching = !switching; clearPassword(); clearSample(); }}>{text.accountReadSwitch}</button><button data-action="disconnect-account-read" disabled={busy || syncBusy} onclick={logout}>{text.accountReadLogout}</button></div>
+      <div class="actions"><button data-action="refresh-account-mirror" disabled={busy || syncBusy} onclick={() => refresh()}>{text.accountReadRefresh}</button><button data-action="switch-account-read" disabled={busy || loading || syncBusy || status.pending} onclick={() => { if (webpageLogin) openLogin(); else { switching = !switching; clearPassword(); clearSample(); } }}>{text.accountReadSwitch}</button><button data-action="disconnect-account-read" disabled={busy || syncBusy} onclick={logout}>{text.accountReadLogout}</button></div>
       {#if !switching}<details class="account-samples">
         <summary>{text.accountOpenPostTitle}</summary>
         <form use:guardFormComposition onsubmit={openPostById}>
@@ -436,19 +462,19 @@
         <p class="notice" id="account-sample-hint">{text.accountSampleHint}</p>
         <form use:guardFormComposition onsubmit={probeSample}>
           <label>{text.accountSamplePostId}<input data-setting="account-sample-id" bind:value={sampleInput} inputmode="numeric" maxlength="33" aria-describedby="account-sample-hint" disabled={busy || loading || syncBusy} oninput={() => clearSample(false)} /></label>
-          <button data-action="probe-account-post" disabled={busy || loading || syncBusy}>{text.accountSampleSubmit}</button>
+          <button data-action="probe-account-post" disabled={busy || loading || syncBusy || !supportsDesktopAction('probe_account_post')}>{text.accountSampleSubmit}</button>
         </form>
-        <p class="hint">{text.accountUnvotedHint}</p>
-        <button type="button" data-action="probe-account-unvoted" disabled={busy || loading || syncBusy} onclick={probeUnvoted}>{text.accountUnvotedSubmit}</button>
+        {#if site === 'yandere'}<p class="hint">{text.accountUnvotedHint}</p>
+        <button type="button" data-action="probe-account-unvoted" disabled={busy || loading || syncBusy || !supportsDesktopAction('probe_account_unvoted') || isElectron() && site !== 'yandere'} onclick={probeUnvoted}>{text.accountUnvotedSubmit}</button>
         {#if unvotedError}<p role="alert" class="error" data-status="account-unvoted-error">{unvotedError}</p>{/if}
-        {#if unvoted}<p role="status" data-status="account-unvoted">#{unvoted.postId} · {text.accountUnvotedResult}</p>{/if}
+        {#if unvoted}<p role="status" data-status="account-unvoted">#{unvoted.postId} · {text.accountUnvotedResult}</p>{/if}{/if}
         {#if sampleError}<p role="alert" class="error" data-status="account-sample-error">{sampleError}</p>{/if}
-        {#if sample}<p role="status" data-status="account-sample">#{sample.postId} · {text.accountMyVote} {sample.observation.score ?? '—'} · {text[sample.observation.outcome === 'highestScoreConfirmed' ? 'accountSampleHighest' : sample.observation.outcome === 'lowerScoreObserved' ? 'accountSampleLower' : sample.observation.outcome === 'noVoteEvidence' ? 'accountSampleNoVote' : 'accountSampleUnavailable']}</p>{/if}
+        {#if sample}<p role="status" data-status="account-sample">#{sample.postId} · {text.accountMyVote} {sample.observation.score ?? '—'} · {text[sample.observation.outcome === 'unvotedConfirmed' ? 'accountUnvotedResult' : sample.observation.outcome === 'highestScoreConfirmed' ? 'accountSampleHighest' : sample.observation.outcome === 'lowerScoreObserved' ? 'accountSampleLower' : sample.observation.outcome === 'noVoteEvidence' ? 'accountSampleNoVote' : 'accountSampleUnavailable']}</p>{/if}
       </details>{/if}
-      {#if !switching}<details class="account-samples" data-account-pagination>
+      {#if !switching && site === 'yandere'}<details class="account-samples" data-account-pagination>
         <summary>{text.accountPaginationTitle}</summary>
         <p class="notice">{text.accountPaginationHint}</p>
-        <button data-action="probe-account-pagination" disabled={busy || loading || syncBusy} onclick={probePagination}>{text.accountPaginationSubmit}</button>
+        <button data-action="probe-account-pagination" disabled={busy || loading || syncBusy || !supportsDesktopAction('probe_account_pagination') || isElectron() && site !== 'yandere'} onclick={probePagination}>{text.accountPaginationSubmit}</button>
         {#if paginationError}<p role="alert" class="error" data-status="account-pagination-error">{paginationError}</p>{/if}
         {#if pagination}<div role="status" data-status="account-pagination">
           <p>{text.accountPaginationPages}：{pagination.report.pageSizes.join(' / ')} · {text.accountReadThisScan}：{pagination.report.sampledPosts}</p>
@@ -457,9 +483,12 @@
           <p class="notice">{text.accountPaginationRechecked}</p>
         </div>{/if}
       </details>{/if}
-      {#if status.progress}<p role="status" data-status="account-read-progress">{text.accountReadThisScan}：{status.progress.seen} · {text[status.progress.state === 'scanning' ? 'accountScanRunning' : status.progress.state === 'paused' ? 'accountScanPaused' : status.progress.state === 'limited' ? status.canContinue ? 'accountScanLimited' : 'accountScanBoundedStop' : 'accountScanShort']}</p>{/if}
+      {#if status.progress}<div class="account-read-progress" role="status" data-status="account-read-progress"><p>{text.accountReadThisScan}：{status.progress.seen} · {text[status.progress.state === 'scanning' ? 'accountScanRunning' : status.progress.state === 'paused' ? 'accountScanPaused' : status.progress.state === 'limited' ? status.canContinue ? 'accountScanLimited' : 'accountScanBoundedStop' : 'accountScanShort']}</p>
+        {#if pendingGeneration || continuous || status.pending}<button data-action="stop-account-progress" onclick={cancel}>{text.accountReadContinuousStop}</button><p class="hint">{text.accountReadWaitingHint}</p>{/if}
+      </div>{/if}
+      {#if !supportsDesktopAction('get_account_vote_availability')}<p class="notice">{text.desktopAccountMirrorScope}</p>{/if}
       <p class="notice">{text.accountMirrorHint} · {text.contentRating}：{text[rating]}</p>
-      <button data-action="open-sync-history" disabled={busy || switching || syncBusy} onclick={() => { syncHistoryOperationId = null; syncHistoryReturnAction = 'open-sync-history'; ++syncHistoryRevision; showSyncHistory = !showSyncHistory; }}>{text.syncHistoryTitle}</button>
+      <button data-action="open-sync-history" disabled={busy || switching || syncBusy || !supportsDesktopAction('get_account_sync_history')} onclick={() => { syncHistoryOperationId = null; syncHistoryReturnAction = 'open-sync-history'; ++syncHistoryRevision; showSyncHistory = !showSyncHistory; }}>{text.syncHistoryTitle}</button>
       {#if showSyncHistory && !busy && !switching && status.sessionGeneration}
         {#key `${site}:${status.sessionGeneration}:${syncHistoryRevision}`}<SyncHistory {site} sessionGeneration={status.sessionGeneration} accountPending={status.pending || voteBusy} initialOperationId={syncHistoryOperationId} initialPostId={syncHistoryPostId} initialUnresolvedOnly={syncHistoryReturnAction === 'open-vote-sync-history' && syncHistoryOperationId === null} onclose={closeSyncHistory} onactivity={(active) => { syncHistoryBusy = active; }} onrefresh={() => readStatus(++revision, true)} />{/key}
       {/if}
@@ -467,10 +496,10 @@
         {#key `${site}:${status.sessionGeneration}`}<AccountVote {site} sessionGeneration={status.sessionGeneration} accountPending={status.pending || syncHistoryBusy} onactivity={(active) => { voteBusy = active; }} onrefresh={() => readStatus(++revision, true)} onhistory={openVoteHistory} />{/key}
       {/if}
       <p class="notice">{text.accountVerifyHint}</p>
-      {#if verification}<p role="status" data-status="account-verification">#{verification.postId} · {verification.observation.score ?? '—'} · {text[verification.observation.outcome === 'highestScoreConfirmed' ? 'accountVerifyHighest' : verification.observation.outcome === 'lowerScoreObserved' ? verification.observation.score === 2 ? 'accountVerifyTwo' : 'accountVerifyLower' : verification.observation.outcome === 'noVoteEvidence' ? 'accountVerifyNoVote' : 'accountVerifyUnavailable']}</p>{/if}
+      {#if verification}<p role="status" data-status="account-verification">#{verification.postId} · {verification.observation.score ?? '—'} · {text[verification.observation.outcome === 'unvotedConfirmed' ? 'accountUnvotedResult' : verification.observation.outcome === 'highestScoreConfirmed' ? 'accountVerifyHighest' : verification.observation.outcome === 'lowerScoreObserved' ? verification.observation.score === 2 ? 'accountVerifyTwo' : 'accountVerifyLower' : verification.observation.outcome === 'noVoteEvidence' ? 'accountVerifyNoVote' : 'accountVerifyUnavailable']}</p>{/if}
       <button data-action="reload-account-mirror" disabled={loading || busy || syncBusy} onclick={() => load(false, true)}>{text.accountMirrorReload}</button>
       <div class="account-thumbnail-controls">
-        <button data-action="load-account-thumbnails" disabled={!scanLabelsReady || switching || syncBusy || thumbnailBusy || !items.some(item => item.post !== null)} onclick={loadThumbnails}>{thumbnailBusy ? text.favoriteThumbnailsLoading : text.accountThumbnailsLoad}</button>
+        <button data-action="load-account-thumbnails" disabled={!scanLabelsReady || switching || syncBusy || thumbnailBusy || !items.some(item => item.post !== null) || !supportsDesktopAction('begin_account_previews')} onclick={loadThumbnails}>{thumbnailBusy ? text.favoriteThumbnailsLoading : text.accountThumbnailsLoad}</button>
         {#if thumbnailEnabled}<button data-action="hide-account-thumbnails" onclick={() => thumbnailLoader.stop()}>{text.favoriteThumbnailsHide}</button>{/if}
         <p class="hint">{text.accountThumbnailsHint}</p>
         {#if thumbnailError}<p role="alert" class="error">{thumbnailError}</p>{/if}
@@ -498,7 +527,7 @@
               {#if item.needsVerification}<p class="notice">{text.accountNeedsVerification}</p>{/if}
               {#if thumbnailEnabled && thumbnail?.error}<p class="account-thumbnail-error" data-account-thumbnail-error={item.postId}>{thumbnail.error}</p>{/if}
               <div class="actions"><button data-action="open-account-post" disabled={!item.post || loading || busy || syncBusy || status.pending || opened !== null} onclick={() => { if (!opened && !syncBusy && !status?.pending) { viewerAccountChanged = false; opened = { site, postId: item.postId }; } }}>{text.reopenPost}</button>
-                <button data-action="verify-account-post" disabled={loading || busy || syncBusy} onclick={() => { void verify(item.postId); }}>{text.accountVerify}</button></div>
+                <button data-action="verify-account-post" disabled={loading || busy || syncBusy || !supportsDesktopAction('verify_account_mirror')} onclick={() => { void verify(item.postId); }}>{text.accountVerify}</button></div>
             </div>
           </li>
         {/each}
@@ -512,10 +541,11 @@
       <span aria-live="polite">{continuous ? `${text.accountReadThisScan} ${status.progress?.seen ?? 0}` : loading ? text.loading : `${text.accountMirrorPage} ${cursors.length} · ${items.length} ${text.count}`}</span>
       <div class="actions"><button data-action="account-mirror-previous" disabled={loading || busy || syncBusy || switching || cursors.length < 2} onclick={() => changePage(false)}>{text.previous}</button><button data-action="account-mirror-next" disabled={loading || busy || syncBusy || switching || nextBefore === null || cursors.length >= 1000} onclick={() => changePage(true)}>{text.next}</button></div>
     {/if}
-    {#if busy && (pendingGeneration || continuous)}<button data-action="cancel-account-read" onclick={cancel}>{continuous ? text.accountReadContinuousStop : text.cancel}</button>{/if}
+    {#if pendingGeneration || continuous || status?.pending}<button data-action="cancel-account-read" onclick={cancel}>{text.accountReadContinuousStop}</button>{/if}
     <button data-action="close-account-read-bottom" onclick={close}>{text.close}</button>
   </footer>
 </dialog>
+{#if loginOpen}<AccountLogin initialSite={site} onclose={() => { void finishLogin(); }} />{/if}
 
 <style>
   .account-read { width: 700px; --account-panel-bottom: 22px; scroll-padding-top: 8px; scroll-padding-bottom: 96px; }
@@ -534,7 +564,7 @@
   .account-details .actions { margin-top: 8px; }
   .account-thumbnail-error { color: var(--error); font-size: 12px; }
   .account-thumbnail-failure { color: var(--error); font-size: 12px; padding: 4px; }
-  .account-pagination { position: sticky; bottom: calc(-1 * var(--account-panel-bottom)); margin-bottom: calc(-1 * var(--account-panel-bottom)); background: var(--surface); padding: 12px 0 var(--account-panel-bottom); gap: 8px; z-index: 1; }
+  .account-pagination { position: sticky; bottom: 0; background: var(--surface); padding: 12px 0; gap: 8px; z-index: 1; }
   .account-pagination > span { margin-right: auto; }
   .account-thumbnail { display: inline-flex; align-items: center; justify-content: center; width: 104px; height: 88px; overflow: hidden; border-radius: 4px; background: var(--border); }
   .account-thumbnail :global(img) { width: 100%; height: 100%; object-fit: contain; }

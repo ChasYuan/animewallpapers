@@ -21,7 +21,7 @@ class TrialUpgradeTests(unittest.TestCase):
     def personal_fixture(self):
         db=sqlite3.connect(':memory:');self.addCleanup(db.close)
         db.execute('PRAGMA foreign_keys=ON')
-        for migration in sorted((upgrade.ROOT/'src-tauri/migrations').glob('*.sql')):
+        for migration in sorted((upgrade.ROOT/'backend/migrations').glob('*.sql')):
             db.executescript(migration.read_text())
         upgrade.seed_personal_data(db)
         return db

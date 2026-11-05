@@ -1,0 +1,293 @@
+{
+  "date": "2026-11-03",
+  "title": "A2／A5 yande.re：标签类型、投稿者、分页、图片资源及下载重启验证",
+  "status": "bounded_anonymous_contract_and_daily_media_samples_passed_gui_and_full_matrix_pending",
+  "implementation": "仅扩展原匿名诊断和相关测试；所有HTTP、解析、资源许可、SQLite、缓存与下载继续调用生产worker。未修改产品业务源码、数据库、依赖、持久登录门控或普通候选。",
+  "entries": {
+    "remaining": "node scripts/yandere-api-read-probe.cjs --remaining",
+    "media": "node scripts/yandere-api-read-probe.cjs --media",
+    "downloads": "node scripts/yandere-api-read-probe.cjs --downloads"
+  },
+  "targetDeployment": {
+    "remaining": {
+      "probe": "yandere_remaining_api",
+      "passed": true,
+      "identityVerified": false,
+      "steps": [
+        {
+          "name": "list",
+          "kind": "ready",
+          "count": 24,
+          "elapsedMs": 1184
+        },
+        {
+          "name": "completion",
+          "kind": "ready",
+          "count": 8,
+          "elapsedMs": 289
+        },
+        {
+          "name": "detail",
+          "kind": "ready",
+          "count": 1,
+          "elapsedMs": 339
+        },
+        {
+          "name": "tag_types",
+          "kind": "ready",
+          "count": 159,
+          "elapsedMs": 0
+        },
+        {
+          "name": "uploader_profile",
+          "kind": "ready",
+          "count": 1,
+          "elapsedMs": 381
+        },
+        {
+          "name": "uploader_posts",
+          "kind": "ready",
+          "count": 24,
+          "elapsedMs": 389
+        },
+        {
+          "name": "fixed_page_1",
+          "kind": "ready",
+          "count": 24,
+          "elapsedMs": 1397
+        },
+        {
+          "name": "fixed_page_2",
+          "kind": "ready",
+          "count": 24,
+          "elapsedMs": 1320
+        },
+        {
+          "name": "empty_page",
+          "kind": "ready",
+          "count": 0,
+          "elapsedMs": 1024
+        },
+        {
+          "name": "anonymous_status",
+          "kind": "ready",
+          "count": 0,
+          "elapsedMs": 0
+        }
+      ],
+      "webpageRequests": 0,
+      "worker": {
+        "bytes": 349434544,
+        "sha256": "94753aec78d11acbb50d15ef0fbc8802b144ef612ee8f1aa8492750346342aca",
+        "version": "1.0.3"
+      }
+    },
+    "media": {
+      "probe": "yandere_media_api",
+      "passed": true,
+      "identityVerified": false,
+      "steps": [
+        {
+          "name": "list",
+          "kind": "ready",
+          "count": 24,
+          "elapsedMs": 1149
+        },
+        {
+          "name": "completion",
+          "kind": "ready",
+          "count": 8,
+          "elapsedMs": 344
+        },
+        {
+          "name": "detail",
+          "kind": "ready",
+          "count": 1,
+          "elapsedMs": 333
+        },
+        {
+          "name": "preview_cold",
+          "kind": "ready",
+          "bytes": 22379,
+          "elapsedMs": 1039
+        },
+        {
+          "name": "preview_warm",
+          "kind": "ready",
+          "bytes": 22379,
+          "elapsedMs": 1
+        },
+        {
+          "name": "sample",
+          "kind": "ready",
+          "bytes": 522897,
+          "elapsedMs": 2447
+        },
+        {
+          "name": "anonymous_status",
+          "kind": "ready",
+          "count": 0,
+          "elapsedMs": 0
+        }
+      ],
+      "webpageRequests": 0,
+      "worker": {
+        "bytes": 349434544,
+        "sha256": "94753aec78d11acbb50d15ef0fbc8802b144ef612ee8f1aa8492750346342aca",
+        "version": "1.0.3"
+      }
+    },
+    "downloads": {
+      "probe": "yandere_download_api",
+      "passed": true,
+      "identityVerified": false,
+      "steps": [
+        {
+          "name": "list",
+          "kind": "ready",
+          "count": 24,
+          "elapsedMs": 1126
+        },
+        {
+          "name": "completion",
+          "kind": "ready",
+          "count": 8,
+          "elapsedMs": 272
+        },
+        {
+          "name": "detail",
+          "kind": "ready",
+          "count": 1,
+          "elapsedMs": 337
+        },
+        {
+          "name": "sample_download_and_no_overwrite",
+          "kind": "ready",
+          "bytes": 522897,
+          "elapsedMs": 4146
+        },
+        {
+          "name": "anonymous_status",
+          "kind": "ready",
+          "count": 0,
+          "elapsedMs": 0
+        },
+        {
+          "name": "restart_read_only_verify",
+          "kind": "ready",
+          "count": 1,
+          "elapsedMs": 7475
+        }
+      ],
+      "webpageRequests": 0,
+      "worker": {
+        "bytes": 349434544,
+        "sha256": "94753aec78d11acbb50d15ef0fbc8802b144ef612ee8f1aa8492750346342aca",
+        "version": "1.0.3"
+      }
+    }
+  },
+  "paginationEvidence": {
+    "fixedWeek": "2026-10-01至2026-10-07，ID升序，两页各24项、无重复；生产解析器校验日期与页内顺序。",
+    "fixedSingleDay": {
+      "probe": "yandere_remaining_api",
+      "passed": true,
+      "identityVerified": false,
+      "steps": [
+        {
+          "name": "list",
+          "kind": "ready",
+          "count": 24,
+          "elapsedMs": 1228
+        },
+        {
+          "name": "completion",
+          "kind": "ready",
+          "count": 8,
+          "elapsedMs": 592
+        },
+        {
+          "name": "detail",
+          "kind": "ready",
+          "count": 1,
+          "elapsedMs": 323
+        },
+        {
+          "name": "tag_types",
+          "kind": "ready",
+          "count": 159,
+          "elapsedMs": 0
+        },
+        {
+          "name": "uploader_profile",
+          "kind": "ready",
+          "count": 1,
+          "elapsedMs": 370
+        },
+        {
+          "name": "uploader_posts",
+          "kind": "ready",
+          "count": 24,
+          "elapsedMs": 586
+        },
+        {
+          "name": "fixed_page_1",
+          "kind": "ready",
+          "count": 17,
+          "elapsedMs": 1323
+        },
+        {
+          "name": "fixed_page_2",
+          "kind": "ready",
+          "count": 0,
+          "elapsedMs": 1000
+        },
+        {
+          "name": "empty_page",
+          "kind": "ready",
+          "count": 0,
+          "elapsedMs": 1616
+        },
+        {
+          "name": "anonymous_status",
+          "kind": "ready",
+          "count": 0,
+          "elapsedMs": 0
+        }
+      ],
+      "webpageRequests": 0,
+      "worker": {
+        "bytes": 349434544,
+        "sha256": "94753aec78d11acbb50d15ef0fbc8802b144ef612ee8f1aa8492750346342aca",
+        "version": "1.0.3"
+      }
+    },
+    "empty": "1970-01-01固定日期返回空页；没有把网络失败或挑战当作空页。"
+  },
+  "recovery": "下载只写本次mkdtemp下probe-downloads；Sample核验真实提交字节与SHA-256；预览同名占位文件保持原字节，任务paused/download_exists。正常退出worker后重建，等待原本地恢复，再重新授予未记住的目录并调用verify_download。未自动重下或重试失败任务。退出清理整个临时目录。",
+  "harnessCorrections": [
+    "首次剩余检查错误要求分级后的第二页非空；检查在该页停止。允许后页空并新增离线回归，单日17→0以及固定周24→24分开保存。",
+    "首次下载检查已完成提交／摘要／不覆盖，重启后缺少未记住目录的重新授权而失败。核对原目录恢复规则后补授权步骤与离线回归，重新验证通过；没有放宽产品许可。"
+  ],
+  "checks": {
+    "existingDebugLayout": "379文件一致性与真实worker身份核对通过；复用94753aec，未重新构建。",
+    "realWorkerPipe": {
+      "passed": 98,
+      "skipped": 0
+    },
+    "latestHarnessTests": {
+      "passed": 32,
+      "skipped": 66,
+      "note": "无二进制的直接测试；66项真实管道由前一结果补齐。最后补充的close失败仍释放租约分支在这组通过。"
+    },
+    "syntax": "两个CJS脚本node --check通过",
+    "scope": "无Rust／Svelte／共享协议变化，本轮不重复完整离线回归、Clippy、前端类型检查或普通Release。"
+  },
+  "limits": [
+    "匿名固定样本，不能外推全部查询组合、所有动态分页、全部投稿者、所有标签类别或账号收藏分页。",
+    "预览冷／热只是相同worker内同图正文的一次比较，临时磁盘缓存与内存可能共同参与；未统计网络请求数、CPU／PSS、首屏GUI、跨进程冷热缓存或旧网页同条件对照，A5性能验收未完成。",
+    "仅一图Sample查看和下载；JPEG／原图变体、媒体取消／网络中断／异常退出、系统打开、实体输入／高DPI与普通GUI未在此验证。",
+    "诊断未启动Electron原生界面；不替代应用Session／钱包／记住登录／账号恢复验收。Konachan条件未变，未请求其源站。",
+    "无真实账号写回、新普通Release、冻结候选切换、用户数据访问、提交、推送或发布。"
+  ]
+}

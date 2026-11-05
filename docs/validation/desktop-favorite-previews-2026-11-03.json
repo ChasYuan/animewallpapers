@@ -1,0 +1,75 @@
+{
+  "date": "2026-11-03",
+  "title": "Electron双站本地收藏实时缩略图",
+  "status": "implemented_offline_passed_live_and_gui_pending",
+  "implementation": {
+    "entry": "原LocalFavorites → load_favorite_preview → 同站固定/post/show/<ID>详情 → 原Resources媒体许可",
+    "reuse": "与收藏／历史重开共用Worker::read_detail；复用原收藏页会话、分级、成员及代次校验、两槽并发与图片资源流；双站共用实现并隔离网页session",
+    "bounds": "每页最多24项、最多两个在途，同站导航串行；只允许当前页收藏，读取前后复核成员与分级，换页／隐藏／关闭撤销任务及许可，迟到回复不恢复资源",
+    "recovery": "前端共用加载器遇challenge／login_required／html_layout_changed／access_session_closed／cancelled停止整页并撤销会话及已显示令牌；单图失败保留记录并继续其他项，用户可显式重载",
+    "media": "仍为Rust既有匿名媒体资源链；详情成功不证明真实图片正文可读",
+    "business_api_fallback": false,
+    "cookie_export": false,
+    "persistent_login": false
+  },
+  "checks": {
+    "frontend_tools_groups": 19,
+    "rust_default": {
+      "passed": 785,
+      "ignored": 14
+    },
+    "desktop_debug": {
+      "worker_passed": 23,
+      "roles_passed": 9,
+      "skipped": 0
+    },
+    "favorite_preview_loader": {
+      "passed": 5
+    },
+    "rust_all_features": {
+      "passed": 825,
+      "ignored": 14
+    },
+    "fmt": "passed",
+    "strict_clippy": "passed; all-targets all-features -D warnings; existing vendor/glib warnings retained",
+    "ordinary_release": "passed; default features, locked offline, desktop-worker",
+    "vite_original_ui": "passed; same App.svelte and styles",
+    "docs": "64 local file links passed; generated validation index and diff whitespace checks passed",
+    "desktop_release": {
+      "worker_passed": 23,
+      "roles_passed": 9,
+      "skipped": 0
+    }
+  },
+  "unverified": [
+    "两站新增详情部署契约、真实图片正文及普通Electron GUI；合成详情派生自已有列表夹具，仅证明管道与解析，不新增部署证据",
+    "新框架短时CPU／PSS：既有工具沙箱EPERM／session_unavailable条件未变，未重复启动或关闭沙箱；用户暂不能协助手动验证",
+    "持久网页登录、账号、高清／下载及导入／恢复等目标仍按TODO推进"
+  ],
+  "trial": {
+    "launcher": "bash scripts/run-electron-trial.sh",
+    "action": "本地收藏 → 加载本页缩略图",
+    "data": ".tools/electron-d1/",
+    "rollback": "正常退出后使用原正式包／冻结候选；不让旧程序打开新试用库"
+  },
+  "source_snapshot": ".tools/snapshots/2026-11-03-desktop-favorite-previews/",
+  "scope": "无源站账号请求或真实写回，无依赖／宿主环境变更；正式包、冻结候选、原数据保留；未提交、推送或发布",
+  "ordinary_build": {
+    ".tools/target/release/desktop-worker": {
+      "bytes": 14264880,
+      "sha256": "d76ab15cfdbb7f0cb36d6ddf407d8b055b109048a55dac51c5dcba14c7a4d06f"
+    },
+    ".tools/electron-ui/index.html": {
+      "bytes": 474,
+      "sha256": "9fc4780da81792a230023c0404ad687f71b8a3b981a404ee557fb3e288766252"
+    },
+    "desktop/main.cjs": {
+      "bytes": 6604,
+      "sha256": "68c010351ffe2d0ead93839f2b5c48f06a7f412d8a2c71ccef681d5e8a898061"
+    },
+    "desktop/webpages.cjs": {
+      "bytes": 8178,
+      "sha256": "2c1d9baa964871084923f1aa5e32de556c04e06528b3dbbe4db906d7aa33b28c"
+    }
+  }
+}

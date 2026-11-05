@@ -31,6 +31,17 @@ export function rankedDiscovery(period: Exclude<PopularPeriod, 'recent'>, date: 
   return { kind: 'rankedPeriod', period, date: calendarDate(date) };
 }
 
+/** 用户明确选择后另开UTC排行；绝不改写原书签、默认主页或旧热门语义。 */
+export function legacyRankingAlternative(original: SearchSpec, today = rankingToday()): SearchSpec | null {
+  const discovery = original.discovery;
+  if (discovery?.kind !== 'recent' && discovery?.kind !== 'calendar') return null;
+  const next = structuredClone(original);
+  next.discovery = rankedDiscovery(discovery.kind === 'calendar' ? discovery.period : 'day',
+    discovery.kind === 'calendar' ? dateInput(discovery) : today);
+  next.page = 1; next.limit = 24; next.sort = 'score'; next.direction = 'desc';
+  return next;
+}
+
 export function dateInput(discovery: Discovery): string {
   if (discovery.kind !== 'calendar' && discovery.kind !== 'rankedPeriod') return discovery.kind === 'recent' ? siteToday() : rankingToday();
   const { year, month, day } = discovery.date;
