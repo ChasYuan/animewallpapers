@@ -44,7 +44,7 @@
 
 ## 本机开发与试用
 
-先按[环境基准](DEVELOPMENT_BASELINE.md#安装与日常运行)将项目已有 `.tools/pinned-node-bin` 加入当前命令PATH，复用本地依赖与Rust工具链，不重复安装。日常使用当前 AppImage 见[TRIAL](TRIAL.md#104-双站普通release2026-11-05)；开发验证默认用debug：
+先按[环境基准](DEVELOPMENT_BASELINE.md#安装与日常运行)将项目已有 `.tools/pinned-node-bin` 加入当前命令PATH，复用本地依赖与Rust工具链，不重复安装。日常使用当前 AppImage 见[TRIAL](TRIAL.md#105-appimage2026-11-05)；开发验证默认用debug：
 
 ```bash
 npm run check
@@ -87,7 +87,7 @@ sha256sum -c SHA256SUMS
 
 ### 旧包回退与会话诊断
 
-旧发行包和重复候选已按用户要求删除；当前仅保留1.0.4交付，不再提供旧二进制回退。当前源码不再提供Tauri构建、smoke-test或HTML／DOM业务入口；旧命令属于对应日期的历史记录，不作为当前构建方式。
+旧发行包和重复候选已按用户要求删除；当前保留1.0.5及1.0.4交付，不再提供旧二进制回退。当前源码不再提供Tauri构建、smoke-test或HTML／DOM业务入口；旧命令属于对应日期的历史记录，不作为当前构建方式。
 
 K定向Session等待诊断可对当前命令设置`ANIMEWALLPAPER_DESKTOP_TIMINGS=1`；默认关闭，仅分类计时，不记录URL、账号、查询、Cookie或正文。桌面不可访问时记录停止点，不关闭沙箱或扩展自动化管道。用户已将故障恢复专项后移至正式使用反馈；保留日常数据保护与离线检查。
 

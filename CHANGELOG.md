@@ -15,7 +15,7 @@
 - JPEG／PNG 原图统一允许最多32MiB下载；查看另限单边16384、32Mi像素及有界解码。修复大PNG原图入口不可用，下载记录和缓存同步预算。
 - 修复 `arknights:_endfield` 等含冒号作品标签无法点击；控制语法仍转结构化字段或拒绝。
 - Konachan 官网加载完成后有界核验固定API，通过后自动刷新；已记住账号重新认证并核对稳定ID，已有可用Session直接复用。
-- 本机AppImage已打包核验，按用户要求提交推送并准备私有Release；实际发行身份和实测边界见[STATUS](STATUS.md)。
+- AppImage已打包、提交推送并发布私有Release，本地附件与发布页一致；实际发行身份和实测边界见[STATUS](STATUS.md)。
 
 ## 1.0.4 双站 AppImage · 2026-11-05
 

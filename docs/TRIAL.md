@@ -3,11 +3,11 @@
 1.0.4 已提交并发布到[现有私有仓库](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.4)。正式入口为`releases/1.0.4/animewallpapers-1.0.4-x86_64.AppImage`，本地附件与发布页一致。旧发行包、重复程序副本及缓存已清理，业务数据保留；完整身份与证据见[发行记录](validation/appimage-1.0.4-2026-11-05.json)。
 
 
-当前入口为1.0.4双站普通Release；旧试用入口和启动器已删除，历史反馈见[验证索引](validation/README.md)。
+当前入口为1.0.5双站普通Release；旧试用入口和启动器已删除，历史反馈见[验证索引](validation/README.md)。
 
 ## 1.0.5 AppImage（2026-11-05）
 
-本机已生成`releases/1.0.5/animewallpapers-1.0.5-x86_64.AppImage`，CI私有Release准备中；最终附件身份见[发行记录](validation/appimage-1.0.5-2026-11-05.json)。正常关闭其他版本后运行：
+[1.0.5私有Release](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.5)已发布；本地`releases/1.0.5/animewallpapers-1.0.5-x86_64.AppImage`已取回相同字节，随包worker **804ec59d**。附件身份见[发行记录](validation/appimage-1.0.5-2026-11-05.json)。正常关闭其他版本后运行：
 
 ```bash
 cd releases/1.0.5
@@ -19,7 +19,7 @@ sha256sum -c SHA256SUMS
 
 ## 1.0.5 界面与评分优化源码普通Release（2026-11-05）
 
-这是本机集中试用入口，未发布新AppImage。先正常关闭其他版本，从仓库根目录运行：
+这是独立的本机源码试用入口，数据目录与上方AppImage不同。先正常关闭其他版本，从仓库根目录运行：
 
 ```bash
 bash scripts/run-electron-trial.sh
