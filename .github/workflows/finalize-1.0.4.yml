@@ -1,0 +1,85 @@
+name: Finalize verified 1.0.4 release
+on:
+  push:
+    branches: ['codex/1.0.4']
+    paths: ['.github/workflows/finalize-1.0.4.yml']
+permissions:
+  contents: read
+concurrency:
+  group: release-1.0.4
+  cancel-in-progress: false
+jobs:
+  finalize:
+    if: github.repository == 'ChasYuan/animewallpaper'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Verify existing draft and exact checked build, then publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .tools/runtime
+          gh run download 42005336771 --repo "$GITHUB_REPOSITORY" --name appimage-1.0.4 --dir releases/1.0.4
+          gh api "repos/$GITHUB_REPOSITORY/releases/435024797" > .tools/runtime/draft.json
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path('releases/1.0.4')
+          lines=(root/'SHA256SUMS').read_text().splitlines()
+          names=set()
+          for line in lines:
+              expected,name=line.split('  ',1)
+              assert Path(name).name==name and name not in names
+              assert hashlib.sha256((root/name).read_bytes()).hexdigest()==expected
+              names.add(name)
+          assert {p.name for p in root.iterdir()}==names|{'SHA256SUMS'}
+          manifest=json.loads((root/'manifest.json').read_text())
+          assert manifest['source_revision']=='9874fd4c0dd55315287a40995721b1bdfac19645'
+          assert manifest['image']['sha256']=='81fbe7897306a8bf1f5dab37d7077f7a8cb0de458932feb74a82bf6c2f335fa4'
+          draft=json.load(open('.tools/runtime/draft.json'))
+          assert draft['id']==435024797 and draft['tag_name']=='v1.0.4' and draft['draft'] is True
+          assert draft['target_commitish']==manifest['source_revision']
+          assets={a['name']:a for a in draft['assets']}
+          assert set(assets)=={p.name for p in root.iterdir()}
+          for p in root.iterdir():
+              assert assets[p.name]['size']==p.stat().st_size
+              assert assets[p.name]['digest']=='sha256:'+hashlib.sha256(p.read_bytes()).hexdigest()
+          # 仅修正尚未发布草稿的外部操作文档；已验证AppImage及其源码身份保持原字节。
+          (root/'UPGRADE_RECOVERY.md').write_bytes(Path('docs/UPGRADE_RECOVERY.md').read_bytes())
+          (root/'SHA256SUMS').write_text(''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n' for p in sorted(root.iterdir()) if p.name!='SHA256SUMS'))
+          PY
+          gh release upload v1.0.4 releases/1.0.4/UPGRADE_RECOVERY.md releases/1.0.4/SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
+          gh api "repos/$GITHUB_REPOSITORY/releases/435024797" > .tools/runtime/verified-draft.json
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          draft=json.load(open('.tools/runtime/verified-draft.json'))
+          assert draft['id']==435024797 and draft['tag_name']=='v1.0.4' and draft['draft'] is True
+          files=list(Path('releases/1.0.4').iterdir())
+          assets={a['name']:a for a in draft['assets']}
+          assert set(assets)=={p.name for p in files}
+          for p in files:
+              assert assets[p.name]['size']==p.stat().st_size
+              assert assets[p.name]['digest']=='sha256:'+hashlib.sha256(p.read_bytes()).hexdigest()
+          PY
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/435024797" -F draft=false -f make_latest=true > .tools/runtime/published.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open('.tools/runtime/published.json'))
+          assert r['id']==435024797 and r['tag_name']=='v1.0.4' and r['draft'] is False
+          assert r['html_url']=='https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.4'
+          print(r['html_url'])
+          PY
+      - name: Preserve final published assets
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: appimage-1.0.4-final
+          path: releases/1.0.4/
+          if-no-files-found: error
+          retention-days: 7

@@ -3,7 +3,6 @@ on:
   push:
     branches: ['codex/1.0.4']
     paths:
-      - '.github/workflows/release-1.0.4.yml'
       - 'docs/releases/publish-1.0.4.json'
       - 'scripts/package_appimage.py'
       - 'scripts/prepare_appimage_tools.py'
@@ -95,7 +94,9 @@ jobs:
           fi
           gh release create v1.0.4 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title 'animewallpapers 1.0.4' --notes-file docs/releases/appimage-1.0.4.md
           gh release upload v1.0.4 releases/1.0.4/* --repo "$GITHUB_REPOSITORY"
-          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v1.0.4" > .tools/runtime/uploaded-release.json
+          release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name=="v1.0.4" and .draft==true) | .id')"
+          [[ "$release_id" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" > .tools/runtime/uploaded-release.json
           python3 - <<'PY'
           import hashlib,json
           from pathlib import Path
@@ -108,5 +109,5 @@ jobs:
               assert asset['size']==file.stat().st_size
               assert asset['digest']=='sha256:'+hashlib.sha256(file.read_bytes()).hexdigest()
           PY
-          gh release edit v1.0.4 --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$release_id" -F draft=false -f make_latest=true > .tools/runtime/published-release.json
           echo "Published https://github.com/$GITHUB_REPOSITORY/releases/tag/v1.0.4" >> "$GITHUB_STEP_SUMMARY"
