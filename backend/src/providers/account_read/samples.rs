@@ -118,6 +118,8 @@ impl AccountReader {
         if !(1..=9_007_199_254_740_991).contains(&query.post_id) {
             return Err(AppError::new("invalid_input", "请输入有效图片ID"));
         }
+        // 新读取失败或取消时，不沿用上次详情的评分。
+        self.state[query.site.index()].lock().await.observed_vote = None;
         let observation = self
             .read_only_with(
                 checks,
@@ -127,6 +129,21 @@ impl AccountReader {
                 response,
             )
             .await?;
+        let mut state = self.state[query.site.index()].lock().await;
+        current(&state, query.session_generation)?;
+        if state.revision != generation || state.pending {
+            return Err(AppError::cancelled());
+        }
+        let score = match observation.vote() {
+            crate::auth::VoteObservation::Confirmed { score, .. } => Some(score),
+            _ => None,
+        };
+        state.observed_vote = score.map(|score| super::vote::ObservedVote {
+            session_generation: query.session_generation,
+            post_id: query.post_id,
+            score,
+            issued: tokio::time::Instant::now(),
+        });
         Ok(ReadVerification {
             session_generation: query.session_generation,
             post_id: query.post_id,

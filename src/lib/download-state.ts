@@ -54,9 +54,9 @@ export function validDownloadPage(value:unknown,before:LocalInteger|null):value 
 function downloadByteLimit(task: DownloadTask): number {
   if (task.variant === 'preview') return task.format === 'jpeg' ? 512 * 1024 : 0;
   if (!sitePolicy(task.site).images) return 0;
-  if (task.variant === 'original' && task.format === 'jpeg') return 16 * 1024 * 1024;
-  return task.variant === 'original' && task.format === 'png'
-    || ['sample','jpeg'].includes(task.variant) && task.format === 'jpeg' ? 8 * 1024 * 1024 : 0;
+  if (task.variant === 'original' && ['jpeg', 'png'].includes(task.format)) return 100 * 1024 * 1024;
+  if (task.variant === 'jpeg' && task.format === 'jpeg') return 20 * 1024 * 1024;
+  return ['sample'].includes(task.variant) && task.format === 'jpeg' ? 8 * 1024 * 1024 : 0;
 }
 export function canOpenDownload(task: DownloadTask): boolean { return task.state === 'completed' && !task.needsVerification; }
 export function canClearDownloadHistory(task: DownloadTask): boolean {
@@ -149,6 +149,7 @@ export function downloadError(cause: unknown): string {
   const accessHint = downloadAccessHint(code);
   if (accessHint) return accessHint;
   switch (code) {
+    case 'download_filename': return text.downloadFilenameInvalid;
     case 'download_history_stale': return text.downloadHistoryStale;
     case 'download_list_invalid': return text.downloadListInvalid;
     case 'download_retry_unavailable': return text.downloadRetryUnavailable;

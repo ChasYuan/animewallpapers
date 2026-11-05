@@ -16,6 +16,9 @@ test('源站语法解析到结构化排序与范围，不作为普通标签发�
 });
 
 test('图片单标签按字面值查询，不能注入排除、组合、分级或其他站点契约', () => {
+  assert.deepEqual(imageTagQuery('yandere', 'arknights:_endfield'), {tags:['arknights:_endfield'],excludedTags:[]});
+  assert.deepEqual(parseSearchSyntax('arknights:_endfield rating:s'), {tags:['arknights:_endfield'],excludedTags:[],rating:'safe'});
+  for (const tag of ['Rating:safe', 'source:foo', 'limit:100', 'pool:123']) assert.throws(() => imageTagQuery('yandere', tag));
   assert.deepEqual(imageTagQuery('yandere', 'abby_(wuthering_waves)'), { tags: ['abby_(wuthering_waves)'], excludedTags: [] });
   assert.deepEqual(imageTagQuery('yandere', 'fortune×world'), { tags: ['fortune×world'], excludedTags: [] });
   for (const tag of ['-tattoo', ' tattoo', 'tattoo ', 'a b', 'a a', 'rating:safe', 'id:123', '~foo', 'foo*', '', '猫'.repeat(43)]) assert.throws(() => imageTagQuery('yandere', tag));
@@ -41,6 +44,7 @@ test('阻止分级覆盖、特殊语法、冲突和未验证组合', () => {
   for (const input of ['rating:explicit', '-rating:safe', 'foo*', '~foo', 'a -a', 'a b c', '-', '--foo', 'a\\b', '"foo"']) assert.throws(() => parseTagSearch(input));
 });
 test('Unicode、括号与标签字节边界', () => {
+  assert.equal(parseTagSearch('arknights:_endfield').tags[0], 'arknights:_endfield');
   assert.equal(parseTagSearch('fortune×world abby_(wuthering_waves)').tags.length, 2);
   assert.equal(parseTagSearch('a'.repeat(128)).tags[0].length, 128);
   assert.throws(() => parseTagSearch('猫'.repeat(43)));

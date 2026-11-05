@@ -19,7 +19,6 @@ jobs:
       CARGO_TARGET_DIR: ${{ github.workspace }}/.tools/target
       npm_config_cache: ${{ github.workspace }}/.tools/npm-cache
       PIP_CACHE_DIR: ${{ github.workspace }}/.tools/pip-cache
-      PYTHONNOUSERSITE: '1'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5，2026-10-10 核验
         with:
@@ -32,18 +31,11 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential python3-venv
+          sudo apt-get install -y build-essential
       - name: Install project Rust
         shell: bash
         run: |
           bash scripts/setup-rust.sh
-      - name: Install isolated Python test dependencies
-        shell: bash
-        run: |
-          python3 -m venv .tools/ci-python
-          .tools/ci-python/bin/python -m pip install --require-virtualenv --only-binary=:all: --disable-pip-version-check --cache-dir .tools/pip-cache --index-url https://pypi.org/simple -r scripts/requirements-ci.txt
-          .tools/ci-python/bin/python -m pip check
-          echo "$PWD/.tools/ci-python/bin" >> "$GITHUB_PATH"
       - name: Frontend checks and offline tests
         run: |
           npm install --prefix .tools/npm-cli --ignore-scripts --no-audit --no-fund npm@12.2.0

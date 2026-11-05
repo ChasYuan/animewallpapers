@@ -14,7 +14,7 @@ function realm(fetch) {
 }
 test('JPEG主进程与独立世界拒绝其他媒体、跨站、凭据和无界声明，不发送非法请求',async()=>{
   assert.equal(validJpegRequest(source()),true);
-  for(const patch of [{site:'yandere'},{bytes:0},{bytes:8*1024*1024+1},{rid:0},{url:source().url+'?x=1'},
+  for(const patch of [{site:'yandere'},{bytes:0},{bytes:20*1024*1024+1},{rid:0},{url:source().url+'?x=1'},
     {url:source().url.replace('/jpeg/','/image/')},{url:source().url.replace('konachan.com/','evil.invalid/')},
     {url:source().url.replace('fixture','%2fprivate')},{url:source().url.replace('https://','https://user:secret@')}]) {
     const request={...source(),...patch};assert.equal(validJpegRequest(request),false);

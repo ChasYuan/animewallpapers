@@ -289,7 +289,7 @@ mod tests {
         );
     }
     #[test]
-    fn merge_preserves_existing_and_cancelled_metadata_order_and_other_business_data() {
+    fn merge_preserves_existing_reimports_removed_metadata_and_keeps_other_business_data() {
         let mut db = database();
         db.save_rating(Rating::Safe).unwrap();
         db.add_favorite(post(Site::Yandere, 1)).unwrap();
@@ -345,7 +345,7 @@ mod tests {
         assert_eq!(page.items[3].favorite_id, original_id);
         assert_eq!(page.items[3].uploader, "原投稿者");
         assert_eq!(page.items[3].tags, vec!["original"]);
-        assert_eq!(page.items[2].width, 100);
+        assert_eq!(page.items[2].width, 999);
         assert_eq!(page.items[0].content_rating, ContentRating::Unknown);
         assert_eq!(
             serde_json::to_string(&db.settings().unwrap()).unwrap(),

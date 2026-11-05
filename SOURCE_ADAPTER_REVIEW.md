@@ -1,5 +1,13 @@
 # 源站能力与契约审视
 
+## 1.0.5 定向反馈契约补证（2026-11-05）
+
+Y #1259455匿名API声明静态PNG、5159×2902、14,996,758字节；旧8MiB PNG预算导致保存不可用，旧4096单边限制阻止查看。当前统一原图预算后，实际worker完整校验和查看该PNG并保存成功，详见[记录](docs/validation/ui-feedback-1.0.5-2026-11-05.json)。K #410447本轮未获得同Session原图元数据／正文，不用Y结果替代K部署证据。
+
+Y #1262092的作品标签为`arknights:_endfield`。上游[Tag::ParseMethods](https://raw.githubusercontent.com/moebooru/moebooru/master/app/models/tag/parse_methods.rb)按固定控制前缀解析元标签，其他冒号名称属于字面标签；目标Y匿名查询`arknights:_endfield rating:s`实际返回两条均含该标签且分级s。前后端及K宿主／隔离世界标签白名单同步区分字面名称和控制前缀，仍拒绝把rating／vote／source／limit等控制语法当作普通标签。
+
+以下保留各阶段证据原范围。
+
 当前1.0.4已固定双站API：Y走Rust，K走同Session受限隔离传输，列表／详情使用post.json v2；账号认证／收藏／个人评分及审阅确认已接。旧业务HTML／DOM与Tauri兼容已退役，有限真实契约不扩大；下方日期段落保留逐次证据，旧“未接／待替代”不覆盖[当前状态](STATUS.md)。本轮退役与离线／随包证据见[记录](docs/validation/desktop-api-runtime-retirement-2026-11-05.json)。
 
 ## 当前K API读取契约（2026-11-04）

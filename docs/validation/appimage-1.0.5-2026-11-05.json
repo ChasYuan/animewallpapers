@@ -1,0 +1,163 @@
+{
+  "date": "2026-11-05",
+  "version": "1.0.5",
+  "scope": "用户明确要求AppImage、提交推送代码并建立Release；仓库保持私有。",
+  "localPreflight": {
+    "directory": ".tools/appimage-build/1.0.5-local-preflight",
+    "image": {
+      "file": "animewallpapers-1.0.5-x86_64.AppImage",
+      "sha256": "868295a7a7afd3284ade1eb08af20f706b350352b981a7ec224178e608e46fe1",
+      "bytes": 124164600
+    },
+    "worker": {
+      "sha256": "377ccd226a95d73b148c8e72f3f76c5dca0575ca09efd077fe992a6e0101f8e5",
+      "bytes": 15770168
+    },
+    "payloadChecksums": 148,
+    "sourceRevision": "86ed1e18b87dbf23a95cb45719ed65c89787db85",
+    "sourceWorktreeDirty": true,
+    "checks": {
+      "extraction": true,
+      "checksums": true,
+      "layout": true,
+      "actual_worker_identity": true,
+      "ordinary_gui": false,
+      "live_wallet_restart": false,
+      "cpu_pss": false
+    }
+  },
+  "checks": {
+    "offlineGroups": 18,
+    "rustEvidence": "storage-retention-2026-11-05.json：默认789／全特性788通过，各17忽略、6项既有回环端口过滤；fmt及严格Clippy通过。打包不改变Rust业务源码，复用该证据。",
+    "licensePackages": 216,
+    "licenseTexts": 163,
+    "lockedToolsVerified": 10,
+    "desktopLayouts": 264
+  },
+  "release": {
+    "status": "published",
+    "tag": "v1.0.5",
+    "id": 435343228,
+    "url": "https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.5",
+    "sourceRevision": "2091cf39803318a47146df1e87ed602299c193c8",
+    "sourceTree": "72bb0d9dfaf774e615a2e3c54d87bf84674053bf",
+    "localSourceCommit": "1f2a0ba",
+    "localAndRemoteTreeEqual": true,
+    "branch": "codex/1.0.5-ui",
+    "repositoryVisibility": "private",
+    "workflow": ".github/workflows/release-1.0.5.yml",
+    "workflowRunId": 42047905586,
+    "workflowConclusion": "success",
+    "checksRunId": 42047905387,
+    "checksConclusion": "success",
+    "assets": [
+      {
+        "id": 713772695,
+        "name": "animewallpapers-1.0.5-x86_64.AppImage",
+        "size": 124070392,
+        "digest": "sha256:27105be741e36f59be10f399fde5a2845da88cbe7827cd14b26bdff847570c83"
+      },
+      {
+        "id": 713772700,
+        "name": "appimage-runtime-sources-1.0.5.tar.gz",
+        "size": 10877371,
+        "digest": "sha256:f66a0be596fecedf8cf1e23021c91256ddd40435fbf473900144d09218fdf0d4"
+      },
+      {
+        "id": 713772666,
+        "name": "APPLICATION_LICENSE.md",
+        "size": 1604,
+        "digest": "sha256:adf8e020c3c95994333d917488fa9a2328343f2a47feec3bad10a41f50bb69e8"
+      },
+      {
+        "id": 713772697,
+        "name": "manifest.json",
+        "size": 29621,
+        "digest": "sha256:1b9ac4677c795986f7c498e80f1329036c48a7bbc0c78b41e298a58e92e2b440"
+      },
+      {
+        "id": 713772703,
+        "name": "native-requirements.txt",
+        "size": 8178,
+        "digest": "sha256:7fb89191e6154c5c412639cb4ff291ebf531960e4c34f10cb5b119be471eb51b"
+      },
+      {
+        "id": 713772660,
+        "name": "PRIVACY.md",
+        "size": 15581,
+        "digest": "sha256:490ceac886444a81b2cf2faa7e05866dbec0212e6299d4b8658b9a8896d2678d"
+      },
+      {
+        "id": 713772663,
+        "name": "README.md",
+        "size": 3665,
+        "digest": "sha256:679e0ea8acbea5f8e8d31a30158be1c1c2faada3dc6a4a440f7663016d2ab87e"
+      },
+      {
+        "id": 713772669,
+        "name": "SHA256SUMS",
+        "size": 706,
+        "digest": "sha256:e5d8e1914b71fa54b19b00ea8465294e9641027e721f29fc167356ec3b90625a"
+      },
+      {
+        "id": 713772665,
+        "name": "UPGRADE_RECOVERY.md",
+        "size": 1602,
+        "digest": "sha256:db798709792db0c8a6a1673bd188b6ad1bc3e5c29ac24aca463e837e7033ac9e"
+      }
+    ]
+  },
+  "limitations": [
+    "本机Git无凭据，通过已授权GitHub连接器同步源码；本地86ed1e1与远端5cf4957基线tree一致。",
+    "已取回并核对9项CI附件，本地releases/1.0.5为实际发布字节；本机预检包独立保留在.tools，不与正式CI产物混用。",
+    "本版普通GUI、真实钱包重启、renderer沙箱／进程回收、CPU/PSS和长期资源采样仍无新证据；保留既有试用反馈范围。",
+    "无新增数据库迁移，不自动导入源码试用或旧命名空间；1.0.4包及业务数据保留。"
+  ],
+  "ciBuild": {
+    "image": {
+      "file": "animewallpapers-1.0.5-x86_64.AppImage",
+      "sha256": "27105be741e36f59be10f399fde5a2845da88cbe7827cd14b26bdff847570c83",
+      "bytes": 124070392
+    },
+    "worker": {
+      "sha256": "804ec59d8e7d7e497b7b0f11ef0bd099a28ed62dcc9602f00f6ee64694fd426e",
+      "bytes": 15595216
+    },
+    "payloadChecksums": 148,
+    "sourceWorktreeDirty": true,
+    "checks": {
+      "extraction": true,
+      "checksums": true,
+      "layout": true,
+      "actual_worker_identity": true,
+      "ordinary_gui": false,
+      "live_wallet_restart": false,
+      "cpu_pss": false
+    },
+    "offlineGroups": 18,
+    "rustDefault": {
+      "passed": 795,
+      "ignored": 17,
+      "filtered": 0
+    },
+    "rustAllFeatures": {
+      "passed": 794,
+      "ignored": 17,
+      "filtered": 0
+    },
+    "strictClippy": true,
+    "fmt": true,
+    "generatedMaterialsNote": "CI重建许可索引产生dirty标记。与本机仅4份许可索引／说明不同，组件和许可证正文不变；259项非.tools应用构建输入逐项与当前源码相符。保留实际CI材料，不改写为clean。"
+  },
+  "localPublishedCopy": {
+    "directory": "releases/1.0.5",
+    "artifactId": 13427175387,
+    "artifactZipSha256": "ae438958a5d85ca8003f899e8add1bf93ad6d254fe373dea7aa93c85efadcf11",
+    "assetsVerified": 9,
+    "payloadVerified": 148,
+    "layoutVerified": true,
+    "actualWorkerIdentityVerified": true,
+    "nonToolsInputsMatched": 259,
+    "imageMatchesPublished": true
+  }
+}

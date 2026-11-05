@@ -411,7 +411,7 @@
 <dialog bind:this={dialog} class="favorites-panel account-read" aria-labelledby="account-read-title" onfocusin={revealFocusedControl} oncancel={() => { void cancel(); }} onclose={onclose}>
   <div class="panel-heading"><h2 id="account-read-title">{text.accountSourceFavorites}</h2><button class="circle-button" aria-label={text.close} data-action="close-account-read" onclick={close}>×</button></div>
 
-  <label>{text.site}<select data-setting="account-read-site" bind:value={site} disabled={busy || syncBusy} onchange={changeSite}><option value="yandere">yande.re</option><option value="konachan" disabled={!siteCapability('konachan').accountRead}>{siteCapability('konachan').accountRead ? 'Konachan' : 'Konachan · 暂不可用'}</option></select></label>
+  <label>{text.site}<select data-setting="account-read-site" bind:value={site} disabled={busy || syncBusy} onchange={changeSite}><option value="yandere">Yande.re</option><option value="konachan" disabled={!siteCapability('konachan').accountRead}>{siteCapability('konachan').accountRead ? 'Konachan' : 'Konachan · 暂不可用'}</option></select></label>
   {#if !siteCapability(site).accountRead}<p class="notice">{text.accountSiteUnavailable}</p>
   {:else}
     {#if error}<p role="alert" tabindex="-1" class="error" data-status="account-read-error">{error}</p><p class="notice">{text.accountReadFailureHint}</p>{/if}

@@ -1101,7 +1101,7 @@ mod tests {
             ("file_ext", serde_json::json!("png")),
             (
                 "file_size",
-                serde_json::json!(sample::MAX_ORIGINAL_JPEG_BYTES + 1),
+                serde_json::json!(sample::MAX_ORIGINAL_BYTES + 1),
             ),
             (
                 "file_url",
@@ -1161,7 +1161,7 @@ mod tests {
             );
         }
         value["posts"][0]["jpeg_url"] = serde_json::json!(url);
-        value["posts"][0]["jpeg_file_size"] = serde_json::json!(8 * 1024 * 1024 + 1);
+        value["posts"][0]["jpeg_file_size"] = serde_json::json!(20 * 1024 * 1024 + 1);
         assert!(
             parse_api_list(&serde_json::to_vec(&value).unwrap(), &spec()).unwrap()[0]
                 .jpeg

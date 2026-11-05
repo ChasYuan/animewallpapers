@@ -150,6 +150,46 @@ pub fn valid_uploader(name: &str) -> bool {
             .any(|c| c.is_whitespace() || c.is_control() || ":*~\"\\".contains(c))
 }
 
+// 与源站 Tag::ParseMethods 的元标签前缀一致，冒号本身也用于作品标签。
+pub fn literal_tag(tag: &str) -> bool {
+    !tag.is_empty()
+        && tag.len() <= 128
+        && !tag.starts_with(['-', '~'])
+        && !tag
+            .chars()
+            .any(|c| c.is_whitespace() || c.is_control() || "*~\"\\".contains(c))
+        && !tag.split_once(':').is_some_and(|(key, _)| {
+            matches!(
+                key.to_ascii_lowercase().as_str(),
+                "ratio"
+                    | "unlocked"
+                    | "deleted"
+                    | "ext"
+                    | "user"
+                    | "sub"
+                    | "vote"
+                    | "fav"
+                    | "md5"
+                    | "rating"
+                    | "width"
+                    | "height"
+                    | "mpixels"
+                    | "score"
+                    | "source"
+                    | "id"
+                    | "date"
+                    | "pool"
+                    | "parent"
+                    | "order"
+                    | "change"
+                    | "holds"
+                    | "pending"
+                    | "shown"
+                    | "limit"
+            )
+        })
+}
+
 impl SearchSpec {
     pub fn new(site: Site, rating: Rating, page: u32, limit: u32) -> Self {
         Self {
@@ -189,13 +229,7 @@ impl SearchSpec {
         }
         for tag in self.tags.iter().chain(&self.excluded_tags) {
             // 标签只表达字面名称，元标签／操作符必须来自独立结构字段。
-            if tag.is_empty()
-                || tag.len() > 128
-                || tag.starts_with(['-', '~'])
-                || tag
-                    .chars()
-                    .any(|ch| ch.is_whitespace() || ch.is_control() || ":*~\"\\".contains(ch))
-            {
+            if !literal_tag(tag) {
                 return Err(invalid());
             }
         }

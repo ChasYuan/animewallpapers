@@ -5,8 +5,9 @@
   import type { ConnectionPreference, Mode, Site } from './contracts';
   import { candidateIndex, completionTarget, insertCompletion, CompletionController, type CompletionState, type CompletionTarget } from './completion';
   import { text } from './text';
-  let { value = $bindable(''), site, mode, connection, disabled, onsearch }: {
-    value: string; site: Site; mode: Mode; connection: ConnectionPreference; disabled: boolean; onsearch: (event: SubmitEvent) => void;
+  import { tagKind } from './tag-style';
+  let { value = $bindable(''), site, mode, connection, disabled, onsearch, ontypes = () => {} }: {
+    value: string; site: Site; mode: Mode; connection: ConnectionPreference; disabled: boolean; onsearch: (event: SubmitEvent) => void; ontypes?: (types: Record<string, string>) => void;
   } = $props();
   let input: HTMLInputElement;
   let popup = $state<HTMLDivElement>();
@@ -17,7 +18,7 @@
   const controller = new CompletionController(
     (query) => invoke('suggest_tags', { query }),
     (generation) => invoke('cancel_tag_suggestions', { generation }),
-    (next) => { completion = next; active = -1; },
+    (next) => { completion = next; active = -1; if (next.items.length) ontypes(Object.fromEntries(next.items.map(item => [item.name, tagKind(item.tagType)]))); },
   );
   $effect(() => {
     const next = focused && !disabled && !composing && siteCapability(site).tags ? completionTarget(value, caret) : null;
@@ -111,7 +112,7 @@
       {#if completion.failed}<p role="status">{completion.errorMessage ? `${completion.errorMessage} · ` : ''}{text.tagCompletionFailed}</p>{/if}
       <div id="tag-options" role="listbox" aria-label={text.tagCandidates} title={mode === 'offline' ? text.tagOfflineHint : text.tagCompletionHint}>
         {#each completion.items as item, index (item.name)}
-          <button type="button" id={`tag-option-${index}`} role="option" aria-selected={active === index} tabindex="-1" data-tag-candidate={item.name}
+          <button type="button" class="tag-colored" data-tag-type={tagKind(item.tagType)} id={`tag-option-${index}`} role="option" aria-selected={active === index} tabindex="-1" data-tag-candidate={item.name}
             onpointerdown={(event) => event.preventDefault()} onclick={() => choose(index)}>
             <span>{item.name}</span><small>{typeLabel(item.tagType)} · {item.postCount === null ? text.tagCountUnknown : item.postCount.toLocaleString()}</small>
           </button>
@@ -126,6 +127,7 @@
   .tag-popup { position: absolute; z-index: 20; top: 100%; left: 0; width: min(360px, 85vw); max-height: 420px; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 4px 12px #0002; }
   .tag-popup p { margin: 8px 12px; font-size: 12px; color: var(--muted); }
   [role="option"] { width: 100%; display: flex; flex-direction: column; align-items: flex-start; padding: 8px 12px; border: 0; border-radius: 0; text-align: left; overflow-wrap: anywhere; }
+  [role="option"].tag-colored { border-left: 4px solid var(--tile-color); color: var(--tile-color); }
   [role="option"][aria-selected="true"], [role="option"]:hover { background: var(--border); }
   small { color: var(--muted); }
   @media (max-width: 700px) { .tag-search { flex: 1 1 100%; min-width: 0; } }

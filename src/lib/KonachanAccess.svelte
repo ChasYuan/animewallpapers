@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { onSiteApiReady } from './desktop';
   import { invoke } from './desktop';
   import { isElectron, supportsDesktopAction } from './desktop';
   import { text } from './text';
@@ -8,6 +10,7 @@
   let message = $state('');
   let error = $state('');
   let busy = $state(false);
+  onMount(() => onSiteApiReady(() => { message = text.konachanApiResumed; onready?.(); }));
   async function verify(action:'open'|'resume') {
     if (busy || disabled) return;
     busy=true;message='';error='';

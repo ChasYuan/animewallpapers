@@ -30,7 +30,7 @@ rustls最小补丁后运行完整离线回归、格式与严格Clippy、匿名TL
 
 按新授权自然恢复接续。官方[rustls0.23.46发布](https://github.com/rustls/rustls/releases/tag/v%2F0.23.46)已核对；reqwest0.12.28的本地发布清单要求rustls`0.23.4`，补丁满足该约束。项目专属缓存下载0.23.46，锁中仅该包版本／校验和变化；随后glib的来源变化单列。无宿主库、全局工具或账号凭据操作。
 
-GTK3／WebKitGTK依赖glib0.18；直接跨到0.20不能修复现有类型依赖。上游0.18分支仍含原错误，因此使用[项目内副本](../../backend/vendor/README.md)回移[官方两行修复](https://github.com/gtk-rs/gtk-rs-core/commit/b5a4071e439bef2b5eea76c3aa25e5ae84839e34)。原crates.io发布包SHA与历史锁一致，121个发布文件全部保留；`verify_vendor.py --archive`验证原包摘要／逐文件字节，唯一差异为可变out-pointer两行。MIT LICENSE／COPYRIGHT保留，未改版本或公开API，未修改Cargo缓存或宿主GTK／WebKit。
+GTK3／WebKitGTK依赖glib0.18；直接跨到0.20不能修复现有类型依赖。上游0.18分支仍含原错误，因此使用[项目内副本](https://github.com/ChasYuan/animewallpaper/blob/ee16a9ed5e914ea66a06e2e788e7f5565e66c4ff/backend/vendor/README.md)回移[官方两行修复](https://github.com/gtk-rs/gtk-rs-core/commit/b5a4071e439bef2b5eea76c3aa25e5ae84839e34)。原crates.io发布包SHA与历史锁一致，121个发布文件全部保留；`verify_vendor.py --archive`验证原包摘要／逐文件字节，唯一差异为可变out-pointer两行。MIT LICENSE／COPYRIGHT保留，未改版本或公开API，未修改Cargo缓存或宿主GTK／WebKit。
 
 新增来源／改动验证器拒绝补丁任一行回退、额外／其他代码变化、许可符号链接、来源与包身份替换；4组回归通过。许可清单／原文工具仅接受这一个经验证的path补丁；公开公告查询仍发送glib0.18.5并附本地修复证明，未经验证的本地包先报错。补丁版425条OSV版本查询与双生态阳性对照完整：423无命中，glib两ID仍命中、proc-macro-error维护提示仍命中。没有因path来源漏掉glib或把本地修复当上游修复版本。原始证据在`.tools/runtime/dependency-advisories-vendor-2026-10-16`；rustls单独补丁批次在`dependency-advisories-rustls-patch-2026-10-16`。
 

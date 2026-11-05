@@ -67,7 +67,7 @@ export function validPreviewBackup(result:SnapshotPreviewBackup,item:DatabaseSna
     && result.includedCount+result.omittedCount<=1000
     && Number.isSafeInteger(result.bytes)&&result.bytes>=0&&result.bytes<=128*1024*1024
     // 回执可包含Sample／专用JPEG／原文件；逐项变体预算由Rust验证，总量仍至多128MiB。
-    && (result.includedCount===0?result.bytes===0:result.bytes>0&&result.bytes<=result.includedCount*16*1024*1024)
+    && (result.includedCount===0?result.bytes===0:result.bytes>0&&result.bytes<=result.includedCount*100*1024*1024)
     && typeof result.path==='string'&&result.path.length>0&&result.path.length<=4096&&!result.path.includes('\0');
 }
 export function validPreviewRestore(result:SnapshotPreviewRestore,item:DatabaseSnapshot):boolean {

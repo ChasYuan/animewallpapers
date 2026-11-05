@@ -2,7 +2,7 @@
 
 ## 当前实现与证据
 
-明确选择网页模式时，标签补全请求yande.re的tag页面，保持 `name=前缀*`、`order=count`、`limit=8`。三次匿名GET验证tat、fortune×与不存在前缀，均200，候选数8／1／0，见[证据](tag-webpage-source-2026-10-12.json)及[最小夹具](../../backend/fixtures/yandere-tag-page.html)。没有账号、写入或图片加载。
+明确选择网页模式时，标签补全请求yande.re的tag页面，保持 `name=前缀*`、`order=count`、`limit=8`。三次匿名GET验证tat、fortune×与不存在前缀，均200，候选数8／1／0，见[证据](tag-webpage-source-2026-10-12.json)及[最小夹具](https://github.com/ChasYuan/animewallpaper/blob/ee16a9ed5e914ea66a06e2e788e7f5565e66c4ff/backend/fixtures/yandere-tag-page.html)。没有账号、写入或图片加载。
 
 只解析#content内唯一highlightable表格及已验证的表头／五列行。候选名必须匹配前缀及post查询链接；edit ID正值、有界、唯一；数量有界、降序；Type文字与class必须一致。响应256KiB、候选8项、请求并发2、整体超时8秒，解析沿用既有后台线程和额度。挑战、登录、缺表、变更表头、非法行或解析失败不会视为空候选；只有完整结构内零行才为空结果。
 

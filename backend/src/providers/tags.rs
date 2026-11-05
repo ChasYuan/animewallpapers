@@ -411,7 +411,7 @@ mod tests {
         ] {
             assert!(parse_exact(body.as_bytes(), "x").is_err());
         }
-        for name in ["", "x*", "~x", "x y", "x:y"] {
+        for name in ["", "x*", "~x", "x y", "rating:s"] {
             assert!(exact_url(name).is_err());
         }
         assert!(parse_exact(&vec![b' '; MAX_BYTES + 1], "x").is_err());
@@ -463,7 +463,7 @@ mod tests {
             value.query_pairs().find(|(k, _)| k == "name").unwrap().1,
             "fortune×*"
         );
-        for input in ["t", "ta*", "-ta", "name:ta", "ta\\x", "ta x", "~ta"] {
+        for input in ["t", "ta*", "-ta", "rating:ta", "ta\\x", "ta x", "~ta"] {
             assert!(url(input).is_err());
         }
         let rows = parse(

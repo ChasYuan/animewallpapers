@@ -75,6 +75,7 @@ impl ResumeBinding {
     }
     fn spec(&self) -> FileSpec {
         FileSpec {
+            source_filename: None,
             site: self.site,
             post_id: self.post_id,
             variant: FileVariant::Sample,

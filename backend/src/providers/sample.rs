@@ -4,13 +4,16 @@ use crate::core::{AppError, Site, image::ImageVariant};
 use reqwest::{Client, Url};
 
 pub const MAX_SAMPLE_BYTES: usize = crate::core::image_policy::SAMPLE_BYTES;
-pub const MAX_ORIGINAL_JPEG_BYTES: usize = crate::core::image_policy::ORIGINAL_JPEG_BYTES;
+pub const MAX_JPEG_BYTES: usize = crate::core::image_policy::JPEG_BYTES;
+pub const MAX_ORIGINAL_BYTES: usize = crate::core::image_policy::ORIGINAL_BYTES;
 pub const MAX_SAMPLE_DIMENSION: u32 = 16384;
 pub const MAX_SAMPLE_PIXELS: u64 = 64 * 1024 * 1024;
 
-pub fn download_byte_limit(kind: VariantKind, format: FileFormat) -> usize {
-    if kind == VariantKind::Original && format == FileFormat::Jpeg {
-        MAX_ORIGINAL_JPEG_BYTES
+pub fn download_byte_limit(kind: VariantKind, _format: FileFormat) -> usize {
+    if kind == VariantKind::Original {
+        MAX_ORIGINAL_BYTES
+    } else if kind == VariantKind::Jpeg {
+        MAX_JPEG_BYTES
     } else {
         MAX_SAMPLE_BYTES
     }
@@ -211,7 +214,7 @@ impl Sample {
         self.site == Site::Konachan
             && self.format == FileFormat::Jpeg
             && self.bytes > 0
-            && self.bytes <= MAX_SAMPLE_BYTES as u64
+            && self.bytes <= MAX_JPEG_BYTES as u64
             && super::konachan::validate_image(
                 self.request_key(),
                 self.post_id,
@@ -286,13 +289,13 @@ impl Sample {
 mod tests {
     use super::*;
     #[test]
-    fn only_original_jpeg_can_exceed_eight_mebibytes() {
+    fn original_jpeg_and_png_can_exceed_eight_mebibytes() {
         let md5 = "0123456789abcdef0123456789abcdef";
         let mut metadata = ImageVariant {
             kind: VariantKind::Original,
             width: Some(4962),
             height: Some(3508),
-            size_bytes: Some(MAX_ORIGINAL_JPEG_BYTES as u64),
+            size_bytes: Some(MAX_ORIGINAL_BYTES as u64),
             format: Some("jpg".into()),
             download_available: false,
         };
@@ -301,7 +304,7 @@ mod tests {
             Sample::original_from_metadata(Site::Yandere, 1, Some(&url), Some(md5), &metadata)
                 .is_some()
         );
-        metadata.size_bytes = Some(MAX_ORIGINAL_JPEG_BYTES as u64 + 1);
+        metadata.size_bytes = Some(MAX_ORIGINAL_BYTES as u64 + 1);
         assert!(
             Sample::original_from_metadata(Site::Yandere, 1, Some(&url), Some(md5), &metadata)
                 .is_none()
@@ -316,7 +319,7 @@ mod tests {
                 Some(md5),
                 &metadata
             )
-            .is_none()
+            .is_some()
         );
         assert_eq!(
             download_byte_limit(VariantKind::Sample, FileFormat::Jpeg),
@@ -324,9 +327,33 @@ mod tests {
         );
         assert_eq!(
             download_byte_limit(VariantKind::Jpeg, FileFormat::Jpeg),
-            MAX_SAMPLE_BYTES
+            MAX_JPEG_BYTES
         );
     }
+    #[test]
+    fn reported_large_png_original_is_available_for_save_and_view() {
+        let md5 = "cbdc3a589a7adfc8653127223609220b";
+        let url = format!("https://files.yande.re/image/{md5}/yande.re%201259455%20tag.png");
+        let mut metadata = ImageVariant {
+            kind: VariantKind::Original,
+            width: Some(5159),
+            height: Some(2902),
+            size_bytes: Some(14_996_758),
+            format: Some("png".into()),
+            download_available: false,
+        };
+        metadata.download_available = Sample::original_from_metadata(
+            Site::Yandere,
+            1259455,
+            Some(&url),
+            Some(md5),
+            &metadata,
+        )
+        .is_some();
+        assert!(metadata.download_available);
+        assert!(crate::core::image_policy::view_capability(&metadata).available);
+    }
+
     #[test]
     fn original_png_requires_matching_extension_and_cannot_enter_sample_or_jpeg_routes() {
         let md5 = "0123456789abcdef0123456789abcdef";
@@ -416,7 +443,7 @@ mod tests {
             .is_none()
         );
         metadata.format = Some("jpeg".into());
-        metadata.size_bytes = Some(MAX_ORIGINAL_JPEG_BYTES as u64 + 1);
+        metadata.size_bytes = Some(MAX_ORIGINAL_BYTES as u64 + 1);
         assert!(
             Sample::original_jpeg_from_metadata(
                 Site::Yandere,

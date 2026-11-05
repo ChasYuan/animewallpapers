@@ -144,9 +144,9 @@ test('原JPEG大于8MiB的进度和清理审阅遵循现有16MiB保存预算', (
 test('下载面板按站点变体格式拒绝预算越界，不扩大其他路径', () => {
   for (const [site,variant,format,limit] of [
     ['yandere','preview','jpeg',512*1024],['konachan','preview','jpeg',512*1024],
-    ['yandere','sample','jpeg',8*1024*1024],['yandere','jpeg','jpeg',8*1024*1024],
-    ['yandere','original','png',8*1024*1024],['yandere','original','jpeg',16*1024*1024],
-    ['konachan','original','jpeg',16*1024*1024],['yandere','sample','png',0],['yandere','preview','png',0],
+    ['yandere','sample','jpeg',8*1024*1024],['yandere','jpeg','jpeg',20*1024*1024],
+    ['yandere','original','png',100*1024*1024],['yandere','original','jpeg',100*1024*1024],
+    ['konachan','original','jpeg',100*1024*1024],['yandere','sample','png',0],['yandere','preview','png',0],
   ] as const) {
     const bounded={...task,site,variant,format};
     if (limit>0) assert.equal(canClearDownloadHistory({...bounded,expectedBytes:limit,committedBytes:limit}),true);

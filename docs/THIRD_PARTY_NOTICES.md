@@ -30,7 +30,7 @@
 
 2026-10-19补充selectors0.38.0：安装源码与[固定提交的声明](https://github.com/servo/stylo/blob/572ecba2d1600e7c3d490586692a209faf703baa/selectors/lib.rs)逐字节一致，明确引用MPL2.0官方正文；已归档[原声明](licenses/upstream/selectors-0.38.0-lib.rs.txt)及[Mozilla原文](licenses/upstream/mozilla-MPL-2.0.txt)，正文也收入随包许可合集。该包对应源码可从[固定上游目录](https://github.com/servo/stylo/tree/572ecba2d1600e7c3d490586692a209faf703baa/selectors)与crates.io的selectors0.38.0包取得；此处提供来源与原文，不表示全部发行义务已经完成。其余已安装缺原文为is-reference3.0.3与locate-character3.0.0，当前完整状态以[归档索引](DEPENDENCY_LICENSE_TEXTS.md)为准。
 
-2026-10-16安全整改：rustls锁定0.23.46，原许可归档随当前清单更新。GTK3使用的glib0.18.5以[项目内副本](../backend/vendor/README.md)回移上游RUSTSEC-2024-0429两行修复；保留原MIT [LICENSE](../backend/vendor/glib/LICENSE)与[COPYRIGHT](../backend/vendor/glib/COPYRIGHT)，来源／改动清单和离线核对随仓库维护。此项不改变其余依赖的许可选择。
+2026-10-16安全整改：rustls锁定0.23.46，原许可归档随当前清单更新。GTK3使用的glib0.18.5以[项目内副本](https://github.com/ChasYuan/animewallpaper/blob/ee16a9ed5e914ea66a06e2e788e7f5565e66c4ff/backend/vendor/README.md)回移上游RUSTSEC-2024-0429两行修复；保留原MIT [LICENSE](https://github.com/ChasYuan/animewallpaper/blob/ee16a9ed5e914ea66a06e2e788e7f5565e66c4ff/backend/vendor/glib/LICENSE)与[COPYRIGHT](https://github.com/ChasYuan/animewallpaper/blob/ee16a9ed5e914ea66a06e2e788e7f5565e66c4ff/backend/vendor/glib/COPYRIGHT)，来源／改动清单和离线核对随仓库维护。此项不改变其余依赖的许可选择。
 
 2026-10-12预览保存交付新增的直接／传递依赖。选择下表所列许可，原声明全文保留；不代表已有全部依赖的发行许可审视已完成。
 

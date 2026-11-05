@@ -161,12 +161,21 @@ impl Database {
         let tx = self.connection.transaction().map_err(storage_error)?;
         let mut removed = 0;
         for id in batch.post_ids {
-            removed += tx
+            let changed = tx
                 .execute(
                     "DELETE FROM local_favorites WHERE site=?1 AND post_id=?2",
                     params![batch.site.name(), id],
                 )
                 .map_err(storage_error)?;
+            if changed > 0 {
+                // 仅删除本次取消条目的专属元数据；标签由外键级联删除。
+                tx.execute(
+                    "DELETE FROM posts WHERE site=?1 AND post_id=?2",
+                    params![batch.site.name(), id],
+                )
+                .map_err(storage_error)?;
+            }
+            removed += changed;
         }
         tx.commit().map_err(storage_error)?;
         Ok(removed)
@@ -203,13 +212,10 @@ impl Database {
     }
     pub fn remove_favorite(&mut self, key: FavoriteKey) -> Result<bool, AppError> {
         key.validate()?;
-        // 仅取消本地标记，保留元数据、账号镜像、下载和文件。
-        self.connection
-            .execute(
-                "DELETE FROM local_favorites WHERE site=?1 AND post_id=?2",
-                params![key.site.name(), key.post_id],
-            )
-            .map_err(storage_error)?;
+        self.remove_favorites(FavoriteBatch {
+            site: key.site,
+            post_ids: vec![key.post_id],
+        })?;
         Ok(false)
     }
     pub fn local_favorites(&self, query: FavoriteQuery) -> Result<FavoritePage, AppError> {
@@ -371,7 +377,7 @@ mod tests {
             db.connection
                 .query_row("SELECT count(*) FROM posts", [], |row| row.get::<_, i64>(0))
                 .unwrap(),
-            2
+            1
         );
         assert_eq!(
             db.connection
@@ -584,8 +590,8 @@ mod tests {
             4
         );
         for (table, count) in [
-            ("posts", 8),
-            ("post_tags", 16),
+            ("posts", 6),
+            ("post_tags", 12),
             ("account_mirror", 1),
             ("downloads", 1),
         ] {
@@ -656,6 +662,44 @@ mod tests {
                 .map(|item| item.post_id)
                 .collect::<Vec<_>>(),
             [3, 2, 1]
+        );
+    }
+
+    #[test]
+    fn repeated_add_remove_does_not_accumulate_metadata_and_delete_failure_is_atomic() {
+        let mut db = database();
+        db.add_favorite(post(Site::Konachan, 42)).unwrap();
+        for id in 1..=2400 {
+            db.add_favorite(post(Site::Yandere, id)).unwrap();
+            db.remove_favorite(FavoriteKey {
+                site: Site::Yandere,
+                post_id: id as i64,
+            })
+            .unwrap();
+        }
+        let count: i64 = db
+            .connection
+            .query_row("SELECT count(*) FROM posts", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(count, 1);
+        let tags: i64 = db
+            .connection
+            .query_row("SELECT count(*) FROM post_tags", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(tags, 2);
+        db.add_favorite(post(Site::Yandere, 5000)).unwrap();
+        db.connection.execute_batch("CREATE TRIGGER refuse_metadata_delete BEFORE DELETE ON posts WHEN OLD.site='yandere' BEGIN SELECT RAISE(ABORT,'synthetic failure'); END;").unwrap();
+        let key = FavoriteKey {
+            site: Site::Yandere,
+            post_id: 5000,
+        };
+        assert!(db.remove_favorite(key).is_err());
+        assert!(db.is_favorite(key).unwrap());
+        assert_eq!(
+            db.local_favorites(query(Site::Yandere)).unwrap().items[0]
+                .tags
+                .len(),
+            2
         );
     }
     #[test]

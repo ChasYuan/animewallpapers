@@ -21,11 +21,12 @@
   let writeSession = $state<ViewerAccountSession | null>(null), writeBusy = $state(false), historyBusy = $state(false);
   let historyOpen = $state(false), historyRevision = $state(0);
   let writeOpen = $state(false);
+  let hoverVote = $state<number | null>(null);
   let historyOperation = $state<LocalInteger | null>(null), historyPost = $state<number | null>(null);
   const accountBusy = $derived(writeBusy || historyBusy);
   const voteState = $derived(viewerAccountVoteState(result));
   const controlledWrite = $derived(import.meta.env.VITE_ACCOUNT_WRITE === '1' && writeSession !== null);
-  const reviewWrite = $derived(controlledWrite || site === 'konachan');
+  const reviewWrite = $derived(controlledWrite);
   const canWrite = $derived(siteCapability(site).accountWrite && writeSession !== null && (writeAvailability?.availability === 'ready' || controlledWrite && writeAvailability?.availability === 'controlledOnly'));
   const canReview = $derived(writeSession !== null && supportsDesktopAction('review_account_vote') && !supportsDesktopAction('confirm_account_vote'));
   let feedback = $state<HTMLElement>();
@@ -189,8 +190,9 @@
   <summary>{controlledWrite ? text.viewerScoreWriteTitle : text.viewerScoreProductTitle}</summary>
   <div class="star-rating" role="group" aria-label={text.accountMyVote} title={text.starHint}>
     {#each [1, 2, 3] as star}
-      <button class:filled={(result?.observation.score ?? 0) >= star} aria-label={`${star} ${text.starUnit}${star === 3 ? text.starFavorite : ''}`} aria-pressed={(result?.observation.score ?? 0) >= star}
-        disabled={!canWrite || busy || accountBusy || disabled || reviewWrite} onclick={() => rate(star === 1 ? 1 : star === 2 ? 2 : 3)}>★</button>
+      <button class:filled={(hoverVote ?? result?.observation.score ?? 0) >= star} aria-label={`${star} ${text.starUnit}${star === 3 ? text.starFavorite : ''}`} aria-pressed={(result?.observation.score ?? 0) >= star}
+        onpointerenter={() => { hoverVote = star; }} onpointerleave={() => { hoverVote = null; }} onfocus={() => { hoverVote = star; }} onblur={() => { hoverVote = null; }}
+        disabled={!canWrite || busy || accountBusy || disabled || reviewWrite} onclick={() => { hoverVote = null; void rate(star === 1 ? 1 : star === 2 ? 2 : 3); }}>★</button>
     {/each}
     <button class="rating-refresh" data-action="read-viewer-account-score" aria-label={text.viewerScoreRead} title={text.viewerScoreRead} disabled={busy || accountBusy || disabled || !siteCapability(site).accountRead} onclick={() => read()}>↻</button>
     <button class="clear-rating" disabled={!canWrite || busy || accountBusy || disabled || reviewWrite} onclick={() => rate(0)}>{text.starClear}</button>

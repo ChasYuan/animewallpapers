@@ -355,7 +355,7 @@
     {#if importNotice}<p role="status" tabindex="-1" data-status="favorite-import-result">{importNotice}</p>{/if}
   </section>
   <form use:guardFormComposition class="favorite-filters" onsubmit={filter}>
-    <label>{text.site}<select data-setting="favorite-site" bind:value={site} disabled={busy} onchange={() => load(true)}><option value="yandere">yande.re</option><option value="konachan" disabled>Konachan · 暂不可用</option></select></label>
+    <label>{text.site}<select data-setting="favorite-site" bind:value={site} disabled={busy} onchange={() => load(true)}><option value="yandere">Yande.re</option><option value="konachan" disabled>Konachan · 暂不可用</option></select></label>
     <span>{text.contentRating}：{text[rating]}</span>
     <label>{text.favoriteTag}<input data-setting="favorite-tag" bind:value={tagInput} maxlength="256" disabled={busy} /></label>
     <button data-action="filter-favorites" disabled={busy}>{text.search}</button>
