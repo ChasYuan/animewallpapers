@@ -1,0 +1,117 @@
+{
+  "date": "2026-11-04",
+  "scope": "K JPEG受限同Session二进制流，接既有Resources查看与Downloads保存",
+  "authorization": "用户明确允许现有隔离fetch扩展到Rust当前许可的固定konachan.com/jpeg地址；8MiB／声明大小双上限、不读DOM／Cookie、不开放任意代理、失败不换路",
+  "targetProbe": {
+    "postId": 410399,
+    "rating": "safe",
+    "sameSession": true,
+    "kind": "ready",
+    "bytes": 2354483,
+    "width": 3840,
+    "height": 2160,
+    "jpegDecoded": true,
+    "identityVerified": false,
+    "apiRequests": 1,
+    "mediaRequests": 1,
+    "bodyDiskWrites": 0,
+    "transport": "isolated_jpeg_binary_chunks",
+    "exitCode": 0,
+    "exitWarning": "既有GLib退出断言仍出现"
+  },
+  "implementation": {
+    "host": "固定JPEG白名单、隔离世界1002、总截止20秒、最多64KiB二进制分块，共用SessionApi每站2／全局4额度、暂停与撤销生命周期",
+    "rust": "当前图片许可及声明大小、请求ID／站点／URL／连续偏移复核；最多2个待收／清理请求，取消后丢弃迟到块并等终结回执；资源网络槽及已有完整图片解码／下载原子提交沿用",
+    "production": "仅api_reads统一worker注入Resources媒体传输；K JPEG查看及下载走同一适配，错误直接返回，无Rust HTTP／DOM回退。Sample／原图及Y保留原路径",
+    "diagnostic": "probe_session_jpeg仅宿主内部命令，使用Safe当前资源及生产Resources路径，无UI命令许可、不写文件",
+    "dependencies": "无新增依赖或数据库迁移"
+  },
+  "checks": {
+    "electronBinarySerialization": "Electron43.8.6本地合成3字节验证Uint8Array／ArrayBuffer序列化保持二进制，不使用JSON数组或base64",
+    "frontendTools": {
+      "groups": 20,
+      "passed": true
+    },
+    "desktopPipe": {
+      "passed": 243,
+      "failed": 0,
+      "skipped": 0,
+      "breakdown": [
+        16,
+        14,
+        5,
+        8,
+        46,
+        119,
+        35
+      ]
+    },
+    "rustDefault": {
+      "passed": 824,
+      "failed": 0,
+      "ignored": 17,
+      "filteredSandboxLoopback": 6,
+      "isolatedTmpdir": true
+    },
+    "rustFmt": "通过",
+    "strictClippyAllTargetsAllFeatures": "通过；vendor glib既有警告保留",
+    "rustAllFeatures": {
+      "passed": 864,
+      "failed": 0,
+      "ignored": 17,
+      "filteredSandboxLoopback": 6,
+      "isolatedTmpdir": true
+    },
+    "coverage": [
+      "固定地址／实际大小／短正文／超限／非JPEG响应",
+      "挂起reader取消、迟到取消、有界墓碑、清理期间额度",
+      "Rust跨站／路由／偏移／取消后丢弃／短正文拒绝",
+      "实际worker反向二进制管道→Rust完整解码→普通查看流→真实临时文件下载；畸形图片拒绝"
+    ],
+    "observedTargetResult": ".tools/validation/konachan-jpeg-session-stream-2026-11-04/target-probe-observed.json",
+    "debugLayout": {
+      "workerSha256": "532f002e35ed09b46f410c56dae03cf6cbb80e398714f47c757d03d58a4024c1",
+      "files": 383,
+      "manifestSha256": "0f10e2df9be5a23d4569ee78084bd7c70831f4f757d441d5877b40b1df141816",
+      "verified": true
+    },
+    "shortResourceObservation": {
+      "durationSeconds": 5.025,
+      "processes": 10,
+      "rssBytesSum": 1239379968,
+      "cpuPercentOneCore": 22.89,
+      "workerCount": 1,
+      "context": "新版普通主界面启动后5秒短时进程树观察，用户交互状态未知；RSS求和含共享页，不代表PSS、下载负载或长期性能"
+    }
+  },
+  "gui": {
+    "state": "用户确认JPEG查看、下载和打开均正常",
+    "required": [
+      "K JPEG查看",
+      "JPEG保存并从下载列表系统打开"
+    ],
+    "entry": "bash scripts/run-electron-trial.sh --debug",
+    "data": ".tools/electron-d1/，独立开发数据；旧候选与数据保留",
+    "userFeedback": "JPEG查看、下载和打开均正常",
+    "fileAudit": {
+      "task_id": 4,
+      "post_id": 410440,
+      "state": "completed",
+      "variant": "jpeg",
+      "format": "jpeg",
+      "expected_bytes": 699898,
+      "committed_bytes": 699898,
+      "regularFile": true,
+      "actualBytes": 699898,
+      "sha256Matches": true
+    }
+  },
+  "limits": [
+    "单次Safe JPEG证据不外推全部图片或账号权限",
+    "K稳定身份／源站收藏／评分及安全持久恢复仍待契约",
+    "取消与资源额度为离线证据，普通GUI取消尚未单独验收；本轮普通JPEG查看／下载／打开已获用户确认",
+    "未新出普通Release，旧候选和业务数据保留"
+  ],
+  "logs": ".tools/validation/konachan-jpeg-session-stream-2026-11-04",
+  "sourceCheckpoint": ".tools/snapshots/2026-11-04-konachan-jpeg-session-accepted"
+}

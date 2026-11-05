@@ -1,0 +1,84 @@
+{
+  "date": "2026-11-03",
+  "title": "Electron双站Sample／JPEG／原图查看迁移",
+  "status": "implemented_offline_passed_live_media_and_gui_pending",
+  "implementation": {
+    "entry": "原列表／SavedPostViewer／返回导航 → ImageViewer／Preview → acquire_viewer_sample／acquire_viewer_image → 既有Resources／preview二进制协议",
+    "metadata": "新Electron网页列表与独立详情复用纯JSON元数据及原URL／站点／ID校验，保留媒体声明；旧yande.re HTTP网页兼容入口和离线样本仍不签发高清媒体许可，替代验收后退役旧入口",
+    "permission": "修正原高清许可的yande.re硬编码，改为Post与媒体的site和post_id一致；一次一张高清租约，关闭／切图／取消／换代次撤权，迟到资源不复活",
+    "transport": "原图JPEG最多16MiB／6144单边／24Mi像素，其他高清8MiB／4096／16Mi像素；仍经原格式／完整解码／尺寸／原图MD5校验与共享缓存。Electron最多4流、每次64KiB按需二进制正文，不进业务JSON／Base64",
+    "download": "序列化保留权威view能力，独立关闭downloadAvailable；未接入下载动作与任意URL／路径",
+    "timeouts": "高清资源打开为Rust60s／父端62s／协议65s，UI沿用60s取消；同时补齐收藏实时缩略图的网页等待为Rust315s／父端320s，避免验证等待被普通32s业务超时终止",
+    "business_api_fallback": false,
+    "cookie_export": false,
+    "persistent_login": false
+  },
+  "checks": {
+    "frontend_tools_groups": 19,
+    "rust_default": {
+      "passed": 787,
+      "ignored": 14
+    },
+    "desktop_debug": {
+      "worker_passed": 25,
+      "roles_passed": 9,
+      "skipped": 0
+    },
+    "bounded_stream_fixture": "双站三种变体，约2.5MiB有效JPEG注释段正文超过原预览上限；经生产解析／校验缓存／分块／撤权；合成数据不构成部署证据",
+    "rust_all_features": {
+      "passed": 827,
+      "ignored": 14
+    },
+    "fmt": "passed",
+    "strict_clippy": "passed; all-targets all-features -D warnings; existing vendor/glib warnings retained",
+    "deadline_simulation": "actual JS worker with controlled timers: live favorite preview320s, open resource62s, settings and offline favorite preview32s; not a real challenge wait",
+    "docs": "156 local file links passed; diff whitespace check passed",
+    "ordinary_release": "passed; default features, locked offline, desktop-worker",
+    "vite_original_ui": "passed; original App.svelte and styles",
+    "desktop_release": {
+      "worker_passed": 25,
+      "roles_passed": 9,
+      "skipped": 0
+    }
+  },
+  "unverified": [
+    "两站新Electron路径下的实际详情媒体、冷／热缓存与普通GUI高清切换／缩放／快速关闭；本轮未发源站请求",
+    "Konachan已知JPEG挑战仍未解决，网页读取成功不证明Rust匿名媒体可读；不搬运Cookie或静默改链路",
+    "新框架短时CPU／PSS；既有工具沙箱EPERM／session_unavailable条件未变，用户暂不能手动验证；未关闭沙箱重试",
+    "持久网页登录、账号、下载及导入／恢复等仍按TODO推进"
+  ],
+  "trial": {
+    "launcher": "bash scripts/run-electron-trial.sh",
+    "action": "搜索或本地记录重开 → 详情Sample／JPEG／原图按钮",
+    "data": ".tools/electron-d1/",
+    "rollback": "正常退出后使用原正式包／冻结候选；不让旧程序打开试用库"
+  },
+  "source_snapshot": ".tools/snapshots/2026-11-03-desktop-viewer/",
+  "scope": "保留正式包、冻结候选与原数据；无源站账号请求、真实写回、依赖／宿主环境变更、提交、推送或发布",
+  "ordinary_build": {
+    ".tools/target/release/desktop-worker": {
+      "bytes": 14288120,
+      "sha256": "c722267fe4499f6a5e59aebc18e978cd7126ba1d51962a9cab8d32857d6805c3"
+    },
+    ".tools/electron-ui/index.html": {
+      "bytes": 474,
+      "sha256": "7f931c71877af5b8374521c4f864997c66d35bf0c0eb5039684d0fb5da9826c4"
+    },
+    "desktop/main.cjs": {
+      "bytes": 6604,
+      "sha256": "cac142dfe420cf0163a4ea56f46e71bffa4b8cf9f50bdeeb5230e40c8cc0c456"
+    },
+    "desktop/webpages.cjs": {
+      "bytes": 8178,
+      "sha256": "2c1d9baa964871084923f1aa5e32de556c04e06528b3dbbe4db906d7aa33b28c"
+    },
+    "desktop/worker.cjs": {
+      "bytes": 7647,
+      "sha256": "6423a8daebddd3177607dbd173d3a38325471fc46220e47462ab5268649b88fc"
+    },
+    "desktop/preload.cjs": {
+      "bytes": 1574,
+      "sha256": "eb3675feb25a4de64406b0b1fa7c7ceb5d7cf16772269b80f1d1da19914c4198"
+    }
+  }
+}

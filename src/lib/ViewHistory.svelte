@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, onDestroy, untrack, tick } from 'svelte';
-  import { invoke } from '@tauri-apps/api/core';
+  import { invoke } from './desktop';
   import type { ViewEntry, ViewPage, Rating, Site, LocalInteger } from './contracts';
   import { validateViewPage } from './history-page';
   import { siteCapability } from './capabilities.svelte';

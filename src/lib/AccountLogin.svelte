@@ -1,4 +1,5 @@
 <script lang="ts">
+  import KonachanAccess from './KonachanAccess.svelte';
   import { onMount, onDestroy, untrack } from 'svelte';
   import { accountSession } from './account-api';
   import { siteCapability, platformCapability } from './capabilities.svelte.ts';
@@ -6,13 +7,16 @@
   import { identityError, nextIdentityCheck } from './account-check';
   import { guardFormComposition } from './form-composition';
   import { text } from './text';
+  import { isElectron } from './desktop';
 
   let { initialSite, onclose }: { initialSite: Site; onclose: () => void } = $props();
   const site = untrack(() => initialSite);
+  const credentialLogin = site === 'yandere' || isElectron();
   let dialog: HTMLDialogElement;
   let username = $state<HTMLInputElement>(), password = $state<HTMLInputElement>();
   let status = $state<AccountReadStatus | null>(null);
-  let ready = $state(false), busy = $state(false), switching = $state(false), remember = $state(true);
+  let ready = $state(false), busy = $state(false), switching = $state(false), remember = $state(!isElectron());
+  let saved = $state(false);
   let error = $state('');
   let disposed = false, revision = 0, pending = 0;
 
@@ -20,19 +24,21 @@
     ready = false;
     try {
       const value = await accountSession.status(site);
-      if (!disposed && current === revision) { status = value; ready = true; }
+      const hasSaved = isElectron() && site === 'konachan' ? await accountSession.saved(site) : false;
+      if (!disposed && current === revision) { status = value; saved = hasSaved; ready = true; }
     } catch (cause) { if (!disposed && current === revision) error = identityError(cause); }
   }
-  async function connect(event: SubmitEvent) {
-    event.preventDefault();
-    if (!ready || busy || !siteCapability(site).accountRead || !username || !password) return;
+  async function connect(event?: SubmitEvent) {
+    event?.preventDefault();
+    if (!ready || busy || !siteCapability(site).accountRead || (credentialLogin && (!username || !password))) return;
     const current = ++revision, generation = nextIdentityCheck();
     pending = generation; busy = true; error = '';
     try {
-      const request = accountSession.connect({
-        input: { site, username: username.value, password: password.value }, generation, remember: remember && platformCapability().secureStorage,
-      });
-      password.value = '';
+      const request = credentialLogin ? accountSession.connect({
+        input: { site, username: username?.value ?? '', password: password?.value ?? '' }, generation,
+        remember: remember && platformCapability().secureStorage,
+      }) : accountSession.connectKonachan(generation);
+      if (password) password.value = '';
       const value = await request;
       if (disposed || current !== revision) return;
       status = value; switching = false;
@@ -50,10 +56,23 @@
     busy = true; error = '';
     try {
       await accountSession.disconnect(site, nextIdentityCheck());
-      if (!disposed && current === revision) { status = null; switching = false; ready = true; }
+      if (!disposed && current === revision) { status = null; saved = false; switching = false; ready = true; }
     } catch (cause) {
       if (!disposed && current === revision) { error = identityError(cause); await readStatus(current); }
-    } finally { if (!disposed && current === revision) busy = false; }
+    } finally { if (!disposed && current === revision) { busy = false; } }
+  }
+  async function restore() {
+    if (!ready || busy || !saved) return;
+    const current = ++revision, generation = nextIdentityCheck();
+    pending = generation; busy = true; error = '';
+    try {
+      const value = await accountSession.restore(site, generation);
+      if (disposed || current !== revision) return;
+      status = value;
+      if (value.identity) { pending = 0; busy = false; dialog.close(); }
+    } catch (cause) {
+      if (!disposed && current === revision) { error = identityError(cause); await readStatus(current); }
+    } finally { if (!disposed && current === revision) { busy = false; pending = 0; } }
   }
   function cancelPending() {
     const generation = pending;
@@ -68,16 +87,26 @@
 
 <dialog bind:this={dialog} class="favorites-panel account-login" aria-labelledby="login-title" oncancel={cancelPending} onclose={onclose}>
   <div class="panel-heading"><h2 id="login-title">{text.accountMenu}</h2><button class="circle-button" aria-label={text.close} onclick={close}>×</button></div>
-  <p class="login-site">{siteCapability(site).accountRead ? 'yande.re' : 'Konachan'}</p>
+  <p class="login-site">{site === 'yandere' ? 'yande.re' : 'Konachan'}</p>
   {#if !siteCapability(site).accountRead}<p class="notice">{text.accountSiteUnavailable}</p>
   {:else}
+    {#if isElectron()}<p class="notice">{site === 'konachan' ? text.konachanApiLoginMemory : text.apiLoginMemory}</p>
+      {#if !status?.identity}<button type="button" data-action="retry-api-login-cleanup" disabled={busy} onclick={logout}>{text.apiClearLogin}</button>{/if}
+    {/if}
     {#if error}<p class="error" role="alert">{error}</p>{/if}
+    {#if isElectron() && site === 'konachan' && !status?.identity}
+      <KonachanAccess titleId="konachan-login-access-title" disabled={busy} allowClose={false} onready={() => { error = ''; }} />
+      {#if saved}<button type="button" disabled={busy || !ready} onclick={restore}>{text.restoreSavedLogin}</button>{/if}
+    {/if}
     {#if !ready}<p class="notice" role="status">{text.loading}</p>{#if error}<button onclick={() => { error = ''; void readStatus(++revision); }}>{text.retry}</button>{/if}
     {:else if !status?.identity || switching}
       <form use:guardFormComposition onsubmit={connect} autocomplete="off">
+        {#if !credentialLogin}<p class="notice">{text.konachanLoginHint}</p>
+        {:else}
         <label>{text.accountUsername}<input bind:this={username} data-setting="account-read-username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="128" required disabled={busy} /></label>
         <label>{text.accountPassword}<input bind:this={password} data-setting="account-read-password" type="password" autocomplete="off" maxlength="1024" required disabled={busy} /></label>
         <label class="remember" title={text.rememberLogin}><input type="checkbox" bind:checked={remember} disabled={busy || !platformCapability().secureStorage} />{text.rememberLoginShort}</label>
+        {/if}
         <div class="actions"><button class="primary-button" data-action="connect-account-read" disabled={busy}>{busy ? text.loggingIn : text.accountReadConnect}</button>{#if switching}<button type="button" disabled={busy} onclick={() => { if (password) password.value = ''; switching = false; }}>{text.cancel}</button>{/if}</div>
       </form>
     {:else}

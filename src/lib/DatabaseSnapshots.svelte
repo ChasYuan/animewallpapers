@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { invoke } from '@tauri-apps/api/core';
+  import { invoke, supportsDesktopAction } from './desktop';
   import type { DatabaseSnapshot,DatabaseSnapshots,SnapshotRehearsal,SnapshotPreviewBackup,SnapshotPreviewRestore,RecoveryProfile,RecoveryProfiles } from './contracts';
   import { validSnapshot,validateSnapshots,snapshotError,validRehearsal,validPreviewBackup,validPreviewRestore,validRecoveryProfile,validateRecoveryProfiles,recoveryProfileManifest,sameRecoveryProfile,snapshotManifest } from './snapshots';
   import { text } from './text';
@@ -116,7 +116,7 @@
 <dialog bind:this={dialog} class="snapshot-panel" aria-labelledby="snapshot-title" onclose={onclose}>
   <div class="panel-heading"><h2 id="snapshot-title" title={text.snapshotPrivacy}>{text.snapshots}</h2><button data-action="close-snapshots" aria-label={text.close} onclick={()=>dialog.close()}>×</button></div>
   {#if recoveryOnly}<p class="notice">{text.startupRecoveryFiles}</p>{/if}
-  <div class="actions"><button title={text.snapshotHint} data-action="create-snapshot" disabled={recoveryOnly||snapshotCreateBlocked} onclick={()=>{void create();}}>{text.snapshotCreate}</button><button data-action="refresh-snapshots" disabled={busy} onclick={()=>{message='';void load();}}>{text.refresh}</button><button data-action="open-snapshot-directory" disabled={busy||items.length+incomplete+unreadable===0} onclick={()=>{void openDirectory();}}>{text.snapshotOpenDirectory}</button></div>
+  <div class="actions"><button title={text.snapshotHint} data-action="create-snapshot" disabled={recoveryOnly||snapshotCreateBlocked} onclick={()=>{void create();}}>{text.snapshotCreate}</button><button data-action="refresh-snapshots" disabled={busy} onclick={()=>{message='';void load();}}>{text.refresh}</button><button data-action="open-snapshot-directory" disabled={busy||!supportsDesktopAction('open_database_snapshot_directory')||items.length+incomplete+unreadable===0} title={supportsDesktopAction('open_database_snapshot_directory')?text.snapshotOpenDirectory:text.desktopActionPending} onclick={()=>{void openDirectory();}}>{text.snapshotOpenDirectory}</button></div>
   {#if busy}<p role="status">{text.snapshotWorking}</p>{/if}
   {#if error}<p role="alert" tabindex="-1" class="error" data-status="snapshot-operation-error">{error}</p>{/if}
   {#if snapshotListError}<p role="alert" tabindex="-1" class="error" data-status="snapshot-list-error">{text.snapshotListReadFailed} {snapshotListError}</p>{/if}
@@ -161,7 +161,8 @@
   </li>{/each}</ol>
   {#if profileListError}<p role="alert" tabindex="-1" class="error" data-status="snapshot-profiles-error">{text.profileListReadFailed} {profileListError}</p>{/if}
   {#if profileListError&&profilesReady}<p class="notice">{text.backupListStale}</p>{/if}
-  <RecoverySelection profiles={profiles.items} disabled={busy} />
+  {#if supportsDesktopAction('get_recovery_selection')}<RecoverySelection profiles={profiles.items} disabled={busy} />{:else}<p class="notice">{text.desktopRecoveryPending}</p>{/if}
+  {#if !supportsDesktopAction('launch_recovery_profile')}<p class="notice">{text.desktopRecoveryWindowPending}</p>{/if}
   <h3 title={text.recoveryHint}>{text.recoveryProfiles}</h3>
   {#if profiles.incompleteCount||profiles.unreadableCount}<p data-status="recovery-unresolved">{text.snapshotIncomplete}：{profiles.incompleteCount} · {text.snapshotUnreadable}：{profiles.unreadableCount}</p>{/if}
   <ol data-recovery-profiles>{#each profiles.items as profile(profile.id)}<li data-recovery-profile={profile.id}>
@@ -170,7 +171,7 @@
     <p>{text.recoveryRestored}：{profile.restoredCount} · {text.snapshotBackupOmitted}：{profile.omittedCount} · {profile.imageBytes} B</p><p class="path">{profile.path}</p>
     <p tabindex="-1" class="notice" data-recovery-verified={verifiedProfile===profile.id}>{verifiedProfile===profile.id?text.recoveryVerified:text.recoveryNotVerified}</p>
     <button data-action="verify-recovery-profile" disabled={busy} onclick={()=>{void verifyProfile(profile);}}>{text.recoveryVerify}</button>
-    <button data-action="launch-recovery-profile" disabled={busy} onclick={()=>{void launchProfile(profile);}}>{text.recoveryLaunch}</button>
+    <button data-action="launch-recovery-profile" title={supportsDesktopAction('launch_recovery_profile')?text.recoveryLaunch:text.desktopActionPending} disabled={busy||!supportsDesktopAction('launch_recovery_profile')} onclick={()=>{void launchProfile(profile);}}>{text.recoveryLaunch}</button>
   </li>{/each}</ol>
 </dialog>
 <style>.snapshot-panel{width:min(760px,calc(100vw - 32px));max-height:85vh;overflow:auto}.panel-heading,.actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.path{overflow-wrap:anywhere;font-size:12px}li{margin-top:16px}dl{display:grid;grid-template-columns:1fr auto;gap:4px;font-size:13px}dd{margin:0}</style>

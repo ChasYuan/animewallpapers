@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, onDestroy, tick } from 'svelte';
-  import { invoke, isTauri } from '@tauri-apps/api/core';
+  import { invoke, isDesktop, isElectron, supportsDesktopAction } from './lib/desktop';
   import brandTile from './assets/brand-tile.png';
   import VirtualGrid from './lib/VirtualGrid.svelte';
   import ImageViewer from './lib/ImageViewer.svelte';
@@ -9,6 +9,7 @@
   import ViewHistory from './lib/ViewHistory.svelte';
   import TagSearch from './lib/TagSearch.svelte';
   import AccountLogin from './lib/AccountLogin.svelte';
+  import AccountRead from './lib/AccountRead.svelte';
   import KonachanAccess from './lib/KonachanAccess.svelte';
   import Downloads from './lib/Downloads.svelte';
   import DatabaseSnapshots from './lib/DatabaseSnapshots.svelte';
@@ -20,7 +21,7 @@
   import type { ConnectionPath, ConnectionPreference, DisplayPreferences, Mode, Page, Post, Rating, SavedSearch, SavedSearchAction, SearchSpec, Settings, Site } from './lib/contracts';
   import { text } from './lib/text';
   import { runningBuild, type RunningBuild } from './lib/build-identity';
-  import { confirmPreference, savedRating, savedDisplay, sameDisplay, savedCacheLimit } from './lib/settings-persistence';
+  import { confirmPreference, savedRating, savedDisplay, sameDisplay, savedCacheLimit, persistentCacheStatus } from './lib/settings-persistence';
   const appInfo = __APP_INFO__;
   import { formatTagSearch, imageTagQuery, type TagQuery } from './lib/search';
   import { parseSearchSyntax } from './lib/search-syntax';
@@ -34,11 +35,12 @@
   import { parseScoreRange, scoreRangeLabel } from './lib/score-range';
   import { parseDimensionRange, dimensionsLabel } from './lib/dimensions';
   import { parseAspectRange, aspectRangeLabel } from './lib/aspect-range';
-  import { periodTabs, parseDateRange, formatDate, copyDiscovery, dateInput, discoveryLabel, rankedDiscovery, rankingToday, type PopularPeriod } from './lib/discovery';
+  import { periodTabs, parseDateRange, formatDate, copyDiscovery, dateInput, discoveryLabel, rankedDiscovery, rankingToday, legacyRankingAlternative, type PopularPeriod } from './lib/discovery';
   import type { Discovery } from './lib/contracts';
 
   let site = $state<Site>('yandere');
   let accountReadOpen = $state(false);
+  let accountCollectionsOpen = $state(false);
   let filterButton = $state<HTMLButtonElement>();
   let filterPanel = $state<HTMLDivElement>();
   let libraryButton = $state<HTMLButtonElement>();
@@ -63,7 +65,7 @@
   let downloadsOpen = $state(false);
   let snapshotsOpen = $state(false);
   let rating = $state<Rating>('all');
-  let mode = $state<Mode>('live');
+  let mode = $state<Mode>(isElectron() ? 'offline' : 'live');
   let connection = $state<ConnectionPreference>('auto');
   let activeConnection = $state<ConnectionPath | null>(null);
   let fallbackReason = $state<string | null>(null);
@@ -94,6 +96,8 @@
   let startupReason = $state('');
   let clearingPreviews = $state(false);
   let cacheError = $state('');
+  let cachePersistent = $state<boolean | null>(null), cacheStatusBusy = $state(false);
+  let cacheStatusRevision = 0;
   let cacheLimit = $state<number | undefined>(5), savingCacheLimit = $state(false), cacheLimitError = $state(''), cacheLimitNotice = $state('');
   let display = $state<DisplayPreferences>({ showInfo: true, theme: 'system', density: 'standard' });
   let savingDisplay = $state(false);
@@ -153,14 +157,14 @@
   }
   async function readUploader() {
     const name = uploader, requestedSite = site; uploaderProfile = null; uploaderError = '';
-    if (!name || mode === 'offline' || !siteCapability(requestedSite).api) return;
+    if (!name || mode === 'offline' || !(siteCapability(requestedSite).api || isElectron() && siteCapability(requestedSite).uploader)) return;
     try { const value = await invoke<{id: number; name: string}>('get_uploader_profile', {site: requestedSite, name}); if (site === requestedSite && uploader === name) uploaderProfile = value; }
     catch (cause) { if (site === requestedSite && uploader === name) uploaderError = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : String(cause); }
   }
   function openUploader(selectedSite: Site, name: string) {
     if (loading || clearingPreviews || navigationBusy || !siteCapability(selectedSite).uploader) return;
     site = selectedSite;
-    selectedIndex = null; favoritesOpen = false; viewHistoryOpen = false; accountReadOpen = false;
+    selectedIndex = null; favoritesOpen = false; viewHistoryOpen = false; accountReadOpen = false; accountCollectionsOpen = false;
     uploader = name; connection = 'auto'; mode = 'live'; query = {tags: [], excludedTags: []}; searchInput = ''; restoreDiscovery(); sort = 'latest'; direction = 'desc'; queryLimit = 24;
     restoreScoreRange(null); restoreDimensions({}); restoreAspect(null); restoreDates(null);
     void readUploader(); void load(true);
@@ -297,7 +301,7 @@
   let buildIdentity = $state<RunningBuild | null>(null);
   let buildIdentityBusy = $state(false), buildIdentityError = $state('');
   async function readBuildIdentity() {
-    if (buildIdentityBusy || !isTauri()) return;
+    if (buildIdentityBusy || !isDesktop()) return;
     buildIdentityBusy = true; buildIdentityError = '';
     try {
       const identity = runningBuild(await invoke<unknown>('get_running_build'));
@@ -338,6 +342,14 @@
   const profile = $derived(siteProfiles[site]);
   let disposed = false;
   let performancePreviewFailure = $state<((post: Post, kind: PreviewFailure, token: string) => void) | undefined>();
+  let firstGridPreview = false;
+  function gridPreviewReady(post: Post, size: {width: number; height: number}, token: string) {
+    if (!firstGridPreview) {
+      firstGridPreview = true;
+      performance.mark('anime:first-grid-preview');
+    }
+    if (import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1') performancePreviewReady?.(post, size, token);
+  }
   let performancePreviewReady = $state<((post: Post, size: {width: number; height: number}, token: string) => void) | undefined>();
   let generation = Date.now() * 1000;
   const pagination = new Pagination();
@@ -346,7 +358,7 @@
   async function load(reset = false, focusOrigin?: Element | null, append = false, prepend = false) {
     if (navigationBusy) return;
     const navigationRequest = ++generation;
-    if (!append && loadedView && posts.length && isTauri()) {
+    if (!append && loadedView && posts.length && isDesktop()) {
       try { const previous = await checkpoint(); if (navigationRequest !== generation) return; if (previous) { backStack = [...backStack, previous].slice(-10); forwardStack = []; } }
       catch { if (navigationRequest !== generation) return; navigationError = '未能保存上一浏览状态'; }
     }
@@ -363,7 +375,7 @@
     canNext = false; received = 0; duplicates = 0;
     fallbackReason = null;
     error = ''; listStopped = false;
-    if (!isTauri()) { error = text.browserNotice; return; }
+    if (!isDesktop()) { error = text.browserNotice; return; }
     loading = true; pendingList = current;
     if (focusOrigin !== undefined) void revealListPending(focusOrigin, () => !disposed && current === generation && loading);
     try {
@@ -457,7 +469,7 @@
   }
   async function initialize() {
     initializationError = false;
-    if (isTauri()) {
+    if (isDesktop()) {
       try { await loadCapabilities(); }
       catch { if (!disposed) initializationError = true; return; }
       try {
@@ -486,13 +498,14 @@
       }
     }
     if (disposed) return;
+    if (isElectron() && (siteCapability(site).api || siteCapability(site).webpage)) mode = 'live';
     settingsReady = true;
-    if (isTauri() && siteCapability(site).accountRead) {
+    if (isDesktop() && siteCapability(site).accountRead) {
       const initialSite = site;
       void accountSession.status(initialSite).then(() => accountSession.notice(initialSite))
         .then(value => { if (!disposed && site === initialSite) loginNotice = value; }).catch(() => {});
     }
-    if (isTauri()) void readSavedSearches();
+    if (isDesktop()) void readSavedSearches();
     await load();
   }
   async function ratingChanged() {
@@ -501,7 +514,7 @@
     await saveRating();
   }
   async function saveRating() {
-    if (!isTauri() || savingRating || !settingsReady) return;
+    if (!isDesktop() || savingRating || !settingsReady) return;
     const requested = rating;
     savingRating = true;
     settingsError = ''; settingsNotice = '';
@@ -513,19 +526,33 @@
       savingRating = false;
     }
   }
+  async function readCacheStatus() {
+    if (!isElectron() || !supportsDesktopAction('get_preview_cache_status')) return;
+    const current = ++cacheStatusRevision;
+    cacheStatusBusy = true; cachePersistent = null;
+    try {
+      const value = persistentCacheStatus(await invoke<unknown>('get_preview_cache_status'));
+      if (!disposed && current === cacheStatusRevision) cachePersistent = value;
+    } catch { /* 暂不可确认与明确关闭磁盘缓存分开，不宣称已持久化。 */ }
+    finally { if (!disposed && current === cacheStatusRevision) cacheStatusBusy = false; }
+  }
+  function openSettings() {
+    settingsDialog?.showModal();
+    void readCacheStatus();
+  }
   async function clearPreviews() {
-    if (!isTauri() || clearingPreviews) return;
+    if (!isDesktop() || clearingPreviews) return;
     clearingPreviews = true;
     cacheError = '';
     ++generation;
     posts = [];
     try { await invoke('clear_preview_cache'); }
     catch { if (!disposed) cacheError = text.clearPreviewsFailed; }
-    finally { if (!disposed) { clearingPreviews = false; await load(true); } }
+    finally { if (!disposed) { clearingPreviews = false; void readCacheStatus(); await load(true); } }
   }
   async function saveCacheLimit(event: SubmitEvent) {
     event.preventDefault();
-    if (savingCacheLimit || !settingsReady || !isTauri()) return;
+    if (savingCacheLimit || !settingsReady || !isDesktop()) return;
     if (cacheLimit === undefined || !Number.isInteger(cacheLimit) || cacheLimit < 1 || cacheLimit > 100) {
       cacheLimitError = text.cacheLimitInvalid; return;
     }
@@ -537,10 +564,11 @@
       cacheLimitError = result === 'different' ? text.settingsSaveDifferent : result === 'unknown' ? text.settingsSaveFailed : '';
       cacheLimitNotice = result === 'saved' || result === 'readBack' ? text.cacheLimitSaved : '';
       savingCacheLimit = false;
+      void readCacheStatus();
     }
   }
   async function displayChanged() {
-    if (!isTauri() || savingDisplay || !settingsReady) return;
+    if (!isDesktop() || savingDisplay || !settingsReady) return;
     const requested = { ...display };
     savingDisplay = true;
     displayError = ''; displayNotice = '';
@@ -634,7 +662,7 @@
     } catch { if (!disposed) savedSearchesError = text.savedReadFailed; }
   }
   async function readSavedSearches() {
-    if (!isTauri() || savedSearchesBusy) return;
+    if (!isDesktop() || savedSearchesBusy) return;
     const current = ++savedFeedbackRevision, origin = document.activeElement;
     savedSearchesBusy = true; savedSearchesReading = true; savedWriteError = ''; savedNotice = '';
     try { await readSavedState(); }
@@ -680,7 +708,7 @@
     }
   }
   async function changeSaved(action: SavedSearchAction) {
-    if (!savedSearchesConfirmed || savedSearchesBusy || !isTauri()) return;
+    if (!savedSearchesConfirmed || savedSearchesBusy || !isDesktop()) return;
     const current = ++savedFeedbackRevision, origin = document.activeElement, previous = [...savedSearches];
     let target: LocalInteger | null = null;
     savedSearchesBusy = true; savedSearchesConfirmed = false; savedSearchesError = ''; savedWriteError = ''; savedNotice = '';
@@ -727,6 +755,11 @@
     historyOpen = false;
     void load(true, origin);
   }
+  function openLegacyAlternative() {
+    if (!isElectron() || !legacyPopular || loading || navigationBusy || clearingPreviews) return;
+    const alternative = legacyRankingAlternative(currentSearch());
+    if (alternative) applySearch(alternative);
+  }
   $effect(() => { document.documentElement.dataset.theme = display.theme; });
   onMount(() => {
     void initialize();
@@ -769,7 +802,7 @@
       return () => { active = false; cleanup?.(); };
     }
   });
-  onDestroy(() => { disposed = true; ++generation; clearTimeout(bookmarkFeedbackTimer); if (isTauri()) void invoke('cancel_requests').catch(() => {}); });
+  onDestroy(() => { disposed = true; ++generation; clearTimeout(bookmarkFeedbackTimer); if (isDesktop()) void invoke('cancel_requests').catch(() => {}); });
 </script>
 
 <svelte:window onkeydown={navigationKey} onpointerdown={dismissLibrary} onresize={() => { positionFilters(); positionLibrary(); }} />
@@ -792,11 +825,11 @@
   <div class="brand"><img src={brandTile} alt="" class="brand-icon" /><h1>animewallpapers</h1></div>
   <div class="header-tools">
     <nav class="browse-navigation" aria-label="浏览导航"><button data-action="navigate-back" title="Alt+←" disabled={!backStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('back')}>← {text.back}</button><button data-action="navigate-forward" title="Alt+→" disabled={!forwardStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('forward')}>{text.forward} →</button></nav>
-    <TagSearch bind:this={tagSearch} bind:value={searchInput} {site} {mode} {connection} disabled={!settingsReady || clearingPreviews || !siteCapability(site).browsing || !isTauri()} onsearch={search} />
+    <TagSearch bind:this={tagSearch} bind:value={searchInput} {site} {mode} {connection} disabled={!settingsReady || clearingPreviews || !siteCapability(site).browsing || !isDesktop()} onsearch={search} />
     <button class="circle-button" aria-label={text.help} onclick={openHelp}>?</button>
-    <button class="circle-button" data-action="settings" aria-label={text.settings} title={text.settings} onclick={() => settingsDialog?.showModal()}>⚙</button>
-    <button class="circle-button account-button" aria-label={text.accountMenu} title={text.accountMenu} data-action="account-collections" disabled={!isTauri()} onclick={() => { accountReadOpen = true; }}><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></button>
-    <button class="circle-button" aria-label={text.downloads} title={text.downloads} data-action="downloads" disabled={!isTauri()} onclick={() => { downloadsOpen = true; }}>↓</button>
+    <button class="circle-button" data-action="settings" aria-label={text.settings} title={text.settings} onclick={openSettings}>⚙</button>
+    <button class="circle-button account-button" aria-label={text.accountMenu} title={text.accountMenu} data-action="account-collections" disabled={!isDesktop()} onclick={() => { accountReadOpen = true; }}><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></button>
+    <button class="circle-button" aria-label={text.downloads} title={supportsDesktopAction('get_download_tasks') ? text.downloads : text.desktopActionPending} data-action="downloads" disabled={!isDesktop() || !supportsDesktopAction('get_download_tasks')} onclick={() => { downloadsOpen = true; }}>↓</button>
   </div>
 </header>
 <main>
@@ -805,7 +838,7 @@
     <label>{text.site}<select data-setting="site" bind:value={site} disabled={!settingsReady || clearingPreviews} onchange={siteChanged}><option value="yandere">yande.re</option><option value="konachan" disabled={!siteCapability('konachan').browsing}>{siteCapability('konachan').browsing ? 'Konachan' : 'Konachan · 暂不可用'}</option></select></label>
 
       {#if siteCapability(site).browsing}
-        <button class="home-entry" class:active={popular} aria-pressed={popular} data-action="popular" disabled={!siteCapability(site).query.ranking || !isTauri() || !settingsReady || clearingPreviews} onclick={() => openDiscovery('popular')}>{text.popular}</button>
+        <button class="home-entry" class:active={popular} aria-pressed={popular} data-action="popular" disabled={!siteCapability(site).query.ranking || !isDesktop() || !settingsReady || clearingPreviews} onclick={() => openDiscovery('popular')}>{text.popular}</button>
         <button class="home-entry" class:active={!popular} aria-pressed={!popular} data-action="latest" disabled={!settingsReady || clearingPreviews} onclick={() => openDiscovery('latest')}>{text.newest}</button>
       {:else}
         {#each profile.entries as entry}<span title={text.discoveryPending}><button class="home-entry" disabled>{entry}<small>{text.pending}</small></button></span>{/each}
@@ -815,18 +848,19 @@
     <button data-action="refresh-list" title={activeConnection && fallbackReason ? `${text.activeConnection}：${text[activeConnection]} · ${text.fallback}` : text.refresh} onclick={() => load(false, document.activeElement)} disabled={loading || !settingsReady || clearingPreviews}>{loading ? text.loading : sort === 'random' ? text.randomBatch : text.refresh}</button>
     {#if pendingList}<button data-action="stop-list" onclick={stopList}>{text.stopList}</button>{/if}
     <button bind:this={filterButton} popovertarget="browse-filters" data-action="open-filters">{text.advancedFilters}{appliedFilters.length ? ` · ${appliedFilters.length}` : ''}{searchDraftChanged ? ' *' : ''}</button>
-    <span title={searchDraftChanged ? text.bookmarkApplyFirst : text.bookmarkSaveHint}><button class="bookmark-save" data-action="create-saved" disabled={!isTauri() || !settingsReady || !savedSearchesConfirmed || savedSearchesBusy || loading || clearingPreviews || searchDraftChanged || !!error || savedSearches.length >= 20} onclick={saveCurrentBookmark}>☆ {text.saveCurrentSearch}</button></span>
-    <button bind:this={savedManagerButton} data-action="manage-saved" aria-controls="library-popup" disabled={!isTauri()} onclick={openSavedManager}>{text.manageSavedSearches}</button>
+    <span title={searchDraftChanged ? text.bookmarkApplyFirst : text.bookmarkSaveHint}><button class="bookmark-save" data-action="create-saved" disabled={!isDesktop() || !settingsReady || !savedSearchesConfirmed || savedSearchesBusy || loading || clearingPreviews || searchDraftChanged || !!error || savedSearches.length >= 20} onclick={saveCurrentBookmark}>☆ {text.saveCurrentSearch}</button></span>
+    <button bind:this={savedManagerButton} data-action="manage-saved" aria-controls="library-popup" disabled={!isDesktop()} onclick={openSavedManager}>{text.manageSavedSearches}</button>
     {#if directSaveFeedback && savedNotice && !savedWriteError}<span class="bookmark-feedback" role="status">{text.bookmarkSaved}</span>{/if}
     <button bind:this={libraryButton} popovertarget="library-popup" data-action="library-menu">{text.localLibrary}</button>
+    <button data-action="source-favorites" disabled={!isDesktop() || !settingsReady || !siteCapability(site).accountRead || !supportsDesktopAction('get_account_mirror')} onclick={() => { accountCollectionsOpen = true; }}>{text.accountSourceFavorites}</button>
     </div>
   </section>
   {#if directSaveFeedback && savedWriteError}<p class="error" role="alert">{savedWriteError} {text.savedWriteUnconfirmed}</p>{/if}
   <div bind:this={libraryPanel} id="library-popup" popover="auto" class="library-popup" role="group" aria-label={text.localLibrary} onbeforetoggle={positionLibrary}>
-    <button data-action="local-favorites" onclick={() => { libraryPanel?.hidePopover(); favoritesOpen = true; }} disabled={!isTauri()}>{text.localFavorite}</button>
-    <button data-action="saved-searches" aria-expanded={bookmarksExpanded} onclick={() => { bookmarksExpanded = !bookmarksExpanded; }} disabled={!isTauri()}>{text.savedSearches} · {savedSearches.length}</button>
-    <button data-action="search-history" onclick={() => { libraryPanel?.hidePopover(); historyOpen = true; }} disabled={!isTauri() || !settingsReady || clearingPreviews}>{text.searchHistory}</button>
-    <button data-action="view-history" onclick={() => { libraryPanel?.hidePopover(); viewHistoryOpen = true; }} disabled={!isTauri() || !settingsReady || clearingPreviews}>{text.viewHistory}</button>
+    <button data-action="local-favorites" onclick={() => { libraryPanel?.hidePopover(); favoritesOpen = true; }} disabled={!isDesktop()}>{text.localFavorite}</button>
+    <button data-action="saved-searches" aria-expanded={bookmarksExpanded} onclick={() => { bookmarksExpanded = !bookmarksExpanded; }} disabled={!isDesktop()}>{text.savedSearches} · {savedSearches.length}</button>
+    <button data-action="search-history" onclick={() => { libraryPanel?.hidePopover(); historyOpen = true; }} disabled={!isDesktop() || !settingsReady || clearingPreviews}>{text.searchHistory}</button>
+    <button data-action="view-history" onclick={() => { libraryPanel?.hidePopover(); viewHistoryOpen = true; }} disabled={!isDesktop() || !settingsReady || clearingPreviews}>{text.viewHistory}</button>
 
     {#if bookmarksExpanded}<section class="library-bookmarks" tabindex="-1" aria-label={text.manageSavedSearches}>
       <div class="panel-heading"><strong title={text.savedHint}>{text.savedSearches}</strong><button class="circle-button" data-action="reload-saved" title={text.refresh} aria-label={text.refresh} disabled={savedSearchesBusy} onclick={readSavedSearches}>↻</button></div>
@@ -886,11 +920,11 @@
   <summary>{text.advancedFilters}{scoreRange || widthRange || heightRange || aspectRange || dateRange ? ` · ${text.activeFilters}` : ''}</summary>
   <form use:guardFormComposition class="toolbar score-filter" aria-label={text.dimensionFilter} onsubmit={search}>
     <label title={text.optionalFilters}>{text.addFilter}<select value="" onchange={event => { const kind = filterKinds.find(item => item === event.currentTarget.value); if (kind) showFilter(kind, true); event.currentTarget.value = ""; }}><option value="">{text.addFilter}</option>{#each filterKinds.filter(kind => !filters.includes(kind)) as kind}<option value={kind} disabled={kind === 'date' ? !siteCapability(site).query.dates : kind === 'score' ? !siteCapability(site).query.score : !siteCapability(site).query.geometry}>{filterLabels[kind]}</option>{/each}</select></label>
-{#if filters.includes("width")}<fieldset class="filter-condition"><legend>{filterLabels.width}</legend>    <label>{text.widthMinimum}<input data-setting="width-min" inputmode="numeric" maxlength="6" bind:value={widthMin} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
-    <label>{text.widthMaximum}<input data-setting="width-max" inputmode="numeric" maxlength="6" bind:value={widthMax} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
+{#if filters.includes("width")}<fieldset class="filter-condition"><legend>{filterLabels.width}</legend>    <label>{text.widthMinimum}<input data-setting="width-min" inputmode="numeric" maxlength="6" bind:value={widthMin} placeholder={text.unlimited} disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
+    <label>{text.widthMaximum}<input data-setting="width-max" inputmode="numeric" maxlength="6" bind:value={widthMax} placeholder={text.unlimited} disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
 <button type="button" onclick={() => removeFilter("width")} aria-label={`${text.removeFilter}：${filterLabels.width}`}>{text.removeFilter}</button></fieldset>{/if}
-{#if filters.includes("height")}<fieldset class="filter-condition"><legend>{filterLabels.height}</legend>    <label>{text.heightMinimum}<input data-setting="height-min" inputmode="numeric" maxlength="6" bind:value={heightMin} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
-    <label>{text.heightMaximum}<input data-setting="height-max" inputmode="numeric" maxlength="6" bind:value={heightMax} placeholder={text.unlimited} disabled={!isTauri() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
+{#if filters.includes("height")}<fieldset class="filter-condition"><legend>{filterLabels.height}</legend>    <label>{text.heightMinimum}<input data-setting="height-min" inputmode="numeric" maxlength="6" bind:value={heightMin} placeholder={text.unlimited} disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
+    <label>{text.heightMaximum}<input data-setting="height-max" inputmode="numeric" maxlength="6" bind:value={heightMax} placeholder={text.unlimited} disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
 <button type="button" onclick={() => removeFilter("height")} aria-label={`${text.removeFilter}：${filterLabels.height}`}>{text.removeFilter}</button></fieldset>{/if}
 {#if filters.includes("aspect")}<fieldset class="filter-condition"><legend>{filterLabels.aspect}</legend>    <label>{text.orientation}<select data-setting="orientation" value={aspectMin === '1.001' && !aspectMax ? 'landscape' : aspectMax === '0.999' && !aspectMin ? 'portrait' : aspectMin === '1' && aspectMax === '1' ? 'square' : 'all'} onchange={event => selectShape(event.currentTarget.value)}><option value="all">{text.allShapes}</option><option value="landscape">{text.landscape}</option><option value="portrait">{text.portrait}</option><option value="square">{text.square}</option></select></label>
     <label>{text.aspectMinimum}<input data-setting="aspect-min" inputmode="decimal" maxlength="7" bind:value={aspectMin} placeholder={text.unlimited} /></label>
@@ -900,7 +934,7 @@
     <label>{text.dateTo}<input data-setting="date-max" type="date" min="1970-01-01" max="9999-12-31" bind:value={dateMax} /></label>
 <button type="button" onclick={() => removeFilter("date")} aria-label={`${text.removeFilter}：${filterLabels.date}`}>{text.removeFilter}</button></fieldset>{/if}
     {#if filters.includes("score")}<fieldset class="filter-condition"><legend>{text.filterScore}</legend><input aria-label={text.scoreMinimum} inputmode="numeric" bind:value={scoreMin} placeholder={text.unlimited} /><input aria-label={text.scoreMaximum} inputmode="numeric" bind:value={scoreMax} placeholder={text.unlimited} /><button type="button" onclick={() => removeFilter("score")}>{text.removeFilter}</button></fieldset>{/if}
-    <button type="submit" data-action="apply-dimensions" disabled={!isTauri() || !settingsReady || clearingPreviews || !siteCapability(site).browsing}>{text.applyFilter}</button>
+    <button type="submit" data-action="apply-dimensions" disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing}>{text.applyFilter}</button>
   </form>
   </details>
   {#if appliedFilters.length || searchDraftChanged || searchError}
@@ -917,6 +951,13 @@
   </div>
   {#if popular}
 
+    {#if isElectron() && legacyPopular}
+    <section class="notice" data-status="legacy-query-recovery" aria-label={text.legacyQueryTitle}>
+      <p>{text.legacyQueryHint}</p>
+      <p>{discoveryLabel({discovery})}</p>
+      <button data-action="open-legacy-ranking-alternative" disabled={loading || navigationBusy || clearingPreviews || !settingsReady} onclick={openLegacyAlternative}>{text.legacyQueryAlternative}</button>
+    </section>
+    {:else}
     <nav class="period-tabs" aria-label={text.popularPeriod}>
       <button disabled={periodOffset === 0 || clearingPreviews} onclick={() => { periodOffset = Math.max(0, periodOffset - 8); }}>{text.newerPeriods}</button>
       {#each periods as period}
@@ -924,16 +965,20 @@
       {/each}
       <button disabled={periods.length < 8 || periods.at(-1)?.value === '1970-01-01' || clearingPreviews} onclick={() => { periodOffset += 8; }}>{text.olderPeriods}</button>
     </nav>
+    {/if}
     {#if mode === 'offline'}<p class="notice">{text.popularOfflineHint}</p>{/if}
   {/if}
   {#if mode === 'offline' && siteCapability(site).browsing}
     <div class="offline-entry" data-status="offline-entry">
-      <p class="notice">{text.offlineEntryHint}</p>
-      <button class="primary-button" data-action="go-live" disabled={!isTauri() || !settingsReady || loading || clearingPreviews} onclick={() => { mode = 'live'; void load(true); }}>{text.goLive}</button>
+      <p class="notice">{isElectron() ? siteCapability(site).api ? site === 'konachan' ? text.desktopKonachanApiHint : text.desktopApiHint : siteCapability(site).webpage ? text.desktopWebpageHint : text.desktopMigrationHint : text.offlineEntryHint}</p>
+      <button class="primary-button" data-action="go-live" disabled={(isElectron() && !(siteCapability(site).api || siteCapability(site).webpage)) || !isDesktop() || !settingsReady || loading || clearingPreviews} onclick={() => { mode = 'live'; void load(true); }}>{text.goLive}</button>
     </div>
   {/if}
   {#if appendFailed}<button data-action="retry-next-page" disabled={loading} onclick={retryAppend}>{text.retryReopen}</button>{/if}
   {#if error}<p role="alert" class="error" data-status="list-error" tabindex="-1">{error}</p>{/if}
+  {#if error && site === 'konachan' && isElectron() && supportsDesktopAction('prepare_site_api')}
+    <KonachanAccess titleId="konachan-list-access-title" />
+  {/if}
   {#if searchError}<p role="alert" class="error">{searchError}</p>{/if}
   {#if querySaveError}<p role="alert" class="error">{querySaveError}</p>{/if}
   {#if settingsError}<p role="alert" class="error" data-status="rating-save-error">{settingsError}</p><button data-action="retry-save-rating" disabled={savingRating} onclick={() => { void saveRating(); }}>{text.settingsRetrySave}</button>{/if}
@@ -942,8 +987,8 @@
   {#if listStopped}<p class="notice" role="status" data-status="list-stopped" tabindex="-1">{text.listStopped}</p>{/if}
   {#if loginNotice}<p class="notice" role="status">{loginNotice}</p>{/if}
   {#if navigationError}<p class="error" role="alert">{navigationError}</p>{/if}
-  {#if uploader}<section class="uploader-profile" aria-label={text.uploaderProfile}><h2 title={text.uploaderProfileLimited}>{uploader}</h2><p>{text.uploader}{uploaderProfile ? ` · ID ${uploaderProfile.id}` : ''}</p>{#if uploaderError}<p class="error" role="alert">{uploaderError}</p><button onclick={readUploader}>{text.retry}</button>{/if}<h3>{text.uploaderPosts}</h3></section>{/if}
-  <VirtualGrid bind:this={grid} {posts} {loading} resetKey={gridRevision} onnearend={loadNext} onnearstart={loadPrevious} onposition={gridPosition} showInfo={display.showInfo} density={display.density} renderPreviews={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE !== '1' || performancePreviewMode !== 'placeholder'} leaseOnly={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' && performancePreviewMode === 'lease-only'} onselect={(post) => { selectedIndex = posts.indexOf(post); }} onpreviewready={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' ? performancePreviewReady : undefined} onpreviewfailure={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' ? performancePreviewFailure : undefined} />
+  {#if uploader}<section class="uploader-profile" aria-label={text.uploaderProfile}><h2 title={text.uploaderProfileLimited}>{uploader}</h2><p>{text.uploader}{uploaderProfile ? ` · ID ${uploaderProfile.id}` : ''}</p>{#if isElectron()}<p class="notice">{text.uploaderWebpagePending}</p>{/if}{#if uploaderError}<p class="error" role="alert">{uploaderError}</p><button onclick={readUploader}>{text.retry}</button>{/if}<h3>{text.uploaderPosts}</h3></section>{/if}
+  <VirtualGrid bind:this={grid} {posts} {loading} resetKey={gridRevision} onnearend={loadNext} onnearstart={loadPrevious} onposition={gridPosition} showInfo={display.showInfo} density={display.density} renderPreviews={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE !== '1' || performancePreviewMode !== 'placeholder'} leaseOnly={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' && performancePreviewMode === 'lease-only'} onselect={(post) => { selectedIndex = posts.indexOf(post); }} onpreviewready={gridPreviewReady} onpreviewfailure={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' ? performancePreviewFailure : undefined} />
   {#if !loading && !error && duplicates > 0}<p class="notice" role="status" data-status="duplicates" tabindex="-1">{text.duplicates}：{duplicates} {text.count}{posts.length === 0 ? ` · ${text.duplicatePage}${canNext ? text.duplicateNext : ''}` : ''}</p>{/if}
   {#if !loading && !error && !listStopped && received === 0}<p data-status="empty-list" tabindex="-1">{sort === 'random' ? text.randomEmpty : text.empty}</p>{/if}
   {#if legacyPopular && !loading && !error && !listStopped}<p class="notice" data-status="popular-end">{text.popularEnd}</p>{/if}
@@ -968,23 +1013,27 @@
 <dialog bind:this={settingsDialog} class="settings-panel" aria-labelledby="settings-title">
   <div class="panel-heading"><h2 id="settings-title">{text.settings}</h2><button class="circle-button" aria-label={text.close} onclick={() => settingsDialog?.close()}>×</button></div>
   <h3 title={text.settingsHint}>{text.displaySettings}</h3>
-  <label class="checkbox-label" title={text.displayPreference}><input data-setting="show-info" type="checkbox" bind:checked={display.showInfo} disabled={!settingsReady || savingDisplay || !isTauri()} onchange={displayChanged} />{text.showInfo}</label>
-  <label>{text.theme}<select data-setting="theme" bind:value={display.theme} disabled={!settingsReady || savingDisplay || !isTauri()} onchange={displayChanged}><option value="system">{text.systemTheme}</option><option value="light">{text.lightTheme}</option><option value="dark">{text.darkTheme}</option></select></label>
-  <label>{text.density}<select data-setting="density" bind:value={display.density} disabled={!settingsReady || savingDisplay || !isTauri()} onchange={displayChanged}><option value="compact">{text.compact}</option><option value="standard">{text.standard}</option><option value="spacious">{text.spacious}</option></select></label>
+  <label class="checkbox-label" title={text.displayPreference}><input data-setting="show-info" type="checkbox" bind:checked={display.showInfo} disabled={!settingsReady || savingDisplay || !isDesktop()} onchange={displayChanged} />{text.showInfo}</label>
+  <label>{text.theme}<select data-setting="theme" bind:value={display.theme} disabled={!settingsReady || savingDisplay || !isDesktop()} onchange={displayChanged}><option value="system">{text.systemTheme}</option><option value="light">{text.lightTheme}</option><option value="dark">{text.darkTheme}</option></select></label>
+  <label>{text.density}<select data-setting="density" bind:value={display.density} disabled={!settingsReady || savingDisplay || !isDesktop()} onchange={displayChanged}><option value="compact">{text.compact}</option><option value="standard">{text.standard}</option><option value="spacious">{text.spacious}</option></select></label>
   {#if displayError}<p role="alert" class="error" data-status="display-save-error">{displayError}</p><button data-action="retry-save-display" disabled={savingDisplay} onclick={() => { void displayChanged(); }}>{text.settingsRetrySave}</button>{/if}
   {#if displayNotice}<p role="status" class="notice" data-status="display-save-readback">{displayNotice}</p>{/if}
   <h3>{text.imageCache}</h3>
   <form use:guardFormComposition class="cache-limit-form" title={text.imageCacheHint} onsubmit={saveCacheLimit}>
-    <label>{text.cacheLimit}<input data-setting="cache-limit" type="number" min="1" max="100" step="1" required bind:value={cacheLimit} disabled={!settingsReady || savingCacheLimit || clearingPreviews || !isTauri()} /></label>
-    <button data-action="save-cache-limit" disabled={!settingsReady || savingCacheLimit || clearingPreviews || !isTauri()}>{savingCacheLimit ? text.saving : text.saveSettings}</button>
+    <label>{text.cacheLimit}<input data-setting="cache-limit" type="number" min="1" max="100" step="1" required bind:value={cacheLimit} disabled={!settingsReady || savingCacheLimit || clearingPreviews || !isDesktop()} /></label>
+    <button data-action="save-cache-limit" disabled={!settingsReady || savingCacheLimit || clearingPreviews || !isDesktop()}>{savingCacheLimit ? text.saving : text.saveSettings}</button>
   </form>
+  {#if isElectron() && supportsDesktopAction('get_preview_cache_status')}
+    <p class="notice" role="status" data-status="preview-cache-persistence">{cacheStatusBusy ? text.cacheChecking : cachePersistent === true ? text.cachePersistent : cachePersistent === false ? text.cacheMemoryOnly : text.cacheStatusUnknown}</p>
+    <button data-action="refresh-cache-status" onclick={() => { void readCacheStatus(); }} disabled={cacheStatusBusy || clearingPreviews || savingCacheLimit}>{text.refresh}</button>
+  {/if}
   {#if cacheLimitError}<p class="error" role="alert">{cacheLimitError}</p>{/if}
   {#if cacheLimitNotice}<p class="notice" role="status">{cacheLimitNotice}</p>{/if}
-  <button title={text.themeHint} data-action="clear-previews" onclick={clearPreviews} disabled={loading || !settingsReady || clearingPreviews || savingCacheLimit || !isTauri()}>{clearingPreviews ? text.clearingPreviews : text.clearPreviews}</button>
+  <button title={text.themeHint} data-action="clear-previews" onclick={clearPreviews} disabled={loading || !settingsReady || clearingPreviews || savingCacheLimit || !isDesktop()}>{clearingPreviews ? text.clearingPreviews : text.clearPreviews}</button>
   {#if cacheError}<p class="error">{cacheError}</p>{/if}
   <KonachanAccess />
   <h3>{text.dataBackup}</h3>
-  <button data-action="database-snapshots" disabled={!isTauri()} onclick={()=>{settingsDialog?.close();snapshotsOpen=true;}}>{text.snapshots}</button>
+  <button data-action="database-snapshots" title={supportsDesktopAction('get_database_snapshots') ? text.snapshots : text.desktopActionPending} disabled={!isDesktop() || !supportsDesktopAction('get_database_snapshots')} onclick={()=>{settingsDialog?.close();snapshotsOpen=true;}}>{text.snapshots}</button>
 </dialog>
 <dialog bind:this={helpDialog} class="help-panel" aria-labelledby="help-title">
   <div class="panel-heading"><h2 id="help-title">{text.help}</h2><button class="circle-button" aria-label={text.close} onclick={() => helpDialog?.close()}>×</button></div>
@@ -1002,12 +1051,13 @@
   {/if}
   <h3>{text.helpBrowsing}</h3>
   <p>{text.helpBody}</p><p>{text.gridKeyboardHint}</p>
-  <details class="help-section"><summary>{text.helpAvailableScope}</summary><p class="notice">{text.helpLimit}</p></details>
-  <details class="help-section" data-help="privacy"><summary>{text.privacyTitle}</summary><p>{text.privacyLocal}</p><p>{text.privacyNetwork}</p><p>{text.privacyAccount}</p><p class="notice">{text.privacySharing}</p></details>
+  <details class="help-section"><summary>{text.helpAvailableScope}</summary><p class="notice">{isElectron() ? text.desktopHelpLimit : text.helpLimit}</p></details>
+  <details class="help-section" data-help="privacy"><summary>{text.privacyTitle}</summary><p>{text.privacyLocal}</p><p>{text.privacyNetwork}</p><p>{isElectron() ? text.desktopPrivacyAccount : text.privacyAccount}</p><p class="notice">{text.privacySharing}</p></details>
   <details class="help-section" data-help="recovery"><summary>{text.upgradeRecoveryTitle}</summary><p>{text.upgradeBackup}</p><p>{text.upgradeRestore}</p><p class="notice">{text.upgradeExternalFiles}</p></details>
 </dialog>
 {#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={siteCapability(site).query.maxTags > 0} onsearch={(tag) => applyImageTag(site, tag)} onuploader={openUploader} onindexchange={(index) => { if (loadedView) loadedView.selectedIndex = index; }} onclose={finishGridViewer} />{/if}
-{#if accountReadOpen}<AccountLogin initialSite={site} onclose={() => { accountReadOpen = false; void accountSession.notice('yandere').then(value => { if (!disposed) loginNotice = value; }).catch(() => {}); }} />{/if}
+{#if accountReadOpen}<AccountLogin initialSite={site} onclose={() => { accountReadOpen = false; const closedSite = site; void accountSession.notice(closedSite).then(value => { if (!disposed && site === closedSite) loginNotice = value; }).catch(() => {}); }} />{/if}
+{#if accountCollectionsOpen}<AccountRead initialSite={site} {rating} onclose={() => { accountCollectionsOpen = false; }} onsearch={(selectedSite, tag) => { accountCollectionsOpen = false; applyImageTag(selectedSite, tag); }} onuploader={openUploader} />{/if}
 {#if downloadsOpen}<Downloads {mode} {connection} onclose={() => { downloadsOpen = false; }} />{/if}
 {#if snapshotsOpen}<DatabaseSnapshots onclose={()=>{snapshotsOpen=false;}} />{/if}
 {#if favoritesOpen}<LocalFavorites initialSite={site} {rating} {mode} {connection} onsearch={applyImageTag} onuploader={openUploader} onclose={() => { favoritesOpen = false; }} />{/if}

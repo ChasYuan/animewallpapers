@@ -57,10 +57,10 @@ def run(binary, output):
     shutil.copy2(binary, fixed)
     require_binary(fixed)
     sources = {}
-    for name in ('scripts/measure_download_transport.py', 'src-tauri/src/downloads/manager/transport_tests.rs',
-                 'src-tauri/src/downloads/manager.rs', 'src-tauri/src/providers/sample.rs',
-                 'src-tauri/src/resources.rs', 'src-tauri/src/storage.rs', 'src-tauri/src/storage/startup.rs',
-                 'src-tauri/src/storage/snapshots.rs', 'src-tauri/src/core/recovery.rs', 'src-tauri/Cargo.toml', 'src-tauri/Cargo.lock'):
+    for name in ('scripts/measure_download_transport.py', 'backend/src/downloads/manager/transport_tests.rs',
+                 'backend/src/downloads/manager.rs', 'backend/src/providers/sample.rs',
+                 'backend/src/resources.rs', 'backend/src/storage.rs', 'backend/src/storage/startup.rs',
+                 'backend/src/storage/snapshots.rs', 'backend/src/core/recovery.rs', 'backend/Cargo.toml', 'backend/Cargo.lock'):
         source = Path(name)
         target = output / 'sources' / name
         target.parent.mkdir(parents=True, exist_ok=True)

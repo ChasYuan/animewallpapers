@@ -1,0 +1,38 @@
+{
+  "date": "2026-11-03",
+  "title": "D3项目专属CookieEncryption运行时前置",
+  "status": "runtime_prepared_and_verified_persistent_sessions_not_enabled",
+  "runtime": {
+    "version": "43.8.6",
+    "directory": ".tools/runtime/desktop-encrypted-43.8.6/usr/lib/animewallpapers/konachan-electron",
+    "binary_sha256": "8f23e813bebc39776cb6be19e7b75c7a28a8af7cbcbdba9bee851a52589b97ca",
+    "archive": ".tools/runtime/electron-v43.8.6-linux-x64.zip",
+    "archive_sha256": "1c657678e0701c5d55b18a3fe18cd9e8a0a375c976292fbfb8406ab13a763402",
+    "fuse_wire": "111100011",
+    "cookie_encryption": true,
+    "verified_files": 75,
+    "verification": "原档案摘要锁定；从档案独立推导唯一CookieEncryption字节变更及全部文件摘要／权限；不信任包内manifest"
+  },
+  "checks": {
+    "packaging_tests": {
+      "passed": 10
+    },
+    "offline_groups": {
+      "passed": 19,
+      "log": ".tools/runtime/desktop-encrypted-offline.log"
+    },
+    "launcher_bash_syntax": "passed",
+    "actual_archive_stage_and_full_verification": "passed"
+  },
+  "entry": "bash scripts/run-electron-trial.sh --encrypted-runtime",
+  "references": [
+    "https://github.com/electron/electron/blob/v43.8.6/build/fuses/fuses.json5",
+    "https://www.electronjs.org/docs/latest/tutorial/fuses"
+  ],
+  "unverified": [
+    "运行时普通GUI启动与沙箱实机",
+    "Linux安全钱包后端、锁定／不可用与profile落盘范围",
+    "双站身份DOM、登录、显式退出、正常／异常重启与离线恢复"
+  ],
+  "scope": "仅创建项目内新运行时副本；没有启动GUI、访问账号、读取Cookie、修改宿主或旧候选。网页角色仍为内存会话；未改Rust源码，既有worker身份及Rust验证边界保持原记录。"
+}

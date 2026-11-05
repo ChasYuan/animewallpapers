@@ -17,8 +17,8 @@ APP='io.github.ChasYuan.animewallpaper'
 BASE=9007199254740992
 SOURCES=('scripts/measure_history_integer.py','scripts/webview-history-integer.js','src/lib/history-page.ts',
          'src/lib/ViewHistory.svelte','src/lib/SearchHistory.svelte','src/lib/contracts.ts',
-         'src-tauri/src/storage/history.rs','src-tauri/src/storage/viewed.rs','src-tauri/src/storage/ipc_integer.rs',
-         'src-tauri/src/history_list_validation.rs','src-tauri/src/lib.rs')
+         'backend/src/storage/history.rs','backend/src/storage/viewed.rs','backend/src/storage/ipc_integer.rs',
+         'backend/src/history_list_validation.rs','backend/src/lib.rs')
 
 def sha(path):
     with path.open('rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()

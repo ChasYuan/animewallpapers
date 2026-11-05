@@ -1,0 +1,106 @@
+{
+  "date": "2026-11-03",
+  "title": "当前执行文件CookieEncryption只读检查接入登录保存门控",
+  "scope": "D3运行时门控接线；生产仍仅隔离内存会话，不开放持久profile/记住登录或自动恢复",
+  "implementation": [
+    "Linux宿主启动通过/proc/self/exe只读当前执行文件，严格识别唯一v1九项fuse结构及index 1 CookieEncryption；不从UI、环境变量或构建清单接收路径/结果。低层文件参数仅供离线工具测试，生产调用无参数。",
+    "异步每片64KiB、文件最多512MiB、等待上限3秒；跨片段解析，重复/截断/未知版本/长度/状态/高位字节、文件元数据变化及I/O失败均未知。超时先返回未知，迟到I/O结束后关闭句柄且不改变已返回状态。",
+    "检查每次进程启动一次并仅缓存有限状态；账号窗口刷新和AccountRecovery资格复用同一结果，不重复扫描二进制，不向worker或主UI传wire、文件路径或原始错误。",
+    "sessionSecurity先区分runtime_unprotected/runtime_unverified，再读取原钱包后端；即使CookieEncryption开启且后端为kwallet6等，仍返回profile_unverified及memory。现有两站分区、身份核对、退出/取消及状态机不改成持久模式。",
+    "未调用钱包加解密或创建测试凭据，未读取Cookie/Local Storage或其他profile正文，未修改宿主/旧副本二进制或已有文件权限。"
+  ],
+  "automated_cases": [
+    "真实临时文件：开启/关闭及sentinel、头和wire跨64KiB分片；重复标记（含跨片段）、截断、未知schema、removed/高位状态、缺失/非文件/超512MiB拒绝。超量文件使用临时稀疏文件，不分配相应数据正文。",
+    "文件/时钟替身：读取中mtime变化、打开失败、超时先返回未知、迟到完成后释放句柄；默认路径/proc/self/exe及只读非阻塞标志核验。",
+    "宿主替身与前端校验：每次启动仅检查一次，多次刷新不重读；路径/结果/profile解锁参数拒绝，开启也不能保存登录。弱后端/未知/异常继续保持内存，不调用同步加密。",
+    "全量默认真实worker和合成网页管道继续覆盖双站登录身份、未知评分/队列只读恢复、退出/清理重试、目录、下载、快照及媒体许可；不执行真实源站写入。"
+  ],
+  "checks": {
+    "frontend_tools": {
+      "result": "最终完整20组通过，svelte-check 0 errors / 0 warnings；显式使用默认debug worker，真实管道未跳过。",
+      "log": ".tools/desktop-runtime-guard-offline.log"
+    },
+    "desktop_pipe": {
+      "result": "28项会话/目录/运行时，82项worker/宿主，27项网页角色，共137项通过，0失败/忽略。",
+      "log": ".tools/desktop-runtime-guard-offline.log"
+    },
+    "debug_build": {
+      "result": "同版原Svelte、默认debug worker及374项清单通过，不是普通Release或GUI验收。",
+      "log": ".tools/desktop-runtime-guard-build.log"
+    },
+    "runtime_files": {
+      "result": {
+        "scope": "仅Node异步读取两份现有运行时二进制；未启动Electron、访问网站或读取profile",
+        "samples": [
+          {
+            "label": "host",
+            "state": "disabled",
+            "elapsedMs": 246.6
+          },
+          {
+            "label": "project_encrypted",
+            "state": "enabled",
+            "elapsedMs": 139.4
+          }
+        ]
+      },
+      "log": ".tools/desktop-runtime-guard-binaries.json"
+    },
+    "rust_reuse": {
+      "result": "与上一检查点362个Rust相关文件逐项摘要一致，复用默认808/全特性848（各16忽略）、fmt和严格Clippy结果，未重复运行不变的Rust回归。",
+      "identity_check": ".tools/desktop-runtime-guard-rust-reuse.json",
+      "baseline": ".tools/snapshots/2026-11-03-desktop-profile",
+      "record": "docs/validation/desktop-login-options-2026-11-03.json"
+    },
+    "docs": {
+      "result": "新增链接存在、验证索引一致、git diff --check通过。"
+    }
+  },
+  "limits": [
+    "二进制fuse检查不证明运行时真实性、钱包密钥可用性、Cookie实际加密或profile整体保护；生产仍全部memory，记住选项禁用，双站受保护持久profile选择及实际安全/重启验收未完成。",
+    "现有两份二进制的状态与单次耗时仅为Node只读文件检查，不是Electron进程中真实/proc路径与GUI、应用启动/运行性能、加密落盘或钱包可用性证据。",
+    "未知future schema拒绝猜测；超时返回后不追加读取，已在途文件I/O最终完成才关闭句柄，不宣称强制取消内核I/O。",
+    "无新增依赖、Rust/数据库迁移、普通Release、真实源站请求或写入、全局环境修改、提交或推送。旧正式版、运行时副本、随包候选及用户数据保留。"
+  ],
+  "official_sources": [
+    {
+      "url": "https://raw.githubusercontent.com/electron/electron/v43.8.6/build/fuses/fuses.json5",
+      "basis": "锁定版本v1 schema为九项，CookieEncryption为index 1；新增检查严格按此结构读取。"
+    },
+    {
+      "url": "https://www.electronjs.org/docs/latest/tutorial/fuses#cookieencryption",
+      "basis": "此前运行时准备所依据的CookieEncryption说明；不据开关开启就开放持久profile。"
+    }
+  ],
+  "checkpoint": ".tools/snapshots/2026-11-03-desktop-runtime-guard",
+  "identities": {
+    "desktop/runtime-security.cjs": {
+      "bytes": 2884,
+      "sha256": "b25d3353efac72c244f52162d1cfc0cc4d8bc9073dfcc0ef6fa99cdaa3bdf1e8"
+    },
+    "desktop/main.cjs": {
+      "bytes": 11021,
+      "sha256": "6d8e0d79eeb518f5fc32d8a2f2f6b12b8b234806a16bbd0b6aa3a85b16f73140"
+    },
+    "desktop/session-policy.cjs": {
+      "bytes": 1224,
+      "sha256": "6e228fa3504fc1f17a639ada4b6b88fa137fd4b258dde88d2145059a9ee1ecb1"
+    },
+    "src/lib/account-session.ts": {
+      "bytes": 5473,
+      "sha256": "084b5bfa05903d50f95f40856e92c653af78483de3dd632761ac2d5e0aad5f1b"
+    },
+    "src/lib/text.ts": {
+      "bytes": 79325,
+      "sha256": "aa3582221f36f0b3f192e89664fbe3841b15b153ee70eecea3048b37c3b52458"
+    },
+    "scripts/desktop-session.test.cjs": {
+      "bytes": 29724,
+      "sha256": "774f53d08c838066ac02c17bcd45087712cf8002d4067a0ef6c90830f1006f49"
+    },
+    "scripts/desktop-worker.test.cjs": {
+      "bytes": 179970,
+      "sha256": "c926dfed8ee22f096ea0352b7fbdcd1b37ad7c4182daa109891aa9d893b1a0ce"
+    }
+  }
+}

@@ -1,7 +1,7 @@
 # 构建产物与本地缓存
 node_modules/
 .tools/
-src-tauri/gen/
+backend/gen/
 target/
 dist/
 /releases/*/

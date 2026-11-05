@@ -67,7 +67,7 @@ class SelectionUpgradeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='animewallpaper-selection-upgrade-') as directory:
             path = Path(directory) / 'database.sqlite3'
             with sqlite3.connect(path) as db:
-                for migration in sorted((upgrade.ROOT / 'src-tauri/migrations').glob('*.sql')):
+                for migration in sorted((upgrade.ROOT / 'backend/migrations').glob('*.sql')):
                     db.executescript(migration.read_text())
                 seed_personal_data(db)
             before = upgrade.database_state(path)

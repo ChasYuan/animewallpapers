@@ -20,10 +20,10 @@ APP='io.github.ChasYuan.animewallpaper'
 PROTOCOL=b'ANIMEWALLPAPER_LOCAL_COMPETITION_V1'
 SOURCES=('scripts/measure_competition_local.py','scripts/webview-competition-local.js',
          'scripts/measure_performance.py','scripts/check_desktop.py','scripts/collect_environment.py',
-         'src-tauri/src/lib.rs','src-tauri/src/competition.rs','src-tauri/src/resources.rs',
-         'src-tauri/src/resources/competition.rs','src-tauri/src/providers/sample.rs',
-         'src-tauri/src/downloads/manager.rs','src-tauri/src/downloads.rs',
-         'src/lib/Preview.svelte','src/lib/VirtualGrid.svelte','src/lib/preview-queue.ts','src-tauri/Cargo.lock')
+         'backend/src/lib.rs','backend/src/competition.rs','backend/src/resources.rs',
+         'backend/src/resources/competition.rs','backend/src/providers/sample.rs',
+         'backend/src/downloads/manager.rs','backend/src/downloads.rs',
+         'src/lib/Preview.svelte','src/lib/VirtualGrid.svelte','src/lib/preview-queue.ts','backend/Cargo.lock')
 
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def number(value, high=60000):return type(value) in (float,int) and math.isfinite(value) and 0<=value<=high

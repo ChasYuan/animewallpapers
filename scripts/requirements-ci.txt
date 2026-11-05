@@ -1,0 +1,2 @@
+# 离线测试夹具生成 JPEG；只安装到项目 venv，不写系统 Python。
+Pillow==13.0.0

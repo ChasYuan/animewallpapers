@@ -14,7 +14,7 @@
 
 ## 部署证据
 
-固定源站、禁重定向、Safe／limit3／2MiB上限，仅解析HTML独立JSON注册数据，不执行远端脚本。[脱敏JSON](aspect-range-source-2026-10-11.json)20条全200：两路径0.5..2各2页、1.5..、..0.7、相等1、相等100空结果、1.77..1.78及三位小数边界补读。保留withinExactBounds反例与withinRoundedBounds核验，全部符合三位小数范围。公开[API样本](../../src-tauri/fixtures/yandere-aspect-range.json)3条／8个字段，无原始网页或完整响应。
+固定源站、禁重定向、Safe／limit3／2MiB上限，仅解析HTML独立JSON注册数据，不执行远端脚本。[脱敏JSON](aspect-range-source-2026-10-11.json)20条全200：两路径0.5..2各2页、1.5..、..0.7、相等1、相等100空结果、1.77..1.78及三位小数边界补读。保留withinExactBounds反例与withinRoundedBounds核验，全部符合三位小数范围。公开[API样本](../../backend/fixtures/yandere-aspect-range.json)3条／8个字段，无原始网页或完整响应。
 
 | 0.5..2／Safe | ID与宽×高 |
 | --- | --- |

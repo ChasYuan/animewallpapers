@@ -1,0 +1,118 @@
+{
+  "date": "2026-11-04",
+  "runtime": "f9f62fea默认debug worker与原Svelte开发界面，项目独立试用数据",
+  "userFeedback": "高清查看正常，下载或打开失败；截图为K #410399 JPEG任务1／2，无可打开文件",
+  "readOnlyInspection": {
+    "database": ".tools/electron-d1/data/wallpaper.sqlite3，mode=ro，只读K最近任务",
+    "tasks": [
+      {
+        "taskId": 2,
+        "site": "konachan",
+        "postId": 410399,
+        "variant": "jpeg",
+        "format": "jpeg",
+        "state": "paused",
+        "errorCode": "challenge",
+        "expectedBytes": 0,
+        "committedBytes": 0,
+        "hasSha256": false,
+        "needsVerification": false,
+        "fileExists": false
+      },
+      {
+        "taskId": 1,
+        "site": "konachan",
+        "postId": 410399,
+        "variant": "jpeg",
+        "format": "jpeg",
+        "state": "paused",
+        "errorCode": "file_missing",
+        "expectedBytes": 0,
+        "committedBytes": 0,
+        "hasSha256": false,
+        "needsVerification": false,
+        "fileExists": false
+      }
+    ],
+    "interpretation": "任务2持久错误为challenge，Sample::read_with_progress在cf-mitigated=challenge时于正文和文件提交前停止；不是已有文件打不开。任务1已被核验成file_missing，不能据此还原其初次源站错误。未修改任务或删除数据。"
+  },
+  "codeFix": {
+    "problem": "下载历史未映射challenge／access_restricted／rate_limited，显示泛化的上次操作未完成",
+    "behavior": "即时错误与历史记录复用受控分类文案，明确源站验证／拒绝／限流、保留记录并停止连续重试；不自动请求、切换传输或忽略挑战",
+    "checks": {
+      "downloadTests": 32,
+      "failed": 0,
+      "typecheck": "0 errors / 0 warnings",
+      "frontendTools": {
+        "groups": 20,
+        "passed": true
+      },
+      "desktopPipe": {
+        "passed": 236,
+        "failed": 0,
+        "skipped": 0
+      },
+      "strictClippyAllTargetsAllFeatures": "通过",
+      "rustDefault": {
+        "passed": 821,
+        "failed": 0,
+        "ignored": 17,
+        "filteredSandboxLoopback": 6,
+        "isolatedTmpdir": true
+      },
+      "rustAllFeaturesReuse": "v2业务代码861项通过证据复用；新增仅宿主JPEG声明诊断由默认真实管道及全特性严格Clippy覆盖，未重跑全特性测试",
+      "logs": ".tools/validation/konachan-download-challenge-2026-11-04",
+      "debugLayout": {
+        "files": 381,
+        "workerSha256": "ee1b6e4b62f396e6cb2d0ef4fa584772db9c94d8936bf2008762288395e32aae",
+        "manifestSha256": "8c373b45e784c45ead303497a15626db3e71066aff53ace6f22fb2d27f88a6cc",
+        "verified": true
+      }
+    }
+  },
+  "next": "原图下载与系统打开已获用户确认；JPEG受限扩展已获授权并完成单次正文，继续生产GUI验证",
+  "limits": [
+    "下载／系统打开未通过，不将高清查看反馈外推JPEG网络正文",
+    "无源站收藏或评分写入、Cookie／DOM读取、业务HTML回退或新增媒体传输",
+    "前端分类修复已生成匹配的debug布局；用户正在运行的f9f62fea界面未热替换。新增Rust仅为宿主Safe JPEG声明诊断，不改媒体生产传输。"
+  ],
+  "userClarification": "高清Sample与原图可查看；其他图片的JPEG可点击但查看有问题。不能把Sample／原图成功当JPEG正文成功。",
+  "nativeHeaderProbe": {
+    "source": "既有reopen_saved_post与仅宿主probe_jpeg_source，Rust检查当前有效Safe K资源并提供已验证JPEG地址／大小；UI白名单关闭",
+    "request": "固定Safe #410399及konachan.com/jpeg/<md5>/...jpg，同授权Session主frame downloadURL；收到头无条件取消，未知长度／编码／大小不匹配不作为可用正文",
+    "limits": "最多一次API元数据及一次JPEG响应头，不读图片正文／DOM／Cookie，不落图片或改任务，不扩展隔离API fetch到媒体",
+    "workerSha256": "ee1b6e4b62f396e6cb2d0ef4fa584772db9c94d8936bf2008762288395e32aae",
+    "result": "5分钟未执行probe，到时正常关闭；0次JPEG响应头请求、0次诊断元数据读取，未取得目标JPEG头证据，不自动重开",
+    "exitCode": 0,
+    "exitWarning": "仍出现既有GLib退出断言，不记为根因解决"
+  },
+  "followup": {
+    "originalUserFeedback": "原图下载和打开正常",
+    "originalFileAudit": {
+      "taskId": 3,
+      "postId": 410393,
+      "state": "completed",
+      "variant": "original",
+      "format": "jpeg",
+      "expectedBytes": 6395004,
+      "committedBytes": 6395004,
+      "regularFile": true,
+      "actualBytes": 6395004,
+      "sha256Matches": true
+    },
+    "secondNativeHeaderAttempt": {
+      "kind": "image_headers",
+      "sameSession": true,
+      "status": 200,
+      "declaredBytes": 2354483,
+      "identityEncoding": true,
+      "bodyRead": false,
+      "apiRequests": 1,
+      "mediaRequests": 1,
+      "bodyDiskWrites": 0,
+      "exitCode": 0,
+      "exitWarning": "既有GLib退出断言仍出现"
+    },
+    "jpegExtensionAuthorization": "用户明确允许受限JPEG扩展；后续单次正文及生产接线见konachan-jpeg-session-stream-2026-11-04.json"
+  }
+}

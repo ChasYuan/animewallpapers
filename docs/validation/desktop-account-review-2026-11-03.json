@@ -1,0 +1,58 @@
+{
+  "date": "2026-11-03",
+  "title": "Electron双站当前图片个人评分只读审阅",
+  "status": "implemented_offline_passed_native_and_deployment_pending",
+  "implementation": {
+    "entry": "原详情ViewerAccountScore → AccountVote → get_account_vote_scope／review_account_vote／cancel_account_vote_review → AccountReader",
+    "shared": "两站共用原短时单次审阅状态，先读取同站/user/home，再/post/show/<ID>，最后/user/home复核稳定账号ID和用户名；只走网页宿主，无旧API或独立宿主回退。",
+    "evidence": "基准只接受明确1／2／3，目标0至3且须不同于基准；缺项、未经证明的0、缺图和非预期网页拒绝审阅。审阅5分钟有效，取消、更新代次、切账号和关闭图片撤销。",
+    "boundary": "审阅不写持久队列、镜像或本地收藏。preload／主进程／worker不开放confirm_account_vote；Rust Command亦无确认变体，原界面无确认表单。旧Tauri与受控构建边界保留。"
+  },
+  "checks": {
+    "frontend_tools_groups": 19,
+    "type_check": "0 errors, 0 warnings",
+    "desktop_debug": {
+      "worker_passed": 68,
+      "roles_passed": 16,
+      "skipped": 0
+    },
+    "debug_build": "passed",
+    "original_ui_build": "passed; not an ordinary Release",
+    "strict_clippy": "passed; all-targets all-features -D warnings; existing vendor/glib warnings retained",
+    "fmt": "passed",
+    "rust_default": {
+      "passed": 804,
+      "ignored": 16
+    },
+    "rust_all_features": {
+      "passed": 844,
+      "ignored": 16
+    },
+    "docs": "local links, generated index and git diff --check passed"
+  },
+  "coverage": [
+    "双站1／2／3基准到0／1／2／3目标的只读审阅，固定三步网页路径及用途回执",
+    "缺项／零分／不变目标、非法ID及过期会话拒绝，镜像评分和空同步历史不变",
+    "取消／迟到结果不发布，另一站独立审阅；挑战不撤销身份，账号变化撤权",
+    "preload与Worker拒绝确认调用，直接向Rust发送确认命令结束非法会话"
+  ],
+  "unverified": [
+    "双站当前部署的真实账号、详情及评分控件契约；合成DOM与真实Rust管道不替代部署证据。",
+    "普通GUI、实体输入与受影响运行时测量；环境条件未变，没有重复受限启动。",
+    "网页评分提交／清除及权威读回仍未接入；持久登录／钱包／profile安全与重启恢复仍未完成。"
+  ],
+  "scope": "无真实源站账号请求或写入，无依赖安装、宿主配置修改、提交、推送或发布。",
+  "logs": ".tools/validation/desktop-account-review-2026-11-03/",
+  "delivery": "源码和debug管道验证；未更新普通Release worker，不将源码变更描述成当前普通启动器已可用。",
+  "source_snapshot": ".tools/snapshots/2026-11-03-desktop-account-review-final/",
+  "source_sha256": {
+    "backend/src/desktop.rs": "f395abe62c6b1e851367c7dd3c78da1f8dc746a290ba02ba12e7678aa97cd36c",
+    "backend/src/providers/account_read/vote.rs": "388d029d7b7ed95a2adcaaf3683e322973f25b875f1ee0b933b2d152e9b3b99b",
+    "desktop/preload.cjs": "f1d839a4dbcb9d743db264a82701213ab13adcfec73d487336c60fb01e0354d5",
+    "desktop/worker.cjs": "78a549d2a78a13f39d9fc54bc2390b75566ae313d0e2f7193efed824993c0cd0",
+    "src/lib/AccountVote.svelte": "1e42085edfbddc0074df04c1ff0371300f65bffbddb2d62a686498d60272b53c",
+    "src/lib/ViewerAccountScore.svelte": "093178d5808aaadb2de309af29ce743b0d3bc1e3e4918f66c7b360b9ff999e1d",
+    "src/lib/text.ts": "40086f01ada6fcad22fd3b2f2d49fb193bd2631db155ec3683a10eb1cebfa930",
+    "scripts/desktop-worker.test.cjs": "e4dacd596a7b23f9f8dec99e5785cb0f50b015576aff1c15367c8f5ec1b610f3"
+  }
+}

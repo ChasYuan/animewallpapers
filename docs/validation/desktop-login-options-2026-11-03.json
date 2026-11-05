@@ -1,0 +1,124 @@
+{
+  "date": "2026-11-03",
+  "title": "记住登录选择、恢复状态呈现与清理失败重试",
+  "scope": "D3账号窗口与宿主状态接线；生产仍为隔离内存分区，未开放持久profile或宣称重启登录通过",
+  "implementation": [
+    "AccountRecovery新增按站有限本地状态：未保存、条件不足、清理阻断、等待/核对中、核对成功、网络/挑战/未登录/身份不符/取消/其他失败。状态无稳定ID、Cookie、profile路径或远端错误原文。旧操作的迟到回执不得覆盖新状态。",
+    "get_webpage_account_recovery只开放给本地主frame，由宿主读取内存/私有记录，不进入worker或访问官网，不接受期望ID或解除安全条件的参数。",
+    "原账号窗口加入记住选项，仅在宿主资格满足时可选；当前sessionSecurity仍始终memory，因此禁用且不勾选。明确选择才保存绑定，默认/false不保存；宿主剥离remember后沿用Rust原site/generation DTO。登录途中资格消失或绑定落盘失败则撤权并取消身份，不静默宣称已保存。",
+    "存在旧绑定可取消保存并退出本站账号；清理失败或记录损坏时，即使无当前身份也提供重试清理入口。复用原AccountReader/WebpageRoles/SessionLifecycle清理链路，退出不影响另一站、本地收藏和下载。",
+    "恢复状态每秒最多追加16次本地查询，关闭面板即释放计时器并拒绝迟到回执，不触发官网读取或自动重试。失败按白名单文案显示。",
+    "WebpageRoles每次入队及队列实际执行前动态复核SessionLifecycle阻断，避免窗口创建后保存绑定失败的外部撤权仅在下次启动生效；显式退出清理仍允许，另一站独立。"
+  ],
+  "automated_cases": [
+    "真实临时文件与宿主协调替身：显式记住/false/默认、绑定重开、资格不足在请求前拒绝、登录中资格失效、保存失败撤权、迟到恢复不覆盖取消、退出清理失败重开阻断及显式重试。",
+    "有限状态契约：绑定站点、字段白名单、不可能组合拒绝、未知错误原文不回显、本地主frame限制及参数注入拒绝，状态读取零网页/worker请求。",
+    "真实Rust worker配合合成DOM和私有状态文件：remember选项仅由宿主消费、未选清旧绑定、双站重启身份核对状态、单站清理失败重启阻断与重试，不触发评分写入。",
+    "网页角色替身：已创建窗口后的外部撤权阻断后续读取、显式清理后可恢复、另一站不受阻。"
+  ],
+  "checks": {
+    "frontend_tools": {
+      "result": "最终完整20组通过，svelte-check 0 errors / 0 warnings；常规组不指定worker，真实管道另行完整执行。",
+      "log": ".tools/desktop-login-options-final-offline.log"
+    },
+    "rust_default": {
+      "result": "808 passed / 16 ignored / 0 failed。",
+      "log": ".tools/desktop-login-options-rust-default.log"
+    },
+    "rust_all_features": {
+      "result": "848 passed / 16 ignored / 0 failed。",
+      "log": ".tools/desktop-login-options-rust-all.log"
+    },
+    "fmt": {
+      "result": "cargo fmt --check通过。",
+      "log": ".tools/desktop-login-options-fmt.log"
+    },
+    "strict_clippy": {
+      "result": "all-targets / all-features / -D warnings通过；保留既有vendor/glib依赖警告。",
+      "log": ".tools/desktop-login-options-clippy.log"
+    },
+    "debug_build": {
+      "result": "同版Svelte、默认配置debug worker及372项清单通过，不是普通Release或GUI验收。",
+      "log": ".tools/desktop-login-options-build.log"
+    },
+    "default_worker_pipe": {
+      "result": "17项会话/协调器、80项worker/宿主、27项网页角色全通过，0失败/忽略；真实worker及SQLite配合合成DOM，不证明实际浏览器profile或钱包安全。",
+      "log": ".tools/desktop-login-options-pipe.log"
+    },
+    "docs": {
+      "result": "新增文档链接存在、验证索引一致、git diff --check通过。"
+    }
+  },
+  "compatibility_audit": [
+    "对照既有双站功能矩阵，静态核对src中的字面量invoke与preload白名单；差项为旧账号身份诊断取消及账号分页/未评分诊断，不将诊断能力转为普通业务入口。该核对不覆盖所有动态调用或代替真实GUI/契约验收。",
+    "未新增依赖、数据库迁移、业务API、Cookie导出、profile解锁参数或另一套清理实现。"
+  ],
+  "limits": [
+    "受保护profile选择和实际钱包/运行时安全条件仍待实现及验收；当前不创建持久分区或生产恢复绑定，记住选项禁用。替身注入eligible=true只验证控制流程，不能作为实际安全条件通过证据。",
+    "普通GUI、真实站点/账号、钱包锁定/不可用、Cookie加密与profile落盘、正常/异常重启登录、短时资源测量仍待验；未重试不变的受限桌面条件，未关闭沙箱。",
+    "没有真实源站写入、普通Release、正式数据修改、提交或推送；既有随包候选保留原身份，本次仅准备同版debug入口。"
+  ],
+  "checkpoint": ".tools/snapshots/2026-11-03-desktop-login-options",
+  "identities": {
+    "desktop/account-recovery.cjs": {
+      "bytes": 5910,
+      "sha256": "f161fb26b8373f7206903e3987c0058e768f0788919bd845b8554342ecf93bc6"
+    },
+    "desktop/main.cjs": {
+      "bytes": 10799,
+      "sha256": "b705745aca940bc817acd6da6fac820b8603ef88e50c15f54e676fda57f8ae26"
+    },
+    "desktop/preload.cjs": {
+      "bytes": 3622,
+      "sha256": "eab32126ccd1e1de6b8c76950d5cfb6642ebbde6bcae811d1e758f205508a666"
+    },
+    "desktop/webpages.cjs": {
+      "bytes": 14826,
+      "sha256": "86591454e8d023ee04f169d049db06025703ebda46c858c7940dfd60184dd899"
+    },
+    "desktop/session-policy.cjs": {
+      "bytes": 1012,
+      "sha256": "c170c4a721dd326888eb6935ec495c8fc121cf9d0aee0c40460286df1b973fe5"
+    },
+    "src/lib/AccountLogin.svelte": {
+      "bytes": 7842,
+      "sha256": "3f26e40c2691bc8188b4d35ab18dec433a823ce21a5bec2a6b2d4998880d86cf"
+    },
+    "src/lib/WebpageLoginSecurity.svelte": {
+      "bytes": 2764,
+      "sha256": "333928dfbd6ce4c361bffa690480f3442768ceb1a8f3dc3462da81643529cda3"
+    },
+    "src/lib/account-session.ts": {
+      "bytes": 5280,
+      "sha256": "1387aaddfb5f35e30073c36465042d11baeea720e503eb36cff53795b08b5229"
+    },
+    "src/lib/account-check.ts": {
+      "bytes": 2097,
+      "sha256": "7f746c7ffacc7ab6048b19a947f663eddc7143fc54fff5fa9550be46bd963871"
+    },
+    "src/lib/text.ts": {
+      "bytes": 79122,
+      "sha256": "2398635837830011a887b12381ed312090d6438dceb50739a5ded116789f98a4"
+    },
+    "scripts/desktop-session.test.cjs": {
+      "bytes": 18902,
+      "sha256": "6cd5f8db7f1f8c9923447b72c2256f7bdc5db8a0d17603576c5b32ab5c922cd7"
+    },
+    "scripts/desktop-worker.test.cjs": {
+      "bytes": 176473,
+      "sha256": "638c88ed997ffa3514f4ea064494a018efe3d2e0351b286ea5e04dcb7fa9b390"
+    },
+    "scripts/desktop-webpages.test.cjs": {
+      "bytes": 31716,
+      "sha256": "36bc110ee74ca45bd44bdb6ac5fd77fe8c4e2d0f48b96c7c4dcf27d01873f3c8"
+    },
+    "scripts/framework.test.ts": {
+      "bytes": 4978,
+      "sha256": "7333aa922c6f4bcd719e0dee3d99614470e456851fbef9e8cfdcaace1c458af9"
+    },
+    "scripts/account-check.test.ts": {
+      "bytes": 15856,
+      "sha256": "37efdd6fe07855d6c08cae04165a8c187e836c67712960396e41c073e6b156ba"
+    }
+  }
+}

@@ -53,7 +53,7 @@ class RecoveryScaleTests(unittest.TestCase):
             database=root/'wallpaper.sqlite3'
             with closing(sqlite3.connect(database)) as connection:
                 # 与生产迁移同一SQL，仅离线创建工具反例夹具，不代替应用初始化验收。
-                for migration in sorted(Path('src-tauri/migrations').glob('*.sql')):
+                for migration in sorted(Path('backend/migrations').glob('*.sql')):
                     connection.executescript(migration.read_text())
             proof=seed(output,100)
             self.assertTrue(audit(output,proof)['passed'])

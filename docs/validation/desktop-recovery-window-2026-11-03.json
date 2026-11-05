@@ -1,0 +1,134 @@
+{
+  "date": "2026-11-03",
+  "title": "Electron独立恢复窗口与原库隔离",
+  "status": "implemented_offline_passed_native_pending",
+  "implementation": {
+    "entry": "原DatabaseSnapshots面板launch_recovery_profile；同一Electron可执行文件、main.cjs、preload与Svelte界面，独立进程及Rust worker。固定程序与试用数据根；界面仅提交原Manifest，不指定路径或URL。",
+    "activation": "复用并提取原副本激活／旁文件预检、目录绑定及目标实例锁；启动复核完整清单。独立窗口不持有原库锁，不读写原库下次启动选择；目标锁跟随worker及尚未完成的任务。已激活副本可合法产生新数据，重开不覆盖。",
+    "isolation": "副本业务数据为recovery-profiles/<ID>/data/<应用标识>，缓存为同副本cache/<应用标识>，Electron配置为.tools/electron-d1/recovery-ui/<ID>。各进程两站使用新内存session，不继承身份、Cookie或写许可。副本自己的快照位于副本业务根；副本窗口不递归打开其他副本或修改原库选择。",
+    "lifecycle": "主进程最多跟踪4个恢复进程，拒绝同ID并发打开；35秒就绪预算。副本worker设置可读及主界面loadURL完成后才发送匹配ID的就绪消息。回执前frame失效、失败、超时或父通道断开则关闭未确认窗口；确认后断开通道并unref，原窗口退出后独立运行。无自动重放。",
+    "failures": "过期清单、损坏副本／旁文件、目标占用和目录替换拒绝；不覆盖原库或恢复材料。原启动选择损坏不阻止独立打开已核验副本。失败从原面板刷新、核验并显式打开。"
+  },
+  "automated_cases": [
+    "实际worker：原库与副本并存，分别修改设置，关闭原worker后副本继续读写，再次打开保留副本新数据。",
+    "实际worker：同副本重复打开与下次选择审阅互斥；过期清单、同字节目录替换拒绝，原库保留。",
+    "实际worker：原启动选择损坏且普通业务阻塞时，仍可打开副本，不改损坏选择文件。",
+    "实际worker：副本账号为空、下载及缓存路由独立、快照列表不与原库混用，下次选择不开放。",
+    "宿主替身：启动设置失败不创建窗口／不回执；同一界面URL、带ID标题、沙箱、固定preload参数、拒绝副本递归打开。",
+    "启动器替身：固定可执行文件／清单、匹配就绪、frame失效、超时、异常退出、同ID及四进程上限。",
+    "真实Node父子进程：生产RecoveryWindows类建立IPC并等待就绪；父启动器退出后子进程继续定时写收据，再显式结束。此项不等于Electron实机。"
+  ],
+  "checks": {
+    "frontend_tools": {
+      "command": "PATH=<project pinned Node and ci-python> PYTHONNOUSERSITE=1 DESKTOP_WORKER_BINARY=<debug worker> npm run check:offline",
+      "result": "19组通过；此后仅补充定向桌面进程／恢复用例，按最终desktop日志单列复验。",
+      "log": ".tools/desktop-recovery-offline.log"
+    },
+    "frontend_types": {
+      "command": "npm run check",
+      "result": "0 errors / 0 warnings",
+      "log": ".tools/desktop-recovery-types.log"
+    },
+    "frontend_build": {
+      "command": "npm run build -- --outDir .tools/electron-ui",
+      "result": "原Svelte界面构建通过；不是普通Release",
+      "log": ".tools/desktop-recovery-build.log"
+    },
+    "worker_build": {
+      "command": "npm run rust -- build --locked --offline --manifest-path backend/Cargo.toml --bin desktop-worker",
+      "result": "最终debug worker构建通过",
+      "log": ".tools/desktop-recovery-worker-build.log"
+    },
+    "rust_default": {
+      "command": "npm run rust -- test --locked --offline --manifest-path backend/Cargo.toml",
+      "result": "804 passed / 16 ignored / 0 failed",
+      "log": ".tools/desktop-recovery-rust-default.log"
+    },
+    "rust_all_features": {
+      "result": "844 passed / 16 ignored / 0 failed",
+      "log": ".tools/desktop-recovery-rust-all.log",
+      "command": "npm run rust -- test --locked --offline --manifest-path backend/Cargo.toml --all-features"
+    },
+    "clippy": {
+      "result": "通过；既有vendor/glib 34项依赖警告保留，未改第三方补丁。",
+      "log": ".tools/desktop-recovery-clippy.log",
+      "command": "npm run rust -- clippy --locked --offline --manifest-path backend/Cargo.toml --all-targets --all-features -- -D warnings"
+    },
+    "fmt": {
+      "result": "通过",
+      "log": ".tools/desktop-recovery-fmt.log",
+      "command": "npm run rust -- fmt --check --manifest-path backend/Cargo.toml"
+    },
+    "desktop": {
+      "result": "最终worker 63 passed / 0 skipped / 0 failed；网页角色15 passed / 0 failed。包含真实Node就绪／独立进程测试，不含Electron实机。",
+      "log": ".tools/desktop-recovery-tests.log",
+      "command": "DESKTOP_WORKER_BINARY=<project debug worker> npm run test:desktop"
+    }
+  },
+  "limits": [
+    "普通Electron GUI及实际process.send就绪通道、父窗口退出后的副本实体操作与短时CPU/PSS未验；此前sandbox_host_linux EPERM／session_unavailable条件未变，没有关闭沙箱或机械重试。",
+    "未新建普通Release或AppImage；最新普通worker仍是原身份。测试使用debug worker，前端产物不能与旧普通worker混用后宣称新交付。",
+    "真实源站、媒体、账号、D3受保护持久登录与D5评分写回不由本切片证明；未执行真实写入或账号请求。",
+    "保留用户既有工作区改动、原数据、快照、候选与正式包；没有提交、推送、宿主安装或全局配置变更。"
+  ],
+  "official_sources": [
+    {
+      "url": "https://www.electronjs.org/docs/latest/api/structures/web-preferences",
+      "supports": "additionalArguments将少量静态模式信息加入renderer process.argv，供preload裁剪动作；nodeIntegration=false、contextIsolation=true、sandbox=true沿用原入口。"
+    },
+    {
+      "url": "https://nodejs.org/api/child_process.html#optionsdetached",
+      "supports": "Linux detached创建新进程组及session；stdio忽略、断开IPC并unref使父进程可独立退出。"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/electron/electron/v43.8.6/shell/common/node_bindings.cc",
+      "supports": "锁定运行时使用Node LoadEnvironment；实际Electron就绪管道仍需实机验证，不由上游结构代替。"
+    }
+  ],
+  "identities": {
+    "desktop/main.cjs": {
+      "bytes": 8762,
+      "sha256": "07e76a63755112b0360f3b31ca946fceca64e255192495d4c8237f8b4a99a54f"
+    },
+    "desktop/preload.cjs": {
+      "bytes": 3325,
+      "sha256": "9068dc9ad6609a46f195a7b3c56e35fea058396839f0cc41b1ad2a47f880fcce"
+    },
+    "desktop/recovery.cjs": {
+      "bytes": 2847,
+      "sha256": "5318b60692d3ab2616a4e90f82fb7a4e258e6b76a822bed0e6270709f5f4efd2"
+    },
+    "desktop/worker.cjs": {
+      "bytes": 9686,
+      "sha256": "59d6c3d48648916683db0ae6e1eb8260654d72f4aa221721b83d9580631f92d2"
+    },
+    "backend/src/desktop.rs": {
+      "bytes": 69036,
+      "sha256": "7d9e6332b831c2c0dd5ead6177f94d38e34e564390b79edd3b997357d25d2a5f"
+    },
+    "backend/src/desktop/download_tests.rs": {
+      "bytes": 25674,
+      "sha256": "f7c605691d68281a14b8598c0d52cbf1bfc071ccbd3639e812dfa6bdc9358c6a"
+    },
+    "backend/src/storage/snapshots/profiles/selection.rs": {
+      "bytes": 32631,
+      "sha256": "35c87e6076762493b49326feebac3e0ffaa67c554fa41c6b81bfa3204a412a82"
+    },
+    "scripts/desktop-worker.test.cjs": {
+      "bytes": 142203,
+      "sha256": "f2e4ae2a5b1acb570baa9635c0c1cdfd1f35e8e5a2b4421591d1c132d9853b57"
+    },
+    "src/lib/text.ts": {
+      "bytes": 74696,
+      "sha256": "7259a2c1d8cc924edd9b823cdb8cc2193f5bb7ec84105bca83e713e42e6c7a4d"
+    },
+    ".tools/target/debug/desktop-worker": {
+      "bytes": 356915432,
+      "sha256": "20f3b56cb00c4043128e7f4dee7efd29dc14f5b9bf945b0b9d2365bb5cb5fec2"
+    },
+    ".tools/electron-ui/index.html": {
+      "bytes": 474,
+      "sha256": "6f98f168ec59ae3cff575bc917aa8359523139f6a4b5edecdb6a2dcffec2ea60"
+    }
+  }
+}

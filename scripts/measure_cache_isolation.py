@@ -40,9 +40,9 @@ def run(binary, output):
     output.mkdir(parents=True, exist_ok=False)
     report = {"passed": False, "scope": "real JPEG normal cold/warm plus linked-index network fallback; no performance budget"}
     sources = [Path(__file__), Path("scripts/measure_preview_cache.py"), Path("scripts/check_desktop.py"),
-               Path("src-tauri/src/resources/disk.rs"), Path("src-tauri/src/downloads.rs"),
-               Path("src-tauri/src/storage/startup.rs"), Path("src-tauri/src/storage.rs"),
-               Path("src-tauri/src/downloads/directory.rs"), Path("src-tauri/src/lib.rs")]
+               Path("backend/src/resources/disk.rs"), Path("backend/src/downloads.rs"),
+               Path("backend/src/storage/startup.rs"), Path("backend/src/storage.rs"),
+               Path("backend/src/downloads/directory.rs"), Path("backend/src/lib.rs")]
     frozen = {str(path): digest(path) for path in sources}
     report["source_sha256"] = frozen
     try:

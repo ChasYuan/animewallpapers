@@ -271,12 +271,12 @@ def collect(project, inventory_path, metadata_path):
     metadata_bytes = read_regular(metadata_path, 16 * MAX_FILE_BYTES)
     metadata = json.loads(metadata_bytes)
     inputs = inventory['inputs']
-    if digest(metadata_bytes) != inputs['cargo_metadata_sha256'] or digest(read_regular(project / 'src-tauri/Cargo.lock', 4 * MAX_FILE_BYTES)) != inputs['cargo_lock_sha256'] or digest(read_regular(project / 'package-lock.json', 4 * MAX_FILE_BYTES)) != inputs['package_lock_sha256']:
+    if digest(metadata_bytes) != inputs['cargo_metadata_sha256'] or digest(read_regular(project / 'backend/Cargo.lock', 4 * MAX_FILE_BYTES)) != inputs['cargo_lock_sha256'] or digest(read_regular(project / 'package-lock.json', 4 * MAX_FILE_BYTES)) != inputs['package_lock_sha256']:
         raise ValueError('inventory_inputs_changed')
     nodes = {node['id']: node for node in metadata['resolve']['nodes']}
     packages = {package['id']: package for package in metadata['packages']}
     root = metadata['resolve']['root']
-    if root not in nodes or Path(packages[root]['manifest_path']) != project / 'src-tauri/Cargo.toml':
+    if root not in nodes or Path(packages[root]['manifest_path']) != project / 'backend/Cargo.toml':
         raise ValueError('foreign_metadata')
     selected, pending = set(), [root]
     while pending:
@@ -294,7 +294,7 @@ def collect(project, inventory_path, metadata_path):
         if package.get('source') is None:
             from verify_vendor import verified_package
             vendor = verified_package(project, package)
-            directory = package_root(Path(package['manifest_path']).parent, project / 'src-tauri/vendor')
+            directory = package_root(Path(package['manifest_path']).parent, project / 'backend/vendor')
         else:
             directory = package_root(Path(package['manifest_path']).parent, project / '.tools/cargo/registry/src')
         manifest = read_regular(directory / 'Cargo.toml')

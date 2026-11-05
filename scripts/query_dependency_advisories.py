@@ -19,7 +19,7 @@ def digest(body):return hashlib.sha256(body).hexdigest()
 
 def prepare(project):
     inventory_body=(project/'docs/dependency-licenses.json').read_bytes();inventory=json.loads(inventory_body)
-    for path,key in [('src-tauri/Cargo.lock','cargo_lock_sha256'),('package-lock.json','package_lock_sha256')]:
+    for path,key in [('backend/Cargo.lock','cargo_lock_sha256'),('package-lock.json','package_lock_sha256')]:
         if digest((project/path).read_bytes())!=inventory['inputs'][key]:raise ValueError('inventory_lock_changed')
     metadata=project/'.tools/runtime'/inventory['inputs']['cargo_metadata_filename']
     body=metadata.read_bytes()

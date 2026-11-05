@@ -6,9 +6,15 @@
 
 正式基线已为1.0.3 Linux AppImage；下方1.0.1构建段及日期测量段保留当时方法，不表示当前版本或必跑清单。日常检查按[开发指南](DEVELOPMENT.md#按改动运行检查)选择，当前程序见[STATUS](../STATUS.md)。
 
-Konachan当前普通候选使用本机已有`/usr/lib/electron43/electron`，由试用启动器为Rust设置宿主路径；未安装新运行时。主界面仍是Tauri／WebKit，网页角色独立使用Electron，不迁移应用外壳。该宿主尚未随正式AppImage分发，不能将现有主机路径或Tauri构建通过当作可分发结论。后续运行时准备继续使用项目专属目录／隔离构建，不擅自安装或更换宿主共享包，具体任务见[TODO](../TODO.md#当前待办)。
+Konachan当前普通候选使用本机已有`/usr/lib/electron43/electron`，由试用启动器为Rust设置宿主路径；未安装新运行时。现有主界面仍是Tauri／WebKit。2026-11-02已确定未来统一Electron主界面与双站会话，本轮尚未执行；该宿主尚未随正式AppImage分发，不能将主机路径或Tauri构建通过当可分发结论。后续继续使用项目专属目录／隔离构建，复用已有43.8.6随包准备，不擅自安装或更换宿主共享包；现有环境保留到替代完成，清理按实际依赖归属，任务见[TODO](../TODO.md#当前待办)。
 
 用户已接受现有5分钟采样，不再自动启动本页长期性能场景作为Konachan上线门槛；诊断工具按实际问题选用，保留原证据范围。
+
+## CI Python测试环境（2026-11-03）
+
+CI修复本轮只在项目`.tools/ci-python/`新建Python3.14.8 venv，安装官方PyPI的Pillow13.0.0 Linux x86_64 wheel；venv约35MiB，下载缓存`.tools/pip-cache/`约7.3MiB。依赖版本见[`requirements-ci.txt`](../scripts/requirements-ci.txt)，安装／检查命令见[开发指南](DEVELOPMENT.md#按改动运行检查)。venv禁用系统及用户包目录，Pillow导入位置已经核对属于venv；系统Python／Pillow仍为原版本和路径，没有系统包、共享Python或shell配置变更。没有执行GitHub工作流中的宿主`apt`步骤。
+
+保留该项目venv和缓存供后续CI问题复现；两者均由`.tools/`忽略。停止使用此venv的检查进程后，可仅删除本项目新建的`.tools/ci-python/`和`.tools/pip-cache/`清理；不处理系统Pillow、已有Rust／Node环境或其他共享缓存。当前Linux本地完整19组通过，不能代替GitHub Ubuntu runner重跑；远端失败和修复范围见[CI记录](validation/ci-environment-2026-11-03.json)。
 
 ## AppImage 1.0.1 隔离构建（2026-10-31）
 
@@ -27,6 +33,14 @@ Ubuntu 22.04 与 Alpine 3.21 基础镜像使用 Containerfile 中的固定摘要
 全部阶段包压缩归档、E／D和带runtime的旧搜索包、受控写回a／b／c、普通Release、试用数据、隔离测试数据库／图片、报告、源码副本、截图及许可材料保留。Rust target（约111GiB）、工具链和依赖缓存未清，避免下轮全量重编译；runtime剩余约16GiB含数据库与证据，不按日期整目录删除。
 
 旧验证报告中的程序路径／摘要继续表示当时被测身份，不再保证可执行文件仍在。复测应按相应工具说明重新构建到新目录，使用新批次记录；当前源码不能复现旧二进制的逐字节身份。旧阶段包需要时从保留归档解压到新目录，不覆盖E／D或既有runtime。当前产物与下一项任务只见[TODO当前待办](../TODO.md#当前待办)。
+
+## 2026-11-04构建缓存清理
+
+按用户清理空间的要求，移除项目Rust debug增量缓存、debug／release的examples构建产物，以及AppImage工作副本中的release/examples；另移除debug/deps下294份哈希命名ELF构建产物及24份链接临时文件。未清理依赖库、工具链、普通顶层程序、正式包、回退候选、源码快照、诊断证据或业务数据；后续相关测试／探测需要重新编译或链接。
+
+删除项按目录项统计约252.32GiB，仓库可读取范围的du占用从约326GiB降至75GiB；文件系统可用空间实际增加约127GiB，从约233GiB升至360GiB。目录统计与实际释放分别记录，不把两者视为等值。AppImage容器层少数受权限保护目录未计入du，未调整权限或清理容器存储。
+
+清理前后Git状态一致，已保留的顶层构建程序大小和修改时间一致。路径明细和空间测量保存在本机`.tools/cleanup/disk-space-2026-11-04.json`、`disk-space-deps-2026-11-04.json`；本次不重新构建以免立即生成已清缓存。
 
 ## 已有本机基准
 
@@ -85,14 +99,14 @@ npm --version
 ~~~bash
 npm_config_cache="$PWD/.tools/npm-cache" npm ci --ignore-scripts --no-audit --no-fund
 bash scripts/setup-rust.sh
-npm run rust -- fetch --locked --manifest-path src-tauri/Cargo.toml
+npm run rust -- fetch --locked --manifest-path backend/Cargo.toml
 ~~~
 
 安装器脚本仅适用Linux x86_64或Darwin arm64；下载固定版本并SHA校验，写项目.tools、no-modify-path，Mac安装分支未实机验证。缺GTK／WebKit等原生库时先复用兼容宿主或隔离构建环境，不为本项目擅自更换系统库。
 
 日常命令与按改动检查见[README](../README.md)；Rust／Tauri由scripts/project-env.sh设置项目CARGO_HOME／RUSTUP_HOME／TARGET和子进程PATH，不改共享rustup默认、shell或系统配置。Node依赖／CLI在node_modules，禁止全局安装开发依赖。
 
-2026-10-16安全依赖接续：仅下载rustls0.23.46到`.tools/cargo`并更新锁，GTK3继续使用既有0.18绑定；glib原发布包按SHA核对后在`src-tauri/vendor/glib`保留121个原文件，仅回移上游两行out-pointer修复。来源、原文件摘要与MIT原文见[补丁说明](../src-tauri/vendor/README.md)，无宿主／共享依赖或桌面运行库变更。`python3 scripts/verify_vendor.py`为可复现完整性核对；其`--archive`参数可额外绑定原始`.crate`。离线许可／OSV工具校验该副本，仍查询原glib版本并明确保留本地补丁字段；不能由path来源而跳过漏洞查询。
+2026-10-16安全依赖接续：仅下载rustls0.23.46到`.tools/cargo`并更新锁，GTK3继续使用既有0.18绑定；glib原发布包按SHA核对后在`backend/vendor/glib`保留121个原文件，仅回移上游两行out-pointer修复。来源、原文件摘要与MIT原文见[补丁说明](../backend/vendor/README.md)，无宿主／共享依赖或桌面运行库变更。`python3 scripts/verify_vendor.py`为可复现完整性核对；其`--archive`参数可额外绑定原始`.crate`。离线许可／OSV工具校验该副本，仍查询原glib版本并明确保留本地补丁字段；不能由path来源而跳过漏洞查询。
 
 已有记录显示系统Node/npm／Python／GTK／C工具被复用，无本项目系统包升级。初期npm查询／失败安装曾用默认共享缓存／日志，后续下载指定项目缓存；不将这一外部写入忽略，也不删除共享缓存。GitHub runner的系统包安装仅临时CI环境。
 
@@ -110,14 +124,14 @@ npm run rust -- fetch --locked --manifest-path src-tauri/Cargo.toml
 | .tools/trials/<快照>/runtime | 快照试用用户数据，与仓库启动器分开；更新程序保留runtime |
 | .tools/account-write/<批次> | 本机受控非smoke程序、固定图片清单与专用启动器；不是普通阶段包。--check不创建业务目录；具体写回获授权后才可启动独立runtime，不能作为临时测试数据随意清理 |
 | 常规Tauri应用数据／缓存目录 | 内部ID io.github.ChasYuan.animewallpaper；真实用户业务数据，不随工具／试用清理删除 |
-| src-tauri/migrations、Cargo.lock、package-lock.json、脚本 | 可复现配置，纳入Git；数据库、秘密、工具二进制、图片正文不提交 |
+| backend/migrations、Cargo.lock、package-lock.json、脚本 | 可复现配置，纳入Git；数据库、秘密、工具二进制、图片正文不提交 |
 
 历史占用采样为Rust约617MiB、Cargo约250MiB、npm缓存约38MiB、构建约6.2GiB；不是当前磁盘总量。当前为继续开发保留环境，没有宿主变更需恢复，也不能据此声称宿主全面检查／恢复。
 
 只清理确认归本项目创建且不再需要的目录。构建清理可用：
 
 ~~~bash
-npm run rust -- clean --manifest-path src-tauri/Cargo.toml
+npm run rust -- clean --manifest-path backend/Cargo.toml
 ~~~
 
 该命令会移除当前Release，试用前需重建；不删试用数据、已有工具或共享缓存。完全停用前核对.tools内每项归属和业务数据，不盲目rm整个目录，不全局自动卸载。具体批次临时文件／残留已记录在验证报告，本次整理不清理运行资源。
@@ -237,7 +251,7 @@ python3 scripts/measure_render_validation.py --live --output .tools/runtime/rend
 
 ## 私有文件系统空间不足验证（2026-10-16）
 
-已有unshare／mount／umount和允许的非特权namespace时，先`npm run rust -- test --locked --offline --manifest-path src-tauri/Cargo.toml --lib --no-run`取得本次测试库路径，再显式运行：
+已有unshare／mount／umount和允许的非特权namespace时，先`npm run rust -- test --locked --offline --manifest-path backend/Cargo.toml --lib --no-run`取得本次测试库路径，再显式运行：
 
 ~~~bash
 python3 scripts/measure_download_space.py --test-binary <本次输出的测试库绝对路径> --output .tools/runtime/download-space-<新批次>
@@ -265,7 +279,7 @@ python3 scripts/measure_download_space.py --pressure inodes --test-binary <同�
 
 2026-10-18图片绘制路径诊断：测量构建可在`--scenario stability --instrumentation light --image-visibility visible|hidden`下比较网格img的CSS可见性；仅离线SVG、正常预览、独立URI及无其他干预，保留加载／decode和布局。每段读取当前图片计算样式／解码／正布局尺寸，缺项拒绝；旧产物在开窗前由`ANIMEWALLPAPER_IMAGE_VISIBILITY_V1`拒绝。先各60秒方法短验，匹配600秒须同固定副本及冻结采样器；隐藏组不是图片浏览验收，生产显示不受影响。范围／判断及停止条件见性能报告对应章节。
 
-2026-10-18容量验收：先`npm run rust -- build --release --locked --offline --manifest-path src-tauri/Cargo.toml --example backup_scale_probe`准备项目内生成器，配合smoke构建，运行`python3 scripts/measure_backup_scale.py --count 2 --refresh-hz <实际Hz> --output .tools/runtime/backup-scale-<全新批次>`；32MiB方法通过后count=8验精确128MiB。只向新建专属XDG写入生成JPEG及副本，检查源／归档／持久恢复SHA与独立inode；注释填充不模拟复杂像素或冷盘。普通产物不含该UI注入，结束后恢复普通Release。
+2026-10-18容量验收：先`npm run rust -- build --release --locked --offline --manifest-path backend/Cargo.toml --example backup_scale_probe`准备项目内生成器，配合smoke构建，运行`python3 scripts/measure_backup_scale.py --count 2 --refresh-hz <实际Hz> --output .tools/runtime/backup-scale-<全新批次>`；32MiB方法通过后count=8验精确128MiB。只向新建专属XDG写入生成JPEG及副本，检查源／归档／持久恢复SHA与独立inode；注释填充不模拟复杂像素或冷盘。普通产物不含该UI注入，结束后恢复普通Release。
 
 2026-10-18可执行映射观察：`measure_mapping_residency.py --binary <已冻结smoke副本> --duration-seconds 60 --refresh-hz <实际Hz> --output <全新目录>`，复用离线SVG light场景，每10秒仅对本次树中的固定目标WebView有界双扫描smaps；只保存计数，布局变化／字段缺项为未知，快照非原子，不改引擎。历史全树短验超成本；本批目标短验p95约80.73ms但4/6覆盖未过，未做600秒。最多一次35ms内布局变化后的完整重读，全部耗时计入100ms原门槛；不同布局不拼接，具体后续以TODO当前待办为准。
 
@@ -329,9 +343,9 @@ ninja -C .tools/runtime/gtk-trackerless-2026-10-28/build-dual -j4 gdk/libgdk-3.s
 
 ## 2026-10-31：本机 KDE 应用图标关联修复
 
-用户指出标题栏旧图标。诊断期间仅修改 `/home/shirushi/.local/share/applications/animewallpapers.desktop` 的 `Icon` 字段，从 `/home/shirushi/disks/library/appimage/.icons/animewallpapers` 改为项目 `src-tauri/icons/icon.png` 的绝对路径，备份原文件并执行 `kbuildsycoca6 --noincremental`。`Exec`、`TryExec`、`StartupWMClass` 未修改；未安装宿主依赖或修改桌面服务配置。已打开窗口仍缓存旧图。
+用户指出标题栏旧图标。诊断期间仅修改 `/home/shirushi/.local/share/applications/animewallpapers.desktop` 的 `Icon` 字段，从 `/home/shirushi/disks/library/appimage/.icons/animewallpapers` 改为项目 `backend/icons/icon.png` 的绝对路径，备份原文件并执行 `kbuildsycoca6 --noincremental`。`Exec`、`TryExec`、`StartupWMClass` 未修改；未安装宿主依赖或修改桌面服务配置。已打开窗口仍缓存旧图。
 
-用户随后确认清理旧安装入口；该桌面文件与项目 `src-tauri/icons/icon.png` 已不在原路径，保留这些删除，不自动重建入口或恢复图标。当前 Linux 配置与程序实际引用的 `128x128.png` 等图标仍在，重新打开同一普通试用版后原生标题栏确认使用 tile。
+用户随后确认清理旧安装入口；该桌面文件与项目 `backend/icons/icon.png` 已不在原路径，保留这些删除，不自动重建入口或恢复图标。当前 Linux 配置与程序实际引用的 `128x128.png` 等图标仍在，重新打开同一普通试用版后原生标题栏确认使用 tile。
 
 诊断时的桌面入口原文、替换稿与摘要位于 `.tools/runtime/kde-titlebar-icon-2026-10-31/`；它们是历史副本，不作为恢复用户已删除入口的自动步骤。将来如明确要求恢复旧安装入口，先重新核对用户当前安装位置与图标路径，不能直接复制旧副本。实际原生标题栏截图核验见 [证据](validation/linux-kde-titlebar-icon-2026-10-31.json)。
 
@@ -340,3 +354,11 @@ ninja -C .tools/runtime/gtk-trackerless-2026-10-28/build-dual -j4 gdk/libgdk-3.s
 复用项目专用 rootless Podman 环境、Ubuntu 22.04 builder `ef733e23ce68`（含 libsecret-tools 0.20.5-2）和测试镜像；源码、工具、依赖缓存及 target 均在 `.tools/appimage-build/work`。编译／测试／来源审计均无网络，未安装宿主包或修改 sysctl。既有源码缓存足够覆盖 86 个精确 Ubuntu 源包；最终 169 ELF 含新增钱包助手。
 
 保留 `.tools/appimage-build/work/.tools/release-evidence` 的最终 AppDir、原始日志、许可／源码材料、解包及探测证据；`releases/1.0.2` 是正式交付，不作为临时目录清理。构建／探测容器均 --rm，未留下新服务。旧缓存和旧包保留；没有为继续开发修改共享工具或宿主桌面配置。初次封装 xz 不受工具支持，正式封装采用其支持的 zstd，不更换工具或系统组件。
+
+## 2026-11-03 统一Electron独立交付环境
+
+本轮复用项目专用Node／Rust／node_modules和锁定Electron43.8.6官方档案，无安装或替换宿主工具。debug与普通Release由`scripts/build_desktop.py`分别构建并生成一致性清单，默认特性worker不复用all-features测试残留。独立目录由`scripts/package_desktop.py`离线组装，复用原Electron档案核验、许可材料绑定和第三方源码工具；不复制宿主动态库，不作为Ubuntu构建基线。实际命令见[开发指南](DEVELOPMENT.md#electron网页迁移入口)，身份与验证见[交付记录](validation/desktop-delivery-2026-11-03.json)。
+
+当前锁的rolldown签名核验复用只读`/usr/lib/node_modules/npm`（npm12.2.1／sigstore5.0.0），未安装全局工具。旧Sigstore缓存离线不足时明确失败，随后通过网络审批在项目专属`.tools/runtime/sigstore-tuf-desktop-delivery-2026-11-03/`刷新官方元数据并成功验签。新回执独立归档，旧回执保留；缓存只含公开签名元数据，可在不再需要离线复验时清理这个精确目录，不清旧缓存。
+
+候选目录`.tools/desktop-packages/animewallpapers-electron-2026-11-03/`保留供后续试用，无桌面安装或自动数据迁移；随包启动在XDG用户数据目录创建独立`io.github.ChasYuan.animewallpaper.electron-trial`身份，不写源码／包目录。工作区`.tools/electron-d1/`与正式数据保留。清理构建／候选目录不清用户数据，业务数据须按恢复指南单独备份；不修改shell、系统PATH、共享npm／Python环境或宿主Electron。

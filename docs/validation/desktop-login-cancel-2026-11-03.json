@@ -1,0 +1,79 @@
+{
+  "date": "2026-11-03",
+  "title": "记住登录取消的写盘竞态与启动等待乱序恢复",
+  "scope": "D3取消恢复修复；持久profile/生产记住登录仍关闭，分支通过隔离替身及真实worker配合合成网页验证",
+  "reproduction": {
+    "method": "临时SessionLifecycle目录暂停remembered提交，按原账号窗口流程发送同代次普通cancel_account_read，再放行写盘并重开状态目录。",
+    "before": "cancelledLoginStillRemembered=true；本次身份取消但旧恢复绑定仍会落盘。",
+    "after": "记住请求的取消精确核对作用域后复用退出清理，写盘与撤权串行，重开不保留该绑定。"
+  },
+  "implementation": [
+    "AccountLogin捕获原网页登录请求的remember选择；未记住及只读重核使用普通取消。成功回执自动关闭前先释放取消标记，不因卸载撤销已确认登录。",
+    "createAccountSession.cancelWebpageLogin沿用cancel_account_read，仅记住分支增加原generation及更新cleanupGeneration。宿主严格校验字段和安全整数，核对当前记住请求的原generation/内部revision；匹配才剥离扩展字段、复用原disconnect_account_read及AccountReader/SessionLifecycle/WebpageRoles清理链。Rust命令/DTO未改变。",
+    "每站最多一个内存记住请求标记，无Cookie/账号凭据或另一套生命周期。旧窗口迟到取消不退出后来账号；取消先于原登录到达时只阻止迟到请求，不清原有会话。仅取消的后续请求不妨碍原请求随后精确清理。",
+    "等待本站启动恢复结束后再次核验当前请求代次，已被替代的登录/重核/退出不再发送；旧恢复回执不返回成功。过时代次普通取消保持无副作用，其他过期账号动作直接取消。",
+    "退出清理失败沿原持久撤权保持阻断，账号面板已有显式重试入口；另一站、本地收藏、镜像和下载不因本次清理被删除。当前安全条件仍不允许记住登录，此分支仅在测试中注入可用资格。"
+  ],
+  "automated_cases": [
+    "真实临时状态文件及协调器：写盘中关闭记住登录、提交已完成但UI未处理时取消、重开无恢复绑定、另一站绑定保留；扩展字段不传worker。",
+    "乱序：等待启动核对的旧登录被新退出取代后不再发送；旧弹窗迟到取消不退出新账号或污染其代次；取消先到不发网页请求、迟到登录/重核/退出拒绝；后续未开始登录已取消时原绑定仍可精确退出。",
+    "前端公共动作：未记住仍发送原代次普通取消；记住取消绑定原代次并使用更新清理代次，账号窗口成功关闭/重核的标记复位经过类型检查和代码核对，未声称实体GUI验收。",
+    "真实默认Rust worker+SQLite+临时私有目录+合成DOM：绑定提交暂停时取消经原退出清理，身份撤销/重开无绑定，另一站保留；旧取消不动新账号，清理失败重开阻断后显式退出重试恢复。全程无vote写入。"
+  ],
+  "checks": {
+    "frontend_tools": {
+      "result": "本轮完整20组通过，svelte-check 0 errors / 0 warnings；此后仅增加宿主乱序保护及对应测试，最终受影响桌面组完整复验见下项。",
+      "log": ".tools/desktop-login-cancel-offline.log"
+    },
+    "final_desktop_pipe": {
+      "result": "33项会话/目录/运行时/取消，83项worker/宿主，27项网页角色，共143项通过，0失败/忽略，显式默认worker。",
+      "log": ".tools/desktop-login-cancel-final-pipe.log"
+    },
+    "debug_build": {
+      "result": "最终同版原Svelte、默认debug worker与374项清单通过；不是普通Release或GUI验收。",
+      "log": ".tools/desktop-login-cancel-final-build.log"
+    },
+    "rust_reuse": {
+      "result": "362个Rust相关文件与上一检查点逐项摘要一致，复用默认808/全特性848（各16忽略）、fmt及严格Clippy，不重复执行不变的Rust回归。",
+      "identity_check": ".tools/desktop-login-cancel-rust-reuse.json",
+      "baseline": ".tools/snapshots/2026-11-03-desktop-runtime-guard",
+      "record": "docs/validation/desktop-login-options-2026-11-03.json"
+    },
+    "docs": {
+      "result": "新增链接存在、验证索引一致、git diff --check通过。"
+    }
+  },
+  "limits": [
+    "生产仍只用内存分区，记住选项禁用；受保护双站持久profile、钱包/profile落盘安全及实际正常/异常重启登录未完成。测试注入eligible=true只验证取消控制流程，不能解除门控。",
+    "普通GUI关闭/ESC/切窗口、真实账号/源站、钱包锁定/不可用、Cookie/profile实际加密及短时应用资源测量未新增证据。未重试不变的受限桌面条件，不关闭沙箱。",
+    "修复复用原明确退出链，清理失败后不自动重放；绑定及清理记录使用原事务/原子提交能力，不把临时进程/文件测试当作物理掉电耐久证明。",
+    "无Rust业务/DTO/依赖/数据库迁移、宿主或运行时修改、真实源站写入、普通Release、提交或推送，旧正式版/随包候选及原数据保留。"
+  ],
+  "checkpoint": ".tools/snapshots/2026-11-03-desktop-login-cancel",
+  "identities": {
+    "desktop/account-recovery.cjs": {
+      "bytes": 7692,
+      "sha256": "cdca37cb546bc8b6ef5f5034c274aa285966e290fc89cafc176f1730cb8398c2"
+    },
+    "src/lib/AccountLogin.svelte": {
+      "bytes": 8253,
+      "sha256": "1e12fa2b1fff077a674c37287605575ac8d74fd6e9b7530b5a47cb998e0d5f3a"
+    },
+    "src/lib/account-session.ts": {
+      "bytes": 5913,
+      "sha256": "74455024ef4daa021428f289262d4e9424c5efe0ca3dca5f9b7f90b2f58f5b14"
+    },
+    "scripts/desktop-session.test.cjs": {
+      "bytes": 36970,
+      "sha256": "423b39217602ee44ec394cf21f2622fb705f106c5fa034cc5917a31727f32c39"
+    },
+    "scripts/desktop-worker.test.cjs": {
+      "bytes": 183492,
+      "sha256": "eef20c14d7b2606da39d20fdada8702c9995ebaf372a1ff51109da97e0785218"
+    },
+    "scripts/framework.test.ts": {
+      "bytes": 5879,
+      "sha256": "9eccda87167d3ca1a41f7b26398d3099627a9effc48bb8fd1f09b3a68e2e182e"
+    }
+  }
+}

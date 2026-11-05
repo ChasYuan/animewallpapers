@@ -142,11 +142,11 @@ def run(binary, fixture, output, confirmation_fault=None):
         connection.execute('DELETE FROM download_directory_permission')
         connection.commit()
     source_names = ('scripts/measure_recovery_selection.py', 'scripts/webview-recovery-selection-smoke.js',
-                    'src-tauri/src/lib.rs', 'src-tauri/src/storage.rs', 'src-tauri/src/storage/startup.rs', 'src-tauri/src/storage/snapshots.rs', 'src-tauri/src/core.rs', 'src-tauri/src/core/recovery.rs',
-                    'src-tauri/src/storage/snapshots/profiles.rs', 'src-tauri/src/storage/snapshots/profiles/selection.rs',
-                    'src-tauri/src/storage/snapshots/profiles/selection/controller.rs', 'src/lib/RecoverySelection.svelte',
+                    'backend/src/lib.rs', 'backend/src/storage.rs', 'backend/src/storage/startup.rs', 'backend/src/storage/snapshots.rs', 'backend/src/core.rs', 'backend/src/core/recovery.rs',
+                    'backend/src/storage/snapshots/profiles.rs', 'backend/src/storage/snapshots/profiles/selection.rs',
+                    'backend/src/storage/snapshots/profiles/selection/controller.rs', 'src/lib/RecoverySelection.svelte',
                     'src/lib/DatabaseSnapshots.svelte', 'src/lib/recovery-selection.ts', 'src/lib/snapshots.ts',
-                    'src/lib/contracts.ts', 'src/lib/text.ts', 'src-tauri/Cargo.toml', 'src-tauri/Cargo.lock')
+                    'src/lib/contracts.ts', 'src/lib/text.ts', 'backend/Cargo.toml', 'backend/Cargo.lock')
     sources = {name: digest(Path(name)) for name in source_names}
     for name in source_names:
         target = output / 'sources' / name

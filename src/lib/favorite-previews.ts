@@ -26,7 +26,8 @@ export class FavoritePreviewLoader {
   async start(items: readonly PreviewItem[], begin: () => Promise<string>) {
     this.stop();
     const revision = this.revision;
-    const current = () => revision === this.revision;
+    let halted = false;
+    const current = () => revision === this.revision && !halted;
     this.io.busy(true);
     try {
       if (items.length > 24) throw new Error('收藏缩略图每页最多24条');
@@ -45,12 +46,23 @@ export class FavoritePreviewLoader {
             if (token !== `favorite-preview-${session}-${item.site}-${item.postId}`) throw new Error('缩略图回执无效');
             if (current()) this.io.item(id, { token, error: '' });
           } catch (cause) {
-            if (current()) this.io.item(id, { token: null, error: this.io.error(cause) });
+            if (!current()) return;
+            const code = typeof cause === 'object' && cause !== null && 'code' in cause ? cause.code : null;
+            if (typeof code === 'string' && ['challenge', 'login_required', 'html_layout_changed', 'access_session_closed', 'cancelled'].includes(code)) {
+              // 本站会话或页面失效时停止整页，不用后续图片反复触发验证。
+              halted = true;
+              this.session = null;
+              void this.io.cancel(session).catch(() => {});
+              this.io.clear();
+              this.io.failed(this.io.error(cause));
+              return;
+            }
+            this.io.item(id, { token: null, error: this.io.error(cause) });
           }
         }
       };
       await Promise.all([worker(), worker()]);
     } catch (cause) { if (current()) this.io.failed(this.io.error(cause)); }
-    finally { if (current()) this.io.busy(false); }
+    finally { if (revision === this.revision) this.io.busy(false); }
   }
 }

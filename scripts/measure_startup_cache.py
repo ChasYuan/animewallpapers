@@ -61,7 +61,7 @@ def validate_receipt(value,mib,operation,source_sha):
 def command(binary,root,mib,operation):
     result=subprocess.run([str(binary),operation,str(root),str(mib)],env={**os.environ,'TMPDIR':str(root/'temp')},capture_output=True,text=True,timeout=20,check=False)
     if result.returncode or len(result.stdout)>8192 or result.stderr:raise ValueError('cache_probe_process_failed')
-    value=validate_receipt(json.loads(result.stdout),mib,operation,sha(Path('src-tauri/examples/startup_cache_probe.rs')))
+    value=validate_receipt(json.loads(result.stdout),mib,operation,sha(Path('backend/examples/startup_cache_probe.rs')))
     if list((root/'temp').iterdir()):raise ValueError('cache_preflight_temporary_residue')
     return value
 def run(binary,output,scales):
@@ -73,7 +73,7 @@ def run(binary,output,scales):
     output.mkdir(mode=0o700);(output/'temp').mkdir(mode=0o700);fixed=output/'startup-cache-probe';shutil.copy2(binary,fixed)
     report={'passed':False,'binary_sha256':sha(fixed),'source_sha256':{},'kernel':os.uname().release,'machine':os.uname().machine,'cases':[],
             'scope':'Fixed Release Database::open including private preflight, same deterministic incompressible SQLite source per size; mincore pre-open snapshot only, not physical cold disk/GUI startup, no frozen budget.'}
-    for name in ('src-tauri/examples/startup_cache_probe.rs','scripts/measure_startup_cache.py','src-tauri/src/storage.rs','src-tauri/src/storage/startup.rs','src-tauri/src/storage/mirror.rs','src-tauri/src/storage/sync_queue.rs','src-tauri/src/storage/download_tasks.rs','src-tauri/Cargo.lock'):
+    for name in ('backend/examples/startup_cache_probe.rs','scripts/measure_startup_cache.py','backend/src/storage.rs','backend/src/storage/startup.rs','backend/src/storage/mirror.rs','backend/src/storage/sync_queue.rs','backend/src/storage/download_tasks.rs','backend/Cargo.lock'):
         source=Path(name)
         target=output/'sources'/name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source,target);report['source_sha256'][name]=sha(target)
     try:

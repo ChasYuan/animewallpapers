@@ -1,0 +1,117 @@
+{
+  "date": "2026-11-04",
+  "title": "Session API取消背压与超时分类恢复",
+  "status": "offline_passed_source_checkpoint_no_new_candidate",
+  "scope": "A1受限Session传输失败恢复；不开放新端点，不请求真实源站，不改变账号或业务库",
+  "reproduction": {
+    "before": "新增3个回归用例在旧实现失败：取消／超时立即删requests，底层fetch或流清理仍挂起；同站新请求进入网络而非busy，重复rid可重入",
+    "after": "调用方取消／超时立即返回；底层fetch、读取与响应流清理结束前保留每站2／全局4额度，结束或清理报错后释放；timeout保持原分类"
+  },
+  "changes": [
+    "并发额度绑定底层任务收尾，而非Promise.race调用方等待",
+    "迟到响应流仍取消／释放，清理异常不覆盖结果",
+    "fetch与流路径统一取消／超时分类；另一站继续使用独立额度"
+  ],
+  "checks": {
+    "sessionApi": {
+      "passed": 13,
+      "newRegressionTests": 5
+    },
+    "frontendTools": {
+      "groups": 20,
+      "typecheck": "0 errors / 0 warnings"
+    },
+    "desktopPipe": {
+      "groups": [
+        13,
+        42,
+        103,
+        34
+      ],
+      "passed": 192,
+      "skipped": 0,
+      "worker": "existing default debug; Rust source unchanged"
+    },
+    "rustAllFeatures": {
+      "status": "interrupted_during_compilation",
+      "exitCode": 130,
+      "reason": "Rust源码、依赖与IPC未变；额外全特性重编译耗时较长后停止，不记通过。复用此前Rust证据范围，本轮实际worker与完整前端工具回归已通过。",
+      "warnings": "已有vendored glib lifetime警告；本轮未修改vendor"
+    },
+    "lateTestAdjustment": "仅将取消背压测试中不用于验证超时的30ms保护改为1000ms以减少负载干扰，13项重新通过；生产代码未再修改"
+  },
+  "limits": [
+    "冻结候选38b493ee不变，源码启动前需重新构建匹配布局",
+    "未获得K同Session源站通行、身份或GUI证据",
+    "底层永不结束时保留有界busy；不重置额度、不自动重建传输器，应用重启是进程级恢复边界",
+    "离线替身证明取消背压与迟到清理，不证明Chromium实际网络取消耗时"
+  ],
+  "files": [
+    {
+      "path": "desktop/session-api.cjs",
+      "sha256": "2fd854a9d48d7af44eae1e3d1064b70d4d76aaa0b0d0c490922eedb5aa64cd74"
+    },
+    {
+      "path": "scripts/session-api.test.cjs",
+      "sha256": "484679754fb1e44545f2ce4877f6920820c90a27f8aa6ae72cbfabb7fa7a22e3"
+    }
+  ],
+  "sourceSnapshot": ".tools/snapshots/2026-11-04-session-api-backpressure",
+  "activeReaderFollowup": {
+    "title": "取消与超时主动关闭挂起的流读取",
+    "reproduction": "新增挂起reader用例在修改前失败：调用方已收到cancelled，但流cancel次数仍为0。合成ReadableStream不监听fetch signal，须主动取消reader才能唤醒read。",
+    "changes": [
+      "取得reader后监听abort，主动调用reader.cancel，不等待源站返回下一块数据",
+      "abort与finally共用一次清理Promise，等待底层清理完成后释放锁及并发额度",
+      "取消及超时保持原分类，拒绝迟到数据，另一站继续读取"
+    ],
+    "checks": {
+      "sessionApi": {
+        "passed": 14,
+        "newRegressionTests": 1,
+        "scenarios": [
+          "cancelled",
+          "timeout"
+        ]
+      },
+      "frontendTools": {
+        "groups": 20,
+        "typecheck": "0 errors / 0 warnings"
+      },
+      "desktopPipe": {
+        "groups": [
+          14,
+          42,
+          103,
+          34
+        ],
+        "passed": 193,
+        "skipped": 0
+      },
+      "workerRebuild": {
+        "command": "npm run rust -- build --locked --offline --manifest-path backend/Cargo.toml --bin desktop-worker",
+        "status": "passed_default_features",
+        "sha256": "547904fd559df149f5a6e999624cf5a82408988ea6d8c52aca5ab85ba7ac4565",
+        "firstRun": "复用原debug worker时评分管道返回vote_scope_denied／scopeUnavailable，符合account-write特性保护；重建默认特性后完整20组通过，未放宽生产或测试保护。",
+        "warnings": "既有vendored glib警告，未修改Rust源码或vendor"
+      },
+      "log": ".tools/session-api-reader-offline.log"
+    },
+    "files": [
+      {
+        "path": "desktop/session-api.cjs",
+        "sha256": "6c4001ae4d32c1054b2b71ab479f88cad8fe8928adf681f180d5fed800010132"
+      },
+      {
+        "path": "scripts/session-api.test.cjs",
+        "sha256": "c6a3141ab7b8c8b5701100502c8243e98b52aac55c00fcfada7efe7546f52c38"
+      }
+    ],
+    "sourceSnapshot": ".tools/snapshots/2026-11-04-session-api-active-reader",
+    "limits": [
+      "仅离线复现及真实worker管道，未测Chromium实际网络取消耗时或GUI",
+      "fetch或流清理永不结束时仍保留有界额度，不自动重建Session或重复源站请求",
+      "38b493ee冻结候选不变，无普通Release、真实站点请求或账号写入"
+    ]
+  }
+}

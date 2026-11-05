@@ -11,6 +11,18 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 RELATIVE = Path('usr/lib/animewallpapers/konachan-electron')
+SENTINEL = b'dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX'
+
+
+def encrypted_cookie_binary(data):
+    """仅接受锁定43.8.6的v1结构，只改变CookieEncryption一字节。"""
+    if data.count(SENTINEL) != 1:
+        raise ValueError('electron_fuse_sentinel')
+    start = data.index(SENTINEL) + len(SENTINEL)
+    if data[start:start + 11] != b'\x01\x09101100011':
+        raise ValueError('electron_fuse_schema_or_defaults')
+    position = start + 3  # version、length之后的index 1。
+    return data[:position] + b'1' + data[position + 1:]
 
 
 def sha(path):
@@ -21,7 +33,7 @@ def sha(path):
     return value.hexdigest()
 
 
-def archive_files(archive, lock):
+def archive_files(archive, lock, *, encrypt_cookies=False):
     if sha(archive) != lock['sha256']:
         raise ValueError('electron_archive_checksum')
     files = {}
@@ -40,7 +52,10 @@ def archive_files(archive, lock):
                 continue
             if str(path) in files or stat.S_IFMT(mode) not in (0, stat.S_IFREG):
                 raise ValueError('electron_archive_duplicate_or_type')
-            files[str(path)] = (hashlib.sha256(bundle.read(entry)).hexdigest(),
+            data = bundle.read(entry)
+            if encrypt_cookies and str(path) == 'electron':
+                data = encrypted_cookie_binary(data)
+            files[str(path)] = (hashlib.sha256(data).hexdigest(),
                                 0o755 if mode & 0o111 else 0o644)
         required = {'electron', 'version', 'LICENSE', 'LICENSES.chromium.html',
                     'icudtl.dat', 'resources.pak', 'chrome_crashpad_handler'}
@@ -49,9 +64,9 @@ def archive_files(archive, lock):
     return files
 
 
-def stage(archive, appdir):
+def stage(archive, appdir, *, encrypt_cookies=False):
     lock = json.loads((HERE / 'electron-runtime.json').read_text())
-    files = archive_files(archive, lock)
+    files = archive_files(archive, lock, encrypt_cookies=encrypt_cookies)
     target = appdir / RELATIVE
     if target.exists() or target.is_symlink():
         raise ValueError('electron_new_output_required')
@@ -65,16 +80,21 @@ def stage(archive, appdir):
                 with bundle.open(relative) as source, path.open('wb') as output:
                     shutil.copyfileobj(source, output)
                 path.chmod(mode)  # 不携带setuid／setgid位。
+        if encrypt_cookies:
+            binary = temporary / 'electron'
+            binary.write_bytes(encrypted_cookie_binary(binary.read_bytes()))
+            if sha(binary) != files['electron'][0]:
+                raise ValueError('electron_fuse_write_verification')
         shutil.copyfile(HERE / 'electron-launch', temporary / 'launch')
         (temporary / 'launch').chmod(0o755)
         temporary.rename(target)
     return {'version': lock['version'], 'archive_sha256': lock['sha256'], 'files': len(files)}
 
 
-def verified_files(archive, appdir):
+def verified_files(archive, appdir, *, encrypt_cookies=False):
     """审计时重新绑定档案和包内字节，不信任包内自报的manifest。"""
     lock = json.loads((HERE / 'electron-runtime.json').read_text())
-    files = archive_files(archive, lock)
+    files = archive_files(archive, lock, encrypt_cookies=encrypt_cookies)
     files['launch'] = (sha(HERE / 'electron-launch'), 0o755)
     root = appdir / RELATIVE
     if any(path.is_symlink() for path in [root, *root.parents] if path != appdir and path.is_relative_to(appdir)):
@@ -94,5 +114,13 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--archive', type=Path, required=True)
     parser.add_argument('--appdir', type=Path, required=True)
+    parser.add_argument('--encrypt-cookies', action='store_true',
+                        help='在新副本启用CookieEncryption，不修改原档案或既有运行时')
+    parser.add_argument('--check', action='store_true', help='只读核验完整运行时')
     args = parser.parse_args()
-    print(json.dumps(stage(args.archive, args.appdir)))
+    if args.check:
+        files, lock = verified_files(args.archive, args.appdir, encrypt_cookies=args.encrypt_cookies)
+        print(json.dumps({'version': lock['version'], 'files': len(files),
+                          'cookie_encryption': args.encrypt_cookies, 'verified': True}))
+    else:
+        print(json.dumps(stage(args.archive, args.appdir, encrypt_cookies=args.encrypt_cookies)))

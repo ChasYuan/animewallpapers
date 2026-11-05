@@ -274,7 +274,7 @@ M5-02／M3-03。复用既有生产备份／核验／隔离演练／持久副本�
 
 关联M3-05／M5-02。复用生产Storage快照、仅数据库恢复副本及Linux启动Controller，在全新`.tools/runtime/saved-search-recovery-2026-10-28-a`种入三条规则，按9007199254740995／9007199254740993／9007199254740994排序；首页引用中间一条。三份JSON刻意保留不同空白。经审阅选择恢复副本，两个独立子进程重开副本，第二次明确选择返回，第三个子进程重开原库。
 
-三阶段均核对ID、名称、位置、原始JSON字节、首页ID与应用首页查询、SQLite序列、DTO的精确字符串ID、完整性／外键及其他六张业务表零写入；源快照SHA保持，原库与副本均保留。工具为[专属探针](../../src-tauri/examples/saved_search_recovery_probe.rs)；两组负例覆盖舍入、查询重编码、首页／顺序篡改、无关写入及输出路径／旧数据保护。[机器证据](local-browsing-2026-10-19.json)的saved_search_recovery_2026_10_28保存报告、方法及源码摘要。
+三阶段均核对ID、名称、位置、原始JSON字节、首页ID与应用首页查询、SQLite序列、DTO的精确字符串ID、完整性／外键及其他六张业务表零写入；源快照SHA保持，原库与副本均保留。工具为[专属探针](../../backend/examples/saved_search_recovery_probe.rs)；两组负例覆盖舍入、查询重编码、首页／顺序篡改、无关写入及输出路径／旧数据保护。[机器证据](local-browsing-2026-10-19.json)的saved_search_recovery_2026_10_28保存报告、方法及源码摘要。
 
 此补验覆盖当前生产存储和启动选择代码的进程边界，没有GUI、Tauri命令派发、最终普通候选或实体输入；既有大ID前端／IPC身份检查另见本地浏览记录。不升级为规模、掉电或跨平台验收，无新迁移或恢复业务实现。复现入口为项目Rust工具运行`--example saved_search_recovery_probe -- <全新项目runtime下saved-search-recovery-目录>`，已有目录一律拒绝。
 

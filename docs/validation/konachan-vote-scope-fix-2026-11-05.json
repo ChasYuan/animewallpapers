@@ -1,0 +1,164 @@
+{
+  "date": "2026-11-05",
+  "title": "Konachan受控1／2分生产传输范围修复与实际worker回归",
+  "status": "fixed_real_single_post_0_1_2_0_roundtrip_restored_and_confirmed",
+  "cause": "desktop/webpages.rs的account-write且not(test)生产分支仍使用固定0／3数组，上层新步骤及范围接口测试无法覆盖，导致首步在exchange前被拒绝。",
+  "changes": [
+    "生产传输复用controlled_vote_scope的targets，并再次调用共享转换检查；默认仍0↔3，新模式仅0→1→2→0，仍绑定单图／账号／代次。",
+    "修正共享转换检查的导出特性条件，使仅account-write生产worker也能调用；普通写回闸门不变。",
+    "新增实际account-write worker、原Rust命令／持久队列、SessionApi、FrameApi和隔离世界的合成链测试；旧650067cc下默认通过、新步骤失败；修复d5be9605两条都通过。",
+    "CI新增受控构建及合成链测试，再重建默认worker，缺少受控二进制直接失败；远端CI尚未执行。",
+    "第2轮显式attempt=2，独立报告名与新临时数据，不覆盖首次失败报告或重放原paused队列；范围错误代码按白名单脱敏保留。"
+  ],
+  "checks": {
+    "frontendGroups": 13,
+    "toolGroups": 7,
+    "typeErrors": 0,
+    "typeWarnings": 0,
+    "controlledWorker": {
+      "passed": 2,
+      "skipped": 0,
+      "realNetworkRequests": 0,
+      "coverage": [
+        "0→3→0",
+        "0→1→2→0",
+        "越界图片与目标拒绝",
+        "全部持久队列confirmed且最终合成远端0"
+      ]
+    },
+    "desktopJavaScript": {
+      "passed": 270,
+      "skipped": 0
+    },
+    "credentialInputPython": {
+      "passed": 7
+    },
+    "rustDefault": {
+      "passed": 832,
+      "ignored": 17,
+      "filtered": 6
+    },
+    "rustAllFeatures": {
+      "passed": 872,
+      "ignored": 17,
+      "filtered": 6
+    },
+    "fmt": "passed",
+    "strictClippyAllTargetsAllFeatures": "passed",
+    "ciYamlAndAddedBashSyntax": "passed"
+  },
+  "controlledBuild": {
+    "version": "1.0.3",
+    "sha256": "d5be9605c5ea2b522fc55d12b9e97b8c54ff2c225e348f6adfe4baadffe13f31",
+    "bytes": 186303736,
+    "features": [
+      "account-write"
+    ],
+    "ordinary": false
+  },
+  "defaultBuild": {
+    "sha256": "a191b8addc3e0d00710435f90a4b35bc9af2217d0432702896f3a0e25e00e0a9",
+    "bytes": 186292496,
+    "layoutFiles": 384,
+    "ordinaryGuiRestarted": false,
+    "ordinaryReleaseRebuilt": false
+  },
+  "priorTrial": {
+    "data": ".tools/validation/konachan-vote-PMmGlr",
+    "remoteZeroConfirmed": true,
+    "queueState": "paused",
+    "newOperations": 0,
+    "evidence": "konachan-vote-scores-preparation-2026-11-05.json"
+  },
+  "secondTrial": {
+    "authorization": "原单图授权已获确认；未知停止后已只读确认0，用户再次要求继续推进，现修复已定位的生产范围问题后启动独立新轮。",
+    "postId": 410399,
+    "steps": [
+      0,
+      1,
+      2,
+      0
+    ],
+    "preconditions": "同一测试账号，本机隐藏输入，Safe且权威原分0才提交；每步confirmed才继续，未知停止先只读核验。",
+    "report": ".tools/validation/konachan-account-vote-2026-11-05/vote-410399-1-2-attempt-2-observed.json",
+    "status": "completed_and_restored",
+    "ordinary": false,
+    "observed": {
+      "probe": "konachan_account_vote",
+      "site": "konachan",
+      "postId": 410399,
+      "expectedBase": 0,
+      "target": 1,
+      "stage": "done",
+      "kind": "ready",
+      "firstOutcome": "confirmed",
+      "restoreOutcome": "confirmed",
+      "restoreRequired": false,
+      "operationIds": [
+        1,
+        2,
+        3
+      ],
+      "steps": "1-2",
+      "outcomes": [
+        {
+          "base": 0,
+          "target": 1,
+          "outcome": "confirmed"
+        },
+        {
+          "base": 1,
+          "target": 2,
+          "outcome": "confirmed"
+        },
+        {
+          "base": 2,
+          "target": 0,
+          "outcome": "confirmed"
+        }
+      ],
+      "sameSession": true,
+      "dataRetained": true,
+      "dataDirectory": ".tools/validation/konachan-vote-bgjpZY",
+      "exitCode": 0,
+      "stderrSuppressed": true
+    },
+    "durableQueue": {
+      "operations": [
+        {
+          "operationId": 1,
+          "site": "konachan",
+          "postId": 410399,
+          "baseVote": 0,
+          "targetVote": 1,
+          "state": "confirmed"
+        },
+        {
+          "operationId": 2,
+          "site": "konachan",
+          "postId": 410399,
+          "baseVote": 1,
+          "targetVote": 2,
+          "state": "confirmed"
+        },
+        {
+          "operationId": 3,
+          "site": "konachan",
+          "postId": 410399,
+          "baseVote": 2,
+          "targetVote": 0,
+          "state": "confirmed"
+        }
+      ],
+      "unresolved": 0,
+      "verification": "独立数据库只读核对，未输出账号ID、名称或秘密；实际试验worker SHA256与受控清单匹配。"
+    }
+  },
+  "limitations": [
+    "沿用此前已确认的6项回环端口测试沙箱限制，本轮各过滤6项，不记作通过。",
+    "既有vendor/glib警告保留；项目严格Clippy通过。",
+    "真实部署仅限当前测试账号、Safe单图#410399与0→1→2→0；普通GUI、实际包、其他账号／图片及故障写回不外推。原首轮失败库的1条paused独立保留，不纳入本轮未决0。"
+  ],
+  "logs": ".tools/validation/konachan-vote-scope-fix-2026-11-05/",
+  "sourceCheckpoint": ".tools/snapshots/2026-11-05-konachan-vote-scope-fix"
+}

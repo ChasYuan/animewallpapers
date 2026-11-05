@@ -12,10 +12,10 @@ from measure_backup_scale import APP, FILE_BYTES, RUNTIME, artifact, dedicated_o
 from measure_recovery_selection import launch
 
 SOURCES = ('scripts/measure_large_download_ui.py','scripts/webview-large-download-history.js',
-           'scripts/webview-download-progress-smoke.js','src-tauri/src/lib.rs',
-           'src-tauri/src/downloads/manager/progress.rs','src-tauri/examples/backup_scale_probe.rs',
-           'src/lib/download-state.ts','src/lib/Downloads.svelte','src-tauri/src/downloads/manager/history.rs',
-           'src-tauri/src/storage/download_tasks/history.rs','src-tauri/Cargo.lock','package-lock.json')
+           'scripts/webview-download-progress-smoke.js','backend/src/lib.rs',
+           'backend/src/downloads/manager/progress.rs','backend/examples/backup_scale_probe.rs',
+           'src/lib/download-state.ts','src/lib/Downloads.svelte','backend/src/downloads/manager/history.rs',
+           'backend/src/storage/download_tasks/history.rs','backend/Cargo.lock','package-lock.json')
 
 
 def require_artifacts(binary, generator):

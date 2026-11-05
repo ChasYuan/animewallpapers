@@ -22,12 +22,12 @@ class AdvisoryTests(unittest.TestCase):
 
     def test_local_public_backport_is_queried_without_hiding_advisory_identity(self):
         with tempfile.TemporaryDirectory(prefix='animewallpaper-advisory-') as temporary:
-            project=Path(temporary);(project/'src-tauri').mkdir();(project/'docs').mkdir()
+            project=Path(temporary);(project/'backend').mkdir();(project/'docs').mkdir()
             runtime=project/'.tools/runtime';runtime.mkdir(parents=True)
-            (project/'src-tauri/Cargo.lock').write_bytes(b'fixture-lock')
+            (project/'backend/Cargo.lock').write_bytes(b'fixture-lock')
             npm=b'{"packages":{}}';(project/'package-lock.json').write_bytes(npm)
             metadata=json.dumps({'packages':[{'name':'glib','version':'0.18.5','source':None,
-                'manifest_path':str(project/'src-tauri/vendor/glib/Cargo.toml')}]}).encode()
+                'manifest_path':str(project/'backend/vendor/glib/Cargo.toml')}]}).encode()
             (runtime/'fixture.json').write_bytes(metadata)
             sha=lambda body:hashlib.sha256(body).hexdigest()
             inventory={'inputs':{'cargo_lock_sha256':sha(b'fixture-lock'),'package_lock_sha256':sha(npm),

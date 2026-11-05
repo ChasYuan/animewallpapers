@@ -7,11 +7,12 @@ import { readReleaseInfo } from './release-info.mjs';
 
 function fixture(run) {
   const root = mkdtempSync(join(tmpdir(), 'animewallpaper-release-'));
-  mkdirSync(join(root, 'src-tauri'));
+  mkdirSync(join(root, 'backend'));
+  mkdirSync(join(root, 'desktop'));
   const write = (npm = '0.1.0', tauri = '0.1.0', cargo = '0.1.0') => {
     writeFileSync(join(root, 'package.json'), JSON.stringify({ version: npm }));
-    writeFileSync(join(root, 'src-tauri/tauri.conf.json'), JSON.stringify({ version: tauri, productName: 'animewallpapers', identifier: 'io.github.ChasYuan.animewallpaper' }));
-    writeFileSync(join(root, 'src-tauri/Cargo.toml'), `[package]\nname = "anime-wallpaper"\nversion = "${cargo}"\n\n[dependencies]\nversion = "9.9.9"\n`);
+    writeFileSync(join(root, 'desktop/app.json'), JSON.stringify({ version: tauri, productName: 'animewallpapers', identifier: 'io.github.ChasYuan.animewallpaper' }));
+    writeFileSync(join(root, 'backend/Cargo.toml'), `[package]\nname = "anime-wallpaper"\nversion = "${cargo}"\n\n[dependencies]\nversion = "9.9.9"\n`);
   };
   try { write(); run(root, write); } finally { rmSync(root, { recursive: true }); }
 }
@@ -26,7 +27,7 @@ test('任一清单版本不一致均拒绝，不以某一份为准继续打包',
 }));
 test('缺失／重复Cargo版本或workspace继承不被猜成当前应用版本', () => fixture(root => {
   for (const cargo of ['[dependencies]\nversion = "0.1.0"', '[package]\nversion.workspace = true', '[package]\nversion = "0.1.0"\nversion = "0.1.0"']) {
-    writeFileSync(join(root, 'src-tauri/Cargo.toml'), cargo); assert.throws(() => readReleaseInfo(root), /Cargo必须/);
+    writeFileSync(join(root, 'backend/Cargo.toml'), cargo); assert.throws(() => readReleaseInfo(root), /Cargo必须/);
   }
 }));
 test('版本不是显示文案或缺失值，正式与预发布版本均可一致读取', () => fixture((root, write) => {

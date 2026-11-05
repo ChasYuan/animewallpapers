@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { convertFileSrc, invoke, isTauri } from '@tauri-apps/api/core';
+  import { convertFileSrc, invoke, isDesktop } from './desktop';
   import { text } from './text';
   import { createPreviewLoader, loadPreviewImage, PreviewLoadError, PreviewPriorityDispatch, previewFailure, previewReadFailure, type PreviewFailure } from './preview';
   import { previewQueue, type PreviewJob } from './preview-queue';
@@ -27,14 +27,14 @@
   });
 
   onMount(() => {
-    if (!isTauri()) return;
+    if (!isDesktop()) return;
     const requestedToken = token;
     const requestedLeaseOnly = leaseOnly;
     const requestedVariant = viewerVariant ?? (sample ? 'sample' : null);
     const loader = createPreviewLoader(
       async () => {
         const requestedPriority = priority;
-        const value = await invoke<string>(requestedVariant === 'sample' ? 'acquire_viewer_sample' : requestedVariant !== null ? 'acquire_viewer_image' : 'acquire_preview', { token: requestedToken, priority: requestedPriority, ...(requestedVariant !== null ? { variant: requestedVariant } : {}) });
+        const value = await invoke<string>(requestedVariant === 'sample' ? 'acquire_viewer_sample' : requestedVariant !== null ? 'acquire_viewer_image' : 'acquire_preview', { token: requestedToken, ...(requestedVariant === null ? { priority: requestedPriority } : requestedVariant === 'sample' ? {} : { variant: requestedVariant }) });
         priorityDispatch.acquired(requestedPriority);
         return value;
       },
@@ -47,7 +47,7 @@
         // 同一个 DOM 图片负责加载和异步展示，不另建重复图片。
         const displayedResource = import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1'
           ? window.__ANIMEWALLPAPER_RESOURCE_URI__?.(value) ?? value : value;
-        const originalSource = convertFileSrc(displayedResource, 'preview');
+        const originalSource = convertFileSrc(displayedResource);
         const source = import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1'
           ? window.__ANIMEWALLPAPER_TRANSPORT_SOURCE__?.(value, originalSource) ?? originalSource : originalSource;
         try {

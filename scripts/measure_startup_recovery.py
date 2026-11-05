@@ -65,7 +65,7 @@ def run(binary, fixture, output, database_only=False, sidecar_preflight=False, j
     require_startup_binary(copied)
     if digest(copied) != binary_sha or digest(binary) != binary_sha:
         raise ValueError('startup_recovery_binary_changed')
-    app = json.loads(Path('src-tauri/tauri.conf.json').read_text())['identifier']
+    app = json.loads(Path('desktop/app.json').read_text())['identifier']
     version = manifest['schemaVersion'] + 1
     report = {'desktop': desktop, 'binary_sha256': binary_sha, 'fixture_sha256': manifest['sha256'], 'phases': [], 'passed': False,
               'limits': ['复用上一批公开Sample备份，不访问源站。', '仅KDE可见DOM自动操作，不替代实体输入、掉电、大库、深层损坏或跨平台验收。', '只读目录没有可写发布目标时明确拒绝，不自动改权限或覆盖原库。']}

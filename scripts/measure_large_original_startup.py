@@ -92,7 +92,7 @@ def run(fixture, smoke, old, current, output):
             shutil.copy2(source.resolve(strict=True), target)
             binaries[name] = target
         result['binary_sha256'] = {key: sha(value) for key, value in binaries.items()}
-        source_names = ('scripts/measure_large_original_startup.py', 'scripts/webview-recovery-profile-smoke.js', 'src-tauri/src/storage/snapshots/profiles.rs', 'src-tauri/src/lib.rs')
+        source_names = ('scripts/measure_large_original_startup.py', 'scripts/webview-recovery-profile-smoke.js', 'backend/src/storage/snapshots/profiles.rs', 'backend/src/lib.rs')
         result['source_sha256'] = {}
         for name in source_names:
             target = output / 'sources' / name

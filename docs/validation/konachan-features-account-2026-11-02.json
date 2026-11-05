@@ -1,0 +1,75 @@
+{
+  "date": "2026-11-02",
+  "title": "Konachan标签随机、图片与账号网页读取实现",
+  "status": "live_read_and_single_post_vote_restore_passed_gui_release_pending",
+  "checks": {
+    "frontend_tools": "18 groups passed",
+    "rust_all_features": "817 passed, 14 ignored; final additional session-loss guard test covered by default suite",
+    "strict_clippy": "final all-targets all-features passed",
+    "native_host": "20 Node tests passed; includes single-click and wrong-post rejection",
+    "rust_default": "778 passed, 14 ignored",
+    "frontend_final": "typecheck 0 errors 0 warnings; account checks passed after unvoted-state UI fix",
+    "fmt": "passed",
+    "ordinary_release": "locked offline passed; diagnostic markers absent",
+    "launch": "one exact candidate process and one normal non-hidden X11 window observed; new isolated database created"
+  },
+  "live_read": {
+    "random": {
+      "posts": 24,
+      "has_next": false
+    },
+    "tags": {
+      "matches": 6,
+      "empty_matches": 0
+    },
+    "sample": {
+      "width": 1500,
+      "height": 786,
+      "bytes": 814091,
+      "file_commit": "passed",
+      "repeat": "passed"
+    },
+    "jpeg": "cf-mitigated challenge confirmed on repeat; stops without Cookie migration or automatic retry",
+    "original_png": "17014396 bytes exceeds 8 MiB budget; correctly unavailable",
+    "account": "manual login stable identity confirmed before/after read-only batch",
+    "favorites": "24-item sanitized projection replay passed after lowercase account-query fix",
+    "detail": "one favorite score 3 confirmed; deployed pools and pool_posts accepted"
+  },
+  "account_session": "memory only; no credentials or cookies exported; no account page saved",
+  "write_trial": {
+    "authorized": true,
+    "scope": "one user-approved post, 3 to 2 then restore 3",
+    "executed": true,
+    "ordinary_account_write": true,
+    "result": "baseline3, changed2 and restored3 each confirmed by fresh authoritative detail and stable identity",
+    "boundary": "Production transport and account guard exercised; GUI persistent-queue path remains to be accepted"
+  },
+  "limits": [
+    "Ordinary GUI account flow and full mirror paging not yet accepted",
+    "Full-size JPEG failure diagnosis pending",
+    "Ordinary candidate delivered; formal AppImage remains pending",
+    "Live vote trial does not replace queue integration acceptance"
+  ],
+  "sources": [
+    "https://konachan.com/help/cheatsheet",
+    "https://github.com/moebooru/moebooru/blob/master/app/helpers/post_helper.rb",
+    "https://github.com/moebooru/moebooru/blob/master/app/models/post/api_methods.rb"
+  ],
+  "evidence_logs": [
+    ".tools/runtime/konachan-features-live.log",
+    ".tools/runtime/konachan-images-live.log",
+    ".tools/runtime/konachan-account-contract-live.log",
+    ".tools/runtime/konachan-account-projection-check.log",
+    ".tools/runtime/konachan-vote-live.log",
+    ".tools/runtime/konachan-images-http-live.log"
+  ],
+  "temporary_account_projections": "two task-owned sanitized projection files deleted after contract replay",
+  "candidate": {
+    "bytes": 28512024,
+    "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
+    "sha256": "c0df3c7061cf3f41c34e3661b411b0365d027f2ee34798f6915e59ec383b88ff",
+    "version": "1.0.3"
+  },
+  "entry": "bash scripts/run-konachan-features-trial.sh",
+  "source_snapshot": ".tools/snapshots/2026-11-02-konachan-features-delivery"
+}

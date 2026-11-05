@@ -20,11 +20,11 @@ from measure_performance import percentile, sample_tree
 APP = 'io.github.ChasYuan.animewallpaper'
 PROTOCOL = b'ANIMEWALLPAPER_DOWNLOAD_RECOVERY_SCALE_V1'
 SOURCES = ('scripts/measure_download_recovery_scale.py', 'scripts/webview-download-recovery-scale.js',
-           'scripts/measure_performance.py', 'scripts/check_desktop.py', 'src-tauri/src/lib.rs',
-           'src-tauri/src/recovery_scale_validation.rs', 'src-tauri/src/downloads/manager/recovery.rs',
-           'src-tauri/src/downloads/manager.rs', 'src-tauri/src/downloads/manager/history.rs',
-           'src-tauri/src/storage/download_tasks.rs', 'src-tauri/src/storage/download_tasks/history.rs',
-           'src-tauri/src/storage.rs', 'src/lib/Downloads.svelte', 'src-tauri/Cargo.lock')
+           'scripts/measure_performance.py', 'scripts/check_desktop.py', 'backend/src/lib.rs',
+           'backend/src/recovery_scale_validation.rs', 'backend/src/downloads/manager/recovery.rs',
+           'backend/src/downloads/manager.rs', 'backend/src/downloads/manager/history.rs',
+           'backend/src/storage/download_tasks.rs', 'backend/src/storage/download_tasks/history.rs',
+           'backend/src/storage.rs', 'src/lib/Downloads.svelte', 'backend/Cargo.lock')
 
 
 def digest(path):

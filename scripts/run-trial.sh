@@ -10,11 +10,11 @@ if [[ -L "$project_root/.tools/ordinary/current" ]]; then
   fi
 fi
 if [[ ! -x "$trial_binary" ]]; then
-  echo '尚无本机 Release，请先执行 npm run tauri -- build --no-bundle -- --locked --offline' >&2
+  echo '尚无本机 Release，请使用已有旧正式包／冻结候选；当前源码入口见 scripts/run-electron-trial.sh' >&2
   exit 1
 fi
 if LC_ALL=C grep -a -qE 'M0_SMOKE_START|ANIMEWALLPAPER_ACCOUNT_WRITE_ENABLED_V1' "$trial_binary"; then
-  echo '当前产物是诊断构建。请先执行 npm run tauri -- build --no-bundle -- --locked --offline 恢复普通 Release。' >&2
+  echo '当前产物是诊断构建。请使用已有旧正式包／冻结候选；当前源码入口见 scripts/run-electron-trial.sh 恢复普通 Release。' >&2
   exit 1
 elif [[ $? -ne 1 ]]; then
   echo '无法检查试用产物，请确认文件可读并重新构建普通 Release。' >&2

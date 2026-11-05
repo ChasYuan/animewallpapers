@@ -1,0 +1,65 @@
+# 当前状态
+
+更新：2026-11-05。正式交付仍为 **1.0.3 Linux x86_64 AppImage**；开发分支为 `codex/1.0.4`。当前普通候选 **502b3fef** 仍为1.0.3源码候选，双站迁移尚未完成。
+
+## 当前日常候选
+
+当前源码普通Release worker为 **5e2e9c0b**，debug为**f4e4172e**，版本仍为1.0.3；378文件布局与真实身份预检通过。启动`bash scripts/run-electron-trial.sh`，只读使用`--konachan-read-only`；数据仍在项目`.tools/electron-d1/`。独立旧K原生进程宿主、Rust原生账号代次／传输、专属DOM脚本／探针，以及统一宿主DOM执行器已删除；共用窗口／Session安全、同Session API／JPEG、钱包、持久队列与数据兼容保留。Rust desktop非API HTML协调／解析和Tauri外壳仍待退役。
+
+用户已确认**5e2e9c0b**的K账号进入、搜索／翻页、详情个人评分读取及明确退出／重新连接均正常。只读核对日常库#410399仍仅原0→3、3→0两条confirmed、本图未决0，无新增提交。普通写回0→3→0及取消审阅的GUI证据对应此前7a8f3998，K钱包记住／正常重开／退出后不恢复的GUI证据对应此前eb5b4fd7；各自原范围保留，不冒作新worker真实写入或故障矩阵通过。见[原生退役记录](docs/validation/konachan-native-host-retirement-2026-11-05.json)、[写回记录](docs/validation/konachan-product-vote-2026-11-05.json)与[钱包记录](docs/validation/account-konachan-wallet-2026-11-05.json)。
+
+本轮完整离线19组、实际新debug桌面JavaScript244项（0跳过）、受控实际worker合成2项，以及Rust默认822／全特性862项（各17忽略、6项既有回环沙箱过滤）、fmt和严格Clippy通过。旧原生专属测试组随源码退役删除，共用安全／API检查保留。没有新增数据库迁移或随包候选；冻结Release **502b3fef**等旧包及正式1.0.3独立保留，源码／冻结候选不自动导入正式数据，启动与回退见[使用指南](docs/TRIAL.md#旧原生宿主退役2026-11-05)。
+
+| 已接入能力 | 实际证据与边界 |
+| --- | --- |
+| K公开读取 | 同Session受限隔离API已接搜索、分页、补全、详情／历史重开、公开投稿者及post.json v2标签类型；对应普通GUI与显式验证恢复获用户确认。见[读取](docs/validation/konachan-api-production-read-2026-11-04.json)、[投稿者与恢复](docs/validation/konachan-public-read-contracts-2026-11-04.json)、[标签类型](docs/validation/konachan-api-typed-metadata-2026-11-04.json) |
+| K高级查询 | 日／周／月／年排行、组合筛选、升序、随机七项，加原四项共11项同Session API读取通过；每项最多2条Safe，0业务网页请求／0正文落盘，不代表全部组合、分级或普通GUI通过。见[查询契约](docs/validation/konachan-advanced-query-contract-2026-11-05.json) |
+| K图片／下载 | 532f002e的JPEG查看、下载及系统打开获用户确认，JPEG文件699,898字节与SHA256匹配；原图下载／打开获确认，文件6,395,004字节与SHA256匹配。受限JPEG流最多8MiB且不超过声明大小；原失败任务保留、不自动重试，取消与其他样本不外推。见[JPEG记录](docs/validation/konachan-jpeg-session-stream-2026-11-04.json)、[原失败及后续](docs/validation/konachan-download-challenge-2026-11-04.json) |
+| K账号只读 | 凭据API核对稳定ID后建立本次连接；登录、收藏及个人评分读取，以及退出后验证／重新连接获用户确认，原收藏镜像保留。缺项不推断0，公开用户资料不授予身份。用户已允许系统钱包保存K凭据，源码已接重启同Session API重认证及验证后的显式恢复；实际记住登录、正常重开恢复及退出后重开不恢复已获本轮确认，普通API写回的验收另见下一行，不以读取成功代替发送许可。见[认证契约](docs/validation/konachan-account-api-contract-2026-11-04.json)、[普通账号反馈](docs/validation/konachan-main-account-read-2026-11-04.json) |
+| K收藏／评分写回 | 固定同Session POST已接原审阅／持久队列／权威回读，按稳定ID与认证代次绑定；普通Release 7a8f3998的详情审阅／确认0→3→0已获用户确认，最终0，同一账号两条confirmed、本图未决0；源码启动器默认开放。Safe单图#410399的0→3→0已通过；修复生产范围检查后，第2轮真实0→1→2→0三步均confirmed，权威回读已恢复0，新试验库未决0。首轮失败已只读核验0，原库1条paused独立保留、未重放。其余故障GUI未外推，见[普通GUI记录](docs/validation/konachan-product-vote-2026-11-05.json)、[范围修复及第2轮](docs/validation/konachan-vote-scope-fix-2026-11-05.json)、[首次失败与恢复](docs/validation/konachan-vote-scores-preparation-2026-11-05.json)及[0↔3记录](docs/validation/konachan-vote-api-roundtrip-2026-11-05.json) |
+
+此前钱包轮次前端13组＋工具7组通过，类型0错误／0警告；Rust默认836／全特性876项通过（各17忽略、0过滤），fmt与严格Clippy通过。KDE系统钱包对双站独立诊断作用域的合成条目存取及清理通过；K实际账号记住登录、正常重开恢复及退出后不恢复也已获用户确认；钱包故障／异常退出等其余GUI边界保留。源站读写契约不扩大，详见[钱包恢复记录](docs/validation/account-konachan-wallet-2026-11-05.json)。
+
+精确标签类型单独API仍仅供宿主诊断，最多100项／64KiB候选内唯一同名匹配，不逐标签自动请求；普通标签类型使用v2响应。源码还包含全记录查询校验后再执行分级过滤、API／图片流取消清理及关闭保护；逐次身份、失败过程和检查点见[维护日志](docs/DEVELOPMENT_LOG.md)，不再将旧“身份／读取待接”作为当前结论。
+
+回退保留 **1a466aa1**、**38b493ee** 及 **a76ef034**。Y用户反馈保留各自原候选范围；用户已恢复协助K钱包重启验证，其余未验边界保留，未生成新的普通Release。
+
+### 此前Y恢复候选与反馈
+
+恢复集中候选1a466aa1纳入下述此前仅源码的取消／关闭修复、下载活动未知状态保护和普通worker的Tauri构建解耦。完整前端／工具20组、普通Release真实桌面管道197项（0跳过）、380文件源码布局与144文件随包校验通过；无新增数据库迁移。用户已确认下载完成、文件核验正常、未登录本地收藏可用；同一入口重开后，收藏列表与已完成下载图片均能打开。只读核对前后1条收藏、2条完成／1条暂停下载记录保留，两张完成文件大小及SHA256匹配。用户另确认本地收藏导出及同一JSON导入正常、无重复项。取消／重试、快照恢复仍待验，下表中其他既有反馈保留原候选范围。本轮检查与待验见[集中验证](docs/validation/desktop-yandere-recovery-trial-2026-11-04.json)。
+
+### 当前能力及证据
+
+| 范围 | 当前事实与证据边界 |
+| --- | --- |
+| 统一入口 | Electron承载原Svelte界面，Rust负责业务、图片、下载与SQLite；独立目录含运行时，仍有系统动态库及可选系统钱包依赖 |
+| Y业务 | 列表、查询／排行／随机、补全、公开投稿者、详情／重开、收藏与评分走Rust API；旧连接偏好统一API，已删除Y专属HTTP HTML回退与热门DOM投影，普通宿主拒绝Y业务网页命令 |
+| Y真实契约 | 固定查询、标签类型、公开投稿者、相邻页／空页与有限媒体样本已有证据；用户确认读取GUI、主列表／按ID打开及指定单图1→2→3→0，已恢复原0分。不外推全部查询、其他账号／图片或故障GUI |
+| Y登录 | 可选独立作用域系统钱包，失败明确内存模式；用户确认a76ef034记住登录正常关闭重开。当前钱包与登录UI源码一致，复用该范围反馈；按用户决定本轮暂记完成，其余登录矩阵保留接受的未测边界 |
+| K业务 | 同Session受限隔离API已接公开列表、详情／重开、补全、投稿者资料及标签类型，普通读取与恢复已有用户确认；K JPEG查看／下载／系统打开及原图下载／打开通过各自有限样本。普通账号登录、个人收藏与评分读取已获用户确认；退出后验证恢复已获用户确认，原收藏镜像保留，K钱包记住登录、正常重开与退出后不恢复已获确认，普通API写回指定单图0→3→0已获确认，不能以公开读取授予身份 |
+| 本地与恢复 | 原图库、历史、书签／主页、设置、导入导出、下载、快照和恢复协调已接统一入口；实际worker离线管道通过，部分系统打开与导入导出已有反馈，未覆盖的原生路径及完整恢复窗口交互仍待验 |
+
+## 验证与限制
+
+- **前一候选收尾记录**：38b493ee前端／工具20组，Rust默认822／全特性862项（各17忽略），fmt与严格Clippy通过；普通Release桌面管道187项通过、0跳过。379文件构建布局、144文件随包摘要及许可材料已核对。最后帮助文案更新复用同一Rust worker，未重复编译不同Release。
+- **数据兼容**：无新增迁移；临时库新→a76ef034→新保留收藏、两类历史、书签主页及设置。不代表正式AppImage升级或任意版本可降级。
+- **下载边界**：此前生产worker真实JPEG／原图下载与摘要核验通过。此前恢复探测首个Safe列表20秒网络超时。随后用户在38b493ee完成原图下载并正常重开，确认记录保留；重新选择并记住保存目录后再次重开，图片可正常打开。两张文件大小与SHA256只读核对匹配记录。取消／重试与异常退出恢复仍未实机验证。
+- **原生与性能边界**：38b493ee 已在 KDE 启动，取得[进程树 5 秒采样](docs/DEVELOPMENT_LOG.md#2026-11-0438b493ee-普通候选-kde-前台采样)。用户确认同一候选的 Y Safe 搜索、翻页、详情、高清图及源站收藏镜像可用。同一候选下载、正常重开和系统打开已有用户确认。首屏／收藏耗时及下载空闲／传输对照仍待核验。旧a76后台30秒与旧程序5分钟各保留原范围，不外推当前候选。
+
+详细身份、检查、源码快照与限制见[本轮集中记录](docs/validation/desktop-yandere-daily-closeout-2026-11-04.json)。后续任务只在[TODO](TODO.md#当前待办)维护。
+
+此前补Session API取消／超时的并发额度保护，并主动取消挂起的流读取，清理完成后才归还额度，见[离线记录](docs/validation/desktop-session-backpressure-2026-11-04.json)；现已进入1a466aa1，未新增K源站通行或GUI证据。
+
+图片预览协议也已补取消／迟到打开及关闭的额度保护，完整离线检查通过，见[恢复记录](docs/validation/desktop-preview-cancellation-2026-11-04.json)；现已进入1a466aa1，原生图片取消与资源表现待验。
+
+今日独立收尾另修复正常关闭时在途请求及旧超时计时器未终结的问题，保留Rust退出清理宽限期，拒绝迟到回执／反向结果，重复关闭只执行一次。完整前端／工具20组及实际debug worker桌面管道197项、0跳过；现已进入1a466aa1，38b493ee及其人工验收边界不变，见[今日记录](docs/validation/desktop-independent-closeout-2026-11-04.json)。
+
+## 正式1.0.3
+
+入口为 `releases/1.0.3/animewallpapers-1.0.3-x86_64.AppImage`，开放yande.re，不含Konachan、其他平台或自动壁纸。版本变化见[发行说明](docs/releases/appimage-1.0.3.md)，文件身份见[manifest](docs/releases/manifest.json)，实际启动范围见[发行验证](docs/validation/appimage-1.0.3-2026-10-31.json)。旧包的Ubuntu22.04／KDE证据不等于新Electron候选通过。
+
+正式数据遵循XDG目录；升级或回退前退出应用并备份完整业务数据与外部下载。迁移020后回退1.0.2须恢复升级前备份，见[恢复指南](docs/UPGRADE_RECOVERY.md)。图标素材继续限本机个人使用与私有仓库范围；本轮没有提交、推送、合并或公开发布。
+
+## 历史与证据
+
+此前候选身份、失败实验、用户反馈及5分钟接受决定完整保留于[整理前状态](docs/history/2026-11-04-review/STATUS.md.before-review.md.txt)；旧候选操作保留在[使用指南](docs/TRIAL.md)。逐次经过见[维护日志](docs/DEVELOPMENT_LOG.md)，专项结果见[验证索引](docs/validation/README.md)。历史正文不再作为当前状态或并行待办。

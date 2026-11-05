@@ -1,0 +1,88 @@
+{
+  "date": "2026-11-03",
+  "title": "双站会话存储选择器接入网页窗口与退出清理",
+  "scope": "D3存储路径接线；生产仍仅内存，不完成记住选择对应的会话切换、安全验收或重启登录",
+  "implementation": [
+    "SessionProfiles由宿主创建，按站缓存Session；网页窗口（含重开）与退出清理共用该选择器，不由主UI或远端传入模式、Session或路径。生产安全门控仍返回memory，不创建持久目录或Session。",
+    "受控持久分支固定使用当前profile/webpage-profiles/yandere及konachan，经原私有目录准备核验当前用户归属、0700、非链接及dev/inode；不改已有权限、不覆盖内容。恢复窗口即使注入持久安全替身也只走内存。",
+    "每次取用复核原目录和Electron实际storagePath；内存必须为null，持久必须精确匹配固定目录，接口缺失、错配或双站复用同一对象拒绝，不切换到另一份profile。退出清理完成前再次复核，失败保持本站阻断。",
+    "共用browser_role仅新增内部Session选择回调，旧候选继续原内存分区，复用原权限、导航、沙箱与下载禁止规则；同一Session不能跨站或在local/remote角色间复用。",
+    "错误回收窗口前保存原错误分类，防止closed事件将协议/路径错误改报为取消。"
+  ],
+  "automated_cases": [
+    "临时文件系统：双站固定私有目录、内存和恢复窗口不建持久目录、未知站点提前拒绝、已有链接/宽权限拒绝且保留、目录替换拒绝且保留原文件。",
+    "Electron替身：内存/持久storagePath契约、Session缓存复用及跨站同对象拒绝；双站持久会话贯穿窗口重开和退出清理，清理失败阻断/显式重试、另一站继续访问、使用中目录替换拒绝。没有浏览器Cookie或真实账号。",
+    "完整离线回归包含默认真实worker管道、双站合成网页、账号恢复/取消/未知评分、本地数据及下载/恢复故障路径；不使用真实源站或执行远端写入。"
+  ],
+  "checks": {
+    "frontend_tools": {
+      "result": "完整20组通过；svelte-check 0 errors / 0 warnings。",
+      "log": ".tools/desktop-session-profiles-offline.log"
+    },
+    "desktop": {
+      "result": "36项会话/目录/运行时、83项worker/宿主、28项网页角色；共147项通过，0失败/跳过。默认debug worker真实管道已执行。",
+      "log": ".tools/desktop-session-profiles-desktop.log"
+    },
+    "debug_build": {
+      "result": "原Svelte、默认debug worker及375项构建清单生成成功；非普通Release，非GUI验收。构建仍有既有vendor glib的34条生命周期警告，未修改第三方代码。",
+      "log": ".tools/desktop-session-profiles-build.log"
+    },
+    "rust_reuse": {
+      "result": "对上一登录取消检查点的358个非JS/CJS backend文件逐项核对，全部摘要一致；Rust业务/清单/锁/迁移未改，复用既有默认808/全特性848（各16忽略）、fmt与严格Clippy，不重复不变回归。共享browser_role.cjs另由完整离线宿主测试覆盖。",
+      "identity_check": ".tools/desktop-session-profiles-rust-reuse.json",
+      "baseline": ".tools/snapshots/2026-11-03-desktop-login-cancel",
+      "record": "docs/validation/desktop-login-options-2026-11-03.json"
+    },
+    "docs": {
+      "result": "新增链接存在、生成验证索引与git diff --check通过。"
+    }
+  },
+  "limits": [
+    "安全门控未变：即使运行时CookieEncryption开启并选中钱包，profile实际保护未验仍返回memory，记住选项禁用；没有通过UI/环境变量开放持久路径。",
+    "受控持久Session仅用Electron替身和临时目录验证，未启动真实Electron、读取浏览器正文、调用钱包或创建测试凭据。目录权限与storagePath一致不证明Cookie加密、整个profile保护或账号恢复。",
+    "后续必须把明确记住/未记住选择与启动恢复绑定到会话模式切换，并处理两种Session的清理/取消生命周期；本次不是完整持久登录接线，不能仅将安全门控改成通过后交付。",
+    "普通GUI、真实钱包/安全后端、Cookie与profile完整落盘保护、实际正常/异常重启仍待验。已有EPERM/session_unavailable条件未变，不重复受限启动或关闭沙箱。",
+    "无新增依赖、Rust业务/DTO/数据库迁移、普通Release、真实源站请求或写回、宿主配置、提交或推送；旧随包候选、正式包及用户数据保留。"
+  ],
+  "official_sources": [
+    {
+      "url": "https://raw.githubusercontent.com/electron/electron/v43.8.6/docs/api/session.md",
+      "basis": "锁定43.8.6 session.fromPath绝对路径与Session复用语义，内存Session的storagePath为null；本次已在线核对。"
+    }
+  ],
+  "checkpoint": ".tools/snapshots/2026-11-03-desktop-session-profiles",
+  "identities": {
+    "desktop/main.cjs": {
+      "bytes": 11260,
+      "sha256": "40b3f6a67332f6792ba55f0c65940dfde9d42ae5be7de0ac38221720045f1a89"
+    },
+    "desktop/profile.cjs": {
+      "bytes": 2654,
+      "sha256": "9e140ce7a9f3dd9d414dbf004e9de24a233e9702b92aa864e863e39c3934de57"
+    },
+    "desktop/session-profiles.cjs": {
+      "bytes": 1715,
+      "sha256": "5c84f68ed97e46b517d92ae92ad418ce091703c21fa0ad88f7e97d648b345e6a"
+    },
+    "desktop/webpages.cjs": {
+      "bytes": 15184,
+      "sha256": "402c49f1559bc9695d6332ad907e73e7fb7bcdc72321511004fd9c9e47e826d8"
+    },
+    "backend/src/site_access/browser_role.cjs": {
+      "bytes": 6162,
+      "sha256": "2976a3542832435404ad372273e190d8e431404f85b6578d7218ff0d4602ec40"
+    },
+    "scripts/desktop-session.test.cjs": {
+      "bytes": 40898,
+      "sha256": "81b5e67d4a4aeb6afd904c016214ff8a986a02c6d47711011d34b75ccc5e40fe"
+    },
+    "scripts/desktop-webpages.test.cjs": {
+      "bytes": 34164,
+      "sha256": "d04b1f669fc3a82f27f904f96057d027ccb0ddcd7a840e462306bbf2d9776ded"
+    },
+    "scripts/desktop-worker.test.cjs": {
+      "bytes": 183579,
+      "sha256": "641cc94acbbd1b3ad747069bb5ef4eb617d18e8f322de1306430b224d35166a0"
+    }
+  }
+}

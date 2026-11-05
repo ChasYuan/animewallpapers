@@ -31,38 +31,38 @@
         "browsing": true,
         "images": true,
         "query": {
+          "ascending": true,
           "dates": true,
           "geometry": true,
           "maxTags": 2,
           "random": true,
           "ranking": true,
           "ratioAscending": false,
-          "score": true,
-          "ascending": true
+          "score": true
         },
         "site": "yandere",
         "tags": true,
         "uploader": true,
-        "webpage": true
+        "webpage": false
       },
       {
-        "accountRead": false,
-        "accountWrite": false,
+        "accountRead": true,
+        "accountWrite": true,
         "api": false,
         "browsing": true,
         "images": true,
         "query": {
+          "ascending": true,
           "dates": true,
           "geometry": true,
           "maxTags": 2,
-          "random": false,
+          "random": true,
           "ranking": true,
           "ratioAscending": false,
-          "score": true,
-          "ascending": true
+          "score": true
         },
         "site": "konachan",
-        "tags": false,
+        "tags": true,
         "uploader": true,
         "webpage": true
       }

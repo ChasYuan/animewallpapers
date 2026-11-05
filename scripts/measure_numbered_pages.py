@@ -56,7 +56,7 @@ def run(binary, output):
             checked = False
             while process.poll() is None and time.monotonic() < deadline:
                 if not checked and 'M0_SMOKE_STAGE numbered-pages-icon-ready' in log_path.read_text():
-                    report['native_titlebar_icon_matches_tile'] = icon_matches(process.pid, project / 'src-tauri/icons/128x128.png')
+                    report['native_titlebar_icon_matches_tile'] = icon_matches(process.pid, project / 'backend/icons/128x128.png')
                     checked = True
                 time.sleep(.05)
             report['timed_out'] = process.poll() is None

@@ -71,7 +71,7 @@ test('只读样本ID只接受安全正整数，查询语法／科学计数／舍
   assert.equal(accountSampleId(('665115'+' '.repeat(30)+'invalid').slice(0,33)),null);
 });
 test('样本观测绑定会话与图片，无评分与缺图保持未知，额外内容不进入状态', () => {
-  for (const [outcome,score] of [['highestScoreConfirmed',3],['lowerScoreObserved',2],['lowerScoreObserved',1],['noVoteEvidence',null],['postUnavailable',null]]) {
+  for (const [outcome,score] of [['unvotedConfirmed',0],['highestScoreConfirmed',3],['lowerScoreObserved',2],['lowerScoreObserved',1],['noVoteEvidence',null],['postUnavailable',null]]) {
     const value={sessionGeneration:1,postId:665115,observation:{outcome,score},privateRaw:'must not enter UI'};
     const normalized=accountSampleObservation(value,1,665115);
     assert.deepEqual(normalized,{sessionGeneration:1,postId:665115,observation:{outcome,score}});
@@ -79,7 +79,7 @@ test('样本观测绑定会话与图片，无评分与缺图保持未知，额�
   }
 });
 test('矛盾或不完整评分回执不冒充成功，零分不由空映射推断', () => {
-  for (const observation of [{outcome:'noVoteEvidence',score:0},{outcome:'postUnavailable',score:3},{outcome:'highestScoreConfirmed',score:2},{outcome:'lowerScoreObserved',score:0},{outcome:'lowerScoreObserved',score:3},{outcome:'lowerScoreObserved',score:'2'},null,{},[]]) {
+  for (const observation of [{outcome:'unvotedConfirmed',score:null},{outcome:'unvotedConfirmed',score:3},{outcome:'noVoteEvidence',score:0},{outcome:'postUnavailable',score:3},{outcome:'highestScoreConfirmed',score:2},{outcome:'lowerScoreObserved',score:0},{outcome:'lowerScoreObserved',score:3},{outcome:'lowerScoreObserved',score:'2'},null,{},[]]) {
     assert.equal(accountSampleObservation({sessionGeneration:1,postId:42,observation},1,42),null);
   }
   for (const value of [null,{},[],{sessionGeneration:1,postId:42}]) assert.equal(accountSampleObservation(value,1,42),null);
@@ -193,7 +193,7 @@ test('网络、挑战、限流、取消与不支持站点分别展示', () => {
   for (const [code, expected] of [
     ['network', text.accountNetworkFailed], ['access_restricted', text.accountAccessRestricted],
     ['unexpected_response', text.accountAccessRestricted], ['rate_limited', text.accountRateLimited],
-    ['cancelled', text.accountCancelled], ['busy', text.accountBusy], ['collection_busy', text.accountBusy],
+    ['session_persistence_unavailable', text.webpageStorageCheckFailed], ['cancelled', text.accountCancelled], ['busy', text.accountBusy], ['collection_busy', text.accountBusy],
     ['auth_unverified', text.accountSiteUnavailable], ['invalid_credentials_input', text.accountInputInvalid],
     ['collection_contract', text.accountCollectionUnverified],
     ['collection_session_unverified', text.accountCollectionUnverified], ['collection_username_unverified', text.accountCollectionUsernameUnverified],

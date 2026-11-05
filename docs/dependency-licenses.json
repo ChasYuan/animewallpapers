@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_on": "2026-10-31",
+  "generated_on": "2026-11-05",
   "scope": {
     "cargo": "x86_64-unknown-linux-gnu all-features resolved dependency closure including build/test dependencies",
     "npm": "all lock entries; installed manifests and uninstalled optional packages distinguished",
@@ -12,10 +12,10 @@
     ]
   },
   "inputs": {
-    "cargo_lock_sha256": "6f438ff72df865602a5191497cfbe0c9b32da966c1f91eb62eff9779989fa36a",
-    "package_lock_sha256": "3a397c3a5b7c9496fc965c6fcd944a73b31347dbd7838be74417937e53ac1041",
-    "cargo_metadata_sha256": "cee63f1595cee9efc787f7f9505033d0854867c7f52c1f583bd3a1a3fd799fe5",
-    "cargo_metadata_filename": "license-metadata-1.0.2.json"
+    "cargo_lock_sha256": "c7d029dbd8ca3ada3f1dc80aa5fe2d49650451fc22ef70c8326192345e06e8b9",
+    "package_lock_sha256": "7dc8ef6af1f83b08ef5f837e56975cc5e25a5ad7caafcbb7845695dfa163c542",
+    "cargo_metadata_sha256": "c33ff37b6a770dfeaeb424dcfad8796583db7e76fc4b6d006be4faa236f91a49",
+    "cargo_metadata_filename": "license-metadata-retirement.json"
   },
   "application_declared_license": null,
   "cargo": [
@@ -26,54 +26,6 @@
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "8f30dbd092f3acc475b9d339736cd7b64c6489bc47cd234a7f2232fc52e2d490"
-    },
-    {
-      "name": "aho-corasick",
-      "version": "1.1.5",
-      "declared_license": "Unlicense OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "7ff243aed78547f286729c3c60d97577fbc685546120263548d7c4f2a3884bc1"
-    },
-    {
-      "name": "alloc-no-stdlib",
-      "version": "3.0.0",
-      "declared_license": "BSD-3-Clause",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "ef2c3293379bd2d7b80ad7882cadb8e5ffc1e6a87a70ef771c617382d7f9f620"
-    },
-    {
-      "name": "alloc-stdlib",
-      "version": "0.3.0",
-      "declared_license": "BSD-3-Clause",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "bd73bb44d77b96ac83b93eed2e47d8c8cac86dc2df39602b67e783675ba01229"
-    },
-    {
-      "name": "anyhow",
-      "version": "1.0.104",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "249789761ff37004dda628765f0c9e60a61fa43cbbd2d364789dca0c789eeb59"
-    },
-    {
-      "name": "atk",
-      "version": "0.18.2",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "06561dc341b2e5d821b388078d74c44e93e534159800f195423e10d805dde139"
-    },
-    {
-      "name": "atk-sys",
-      "version": "0.18.2",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "8979e93500eb192a7abc30569fa142ab9ca2c5082bacf1e97c5f07a9d1779311"
     },
     {
       "name": "atomic-waker",
@@ -108,30 +60,6 @@
       "manifest_sha256": "3951a99756ac9b339501a149c547ce0e24248287a10830298ea319c006090790"
     },
     {
-      "name": "bit-set",
-      "version": "0.8.0",
-      "declared_license": "Apache-2.0 OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "f718d1e3b585881b737a689fdcc34b7df64818b14093907d5c4546e29692ea8f"
-    },
-    {
-      "name": "bit-vec",
-      "version": "0.8.0",
-      "declared_license": "Apache-2.0 OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "3ffdb0eaead44d902d6db061fec67c139107b79a1044b974fa56560644cb3a92"
-    },
-    {
-      "name": "bitflags",
-      "version": "1.3.2",
-      "declared_license": "MIT/Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "87aced7532a7974eb37ab5fe6037f0abafc36d6b2d74891ecd2bf2f14f50d11e"
-    },
-    {
       "name": "bitflags",
       "version": "2.13.2",
       "declared_license": "MIT OR Apache-2.0",
@@ -148,44 +76,12 @@
       "manifest_sha256": "c76e4bd298cd6223882238449e31939d75613e82757ca87e249df843decf5f9a"
     },
     {
-      "name": "brotli",
-      "version": "9.0.0",
-      "declared_license": "BSD-3-Clause AND MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "771ce831b3a37c04e415c08a0fdd49c02a9aceac30daf81ec9f2ddede14b7aba"
-    },
-    {
-      "name": "brotli-decompressor",
-      "version": "6.0.1",
-      "declared_license": "BSD-3-Clause/MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "a5b79b6d7b37757fba79866f8094cd572c44f5a6a2c19de2f66dbe25283f57e3"
-    },
-    {
-      "name": "bs58",
-      "version": "0.5.1",
-      "declared_license": "MIT/Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "7e4aba10d4e35a34cf3d94ec1fbf4af0ebaf1c37f054cf3915f09d9b7492e411"
-    },
-    {
       "name": "bytemuck",
       "version": "1.25.2",
       "declared_license": "Zlib OR Apache-2.0 OR MIT",
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "7b99bce6fd19ac16efd0fa94051b95f6cee7945f9d76842e072e4176a152794c"
-    },
-    {
-      "name": "byteorder",
-      "version": "1.5.0",
-      "declared_license": "Unlicense OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "94ba374cb26f3c68fb83da2e5e7dce85920fc4fb827620b06b39d71a9d0e1e18"
     },
     {
       "name": "byteorder-lite",
@@ -204,76 +100,12 @@
       "manifest_sha256": "dc260d0d04b58aea819f8d6762c2feb51e66f8edd77e4e64cc1eac6f447a8143"
     },
     {
-      "name": "cairo-rs",
-      "version": "0.18.5",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "11cc6d56411ec5a4534c9ae2278623898a7055cc4e03fb364193d33bd29b6847"
-    },
-    {
-      "name": "cairo-sys-rs",
-      "version": "0.18.2",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "76c8422c53f6853de858f6cca46640ec3c3fe6729207f69e37bb59ff8006dfeb"
-    },
-    {
-      "name": "camino",
-      "version": "1.2.6",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "16d7cce4843b2cd32a6a32cf949eef51acafd6d9cfd29cbfd2128a9b87131853"
-    },
-    {
-      "name": "cargo-platform",
-      "version": "0.1.9",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "487e38835c445664eac2bf0d70b4171b2b3ed4f1f82ee076b4489095ebe04fb2"
-    },
-    {
-      "name": "cargo_metadata",
-      "version": "0.19.2",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "69b8d90a5855062a89a81138122eca95bb0ba67280a3eccf17e5972f89921727"
-    },
-    {
-      "name": "cargo_toml",
-      "version": "1.0.1",
-      "declared_license": "Apache-2.0 OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "ee2d8b094c5a30bc7afbf07926cb386b3ea0cbf7e32a9d731d5297d7c8924454"
-    },
-    {
       "name": "cc",
       "version": "1.7.0",
       "declared_license": "MIT OR Apache-2.0",
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "568251207d5a5c897cd3ec482d3b9579c3b9e8a05035bbb549f4f223c1964922"
-    },
-    {
-      "name": "cfb",
-      "version": "0.14.0",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "731f8b816999e28748bdbcfb3a8a8994c2a62c79208e8364a647a230663eca20"
-    },
-    {
-      "name": "cfg-expr",
-      "version": "0.15.8",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "08c1a18990ededc48ef4886fdc0e4949ffa05a17a68297cb6ae53d335ea7f2f5"
     },
     {
       "name": "cfg-if",
@@ -300,22 +132,6 @@
       "manifest_sha256": "b48970318446b5a41b06b1e27f2e691b6fc9245ee82beabde925f0a0889d58ba"
     },
     {
-      "name": "chrono",
-      "version": "0.4.45",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "89b7bdca1f8745c0894ff039971c04fc51e444becbc9eb87598509a32955b1b5"
-    },
-    {
-      "name": "cookie",
-      "version": "0.18.2",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "67bc6c40bf0fd430b85be8b897bcf85125ac35add94359be338a19488274e556"
-    },
-    {
       "name": "cpufeatures",
       "version": "0.2.17",
       "declared_license": "MIT OR Apache-2.0",
@@ -340,132 +156,12 @@
       "manifest_sha256": "30261035ec5967fb1560c961b2d5205dd1e54d2b2a2e07151e40b0749ca9d080"
     },
     {
-      "name": "crossbeam-channel",
-      "version": "0.5.17",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "9c5e8051e04856bca1ea49edeb612b8a7ccb745bb79e67bc69d1d8cce2c02beb"
-    },
-    {
-      "name": "crossbeam-utils",
-      "version": "0.8.23",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "e7a383373c60dea49a5c0dd2558aebbdae26ba9b07878d4f8fa004a5538e2b80"
-    },
-    {
       "name": "crypto-common",
       "version": "0.1.7",
       "declared_license": "MIT OR Apache-2.0",
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "303682a6a66fdc98de8a011ac275e18c523f1535ed8de2a291a4fcad91de8348"
-    },
-    {
-      "name": "cssparser",
-      "version": "0.37.0",
-      "declared_license": "MPL-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "0ac783c96e15668a9efd9e43c9218953c49bf1441779ea622d065d7b643c7697"
-    },
-    {
-      "name": "cssparser-macros",
-      "version": "0.7.1",
-      "declared_license": "MPL-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "d46e8543833c2cee37123f3eb4e6d52a86efeffae4caa07a832053fbe9b8857b"
-    },
-    {
-      "name": "ctor",
-      "version": "1.0.13",
-      "declared_license": "Apache-2.0 OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "d395826ffeb513357f60ef8fc60df8e0b71003053ca00b2347bee6a11e0b04bd"
-    },
-    {
-      "name": "darling",
-      "version": "0.24.1",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "6be744d88a2c998aad4727cf276baeb414166a99dfb4b8fa8715298bee3fc7fa"
-    },
-    {
-      "name": "darling_core",
-      "version": "0.24.1",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "0a3f738d117944d035979586a44e8b8bec663798facaaae2a620559ff11323fe"
-    },
-    {
-      "name": "darling_macro",
-      "version": "0.24.1",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "921d0e4bf10de02a9cbae1cc2410d257886ee1af36f71d52c0152d7e8ed1fd0f"
-    },
-    {
-      "name": "dbus",
-      "version": "0.9.12",
-      "declared_license": "Apache-2.0/MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "59741ef201d9ec21f5bfc66baea82e1306097fbaa274bd29f7d62b944db096cb"
-    },
-    {
-      "name": "defmt",
-      "version": "1.1.1",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "2b10d838d0501a2a2b6fe2cf4f92331db14a884fbaa508df17ab5c35ac767307"
-    },
-    {
-      "name": "defmt-macros",
-      "version": "1.1.1",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "76cfa8794026d9f8a67563de3ba71a13de1be77209b168f800c1afe899b6de08"
-    },
-    {
-      "name": "defmt-parser",
-      "version": "1.0.0",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "c4c4df5b09e53450267eacadf1f7f6a0d3d5fc463bc450e199f0d06eba8e6ab3"
-    },
-    {
-      "name": "deranged",
-      "version": "0.5.8",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "11c43ed884a6ab8426824a5387a4f06cb4489894b6baf02c0de3410ed5f62646"
-    },
-    {
-      "name": "derive_more",
-      "version": "2.1.1",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "f11dd5e6c080995c76e0916fc4e573b57457d145aff5c26e7bdcf243481a014c"
-    },
-    {
-      "name": "derive_more-impl",
-      "version": "2.1.1",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "a9c5ce200f3ea3822be272c1af53129a992b9e31f51b08c928ff340740d7c1c5"
     },
     {
       "name": "digest",
@@ -476,116 +172,12 @@
       "manifest_sha256": "f0cc2fc18c6e7f3533658b9e59d71b55e641e7d8226e5d1b915a5e7c0a1d3f36"
     },
     {
-      "name": "dirs",
-      "version": "7.0.0",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "8831e98ffb2c19a9e417229b0c3daa38ac7c73cbb6ba9a69731b69b567e2495e"
-    },
-    {
-      "name": "dirs-sys",
-      "version": "0.5.0",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "7085f746e45a405e7861e7ab3335cb92ecdf836863bd1baa350f961a5f06b04c"
-    },
-    {
       "name": "displaydoc",
       "version": "0.2.7",
       "declared_license": "MIT OR Apache-2.0",
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "76473a3a2f0227263f6b6dbf575516c75e4eeaf2d8eb26c6f40f4107983b70da"
-    },
-    {
-      "name": "dlopen2",
-      "version": "0.8.2",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "f6d596541d0293eb91794a2fb9fe75ca3d0d12886027d5fa8de9c8d117453130"
-    },
-    {
-      "name": "dlopen2_derive",
-      "version": "0.4.3",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "ee0c5e9ad3c8992fa6f1a0b5f73005aa9689af7fbdc804a3868b2597d53e1a09"
-    },
-    {
-      "name": "dom_query",
-      "version": "0.28.0",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "f62bda166f9d24ca335adc431522036c5775c67c89c06a27c78be2c411264629"
-    },
-    {
-      "name": "dpi",
-      "version": "0.1.2",
-      "declared_license": "Apache-2.0 AND MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "18024fe0bac2c56cc85f3ffff1776a57abfe54d6dfd4aea28f4e6607fac1827e"
-    },
-    {
-      "name": "dtoa",
-      "version": "1.0.11",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "7fdaeda50f9aff37983b1c0ef73f8b15264ffb174e43059b9c936d14e95eacaa"
-    },
-    {
-      "name": "dtoa-short",
-      "version": "0.3.5",
-      "declared_license": "MPL-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "f6316d9ba867b8cdcdc39142bcc1690f769cc54e41c4425b96fe33ee442e11b5"
-    },
-    {
-      "name": "dunce",
-      "version": "1.0.5",
-      "declared_license": "CC0-1.0 OR MIT-0 OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "4c43171921da7db4e1a52c7eb43aa1f5321a7dee887d6b185d2adb6f3d4d3469"
-    },
-    {
-      "name": "dyn-clone",
-      "version": "1.0.20",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "6753280e066f943c3569ef818b09e1400cca53501dcd462fa1aa25d4f516c162"
-    },
-    {
-      "name": "embed-resource",
-      "version": "3.0.12",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "def76ffa39547af404be332708298cb0e6164ca5e5c86b39961efaed9b93bf27"
-    },
-    {
-      "name": "equivalent",
-      "version": "1.0.2",
-      "declared_license": "Apache-2.0 OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "92fcf6d8b32d99f40a5053b9026e417c958d6f5f19581c632d675211b7eeb9f9"
-    },
-    {
-      "name": "erased-serde",
-      "version": "0.4.10",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "395a9ba80882d4bb05b52745e44ec0ee741ea009ff9591f4afa0419a79657c3c"
     },
     {
       "name": "fallible-iterator",
@@ -604,28 +196,12 @@
       "manifest_sha256": "9af8cd50237f6a32a46ae7d0f3d39555dc7cdb97b247535c191582a4a299d58c"
     },
     {
-      "name": "fastrand",
-      "version": "2.5.0",
-      "declared_license": "Apache-2.0 OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "3f01725ad91d1a1705762821e9231ea15ddfa62648143516e68d64021ae31e08"
-    },
-    {
       "name": "fdeflate",
       "version": "0.3.7",
       "declared_license": "MIT OR Apache-2.0",
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "d5f832103c61c132a406b738c55d0fbc31de926186ded715816bc56ee04e3c53"
-    },
-    {
-      "name": "field-offset",
-      "version": "0.3.6",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "6e3b5610e980a7c7869308aaba3019fedd2714530e4dd248a12f3e08afd6c29c"
     },
     {
       "name": "find-msvc-tools",
@@ -642,22 +218,6 @@
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "1365f28dd7ad9f83ebcc9afd545d7cdcedb284bf6e059081b0e1d1847ce6a94e"
-    },
-    {
-      "name": "fnv",
-      "version": "1.0.7",
-      "declared_license": "Apache-2.0 / MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "0854ced32611c6389356c0b43ae663da9d4480376c5f0825b82eb442dd84e8d8"
-    },
-    {
-      "name": "foldhash",
-      "version": "0.2.0",
-      "declared_license": "Zlib",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "0a76cc29da1c33f4bdb505f5828ecdc20859c4cb9faa402e000f5f10511a27cc"
     },
     {
       "name": "form_urlencoded",
@@ -682,14 +242,6 @@
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "fa88cec6d0c527df4ff51ad034de09d3c552f6174ab8e4aa83cfaeacc36c4c7d"
-    },
-    {
-      "name": "futures-executor",
-      "version": "0.3.34",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "7c6f37af69a02c53db2bd3bedfc2e079d6644dbb454c1706be280670a37e1781"
     },
     {
       "name": "futures-io",
@@ -732,62 +284,6 @@
       "manifest_sha256": "7e672d306e8de25359ed9c452e7cdc115121dc7e985008af31c85a36b70ac835"
     },
     {
-      "name": "gdk",
-      "version": "0.18.2",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "6bec7685fe39accd0c992dfe562abada024402eb0f77f5950d87597995bf3cfb"
-    },
-    {
-      "name": "gdk-pixbuf",
-      "version": "0.18.5",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "7bf049884f0c6d1c84519a1d249eb0da1781ac3439d53c1b35ca3b8761f95d8f"
-    },
-    {
-      "name": "gdk-pixbuf-sys",
-      "version": "0.18.0",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "51623ca57007f6c59d41c4ddbcca4f41a7d666dcde77fef58c0b01e3d2a6a633"
-    },
-    {
-      "name": "gdk-sys",
-      "version": "0.18.2",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "2bece5a75f7ac1bf509c0551b031f01f83d6df9071e7c2f87137ec99a392be98"
-    },
-    {
-      "name": "gdkwayland-sys",
-      "version": "0.18.2",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "0d29b3a01ab869a9fd8c57af21b221fc94e577ff91b5fcd1aaa847948bc0aee1"
-    },
-    {
-      "name": "gdkx11",
-      "version": "0.18.2",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "97fd51905d5319ad5fa18c7031a8376337681de4a473105d9265ba1ecd848cef"
-    },
-    {
-      "name": "gdkx11-sys",
-      "version": "0.18.2",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "4cb289cc9d974c331abb9eceae1b28b71442f7ca8d21e25c47ce04a84fe153af"
-    },
-    {
       "name": "generic-array",
       "version": "0.14.7",
       "declared_license": "MIT",
@@ -805,159 +301,11 @@
     },
     {
       "name": "getrandom",
-      "version": "0.3.4",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "5fd1d61c342777480822b8f8259a7bd8cbf6c2486a3d389b2d5b235f667a7952"
-    },
-    {
-      "name": "getrandom",
       "version": "0.4.3",
       "declared_license": "MIT OR Apache-2.0",
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "4f107fe4ceacee71d0068cfbbc69554b3d8523a1fcbb99b17e9fa0d008961ff9"
-    },
-    {
-      "name": "gio",
-      "version": "0.18.4",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "baf02d49e921042821f0d54b09038f98ee9c66eea12594c1f614099b5e1ba96f"
-    },
-    {
-      "name": "gio-sys",
-      "version": "0.18.1",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "62612db6fdc380745ea127be3966699e63c48cd72df9172386605051c8ad7652"
-    },
-    {
-      "name": "glib",
-      "version": "0.18.5",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "bcd52d812b4c111864ae8e88ba6c0a8311eb0cf781b5e81634950b4619592132",
-      "local_patch": {
-        "name": "glib",
-        "version": "0.18.5",
-        "origin": "crates.io",
-        "crate_sha256": "233daaf6e83ae6a12a52055f568f9d7cf4671dabb78ff9560ab6da230ce00ee5",
-        "upstream_fix": "https://github.com/gtk-rs/gtk-rs-core/commit/b5a4071e439bef2b5eea76c3aa25e5ae84839e34",
-        "advisory": "RUSTSEC-2024-0429",
-        "local_fix_verified": true,
-        "provenance_sha256": "79103a478052c090be0f814dff9f6ee85e3714463fdd2d2591d1eefd05cc86bd",
-        "files": 121,
-        "manifest_sha256": "bcd52d812b4c111864ae8e88ba6c0a8311eb0cf781b5e81634950b4619592132"
-      }
-    },
-    {
-      "name": "glib-macros",
-      "version": "0.18.5",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "1d7cd2a7224a56fed7c8865d76e4837aaad9daabc0b80a2387c0047fe59bc3e3"
-    },
-    {
-      "name": "glib-sys",
-      "version": "0.18.1",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "f27389565e1ce6669c24417c245ccaac974b7b808e8270fa879a859ac8ffb08c"
-    },
-    {
-      "name": "glob",
-      "version": "0.3.4",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "c4b859bffbea146e2d1fd20743653e1447299169fc259430d6a59dd291e00aa1"
-    },
-    {
-      "name": "gobject-sys",
-      "version": "0.18.0",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "51562f37c0d815b0255b2b21725573da81859e4454a25717228d0d463c3f9025"
-    },
-    {
-      "name": "gtk",
-      "version": "0.18.2",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "dacc3e0ef2555a573d2ab1cfdb9237acd5ebfebb385ac1b4d45a72ba9e141af9"
-    },
-    {
-      "name": "gtk-sys",
-      "version": "0.18.2",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "64dc813d5dd2e54bb1ef983f72ffa580924ba6a1cdc4695ba699e97f031d6abe"
-    },
-    {
-      "name": "gtk3-macros",
-      "version": "0.18.2",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "1f16acd147741cfc2edbe4475fccd34ee4d7da7428d1aa4f995786ead7bdcb04"
-    },
-    {
-      "name": "hashbrown",
-      "version": "0.12.3",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "421b3a71d97faf0a7e52c3b2bfbe0f1c036b9dbf6232b4e5b41221bb54358f5a"
-    },
-    {
-      "name": "hashbrown",
-      "version": "0.17.1",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "afcb0e62d498f756bd4ddf69785c8282d01ee4fa40016158c7eac12ceb302f8c"
-    },
-    {
-      "name": "heck",
-      "version": "0.4.1",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "bef2e967708cafccb70a6de0f2eeed8914f9a58c1fc9094cf0e6bde671768f7b"
-    },
-    {
-      "name": "heck",
-      "version": "0.5.0",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "db0e63b72de157a2f5194458b73b6542c3f4e17e33ab34a71d0260bfc035467e"
-    },
-    {
-      "name": "hex",
-      "version": "0.4.3",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "85a822957796d1aa30bd28d695fae3dc86ca8832d6879a8f71e323cc4a130174"
-    },
-    {
-      "name": "html5ever",
-      "version": "0.39.0",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "fdd4c475861e3761a4a73e7ef08f310950032579628fd0b488000a47b9d8b834"
     },
     {
       "name": "http",
@@ -1016,22 +364,6 @@
       "manifest_sha256": "be68258b960525839b23a699362c550c7c5e73934cabd9dfe1b2a3fdebb37a2e"
     },
     {
-      "name": "iana-time-zone",
-      "version": "0.1.65",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "d1ef413992ad304def4305f3127a047bfd5adbeb2c8fd73fd63886a2217cd361"
-    },
-    {
-      "name": "ico",
-      "version": "0.5.0",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "4a2251d742ccce508fbcdcdb55bdcc85fb770e2da2006ff8380c7f25c696f9cb"
-    },
-    {
       "name": "icu_collections",
       "version": "2.3.0",
       "declared_license": "Unicode-3.0",
@@ -1088,14 +420,6 @@
       "manifest_sha256": "51999be87b06d1b086d911242dabfc0647f0fc1ba2be05cb87c19a1d668b1e73"
     },
     {
-      "name": "ident_case",
-      "version": "1.0.1",
-      "declared_license": "MIT/Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "560eba8d5cf4f2c71cc06ef9145eb8f4c163a616cd6d08b031b1eae3448d8203"
-    },
-    {
       "name": "idna",
       "version": "1.1.0",
       "declared_license": "MIT OR Apache-2.0",
@@ -1120,30 +444,6 @@
       "manifest_sha256": "b45592b42e4f065d5258379bac78e2a00ab6e50bbeec265fcceeea9cf5829c26"
     },
     {
-      "name": "indexmap",
-      "version": "1.9.3",
-      "declared_license": "Apache-2.0 OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "1290d383adfdcd24f158a4619afb5547d633c83c0a1ab3b5c1ee0dabe4fb1f36"
-    },
-    {
-      "name": "indexmap",
-      "version": "2.14.2",
-      "declared_license": "Apache-2.0 OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "7b2aec83d5afb43fa5788bda468ce1d65df9dd8f406058e2eada3546ef906ea1"
-    },
-    {
-      "name": "infer",
-      "version": "0.22.0",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "5c33b69c16984114cd78f971cb99d34c287b20dc0c10f75be28f27d6084fcd7b"
-    },
-    {
       "name": "ipnet",
       "version": "2.12.2",
       "declared_license": "MIT OR Apache-2.0",
@@ -1160,100 +460,12 @@
       "manifest_sha256": "894c215e4e7e973b556b0e9627bf9b6a719a043fac9b5af9838660816392a09f"
     },
     {
-      "name": "javascriptcore-rs",
-      "version": "1.1.2",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "625dd19f32685bcd307f8ad56583b90babf64c81b05f7a456e6e8929b0b8359b"
-    },
-    {
-      "name": "javascriptcore-rs-sys",
-      "version": "1.1.1",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "83edcefbf4919fab952792eaa7fa5b38f464c99891832c7f031a8d3b4d776279"
-    },
-    {
-      "name": "jiff",
-      "version": "0.2.38",
-      "declared_license": "Unlicense OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "f6c22ad65a367c083edbb1edb98207e6e838f9cfbcfdb8caef78fca7f83fbd23"
-    },
-    {
-      "name": "jiff-core",
-      "version": "0.1.1",
-      "declared_license": "Unlicense OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "c0c8bba5a483cffd6847202977d0f7fd228e0360e01a0788782a77c7faacdb83"
-    },
-    {
-      "name": "json-patch",
-      "version": "4.2.0",
-      "declared_license": "MIT/Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "8a2c19bb4c611e90fe4f350ad58c821787a69d82f12dcf1fef507e8ba4e6383a"
-    },
-    {
-      "name": "jsonptr",
-      "version": "0.7.1",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "8bd1d8f3d4f1a6a49aaf09feb6197559176ad04ec70c8849860b7ab4f11dd0be"
-    },
-    {
-      "name": "keyboard-types",
-      "version": "0.8.3",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "d73d909ecebf12013328fe82550db73577db34215490ec89c4e41aa82a9c50dd"
-    },
-    {
-      "name": "libappindicator",
-      "version": "0.9.0",
-      "declared_license": "Apache-2.0 OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "ab35819c217045d7a83b724ed25f85c5aacd3927cc3cfe558886a1a794c351cf"
-    },
-    {
-      "name": "libappindicator-sys",
-      "version": "0.9.0",
-      "declared_license": "Apache-2.0 OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "5f1a49e786206ea35dca5d45a82b84cfb99839ecaff47f579ae3b63496586e86"
-    },
-    {
       "name": "libc",
       "version": "0.2.190",
       "declared_license": "MIT OR Apache-2.0",
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "5d410962aefee7ac5916c9cdd915a717228576dbe3c8a09460fd58c4ec751e2c"
-    },
-    {
-      "name": "libdbus-sys",
-      "version": "0.2.7",
-      "declared_license": "Apache-2.0/MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "33575e4bf5aaf2f34e3012e53cc66f8915e3728e1208f5730dd6116a685516fa"
-    },
-    {
-      "name": "libloading",
-      "version": "0.7.4",
-      "declared_license": "ISC",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "30f23c025249e7779afd2a52fdaba7145dd75c2a3e5a0a23f3322261d6b94c59"
     },
     {
       "name": "libsqlite3-sys",
@@ -1272,14 +484,6 @@
       "manifest_sha256": "0cc7f82691b669873f759afd43bc2c9387088bfb973ad6037decce4d94f31fe3"
     },
     {
-      "name": "lock_api",
-      "version": "0.4.14",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "dd67edbeff9cee46c3ea6411098aeec7363cb4fe865006c8eca321d321332484"
-    },
-    {
       "name": "log",
       "version": "0.4.34",
       "declared_license": "MIT OR Apache-2.0",
@@ -1296,14 +500,6 @@
       "manifest_sha256": "711d681f18a64b63afcc0c4f86e32cf1880d40c6be498c72e8537a3f8ec797a8"
     },
     {
-      "name": "markup5ever",
-      "version": "0.39.0",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "df5bfe616acd0adeb69ad210eb63bfb9125cb025574c7dcdc7714dc1eff228a9"
-    },
-    {
       "name": "md-5",
       "version": "0.10.6",
       "declared_license": "MIT OR Apache-2.0",
@@ -1318,22 +514,6 @@
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "a14f68b8fa55f15fd03b15dced37bcf66a0a628f568eedc82817cdb7f9281951"
-    },
-    {
-      "name": "memoffset",
-      "version": "0.9.1",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "772e523da630871e710cc229f36282205713bba853d4d3f78e5a5d099bb3a814"
-    },
-    {
-      "name": "mime",
-      "version": "0.3.17",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "fdf8868865cb29fcdc57bf9385cf65b4c1ff7d28ee3f96a6f29a934cc1db2563"
     },
     {
       "name": "miniz_oxide",
@@ -1368,30 +548,6 @@
       "manifest_sha256": "290c7622a797623db3c35105061673a1231ee462e529fe717bde96b96ff49679"
     },
     {
-      "name": "muda",
-      "version": "0.20.0",
-      "declared_license": "Apache-2.0 OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "3125d3dd97c81eb086fed0dafb34b0e698c5fa2668950bed8e1249f627ffd3b5"
-    },
-    {
-      "name": "new_debug_unreachable",
-      "version": "1.0.6",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "c89bebeeaf164811c20eca172f592e26a1d21d8d91b3c9a367ad745015eb78e2"
-    },
-    {
-      "name": "num-conv",
-      "version": "0.2.2",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "ecd9eaa1fb85eb5c739bce95bf50387e018e3b3f0d109e97416111acbb190028"
-    },
-    {
       "name": "num-traits",
       "version": "0.2.19",
       "declared_license": "MIT OR Apache-2.0",
@@ -1408,92 +564,12 @@
       "manifest_sha256": "87e5b7ee438abdef12e46386e86370f54ad70cabdcf949556b9ef012a9da9587"
     },
     {
-      "name": "option-ext",
-      "version": "0.2.0",
-      "declared_license": "MPL-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "ecd67cb17a0586f1406b7d494ef93191ed8ebf149db46667a7778052d94e1e6c"
-    },
-    {
-      "name": "pango",
-      "version": "0.18.3",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "ee0cc1d60b5512b6725ea9c85d5d4d7de9d1ea66f0391b5b4c9c52edff23d18c"
-    },
-    {
-      "name": "pango-sys",
-      "version": "0.18.0",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "6312dc3b16a5eb11ca143daacaae00e29ffd1275e85f1680c0aaaa32198b9647"
-    },
-    {
-      "name": "parking_lot",
-      "version": "0.12.5",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "3a52d781dd42d10f8c2dd3336bb61c4beaa850b5d62ebe7580070b8d0a4e3b98"
-    },
-    {
-      "name": "parking_lot_core",
-      "version": "0.9.12",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "617b6fd7c1133961c993fd5baa560180d688f6d42f59b73da11fb90089a93ca7"
-    },
-    {
       "name": "percent-encoding",
       "version": "2.3.2",
       "declared_license": "MIT OR Apache-2.0",
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "e4ea043c47bbd5551fc5fcf8151eab94428b4be6f2337834a0f9020a4392fb19"
-    },
-    {
-      "name": "phf",
-      "version": "0.13.1",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "5bf09dcab55c8fb28fc1ac96beb1b75b595ea026373e2f92b70cc395394579b0"
-    },
-    {
-      "name": "phf_codegen",
-      "version": "0.13.1",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "e60b819dc0d390ddaaeaa0646b495e4aab3f4cf68b7bd158f928f18892eba2e7"
-    },
-    {
-      "name": "phf_generator",
-      "version": "0.13.1",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "cb36f4b88da746daff3dbf428941278844bfb848c9afb8c742a7f534c2cc9441"
-    },
-    {
-      "name": "phf_macros",
-      "version": "0.13.1",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "a197994797a8b6b345f1882f3639f95e3f363d2bf57eb4bb4d610b51079d58d0"
-    },
-    {
-      "name": "phf_shared",
-      "version": "0.13.1",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "3d20d918764d9c014251ee6c51c41275b075ef63cbf81ee138ef39ed485e807d"
     },
     {
       "name": "pin-project-lite",
@@ -1512,22 +588,6 @@
       "manifest_sha256": "26612dc6bbb8c045f4c91f95fc026b926e9adb942655dddfd21ffecf2595b70b"
     },
     {
-      "name": "plist",
-      "version": "1.10.1",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "a0fd3638f8e7d01450e50a45a6cf5d398585f98c51a5c051f924dfb2585d4f71"
-    },
-    {
-      "name": "png",
-      "version": "0.17.16",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "4005257603189350db6db75e67238a990f31ccbf0d2f54f24fc4877aea8b4b56"
-    },
-    {
       "name": "png",
       "version": "0.18.1",
       "declared_license": "MIT OR Apache-2.0",
@@ -1544,54 +604,6 @@
       "manifest_sha256": "62824fe5126abde181302cc0e4054ab6939355645ab8f12dd939ca1105604560"
     },
     {
-      "name": "powerfmt",
-      "version": "0.2.1",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "623e62724836792656467cabde148f04a3e4fefb5b86ae5e43195cb79a3fcdfb"
-    },
-    {
-      "name": "precomputed-hash",
-      "version": "0.1.1",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "594bc4437727edbf58c7cb9f88c3c1d80e89439dd4a505ef4771f9f344819386"
-    },
-    {
-      "name": "proc-macro-crate",
-      "version": "1.3.1",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "89b6a468c16c6c8d2e5fd40a90f22e582556c6316603f5a8dff0892a403a3bec"
-    },
-    {
-      "name": "proc-macro-crate",
-      "version": "2.0.2",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "3035e877d1ff25f682651494ac69adce20a481f869d98e9a75007156f9f13dd7"
-    },
-    {
-      "name": "proc-macro-error",
-      "version": "1.0.4",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "50db093e1a4617606939dfb1f098cb59babbea0d7b390e973a3ed6bb1406170d"
-    },
-    {
-      "name": "proc-macro-error-attr",
-      "version": "1.0.4",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "fbd3ce928441a0b43859bbbe36549f05e7a1ebfee62e5982710671a8f41de527"
-    },
-    {
       "name": "proc-macro2",
       "version": "1.0.107",
       "declared_license": "MIT OR Apache-2.0",
@@ -1606,14 +618,6 @@
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "9260684ebef37231391bd46c3aaa628fd034746ffba5154a5544791810382966"
-    },
-    {
-      "name": "quick-xml",
-      "version": "0.42.0",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "7a9450da7c60dfff82bd9cd89453607ed135ad87da11312567c6abe00fad9ea2"
     },
     {
       "name": "quinn",
@@ -1672,54 +676,6 @@
       "manifest_sha256": "7244a51b7bdf719aeecf8a06f6c65913d347bb0800373129ac41ea77cbadf655"
     },
     {
-      "name": "raw-window-handle",
-      "version": "0.6.2",
-      "declared_license": "MIT OR Apache-2.0 OR Zlib",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "16454e56cca25a5d66d5cfb070db6e3741138334e4f2546e9c5010e5221889f5"
-    },
-    {
-      "name": "ref-cast",
-      "version": "1.0.27",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "2fe32c6aa381f44c6e97e375ed646f2f81f7658847e98366ff869e54fde8db2d"
-    },
-    {
-      "name": "ref-cast-impl",
-      "version": "1.0.27",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "80f990055931f04350224af0a136795e42f1f79c47780ed0a94eb7bd2a129c33"
-    },
-    {
-      "name": "regex",
-      "version": "1.13.1",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "d6695aba00bda6017a25464bdf2c8e8c0d7e769389416d03d53de58cb62dc873"
-    },
-    {
-      "name": "regex-automata",
-      "version": "0.4.18",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "25d528e0bd6dd67c78462d3c7a426698b5d6e702052b25daf7599c0a211315b6"
-    },
-    {
-      "name": "regex-syntax",
-      "version": "0.8.11",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "10c3f14629c0900ac452dd6d55a62aab561bbabbdf5774a802c8d223933cfa3b"
-    },
-    {
       "name": "reqwest",
       "version": "0.12.28",
       "declared_license": "MIT OR Apache-2.0",
@@ -1750,14 +706,6 @@
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "7e6727beb038213a2aa02f90cbbfb1d6651a9fda56f241dd95110a0cb287efc9"
-    },
-    {
-      "name": "rustc_version",
-      "version": "0.4.1",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "c7d1d07fcb4f604eac7c2f9ad1262f93c81f2e45c6be6031de2d83da5ab59ccb"
     },
     {
       "name": "rustls",
@@ -1792,84 +740,12 @@
       "manifest_sha256": "410de3eae58a75b9d2558d0a4e3ed43c2c8317781ffbd30a7cbe4aebaa833e1a"
     },
     {
-      "name": "same-file",
-      "version": "1.0.6",
-      "declared_license": "Unlicense/MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "991f8df8fa5a259801900a56908cf21a66c5cf7b238bc81ba9bdf348e233252e"
-    },
-    {
-      "name": "schemars",
-      "version": "0.8.22",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "0970d9e29451e8a6f865661e5bcf0b01e0b45292e92f0a868c14f44334e6a747"
-    },
-    {
-      "name": "schemars",
-      "version": "0.9.0",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "3195a3f35777732b521985594f186b287faac1b958948db27e4d9fff251562c9"
-    },
-    {
-      "name": "schemars",
-      "version": "1.2.2",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "72e6395009b8393b5d1063333154dd421a58bb91cbbecaf0dde5320074c6c81e"
-    },
-    {
-      "name": "schemars_derive",
-      "version": "0.8.22",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "eaa448939363def8789f965a7361ffaaecc6e4d7c31582affdc783f0bdd19f0c"
-    },
-    {
-      "name": "scopeguard",
-      "version": "1.2.0",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "68899251551903e2e1ba03c927f12e4c19fc8a15e8bd3756610f53f5ec075b48"
-    },
-    {
-      "name": "selectors",
-      "version": "0.38.0",
-      "declared_license": "MPL-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "83630f5e117638281303f757127dfffc3f621c8d2ff03f99ff7f7589748bacd8"
-    },
-    {
-      "name": "semver",
-      "version": "1.0.28",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "cf7fb84578260eec81ce5af4bdb176ec590d45fdcb78f06710f0aa13e3078761"
-    },
-    {
       "name": "serde",
       "version": "1.0.229",
       "declared_license": "MIT OR Apache-2.0",
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "6883caefd46e86eb15d22d3a6d274ad304c5e7934ab70eb58d81b7c4a29ef9db"
-    },
-    {
-      "name": "serde-untagged",
-      "version": "0.1.9",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "e9cd67ae523176b6649a82016a61388e1797d2edc970895779a863673c800832"
     },
     {
       "name": "serde_core",
@@ -1888,14 +764,6 @@
       "manifest_sha256": "d2581160ffa61baa386f882e08b0db20051dc3c782a82268d6473998b61c926e"
     },
     {
-      "name": "serde_derive_internals",
-      "version": "0.29.1",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "549bf5ecb48f1d6123c3388636ff8761aa9809f0a145a2742c7dec9ba7ff6fd7"
-    },
-    {
       "name": "serde_json",
       "version": "1.0.151",
       "declared_license": "MIT OR Apache-2.0",
@@ -1904,76 +772,12 @@
       "manifest_sha256": "00b920255c320a278bf25b962b491263a19d8c90e12e4a91c1d823db71eabb2f"
     },
     {
-      "name": "serde_repr",
-      "version": "0.1.21",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "dfa3951971fcf5409988c1be9dcd45848022a7c8aa4aac683fe8200511f798d5"
-    },
-    {
-      "name": "serde_spanned",
-      "version": "0.6.9",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "010fa9474b150d28d8a8a7d05305cf74a490959ed5a682ff929cb0da8b641830"
-    },
-    {
-      "name": "serde_spanned",
-      "version": "1.1.2",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "4440de0fa3bc67232703561f79dc2d6011c945b2a785422676608e4c0f86c5e9"
-    },
-    {
       "name": "serde_urlencoded",
       "version": "0.7.1",
       "declared_license": "MIT/Apache-2.0",
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "776416273e0e2004aaf8869df552bd0ff39858184730540604dad69e4dd17873"
-    },
-    {
-      "name": "serde_with",
-      "version": "3.24.0",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "ec3188653ce42a7090c697617d67150c1dd141fb525e48d21774fc3883a0bd69"
-    },
-    {
-      "name": "serde_with_macros",
-      "version": "3.24.0",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "bb5b793a9959bc021f874ff3d97775ef4d9c0159c75c5423e6c291e505fba116"
-    },
-    {
-      "name": "serialize-to-javascript",
-      "version": "0.1.2",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "801ca3e226c6f79cb17f7756b2da15baec85f8e387be67262ae688f3cc2d9741"
-    },
-    {
-      "name": "serialize-to-javascript-impl",
-      "version": "0.1.2",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "b0cc7cca5853379b6fbca35eebe18f7c0559d773594feca4fa283f486ea54e69"
-    },
-    {
-      "name": "servo_arc",
-      "version": "0.4.3",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "9ab5a069f46a8d0122c464cf007abe362a3212e82ccfa1afd9dab3d969bf85a9"
     },
     {
       "name": "sha2",
@@ -2000,14 +804,6 @@
       "manifest_sha256": "6981052c018f374476e9dd4186c0df3f4f5f0108a6c6b627409a2644b06e925b"
     },
     {
-      "name": "siphasher",
-      "version": "1.0.4",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "9bb292607e9e7e24505707b1a8ddde8604040a690b5b7812b2f507ba24be1fb3"
-    },
-    {
       "name": "slab",
       "version": "0.4.12",
       "declared_license": "MIT",
@@ -2032,22 +828,6 @@
       "manifest_sha256": "e66848b959431828ed8acf12d5232c586bb6fe044f55d6f14ab7705ea3fff7a4"
     },
     {
-      "name": "soup3",
-      "version": "0.5.0",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "2244d3a01164eac1fc2284eb7b47888f315ec33657487161057afe233542612b"
-    },
-    {
-      "name": "soup3-sys",
-      "version": "0.5.0",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "a68ca7be4499eb35819d42a315b056b641ad6bc44c5f2a554f61317ed64b10b1"
-    },
-    {
       "name": "stable_deref_trait",
       "version": "1.2.1",
       "declared_license": "MIT OR Apache-2.0",
@@ -2056,52 +836,12 @@
       "manifest_sha256": "5cddd84a243940e60e772ecba2f05b28b00cbd825d341d9e0b0881dcae7847dc"
     },
     {
-      "name": "string_cache",
-      "version": "0.9.0",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "2f06f8d13779109f38bd823d209a9721570a9faef2267a44121bc67e6fa5ede7"
-    },
-    {
-      "name": "string_cache_codegen",
-      "version": "0.6.1",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "d91dfd12ed48ccd50b1741f654212421e59907aca5ed443a44bb69e66bd66ccb"
-    },
-    {
-      "name": "strsim",
-      "version": "0.11.1",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "e74cc8f9ab1f8680c26aebab519e3fbda7521eebd1e8fdcebdfc2e1bf138a875"
-    },
-    {
       "name": "subtle",
       "version": "2.6.1",
       "declared_license": "BSD-3-Clause",
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "a3b9aefa358b0cd742de62e880ea080414ead838847a95892acaa58575dfc4cf"
-    },
-    {
-      "name": "syn",
-      "version": "1.0.109",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "139a7e42e4c95f9730d4dfe05dd5e09ee59f713eacc310921a61d9fdfc0bdce0"
-    },
-    {
-      "name": "syn",
-      "version": "2.0.119",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "da8b83ac2c66a7b404dc55d88ae42592f70714823251f51b620ae349b246a18f"
     },
     {
       "name": "syn",
@@ -2128,110 +868,6 @@
       "manifest_sha256": "dd0a548424e191ce36d03a6cc7b91fffe22b80fac2c7e4896b5ef6909f5ce51d"
     },
     {
-      "name": "system-deps",
-      "version": "6.2.2",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "4df0ee5d0f1b4c41ba7ba7640a979a7d99084ba31091ea319b1ebe6ff688271c"
-    },
-    {
-      "name": "tao",
-      "version": "0.37.1",
-      "declared_license": "Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "198ae9a802ced9fcf7c1325bf36d89410a05530fd78219cc953195bb058f2460"
-    },
-    {
-      "name": "target-lexicon",
-      "version": "0.12.16",
-      "declared_license": "Apache-2.0 WITH LLVM-exception",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "3c9fd7a63081817e19c794c9c703069714f3a19b5d0636d992d3b3157738d094"
-    },
-    {
-      "name": "tauri",
-      "version": "2.12.2",
-      "declared_license": "Apache-2.0 OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "7a7c42d96dee1795750d2729dcc1072c38de4b452a335979e325288f888d206a"
-    },
-    {
-      "name": "tauri-build",
-      "version": "2.7.1",
-      "declared_license": "Apache-2.0 OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "95c8fa5daf33079c3087ab67dfe17a76c82448dc4f67b0199181ea991d693941"
-    },
-    {
-      "name": "tauri-codegen",
-      "version": "2.7.1",
-      "declared_license": "Apache-2.0 OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "bef33acf18839a92fa44d3e9b429ce8a624c0739c883f70231c33dab31cb4c59"
-    },
-    {
-      "name": "tauri-macros",
-      "version": "2.7.1",
-      "declared_license": "Apache-2.0 OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "f08aa479b3cdbbdd1964e905c79ac8efe7b3c852f207d9c2fd6201c91c986825"
-    },
-    {
-      "name": "tauri-runtime",
-      "version": "2.12.1",
-      "declared_license": "Apache-2.0 OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "5b40d140e8cfb9683034b9a9eb5750b7e73dbcfccdb9136e1bc9bbc7280987a0"
-    },
-    {
-      "name": "tauri-runtime-wry",
-      "version": "2.12.1",
-      "declared_license": "Apache-2.0 OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "6a735daedfe2acc408fb6ece2affc1caaec024ba6d72385fdd5ffeabc04c30f4"
-    },
-    {
-      "name": "tauri-utils",
-      "version": "2.10.1",
-      "declared_license": "Apache-2.0 OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "2b702a85c161953d17609fb66dc607ab15170ac8488e287331bd6be763f76f9d"
-    },
-    {
-      "name": "tauri-winres",
-      "version": "0.3.6",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "42673c63fd8bfe3ae77d7085995920c3b4ce8b98e45b2b93e8a31effe15642ed"
-    },
-    {
-      "name": "tendril",
-      "version": "0.5.1",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "beec6d4748444afbbfaef9115641a339628edf850c81e511f76370fa9806326b"
-    },
-    {
-      "name": "thiserror",
-      "version": "1.0.69",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "d169d8e8b0ec46a191410fbaa6bac609204a411d770a22cb7afbaf71facef6a9"
-    },
-    {
       "name": "thiserror",
       "version": "2.0.21",
       "declared_license": "MIT OR Apache-2.0",
@@ -2241,43 +877,11 @@
     },
     {
       "name": "thiserror-impl",
-      "version": "1.0.69",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "bffd948b1f0555744e242e035597a6c706a4f795986e2650a4bb193df5bf840d"
-    },
-    {
-      "name": "thiserror-impl",
       "version": "2.0.21",
       "declared_license": "MIT OR Apache-2.0",
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "cc5e3660d65270da1302d5b24cbefb50b4993b258d344a9ac9b4b69a612aa27f"
-    },
-    {
-      "name": "time",
-      "version": "0.3.55",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "cc10e8f4bdbda88efd94e5df3636c909a12df9780d198e41b75acab3ba25045a"
-    },
-    {
-      "name": "time-core",
-      "version": "0.1.9",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "e4fcb8945ac8299fa6ece980320f557d1f1b32f9281e4dc9d047c87bc81fb41e"
-    },
-    {
-      "name": "time-macros",
-      "version": "0.2.32",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "26d08e95ebfc19a4f74668251de04bac0856597126a2db21d153f5962459e856"
     },
     {
       "name": "tinystr",
@@ -2328,70 +932,6 @@
       "manifest_sha256": "5764e31b13ee78f6682505971b022caba784b79e6c458d9b95e0f089a6fb6bda"
     },
     {
-      "name": "toml",
-      "version": "0.8.2",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "081371044e888bcf0874e977d1210198b26e4c9005069ba0c95b086e4f7a7422"
-    },
-    {
-      "name": "toml",
-      "version": "1.1.8+spec-1.1.0",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "a320612e67568b615f2ff904d37e546ec4e5485cc340f3960f13d92529608da2"
-    },
-    {
-      "name": "toml_datetime",
-      "version": "0.6.3",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "7e8cbd06751b38d4b5dca68568b472f845f6e61d2d93402b242fca07a71b74d8"
-    },
-    {
-      "name": "toml_datetime",
-      "version": "1.1.2+spec-1.1.0",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "02085053b825e43bde98e113bdf869c2a1317a865e5808d276ed3daeb5da9cf8"
-    },
-    {
-      "name": "toml_edit",
-      "version": "0.19.15",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "ef86b549c9ede24848b38bf2f683ae1c90c43e04da97d29c78a7479c3b020d82"
-    },
-    {
-      "name": "toml_edit",
-      "version": "0.20.2",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "1bd8306deb9aa94d85fc9668dcdd52f26fa20fe45d43d345b0182a535d95dbc0"
-    },
-    {
-      "name": "toml_parser",
-      "version": "1.1.5+spec-1.1.0",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "d0e8ff64feee54087ec8e3b5a538eefe0330f7c09e30ce09cead91d0a49b6fa6"
-    },
-    {
-      "name": "toml_writer",
-      "version": "1.1.3+spec-1.1.0",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "996dbddfe3e93e03a0173c12b2ec72293fa48db08bb46f3982bc1af57ac31d37"
-    },
-    {
       "name": "tower",
       "version": "0.5.3",
       "declared_license": "MIT",
@@ -2440,28 +980,12 @@
       "manifest_sha256": "610cf318865f1d349164f4420b53b49b2b3662b6938c2e730873371eb92e050e"
     },
     {
-      "name": "tray-icon",
-      "version": "0.25.1",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "072c36b82748f750781ec50bb7a367a30c2cd738a268dbf8db4c1039c09ad1ee"
-    },
-    {
       "name": "try-lock",
       "version": "0.2.5",
       "declared_license": "MIT",
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "b929e378a4dd54a76870264bb0b25d059c8a12ec1dda78a8017d7dbba96260fc"
-    },
-    {
-      "name": "typeid",
-      "version": "1.0.3",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "ab161da097e295a92d42ff950c37ab7d9e36db684fd3935dec283a1922adc802"
     },
     {
       "name": "typenum",
@@ -2496,28 +1020,12 @@
       "manifest_sha256": "7003e5562b5ab8454b9d78376303151af79011f5dd684c1891e0f46bc9112016"
     },
     {
-      "name": "urlpattern",
-      "version": "0.6.0",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "7e87cbff731a3807ebe6cd20283af40b51b8b55954bb13e74b9317a31e86a5f7"
-    },
-    {
       "name": "utf8_iter",
       "version": "1.0.4",
       "declared_license": "Apache-2.0 OR MIT",
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "df82c17a094e56a7c66d9aba1f68a1c3647518694c25326f09c5634a9012f21e"
-    },
-    {
-      "name": "uuid",
-      "version": "1.28.0",
-      "declared_license": "Apache-2.0 OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "04a485f945867c24db0ccf2fa3429f69b7a5eb9ec809c959067de4cf9f34a078"
     },
     {
       "name": "vcpkg",
@@ -2528,28 +1036,12 @@
       "manifest_sha256": "033f71986b9ec8b8d1fcef7fa8c2c02abafb5655e10b1bbe405b9465e80108b4"
     },
     {
-      "name": "version-compare",
-      "version": "0.2.1",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "2f85f557b31c4fa3a232317843adda223d603662217f19401278b74924370b1f"
-    },
-    {
       "name": "version_check",
       "version": "0.9.5",
       "declared_license": "MIT/Apache-2.0",
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "399ea74400a173c02eabe91cb9487d0cf351117857a5d2ebc6231f0efde67681"
-    },
-    {
-      "name": "walkdir",
-      "version": "2.5.0",
-      "declared_license": "Unlicense/MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "425547c73a8eae93c39110869fd5ecac3a99a984c715ad7ab1d6a40b7efb0ee5"
     },
     {
       "name": "want",
@@ -2560,38 +1052,6 @@
       "manifest_sha256": "0c927cd8eafad73bbcbedd78694f629ee836e04fbd090b94af0366125b0188ed"
     },
     {
-      "name": "web-time",
-      "version": "1.1.0",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "9198de3124f782282d83fb54569440c3ccd660fe02a291376a1f935d6563ea9d"
-    },
-    {
-      "name": "web_atoms",
-      "version": "0.2.6",
-      "declared_license": "MIT OR Apache-2.0",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "4a8ed4e4c1fe5977a0a879099fbb3a2754821dabe9d14c83728847de0c8a7226"
-    },
-    {
-      "name": "webkit2gtk",
-      "version": "2.0.2",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "f22fa00693fc7db89921417b8fd9bfac08cae8b4649f0f942055996b3194e47d"
-    },
-    {
-      "name": "webkit2gtk-sys",
-      "version": "2.0.2",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "df606562f1939bb47f616e177193830cafbb4877d277ff3c8b207d906bf9387c"
-    },
-    {
       "name": "webpki-roots",
       "version": "1.0.10",
       "declared_license": "CDLA-Permissive-2.0",
@@ -2600,52 +1060,12 @@
       "manifest_sha256": "de646fd479c785c735b30fa970d95d0b883688b9edc817aed5e6a6a3eac39013"
     },
     {
-      "name": "winnow",
-      "version": "0.5.40",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "0b54ff8842b3e032518e982b7c624f648832d6cf280bc5e8a3fbdadfc5a73408"
-    },
-    {
-      "name": "winnow",
-      "version": "1.0.4",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "cff392f2e5af8a662aed09551f50bbe74eafa5a53dc051c62add73ea82a3cab0"
-    },
-    {
       "name": "writeable",
       "version": "0.6.4",
       "declared_license": "Unicode-3.0",
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "fb3b4d69110d0714243299545a6c3fb79c714673b7279768c0bd8227c4c2a6ee"
-    },
-    {
-      "name": "wry",
-      "version": "0.57.0",
-      "declared_license": "Apache-2.0 OR MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "e67fe2036ffcbe811b4c682181efc8a8005ee51ab5b5f254d51639d00a8ee4fb"
-    },
-    {
-      "name": "x11",
-      "version": "2.21.0",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "5cda06af607265aa8a7a9d99d9e40c1bb0674da0d1cc9c4c494d9068adb46186"
-    },
-    {
-      "name": "x11-dl",
-      "version": "2.21.0",
-      "declared_license": "MIT",
-      "license_file_present": false,
-      "license_file_sha256": null,
-      "manifest_sha256": "050489fe79382bf918203cc32e7c5684e8298989ce7420ffa4221c59bd93176c"
     },
     {
       "name": "yoke",
@@ -2969,123 +1389,6 @@
       "manifest_sha256": "c12c58f945517825eb264fdb22474d5fbdcdb5be924e9ce0a22089ae9a1d6824",
       "dev": true,
       "optional": false
-    },
-    {
-      "name": "@tauri-apps/api",
-      "version": "2.12.2",
-      "declared_license": "Apache-2.0 OR MIT",
-      "evidence": "installed-package-manifest",
-      "manifest_sha256": "076234ae3c8acdc611eba40b26e188478e8b4699c6552d006508b7717855ffbd",
-      "dev": false,
-      "optional": false
-    },
-    {
-      "name": "@tauri-apps/cli",
-      "version": "2.12.1",
-      "declared_license": "Apache-2.0 OR MIT",
-      "evidence": "installed-package-manifest",
-      "manifest_sha256": "acec10d8737125057607f1fc8456feedfae7d28391919ed5f7541178afb25b65",
-      "dev": true,
-      "optional": false
-    },
-    {
-      "name": "@tauri-apps/cli-darwin-arm64",
-      "version": "2.12.1",
-      "declared_license": "Apache-2.0 OR MIT",
-      "evidence": "lock-only",
-      "manifest_sha256": null,
-      "dev": true,
-      "optional": true
-    },
-    {
-      "name": "@tauri-apps/cli-darwin-x64",
-      "version": "2.12.1",
-      "declared_license": "Apache-2.0 OR MIT",
-      "evidence": "lock-only",
-      "manifest_sha256": null,
-      "dev": true,
-      "optional": true
-    },
-    {
-      "name": "@tauri-apps/cli-linux-arm-gnueabihf",
-      "version": "2.12.1",
-      "declared_license": "Apache-2.0 OR MIT",
-      "evidence": "lock-only",
-      "manifest_sha256": null,
-      "dev": true,
-      "optional": true
-    },
-    {
-      "name": "@tauri-apps/cli-linux-arm64-gnu",
-      "version": "2.12.1",
-      "declared_license": "Apache-2.0 OR MIT",
-      "evidence": "lock-only",
-      "manifest_sha256": null,
-      "dev": true,
-      "optional": true
-    },
-    {
-      "name": "@tauri-apps/cli-linux-arm64-musl",
-      "version": "2.12.1",
-      "declared_license": "Apache-2.0 OR MIT",
-      "evidence": "lock-only",
-      "manifest_sha256": null,
-      "dev": true,
-      "optional": true
-    },
-    {
-      "name": "@tauri-apps/cli-linux-riscv64-gnu",
-      "version": "2.12.1",
-      "declared_license": "Apache-2.0 OR MIT",
-      "evidence": "lock-only",
-      "manifest_sha256": null,
-      "dev": true,
-      "optional": true
-    },
-    {
-      "name": "@tauri-apps/cli-linux-x64-gnu",
-      "version": "2.12.1",
-      "declared_license": "Apache-2.0 OR MIT",
-      "evidence": "installed-package-manifest",
-      "manifest_sha256": "1bf722da3cb6dce868fb266403d8d0427ce63b9af988ae4381b87d59daa4213e",
-      "dev": true,
-      "optional": true
-    },
-    {
-      "name": "@tauri-apps/cli-linux-x64-musl",
-      "version": "2.12.1",
-      "declared_license": "Apache-2.0 OR MIT",
-      "evidence": "lock-only",
-      "manifest_sha256": null,
-      "dev": true,
-      "optional": true
-    },
-    {
-      "name": "@tauri-apps/cli-win32-arm64-msvc",
-      "version": "2.12.1",
-      "declared_license": "Apache-2.0 OR MIT",
-      "evidence": "lock-only",
-      "manifest_sha256": null,
-      "dev": true,
-      "optional": true
-    },
-    {
-      "name": "@tauri-apps/cli-win32-ia32-msvc",
-      "version": "2.12.1",
-      "declared_license": "Apache-2.0 OR MIT",
-      "evidence": "lock-only",
-      "manifest_sha256": null,
-      "dev": true,
-      "optional": true
-    },
-    {
-      "name": "@tauri-apps/cli-win32-x64-msvc",
-      "version": "2.12.1",
-      "declared_license": "Apache-2.0 OR MIT",
-      "evidence": "lock-only",
-      "manifest_sha256": null,
-      "dev": true,
-      "optional": true
     },
     {
       "name": "@types/estree",

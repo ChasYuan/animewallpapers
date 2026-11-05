@@ -8,7 +8,7 @@
 
 结构化aggregateScore生成score:min..max／score:min..／score:..max，相等生成score:value；包含／排除、分级、分页及排序共用已有查询生成器。真实API及网页解析后边界校验，越界报score_contract，不静默过滤真实响应；离线仅在既有样本上筛选，边界包含端点。
 
-匿名HTTPS直读[官方速查表](https://yande.re/help/cheatsheet)200，固定目标、禁重定向、Safe／limit=3／2MiB上限。API与网页各闭区间两页、最低100、最高5、相等极大值及负区间，总计12条200。独立核验分数边界，HTML仅解析独立JSON数据，不执行远端脚本。[脱敏证据](score-range-source-2026-10-11.json)保留公开ID／分数／分级；[API样本](../../src-tauri/fixtures/yandere-score-range.json)为3条／8个公开字段，无原始网页、账号或完整响应。
+匿名HTTPS直读[官方速查表](https://yande.re/help/cheatsheet)200，固定目标、禁重定向、Safe／limit=3／2MiB上限。API与网页各闭区间两页、最低100、最高5、相等极大值及负区间，总计12条200。独立核验分数边界，HTML仅解析独立JSON数据，不执行远端脚本。[脱敏证据](score-range-source-2026-10-11.json)保留公开ID／分数／分级；[API样本](../../backend/fixtures/yandere-score-range.json)为3条／8个公开字段，无原始网页、账号或完整响应。
 
 | 查询 | API／网页观察 |
 | --- | --- |

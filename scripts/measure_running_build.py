@@ -13,7 +13,7 @@ from measure_backup_scale import artifact, sha, RUNTIME
 from measure_instance import stop
 from package_trial import running_build_information, ROOT
 
-SOURCES=('src-tauri/src/build_identity.rs','src-tauri/src/lib.rs','src-tauri/src/main.rs',
+SOURCES=('backend/src/build_identity.rs','backend/src/lib.rs','backend/src/main.rs',
          'src/App.svelte','src/lib/build-identity.ts','src/lib/text.ts','src/app.css',
          'scripts/webview-running-build.js','scripts/measure_running_build.py',
          'scripts/package_trial.py','scripts/package_trial_test.py')

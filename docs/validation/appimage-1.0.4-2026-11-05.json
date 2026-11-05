@@ -1,0 +1,27 @@
+{
+  "date": "2026-11-05",
+  "title": "1.0.4 AppImage提交、私有发布与旧产物清理",
+  "status": "local_preflight_complete_publication_preparing",
+  "authorization": "用户明确要求提交并发布1.0.4 AppImage，删除过往旧release及占用空间的无效文件。既有私有仓库可见性不变。",
+  "implementation": [
+    "固定官方appimagetool与type2-runtime版本／SHA-256，下载只进入项目目录，不安装宿主工具",
+    "统一Electron目录封装为AppImage，普通Release worker保留f25043be；默认评分仍需原审阅／确认",
+    "提取核对完整文件集／SHA、运行时可执行段、布局与真实worker身份；目录统一0755，未禁用沙箱",
+    "原封装工具临时目录0700导致首轮权限警告，已修复并复验；固定提交源码归档顶层名变化，核对23个文件内容完全一致后绑定当前归档摘要",
+    "GitHub连接器有仓库写权限但无Release附件上传；浏览器受Work设置禁用。准备仅目标分支触发的Actions发布，草稿附件逐项SHA验证后才发布；不改变仓库可见性"
+  ],
+  "checks": {
+    "offline_groups": 19,
+    "new_packaging_tests": 4,
+    "yaml": "parsed",
+    "local_gui": "not_run",
+    "live_account_writes": 0,
+    "source_requests": 0
+  },
+  "limits": [
+    "CachyOS/KDE/Linux x86_64优先；新GUI／真实钱包重启／CPU/PSS未新增验收，不外推旧包Ubuntu基线",
+    "保留业务库、profile、凭据、外部下载与历史文本证据；仅清理旧程序包、源码快照和可重建缓存",
+    "远端原有Release列表为空；不能将本地清理记作删除远端Release",
+    "待Actions最终产物与Release元数据实际核对后再记录发布完成"
+  ]
+}

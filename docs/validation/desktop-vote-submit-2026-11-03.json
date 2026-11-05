@@ -1,0 +1,132 @@
+{
+  "date": "2026-11-03",
+  "title": "统一Electron网页评分确认、未评分控件证明与未知恢复",
+  "scope": "D5源码与离线管道切片；两站真实控件／账号写回和普通GUI待验，D3持久登录未完成",
+  "implementation": [
+    "原详情和审阅面板接get_account_vote_availability及confirm_account_vote，复用原AccountReader单次审阅、5分钟期限、身份／代次及AccountCollections持久队列，不新增同步状态机。",
+    "Rust在原持久入队和基准复核后再次核对本站身份，通过私有管道发送固定图片、基准及目标0至3；响应必须匹配站点／URL／请求ID／完整动作，动作回执不能携带DOM。",
+    "旧K宿主已有星级校验提取到共用browser_role，统一宿主与旧入口复用。固定本站详情、唯一图片／评分根、四个连续0至3控件、当前基准及href校验；每请求最多点击一次，不构造API、调用页面函数或读取Cookie。",
+    "控件外观回执仅表示可继续读取；原同步协调器随后重新加载详情、前后核对稳定身份及个人评分，权威读回后才确认。丢回执、取消、窗口关闭及进程中断保留未知，不自动重发。",
+    "只读DOM投影增加有限控件状态，Rust同时校验图片、votes映射与控件一致性。缺映射本身保持未知；完整0分控件加缺映射、前后身份一致才确认未评分。重复、矛盾、错图及越界证据拒绝。"
+  ],
+  "automated_cases": [
+    "真实worker配合双站合成网页：同ID独立0→3→2→1→0，每次一次动作、重新详情读回、审阅不可重用、队列已确认记录及本地收藏不变。",
+    "丢回执：模拟源站已改变但传输报网络错误，持久unknown；重启身份为空，明确登录后只读核验确认，不重发。基准被外部改变时返回冲突且不点击。",
+    "提交取消：当前动作已进入时取消保留unknown，另一站可完成；之后显式只读核验目标并确认，不自动重试。",
+    "网页角色替身：固定动作字段、范围、站点、ID及路由拒绝；一次点击及等待、基准变化拒绝、取消／迟到不重发。",
+    "共享控件与实际投影脚本的VM回放：双站0分只读证明不点击、基准不符不点击、同分不重复点击；损坏控件不生成0分证明。旧K宿主兼容测试通过。",
+    "Rust有限动作回执：缺动作／错误基准／额外DOM不能完成待处理动作；精确空回执才完成。原身份、取消、审阅过期及队列故障回归继续覆盖。"
+  ],
+  "checks": {
+    "frontend_tools": {
+      "result": "完整20组通过，0失败；svelte-check 0 errors / 0 warnings。最后补充投影脚本VM测试及确认等待预算断言后定向复验。",
+      "log": ".tools/desktop-vote-submit-offline.log"
+    },
+    "worker": {
+      "result": "77 passed / 0 skipped / 0 failed，实际默认debug worker配合合成DOM及宿主替身",
+      "log": ".tools/desktop-vote-submit-worker.log"
+    },
+    "webpage_roles": {
+      "result": "25 passed / 0 skipped / 0 failed",
+      "log": ".tools/desktop-vote-submit-webpages.log"
+    },
+    "legacy_host_js": {
+      "result": "20 passed / 0 skipped / 0 failed",
+      "log": ".tools/desktop-vote-submit-legacy-js.log"
+    },
+    "rust_default": {
+      "result": "808 passed / 16 ignored / 0 failed",
+      "log": ".tools/desktop-vote-submit-rust.log"
+    },
+    "fmt": {
+      "result": "fmt --check通过",
+      "log": ".tools/desktop-vote-submit-fmt.log"
+    },
+    "clippy": {
+      "result": "all-targets / all-features / -D warnings通过；保留既有vendor/glib依赖警告",
+      "log": ".tools/desktop-vote-submit-clippy.log"
+    },
+    "rust_all_features": {
+      "result": "848 passed / 16 ignored / 0 failed",
+      "log": ".tools/desktop-vote-submit-rust-all.log"
+    },
+    "final_pipeline": {
+      "result": "最终默认配置debug worker：4项撤权文件、77项worker／宿主、25项网页角色通过，0失败／忽略；包含最终确认等待预算断言与投影脚本回放",
+      "log": ".tools/desktop-vote-submit-final-pipeline.log"
+    },
+    "debug_build": {
+      "result": "原Svelte界面、默认配置debug worker及完整构建清单通过；loadLayout身份校验通过；不是普通Release或GUI运行验收",
+      "log": ".tools/desktop-vote-submit-debug.log"
+    }
+  },
+  "limits": [
+    "新增写回与0分证据均为合成回放，没有对真实账号执行写回；不能外推为两站当前部署契约或普通GUI通过。旧K已授权单图3→2→3不扩大为新框架或其他图片授权。",
+    "本轮尝试读取Moebooru上游模板失败；共用实现依据既有K控件代码和有限历史证据，未据此声称yande.re部署已验证。不以猜测、宽松解析或业务API兜底处理变化。",
+    "工具桌面／沙箱条件未变，没有关闭沙箱或重复启动受限GUI；短时资源、新框架控件实际交互、分级／账号切换真实路径仍待验。",
+    "持久会话仍未开放，正常重启须重新登录；此前持久撤权记录与内存分区策略保持有效。本轮不触及账号凭据、Cookie、用户真实数据或旧候选。",
+    "没有新增依赖、系统安装、普通Release、AppImage、提交、推送或发布。新源码仅形成debug入口，不更新独立随包候选。"
+  ],
+  "checkpoint": ".tools/snapshots/2026-11-03-desktop-vote-submit",
+  "identities": {
+    "backend/src/desktop.rs": {
+      "bytes": 73593,
+      "sha256": "56b5b4ceb015016e3e6a31e648c85423a0789c6f97f216cf79e6fcf20de55288"
+    },
+    "backend/src/desktop/webpages.rs": {
+      "bytes": 18570,
+      "sha256": "a2c1509ef5928b2f1daa461588d8934724bb4e2657e30ae4d825e33ec610b42e"
+    },
+    "backend/src/providers/account_read/vote.rs": {
+      "bytes": 44153,
+      "sha256": "c6aa3212909c85d7d08e0a051d12ac1a50a792a709f37fe1d00f173fa93552dc"
+    },
+    "backend/src/providers/webpage_account.rs": {
+      "bytes": 15355,
+      "sha256": "94fc8926da1ffc1d4d741f0b95c0f83aeffb0dc177e6d19775d2ed0a5d349457"
+    },
+    "backend/src/site_access/browser_role.cjs": {
+      "bytes": 6039,
+      "sha256": "f86181db4dd7c8ff51e7c9ae39f42264b2b08c321375a3ca004fe52f5a56e113"
+    },
+    "backend/src/site_access/electron_host.cjs": {
+      "bytes": 14461,
+      "sha256": "f1aebb585cb08d5f048eec29b7146a6cfb4366d3b07ff591eb352f650f663f02"
+    },
+    "backend/src/site_access/webpage_snapshot.js": {
+      "bytes": 7019,
+      "sha256": "f4b3e7863fef2e5f2cec211c8097ee5e0197bdab672e7d10616122935878a33f"
+    },
+    "desktop/webpages.cjs": {
+      "bytes": 14412,
+      "sha256": "875a0f6516254644f53b2e82466a72e1375bdf0a58706587678d0fa6d938ae2e"
+    },
+    "desktop/worker.cjs": {
+      "bytes": 9850,
+      "sha256": "d91c7731cecd65a8c979b7fee43d4e8226d799ec8337a64d670d14bf4aa791ea"
+    },
+    "desktop/preload.cjs": {
+      "bytes": 3590,
+      "sha256": "f11098c7ba2a68887564df9a782ca2d675adaf8789ff4c08c0f041f73c09f317"
+    },
+    "desktop/protocol.json": {
+      "bytes": 444,
+      "sha256": "ca05e4251e3541883b5aeaa013873906a47cafac50c7a110ad6ba4424a17058d"
+    },
+    "src/lib/text.ts": {
+      "bytes": 77717,
+      "sha256": "e85129aec8c0576ffee1b179df83dfe7f1f4889611d3d5a6cf22bde047d1c0f1"
+    },
+    "scripts/desktop-worker.test.cjs": {
+      "bytes": 169150,
+      "sha256": "4a736ee92945c63dfaa502bf69ee76c7b4166e347a525ce1b1be9fb7bdf79afb"
+    },
+    "scripts/desktop-webpages.test.cjs": {
+      "bytes": 29920,
+      "sha256": "d32cf540dd3c6cb274f23cfa4753dcd7a78d12dc5de07fe72c61c740adcbbb48"
+    },
+    "scripts/konachan-native-host.test.mjs": {
+      "bytes": 18647,
+      "sha256": "7b10287c0d0c2ffd256a79f519532134eea02dc74cac6b43e60213299eb888a2"
+    }
+  }
+}

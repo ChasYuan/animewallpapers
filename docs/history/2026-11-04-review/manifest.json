@@ -1,0 +1,30 @@
+{
+  "date": "2026-11-04",
+  "scope": "文档审视前工作区原文；不代表提交或产品源码身份",
+  "files": [
+    {
+      "source": "STATUS.md",
+      "archive": "STATUS.md.before-review.md.txt",
+      "bytes": 27242,
+      "sha256": "c6c3a4cf6a2b54f97d5846d28b3b4f46981eed28374b2a8682734000de19f03f"
+    },
+    {
+      "source": "TODO.md",
+      "archive": "TODO.md.before-review.md.txt",
+      "bytes": 14857,
+      "sha256": "a86a606e8bcb270e2b26e86edba9318db04138d86229c0921ffc7a821ffcc372"
+    },
+    {
+      "source": "AGENTS.md",
+      "archive": "AGENTS.md.before-review.md.txt",
+      "bytes": 20715,
+      "sha256": "8d0e9d5f067391b92d259fa16e2e65d69285161ed65b1cd9a8494cb063871602"
+    },
+    {
+      "source": "docs/DEVELOPMENT.md",
+      "archive": "docs__DEVELOPMENT.md.before-review.md.txt",
+      "bytes": 43496,
+      "sha256": "fc41879204ced49a97f04722f3169310f3fd0a0b60768f0be3cdaa9ad67df7d8"
+    }
+  ]
+}

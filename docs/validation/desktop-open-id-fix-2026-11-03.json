@@ -1,0 +1,136 @@
+{
+  "date": "2026-11-03",
+  "title": "修复Electron响应式参数克隆失败与未加载列表时按ID重开取消",
+  "status": "manual_reported_main_open_vote_passed_restored_zero",
+  "reported": {
+    "candidate": "c8b8b4bc",
+    "postId": 1271998,
+    "error": "请求已被新的查询替代",
+    "screenshot": "主列表0项，背景显示An object could not be…，账号镜像可读；按ID查看停在错误面板，图片未打开。截图不复制到源码或夹具。",
+    "writeTest": "原0分的1→2→3→0评分步骤尚未开始，授权保留但测试暂停；不执行新的真实写回。"
+  },
+  "reproduction": {
+    "binary": "c8b8b4bc冻结目录中的实际普通worker",
+    "isolation": "任务专属临时业务目录、离线样本、无账号／源站／媒体请求，结束清理",
+    "beforeList": {
+      "command": "reopen_saved_post",
+      "kind": "cancelled"
+    },
+    "afterOfflineList": {
+      "command": "reopen_saved_post",
+      "kind": "ready",
+      "postId": 1270237
+    },
+    "bridge": "原桥接直接传Svelte响应式Proxy；structuredClone对嵌套Proxy拒绝。新测试在桥替身内执行真实structuredClone，确认快照后的参数可克隆。此模拟不算真实Electron原生窗口验收。",
+    "fixedCopiedWorker": {
+      "beforeList": {
+        "kind": "ready",
+        "postId": 1270237
+      },
+      "afterOfflineList": {
+        "kind": "ready",
+        "postId": 1270237
+      },
+      "scope": "与旧worker同一离线命令序列，任务临时目录退出清理，无真实源站或评分请求"
+    }
+  },
+  "implementation": {
+    "ipc": "只在Electron统一invoke入口将DTO转换为普通JSON快照，在进入contextBridge之前完成；以包含最大安全请求ID的16KiB完整JSON预算校验，拒绝循环／BigInt／超限，错误不含参数正文。Tauri传输、preload白名单与主frame／Rust许可校验不变。",
+    "savedLookup": "有效重开请求在资源代次为0时建立首个代次1，不要求主列表成功；已有代次不重置。原请求代次、取消水位、单槽、后续查询撤权与资源许可仍保留。",
+    "scope": "不改账号、收藏／评分写入、用户数据、数据库或依赖；修复查询未进入worker与图片资源生命周期前置。"
+  },
+  "checks": {
+    "frontendAndTools": {
+      "groups": 20,
+      "passed": true
+    },
+    "rustDefault": {
+      "passed": 824,
+      "failed": 0,
+      "ignored": 16
+    },
+    "focusedSavedInitialization": {
+      "passed": 1
+    },
+    "bridge": "响应式嵌套数组／日期范围、参数快照不跟随原状态变化、合成认证参数、Unicode超限／循环／BigInt拒绝，以及原Tauri兼容",
+    "newWorkerCase": {
+      "passed": true,
+      "scope": "实际普通worker未加载列表时重开→获取预览许可→取消撤权→新重开拒绝旧取消→后续主列表撤销旧图"
+    },
+    "rustAllFeatures": {
+      "passed": 864,
+      "failed": 0,
+      "ignored": 16,
+      "testThreads": 1
+    },
+    "fmt": true,
+    "strictClippy": true,
+    "releaseDesktop": {
+      "groups": 4,
+      "passed": 176,
+      "failed": 0,
+      "skipped": 0,
+      "workerTests": 93
+    }
+  },
+  "regressionNote": {
+    "firstFeatureRuns": "默认并行和4线程全特性运行各有同一双站并发下载用例暂停；其余788通过、16忽略，整轮未通过。",
+    "diagnosis": "测试专属数据库为completed与paused/download_busy；下载文件事务使用进程共享2个WORKERS许可，单项复验通过。没有修改生产下载逻辑或放宽资源上限。",
+    "followup": "单测试线程完整全特性通过864项、16忽略；用例内部双站并发保留。初始默认并行与4线程运行的失败记录保留，不声称并行可靠性已修复。"
+  },
+  "delivery": {
+    "trigger": "用户遇可复现主列表／按ID打开故障，需普通Release修复后继续原手动验收",
+    "directory": ".tools/desktop-packages/animewallpapers-yandere-open-fix-2026-11-03",
+    "data": "沿用独立随包试用标识和原业务库，不迁移；切换前退出c8b8b4bc，当前仅内存登录需重新登录原账号。旧候选与正式包保留。",
+    "release": {
+      "sha256": "1d63fae294e67f99e4a6558f55bfb43dbcb87925bb77b0b58b8f8ff146aa19f2",
+      "bytes": 18764720,
+      "version": "1.0.3",
+      "sourceBuildFiles": 379,
+      "workerIdentityPreflightPassed": true
+    },
+    "files": 144,
+    "checksumsPassed": true,
+    "packageLayoutPassed": true,
+    "copiedWorkerIdentityPassed": true,
+    "sha256sumsSha256": "a78be45bb703a2b1dbfe089556140a8e6ad8502d5645f63ee9fba9f51b1585f9",
+    "distributionManifestSha256": "0c33b7862eb717736b91f6a6dc09d53f0b4cfef1ab7415937da09902e17cdd68"
+  },
+  "limits": [
+    "用户已确认1d63fae2的主列表、按ID打开及单图0／1／2／3写回与恢复0；不外推完整查询／账号／故障恢复／媒体矩阵",
+    "实际主列表与按ID故障已由本轮用户反馈确认修复；旧c8b8b4bc失败、并行测试争抢及历史未验范围保留，不回写为通过",
+    "记住登录门控继续关闭，K同Session API挑战未重试；不导出凭据，不提交／推送／公开发布"
+  ],
+  "snapshot": ".tools/snapshots/2026-11-03-yandere-open-id-fix",
+  "manual": {
+    "date": "2026-11-03",
+    "source": "用户按修复版入口和既有授权步骤手动反馈",
+    "verbatim": "主列表、打开及1→2→3→0均正常，已恢复0",
+    "candidate": "1d63fae2",
+    "site": "yandere",
+    "account": "用户原先已核对身份的同一账号，不记录凭据",
+    "postId": 1271998,
+    "originalVote": 0,
+    "targets": [
+      1,
+      2,
+      3,
+      0
+    ],
+    "restoredVote": 0,
+    "acceptedScope": [
+      "主界面网格显示",
+      "从源站收藏按图片ID打开1271998",
+      "本图1／2／3／0写回、保存后重新读取及最终恢复0",
+      "既有步骤中的3星源站收藏标识与恢复0后的标识取消"
+    ],
+    "notMeasured": [
+      "原始API响应／操作ID／精确请求计数",
+      "完整收藏分页矩阵与其他图片／账号",
+      "未知结果与断网／过期等故障的真实GUI恢复",
+      "高清／下载各媒体变体、冷热缓存及CPU／PSS",
+      "安全记住登录与正常／异常重启恢复"
+    ],
+    "authorization": "本组指定账号／图片／操作已完成，不据此新增真实测试写入"
+  }
+}

@@ -20,6 +20,15 @@ export function identityError(cause: unknown): string {
     case 'collection_username_unverified': return text.accountCollectionUsernameUnverified;
     case 'identity_unverified': case 'identity_mismatch': case 'contract': return text.accountUnverified;
     case 'network': return text.accountNetworkFailed;
+    case 'challenge': return text.accountWebpageChallenge;
+    case 'login_required': return text.accountWebpageLoginRequired;
+    case 'html_layout_changed': return text.accountWebpageLayout;
+    case 'load_timeout': return text.accountWebpageTimeout;
+    case 'access_session_closed': return text.accountWebpageClosed;
+    case 'migration_pending': return text.desktopActionPending;
+    case 'session_persistence_unavailable': return text.webpageStorageCheckFailed;
+    case 'login_not_saved': return text.accountLoginNotSaved;
+    case 'secure_storage_unavailable': return text.accountWalletUnavailable;
     case 'access_restricted': case 'unexpected_response': return text.accountAccessRestricted;
     case 'rate_limited': return text.accountRateLimited;
     case 'cancelled': return text.accountCancelled;

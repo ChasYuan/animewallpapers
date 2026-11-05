@@ -1,0 +1,168 @@
+{
+  "date": "2026-11-04",
+  "scope": "用户恢复协助后的K公开投稿者与字面标签类型定向只读验证",
+  "runtime": "本机Electron43.8.6、默认debug desktop-worker、临时内存Session与独立临时数据；保留Chromium沙箱",
+  "authorization": "用户手动完成固定API页面验证后确认JSON显示；无账号登录、收藏或评分写入，无Cookie导出或DOM读取",
+  "runs": [
+    {
+      "options": [
+        "uploader-api",
+        "tag-api"
+      ],
+      "passed": false,
+      "apiRequests": 5,
+      "webpageRequests": 0,
+      "steps": [
+        "safe_page_1:ready",
+        "safe_page_2:ready",
+        "tag_prefix:ready",
+        "detail_by_id:ready",
+        "exact_tag:tag_contract"
+      ],
+      "uploaderRequested": false
+    },
+    {
+      "options": [
+        "uploader-api"
+      ],
+      "passed": true,
+      "apiRequests": 5,
+      "webpageRequests": 0,
+      "steps": [
+        "safe_page_1:ready",
+        "safe_page_2:ready",
+        "tag_prefix:ready",
+        "detail_by_id:ready",
+        "public_uploader:ready"
+      ]
+    },
+    {
+      "options": [
+        "tag-api"
+      ],
+      "passed": false,
+      "apiRequests": 5,
+      "webpageRequests": 0,
+      "reason": "nonmatching_exact_result",
+      "steps": [
+        "safe_page_1:ready",
+        "safe_page_2:ready",
+        "tag_prefix:ready",
+        "detail_by_id:ready",
+        "exact_tag:tag_contract"
+      ]
+    },
+    {
+      "options": [
+        "tag-api"
+      ],
+      "passed": true,
+      "apiRequests": 5,
+      "webpageRequests": 0,
+      "steps": [
+        "safe_page_1:ready",
+        "safe_page_2:ready",
+        "tag_prefix:ready",
+        "detail_by_id:ready",
+        "exact_tag:ready"
+      ],
+      "change": "字面name固定limit=100，Rust校验所有候选并选择唯一完全同名项；类型与首项补全一致"
+    }
+  ],
+  "contract": {
+    "uploader": "固定GET /user.json?name=<literal>&limit=100，复用既有公开资料解析与精确匹配；普通get_uploader_profile在K Session API模式使用此路径，失败不回退DOM",
+    "tag": "目标部署name字面查询返回过其他名称，与官方帮助的exact描述不一致；固定GET /tag.json?name=<literal>&limit=100&order=count，最多100项且64KiB，唯一完全同名才成功；缺项不猜类型、不继续分页、不回退",
+    "officialReference": "https://konachan.com/help/api#tags",
+    "tagProductScope": "仍仅受控诊断；不逐标签自动请求，不开放新UI命令",
+    "identityVerified": false,
+    "bodyDiskWrites": 0
+  },
+  "checks": {
+    "frontendTools": {
+      "groups": 20,
+      "passed": true,
+      "log": ".tools/validation/konachan-public-read-contracts-2026-11-04-2132/offline.log"
+    },
+    "desktopPipe": {
+      "passed": 232,
+      "failed": 0,
+      "skipped": 0,
+      "breakdown": [
+        16,
+        12,
+        8,
+        46,
+        115,
+        35
+      ]
+    },
+    "rustDefault": {
+      "passed": 820,
+      "failed": 0,
+      "ignored": 17,
+      "filteredSandboxLoopback": 6,
+      "log": ".tools/validation/konachan-public-read-contracts-2026-11-04-2132/rust-default.log"
+    },
+    "rustAllFeatures": {
+      "passed": 860,
+      "failed": 0,
+      "ignored": 17,
+      "filteredSandboxLoopback": 6,
+      "isolatedTmpdir": true,
+      "log": ".tools/validation/konachan-public-read-contracts-2026-11-04-2132/rust-all-isolated.log"
+    },
+    "fmtAndStrictClippy": "通过；保留既有vendor glib警告，未改vendor",
+    "rustAllFeaturesInitial": {
+      "passed": 781,
+      "failed": 4,
+      "ignored": 17,
+      "filteredSandboxLoopback": 6,
+      "failure": "3项sync::tests临时目录create_dir AlreadyExists；1项accounts::tests读取旧临时库头失败。夹具以PID＋计数命名，本轮改用独立TMPDIR复验，不删除原文件或修改业务。",
+      "log": ".tools/validation/konachan-public-read-contracts-2026-11-04-2132/rust-all.log"
+    },
+    "fmt": "通过",
+    "debugLayout": {
+      "version": "1.0.3",
+      "profile": "debug",
+      "workerSha256": "d3730d138ba74e84066a989ea63c49db3cf9d9848ea40526f31850e83c2e95a6",
+      "workerBytes": 181843208,
+      "files": 381,
+      "verified": true
+    }
+  },
+  "limitations": [
+    "有限匿名公开样本，不证明账号身份、收藏分页、评分或安全登录恢复",
+    "普通投稿者GUI及K媒体仍需各自验证；旧502b3fef未改写",
+    "各诊断进程退出码为0，但退出时仍出现既有GLib断言；未证明其根因解决",
+    "未新增迁移、依赖或源站写入"
+  ],
+  "gui": {
+    "state": "用户确认：允许重试后图片加载正常，投稿者资料、投稿列表及返回均正常",
+    "entry": "bash scripts/run-electron-trial.sh --debug",
+    "data": ".tools/electron-d1/",
+    "dailyCandidateUnchanged": "502b3fef",
+    "initialFailure": "用户截图反馈：官网JSON已显示，主列表0张并报“本站网页仍有任务退出，请稍后重试”；投稿者GUI未通过",
+    "userConfirmed": true
+  },
+  "verificationRecoveryFix": {
+    "evidence": "源码中SessionApi将paused与真实并发／清理busy合并，稳定复现暂停后重复请求返回busy且不发网络；仅凭截图无法确认运行时唯一原因。",
+    "implementation": "paused按站保存原始challenge/login/restricted/rate_limited/unexpected_response，暂停时返回原分类，仍不请求网络；真实blocked和并发额度仍返回busy。列表K错误旁复用验证／显式恢复组件，独立标题ID；明确保留官网窗口、切回主界面允许重试后刷新。",
+    "security": "不自动恢复或重发，不放宽清理额度、来源、Session、路由或沙箱。",
+    "checks": {
+      "frontendTools": {
+        "groups": 20,
+        "passed": true
+      },
+      "desktopPipe": {
+        "passed": 232,
+        "failed": 0,
+        "skipped": 0
+      },
+      "typecheck": "0 errors / 0 warnings",
+      "debugLayout": "381文件核对通过，Rust worker仍为d3730d13，无Rust修改；复用本轮Rust／fmt／Clippy证据",
+      "manifestSha256": "0839734cbd5314f32d0459b213753b53cc3d1fb5e3932d586e18d612280e9c9f",
+      "logs": ".tools/validation/konachan-paused-recovery-2026-11-04"
+    },
+    "gui": "用户确认修复版允许重试后能加载图片，投稿者资料／投稿列表／返回正常"
+  }
+}

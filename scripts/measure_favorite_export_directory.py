@@ -57,7 +57,7 @@ def run(binary, output):
     output.mkdir(exist_ok=False, mode=0o700)
     fixed = output/'anime-wallpaper-smoke';shutil.copy2(binary,fixed)
     result = {'passed':False,'desktop':desktop,'binary_sha256':digest(fixed),'phases':[],'source_sha256':{}}
-    names = ('scripts/measure_favorite_export_directory.py','scripts/webview-favorite-export-directory.js','src-tauri/src/favorite_export.rs','src-tauri/src/lib.rs','src-tauri/src/platform.rs','src-tauri/src/storage.rs','src-tauri/src/storage/export.rs','src-tauri/src/storage/export_file.rs','src-tauri/src/downloads/directory.rs','src/lib/LocalFavorites.svelte','src/lib/contracts.ts','src/lib/text.ts','src-tauri/Cargo.lock')
+    names = ('scripts/measure_favorite_export_directory.py','scripts/webview-favorite-export-directory.js','backend/src/favorite_export.rs','backend/src/lib.rs','backend/src/platform.rs','backend/src/storage.rs','backend/src/storage/export.rs','backend/src/storage/export_file.rs','backend/src/downloads/directory.rs','src/lib/LocalFavorites.svelte','src/lib/contracts.ts','src/lib/text.ts','backend/Cargo.lock')
     for name in names:
         target=output/'sources'/name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(name,target);result['source_sha256'][name]=digest(target)
     env=dict(os.environ,GDK_BACKEND='x11',WEBKIT_DISABLE_DMABUF_RENDERER='1')

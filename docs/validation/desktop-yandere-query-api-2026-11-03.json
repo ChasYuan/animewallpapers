@@ -1,0 +1,201 @@
+{
+  "date": "2026-11-03",
+  "title": "A2 yande.re查询API：20项固定矩阵真实worker只读验证",
+  "status": "twenty_query_samples_read_only_passed_gui_and_remaining_contracts_pending",
+  "entry": "node scripts/yandere-api-read-probe.cjs --queries",
+  "scope": "原生产worker、SearchSpec与Rust API解析；独立临时数据，不登录、不写回、不读图片正文；首次失败即停，不回退网页。日期固定2026-10-01。",
+  "targetDeployment": {
+    "probe": "yandere_query_api",
+    "passed": true,
+    "identityVerified": false,
+    "steps": [
+      {
+        "name": "list",
+        "kind": "ready",
+        "count": 24,
+        "elapsedMs": 1146
+      },
+      {
+        "name": "completion",
+        "kind": "ready",
+        "count": 8,
+        "elapsedMs": 281
+      },
+      {
+        "name": "detail",
+        "kind": "ready",
+        "count": 1,
+        "elapsedMs": 327
+      },
+      {
+        "name": "page_two",
+        "kind": "ready",
+        "count": 24,
+        "elapsedMs": 377
+      },
+      {
+        "name": "tags_include_exclude",
+        "kind": "ready",
+        "count": 24,
+        "elapsedMs": 377
+      },
+      {
+        "name": "combined_ranges",
+        "kind": "ready",
+        "count": 24,
+        "elapsedMs": 632
+      },
+      {
+        "name": "date_range",
+        "kind": "ready",
+        "count": 24,
+        "elapsedMs": 1097
+      },
+      {
+        "name": "sort_latest_asc",
+        "kind": "ready",
+        "count": 24,
+        "elapsedMs": 556
+      },
+      {
+        "name": "sort_latest_desc",
+        "kind": "ready",
+        "count": 24,
+        "elapsedMs": 403
+      },
+      {
+        "name": "sort_score_asc",
+        "kind": "ready",
+        "count": 24,
+        "elapsedMs": 479
+      },
+      {
+        "name": "sort_score_desc",
+        "kind": "ready",
+        "count": 24,
+        "elapsedMs": 627
+      },
+      {
+        "name": "sort_area_asc",
+        "kind": "ready",
+        "count": 24,
+        "elapsedMs": 382
+      },
+      {
+        "name": "sort_area_desc",
+        "kind": "ready",
+        "count": 24,
+        "elapsedMs": 390
+      },
+      {
+        "name": "sort_ratio_desc",
+        "kind": "ready",
+        "count": 24,
+        "elapsedMs": 985
+      },
+      {
+        "name": "random",
+        "kind": "ready",
+        "count": 16,
+        "elapsedMs": 341
+      },
+      {
+        "name": "ranked_day",
+        "kind": "ready",
+        "count": 17,
+        "elapsedMs": 584
+      },
+      {
+        "name": "ranked_week",
+        "kind": "ready",
+        "count": 24,
+        "elapsedMs": 765
+      },
+      {
+        "name": "ranked_month",
+        "kind": "ready",
+        "count": 24,
+        "elapsedMs": 720
+      },
+      {
+        "name": "ranked_year",
+        "kind": "ready",
+        "count": 24,
+        "elapsedMs": 749
+      },
+      {
+        "name": "legacy_recent",
+        "kind": "ready",
+        "count": 5,
+        "elapsedMs": 569
+      },
+      {
+        "name": "legacy_day",
+        "kind": "ready",
+        "count": 6,
+        "elapsedMs": 422
+      },
+      {
+        "name": "legacy_week",
+        "kind": "ready",
+        "count": 1,
+        "elapsedMs": 443
+      },
+      {
+        "name": "legacy_month",
+        "kind": "ready",
+        "count": 0,
+        "elapsedMs": 423
+      },
+      {
+        "name": "anonymous_status",
+        "kind": "ready",
+        "count": 0,
+        "elapsedMs": 0
+      }
+    ],
+    "webpageRequests": 0,
+    "queryCoverage": {
+      "planned": 20,
+      "completed": 20,
+      "empty": [
+        "legacy_month"
+      ]
+    },
+    "worker": {
+      "bytes": 349434544,
+      "sha256": "94753aec78d11acbb50d15ef0fbc8802b144ef612ee8f1aa8492750346342aca",
+      "version": "1.0.3"
+    }
+  },
+  "earlierAttempts": [
+    {
+      "kind": "sandbox_network",
+      "completedQueries": 0,
+      "webpageRequests": 0
+    },
+    {
+      "kind": "local_query_unverified",
+      "completedQueries": 10,
+      "stoppedAt": "sort_ratio_asc",
+      "reason": "检查脚本误选现有能力已禁用的比例升序，本地0ms拒绝；修正矩阵后再执行，未绕过保护、未发生源站受限重试。"
+    }
+  ],
+  "checks": {
+    "debugBuildAndIdentity": {
+      "passed": true,
+      "manifestFiles": 379
+    },
+    "workerPipe": {
+      "passed": 94,
+      "skipped": 0
+    }
+  },
+  "limits": [
+    "20项为固定样本，不覆盖全部组合、翻页边界或动态分页稳定性；旧月热门为合法空结果，没有非空内容证据。",
+    "比例升序继续禁用；公开投稿者及标签类型的目标部署验收未在本轮补齐。",
+    "复用生产解析器的字段／日期／排序校验；报告只输出分类／计数，不保存远端原文或作品内容，也不另建查询语义实现。",
+    "单次计时仅为worker往返，不是A5首屏／图片／冷热缓存性能或旧网页同条件对照。",
+    "未验媒体、GUI、账号恢复、钱包、持久登录或Konachan API；未新增真实写回、Release、候选切换、数据库迁移、依赖、提交或推送。"
+  ]
+}
