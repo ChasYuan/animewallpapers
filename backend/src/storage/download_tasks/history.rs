@@ -1,8 +1,17 @@
-//! 只清理审阅过的成功记录；无文件系统操作，不触碰图片、未决证据或ID高水位。
+//! 手动审阅与容量维护仅清理可信成功记录；不触碰图片、未决证据或ID高水位。
 use super::*;
 use std::sync::Arc;
 
 const ELIGIBLE: &str = "state='completed' AND needs_verification=0 AND error_code IS NULL AND expected_bytes>0 AND committed_bytes=expected_bytes AND length(sha256)=64 AND sha256 NOT GLOB '*[^0-9a-f]*' AND width>0 AND height>0";
+
+// 留出足够余量，避免每下载一张就清理一次；按ID保留最近的成功记录。
+pub(super) fn trim_successful_history(
+    connection: &rusqlite::Connection,
+) -> Result<usize, AppError> {
+    connection.execute(&format!(
+        "DELETE FROM downloads WHERE task_id IN (SELECT task_id FROM downloads WHERE {ELIGIBLE} ORDER BY task_id DESC LIMIT 1000 OFFSET 500)"
+    ), []).map_err(storage_error)
+}
 
 #[derive(Debug)]
 pub struct DownloadHistoryReview {
@@ -202,22 +211,21 @@ mod tests {
     fn bounded_cleanup_restores_capacity_keeps_new_records_and_preserves_id_high_watermark() {
         let mut db = database();
         db.connection.execute("WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<1000) INSERT INTO downloads(site,post_id,destination,state,revision,expected_bytes,committed_bytes,sha256,width,height,needs_verification) SELECT 'yandere',x,'/keep/'||x,'completed',1,100,100,?1,32,24,0 FROM n", ["a".repeat(64)]).unwrap();
-        assert_eq!(
-            db.download_action(Action::Create(Site::Yandere, 1001, "/new".into()))
-                .unwrap_err()
-                .code,
-            "download_capacity"
-        );
+        let created = task(&mut db, Action::Create(Site::Yandere, 1001, "/new".into()));
+        assert_eq!(created.task_id, 1001);
+        assert_eq!(count(&db), 501);
+        assert!(db.download_find(500).unwrap().is_none());
+        assert!(db.download_find(501).unwrap().is_some());
         let review = db.review_download_history(None).unwrap();
         assert_eq!(review.len(), 24);
         assert_eq!(review.first().unwrap().task_id, 1000);
         assert_eq!(review.last().unwrap().task_id, 977);
         assert_eq!(db.clear_download_history(review).unwrap(), 24);
-        let newest = complete(&mut db, 1001, None);
-        assert_eq!(newest.task_id, 1001);
+        let newest = complete(&mut db, 1002, None);
+        assert_eq!(newest.task_id, 1002);
         let older = db.review_download_history(Some(977)).unwrap();
         assert_eq!(older.len(), 24);
-        complete(&mut db, 1002, None);
+        complete(&mut db, 1003, None);
         assert_eq!(db.clear_download_history(older).unwrap(), 24);
         assert_eq!(db.download_get(newest.task_id).unwrap().state, "completed");
         let saved = db.review_download_history(None).unwrap();
@@ -225,6 +233,41 @@ mod tests {
         let before = count(&db);
         assert!(db.clear_download_history(duplicate).is_err());
         assert_eq!(count(&db), before);
+    }
+
+    #[test]
+    fn automatic_retention_keeps_unresolved_receipts_and_rolls_back_on_failure() {
+        let mut db = database();
+        db.connection.execute("WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<800) INSERT INTO downloads(site,post_id,destination,state,revision,expected_bytes,committed_bytes,sha256,width,height,needs_verification) SELECT 'yandere',x,'/keep/'||x,'completed',1,100,100,?1,32,24,0 FROM n", ["a".repeat(64)]).unwrap();
+        db.connection.execute_batch("UPDATE downloads SET needs_verification=1 WHERE task_id=1; UPDATE downloads SET state='failed' WHERE task_id=2; UPDATE downloads SET error_code='download_cleanup' WHERE task_id=3; UPDATE downloads SET state='transferring' WHERE task_id=4; CREATE TRIGGER refuse_retention BEFORE DELETE ON downloads WHEN OLD.task_id=6 BEGIN SELECT RAISE(ABORT,'synthetic failure'); END;").unwrap();
+        assert!(
+            db.download_action(Action::Create(Site::Yandere, 801, "/new".into()))
+                .is_err()
+        );
+        assert_eq!(count(&db), 800);
+        db.connection
+            .execute_batch("DROP TRIGGER refuse_retention;")
+            .unwrap();
+        let newest = task(&mut db, Action::Create(Site::Yandere, 801, "/new".into()));
+        assert_eq!(newest.task_id, 801);
+        assert_eq!(count(&db), 505);
+        for id in 1..=4 {
+            assert!(db.download_find(id).unwrap().is_some());
+        }
+        assert!(db.download_find(300).unwrap().is_none());
+        assert!(db.download_find(301).unwrap().is_some());
+    }
+
+    #[test]
+    fn repeated_successful_downloads_stay_bounded_without_reusing_ids() {
+        let mut db = database();
+        for post in 1..=2400 {
+            let saved = complete(&mut db, post, None);
+            assert_eq!(saved.task_id, post as i64);
+        }
+        assert_eq!(count(&db), 600);
+        assert!(db.download_find(1800).unwrap().is_none());
+        assert_eq!(db.download_get(2400).unwrap().state, "completed");
     }
 
     #[tokio::test]

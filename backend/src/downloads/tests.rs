@@ -174,8 +174,35 @@ impl Drop for Directory {
 fn body() -> Vec<u8> {
     vec![0xff, 0xd8, 0xff, 0xe0, 0, 2, 1, 2, 0xff, 0xd9]
 }
+#[test]
+fn source_names_keep_spaces_tags_unicode_and_reject_unsafe_or_overlong_names() {
+    let url = "https://konachan.com/image/0123456789abcdef0123456789abcdef/Konachan.com%20-%2042%20a%2Bb%20%E7%94%BB%E5%B8%88%20tag_(series).jpg";
+    let name = source_filename(url, FileFormat::Jpeg).unwrap();
+    assert_eq!(name, "Konachan.com - 42 a+b 画师 tag_(series).jpg");
+    let mut file = spec(42);
+    file.source_filename = Some(name.clone());
+    assert_eq!(file.filename().unwrap(), name);
+    for tail in [
+        "%2Fprivate.jpg",
+        "%5Cprivate.jpg",
+        "%00.jpg",
+        "%0a.jpg",
+        "%FF.jpg",
+        "%ZZ.jpg",
+        &format!("{}.jpg", "a".repeat(256)),
+    ] {
+        assert!(
+            source_filename(
+                &format!("https://konachan.com/image/hash/{tail}"),
+                FileFormat::Jpeg
+            )
+            .is_err()
+        );
+    }
+}
 fn spec(post_id: u64) -> FileSpec {
     FileSpec {
+        source_filename: None,
         site: Site::Yandere,
         post_id,
         variant: FileVariant::Original,

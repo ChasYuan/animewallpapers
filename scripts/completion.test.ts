@@ -23,7 +23,7 @@ test('补全不接受元语法、单字符、冲突、迟到草稿或非前缀�
   for(const input of ['a','-','--ta','ta*','rating:safe','a b ta','ta -ta','ta ','猫'.repeat(43)]) assert.equal(completionTarget(input,input.length),null);
   const target = completionTarget('ta',2)!;
   assert.throws(()=>insertCompletion('new',target,'tattoo'));
-  for(const name of ['other','ta*','ta x','-tattoo','ta:foo']) assert.throws(()=>insertCompletion('ta',target,name));
+  for(const name of ['other','ta*','ta x','-tattoo']) assert.throws(()=>insertCompletion('ta',target,name));
   const conflicting = completionTarget('tattoo -tat',11)!;
   assert.throws(()=>insertCompletion('tattoo -tat',conflicting,'tattoo'));
 });

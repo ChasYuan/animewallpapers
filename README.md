@@ -1,8 +1,10 @@
 # animewallpapers
 
-在 Linux 桌面浏览、收藏和下载 yande.re／Konachan 动漫图片。当前版本为 **1.0.4 Linux x86_64 AppImage**，统一 Electron43.8.6、原 Svelte 界面与 Rust 业务核心。
+在 Linux 桌面浏览、收藏和下载 yande.re／Konachan 动漫图片。当前本机版本为 **1.0.5 Linux x86_64 AppImage**，统一 Electron43.8.6、原 Svelte 界面与 Rust 业务核心。
 
 已提交并发布 [v1.0.4 私有 Release](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.4)，本地交付与发布附件一致。附件身份与实际检查见[发行记录](docs/validation/appimage-1.0.4-2026-11-05.json)。
+
+1.0.5本机AppImage已打包并核验，私有Release正在通过CI准备；发行进展与身份见[记录](docs/validation/appimage-1.0.5-2026-11-05.json)，变化与操作见[发行说明](docs/releases/appimage-1.0.5.md)。
 
 ## 功能
 
@@ -15,16 +17,16 @@
 
 ## 获取与启动
 
-1.0.4 通过现有私有仓库交付；不改变仓库可见性。正式入口为 `releases/1.0.4/animewallpapers-1.0.4-x86_64.AppImage`，二进制附件不进入 Git。
+1.0.5本机入口为 `releases/1.0.5/animewallpapers-1.0.5-x86_64.AppImage`；私有Release发布进展见上方记录，不改变仓库可见性。1.0.4附件保留，，二进制附件不进入 Git。
 
 ```bash
-cd releases/1.0.4
+cd releases/1.0.5
 sha256sum -c SHA256SUMS
-chmod +x animewallpapers-1.0.4-x86_64.AppImage
-./animewallpapers-1.0.4-x86_64.AppImage
+chmod +x animewallpapers-1.0.5-x86_64.AppImage
+./animewallpapers-1.0.5-x86_64.AppImage
 ```
 
-无 FUSE 时使用 `./animewallpapers-1.0.4-x86_64.AppImage --appimage-extract-and-run`。启动、数据与恢复说明见[使用指南](docs/TRIAL.md#104-双站普通release2026-11-05)及[发行说明](docs/releases/appimage-1.0.4.md)。按用户要求已清理旧版本程序包，不再依赖旧二进制回退；历史源码与文本证据保留。
+无 FUSE 时使用 `./animewallpapers-1.0.5-x86_64.AppImage --appimage-extract-and-run`。启动、数据与恢复说明见[使用指南](docs/TRIAL.md#104-双站普通release2026-11-05)及[发行说明](docs/releases/appimage-1.0.4.md)。按用户要求已清理旧版本程序包，不再依赖旧二进制回退；历史源码与文本证据保留。
 
 ## 系统要求与验证边界
 
@@ -36,7 +38,7 @@ Linux x86_64，优先当前 CachyOS／KDE。自带 Electron／Node；系统动�
 
 收藏、历史、设置、下载记录和账号镜像只保存在本机。两站可选系统钱包重认证并核对稳定身份，浏览器 Session 仅内存；钱包不可用时不作明文回退。登录、读取和明确确认的评分会与源站通信，结果未知时先只读核验。
 
-1.0.4 数据位于 `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，源码入口仍使用 `.tools/electron-d1/`；旧正式包使用原 XDG 应用目录。新包不自动导入其他命名空间；下载保留在你选择的目录。清理缓存不删除本地收藏或下载文件。
+1.0.4／1.0.5 随包数据共用 `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，源码入口仍使用 `.tools/electron-d1/`；旧正式包使用原 XDG 应用目录。新包不自动导入其他命名空间；下载保留在你选择的目录。清理缓存不删除本地收藏或下载文件。
 
 切换版本前正常退出并备份完整业务目录与外部下载，不直接复制覆盖旧正式库。详见[隐私说明](docs/PRIVACY.md)和[升级恢复指南](docs/UPGRADE_RECOVERY.md)。
 

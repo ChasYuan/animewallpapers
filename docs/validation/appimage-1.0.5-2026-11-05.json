@@ -1,0 +1,49 @@
+{
+  "date": "2026-11-05",
+  "version": "1.0.5",
+  "scope": "用户明确要求AppImage、提交推送代码并建立Release；仓库保持私有。",
+  "localPreflight": {
+    "directory": "releases/1.0.5",
+    "image": {
+      "file": "animewallpapers-1.0.5-x86_64.AppImage",
+      "sha256": "868295a7a7afd3284ade1eb08af20f706b350352b981a7ec224178e608e46fe1",
+      "bytes": 124164600
+    },
+    "worker": {
+      "sha256": "377ccd226a95d73b148c8e72f3f76c5dca0575ca09efd077fe992a6e0101f8e5",
+      "bytes": 15770168
+    },
+    "payloadChecksums": 148,
+    "sourceRevision": "86ed1e18b87dbf23a95cb45719ed65c89787db85",
+    "sourceWorktreeDirty": true,
+    "checks": {
+      "extraction": true,
+      "checksums": true,
+      "layout": true,
+      "actual_worker_identity": true,
+      "ordinary_gui": false,
+      "live_wallet_restart": false,
+      "cpu_pss": false
+    }
+  },
+  "checks": {
+    "offlineGroups": 18,
+    "rustEvidence": "storage-retention-2026-11-05.json：默认789／全特性788通过，各17忽略、6项既有回环端口过滤；fmt及严格Clippy通过。打包不改变Rust业务源码，复用该证据。",
+    "licensePackages": 216,
+    "licenseTexts": 163,
+    "lockedToolsVerified": 10,
+    "desktopLayouts": 264
+  },
+  "release": {
+    "status": "pending_ci",
+    "tag": "v1.0.5",
+    "expectedUrl": "https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.5",
+    "workflow": ".github/workflows/release-1.0.5.yml"
+  },
+  "limitations": [
+    "本机Git无凭据，通过已授权GitHub连接器同步源码；本地86ed1e1与远端5cf4957基线tree一致。",
+    "CI发布的Ubuntu构建与本机预检包身份分别记录；完成后核对9项附件。",
+    "本版普通GUI、真实钱包重启、renderer沙箱／进程回收、CPU/PSS和长期资源采样仍无新证据；保留既有试用反馈范围。",
+    "无新增数据库迁移，不自动导入源码试用或旧命名空间；1.0.4包及业务数据保留。"
+  ]
+}

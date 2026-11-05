@@ -7,6 +7,9 @@ async function apiWorld({request, operation, expiresAt, accountCredential, estab
   const fail = kind => ({kind,body:''});
   const origins = {konachan:'https://konachan.com',yandere:'https://yande.re'};
   const encoder = new TextEncoder();
+  const literalTagName = name => name.length > 0 && encoder.encode(name).length <= 128
+    && !/^[-~]/.test(name) && !/[\s*~"\\\p{Cc}]/u.test(name)
+    && !/^(ratio|unlocked|deleted|ext|user|sub|vote|fav|md5|rating|width|height|mpixels|score|source|id|date|pool|parent|order|change|holds|pending|shown|limit):/i.test(name);
   if (!request || !Object.hasOwn(origins,request.site) || location.origin !== origins[request.site]
     || !Number.isSafeInteger(request.rid) || request.rid < 1 || !Number.isSafeInteger(expiresAt)
     || !['read','cancel'].includes(operation)) return fail('protocol');
@@ -26,9 +29,9 @@ async function apiWorld({request, operation, expiresAt, accountCredential, estab
   const tag = url.pathname === '/tag.json' && keys.length === 3 && keys.every(key=>['name','limit','order'].includes(key))
     && url.searchParams.get('order') === 'count'
     && (url.searchParams.get('limit') === '8' && name.endsWith('*') && [...prefix].length >= 2
-      && encoder.encode(prefix).length <= 128 && !/^[-~]/.test(prefix) && !/[\s:*~"\\\p{Cc}]/u.test(prefix)
+      && literalTagName(prefix)
       || request.site === 'konachan' && ['1','100'].includes(url.searchParams.get('limit'))
-      && name.length > 0 && encoder.encode(name).length <= 128 && !/^[-~]/.test(name) && !/[\s:*~"\\\p{Cc}]/u.test(name));
+      && literalTagName(name));
   const user = request.site === 'konachan' && url.pathname === '/user.json' && keys.length === 2
     && keys.every(key=>['name','limit'].includes(key)) && url.searchParams.get('limit') === '100'
     && name.length > 0 && encoder.encode(name).length <= 128
@@ -170,6 +173,7 @@ async function apiWorld({request, operation, expiresAt, accountCredential, estab
 }
 
 class FrameApi {
+  nextRequest = 0;
   constructor({windowForSite, authorizationRequired = ()=>{}, takeAccountCredential, xhr=false, establishSession=false, diagnostic, allowVotes=false}) {
     this.windowForSite = windowForSite; this.authorizationRequired = authorizationRequired;
     this.takeAccountCredential=takeAccountCredential;
@@ -189,6 +193,8 @@ class FrameApi {
     if (!frameReady) {
       this.authorizationRequired(request.site); return {kind:'challenge',body:''};
     }
+    // Rust业务请求与宿主验证请求共用隔离世界，统一编号避免验证污染完成水位。
+    request = {...request, rid: ++this.nextRequest};
     const expiresAt = Date.now()+20_000;
     // 仅显式诊断入口可提供单次凭据；普通宿主不注入此回调。
     let accountCredential=new URL(request.url).pathname==='/user/check.json'?(providedCredential??this.takeAccountCredential?.()):undefined;

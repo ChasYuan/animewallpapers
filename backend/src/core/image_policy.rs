@@ -3,7 +3,8 @@ use super::image::{FileFormat, ImageVariant, VariantKind};
 use serde::Serialize;
 
 pub const SAMPLE_BYTES: usize = 8 * 1024 * 1024;
-pub const ORIGINAL_JPEG_BYTES: usize = 16 * 1024 * 1024;
+pub const JPEG_BYTES: usize = 20 * 1024 * 1024;
+pub const ORIGINAL_BYTES: usize = 100 * 1024 * 1024;
 
 #[derive(Clone, Copy, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -23,16 +24,20 @@ impl ImageBudget {
             && u64::from(width) * u64::from(height) <= self.pixels
     }
 }
-pub fn viewer_budget(kind: VariantKind, format: FileFormat) -> ImageBudget {
-    if kind == VariantKind::Original && format == FileFormat::Jpeg {
+pub fn viewer_budget(kind: VariantKind, _format: FileFormat) -> ImageBudget {
+    if kind == VariantKind::Original {
         ImageBudget {
-            bytes: ORIGINAL_JPEG_BYTES,
-            dimension: 6144,
-            pixels: 24 * 1024 * 1024,
+            bytes: ORIGINAL_BYTES,
+            dimension: 16384,
+            pixels: 32 * 1024 * 1024,
         }
     } else {
         ImageBudget {
-            bytes: SAMPLE_BYTES,
+            bytes: if kind == VariantKind::Jpeg {
+                JPEG_BYTES
+            } else {
+                SAMPLE_BYTES
+            },
             dimension: 4096,
             pixels: 16 * 1024 * 1024,
         }

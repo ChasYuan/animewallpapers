@@ -1,4 +1,4 @@
-//! 单图0至3评分：先只读审阅，再以短时单次许可接既有持久同步协调器。
+//! 单图0至3评分：复用详情权威观测，以短时单次许可接既有持久同步协调器。
 //! 普通版本绑定当前图片；account-write构建另外限定专用启动器范围。
 use super::*;
 use crate::accounts::sync::{SyncOutcome, SyncReadRequest, SyncWriteRequest};
@@ -6,6 +6,14 @@ use std::time::{Duration, SystemTime};
 use tokio::time::Instant;
 
 const REVIEW_LIFETIME: Duration = Duration::from_secs(5 * 60);
+
+// 每站仅缓存当前详情的一次权威观测；账号代次变化后不可复用。
+pub(super) struct ObservedVote {
+    pub session_generation: u64,
+    pub post_id: u64,
+    pub score: i32,
+    pub issued: Instant,
+}
 
 pub(crate) fn require_controlled_transition(base: i32, target: i32) -> Result<(), AppError> {
     require_transition(base, target, partial_score_trial())
@@ -134,6 +142,7 @@ pub struct VoteReceipt {
     pub outcome: SyncOutcome,
 }
 pub(super) struct Review {
+    observed_base: bool,
     account: AccountIdentity,
     session_generation: u64,
     revision: u64,
@@ -178,7 +187,7 @@ fn validate_query(query: &VoteReviewQuery) -> Result<(), AppError> {
 }
 
 impl AccountReader {
-    /// 复用单次审阅和持久同步；网页写入只操作同站固定控件，不使用旧传输。
+    /// 同Session API复用单次许可和持久同步，写后仍读取权威评分。
     pub(crate) async fn confirm_webpage_vote(
         &self,
         checks: &IdentityChecks,
@@ -194,7 +203,14 @@ impl AccountReader {
             self.recover_abandoned(&mut state).await?;
             current(&state, query.session_generation)?
         };
-        let baseline = std::sync::Mutex::new(None);
+        let cached = self.state[query.site.index()]
+            .lock()
+            .await
+            .vote_review
+            .as_ref()
+            .filter(|review| review.observed_base && review.revision == query.review_id)
+            .map(|review| review.base_vote);
+        let baseline = std::sync::Mutex::new(cached);
         self.confirm_vote_with(
             checks,
             query,
@@ -247,7 +263,7 @@ impl AccountReader {
         )
         .await
     }
-    /// 网页审阅只读当前身份和显式个人评分；不签发网页提交动作。
+    /// 同Session API审阅复用当前详情观测；没有观测时才只读获取评分。
     pub(crate) async fn review_webpage_vote(
         &self,
         checks: &IdentityChecks,
@@ -314,7 +330,7 @@ impl AccountReader {
         F: Future<Output = Result<VoteObservation, AppError>>,
     {
         validate_query(&query)?;
-        {
+        let observed = {
             let mut state = self.state[query.site.index()].lock().await;
             self.recover_abandoned(&mut state).await?;
             let session = current(&state, query.session_generation)?;
@@ -340,14 +356,31 @@ impl AccountReader {
                     "此图提交结果尚未核验，请先在同步记录只读核验",
                 ));
             }
-        }
+            state.observed_vote.take().filter(|value| {
+                value.session_generation == query.session_generation
+                    && value.post_id == query.post_id
+                    && value.issued.elapsed() < REVIEW_LIFETIME
+            })
+        };
+        let observed_base = observed.is_some();
+        let observed_expires = observed
+            .as_ref()
+            .map(|value| value.issued + REVIEW_LIFETIME);
         let found = self
             .read_only_with(
                 checks,
                 query.site,
                 query.session_generation,
                 generation,
-                response,
+                async {
+                    match observed {
+                        Some(value) => Ok(VoteObservation::Confirmed {
+                            score: value.score,
+                            favorite: None,
+                        }),
+                        None => response.await,
+                    }
+                },
             )
             .await?;
         let base = match found {
@@ -372,6 +405,7 @@ impl AccountReader {
             return Err(AppError::cancelled());
         }
         state.vote_review = Some(Review {
+            observed_base,
             account: account(&session),
             session_generation: query.session_generation,
             revision: generation,
@@ -379,7 +413,7 @@ impl AccountReader {
             base_vote: base,
             target_vote: query.target_vote,
             issued: SystemTime::now(),
-            expires: Instant::now() + REVIEW_LIFETIME,
+            expires: observed_expires.unwrap_or_else(|| Instant::now() + REVIEW_LIFETIME),
         });
         Ok(VoteReviewReport {
             session_generation: query.session_generation,
@@ -472,9 +506,9 @@ impl AccountReader {
         supported(query.site)?;
         crate::sites::require_write(query.site)?;
         let lifetime = Arc::new(());
-        // 读取仍识别评分2，以便发现源站已变化的冲突；写入目标与基准另受0／3限制。
+        // 普通版本支持0至3；受控构建仍单独核对启动器限定的评分路径。
         let rules = VoteSemantics::new(query.site, vec![0, 1, 2, 3], Some(3))?;
-        let intent = {
+        let (intent, observed_base) = {
             let mut state = self.state[query.site.index()].lock().await;
             self.recover_abandoned(&mut state).await?;
             let session = current(&state, query.session_generation)?;
@@ -517,7 +551,7 @@ impl AccountReader {
                 )
                 .await;
             match queued {
-                Ok(intent) => intent,
+                Ok(intent) => (intent, review.observed_base.then_some(review.base_vote)),
                 Err(error) => {
                     state.pending = false;
                     state.operation = None;
@@ -528,11 +562,41 @@ impl AccountReader {
         };
         let operation_id = intent.operation().operation_id;
         let post_id = intent.operation().post_id;
+        let target_vote = intent.operation().target_vote;
+        let reuse_observation = observed_base.is_some();
+        let mut observed_base = observed_base;
+        let mut read = read;
         let result = checks
             .run(
                 query.site,
                 generation,
-                self.collections.run_sync(intent, &rules, read, write),
+                self.collections.run_sync(
+                    intent,
+                    &rules,
+                    |request| {
+                        let cached = observed_base.take();
+                        // 复用详情观测作提交基准；写后仍用真实API权威回读。
+                        let response = if cached.is_none() {
+                            Some(read(request.clone()))
+                        } else {
+                            None
+                        };
+                        async move {
+                            match cached {
+                                Some(score) => Ok(VoteEvidence {
+                                    account: request.account,
+                                    post_id: request.post_id,
+                                    observation: VoteObservation::Confirmed {
+                                        score,
+                                        favorite: None,
+                                    },
+                                }),
+                                None => response.ok_or_else(AppError::contract)?.await,
+                            }
+                        }
+                    },
+                    write,
+                ),
             )
             .await;
         let mut state = self.state[query.site.index()].lock().await;
@@ -542,6 +606,17 @@ impl AccountReader {
         state.pending = false;
         state.operation = None;
         state.operation_owner = Weak::new();
+        state.observed_vote = if reuse_observation && matches!(&result, Ok(SyncOutcome::Confirmed))
+        {
+            Some(ObservedVote {
+                session_generation: query.session_generation,
+                post_id,
+                score: target_vote,
+                issued: Instant::now(),
+            })
+        } else {
+            None
+        };
         if result
             .as_ref()
             .is_err_and(|e| e.code == "credentials_rejected")
@@ -732,6 +807,99 @@ mod tests {
                 assert_eq!(queue(&directory)[0].1, "confirmed");
             }
         }
+    }
+
+    #[tokio::test]
+    async fn expired_other_post_or_other_session_observation_never_replaces_remote_read() {
+        for kind in 0..3 {
+            let directory = Directory::new();
+            let reader = directory.reader();
+            let checks = IdentityChecks::new().unwrap();
+            seed(&reader, &checks).await;
+            reader.state[Site::Yandere.index()]
+                .lock()
+                .await
+                .observed_vote = Some(ObservedVote {
+                session_generation: if kind == 0 { 2 } else { 1 },
+                post_id: if kind == 1 { 1001 } else { 1000 },
+                score: 2,
+                issued: if kind == 2 {
+                    Instant::now() - REVIEW_LIFETIME
+                } else {
+                    Instant::now()
+                },
+            });
+            let reads = AtomicUsize::new(0);
+            let reviewed = reader
+                .review_vote_with(&checks, query(), 3, async {
+                    reads.fetch_add(1, Ordering::SeqCst);
+                    Ok(found(Some(0)).vote())
+                })
+                .await
+                .unwrap();
+            assert_eq!(reads.load(Ordering::SeqCst), 1);
+            assert_eq!(reviewed.base_vote, 0);
+        }
+    }
+
+    #[tokio::test]
+    async fn detail_observation_skips_review_and_preflight_reads_but_keeps_write_readback() {
+        let directory = Directory::new();
+        let reader = directory.reader();
+        let checks = IdentityChecks::new().unwrap();
+        seed(&reader, &checks).await;
+        reader
+            .probe_with(
+                &checks,
+                VerifyQuery {
+                    site: Site::Yandere,
+                    session_generation: 1,
+                    post_id: 1000,
+                },
+                3,
+                ready(Ok(found(Some(0)))),
+            )
+            .await
+            .unwrap();
+        reader
+            .review_vote_with(&checks, query(), 4, async {
+                panic!("详情已读取，审阅不得再次访问源站")
+            })
+            .await
+            .unwrap();
+        let reads = AtomicUsize::new(0);
+        let writes = AtomicUsize::new(0);
+        let receipt = reader
+            .confirm_vote_with(
+                &checks,
+                confirmation(4),
+                5,
+                |request| {
+                    assert_eq!(writes.load(Ordering::SeqCst), 1);
+                    reads.fetch_add(1, Ordering::SeqCst);
+                    ready(Ok(evidence(request, Some(3))))
+                },
+                |_| {
+                    writes.fetch_add(1, Ordering::SeqCst);
+                    ready(Ok(()))
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(receipt.outcome, SyncOutcome::Confirmed);
+        assert_eq!(reads.load(Ordering::SeqCst), 1);
+        assert_eq!(writes.load(Ordering::SeqCst), 1);
+        assert_eq!(queue(&directory)[0].1, "confirmed");
+        assert_eq!(
+            reader.state[Site::Yandere.index()]
+                .lock()
+                .await
+                .observed_vote
+                .as_ref()
+                .unwrap()
+                .score,
+            3
+        );
     }
 
     #[tokio::test]

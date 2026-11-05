@@ -92,7 +92,7 @@
   {#if busy}<p role="status" data-status="search-history-loading">{text.loading}</p>{:else if ready && !error && items.length === 0}<p tabindex="-1" data-status="search-history-empty">{text.noHistory}</p>{/if}
   <ol class="favorites-list" aria-busy={busy}>
     {#each items as item (item.id)}<li data-history-id={item.id}>
-      <span>{item.spec.site === 'yandere' ? 'yande.re' : 'Konachan'} · {formatTagSearch({ tags: item.spec.tags ?? [], excludedTags: item.spec.excludedTags ?? [] }) || discoveryLabel(item.spec)} · {text[item.spec.rating]} · {item.spec.limit} · {item.spec.discovery?.kind === 'recent' || item.spec.discovery?.kind === 'calendar' ? text.scoreDescending : orderLabel(item.spec)}{item.spec.aggregateScore ? ` · ${scoreRangeLabel(item.spec.aggregateScore)}` : ''}{dimensionsLabel(item.spec) ? ` · ${dimensionsLabel(item.spec)}` : ''}{item.spec.aspectRatio ? ` · ${aspectRangeLabel(item.spec.aspectRatio)}` : ''}</span>
+      <span>{item.spec.site === 'yandere' ? 'Yande.re' : 'Konachan'} · {formatTagSearch({ tags: item.spec.tags ?? [], excludedTags: item.spec.excludedTags ?? [] }) || discoveryLabel(item.spec)} · {text[item.spec.rating]} · {item.spec.limit} · {item.spec.discovery?.kind === 'recent' || item.spec.discovery?.kind === 'calendar' ? text.scoreDescending : orderLabel(item.spec)}{item.spec.aggregateScore ? ` · ${scoreRangeLabel(item.spec.aggregateScore)}` : ''}{dimensionsLabel(item.spec) ? ` · ${dimensionsLabel(item.spec)}` : ''}{item.spec.aspectRatio ? ` · ${aspectRangeLabel(item.spec.aspectRatio)}` : ''}</span>
       <button data-action="apply-history" disabled={!siteCapability(item.spec.site).browsing || busy || !!error} onclick={() => onapply(item.spec)}>{text.applySearch}</button>
     </li>{/each}
   </ol>

@@ -1,0 +1,301 @@
+{
+  "date": "2026-11-05",
+  "version": "1.0.5",
+  "branch": "codex/1.0.5-ui",
+  "summary": "十项试用反馈：工具栏／收藏／设置／登录整理、双站详情观测复用与星级交互、大PNG原图及含冒号作品标签修复、K验证后自动刷新。",
+  "scope": "当前Linux源码普通Release；浏览器界面仅合成数据，不代表原生Electron或真实账号GUI验收。未提交、推送、发布或覆盖1.0.4附件。",
+  "workers": {
+    "release": {
+      "path": ".tools/target/release/desktop-worker",
+      "version": "1.0.5",
+      "bytes": 15721096,
+      "sha256": "a77ae22686ed1b197542bbde65fcba63b1980d93f3801122d78c1c6164d71522"
+    },
+    "debug": {
+      "path": ".tools/target/debug/desktop-worker",
+      "version": "1.0.5",
+      "bytes": 168850448,
+      "sha256": "aa214409ae58fc9a980f7275d2f593ae119e59b1f8cdfbd25f3d8e09bad5b138"
+    }
+  },
+  "layout": {
+    "files": 262,
+    "profiles": [
+      "release",
+      "debug"
+    ],
+    "verified": true
+  },
+  "offline": {
+    "groups": 18,
+    "svelteErrors": 0,
+    "svelteWarnings": 0,
+    "desktopActualReleaseWorker": {
+      "javascriptPassed": 188,
+      "pythonPassed": 7,
+      "skipped": 0
+    },
+    "rustDefault": {
+      "passed": 788,
+      "ignored": 17,
+      "filtered": 0
+    },
+    "rustAllFeatures": {
+      "passed": 787,
+      "ignored": 17,
+      "filtered": 0
+    },
+    "fmt": true,
+    "strictClippyAllTargetsAllFeatures": true,
+    "note": "六项回环API测试在允许本机回环端口的环境执行；其他组为离线模拟，不访问真实账号或源站。",
+    "finalFrontendRecheck": "最后两处异步UI保护和32MiB备份回执改动后，再运行完整前端13组（含类型检查）；工具18组中的其他项目复用同一实际Release worker通过证据。"
+  },
+  "behavior": {
+    "votes": "每站仅缓存一条详情权威观测，绑定会话代次及图片，最多5分钟；普通两站共用直接星级写回，审阅与写前复用该观测，写后仍真实权威回读。未知／冲突／失败不缓存，不自动重发。受控构建保留范围与审阅界面。",
+    "voteRegression": "实际普通Release worker + 合成同Session隔离API覆盖K首次观测0→1→2→3→0，审阅无新增元数据读取，确认只执行写后六条评分查询；丢失回执只读恢复、退出撤权仍通过。Rust覆盖过期／其他图片／其他代次拒绝复用。",
+    "media": "JPEG／PNG原图最多32MiB，下载元数据另限16384单边／64Mi像素；查看限16384单边／32Mi像素及最多256MiB解码分配，PNG查看仅支持静态。保留MD5、MIME、完整解码、代次、取消、下载事务与缓存配额。Konachan同Session JPEG传输仍只限既有/jpeg/与8MiB，不扩大路由。 备份回执逐文件最大值同步32MiB，总量仍至多128MiB。",
+    "verification": "did-finish-load驱动固定同Session只读API核验，每次验证最多4个新文档，不轮询保活、不DOM／Cookie读取或任意URL。成功发送仅K站点枚举事件，本地刷新并为已记住账号重新认证核对稳定ID。窗口关闭／导航／清理后迟到结果不能恢复。"
+  },
+  "browserSynthetic": {
+    "widths": [
+      1280,
+      700,
+      580
+    ],
+    "settings": true,
+    "loginForm": true,
+    "settingsSingleColumnAt580": true,
+    "settingsHorizontalOverflowAt580": false,
+    "konachanStars": {
+      "focusedThirdFilled": 3,
+      "focusedSecondFilled": 2,
+      "postConfirmedScore": 3,
+      "detailReadCalls": 1,
+      "writeCalls": 1
+    },
+    "realElectron": false,
+    "realSourceWrites": false
+  },
+  "realAnonymousYandere": {
+    "1259455": {
+      "metadata": {
+        "format": "png",
+        "width": 5159,
+        "height": 2902,
+        "sizeBytes": 14996758
+      },
+      "debugWorker": "aa214409ae58fc9a980f7275d2f593ae119e59b1f8cdfbd25f3d8e09bad5b138",
+      "originalView": {
+        "mime": "image/png",
+        "validatedBodyBytes": 14996758,
+        "fullDecodeAndMd5Passed": true
+      },
+      "originalDownload": {
+        "state": "completed",
+        "committedBytes": 14996758,
+        "sha256": "ed23e378737de142f206220ded1c89fdd8884845c2286f82dc47c469ec120798"
+      },
+      "dataIsolation": "本次mkdtemp临时业务目录，验证后仅清理本次目录；未改日常数据。"
+    },
+    "1262092": {
+      "reportedTag": "arknights:_endfield",
+      "anonymousQuery": "arknights:_endfield rating:s",
+      "returned": [
+        {
+          "id": 1270927,
+          "tagMatched": true,
+          "rating": "s"
+        },
+        {
+          "id": 1269723,
+          "tagMatched": true,
+          "rating": "s"
+        }
+      ]
+    }
+  },
+  "konachan410447": {
+    "localHistoryDimensions": [
+      5000,
+      2500
+    ],
+    "currentSessionMetadataVerified": false,
+    "originalBodyVerified": false,
+    "note": "共享原图预算已修复PNG单边4096／8MiB限制；该图真实同Session原图查看／保存仍待GUI。"
+  },
+  "pending": [
+    "普通Electron窗口两站评分速度、悬停与真实写回反馈；本轮未新增真实写回测试授权。",
+    "K官网验证成功后的自动刷新、钱包重认证、未记住账号恢复与已有Session免验证。",
+    "K #410447原图正文及保存；Y #1259455普通GUI显示。",
+    "原生Electron运行时、短时CPU/PSS与钱包真实重启。"
+  ],
+  "sources": [
+    "https://raw.githubusercontent.com/moebooru/moebooru/master/app/models/tag/parse_methods.rb",
+    "https://www.electronjs.org/docs/latest/api/web-contents",
+    "https://yande.re/post.json?tags=id%3A1259455",
+    "https://yande.re/post.json?tags=id%3A1262092"
+  ],
+  "logs": [
+    ".tools/ui-feedback-offline-final.log",
+    ".tools/ui-feedback-rust-default-full.log",
+    ".tools/ui-feedback-rust-all-final.log",
+    ".tools/ui-feedback-clippy-final.log",
+    ".tools/ui-feedback-live-y.log",
+    ".tools/ui-feedback-release-build.log",
+    ".tools/ui-feedback-debug-final.log",
+    ".tools/ui-feedback-frontend-final.log"
+  ],
+  "followupFiveItems": {
+    "date": "2026-11-05",
+    "scope": "追加五项试用反馈；保留上轮身份和证据，仅本段表示本次新增结果。未新增真实源站请求或账号写入。",
+    "changes": [
+      "管理标签入口合入我的图库→标签收藏；收藏控件与快捷标签移出筛选浮层，独立换行并约束选择框宽度。",
+      "Konachan验证与业务请求在FrameApi统一分配递增隔离编号，避免极大验证编号污染完成水位；did-stop-loading补充JSON文档加载完成事件，同文档去重。",
+      "冷启动先隐藏加载固定同Session API，核验返回challenge后才显示验证窗口；显式打开仍显示，成功自动通知刷新并复用既有钱包重认证。",
+      "专用JPEG上限20MiB、原图JPEG／PNG上限100MiB；Sample仍8MiB。同步元数据、查看、下载、存储核验、备份回执与K既有/jpeg/隔离传输；维持尺寸、像素、声明大小及分块边界。",
+      "新下载按可信媒体URL末段完整UTF-8百分号解码命名，保留空格、加号、标签、非ASCII及原扩展名；过长或危险文件名明确拒绝，不截短。同名不覆盖，旧记录保留旧路径，重试／核验／快照复用持久目的路径。"
+    ],
+    "release": {
+      "version": "1.0.5",
+      "sha256": "6cc5cca9753b1042aa84d72b923120605ab3f2d1fa7f572b93aae6c15339c321",
+      "bytes": 15735608,
+      "layoutFiles": 262
+    },
+    "debug": {
+      "version": "1.0.5",
+      "sha256": "b88e49b87fd5be6d57412963b212e704ee5d27f79fa7ad018d0253e20549605c",
+      "bytes": 168830704,
+      "layoutFiles": 262
+    },
+    "checks": {
+      "offline": "18组通过；后续新增冷启动回归的窗口组单独13项通过，新增文件名提示后类型与下载组复验通过。",
+      "rustDefaultLib": {
+        "passed": 710,
+        "ignored": 17,
+        "filtered": 6
+      },
+      "rustAllFeaturesLib": {
+        "passed": 709,
+        "ignored": 17,
+        "filtered": 6
+      },
+      "fmt": true,
+      "strictClippyAllTargetsAllFeatures": true,
+      "releaseWorkerPipe": {
+        "javascriptPassed": 190,
+        "pythonPassed": 7,
+        "skipped": 0
+      },
+      "builds": "默认debug与普通Release构建及实际worker身份核验通过。",
+      "rustDefaultIntegration": {
+        "passed": 73,
+        "failed": 0
+      },
+      "rustAllFeaturesIntegration": {
+        "passed": 73,
+        "failed": 0
+      }
+    },
+    "limitations": [
+      "6项desktop::account_api_tests依赖回环端口，初次运行因沙箱EPERM失败，后续过滤；其余相关失败均修复后通过。",
+      "未新增普通Electron GUI、真实K官网挑战／自动刷新、20MiB JPEG或100MiB原图正文及新文件名实机下载证据；旧源站反馈不外推。",
+      "原图查看仍限16384单边／32Mi像素；下载另限16384单边／64Mi像素。文件名超过255字节明确拒绝。"
+    ]
+  },
+  "followupInlineTags": {
+    "date": "2026-11-05",
+    "scope": "本轮四项试用反馈；保留先前各产物与验证证据，不冒用为本轮GUI通过。",
+    "userFeedback": {
+      "verificationAutoRefresh": "用户确认上一轮验证后自动刷新正常；仍需要切站时自动开窗。"
+    },
+    "changes": [
+      "SessionApi公开API返回challenge和已暂停challenge的重新读取均通知宿主；请求归还后自动显示固定官网验证窗口。首次初始化也在加载前显示，避免挑战页面等待人工而窗口隐藏。已有正常Session不弹窗；验证中不重复导航，关闭后可重新触发；其他限流／受限错误不自动开窗或换路。",
+      "界面展示统一Yande.re；内部site枚举和真实请求域名不变。",
+      "普通单标签收藏跨站合并显示，无自动站点前缀，完整标签可换行，点击在当前站搜索；旧两站重复记录合为可见一项，保留全部ID和主页，删除时整组处理。旧组合书签维持原条件和站点。",
+      "管理模式直接位于收藏栏，打开后右上角编辑／删除图标、复选框、全选和删除所选。编辑中保留显示名、主页和排序，取消还原草稿；批量删除和完整组排序在原Storage事务执行，有界1～20条、无损大ID、整批身份核对及失败回滚。无需数据库迁移。",
+      "搜索补全、详情和收藏复用类别调色板；类别仅来自已返回的API元数据／补全，最多保留512个内存映射。未知类别中性色，不猜类别，不逐标签补请求；本轮未新增类别持久化。"
+    ],
+    "release": {
+      "version": "1.0.5",
+      "sha256": "6aa1bac4b4e5a2012b905c1ea397f8a5d379a14bb14e437645fbce5ff9e7a418",
+      "bytes": 15769544,
+      "layoutFiles": 263
+    },
+    "debug": {
+      "version": "1.0.5",
+      "sha256": "4f94cb221308d5169783db6255166d0f6737a52a6cc12ae9927d171d192e4ec8",
+      "bytes": 169083896,
+      "layoutFiles": 263
+    },
+    "checks": {
+      "offlineGroups": 18,
+      "svelteCheck": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "bookmarkTestsPassed": 17,
+      "windowTestsPassed": 14,
+      "rustDefault": {
+        "passed": 784,
+        "ignored": 17,
+        "filtered": 6
+      },
+      "rustAllFeatures": {
+        "passed": 783,
+        "ignored": 17,
+        "filtered": 6
+      },
+      "strictClippyAllTargetsAllFeatures": true,
+      "fmt": true,
+      "builds": "普通Release与debug均完成，263项布局及实际worker身份核验通过。",
+      "releaseWorkerPipe": {
+        "javascriptPassed": 192,
+        "pythonPassed": 7,
+        "skipped": 0
+      }
+    },
+    "limitations": [
+      "沿用六项回环端口测试过滤；此前已证实沙箱EPERM，未改变权限或绕过沙箱。",
+      "CUA无可用原生app；尝试本地Vite预览在127.0.0.1:1420监听因EPERM停止。未新增普通Electron／浏览器合成界面或真实官网挑战实测。",
+      "本轮无真实账号写入、无新增源站请求；新自动开窗、标签管理／多选交互和颜色仍待普通GUI试用。"
+    ]
+  },
+  "followupCompactWindow": {
+    "date": "2026-11-05",
+    "changes": [
+      "标签收藏使用紧凑同排布局，普通彩色标签最小高度28px；无收藏且无当前查询标签时不渲染收藏栏，去除空状态整块占位；管理、错误与重试入口保留。",
+      "热门周期日期按钮允许自然换行，不依赖隐藏的横向滚动；完整保留日期和较近／更早操作。",
+      "Electron首次按显示屏逻辑尺寸、屏幕比例和约一半面积初始化，工作区限界；调整尺寸250ms合并保存，关闭时同步原子写入profile/window-state.json；重开恢复普通尺寸和最大化状态，拔屏／缩屏限界，损坏记录回默认。恢复副本按独立profile隔离。"
+    ],
+    "checks": {
+      "svelteCheck": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "bookmarkTestsPassed": 17,
+      "discoveryTestsPassed": 6,
+      "releaseWorkerPipe": {
+        "javascriptPassed": 194,
+        "pythonPassed": 7,
+        "skipped": 0
+      },
+      "newWindowRegressions": 2,
+      "builds": "源码普通Release与debug各264项布局；实际worker身份已核验，Rust未改动，身份与followupInlineTags相同。",
+      "logs": [
+        ".tools/window-layout-types.log",
+        ".tools/window-layout-desktop-full.log",
+        ".tools/window-layout-release-build.log",
+        ".tools/window-layout-debug-build.log"
+      ]
+    },
+    "officialReferences": [
+      "https://www.electronjs.org/docs/latest/api/screen",
+      "https://www.electronjs.org/docs/latest/api/base-window#wingetnormalbounds"
+    ],
+    "limitations": [
+      "CUA可用清单无原生app，未进行真实窗口拖动、重启、多屏／高DPI或布局视觉验收；不以离线测试替代普通GUI。",
+      "Wayland不支持全局鼠标坐标，首次使用主屏尺寸，窗口位置由桌面管理器决定；非Wayland可按鼠标所在屏幕初始化，恢复优先原显示器。",
+      "本轮未修改Rust、数据库、账号和源站传输，未新增源站请求或真实账号写入；未发布新AppImage。"
+    ]
+  }
+}

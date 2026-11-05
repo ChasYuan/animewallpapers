@@ -14,6 +14,53 @@ export function validateSavedSearches(value: SavedSearch[]): SavedSearch[] {
 }
 
 type NamedSearch = Pick<SavedSearch, 'id' | 'name'>;
+
+export function tagBookmarkName(_site: SearchSpec['site'], tag: string): string {
+  return Array.from(tag).slice(0, 60).join('');
+}
+
+export function bookmarkLabel(item: SavedSearch): string {
+  if (!isTagBookmark(item.spec)) return item.name;
+  const tag = item.spec.tags![0];
+  const automatic = [tagBookmarkName(item.spec.site, tag), ...['yande.re', 'Yande.re', 'Konachan'].map(site => Array.from(`${site} · ${tag}`).slice(0, 60).join(''))];
+  return automatic.includes(item.name) ? tag : item.name;
+}
+
+/** 展示层合并两站的同名标签，保留全部旧ID和主页；不隐式删除旧数据。 */
+export function bookmarkEntries(items: readonly SavedSearch[]): {item: SavedSearch; ids: LocalInteger[]; label: string; isHome: boolean}[] {
+  const entries: ReturnType<typeof bookmarkEntries> = [];
+  for (const item of items) {
+    const existing = isTagBookmark(item.spec) ? entries.find(entry => isTagBookmark(entry.item.spec) && entry.item.spec.tags![0] === item.spec.tags![0]) : undefined;
+    if (existing) { existing.ids.push(item.id); existing.isHome ||= item.isHome; }
+    else entries.push({item, ids:[item.id], label:bookmarkLabel(item), isHome:item.isHome});
+  }
+  return entries;
+}
+
+export function appliedBookmark(item: SavedSearch, site: SearchSpec['site']): SearchSpec {
+  return isTagBookmark(item.spec) ? {...item.spec, site} : item.spec;
+}
+
+export function bookmarkOrder(items: readonly SavedSearch[], id: LocalInteger, direction: 'up' | 'down'): LocalInteger[] {
+  const entries = bookmarkEntries(items), index = entries.findIndex(entry => entry.item.id === id);
+  const target = direction === 'up' ? index - 1 : index + 1;
+  if (index < 0 || target < 0 || target >= entries.length) return items.map(item => item.id);
+  [entries[index], entries[target]] = [entries[target], entries[index]];
+  return entries.flatMap(entry => entry.ids);
+}
+
+/** 标签收藏只保存站点和单个包含标签；分级始终在打开时沿用当前选择。 */
+export function tagBookmarkSpec(site: SearchSpec['site'], tag: string): SearchSpec {
+  return { site, rating: 'all', page: 1, limit: 24, tags: [tag], excludedTags: [], sort: 'latest', direction: 'desc', discovery: { kind: 'latest' } };
+}
+
+export function isTagBookmark(spec: SearchSpec): boolean {
+  return spec.tags?.length === 1 && !spec.excludedTags?.length && !spec.uploader
+    && !spec.aggregateScore && !spec.width && !spec.height && !spec.aspectRatio && !spec.dateRange
+    && (!spec.discovery || spec.discovery.kind === 'latest')
+    && (!spec.sort || spec.sort === 'latest') && (!spec.direction || spec.direction === 'desc')
+    && spec.rating === 'all' && spec.limit === 24;
+}
 /** 删除后优先原位置的下一条；其余操作跟随本条，不用变化后的序号指向另一条。 */
 export function savedActionFocus(action: SavedSearchAction, previous: readonly NamedSearch[], next: readonly NamedSearch[]): LocalInteger | null {
   let id: LocalInteger | undefined;
@@ -21,10 +68,13 @@ export function savedActionFocus(action: SavedSearchAction, previous: readonly N
     const existing = new Set(previous.map(item => item.id));
     const added = next.filter(item => !existing.has(item.id));
     if (added.length === 1) id = added[0].id;
-  } else if (action.kind === 'delete') {
-    const position = previous.findIndex(item => item.id === action.id);
+  } else if (action.kind === 'delete' || action.kind === 'deleteMany') {
+    const removed = action.kind === 'delete' ? [action.id] : action.ids;
+    const position = previous.findIndex(item => removed.includes(item.id));
     const adjacent = position < 0 ? [] : [...previous.slice(position + 1), ...previous.slice(0, position).reverse()];
     id = adjacent.find(item => next.some(current => current.id === item.id))?.id ?? next[0]?.id;
+  } else if (action.kind === 'reorder') {
+    id = next.find((item, index) => item.id !== previous[index]?.id)?.id;
   } else {
     id = action.id ?? previous.find(item => 'isHome' in item && item.isHome === true)?.id;
   }

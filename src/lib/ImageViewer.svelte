@@ -406,7 +406,7 @@
   </section>
   <div class="viewer-footer">
   <div class="viewer-tags" aria-label={text.tags}>
-    {#each post.tags as tag}<button class="viewer-tag-tile" data-tag-type={post.tagTypes[tag] ?? 'unknown'} disabled={closeRequested || !tagAllowed(tag)} onclick={() => searchImageTag(tag)} aria-label={`${text.searchTag}：${tag}（${tagLabel(post.tagTypes[tag])}）`}><span class="viewer-tag-name">{tag.replaceAll('_', ' ')}</span><span class="viewer-tag-kind">{tagLabel(post.tagTypes[tag])}</span></button>{:else}<span>{text.noTags}</span>{/each}
+    {#each post.tags as tag}<button class="viewer-tag-tile tag-colored" data-tag-type={post.tagTypes[tag] ?? 'unknown'} disabled={closeRequested || !tagAllowed(tag)} onclick={() => searchImageTag(tag)} aria-label={`${text.searchTag}：${tag}（${tagLabel(post.tagTypes[tag])}）`}><span class="viewer-tag-name">{tag.replaceAll('_', ' ')}</span><span class="viewer-tag-kind">{tagLabel(post.tagTypes[tag])}</span></button>{:else}<span>{text.noTags}</span>{/each}
   </div>
   <div class="viewer-bottom">
     <div><strong>{post.site} #{post.postId} · {index + 1} / {posts.length}</strong><p class="notice" data-viewer-resolution>{highReady ? requestedVariant === 'original' ? text.originalViewShown : requestedVariant === 'jpeg' ? text.jpegViewShown : text.sampleViewShown : text.previewOnly}</p><span role="status" tabindex="-1" data-save-status data-save-result={saveState}>{saveMessage}</span>{#if saveState === 'queued' || saveState === 'unknown'}<button data-action="viewer-downloads" aria-haspopup="dialog" disabled={saveBusy || closeRequested} onclick={() => { downloadsOpen = true; }}>{text.viewerDownloads}</button>{/if}</div>

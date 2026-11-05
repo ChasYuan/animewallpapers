@@ -436,14 +436,17 @@ impl Downloads {
             .image
             .as_ref()
             .map_or(FileFormat::Jpeg, |image| image.format);
-        let path = destination.unwrap_or_else(|| {
-            self.selected_directory().join(format!(
-                "{}-{}-{variant}.{}",
-                post.site.name(),
-                post.post_id,
-                format.extension()
-            ))
-        });
+        let path = if let Some(destination) = destination {
+            destination
+        } else {
+            let url = if let Some(image) = &source.image {
+                image.request_key()
+            } else {
+                preview.as_ref().ok_or_else(file_error)?.source_url()?
+            };
+            self.selected_directory()
+                .join(super::source_filename(url, format)?)
+        };
         let grant = self.directory_grant(path.parent().ok_or_else(file_error)?)?;
         let (sender, mut cancelled) = watch::channel(false);
         let progress = Arc::new(Progress::new(
@@ -677,6 +680,7 @@ impl Downloads {
             )
             .await?;
         let spec = FileSpec {
+            source_filename: Some(current.filename()?),
             site: current.site,
             post_id: current.post_id,
             variant,
@@ -2070,7 +2074,17 @@ mod tests {
         .unwrap()
         .remove(0);
         let post = resources.register_lookup(1, 0, item, false).unwrap();
-        let path = directory.join(format!("yandere-{}-preview.jpg", post.post_id));
+        let path = directory.join(
+            super::super::source_filename(
+                resources
+                    .download_preview(&post.preview_token)
+                    .unwrap()
+                    .source_url()
+                    .unwrap(),
+                FileFormat::Jpeg,
+            )
+            .unwrap(),
+        );
         let task = storage
             .create_download(post.site, post.post_id, path.to_str().unwrap().into())
             .await

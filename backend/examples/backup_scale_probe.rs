@@ -1,5 +1,5 @@
 //! 仅生成本项目专属容量夹具；JPEG注释增加文件字节，不模拟复杂像素解码。
-use anime_wallpaper::{providers::sample::MAX_ORIGINAL_JPEG_BYTES, storage::Database};
+use anime_wallpaper::{providers::sample::MAX_ORIGINAL_BYTES, storage::Database};
 use image::GenericImageView;
 use rusqlite::{Connection, params};
 use sha2::{Digest, Sha256};
@@ -14,7 +14,7 @@ fn padded_jpeg(target: usize) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
         .write_to(&mut raw, image::ImageFormat::Jpeg)?;
     let raw = raw.into_inner();
     let mut remaining = target.checked_sub(raw.len()).ok_or("small_target")?;
-    if remaining < 4 || target > MAX_ORIGINAL_JPEG_BYTES {
+    if remaining < 4 || target > MAX_ORIGINAL_BYTES {
         return Err("invalid_fixture_size".into());
     }
     let mut bytes = Vec::with_capacity(target);
@@ -72,7 +72,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     {
         return Err("dedicated_backup_scale_root_required".into());
     }
-    let body = padded_jpeg(MAX_ORIGINAL_JPEG_BYTES)?;
+    let body = padded_jpeg(MAX_ORIGINAL_BYTES)?;
     let checksum = format!("{:x}", Sha256::digest(&body));
     let data = root.join("data");
     directory(&data)?;
@@ -130,6 +130,6 @@ mod tests {
             assert!(bytes.ends_with(&[0xff, 0xd9]));
         }
         assert!(padded_jpeg(1).is_err());
-        assert!(padded_jpeg(MAX_ORIGINAL_JPEG_BYTES + 1).is_err());
+        assert!(padded_jpeg(MAX_ORIGINAL_BYTES + 1).is_err());
     }
 }

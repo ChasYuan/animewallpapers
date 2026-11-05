@@ -283,11 +283,17 @@ impl Database {
             tx.execute("UPDATE sync_operations SET target_vote=?1,state='pending',revision=?2 WHERE operation_id=?3", params![target, revision, old.operation_id]).map_err(storage_error)?;
             old.operation_id
         } else {
-            let (total, account): (i64, i64) = tx.query_row("SELECT count(*),coalesce(sum(site=?1 AND remote_user_id=?2),0) FROM sync_operations", params![session.account.site.name(),session.account.remote_user_id as i64], |row| Ok((row.get(0)?,row.get(1)?))).map_err(storage_error)?;
+            let (mut total, mut account): (i64, i64) = tx.query_row("SELECT count(*),coalesce(sum(site=?1 AND remote_user_id=?2),0) FROM sync_operations", params![session.account.site.name(),session.account.remote_user_id as i64], |row| Ok((row.get(0)?,row.get(1)?))).map_err(storage_error)?;
+            if account >= 800 || total >= 9000 {
+                // 仅维护当前许可账号的已确认记录；未知／失败／冲突与其他账号保持原样。
+                let removed = tx.execute("DELETE FROM sync_operations WHERE operation_id IN (SELECT operation_id FROM sync_operations WHERE site=?1 AND remote_user_id=?2 AND state='confirmed' ORDER BY operation_id DESC LIMIT 1000 OFFSET 200)", params![session.account.site.name(),session.account.remote_user_id as i64]).map_err(storage_error)? as i64;
+                total -= removed;
+                account -= removed;
+            }
             if total >= MAX_OPERATIONS || account >= MAX_ACCOUNT_OPERATIONS {
                 return Err(AppError::new(
                     "sync_capacity",
-                    "同步队列达到本地容量上限，已有记录已保留",
+                    "同步队列达到本地容量上限，未决或失败记录不会自动删除，请先核验处理；其他账号记录保持原样",
                 ));
             }
             tx.execute("INSERT INTO sync_operations(site,remote_user_id,post_id,target_vote,base_vote,state) VALUES (?1,?2,?3,?4,?5,'pending')", params![session.account.site.name(),session.account.remote_user_id as i64,post_id as i64,target,base]).map_err(storage_error)?;
@@ -1764,12 +1770,26 @@ mod tests {
                 let other = login(&mut db, Site::Konachan, 202);
                 seed_history(&db, &other, 9999, "confirmed");
             }
-            assert_eq!(
-                db.enqueue_sync(session.clone(), 1001, 3, 0)
-                    .unwrap_err()
-                    .code,
-                "sync_capacity"
-            );
+            if global {
+                assert_eq!(
+                    db.enqueue_sync(session.clone(), 1001, 3, 0)
+                        .unwrap_err()
+                        .code,
+                    "sync_capacity"
+                );
+            } else {
+                let operation = db.enqueue_sync(session.clone(), 1001, 3, 0).unwrap();
+                assert_eq!(operation.operation_id, 1001);
+                let kept: i64 = db
+                    .connection
+                    .query_row(
+                        "SELECT count(*) FROM sync_operations WHERE state='confirmed'",
+                        [],
+                        |row| row.get(0),
+                    )
+                    .unwrap();
+                assert_eq!(kept, 200);
+            }
             let review = db.review_sync_history(session.clone(), None, 48).unwrap();
             let last_id = db
                 .connection
@@ -1779,9 +1799,71 @@ mod tests {
                 .unwrap();
             let removed = review.page().items.len() as u32;
             assert_eq!(db.clear_sync_history(review).unwrap(), removed);
-            let next = db.enqueue_sync(session, 1001, 3, 0).unwrap();
+            let next = db.enqueue_sync(session, 1002, 3, 0).unwrap();
             assert!(next.operation_id > last_id);
             assert_eq!(next.state, SyncState::Pending);
         }
+    }
+
+    #[test]
+    fn automatic_retention_is_account_scoped_and_preserves_all_unresolved_states() {
+        let mut db = database();
+        let session = login(&mut db, Site::Yandere, 101);
+        seed_history(&db, &session, 800, "confirmed");
+        db.connection.execute_batch("UPDATE sync_operations SET state=CASE operation_id WHEN 1 THEN 'unknown' WHEN 2 THEN 'failed' WHEN 3 THEN 'conflict' WHEN 4 THEN 'submitting' WHEN 5 THEN 'paused' WHEN 6 THEN 'pending' END WHERE operation_id<=6;").unwrap();
+        let other = login(&mut db, Site::Konachan, 202);
+        seed_history(&db, &other, 10, "confirmed");
+        db.connection.execute_batch("CREATE TRIGGER refuse_auto_history BEFORE DELETE ON sync_operations WHEN OLD.operation_id=8 BEGIN SELECT RAISE(ABORT,'synthetic failure'); END;").unwrap();
+        assert!(db.enqueue_sync(session.clone(), 1001, 3, 0).is_err());
+        let count = || {
+            db.connection
+                .query_row("SELECT count(*) FROM sync_operations", [], |row| {
+                    row.get::<_, i64>(0)
+                })
+                .unwrap()
+        };
+        assert_eq!(count(), 810);
+        db.connection
+            .execute_batch("DROP TRIGGER refuse_auto_history;")
+            .unwrap();
+        let op = db.enqueue_sync(session.clone(), 1001, 3, 0).unwrap();
+        assert_eq!(op.operation_id, 811);
+        let count: i64 = db
+            .connection
+            .query_row("SELECT count(*) FROM sync_operations", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(count, 217);
+        for id in 1..=6 {
+            assert!(get(&db.connection, &session, id).is_ok());
+        }
+        assert_eq!(db.sync_page(other, None, 48).unwrap().items.len(), 10);
+        assert!(get(&db.connection, &session, 600).is_err());
+        assert!(get(&db.connection, &session, 601).is_ok());
+    }
+
+    #[test]
+    fn repeated_confirmed_operations_stay_bounded_and_keep_newest_ids() {
+        let mut db = database();
+        let session = login(&mut db, Site::Yandere, 101);
+        for post in 1..=2400 {
+            let op = db.enqueue_sync(session.clone(), post, 3, 0).unwrap();
+            assert_eq!(op.operation_id, post as i64);
+            db.connection
+                .execute(
+                    "UPDATE sync_operations SET state='confirmed' WHERE operation_id=?1",
+                    [op.operation_id],
+                )
+                .unwrap();
+        }
+        let count: i64 = db
+            .connection
+            .query_row("SELECT count(*) FROM sync_operations", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(count, 600);
+        assert!(get(&db.connection, &session, 1800).is_err());
+        assert_eq!(
+            get(&db.connection, &session, 2400).unwrap().state,
+            SyncState::Confirmed
+        );
     }
 }

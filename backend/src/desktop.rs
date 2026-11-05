@@ -1661,9 +1661,7 @@ impl Worker {
                 let read = self.resources.read(&resource).await;
                 let mut streams = self.streams.lock().map_err(|_| AppError::contract())?;
                 match read {
-                    Ok((body, mime))
-                        if body.len() <= crate::core::image_policy::ORIGINAL_JPEG_BYTES =>
-                    {
+                    Ok((body, mime)) if body.len() <= crate::core::image_policy::ORIGINAL_BYTES => {
                         let size = body.len();
                         streams.entries.insert(
                             id,

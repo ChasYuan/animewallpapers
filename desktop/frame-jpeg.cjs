@@ -1,5 +1,5 @@
 const {ORIGINS}=require('../backend/src/site_access/browser_role.cjs');
-const LIMIT=8*1024*1024,CHUNK=64*1024,WORLD=1002;
+const LIMIT=20*1024*1024,CHUNK=64*1024,WORLD=1002;
 function validJpegRequest(request) {
   if(!request || Object.keys(request).sort().join()!=='bytes,rid,site,url' || request.site!=='konachan'
     || !Number.isSafeInteger(request.rid)||request.rid<1||!Number.isSafeInteger(request.bytes)||request.bytes<1||request.bytes>LIMIT
@@ -17,7 +17,7 @@ async function jpegWorld({request,operation,expiresAt}) {
   const fail=kind=>({kind,done:true,chunk:new Uint8Array(0)});
   if(!request||Object.keys(request).sort().join()!=='bytes,rid,site,url'||request.site!=='konachan'
     ||location.origin!=='https://konachan.com'||!Number.isSafeInteger(request.rid)||request.rid<1
-    ||!Number.isSafeInteger(request.bytes)||request.bytes<1||request.bytes>8*1024*1024
+    ||!Number.isSafeInteger(request.bytes)||request.bytes<1||request.bytes>20*1024*1024
     ||typeof request.url!=='string'||new TextEncoder().encode(request.url).length>4096
     ||!Number.isSafeInteger(expiresAt)||!['open','next','cancel'].includes(operation))return fail('protocol');
   const url=new URL(request.url),parts=url.pathname.split('/'),id=/^Konachan\.com%20-%20([1-9][0-9]*)%20/.exec(parts[3]??'');

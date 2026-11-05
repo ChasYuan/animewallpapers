@@ -1,5 +1,5 @@
 import type { QueryRange, SearchSpec } from './contracts';
-import { parseTagSearch } from './search.ts';
+import { parseTagSearch, isQueryField } from './search.ts';
 import { parseScoreRange } from './score-range.ts';
 import { parseDimensionRange } from './dimensions.ts';
 import { parseAspectRange } from './aspect-range.ts';
@@ -8,7 +8,7 @@ import { parseAspectRange } from './aspect-range.ts';
 export function parseSearchSyntax(input: string, maxTags = 2): Partial<SearchSpec> & { tags: string[]; excludedTags: string[] } {
   const fields: Partial<SearchSpec> = {}, tags: string[] = [], seen = new Set<string>();
   for (const token of input.trim().split(/\s+/).filter(Boolean)) {
-    if (!token.includes(':')) { tags.push(token); continue; }
+    if (!token.includes(':') || !isQueryField(token.replace(/^-/, ''))) { tags.push(token); continue; }
     const [key, value, extra] = token.split(':');
     if (!value || extra !== undefined || seen.has(key)) throw new Error('invalid');
     seen.add(key);
