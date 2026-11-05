@@ -1,14 +1,14 @@
 {
   "date": "2026-11-05",
   "title": "1.0.4 AppImage提交、私有发布与旧产物清理",
-  "status": "local_preflight_complete_publication_preparing",
+  "status": "published_private_release_and_local_cleanup_complete",
   "authorization": "用户明确要求提交并发布1.0.4 AppImage，删除过往旧release及占用空间的无效文件。既有私有仓库可见性不变。",
   "implementation": [
     "固定官方appimagetool与type2-runtime版本／SHA-256，下载只进入项目目录，不安装宿主工具",
     "统一Electron目录封装为AppImage，普通Release worker保留f25043be；默认评分仍需原审阅／确认",
     "提取核对完整文件集／SHA、运行时可执行段、布局与真实worker身份；目录统一0755，未禁用沙箱",
     "原封装工具临时目录0700导致首轮权限警告，已修复并复验；固定提交源码归档顶层名变化，核对23个文件内容完全一致后绑定当前归档摘要",
-    "GitHub连接器有仓库写权限但无Release附件上传；浏览器受Work设置禁用。准备仅目标分支触发的Actions发布，草稿附件逐项SHA验证后才发布；不改变仓库可见性"
+    "GitHub连接器无Release上传，浏览器受Work设置禁用；采用用户授权的可信分支Actions构建、上传、固定草稿ID与服务端摘要复核后发布，仓库仍private。"
   ],
   "checks": {
     "offline_groups": 19,
@@ -16,12 +16,118 @@
     "yaml": "parsed",
     "local_gui": "not_run",
     "live_account_writes": 0,
-    "source_requests": 0
+    "source_requests": 0,
+    "ci_default_rust_passed": 785,
+    "ci_all_features_rust_passed": 784,
+    "ci_rust_ignored_each": 17,
+    "ci_rust_filtered_each": 0,
+    "ci_fmt_strict_clippy": "passed",
+    "actual_release_desktop_javascript": 185,
+    "actual_release_desktop_python": 7,
+    "controlled_synthetic_worker": 2,
+    "published_assets_verified": 9,
+    "local_published_assets": {
+      "zip_digest": true,
+      "all_9_assets_server_digest": true,
+      "all_146_payload_files": true,
+      "actual_worker_identity": true,
+      "layout": true,
+      "all_application_source_input_digests_match": true
+    }
   },
   "limits": [
     "CachyOS/KDE/Linux x86_64优先；新GUI／真实钱包重启／CPU/PSS未新增验收，不外推旧包Ubuntu基线",
     "保留业务库、profile、凭据、外部下载与历史文本证据；仅清理旧程序包、源码快照和可重建缓存",
     "远端原有Release列表为空；不能将本地清理记作删除远端Release",
-    "待Actions最终产物与Release元数据实际核对后再记录发布完成"
-  ]
+    "新产物GUI、真实钱包重启、实际renderer沙箱／进程及CPU/PSS仍未新增验收；发布不改变故障恢复专项后移的决定。"
+  ],
+  "publication": {
+    "id": 435024797,
+    "url": "https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.4",
+    "tag": "v1.0.4",
+    "draft": false,
+    "published_at": "2026-11-05T10:00:27Z",
+    "target_commit": "9874fd4c0dd55315287a40995721b1bdfac19645",
+    "assets": [
+      {
+        "name": "animewallpapers-1.0.4-x86_64.AppImage",
+        "bytes": 124029432,
+        "sha256": "81fbe7897306a8bf1f5dab37d7077f7a8cb0de458932feb74a82bf6c2f335fa4"
+      },
+      {
+        "name": "appimage-runtime-sources-1.0.4.tar.gz",
+        "bytes": 10877382,
+        "sha256": "93ec31225b56318271c0c1036e4c33b19c039a3fc8d7d10e42f443368e42e6ea"
+      },
+      {
+        "name": "APPLICATION_LICENSE.md",
+        "bytes": 1604,
+        "sha256": "adf8e020c3c95994333d917488fa9a2328343f2a47feec3bad10a41f50bb69e8"
+      },
+      {
+        "name": "manifest.json",
+        "bytes": 31056,
+        "sha256": "f3887154bf41ed44a661e23b1fd2a8d8ef592f3c2000075b7026c74a4b99acc6"
+      },
+      {
+        "name": "native-requirements.txt",
+        "bytes": 8178,
+        "sha256": "c451f7fb976d2d4f0c5c027e3fe6bdfb5b8021fe8b3452f4daea18edb343e04c"
+      },
+      {
+        "name": "PRIVACY.md",
+        "bytes": 14709,
+        "sha256": "b78c66b21215552beed8c230c01ab61fd7159cafdaf612cf4f894f0c1af70122"
+      },
+      {
+        "name": "README.md",
+        "bytes": 2783,
+        "sha256": "73f5d696292810e0804850b68d873a3e4c4810417d8f5daa736e4039d61ca719"
+      },
+      {
+        "name": "SHA256SUMS",
+        "bytes": 706,
+        "sha256": "129c3a9ab88ce85c785c139b1d5f5bf4e7a7edbd54d52965b86524ec0ff92375"
+      },
+      {
+        "name": "UPGRADE_RECOVERY.md",
+        "bytes": 13106,
+        "sha256": "d9ba13c1aa080a28ef2b1635e6ff3b0795f6513ea2ea3f2ea70ec137a1c29fce"
+      }
+    ],
+    "source_worktree_dirty": true,
+    "generated_materials_note": "CI重建许可索引产生dirty标记。与本机许可材料对照仅4份索引不同，变化为元数据文件名／环境原始元数据SHA及其派生索引SHA，组件／许可证正文未变；所有非.tools应用构建输入逐项与源码相符。随包保留实际CI材料，不改写为clean。"
+  },
+  "source": {
+    "local_implementation_commit": "a2cdc2f6b4663037c02246ec89770f1ba4c806c3",
+    "remote_implementation_commit": "9874fd4c0dd55315287a40995721b1bdfac19645",
+    "identical_implementation_tree": "57b53452009c5b7ab7c1fb1d3bb75ce8e49df2e1",
+    "local_finalize_commit": "a7a20043888c847b6d1a93bd27aecc8eb321f643",
+    "remote_finalize_commit": "1b5877fabf71f6f1c6c783ed3db8148f98843273",
+    "identical_finalize_tree": "5b8b69e25de26a18eb5b1996080b16b8ea7212f3",
+    "transport": "Git CLI无HTTPS凭据，经已连接GitHub服务上传Git对象；本地／远端提交SHA分别记录，每次同步严格核对相同tree，不改变main。"
+  },
+  "ci": {
+    "complete_checks": "https://github.com/ChasYuan/animewallpaper/actions/runs/42005336732",
+    "build_and_upload": "https://github.com/ChasYuan/animewallpaper/actions/runs/42005336771",
+    "finalize": "https://github.com/ChasYuan/animewallpaper/actions/runs/42007025200",
+    "artifact_id": 13404952396,
+    "artifact_zip_sha256": "a2e8a411fc44067e713b93efa921b78d786c9dd77c00a80c1e807d942f469c0c",
+    "publication_fix": "首次构建与上传通过；草稿按tag读取返回404，停止于发布前。改为固定Release ID435024797，逐项核对原9附件，仅修正未发布草稿外部升级说明及SHA256SUMS，复核全部服务端SHA后发布；AppImage保留原字节，无重新构建。"
+  },
+  "worker": {
+    "published_sha256": "1bdbd1f0d3f3e9a5ca64a173f6d1cda13b6662f62582e90eb37eb024e563987b",
+    "published_bytes": 15459072,
+    "local_source_release_sha256": "f25043be483d71de0117684bf6463c37fa3289406f593640b08e572f71668319",
+    "note": "Ubuntu CI与本机CachyOS构建环境不同，worker摘要分别登记，不混用实机证据。"
+  },
+  "local_preflight": {
+    "image_sha256": "c04dfc3f13d9ea5d283b21cc0045fe7e30a95309a542c065f44c0580b3c24376",
+    "image_bytes": 124123640,
+    "source_revision": "a2cdc2f6b4663037c02246ec89770f1ba4c806c3",
+    "source_worktree_dirty": false,
+    "superseded_by_published_assets": true
+  },
+  "cleanup": "appimage-1.0.4-cleanup-2026-11-05.json",
+  "local_published_path": "releases/1.0.4/"
 }

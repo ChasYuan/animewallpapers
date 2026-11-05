@@ -1,29 +1,30 @@
 # 使用指南
 
-当前交付动作：按用户2026-11-05明确要求，1.0.4已增加AppImage封装并通过本地提取／摘要／实际worker检查，正在提交及发布到现有私有GitHub仓库。正式入口为`releases/1.0.4/animewallpapers-1.0.4-x86_64.AppImage`；最终附件身份以发布页和随包manifest为准。过往本地release／程序副本与构建缓存将清理，用户数据和历史文本证据保留。当前状态见[发行记录](validation/appimage-1.0.4-2026-11-05.json)。
+1.0.4 已提交并发布到[现有私有仓库](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.4)。正式入口为`releases/1.0.4/animewallpapers-1.0.4-x86_64.AppImage`，本地附件与发布页一致。旧发行包、重复程序副本及缓存已清理，业务数据保留；完整身份与证据见[发行记录](validation/appimage-1.0.4-2026-11-05.json)。
 
 
 当前入口为1.0.4双站普通Release；下方旧日期章节仅保留当时操作与回退，不覆盖[当前状态](../STATUS.md)。
 
 ## 1.0.4 双站普通Release（2026-11-05）
 
-适用当前CachyOS／KDE／Linux x86_64。worker **f25043be**，自带Electron43.8.6；不需要全局Electron／Node，系统动态依赖见包内`native-requirements.txt`。旧正式1.0.3 AppImage及旧冻结候选保留，不原地覆盖。
+适用当前 CachyOS／KDE／Linux x86_64，自带 Electron43.8.6。正式交付为 AppImage，身份以随包 `manifest.json`、`SHA256SUMS` 和私有发布页为准；无需全局 Electron／Node，动态依赖见 `native-requirements.txt`。
 
-先正常关闭其他版本，再从项目根进入新目录：
+先正常关闭其他版本，再从项目根启动：
 
 ```bash
-cd .tools/desktop-packages/animewallpapers-1.0.4-linux-x86_64
+cd releases/1.0.4
 sha256sum -c SHA256SUMS
-./animewallpapers
+chmod +x animewallpapers-1.0.4-x86_64.AppImage
+./animewallpapers-1.0.4-x86_64.AppImage
 ```
 
-只读运行可用`ANIMEWALLPAPER_K_API_WRITE=0 ./animewallpapers`。普通模式评分仍须每图审阅和输入图片ID确认；未知结果先在同步记录只读核验，不重新提交。K遇挑战时打开官网验证窗口处理，再明确恢复／重试；不自动换传输路线。
+无 FUSE 时加 `--appimage-extract-and-run`。只读运行可用 `ANIMEWALLPAPER_K_API_WRITE=0 ./animewallpapers-1.0.4-x86_64.AppImage`。普通评分仍须每图审阅和输入图片 ID 确认；未知结果先只读核验。K 遇挑战时由用户在官网验证窗口处理，再显式恢复／重试，不自动换路。
 
-随包数据在`${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，其中`data/`为业务库／缓存，`profile/`和`recovery-ui/`由Electron使用。源码启动器仍使用`.tools/electron-d1/`；旧正式1.0.3使用原XDG应用目录。新包不自动导入其他目录，首次打开新命名空间需要重新登录或手动使用既有导入入口。本地收藏与源站收藏独立，浏览器Session仅内存，选择记住登录后凭据交系统钱包。
+数据在 `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，`data/` 为业务库／缓存，`profile/` 和 `recovery-ui/` 由 Electron 使用。源码启动器仍用 `.tools/electron-d1/`；旧正式包使用原 XDG 应用目录。新包不自动导入其他目录，本地收藏与源站收藏独立，浏览器 Session 仅内存，记住凭据交系统钱包。
 
-回退：正常退出新程序，使用保留的1.0.3 AppImage或原冻结候选入口，保留新包目录及新数据。不要复制覆盖旧正式库；切换有共享数据的旧Electron候选前备份完整业务目录及外部下载。本轮只在临时合成库核验1a466aa1与本轮worker往返，不承诺任意降级。
+按用户要求已删除旧 AppImage 和重复候选，不再承诺旧二进制回退；历史源码与文本证据保留。切换共享数据版本前备份完整业务目录和外部下载，不覆盖旧正式库。本轮仅在临时合成库核验旧 Electron worker1a466aa1 与新 worker 往返，不保证正式旧包原地升级或任意降级。
 
-源码入口`bash scripts/run-electron-trial.sh`，debug加`--debug`。新包的校验／实际worker管道已通过；当前工具的桌面会话不可访问且Electron受沙箱EPERM限制，尚无新产物普通GUI／CPU／PSS证据。故障恢复专项按用户决定后移至正式使用反馈，已有保护保留，详见[记录](validation/desktop-api-runtime-retirement-2026-11-05.json)。
+源码入口仍为 `bash scripts/run-electron-trial.sh`，debug 加 `--debug`。新包提取、摘要与实际 worker 管道已验；新普通 GUI、真实钱包重启、实际沙箱／进程和 CPU／PSS 未验，故障恢复专项后移至正式使用反馈。当前事实见[发行记录](validation/appimage-1.0.4-2026-11-05.json)。下方旧日期章节仅用于历史追溯，其中旧程序路径可能已清理。
 
 ## 旧原生宿主退役（2026-11-05）
 
