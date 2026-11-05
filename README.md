@@ -1,60 +1,126 @@
 # animewallpapers
 
-在 Linux 桌面浏览、收藏和下载 yande.re／Konachan 动漫图片。当前版本为 **1.0.5 Linux x86_64 AppImage**，统一 Electron43.8.6、原 Svelte 界面与 Rust 业务核心。
+**在 Linux 桌面，发现、收藏并保存喜欢的动漫图片。**
 
-已提交并发布 [v1.0.5 私有 Release](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.5)，本地交付与发布附件一致。附件身份与实际检查见[发行记录](docs/validation/appimage-1.0.5-2026-11-05.json)。
+把 **Yande.re** 和 **Konachan** 放进同一个桌面应用：用标签寻找作品，按时段发现热门，打开高清细看，再把喜欢的图片收进自己的图库。
 
-1.0.5包含界面、评分／验证恢复、较大原图、完整文件名及长期记录自动维护，变化与操作见[发行说明](docs/releases/appimage-1.0.5.md)。
+[获取 1.0.5](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.5) · [开始使用](#下载安装) · [使用指南](docs/TRIAL.md) · [版本变化](docs/releases/appimage-1.0.5.md)
 
-## 功能
+![animewallpapers 产品概览：双站浏览、标签发现、高清查看和本地图库](docs/images/product-overview.svg)
 
-- **在线浏览**：标签搜索与补全、分级和组合条件筛选、日／周／月／年上传时段排行、滚动加载与随机浏览。
-- **图片查看**：预览与按需高清加载、缩放、标签和来源信息、返回列表时保留浏览位置。
-- **我的图库**：本地收藏、浏览与搜索历史、保存查询与默认主页、收藏导入导出。
-- **下载管理**：选择保存目录和图片版本、查看进度、取消与重试、重启后核验；同名文件不会被覆盖。
-- **源站账号**：可选登录、读取收藏、查看与修改个人评分；3 星对应源站收藏，本地收藏独立管理。
-- **桌面体验**：浅蓝界面、系统／浅色／深色主题、网格密度调整、键盘浏览，以及本地快照与恢复副本。
+*产品功能示意，非应用截图。当前版本：1.0.5 · Linux x86_64 · AppImage。*
 
-## 获取与启动
+## 从发现一张图，到拥有自己的图库
 
-正式入口为 `releases/1.0.5/animewallpapers-1.0.5-x86_64.AppImage`；私有Release见上方链接，不改变仓库可见性。1.0.4附件保留，二进制附件不进入 Git。
+### 两个站点，一套熟悉的浏览方式
+
+在 Yande.re 与 Konachan 之间切换，沿用相同的搜索、查看、收藏和下载操作。浏览公开图片无需先登录，源站要求验证时按提示完成即可。
+
+- **标签搜索与补全**：按作品、角色等标签查找，结合尺寸、评分和内容分级缩小范围。
+- **热门与随机浏览**：按日／周／月／年上传时段，查看按当前总分排序的图片；也可以随机发现作品。
+- **连续浏览**：紧凑图片网格、滚动加载；从详情返回时保留列表位置。
+
+内容分级首次默认 **All**，可在工具栏调整并记住选择。源站包含成人内容，请按自己的需要设置分级。
+
+### 常用标签，随手再打开
+
+把常搜的标签放进收藏栏，下次点击就能在当前站点搜索。普通标签跨站通用，按已知类别配色；支持原地编辑、排序与批量删除。也可以设置默认主页，让每次打开都有熟悉的起点。
+
+### 喜欢的图片，值得仔细看
+
+先看预览，再按需加载高清；支持缩放、查看标签、尺寸和来源信息，也可以用键盘浏览。看中一张图后，可以加入本地收藏，或选择合适的版本保存。
+
+| 想做什么 | 应用提供什么 |
+| --- | --- |
+| 留住喜欢的作品 | 本地收藏与标签管理，独立于源站账号 |
+| 找回刚才看过的图片 | 图片查看历史与搜索历史 |
+| 保存合适的画质 | 预览、Sample、专用 JPEG 与 JPEG／PNG 原文件，按图片实际可用版本选择 |
+| 管理下载 | 自选目录、进度、取消、核验与重试；保留完整源站文件名，同名不覆盖 |
+| 迁移收藏清单 | 本地收藏导入／导出，先审阅再导入；不包含图片文件 |
+
+![使用流程：搜索与发现、高清查看、收藏或下载；本地收藏与源站评分分别管理](docs/images/product-workflow.svg)
+
+*功能流程示意。本地收藏、源站收藏和下载文件分别管理。*
+
+### 登录可选，账号按站点管理
+
+需要源站账号能力时，再登录对应站点。支持读取源站收藏、查看和修改个人评分：**3 星对应源站收藏，清除评分也会取消源站收藏**。本地收藏独立保存，导入本地收藏不会上传到源站。
+
+两站分别登录、分别退出。可用系统钱包记住凭据，重启后重新认证并核对账号身份；钱包不可用时仅在内存中登录。Konachan 遇到官网验证会打开验证窗口，完成后尝试恢复浏览；验证失败时保留明确的恢复入口。
+
+### 适应你的桌面
+
+浅蓝界面，支持跟随系统、浅色和深色主题；网格密度可调，窗口大小与最大化状态在正常关闭后记住。标签栏与热门日期适配窄窗口，减少来回打开面板的操作。
+
+## 1.0.5 有什么变化
+
+- **浏览更顺手**：紧凑的彩色标签收藏栏，原地编辑与批量管理；窄窗口下热门日期自动换行。
+- **操作更直接**：设置按功能分组，默认下载画质、目录和账号入口更集中；详情页直接点星级评分。
+- **保存更完整**：支持较大图片，专用 JPEG 上限 20MiB、JPEG／PNG 原文件上限 100MiB；下载保留完整文件名。
+- **日常维护更省心**：缓存、历史和旧成功记录按策略自动整理，保留已下载文件、收藏以及失败／待处理任务。
+
+高清查看另有尺寸和解码限制，不代表所有 100MiB 图片都能打开。完整变化与边界见 [1.0.5 发行说明](docs/releases/appimage-1.0.5.md)。
+
+## 下载安装
+
+面向 **Linux x86_64**，当前主要使用环境为 **CachyOS／KDE**。AppImage 自带桌面运行时，无需安装 Node.js 或 Rust。
+
+1. 打开 [v1.0.5 发布页](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.5)，下载 AppImage 与校验文件。当前仓库和 Release 为私有，需要相应访问权限。
+2. 将下载的附件放在同一目录，校验已下载文件后赋予 AppImage 执行权限并启动：
 
 ```bash
-cd releases/1.0.5
-sha256sum -c SHA256SUMS
+sha256sum --ignore-missing -c SHA256SUMS
 chmod +x animewallpapers-1.0.5-x86_64.AppImage
 ./animewallpapers-1.0.5-x86_64.AppImage
 ```
 
-无 FUSE 时使用 `./animewallpapers-1.0.5-x86_64.AppImage --appimage-extract-and-run`。启动、数据与恢复说明见[使用指南](docs/TRIAL.md#105-appimage2026-11-05)及[发行说明](docs/releases/appimage-1.0.5.md)。本次保留1.0.4附件作为回退入口；历史源码与文本证据保留。
+本仓库已取回的附件位于 `releases/1.0.5/`。无 FUSE 时可使用：
 
-## 系统要求与验证边界
+```bash
+./animewallpapers-1.0.5-x86_64.AppImage --appimage-extract-and-run
+```
 
-Linux x86_64，优先当前 CachyOS／KDE。自带 Electron／Node；系统动态库要求见随包 `native-requirements.txt`，记住登录需要可用 Secret Service 与 `/usr/bin/secret-tool`。保留 Chromium 沙箱，不沿用旧 Tauri AppImage 的 Ubuntu 验证。
+首次打开后，选择站点，按需调整分级，再输入标签搜索；准备保存图片时选择下载目录即可。详细操作见[使用指南](docs/TRIAL.md#105-appimage2026-11-05)。
 
-双站日常业务统一 API；旧 Tauri 外壳及业务 DOM 解析已退役。新产物已完成离线与随包检查，普通 GUI、实际 renderer 沙箱／进程回收、真实钱包重启和 CPU／PSS 尚无新证据。旧候选真实反馈保留原范围，故障恢复专项按用户决定后移，见[状态](STATUS.md)和[待办](TODO.md)。Windows／macOS、自动设置壁纸不在当前交付范围。
+记住登录需要可用的 Secret Service 与 `/usr/bin/secret-tool`；其他系统库要求见发布附件 `native-requirements.txt`。当前不提供 Windows／macOS 版本，也不包含自动设置桌面壁纸功能。
 
-## 数据与隐私
+## 你的数据留在本机
 
-收藏、历史、设置、下载记录和账号镜像只保存在本机。两站可选系统钱包重认证并核对稳定身份，浏览器 Session 仅内存；钱包不可用时不作明文回退。登录、读取和明确确认的评分会与源站通信，结果未知时先只读核验。
+- **本地保存**：设置、历史、本地收藏、下载记录和账号镜像保存在本机；图片保存到你选择的目录。
+- **凭据保护**：记住的登录凭据交给系统钱包，钱包不可用时不回退到明文保存；浏览器会话仅在内存中保留。
+- **操作分开**：清缓存不删除收藏和下载文件；清理成功下载记录只移除记录，文件仍在原目录。退出一个站点不会清除另一站账号或本地图库。
+- **按需联网**：浏览和下载会连接对应源站；个人评分会修改源站状态。写回结果不明时先核验，不盲目重复提交。
 
-1.0.4／1.0.5 随包数据共用 `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，源码入口仍使用 `.tools/electron-d1/`；旧正式包使用原 XDG 应用目录。新包不自动导入其他命名空间；下载保留在你选择的目录。清理缓存不删除本地收藏或下载文件。
+1.0.4／1.0.5 AppImage 共用以下数据目录，源码试用数据不会自动导入：
 
-切换版本前正常退出并备份完整业务目录与外部下载，不直接复制覆盖旧正式库。详见[隐私说明](docs/PRIVACY.md)和[升级恢复指南](docs/UPGRADE_RECOVERY.md)。
+```text
+${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/
+```
 
-## 文档与开发
+升级或回退前正常退出应用，备份完整业务目录及外部下载文件。1.0.4 附件保留用于回退；数据兼容范围与操作见[升级恢复指南](docs/UPGRADE_RECOVERY.md)，数据处理细节见[隐私说明](docs/PRIVACY.md)。
 
-| 内容 | 入口 |
+## 开发
+
+应用使用 **Electron + Svelte 5 + TypeScript + Rust + SQLite**。`src/` 承载界面，`desktop/` 提供桌面外壳与受限会话传输，`backend/` 负责业务、账号、存储和图片／下载。两站日常业务走 API。
+
+源码运行、项目专用工具链、检查与打包统一见[开发指南](docs/DEVELOPMENT.md)和[环境基准](docs/DEVELOPMENT_BASELINE.md)。完成项目环境准备后，常用开发入口为：
+
+```bash
+npm run check
+npm run build:desktop:debug
+bash scripts/run-electron-trial.sh --debug
+```
+
+| 文档 | 内容 |
 | --- | --- |
-| 日常操作 | [使用指南](docs/TRIAL.md) |
-| 当前版本与验证边界 | [状态](STATUS.md)、[变更记录](CHANGELOG.md) |
-| 待验证事项与后续需求 | [TODO](TODO.md) |
-| 双站统一与当前环境交付方向 | [版本路标](ROADMAP.md) |
-| 源码运行、检查与打包 | [开发指南](docs/DEVELOPMENT.md)、[环境基准](docs/DEVELOPMENT_BASELINE.md) |
-| 架构与源站契约 | [架构](docs/ARCHITECTURE.md)、[源站审视](SOURCE_ADAPTER_REVIEW.md) |
+| [架构](docs/ARCHITECTURE.md) · [源站契约](SOURCE_ADAPTER_REVIEW.md) | 模块职责、调用链与站点差异 |
+| [当前状态](STATUS.md) · [待办](TODO.md) | 交付身份、实际验证范围与后续反馈 |
+| [版本路标](ROADMAP.md) · [变更记录](CHANGELOG.md) | 产品方向与版本历史 |
 
-开发入口使用Electron、Rust、Svelte5、TypeScript与SQLite：`desktop/`负责桌面外壳与受限会话传输，`backend/`负责Rust业务核心（原`src-tauri/`）。Y业务使用API；K使用固定同Session API，现行边界见[架构](docs/ARCHITECTURE.md#当前迁移实现与兼容退出条件)。源码运行与检查以[开发指南](docs/DEVELOPMENT.md)为准。
+1.0.5 已完成离线回归与随包检查；本版普通 GUI、真实钱包重启及资源表现仍有待补充的实测，旧候选反馈仅适用于原范围。具体限制以[当前状态](STATUS.md)为准。
 
-## 许可
+## 许可与图片权利
 
-应用自有代码目前**保留版权，未授予公开复制、修改或再分发许可**，详见[应用许可](docs/APPLICATION_LICENSE.md)。第三方组件与图标适用各自许可证，参见[第三方声明](docs/THIRD_PARTY_NOTICES.md)。当前 Electron 及依赖许可随 AppImage 提供，AppImage 运行时源码另作附件；具体位置见[1.0.4 发行说明](docs/releases/appimage-1.0.5.md)。图片权利属于各自权利人，请遵守源站条款及作品授权。
+应用自有代码目前**保留版权，未授予公开复制、修改或再分发许可**，见[应用许可](docs/APPLICATION_LICENSE.md)。第三方组件与图标适用各自许可证，见[第三方声明](docs/THIRD_PARTY_NOTICES.md)；随包材料位置见[发行说明](docs/releases/appimage-1.0.5.md)。
+
+图片权利属于各自权利人，请遵守源站条款及作品授权。
