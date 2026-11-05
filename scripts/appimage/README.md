@@ -4,7 +4,7 @@
 
 1. `npm run build:desktop` 构建同版 Svelte 和普通 Rust worker，写入并核对构建清单。
 2. `python3 scripts/prepare_appimage_tools.py --download` 在项目内取得锁定官方工具与对应源码；已有缓存时省略下载参数只核对。
-3. `python3 scripts/package_appimage.py` 封装到全新 `releases/1.0.4/`，拒绝覆盖；提取检查146项 payload、布局、运行时代码段和实际 worker 身份。
+3. `python3 scripts/package_appimage.py` 按统一版本封装到全新 `releases/<版本>/`，拒绝覆盖；提取检查全部 payload、布局、运行时代码段和实际 worker 身份。
 
 `electron-runtime.json` 锁定官方 Electron43.8.6 档案，`electron_runtime.py` 核对完整文件集、摘要与模式并设置加密 Cookie fuse。`electron-launch` 仅禁用不可随 AppImage 提供的 setuid helper，保留 Chromium 用户命名空间和 renderer 沙箱，不使用 `--no-sandbox`。
 

@@ -35,6 +35,12 @@ if (typeof process !== 'undefined' && process.argv.includes('--animewallpaper-re
 contextBridge.exposeInMainWorld('animeDesktop', Object.freeze({
   version: 1,
   supports: command => commands.has(command),
+  onSiteApiReady: callback => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, site) => { if (site === 'konachan') callback(site); };
+    ipcRenderer.on('desktop:site-api-ready', listener);
+    return () => ipcRenderer.removeListener('desktop:site-api-ready', listener);
+  },
   invoke: async (command, args) => {
     if (!commands.has(command)) throw { code: 'migration_pending', message: '此操作尚未接入迁移入口，请使用原日常版本。' };
     const response = await ipcRenderer.invoke('desktop:invoke', command, args);

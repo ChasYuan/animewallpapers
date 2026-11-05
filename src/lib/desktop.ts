@@ -1,10 +1,13 @@
 declare global {
   interface Window {
-    animeDesktop?: { version: 1; supports?(command: string): boolean; invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> };
+    animeDesktop?: { version: 1; supports?(command: string): boolean; onSiteApiReady?(callback: (site: 'konachan') => void): () => void; invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> };
   }
 }
 export function isElectron(): boolean { return typeof window !== 'undefined' && window.animeDesktop?.version === 1; }
 export function isDesktop(): boolean { return isElectron(); }
+export function onSiteApiReady(callback: (site: 'konachan') => void): () => void {
+  return window.animeDesktop?.onSiteApiReady?.(callback) ?? (() => {});
+}
 export function supportsDesktopAction(command: string): boolean {
   return isElectron() && window.animeDesktop?.supports?.(command) === true;
 }

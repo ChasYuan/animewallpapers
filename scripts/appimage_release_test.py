@@ -56,10 +56,11 @@ class AppImageReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / 'keep').write_text('existing release')
-            with patch('package_appimage.release_info', return_value={'version':'1.0.4'}), patch('package_appimage.prepare') as prepare:
-                with self.assertRaisesRegex(ValueError, 'new_1_0_4'):
-                    build(root, Path('/unused'))
-                prepare.assert_not_called()
+            for version in ['1.0.4', '1.0.5']:
+                with patch('package_appimage.release_info', return_value={'version':version}), patch('package_appimage.prepare') as prepare:
+                    with self.assertRaisesRegex(ValueError, 'new_release_directory'):
+                        build(root, Path('/unused'))
+                    prepare.assert_not_called()
             self.assertEqual((root / 'keep').read_text(), 'existing release')
 
 

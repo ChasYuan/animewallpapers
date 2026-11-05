@@ -19,10 +19,10 @@ export function imageViewIssue(variants: readonly ImageVariant[], kind: ViewerVa
     if (!(kind === 'original' ? ['jpg','jpeg','png'] : ['jpg','jpeg']).includes(format)) return 'format';
     if (typeof width !== 'number' || typeof height !== 'number' || typeof sizeBytes !== 'number'
       || ![width,height,sizeBytes].every(Number.isSafeInteger) || width <= 0 || height <= 0 || sizeBytes <= 0) return 'metadata';
-    const largeOriginal = kind === 'original' && ['jpg','jpeg'].includes(format);
-    const bytes = (largeOriginal ? 16 : 8) * 1024 * 1024;
-    const dimension = largeOriginal ? 6144 : 4096;
-    const pixels = (largeOriginal ? 24 : 16) * 1024 * 1024;
+    const largeOriginal = kind === 'original';
+    const bytes = (largeOriginal ? 100 : kind === 'jpeg' ? 20 : 8) * 1024 * 1024;
+    const dimension = largeOriginal ? 16384 : 4096;
+    const pixels = (largeOriginal ? 32 : 16) * 1024 * 1024;
     if (width > dimension || height > dimension || width * height > pixels || sizeBytes > bytes) return 'budget';
     return image.downloadAvailable === true ? null : 'unavailable';
   };

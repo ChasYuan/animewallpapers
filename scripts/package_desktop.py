@@ -78,7 +78,7 @@ def package(output, archive):
             '双站钱包条目按站点与候选数据目录隔离，不读取、转换或清理旧钱包凭据；Konachan使用同Session API重新认证，浏览器Session仍仅内存。\n'
             '评分结果未知时先在同步记录只读核验，不重复提交。\n'
             '双站普通业务仅走API；Konachan使用受限同Session API。旧业务HTML／DOM解析、旧Tauri外壳与专属依赖已退出当前构建。\n'
-            '本随包入口K写回默认开放；仅只读：ANIMEWALLPAPER_K_API_WRITE=0 ./animewallpapers。仍须逐图审阅和输入图片ID确认，不自动上传或重试。\n'
+            '本随包入口K写回默认开放；仅只读：ANIMEWALLPAPER_K_API_WRITE=0 ./animewallpapers。详情点击星级确认目标后写回，不自动上传或重试；结果未知时先只读核验。\n'
             '当前Linux本机普通Release；实机与源站验收边界见仓库STATUS／TRIAL对应身份记录。故障恢复专项按用户决定后移至正式使用反馈。\n')
         manifest = {str(p.relative_to(target)): digest(p) for p in sorted(target.rglob('*')) if p.is_file()}
         (target / 'SHA256SUMS').write_text(''.join(f'{sha}  {name}\n' for name, sha in manifest.items()))

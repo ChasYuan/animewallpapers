@@ -49,11 +49,15 @@ def runtime_sources(tools, output):
 
 def build(output, tools):
     info = release_info(ROOT)
-    if info['version'] != '1.0.4' or output.exists() or output.is_symlink():
-        raise ValueError('new_1_0_4_release_directory_required')
+    version = info['version']
+    if output.exists() or output.is_symlink():
+        raise ValueError('new_release_directory_required')
+    release_notes = ROOT / f'docs/releases/appimage-{version}.md'
+    if not release_notes.is_file():
+        raise ValueError('matching_release_notes_required')
     prepare(tools)
     output.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix='appimage-1.0.4-', dir=ROOT / '.tools') as temporary:
+    with tempfile.TemporaryDirectory(prefix=f'appimage-{version}-', dir=ROOT / '.tools') as temporary:
         staging = Path(temporary)
         appdir = staging / 'animewallpapers.AppDir'
         appdir.mkdir()
@@ -73,7 +77,7 @@ def build(output, tools):
         readable_directories(appdir)
         result = staging / 'release'
         result.mkdir()
-        image = result / 'animewallpapers-1.0.4-x86_64.AppImage'
+        image = result / f'animewallpapers-{version}-x86_64.AppImage'
         environment = dict(os.environ, ARCH='x86_64', APPIMAGE_EXTRACT_AND_RUN='1')
         subprocess.run([str(tools / 'appimagetool-x86_64.AppImage'),
             '--runtime-file', str(tools / 'runtime-x86_64'), '--comp', 'zstd',
@@ -109,18 +113,18 @@ def build(output, tools):
         worker = payload / 'app/worker/desktop-worker'
         worker_sha = layout['files']['worker/desktop-worker']
         subprocess.run(['node', str(ROOT / 'scripts/verify-desktop-worker.cjs'),
-                        str(worker), '1.0.4', worker_sha, str(worker.stat().st_size)], check=True)
+                        str(worker), version, worker_sha, str(worker.stat().st_size)], check=True)
         subprocess.run(['node', '-e', 'require(process.argv[1]).loadLayout(process.argv[2])',
             str(payload / 'app/desktop/layout.cjs'), str(payload / 'app')], check=True)
-        sources = result / 'appimage-runtime-sources-1.0.4.tar.gz'
+        sources = result / f'appimage-runtime-sources-{version}.tar.gz'
         toolchain = runtime_sources(tools, sources)
-        shutil.copyfile(ROOT / 'docs/releases/appimage-1.0.4.md', result / 'README.md')
+        shutil.copyfile(release_notes, result / 'README.md')
         for name in ['PRIVACY.md', 'UPGRADE_RECOVERY.md', 'APPLICATION_LICENSE.md']:
             shutil.copyfile(ROOT / 'docs' / name, result / name)
         shutil.copyfile(payload / 'native-requirements.txt', result / 'native-requirements.txt')
         git_base = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
         dirty = bool(subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT))
-        manifest = dict(schema_version=1, version='1.0.4', kind='electron-appimage',
+        manifest = dict(schema_version=1, version=version, kind='electron-appimage',
             source_revision=git_base, source_worktree_dirty=dirty,
             build_inputs=json.loads((ROOT / '.tools/desktop-build-release.json').read_text())['files'],
             image=dict(file=image.name, sha256=digest(image), bytes=image.stat().st_size),
@@ -145,7 +149,7 @@ def build(output, tools):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path, default=ROOT / 'releases/1.0.4')
+    parser.add_argument('--output', type=Path, default=ROOT / 'releases' / release_info(ROOT)['version'])
     parser.add_argument('--tools', type=Path, default=ROOT / '.tools/appimage-1.0.4-tools')
     args = parser.parse_args()
     result = build(args.output.absolute(), args.tools.absolute())

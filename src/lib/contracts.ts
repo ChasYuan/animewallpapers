@@ -19,6 +19,8 @@ export interface FavoriteExportDirectory { directory: string; external: boolean;
 export type SavedSearchAction = { kind: 'create'; name: string; spec: SearchSpec }
   | { kind: 'rename'; id: LocalInteger; name: string } | { kind: 'replace'; id: LocalInteger; spec: SearchSpec }
   | { kind: 'delete'; id: LocalInteger } | { kind: 'move'; id: LocalInteger; direction: 'up' | 'down' }
+  | { kind: 'deleteMany'; ids: LocalInteger[] }
+  | { kind: 'reorder'; ids: LocalInteger[] }
   | { kind: 'setHome'; id: LocalInteger | null };
 export type Mode = 'offline' | 'live';
 export type ConnectionPreference = 'auto' | 'api' | 'webpage';

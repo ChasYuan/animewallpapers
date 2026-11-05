@@ -50,7 +50,7 @@ function createBrowser({ BrowserWindow, session, sessionForSite, site, partition
   if (typeof apiAuthorization !== 'boolean' || apiAuthorization && (site !== 'konachan' || local)) throw new Error('invalid_role');
   const isolated = sessionForSite ? sessionForSite(site) : session.fromPartition(partition, { cache: false });
   configureSession(isolated, {site,partition,local,paused});
-  const win = new BrowserWindow({ title: `${site === 'yandere' ? 'yande.re' : 'Konachan'} · 访问验证`, width: 1000, height: 760, show: false,
+  const win = new BrowserWindow({ title: `${site === 'yandere' ? 'Yande.re' : 'Konachan'} · 访问验证`, width: 1000, height: 760, show: false,
     webPreferences: { session: isolated, nodeIntegration: false, nodeIntegrationInWorker: false,
       nodeIntegrationInSubFrames: false, contextIsolation: true, sandbox: true,
       webSecurity: true, devTools: false, backgroundThrottling: false } });

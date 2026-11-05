@@ -21,7 +21,7 @@ async function until(predicate) {
   for(let i=0;i<100;i++){if(predicate())return;await delay(2);}
   throw new Error('测试状态未到达');
 }
-function harness(t, {timeout = 1000, lifecycle, profile, security = {mode:'memory'}, isolatedApi = true} = {}) {
+function harness(t, {timeout = 1000, lifecycle, profile, security = {mode:'memory'}, isolatedApi = true, onApiReady} = {}) {
   const sessions = new Map(), windows = [], loads = [];
   class Window extends EventEmitter {
     constructor(options) {
@@ -62,10 +62,73 @@ function harness(t, {timeout = 1000, lifecycle, profile, security = {mode:'memor
     return sessions.get(partition);
   } };
   const profiles = new SessionProfiles({session, profile, security});
-  const roles = new WebpageRoles({BrowserWindow:Window,session,profiles,lifecycle,timeout,isolatedApi});
+  const roles = new WebpageRoles({BrowserWindow:Window,session,profiles,lifecycle,timeout,isolatedApi,onApiReady});
   t.after(() => roles.close());
   return {roles, windows, sessions, loads, profiles};
 }
+test('验证完成只读核验一次固定API后通知刷新，已有Session保留',async t=>{
+  const events = [], h = harness(t,{onApiReady:site=>events.push(site)});
+  const {API_AUTHORIZATION_URL}=require('../backend/src/site_access/browser_role.cjs');
+  let reads=0;
+  h.roles.api.read=async request=>{
+    assert.equal(request.url,API_AUTHORIZATION_URL);assert.equal(request.site,'konachan');
+    reads++;return {kind:'ready',body:'[{"id":410447}]'};
+  };
+  h.roles.prepareApi({site:'konachan',action:'open'});
+  const role=h.roles.role('konachan'), win=role.window, isolated=win.webContents.session;
+  win.webContents.loading=true;
+  win.webContents.emit('did-finish-load');await delay(2);assert.equal(reads,0);
+  win.webContents.loading=false;
+  win.webContents.emit('did-stop-loading');await until(()=>events.length===1);
+  assert.deepEqual(events,['konachan']);assert.equal(win.visible,false);
+  assert.equal(role.window.webContents.session,isolated);
+  win.webContents.emit('did-finish-load');await delay(5);assert.equal(reads,1);
+});
+test('挑战、无效正文与迟到核验不能自动恢复或循环重试',async t=>{
+  for (const body of ['', '{}', '[{"id":0}]']) {
+    const events=[],h=harness(t,{onApiReady:site=>events.push(site)});
+    let reads=0;
+    h.roles.api.read=async()=>{reads++;return {kind:'ready',body};};
+    h.roles.prepareApi({site:'konachan',action:'open'});
+    const win=h.roles.role('konachan').window;
+    win.webContents.emit('did-finish-load');await delay(5);
+    win.webContents.emit('did-finish-load');await delay(5);
+    assert.equal(reads,1);assert.deepEqual(events,[]);assert.equal(win.visible,true);
+  }
+  const events=[],h=harness(t,{onApiReady:site=>events.push(site)});
+  let finish;
+  h.roles.api.read=()=>new Promise(resolve=>{finish=resolve;});
+  h.roles.prepareApi({site:'konachan',action:'open'});
+  const win=h.roles.role('konachan').window;
+  win.webContents.emit('did-finish-load');
+  h.roles.closeWindow({site:'konachan'});finish({kind:'ready',body:'[]'});await delay(5);
+  assert.deepEqual(events,[]);
+});
+test('挑战核验只由新文档完成触发且次数有界，不后台轮询',async t=>{
+  const h=harness(t);let reads=0;
+  h.roles.api.read=async()=>{reads++;return {kind:'challenge',body:''};};
+  h.roles.prepareApi({site:'konachan',action:'open'});
+  const role=h.roles.role('konachan'),win=role.window;
+  for(let i=0;i<6;i++) {
+    win.webContents.emit('did-start-navigation',{isMainFrame:true,isSameDocument:false});
+    win.webContents.emit('did-finish-load');await delay(2);
+  }
+  assert.equal(reads,4);assert.equal(win.visible,true);
+  win.webContents.emit('did-finish-load');await delay(5);assert.equal(reads,4);
+});
+test('需要验证时加载前即显示窗口，成功核验通知刷新',async t=>{
+  const events=[],h=harness(t,{onApiReady:site=>events.push(site)});
+  h.roles.prepareApi({site:'konachan',action:'open'});
+  const role=h.roles.role('konachan'),win=role.window;
+  assert.equal(win.visible,true);
+  h.roles.api.read=async()=>({kind:'challenge',body:''});
+  win.webContents.emit('did-stop-loading');await until(()=>win.visible);
+  assert.deepEqual(events,[]);
+  h.roles.api.read=async()=>({kind:'ready',body:'[{"id":42}]'});
+  win.webContents.emit('did-start-navigation',{isMainFrame:true,isSameDocument:false});
+  win.webContents.emit('did-stop-loading');await until(()=>events.length===1);
+  assert.equal(win.visible,false);
+});
 test('API模式拒绝双站业务HTML与DOM写入，不建窗、不排队，仅保留有代次的本站清理',async t=>{
   for(const isolatedApi of [true,false]) {
   const h=harness(t,{isolatedApi});
@@ -226,4 +289,23 @@ test('外部撤权立即阻断已有窗口的API读取，另一站保留且显�
   h.roles.prepareAccount('konachan',1,'logout');
   assert.equal((await h.roles.read(clearTarget(2))).kind,'ready');
   h.roles.prepareApi({site:'konachan',action:'open'});assert.equal(blocked.has('konachan'),false);
+});
+
+test('已有Session真正返回挑战或带暂停状态切站时自动开窗，正常API无需开窗',async t=>{
+  const events=[],h=harness(t,{onApiReady:site=>events.push(site)});
+  const {API_AUTHORIZATION_URL}=require('../backend/src/site_access/browser_role.cjs');
+  const win=h.roles.browser(h.roles.role('konachan'));
+  win.webContents.url=API_AUTHORIZATION_URL;
+  let result='ready';
+  h.roles.api.transport.read=async()=>({kind:result,body:result==='ready'?'[{"id":42}]':''});
+  const read=rid=>h.roles.api.read({rid,site:'konachan',url:API_AUTHORIZATION_URL});
+  assert.equal((await read(1)).kind,'ready');await delay(5);assert.equal(win.visible,false);assert.equal(h.loads.length,0);
+  result='challenge';assert.equal((await read(2)).kind,'challenge');await until(()=>win.visible);
+  assert.equal(h.loads.length,1);
+  await read(3);await delay(5);assert.equal(h.loads.length,1,'验证中不重复导航');
+  result='ready';win.webContents.emit('did-stop-loading');await until(()=>events.length===1);
+  assert.equal(win.visible,false);assert.equal((await read(4)).kind,'ready');
+  h.roles.api.paused.set('konachan','challenge');h.roles.closeWindow({site:'konachan'});
+  assert.equal((await read(5)).kind,'challenge');await until(()=>h.roles.role('konachan').window?.visible);
+  assert.equal(h.loads.length,2);
 });

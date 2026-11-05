@@ -82,6 +82,7 @@ enum Operation {
 struct ReaderState {
     site: Site,
     vote_review: Option<vote::Review>,
+    observed_vote: Option<vote::ObservedVote>,
     continuation: Option<continuation::Continuation>,
     sync_review: Option<history::HistoryReview>,
     review_revision: u64,
@@ -98,6 +99,7 @@ impl ReaderState {
         Self {
             site,
             vote_review: None,
+            observed_vote: None,
             continuation: None,
             sync_review: None,
             review_revision: 0,

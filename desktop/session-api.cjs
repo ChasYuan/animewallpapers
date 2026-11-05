@@ -2,6 +2,11 @@ const { ORIGINS } = require('../backend/src/site_access/browser_role.cjs');
 const {validJpegRequest}=require('./frame-jpeg.cjs');
 
 const MAX_BYTES = 2 * 1024 * 1024;
+function literalTagName(name) {
+  return typeof name === 'string' && name.length > 0 && Buffer.byteLength(name) <= 128
+    && !/^[-~]/.test(name) && !/[\s*~"\\\p{Cc}]/u.test(name)
+    && !/^(ratio|unlocked|deleted|ext|user|sub|vote|fav|md5|rating|width|height|mpixels|score|source|id|date|pool|parent|order|change|holds|pending|shown|limit):/i.test(name);
+}
 const KINDS = new Set(['ready', 'challenge', 'login', 'restricted', 'rate_limited', 'redirect',
   'http', 'unexpected_response', 'contract', 'limit', 'busy', 'cancelled', 'timeout', 'network', 'protocol']);
 // 只接受Rust固定元数据接口及宿主账号契约诊断；普通账号许可／写回另行核验。
@@ -35,9 +40,9 @@ function validApiRequest(request) {
       return keys.length === 3 && keys.every(key => ['name', 'limit', 'order'].includes(key))
         && url.searchParams.get('order') === 'count'
         && (url.searchParams.get('limit') === '8' && name.endsWith('*') && [...prefix].length >= 2
-          && Buffer.byteLength(prefix) <= 128 && !/^[-~]/.test(prefix) && !/[\s:*~"\\\p{Cc}]/u.test(prefix)
+          && literalTagName(prefix)
           || request.site === 'konachan' && ['1','100'].includes(url.searchParams.get('limit'))
-          && name.length > 0 && Buffer.byteLength(name) <= 128 && !/^[-~]/.test(name) && !/[\s:*~"\\\p{Cc}]/u.test(name));
+          && literalTagName(name));
     }
     if (url.pathname === '/user.json' && request.site === 'konachan') {
       const name = url.searchParams.get('name') ?? '';
@@ -68,16 +73,18 @@ class SessionApi {
   requests = new Map();
   paused = new Map();
   stopped = false;
-  constructor({sessionForSite, blocked = () => false, timeout = 20_000, transport, jpegTransport, accountAllowed = () => true, allowVotes = false}) {
+  constructor({sessionForSite, blocked = () => false, timeout = 20_000, transport, jpegTransport, accountAllowed = () => true, allowVotes = false, onChallenge = () => {}}) {
     this.sessionForSite = sessionForSite; this.blocked = blocked; this.timeout = timeout;
     this.transport = transport;
     this.jpegTransport=jpegTransport;
     this.accountAllowed=accountAllowed;
     this.allowVotes=allowVotes===true;
+    this.onChallenge=onChallenge;
   }
   pauseSite(site,rid,kind) {
     if(!['challenge','login','restricted','rate_limited','unexpected_response'].includes(kind))return;
     this.paused.set(site,kind);
+    if(kind==='challenge')this.onChallenge(site);
     for(const [id,active] of this.requests)if(id!==rid&&active.site===site)active.controller.abort('cancelled');
   }
   async readJpeg(request,onChunk) {
@@ -124,7 +131,10 @@ class SessionApi {
     if(accountCredential&&(!this.accountAllowed(site)||request.url!=='https://konachan.com/user/check.json'))return failure('protocol');
     const maxBytes = bodyLimit(request);
     if (this.blocked(site)) return failure('busy');
-    if (this.paused.has(site)) return failure(this.paused.get(site));
+    if (this.paused.has(site)) {
+      if(this.paused.get(site)==='challenge')this.onChallenge(site);
+      return failure(this.paused.get(site));
+    }
     if (this.requests.size >= 4
       || [...this.requests.values()].filter(active => active.site === site).length >= 2) return failure('busy');
     const controller = new AbortController(), {signal} = controller;

@@ -12,7 +12,7 @@ const {FrameApi}=require('../desktop/frame-api.cjs');
 for(const enabled of [false,true])test(`普通K评分入口：显式写回${enabled?'开启':'关闭'}、审阅不写入、未知只读恢复`,async()=>{
   assert.ok(process.env.DESKTOP_WORKER_BINARY,'必须提供默认配置实际worker');
   const root=mkdtempSync(join(tmpdir(),'anime-k-product-vote-'));
-  let score=0,loseReceipt=false;
+  let score=0,loseReceipt=false,metadataReads=0;
   const writes=[],isolated={};
   const post={id:410399,width:800,height:600,author:'fixture',score:9,rating:'s',tags:'landscape',
     preview_url:'https://konachan.com/data/preview/01/23/0123456789abcdef0123456789abcdef.jpg'};
@@ -30,6 +30,7 @@ for(const enabled of [false,true])test(`普通K评分入口：显式写回${enab
         if(loseReceipt){loseReceipt=false;throw new Error('synthetic lost response');}
         body={success:true};
       }else{
+        metadataReads++;
         assert.equal(url.pathname,'/post.json');assert.equal(options.method,'GET');
         const tags=url.searchParams.get('tags')??'',match=/vote:([123]):fixture/.exec(tags);
         const found=tags.includes('-vote:fixture')?score===0:match?score===Number(match[1]):true;
@@ -72,11 +73,15 @@ for(const enabled of [false,true])test(`普通K评分入口：显式写回${enab
     assert.equal((await availability()).availability,enabled?'ready':'contractPending');
     if(!enabled){await assert.rejects(review(3),{code:'vote_unverified'});assert.deepEqual(writes,[]);return;}
     assert.deepEqual((await call('get_account_vote_scope',{postId:410399})).targets,[0,1,2,3]);
+    const observation=await call('probe_account_post',{query,generation:generation++});
+    assert.equal(observation.observation.score,0);
     for(const target of [1,2,3,0]){
-      const before=writes.length,prepared=await review(target);
+      const before=writes.length,readBefore=metadataReads,prepared=await review(target);
+      assert.equal(metadataReads,readBefore,'详情已读，点击评分的审阅不再读取源站');
       assert.equal(writes.length,before,'审阅只读');
       assert.equal(prepared.baseVote,score);
       assert.equal((await confirm(prepared)).outcome,'confirmed');
+      assert.equal(metadataReads-readBefore,6,'仅保留写后六条互斥与稳定性评分查询，无写前重复读取');
       assert.equal(score,target);
     }
     const prepared=await review(3);loseReceipt=true;

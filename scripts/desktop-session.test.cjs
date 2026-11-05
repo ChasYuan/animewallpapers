@@ -8,6 +8,45 @@ const { once } = require('node:events');
 const { SessionLifecycle } = require('../desktop/session-lifecycle.cjs');
 const { AccountRecovery } = require('../desktop/account-recovery.cjs');
 const { SessionProfiles } = require('../desktop/session-profiles.cjs');
+const { prepareWindowState, windowOptions } = require('../desktop/window-state.cjs');
+
+test('窗口首次保持屏幕比例和半屏面积，恢复尺寸适配缩屏与高DPI逻辑尺寸', () => {
+  const display = { id: 1, bounds: {x:0,y:0,width:1920,height:1080}, workArea:{x:0,y:0,width:1920,height:1040} };
+  assert.deepEqual(windowOptions(display, null), {width:1358,height:764,minWidth:400,minHeight:400,x:281,y:138});
+  assert.deepEqual(windowOptions(display, {width:3000,height:2000}), {width:1920,height:1040,minWidth:400,minHeight:400,x:0,y:0});
+  const portrait = windowOptions({bounds:{width:1080,height:1920},workArea:{x:1920,y:0,width:1080,height:1880}},null);
+  assert.equal(portrait.width,764); assert.equal(portrait.height,1358); assert.equal(portrait.x,2078);
+});
+
+test('窗口尺寸关闭后原子保存，重开恢复；最大化不覆盖普通尺寸，坏记录及拔屏回退', async () => {
+  const {EventEmitter} = require('node:events');
+  const directory = await fs.mkdtemp(join(tmpdir(), 'wallpaper-window-'));
+  try {
+    const display = {id:2,bounds:{x:1920,y:0,width:1920,height:1080},workArea:{x:1920,y:0,width:1920,height:1040}};
+    const screen = {getAllDisplays:()=>[display],getPrimaryDisplay:()=>display,
+      getCursorScreenPoint:()=>assert.fail('Wayland不读取全局鼠标坐标'),getDisplayMatching:()=>display};
+    const profile = {path:directory,verify(){}};
+    const open = () => prepareWindowState({screen,profile,wayland:true,warn:()=>{}});
+    assert.equal(open().options.width,1358);
+    const window = new EventEmitter(); let maximized = false;
+    Object.assign(window, {isDestroyed:()=>false,isMinimized:()=>false,isFullScreen:()=>false,
+      isMaximized:()=>maximized,getNormalBounds:()=>({x:2000,y:100,width:880,height:620}),maximize:()=>{maximized=true;}});
+    open().attach(window);
+    window.emit('resize'); window.emit('close'); window.emit('closed');
+    assert.equal(open().options.width,880); assert.equal(open().options.height,620);
+    maximized=true; window.emit('close');
+    maximized=false; open().attach(window); assert.equal(maximized,true);
+    assert.equal(open().options.width,880);
+    const record = join(directory,'window-state.json');
+    const saved = JSON.parse(await fs.readFile(record,'utf8')); saved.displayId=99;
+    await fs.writeFile(record,JSON.stringify(saved)); assert.equal(open().options.x,2440);
+    for (const data of ['{', JSON.stringify({...saved,width:-1}), JSON.stringify({...saved,height:1e9})]) {
+      await fs.writeFile(record,data); assert.equal(open().options.width,1358);
+    }
+    assert.equal((await fs.readdir(directory)).includes('window-state.json.tmp'),false);
+    window.emit('closed');
+  } finally { await fs.rm(directory,{recursive:true,force:true}); }
+});
 
 test('API地址人工验证只开放固定K单条路由，普通窗口不继承许可', async () => {
   const {EventEmitter}=require('node:events');

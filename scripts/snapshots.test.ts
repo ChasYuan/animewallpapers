@@ -98,7 +98,8 @@ test('预览备份限定数量／总字节且绑定数据库快照，不隐去�
   const receipt={id:item.id,databaseSha256:item.sha256,includedCount:2,omittedCount:3,bytes:2048,path:'/synthetic/preview-backup'};
   assert.equal(validPreviewBackup(receipt,item),true);
   assert.equal(validPreviewBackup({...receipt,bytes:2*9343190},item),true);
-  assert.equal(validPreviewBackup({...receipt,includedCount:1,bytes:16*1024*1024+1},item),false);
+  assert.equal(validPreviewBackup({...receipt,includedCount:1,bytes:100*1024*1024},item),true);
+  assert.equal(validPreviewBackup({...receipt,includedCount:1,bytes:100*1024*1024+1},item),false);
   assert.equal(validPreviewRestore({id:item.id,databaseSha256:item.sha256,restoredCount:2,omittedCount:0,bytes:2*9343190,summary:{localFavorites:1,searchHistory:0,viewHistory:0,savedSearches:0,mirrorRecords:0,syncRecords:0,downloadRecords:2},sessionsRevoked:true,workPaused:true,temporaryCopyRemoved:true},item),true);
   assert.equal(validPreviewBackup({...receipt,includedCount:0,bytes:0},item),true);
   for(const bad of [{...receipt,id:'snapshot-1-0'},{...receipt,databaseSha256:'b'.repeat(64)},{...receipt,includedCount:1001},{...receipt,omittedCount:999},{...receipt,bytes:0},{...receipt,bytes:128*1024*1024+1},{...receipt,bytes:NaN},{...receipt,path:'\0private'},{...receipt,includedCount:0}])assert.equal(validPreviewBackup(bad,item),false);

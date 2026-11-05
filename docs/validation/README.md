@@ -3,7 +3,7 @@
 本页由 `scripts/build_validation_index.py` 从 `docs/validation/` 的文件名与元数据生成，**不要手工编辑**。
 按领域分组、日期倒序；每条证据的具体结论、方法与限制在文件内。带日期的时间线原文（含旧维护规则）见 [CHRONOLOGY](CHRONOLOGY.md)。
 
-共 369 份证据：下载与目录 31, 其他 58, 工程、构建与交付 92, 恢复与启动 30, 本地数据 18, 查看、预览与界面 56, 查询、搜索与标签 48, 稳定与性能 23, 账号与同步 13。
+共 372 份证据：下载与目录 31, 其他 59, 工程、构建与交付 92, 恢复与启动 30, 本地数据 19, 查看、预览与界面 57, 查询、搜索与标签 48, 稳定与性能 23, 账号与同步 13。
 
 证据边界：离线／模拟、真实源站、可见桌面与跨平台分别成立；旧报告的“待做”不代表当前状态，当前任务见 [TODO](../../TODO.md)。
 
@@ -65,6 +65,7 @@
 
 | 日期 | 证据 | 类型 |
 | --- | --- | --- |
+| 2026-11-05 | [storage-retention-2026-11-05.json](storage-retention-2026-11-05.json) | 结构化证据 |
 | 2026-10-21 | [favorite-import-readback-2026-10-21.json](favorite-import-readback-2026-10-21.json) | 结构化证据 |
 | 2026-10-19 | [saved-post-lifecycle-2026-10-19.json](saved-post-lifecycle-2026-10-19.json) | 结构化证据 |
 | 2026-10-19 | [local-browsing-2026-10-19.json](local-browsing-2026-10-19.json) | 结构化证据 |
@@ -204,6 +205,7 @@
 
 | 日期 | 证据 | 类型 |
 | --- | --- | --- |
+| 2026-11-05 | [ui-feedback-1.0.5-2026-11-05.json](ui-feedback-1.0.5-2026-11-05.json) | 结构化证据 |
 | 2026-10-31 | [viewer-tag-tiles-2026-10-31.json](viewer-tag-tiles-2026-10-31.json) | 结构化证据 |
 | 2026-10-31 | [viewer-detail-refinement-2026-10-31.json](viewer-detail-refinement-2026-10-31.json) | 结构化证据 |
 | 2026-10-31 | [ui-tiles-cache-1.0.3-2026-10-31.json](ui-tiles-cache-1.0.3-2026-10-31.json) | 结构化证据 |
@@ -370,6 +372,7 @@
 | 2026-11-05 | [konachan-product-vote-2026-11-05.json](konachan-product-vote-2026-11-05.json) | 结构化证据 |
 | 2026-11-05 | [konachan-native-host-retirement-2026-11-05.json](konachan-native-host-retirement-2026-11-05.json) | 结构化证据 |
 | 2026-11-05 | [konachan-advanced-query-contract-2026-11-05.json](konachan-advanced-query-contract-2026-11-05.json) | 结构化证据 |
+| 2026-11-05 | [appimage-1.0.5-2026-11-05.json](appimage-1.0.5-2026-11-05.json) | 结构化证据 |
 | 2026-11-05 | [appimage-1.0.4-cleanup-2026-11-05.json](appimage-1.0.4-cleanup-2026-11-05.json) | 结构化证据 |
 | 2026-11-05 | [appimage-1.0.4-2026-11-05.json](appimage-1.0.4-2026-11-05.json) | 结构化证据 |
 | 2026-11-04 | [konachan-public-uploader-api-preparation-2026-11-04.json](konachan-public-uploader-api-preparation-2026-11-04.json) | 结构化证据 |

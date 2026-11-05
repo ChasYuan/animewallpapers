@@ -120,6 +120,7 @@ mod linux {
                 return Err("reference_dimensions");
             }
             Ok(FileSpec {
+                source_filename: None,
                 site: Site::Yandere,
                 post_id: post_id as u64,
                 variant: FileVariant::Sample,

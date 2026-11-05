@@ -12,6 +12,18 @@ function realm(fetch,origin='https://konachan.com') {
     vm.runInContext(`(${apiWorld.toString()})(${JSON.stringify({request:value,operation,expiresAt})})`,context)};
 }
 const json = body=>new Response(body ?? '[{"id":42}]',{headers:{'Content-Type':'application/json'}});
+test('宿主验证的极大编号不影响后续业务与重复验证',async()=>{
+  let calls=0;
+  const r=realm(async()=>{calls++;return json();});
+  const isolated={};
+  const contents={session:isolated,getURL:()=>request().url,isLoadingMainFrame:()=>false,
+    executeJavaScriptInIsolatedWorld:(_world,scripts)=>r.execute(scripts[0].code)};
+  const transport=new FrameApi({windowForSite:()=>({webContents:contents,isDestroyed:()=>false})});
+  for(const rid of [Number.MAX_SAFE_INTEGER,1,Number.MAX_SAFE_INTEGER-1,2]) {
+    assert.equal((await transport.read(request(rid),{isolated,signal:new AbortController().signal})).kind,'ready');
+  }
+  assert.equal(calls,4);
+});
 test('受控API写回绑定隔离世界认证账号与代次，派生秘密及私有回执不跨出',async()=>{
   const calls=[],hash='a'.repeat(40);
   const r=realm(async(url,options)=>{
@@ -192,10 +204,17 @@ test('精确标签只开放K字面名称，补全和精确标签均在64KiB逐�
     assert.equal(validApiRequest(value),false);
     assert.equal((await realm(()=>assert.fail('不得扩大候选额度')).run('read',value)).kind,'protocol');
   }
-  for(const name of ['', 'x*','~x','x y','x:y','字'.repeat(43)]) {
+  for(const name of ['', 'x*','~x','x y','rating:s','字'.repeat(43)]) {
     const url=new URL(exact.url);url.searchParams.set('name',name);const value={...exact,url:url.href};
     assert.equal(validApiRequest(value),false);
     assert.equal((await realm(()=>assert.fail('非法精确名称不得发送')).run('read',value)).kind,'protocol');
+  }
+  for (const name of ['arknights:_endfield', 'arknights:_end*']) {
+    const url=new URL(exact.url);url.searchParams.set('name',name);
+    if (name.endsWith('*')) url.searchParams.set('limit','8');
+    const value={...exact,url:url.href};
+    assert.equal(validApiRequest(value),true);
+    assert.equal((await realm(async()=>json('[]')).run('read',value)).kind,'ready');
   }
   const y={...exact,site:'yandere',url:exact.url.replace('konachan.com','yande.re')};
   assert.equal(validApiRequest(y),false);
