@@ -1,13 +1,13 @@
 {
   "schema_version": 2,
   "source_inventory_generated_on": "2026-11-05",
-  "source_inventory_sha256": "31617a9f333df1e2cc99e43d64f3de497d0451fbf4521573452514340c401586",
-  "source_supplements_sha256": "efcd5b8a200097d14b73cd4dc66ae1290533f3c8b4b30a673685e184c9c7773c",
+  "source_inventory_sha256": "0771072b33a7048bfa0230b55ee517d4b0b6da2d73441df67f6b6918eb3fac66",
+  "source_supplements_sha256": "58d0fec7eee90648dadf041c896886c008f17ae7af60b91b7378c21613d7c0ad",
   "source_inputs": {
-    "cargo_lock_sha256": "c7d029dbd8ca3ada3f1dc80aa5fe2d49650451fc22ef70c8326192345e06e8b9",
-    "package_lock_sha256": "7dc8ef6af1f83b08ef5f837e56975cc5e25a5ad7caafcbb7845695dfa163c542",
-    "cargo_metadata_sha256": "c33ff37b6a770dfeaeb424dcfad8796583db7e76fc4b6d006be4faa236f91a49",
-    "cargo_metadata_filename": "license-metadata-retirement.json"
+    "cargo_lock_sha256": "f5ca1680edc50f6493ee5d63eadf9e07bf12ef75f0a4fa51c79fd4b7a072da21",
+    "package_lock_sha256": "8e5bd25b8bd03f847fb90434fd91c197f0508e053c287cc26399ee8b0cdd9643",
+    "cargo_metadata_sha256": "2ade902578f53df346f1cd5d6f80631f480d72b0071c73e0fd248f1a3f81555d",
+    "cargo_metadata_filename": "license-metadata-1.0.5.json"
   },
   "bundle": "THIRD_PARTY_LICENSE_TEXTS.txt",
   "bundle_bytes": 570321,
@@ -4391,8 +4391,8 @@
           "reviewed_provenance": {
             "attestations": "docs/licenses/upstream/rolldown-1.2.13-attestations.json",
             "attestations_sha256": "b99a723cec6e8e9dc6a9e21bc23866d520a79555067bbdb674e60debc9c1e005",
-            "verification": "docs/licenses/upstream/rolldown-1.2.13-verification-retirement-2026-11-05.json",
-            "verification_sha256": "693f59ad35287d08d9d386b0b6855e97fde7ee0b97d69ad5da00d47dfbd56794"
+            "verification": "docs/licenses/upstream/rolldown-1.2.13-verification-1.0.5-2026-11-05.json",
+            "verification_sha256": "195d9be166a5beeb1dc7c1b215112a3014dafd8ee12de983b2f870503fac8a7b"
           }
         },
         {
@@ -4413,8 +4413,8 @@
           "reviewed_provenance": {
             "attestations": "docs/licenses/upstream/rolldown-1.2.13-attestations.json",
             "attestations_sha256": "b99a723cec6e8e9dc6a9e21bc23866d520a79555067bbdb674e60debc9c1e005",
-            "verification": "docs/licenses/upstream/rolldown-1.2.13-verification-retirement-2026-11-05.json",
-            "verification_sha256": "693f59ad35287d08d9d386b0b6855e97fde7ee0b97d69ad5da00d47dfbd56794"
+            "verification": "docs/licenses/upstream/rolldown-1.2.13-verification-1.0.5-2026-11-05.json",
+            "verification_sha256": "195d9be166a5beeb1dc7c1b215112a3014dafd8ee12de983b2f870503fac8a7b"
           }
         }
       ],

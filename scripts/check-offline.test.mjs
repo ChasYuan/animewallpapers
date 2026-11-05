@@ -19,7 +19,7 @@ test('完整入口包含全部现有及新增测试组，前端与工具划分�
 
 test('错误范围或缺失基础检查拒绝执行，不静默少跑', () => {
   assert.throws(() => planChecks(scripts, 'typo'), /范围/);
-  for (const key of ['check', 'test:performance', 'test:validation', 'test:workflow']) {
+  for (const key of ['check', 'test:appimage', 'test:validation', 'test:workflow']) {
     const incomplete = { ...scripts };
     delete incomplete[key];
     assert.throws(() => planChecks(incomplete), /缺少/);

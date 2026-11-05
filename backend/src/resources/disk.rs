@@ -55,10 +55,8 @@ pub(super) fn viewer_key(key: &str, format: crate::core::image::FileFormat) -> S
     )
 }
 fn body_limit(key: &str) -> usize {
-    if key.starts_with("viewer-jpeg-") {
-        providers::sample::MAX_ORIGINAL_JPEG_BYTES
-    } else if key.starts_with("viewer-png-") {
-        providers::sample::MAX_SAMPLE_BYTES
+    if key.starts_with("viewer-jpeg-") || key.starts_with("viewer-png-") {
+        providers::sample::MAX_ORIGINAL_BYTES
     } else {
         providers::MAX_PREVIEW_BYTES
     }

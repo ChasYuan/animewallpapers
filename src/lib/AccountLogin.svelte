@@ -87,17 +87,10 @@
 
 <dialog bind:this={dialog} class="favorites-panel account-login" aria-labelledby="login-title" oncancel={cancelPending} onclose={onclose}>
   <div class="panel-heading"><h2 id="login-title">{text.accountMenu}</h2><button class="circle-button" aria-label={text.close} onclick={close}>×</button></div>
-  <p class="login-site">{site === 'yandere' ? 'yande.re' : 'Konachan'}</p>
+  <p class="login-site"><span class="login-site-mark" aria-hidden="true">●</span> {site === 'yandere' ? 'Yande.re' : 'Konachan'}</p>
   {#if !siteCapability(site).accountRead}<p class="notice">{text.accountSiteUnavailable}</p>
   {:else}
-    {#if isElectron()}<p class="notice">{site === 'konachan' ? text.konachanApiLoginMemory : text.apiLoginMemory}</p>
-      {#if !status?.identity}<button type="button" data-action="retry-api-login-cleanup" disabled={busy} onclick={logout}>{text.apiClearLogin}</button>{/if}
-    {/if}
     {#if error}<p class="error" role="alert">{error}</p>{/if}
-    {#if isElectron() && site === 'konachan' && !status?.identity}
-      <KonachanAccess titleId="konachan-login-access-title" disabled={busy} allowClose={false} onready={() => { error = ''; }} />
-      {#if saved}<button type="button" disabled={busy || !ready} onclick={restore}>{text.restoreSavedLogin}</button>{/if}
-    {/if}
     {#if !ready}<p class="notice" role="status">{text.loading}</p>{#if error}<button onclick={() => { error = ''; void readStatus(++revision); }}>{text.retry}</button>{/if}
     {:else if !status?.identity || switching}
       <form use:guardFormComposition onsubmit={connect} autocomplete="off">
@@ -113,12 +106,27 @@
       <p data-status="account-read-connected">{text.accountReadConnected}：{status.identity.username}</p>
       <div class="actions"><button data-action="switch-account-read" disabled={busy} onclick={() => { switching = true; }}>{text.accountReadSwitch}</button><button data-action="disconnect-account-read" disabled={busy} onclick={logout}>{text.accountReadLogout}</button></div>
     {/if}
+    <p class="login-memory notice">{site === 'konachan' ? text.konachanApiLoginMemory : text.apiLoginMemory}</p>
+    {#if isElectron() && !status?.identity}
+      <details class="login-recovery"><summary>{text.loginRecovery}</summary>
+        {#if site === 'konachan'}
+          <KonachanAccess titleId="konachan-login-access-title" disabled={busy} allowClose={false} onready={() => { if (busy || disposed) return; error = ''; if (saved) void restore(); else void readStatus(++revision); }} />
+          {#if saved}<button type="button" disabled={busy || !ready} onclick={restore}>{text.restoreSavedLogin}</button>{/if}
+        {/if}
+        <button type="button" data-action="retry-api-login-cleanup" disabled={busy} onclick={logout}>{text.apiClearLogin}</button>
+      </details>
+    {/if}
   {/if}
 </dialog>
 
 <style>
-  .account-login { width: 400px; }
-  .login-site { color: var(--muted); margin-top: 0; }
+  .account-login { width: min(420px, calc(100vw - 32px)); padding: 24px; }
+  .login-site { color: var(--accent); margin: 0 0 24px; font-weight: 600; }
+  .login-site-mark { margin-right: 6px; }
+  .login-memory { font-size: 12px; line-height: 1.7; margin: 20px 0 0; }
+  .login-recovery { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+  .login-recovery summary { color: var(--muted); cursor: pointer; font-size: 12px; }
+  .primary-button { flex: 1; min-height: 40px; }
   form { display: grid; gap: 16px; }
   input { width: 100%; }
   .remember, .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

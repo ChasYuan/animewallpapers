@@ -17,11 +17,13 @@ class WebpageRoles {
   requests = new Map();
   stopped = false;
   accountActions = new Map();
-  constructor({ BrowserWindow, session, profiles, lifecycle, timeout = 300_000, timings = false, apiAuthorization = false, isolatedApi = false, apiVotes = false }) {
+  constructor({ BrowserWindow, session, profiles, lifecycle, timeout = 300_000, timings = false, apiAuthorization = false, isolatedApi = false, apiVotes = false, onApiReady = () => {} }) {
     if (typeof apiAuthorization !== 'boolean' || typeof isolatedApi !== 'boolean') throw new Error('invalid_role');
     this.BrowserWindow = BrowserWindow; this.session = session;
     this.timeout = timeout; this.lifecycle = lifecycle; this.profiles = profiles;
     this.timings = timings === true;
+    this.onApiReady = onApiReady;
+    this.verificationRequest = Number.MAX_SAFE_INTEGER;
     const diagnosticSessions=new WeakMap();let diagnosticCount=0,nextSession=0;
     this.diagnostic=this.timings?(phase,site,isolated,fields)=>{
       if(diagnosticCount++>=64)return;
@@ -35,13 +37,15 @@ class WebpageRoles {
     const authorizationRequired=site=>{
           // 先返回challenge并归还本次槽，再启动官网授权导航，避免导航取消覆盖错误分类。
           const role=this.role(site);
+          if (role.verification) return;
           if (!role.authorizationTimer) role.authorizationTimer=setTimeout(()=>{
             role.authorizationTimer=null;
-            try { if (!this.stopped && !role.clearing && !role.blocked) this.prepareApi({site,action:'open'}); }
+            try { if (!this.stopped && !role.clearing && !role.blocked && !role.verification) this.prepareApi({site,action:'open'}); }
             catch { /* 状态变化后由主界面显式恢复，不在定时器内重试。 */ }
           },0);
         };
     this.api = new SessionApi({
+      onChallenge: site => { if (site === 'konachan') authorizationRequired(site); },
       allowVotes: apiVotes===true,
       accountAllowed:site=>site==='konachan'&&this.profiles?.mode(site)==='memory',
       jpegTransport:isolatedApi?new FrameJpeg({windowForSite,authorizationRequired}):undefined,
@@ -97,11 +101,40 @@ class WebpageRoles {
         role.document++; if (this.isolatedApi) this.api.cancelSite(role.site);
       } } },
       onGone: () => { this.destroy(role); },
-      onClosed: () => { if (role.window === win) role.window = null; role.revision++; this.api.cancelSite(role.site); } });
+      onClosed: () => { if (role.window === win) { role.window = null; role.verification = null; } role.revision++; this.api.cancelSite(role.site); } });
     role.window = win;
+    win.webContents.on('did-finish-load', () => { void this.verificationFinished(role, win); });
+    win.webContents.on('did-stop-loading', () => { void this.verificationFinished(role, win); });
     return win;
   }
+  async verificationFinished(role, win) {
+    const check = role.verification;
+    if (!check || check.busy || check.remaining <= 0 || check.document === role.document
+      || this.stopped || role.window !== win || role.clearing || role.blocked
+      || win.webContents.isLoadingMainFrame() || win.webContents.getURL() !== require('../backend/src/site_access/browser_role.cjs').API_AUTHORIZATION_URL) return;
+    check.document = role.document; check.busy = true; check.remaining--;
+    const document = role.document;
+    try {
+      // 只在用户完成一次页面加载后核验固定只读API，不读DOM、不轮询保活。
+      this.api.resume(role.site);
+      const found = await this.api.read({ rid: this.verificationRequest--, site: role.site,
+        url: require('../backend/src/site_access/browser_role.cjs').API_AUTHORIZATION_URL });
+      if (this.stopped || role.verification !== check || role.window !== win || role.document !== document) return;
+      if (found.kind !== 'ready') {
+        if (found.kind === 'challenge') { win.show(); win.focus(); }
+        return;
+      }
+      let rows;
+      try { rows = JSON.parse(found.body); } catch { return; }
+      if (!Array.isArray(rows) || rows.length > 1 || rows.some(row => !row || !Number.isSafeInteger(row.id) || row.id <= 0)) return;
+      role.verification = null; win.hide(); this.onApiReady(role.site);
+    } catch { /* 核验失败保留窗口和手动恢复，不自动重发。 */ } finally {
+      check.busy = false;
+      if (role.verification === check && role.document !== document) void this.verificationFinished(role, win);
+    }
+  }
   destroy(role) {
+    role.verification = null;
     clearTimeout(role.authorizationTimer);role.authorizationTimer=null;
     this.api.cancelSite(role.site);
     const win = role.window;
@@ -167,10 +200,14 @@ class WebpageRoles {
     if (args.action === 'resume') {
       if (win.webContents.isLoadingMainFrame() || !win.webContents.getURL().startsWith(ORIGINS[args.site]+'/'))
         throw {code:'challenge',message:'请先完成官网验证并等待加载结束'};
+      role.verification = null;
       this.api.resume(args.site);this.diagnostic?.('resume',args.site,win.webContents.session,{frameReady:true});win.hide();return null;
     }
     const {API_AUTHORIZATION_URL}=require('../backend/src/site_access/browser_role.cjs');
-    this.api.cancelSite(args.site);win.show();win.focus();
+    role.verification = { document: -1, remaining: 4, busy: false };
+    this.api.cancelSite(args.site);
+    // 仅需建立访问环境或API已返回挑战时自动进入；页面加载前即显示以供人工验证。
+    win.show();win.focus();
     // 显式打开也刷新已显示的固定API，不能拿过期JSON页面冒充本次验证。
     if (!win.webContents.isLoadingMainFrame())
       void win.loadURL(API_AUTHORIZATION_URL).catch(()=>{});

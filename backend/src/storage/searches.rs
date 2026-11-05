@@ -43,6 +43,14 @@ pub enum SavedSearchAction {
         #[serde(deserialize_with = "super::ipc_integer::deserialize")]
         id: i64,
     },
+    DeleteMany {
+        #[serde(deserialize_with = "super::ipc_integer::deserialize_vec")]
+        ids: Vec<i64>,
+    },
+    Reorder {
+        #[serde(deserialize_with = "super::ipc_integer::deserialize_vec")]
+        ids: Vec<i64>,
+    },
     Move {
         #[serde(deserialize_with = "super::ipc_integer::deserialize")]
         id: i64,
@@ -84,6 +92,20 @@ impl SavedSearchAction {
                 crate::sites::validate_query(&spec.normalized()?)?;
             }
             Self::Delete { id } | Self::Move { id, .. } => valid_id(*id)?,
+            Self::DeleteMany { ids } | Self::Reorder { ids } => {
+                if ids.is_empty()
+                    || ids.len() > MAX_SAVED_SEARCHES
+                    || ids.iter().collect::<std::collections::HashSet<_>>().len() != ids.len()
+                {
+                    return Err(AppError::new(
+                        "invalid_input",
+                        "批量操作须选择1～20条不同的标签收藏",
+                    ));
+                }
+                for id in ids {
+                    valid_id(*id)?;
+                }
+            }
             Self::SetHome { id } => {
                 if let Some(id) = id {
                     valid_id(*id)?;
@@ -247,6 +269,42 @@ impl Database {
                     tx.execute(
                         "UPDATE saved_searches SET position=?1 WHERE search_id=?2",
                         params![position as i64, item.id],
+                    )
+                    .map_err(storage_error)?;
+                }
+            }
+            SavedSearchAction::DeleteMany { ids } => {
+                // 先核对整批身份；失效或落盘失败时整批回滚，不留下半批删除。
+                for id in &ids {
+                    lookup(*id)?;
+                }
+                for id in &ids {
+                    tx.execute("DELETE FROM saved_searches WHERE search_id=?1", params![id])
+                        .map_err(storage_error)?;
+                }
+                searches.retain(|item| !ids.contains(&item.id));
+                for (position, item) in searches.iter().enumerate() {
+                    tx.execute(
+                        "UPDATE saved_searches SET position=?1 WHERE search_id=?2",
+                        params![position as i64, item.id],
+                    )
+                    .map_err(storage_error)?;
+                }
+            }
+            SavedSearchAction::Reorder { ids } => {
+                if ids.len() != searches.len() {
+                    return Err(AppError::new(
+                        "saved_search_missing",
+                        "标签收藏已变化，请刷新后排序",
+                    ));
+                }
+                for id in &ids {
+                    lookup(*id)?;
+                }
+                for (position, id) in ids.iter().enumerate() {
+                    tx.execute(
+                        "UPDATE saved_searches SET position=?1 WHERE search_id=?2",
+                        params![position as i64, id],
                     )
                     .map_err(storage_error)?;
                 }

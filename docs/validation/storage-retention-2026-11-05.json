@@ -1,0 +1,98 @@
+{
+  "date": "2026-11-05",
+  "scope": "Linux 1.0.5源码长期使用维护；只运行本地合成数据，未清理真实业务目录、未新增源站请求或账号写入。未发布新AppImage。",
+  "policy": {
+    "existingLimits": {
+      "searchHistory": 100,
+      "viewHistory": 200,
+      "defaultImageCacheGib": 5,
+      "diskCacheEntries": 65536,
+      "compressedPreviewMemoryBytes": 16777216,
+      "compressedPreviewMemoryEntries": 128,
+      "visibleListPages": 5,
+      "navigationStepsPerDirection": 10
+    },
+    "downloadHistory": {
+      "triggerTotal": 800,
+      "retainNewestEligibleSuccesses": 500,
+      "maxDeletedPerTransaction": 1000,
+      "hardLimit": 1000,
+      "protected": "失败、未完成、待核验、错误回执及缺少可信完整摘要的记录保留；原文件不删除。"
+    },
+    "syncHistory": {
+      "triggerCurrentAccount": 800,
+      "triggerGlobal": 9000,
+      "retainCurrentAccountConfirmed": 200,
+      "maxDeletedPerTransaction": 1000,
+      "hardLimitPerAccount": 1000,
+      "hardLimitGlobal": 10000,
+      "protected": "仅当前MirrorSession账号；其他账号、未决、失败、冲突保留，不修改镜像或源站。"
+    },
+    "favorites": "单条取消复用有界批量入口；仅本次实际取消的本地收藏标记及专属posts元数据同事务删除，post_tags外键级联；独立历史、账号镜像、下载和文件保留。旧库无收藏元数据不在启动时全库扫描清理。",
+    "scheduling": "现有Storage线程内按新建操作阈值触发，有界清理与新建同事务；不新增后台定时扫描、全库VACUUM或启动全量清理。删除失败回滚，不改变AUTOINCREMENT高水位。"
+  },
+  "checks": {
+    "offlineGroups": 18,
+    "svelteCheck": {
+      "errors": 0,
+      "warnings": 0
+    },
+    "rustDefault": {
+      "passed": 789,
+      "ignored": 17,
+      "filtered": 6
+    },
+    "rustAllFeatures": {
+      "passed": 788,
+      "ignored": 17,
+      "filtered": 6
+    },
+    "fmt": true,
+    "strictClippyAllTargetsAllFeatures": true,
+    "newRegressionTests": 5,
+    "accumulation": {
+      "downloadCreations": 2400,
+      "retainedDownloads": 600,
+      "syncCreations": 2400,
+      "retainedSyncOperations": 600,
+      "favoriteAddRemoveCycles": 2400,
+      "retainedRemovedSitePostMetadata": 0,
+      "otherSitePostMetadataPreserved": 1
+    },
+    "protection": "混合未决状态、跨站／账号隔离、删除SQL失败整批回滚、ID不复用，以及取消后重新导入、恢复和旧数据兼容回归通过。",
+    "cacheQuotaProbe": {
+      "entries": 65536,
+      "queries": 1000,
+      "fullSumMicroseconds": 11352988,
+      "cachedStatisticsMicroseconds": 935,
+      "scope": "既有定向索引测量，本机debug合成数据；不是实际图片IO、首屏、GUI或CPU/PSS结论。"
+    },
+    "logs": [
+      ".tools/retention-offline.log",
+      ".tools/retention-rust-default.log",
+      ".tools/retention-rust-all.log",
+      ".tools/retention-clippy.log",
+      ".tools/retention-cache-scale.log",
+      ".tools/retention-release-build.log",
+      ".tools/retention-debug-build.log"
+    ]
+  },
+  "release": {
+    "version": "1.0.5",
+    "sha256": "377ccd226a95d73b148c8e72f3f76c5dca0575ca09efd077fe992a6e0101f8e5",
+    "bytes": 15770168,
+    "layoutFiles": 264
+  },
+  "debug": {
+    "version": "1.0.5",
+    "sha256": "b68da5b334037f8c200e262bedec39e9987e745895866e00acd7e1045b3eea3e",
+    "bytes": 169129408,
+    "layoutFiles": 264
+  },
+  "limitations": [
+    "默认与全特性各沿用6项desktop::account_api_tests回环端口沙箱过滤；未更改权限或重复探测已知EPERM。",
+    "未进行普通Electron GUI、真实长期CPU／PSS或磁盘延迟采样；合成积累不能保证任意环境下永久流畅。",
+    "受保护记录占满硬上限时仍提示处理原记录，不自动丢弃未决证据；自动淘汰的下载条目不再提供列表内打开／核验入口，文件仍在原目录。",
+    "无新增数据库迁移；原有旧库孤立元数据与用户快照保留，不进行启动全库清理或自动删除快照。"
+  ]
+}

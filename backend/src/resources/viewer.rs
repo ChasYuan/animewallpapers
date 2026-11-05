@@ -35,7 +35,14 @@ pub(crate) fn validate_body(
     limits.max_image_width = Some(expected.0);
     limits.max_image_height = Some(expected.1);
     // 允许预算内16位RGBA PNG；该限制不是整个WebView进程的硬内存配额。
-    limits.max_alloc = Some(128 * 1024 * 1024);
+    limits.max_alloc = Some(
+        if kind == ViewerVariant::Original {
+            256
+        } else {
+            128
+        } * 1024
+            * 1024,
+    );
     let framed = match format {
         crate::core::image::FileFormat::Jpeg => {
             body.starts_with(format.magic()) && body.ends_with(&[0xff, 0xd9])
@@ -238,7 +245,7 @@ mod tests {
         assert_eq!(r.preview_read_stats().viewer_sample_leases, Some(0));
     }
     #[test]
-    fn only_original_jpeg_expands_bytes_dimensions_and_pixels() {
+    fn original_jpeg_and_png_share_bounded_expanded_budget() {
         use crate::core::image::FileFormat;
         for kind in [
             ViewerVariant::Sample,
@@ -247,13 +254,13 @@ mod tests {
         ] {
             for format in [FileFormat::Jpeg, FileFormat::Png] {
                 let limits = budget(kind, format);
-                let large = kind == ViewerVariant::Original && format == FileFormat::Jpeg;
+                let large = kind == ViewerVariant::Original;
                 assert_eq!(limits.allows(9_343_190, 4962, 3508), large);
                 assert_eq!(limits.allows(16 * 1024 * 1024, 6144, 4096), large);
                 for (bytes, width, height) in [
-                    (16 * 1024 * 1024 + 1, 32, 24),
-                    (1, 6145, 1),
-                    (1, 6144, 4097),
+                    (100 * 1024 * 1024 + 1, 32, 24),
+                    (1, 16385, 1),
+                    (1, 8192, 4097),
                     (0, 32, 24),
                     (1, 0, 24),
                 ] {
@@ -690,7 +697,7 @@ mod tests {
             r.release_preview(&lease);
             if kind == ViewerVariant::Original {
                 let bytes = images.lock().unwrap().get(&token).unwrap().bytes;
-                images.lock().unwrap().get_mut(&token).unwrap().bytes = 16 * 1024 * 1024 + 1;
+                images.lock().unwrap().get_mut(&token).unwrap().bytes = 100 * 1024 * 1024 + 1;
                 assert!(r.acquire_viewer_image(&token, kind).is_err());
                 images.lock().unwrap().get_mut(&token).unwrap().bytes = bytes;
                 images.lock().unwrap().get_mut(&token).unwrap().md5 = None;

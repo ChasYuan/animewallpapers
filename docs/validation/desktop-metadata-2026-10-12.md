@@ -12,7 +12,7 @@
 
 ## 独立真实请求→解析→IPC：通过
 
-新增 [验证脚本](../../scripts/webview-metadata-smoke.js)，用 `ANIMEWALLPAPER_SMOKE=metadata-live` 注入；独立使用 `Image.decode()` 校验预览正文，不操作查看页，也不声称通过网格渲染。命令：
+新增 [验证脚本](https://github.com/ChasYuan/animewallpaper/blob/ee16a9ed5e914ea66a06e2e788e7f5565e66c4ff/scripts/webview-metadata-smoke.js)，用 `ANIMEWALLPAPER_SMOKE=metadata-live` 注入；独立使用 `Image.decode()` 校验预览正文，不操作查看页，也不声称通过网格渲染。命令：
 
 ```sh
 npm run tauri -- build --no-bundle --features smoke-test -- --locked --offline

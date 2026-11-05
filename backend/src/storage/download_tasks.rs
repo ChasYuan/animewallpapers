@@ -34,13 +34,31 @@ impl DownloadTask {
         if self.post_id == 0 || self.post_id > 9_007_199_254_740_991 {
             return Err(invalid());
         }
-        Ok(format!(
+        let legacy = format!(
             "{}-{}-{}.{}",
             self.site.name(),
             self.post_id,
             self.variant,
             self.format.extension()
-        ))
+        );
+        let name = std::path::Path::new(&self.destination)
+            .file_name()
+            .and_then(|name| name.to_str())
+            .ok_or_else(invalid)?;
+        let prefix = match self.site {
+            Site::Yandere => format!("yande.re {} ", self.post_id),
+            Site::Konachan => format!("Konachan.com - {} ", self.post_id),
+        };
+        let preview_hash = self.variant == "preview"
+            && name.strip_suffix(".jpg").is_some_and(|stem| {
+                stem.len() == 32 && stem.bytes().all(|c| c.is_ascii_hexdigit())
+            });
+        if name.starts_with(&prefix) || preview_hash {
+            crate::downloads::validate_filename(name, self.format)?;
+            Ok(name.to_owned())
+        } else {
+            Ok(legacy)
+        }
     }
     pub fn file_limits(&self) -> Result<(u64, u32, u64), AppError> {
         if self.format != FileFormat::Jpeg && self.variant != "original" {
@@ -56,8 +74,10 @@ impl DownloadTask {
                 4096 * 4096,
             )),
             "sample" | "jpeg" | "original" if crate::sites::capabilities(self.site).images => Ok((
-                if self.variant == "original" && self.format == FileFormat::Jpeg {
-                    crate::providers::sample::MAX_ORIGINAL_JPEG_BYTES as u64
+                if self.variant == "original" {
+                    crate::providers::sample::MAX_ORIGINAL_BYTES as u64
+                } else if self.variant == "jpeg" {
+                    crate::providers::sample::MAX_JPEG_BYTES as u64
                 } else {
                     crate::providers::sample::MAX_SAMPLE_BYTES as u64
                 },
@@ -186,13 +206,16 @@ impl Database {
                     return Err(invalid());
                 }
                 let tx = self.connection.transaction().map_err(storage_error)?;
-                let count: i64 = tx
+                let mut count: i64 = tx
                     .query_row("SELECT count(*) FROM downloads", [], |r| r.get(0))
                     .map_err(storage_error)?;
+                if count >= 800 {
+                    count -= history::trim_successful_history(&tx)? as i64;
+                }
                 if count >= 1000 {
                     return Err(AppError::new(
                         "download_capacity",
-                        "下载记录达到1000条上限，已有记录已保留",
+                        "下载记录达到1000条上限，未完成、失败和待核验记录不会自动删除，请先处理这些记录",
                     ));
                 }
                 let duplicate:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM downloads WHERE destination=?1 AND (state IN ('pending','transferring') OR needs_verification=1))",[&path],|r|r.get(0)).map_err(storage_error)?;
@@ -518,9 +541,9 @@ mod tests {
         for (index, (variant, format, maximum)) in [
             ("preview", FileFormat::Jpeg, 512 * 1024),
             ("sample", FileFormat::Jpeg, 8 * 1024 * 1024),
-            ("jpeg", FileFormat::Jpeg, 8 * 1024 * 1024),
-            ("original", FileFormat::Jpeg, 16 * 1024 * 1024),
-            ("original", FileFormat::Png, 8 * 1024 * 1024),
+            ("jpeg", FileFormat::Jpeg, 20 * 1024 * 1024),
+            ("original", FileFormat::Jpeg, 100 * 1024 * 1024),
+            ("original", FileFormat::Png, 100 * 1024 * 1024),
         ]
         .into_iter()
         .enumerate()
@@ -709,7 +732,7 @@ mod tests {
         );
         assert!(original.task_id > 901);
         assert_eq!(original.filename().unwrap(), "yandere-22-original.jpg");
-        assert_eq!(original.file_limits().unwrap().0, 16 * 1024 * 1024);
+        assert_eq!(original.file_limits().unwrap().0, 100 * 1024 * 1024);
         assert!(
             db.download_action(Action::CreateVariant(
                 Site::Konachan,
@@ -758,7 +781,7 @@ mod tests {
         );
         assert!(jpeg.task_id > 90);
         assert_eq!(jpeg.filename().unwrap(), "yandere-22-jpeg.jpg");
-        assert_eq!(jpeg.file_limits().unwrap().0, 8 * 1024 * 1024);
+        assert_eq!(jpeg.file_limits().unwrap().0, 20 * 1024 * 1024);
         assert!(
             db.download_action(Action::CreateVariant(
                 Site::Konachan,

@@ -60,6 +60,7 @@ async fn crash_writer_child() {
     let mut file = FileTransaction::start(
         directory,
         FileSpec {
+            source_filename: None,
             site: Site::Yandere,
             post_id: 1,
             variant: FileVariant::Preview,

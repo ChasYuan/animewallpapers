@@ -7,9 +7,8 @@ from pathlib import Path
 import re
 import urllib.request
 from urllib.parse import quote
-from verify_vendor import verified_package
 
-PUBLIC_NPM_SCOPES={'@jridgewell','@oxc-project','@rolldown','@sveltejs','@tauri-apps','@types'}
+PUBLIC_NPM_SCOPES={'@jridgewell','@oxc-project','@rolldown','@sveltejs','@types'}
 CONTROLS=[{'package':{'ecosystem':'crates.io','name':'time'},'version':'0.1.44'},
           {'package':{'ecosystem':'npm','name':'lodash'},'version':'4.17.11'}]
 
@@ -25,11 +24,10 @@ def prepare(project):
     body=metadata.read_bytes()
     if digest(body)!=inventory['inputs']['cargo_metadata_sha256']:raise ValueError('inventory_metadata_changed')
     packages=json.loads(body)['packages']
-    patches={(item['name'],item['version']):verified_package(project,item) for item in packages
-             if item.get('source') is None and item['name']!='anime-wallpaper'}
+    if any(item.get('source') is None and item['name'] != 'anime-wallpaper' for item in packages):
+        raise ValueError('local_dependency_requires_review')
     cargo={(item['name'],item['version']) for item in packages
            if item.get('source')=='registry+https://github.com/rust-lang/crates.io-index'}
-    cargo.update(patches)
     lock=json.loads((project/'package-lock.json').read_bytes())['packages']
     rows=[];skipped=0
     for ecosystem,key in [('crates.io','cargo'),('npm','npm')]:
@@ -41,8 +39,7 @@ def prepare(project):
                         for path,entry in lock.items() if path.endswith('node_modules/'+name)))
             if not public:skipped+=1;continue
             rows.append({'package':{'ecosystem':ecosystem,'name':name},'version':version,
-                         'scope':'cargo-all-features-build-test-included' if key=='cargo' else item['evidence'],
-                         **({'local_patch':patches[(name,version)]} if key=='cargo' and (name,version) in patches else {})})
+                         'scope':'cargo-all-features-build-test-included' if key=='cargo' else item['evidence']})
     return rows,{'inventory_sha256':digest(inventory_body),'inputs':inventory['inputs'],'skipped_non_public_or_unbound':skipped}
 
 

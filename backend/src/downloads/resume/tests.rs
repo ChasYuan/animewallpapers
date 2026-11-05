@@ -30,6 +30,7 @@ impl Fixture {
             .unwrap();
         let body = image.into_inner();
         let spec = FileSpec {
+            source_filename: None,
             site: Site::Yandere,
             post_id: 42,
             variant: FileVariant::Sample,

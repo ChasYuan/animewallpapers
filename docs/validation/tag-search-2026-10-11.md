@@ -25,7 +25,7 @@ Rust `search_probe` 使用现有reqwest客户端，禁用重定向、无Cookie�
 - 搜索框支持空格分隔、`-标签`排除、去重／规范化、Enter提交、清空返回最新列表；有效提交从第一页重开。输入草稿不影响当前查询，非法输入保留原列表／资源并显示说明。后续页、刷新和分级／连接切换沿用已提交的标签；换站点明确回到该站最新列表。搜索尚不持久化。
 - 详情标签可点击检索，继续标明类型未确认；不把投稿者当画师。窄窗口保留搜索入口，不沿用此前隐藏搜索占位框的样式。
 - 离线查询只对三条夹具做字面标签包含／排除，不模拟源站别名或全站搜索；分级照常过滤。离线／API／网页共享既有代次、取消、受控资源、预览租约和解码队列。
-- 首次网页空搜索误报login_required：正常空页面无图片列表容器，但包含公共登录弹窗。修复后仅在`#post-list > .content`、明确空结果文案、空分页容器且无图片／注册数据等匹配时判空。公共`#login-popup`不再作为登录失败证据；真正登录表单、挑战页、布局变化或残留注册数据仍拒绝。保存[yandere-search-empty.html](../../backend/fixtures/yandere-search-empty.html)结构夹具，不执行网页脚本。
+- 首次网页空搜索误报login_required：正常空页面无图片列表容器，但包含公共登录弹窗。修复后仅在`#post-list > .content`、明确空结果文案、空分页容器且无图片／注册数据等匹配时判空。公共`#login-popup`不再作为登录失败证据；真正登录表单、挑战页、布局变化或残留注册数据仍拒绝。保存[yandere-search-empty.html](https://github.com/ChasYuan/animewallpaper/blob/ee16a9ed5e914ea66a06e2e788e7f5565e66c4ff/backend/fixtures/yandere-search-empty.html)结构夹具，不执行网页脚本。
 
 ## 验证与环境
 

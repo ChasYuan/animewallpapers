@@ -18,7 +18,7 @@
 
 ## 真实缓存链路：通过
 
-新增 [WebView 场景](../../scripts/webview-cache-smoke.js)、[两进程采样器](../../scripts/measure_preview_cache.py)。采样器复制 smoke Release 二进制，使用全新专属 XDG 数据／配置／缓存目录，两个进程先后运行并共用测试磁盘缓存。每次按ID匿名API读取当前Safe元数据，再以新租约URL解码预览；不经过网格rAF、不操作查看页。
+新增 [WebView 场景](https://github.com/ChasYuan/animewallpaper/blob/ee16a9ed5e914ea66a06e2e788e7f5565e66c4ff/scripts/webview-cache-smoke.js)、[两进程采样器](https://github.com/ChasYuan/animewallpaper/blob/ee16a9ed5e914ea66a06e2e788e7f5565e66c4ff/scripts/measure_preview_cache.py)。采样器复制 smoke Release 二进制，使用全新专属 XDG 数据／配置／缓存目录，两个进程先后运行并共用测试磁盘缓存。每次按ID匿名API读取当前Safe元数据，再以新租约URL解码预览；不经过网格rAF、不操作查看页。
 
 Rust测试专用计数器记录内存命中、磁盘命中、实际调用CDN读取次数及成功读取的预览字节数。不记录URL、图片ID或正文；不进入正常Release。失败读取只计尝试，不计成功字节。新租约URL加路径计数防止WebView图片缓存掩盖未经过Rust的读取。
 

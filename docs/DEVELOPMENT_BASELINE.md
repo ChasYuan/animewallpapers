@@ -2,6 +2,12 @@
 
 整理基准：2026-10-12。日常优先本机原生试用；2026-10-31 按用户要求新增隔离 AppImage 构建，GNOME／Mac 完整实机验收仍后移。此文件给出继续开发的环境与恢复边界，不重复逐轮验证；原始安装／版本经过见[历史快照](history/README.md)，验证见[索引](validation/README.md)。
 
+## 当前工具与本轮清理（2026-11-05）
+
+当前使用项目专用Node／npm、Rust工具链与依赖缓存，源码入口为统一Electron；现行命令见[开发指南](DEVELOPMENT.md)。旧Tauri／WebKit测量、阶段包、glib补丁、容器构建和单次发布工具已退役，专属Pillow测试环境／缓存不再需要。下方按日期保留的安装、外部变更与恢复证据属于历史，旧脚本路径可能已删除，不作为现行操作手册。
+
+清理范围和保护项见[本轮记录](validation/retired-tools-cleanup-2026-11-05.json)。本轮不安装／卸载宿主软件，不修改全局环境或钱包；保留现用项目工具链、当前AppImage、业务数据和必要检查点。
+
 ## 当前环境边界（2026-11-01）
 
 正式基线已为1.0.3 Linux AppImage；下方1.0.1构建段及日期测量段保留当时方法，不表示当前版本或必跑清单。日常检查按[开发指南](DEVELOPMENT.md#按改动运行检查)选择，当前程序见[STATUS](../STATUS.md)。
@@ -12,7 +18,7 @@ Konachan当前普通候选使用本机已有`/usr/lib/electron43/electron`，由
 
 ## CI Python测试环境（2026-11-03）
 
-CI修复本轮只在项目`.tools/ci-python/`新建Python3.14.8 venv，安装官方PyPI的Pillow13.0.0 Linux x86_64 wheel；venv约35MiB，下载缓存`.tools/pip-cache/`约7.3MiB。依赖版本见[`requirements-ci.txt`](../scripts/requirements-ci.txt)，安装／检查命令见[开发指南](DEVELOPMENT.md#按改动运行检查)。venv禁用系统及用户包目录，Pillow导入位置已经核对属于venv；系统Python／Pillow仍为原版本和路径，没有系统包、共享Python或shell配置变更。没有执行GitHub工作流中的宿主`apt`步骤。
+CI修复本轮只在项目`.tools/ci-python/`新建Python3.14.8 venv，安装官方PyPI的Pillow13.0.0 Linux x86_64 wheel；venv约35MiB，下载缓存`.tools/pip-cache/`约7.3MiB。依赖版本见[`requirements-ci.txt`](https://github.com/ChasYuan/animewallpaper/blob/ee16a9ed5e914ea66a06e2e788e7f5565e66c4ff/scripts/requirements-ci.txt)，安装／检查命令见[开发指南](DEVELOPMENT.md#按改动运行检查)。venv禁用系统及用户包目录，Pillow导入位置已经核对属于venv；系统Python／Pillow仍为原版本和路径，没有系统包、共享Python或shell配置变更。没有执行GitHub工作流中的宿主`apt`步骤。
 
 保留该项目venv和缓存供后续CI问题复现；两者均由`.tools/`忽略。停止使用此venv的检查进程后，可仅删除本项目新建的`.tools/ci-python/`和`.tools/pip-cache/`清理；不处理系统Pillow、已有Rust／Node环境或其他共享缓存。当前Linux本地完整19组通过，不能代替GitHub Ubuntu runner重跑；远端失败和修复范围见[CI记录](validation/ci-environment-2026-11-03.json)。
 
@@ -106,7 +112,7 @@ npm run rust -- fetch --locked --manifest-path backend/Cargo.toml
 
 日常命令与按改动检查见[README](../README.md)；Rust／Tauri由scripts/project-env.sh设置项目CARGO_HOME／RUSTUP_HOME／TARGET和子进程PATH，不改共享rustup默认、shell或系统配置。Node依赖／CLI在node_modules，禁止全局安装开发依赖。
 
-2026-10-16安全依赖接续：仅下载rustls0.23.46到`.tools/cargo`并更新锁，GTK3继续使用既有0.18绑定；glib原发布包按SHA核对后在`backend/vendor/glib`保留121个原文件，仅回移上游两行out-pointer修复。来源、原文件摘要与MIT原文见[补丁说明](../backend/vendor/README.md)，无宿主／共享依赖或桌面运行库变更。`python3 scripts/verify_vendor.py`为可复现完整性核对；其`--archive`参数可额外绑定原始`.crate`。离线许可／OSV工具校验该副本，仍查询原glib版本并明确保留本地补丁字段；不能由path来源而跳过漏洞查询。
+2026-10-16安全依赖接续：仅下载rustls0.23.46到`.tools/cargo`并更新锁，GTK3继续使用既有0.18绑定；glib原发布包按SHA核对后在`backend/vendor/glib`保留121个原文件，仅回移上游两行out-pointer修复。来源、原文件摘要与MIT原文见[补丁说明](https://github.com/ChasYuan/animewallpaper/blob/ee16a9ed5e914ea66a06e2e788e7f5565e66c4ff/backend/vendor/README.md)，无宿主／共享依赖或桌面运行库变更。`python3 scripts/verify_vendor.py`为可复现完整性核对；其`--archive`参数可额外绑定原始`.crate`。离线许可／OSV工具校验该副本，仍查询原glib版本并明确保留本地补丁字段；不能由path来源而跳过漏洞查询。
 
 已有记录显示系统Node/npm／Python／GTK／C工具被复用，无本项目系统包升级。初期npm查询／失败安装曾用默认共享缓存／日志，后续下载指定项目缓存；不将这一外部写入忽略，也不删除共享缓存。GitHub runner的系统包安装仅临时CI环境。
 

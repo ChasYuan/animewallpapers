@@ -1888,6 +1888,98 @@ mod tests {
         );
         assert_eq!(database.saved_searches().unwrap(), last);
     }
+    #[test]
+    fn saved_search_batch_delete_is_atomic_and_preserves_home_and_large_ids() {
+        let directory = TestDirectory::new();
+        let mut database = Database::open(&directory.database()).unwrap();
+        for name in ["A", "B", "C"] {
+            database
+                .change_saved_search(SavedSearchAction::Create {
+                    name: name.into(),
+                    spec: query_tag(name),
+                })
+                .unwrap();
+        }
+        let base = 9_007_199_254_741_000_i64;
+        database
+            .connection
+            .execute("UPDATE saved_searches SET search_id=search_id+?1", [base])
+            .unwrap();
+        let rows = database.saved_searches().unwrap();
+        database
+            .change_saved_search(SavedSearchAction::SetHome {
+                id: Some(rows[1].id),
+            })
+            .unwrap();
+        let before = database.saved_searches().unwrap();
+        let reversed_ids: Vec<_> = before.iter().rev().map(|item| item.id).collect();
+        let ordered = database
+            .change_saved_search(SavedSearchAction::Reorder {
+                ids: reversed_ids.clone(),
+            })
+            .unwrap();
+        assert_eq!(
+            ordered.iter().map(|item| item.id).collect::<Vec<_>>(),
+            reversed_ids
+        );
+        assert_eq!(
+            ordered.iter().find(|item| item.is_home).unwrap().id,
+            rows[1].id
+        );
+        assert!(
+            database
+                .change_saved_search(SavedSearchAction::Reorder {
+                    ids: vec![rows[0].id]
+                })
+                .is_err()
+        );
+        database
+            .change_saved_search(SavedSearchAction::Reorder {
+                ids: before.iter().map(|item| item.id).collect(),
+            })
+            .unwrap();
+        for ids in [
+            vec![],
+            vec![rows[0].id, rows[0].id],
+            vec![rows[0].id, base + 100],
+            vec![0],
+            vec![rows[0].id; 21],
+        ] {
+            assert!(
+                database
+                    .change_saved_search(SavedSearchAction::DeleteMany { ids })
+                    .is_err()
+            );
+            assert_eq!(database.saved_searches().unwrap(), before);
+        }
+        database.connection.execute_batch("CREATE TRIGGER fail_batch_delete BEFORE DELETE ON saved_searches WHEN OLD.name='B' BEGIN SELECT RAISE(ABORT, 'test rollback'); END;").unwrap();
+        let ids = vec![rows[0].id, rows[1].id];
+        assert!(
+            database
+                .change_saved_search(SavedSearchAction::DeleteMany { ids: ids.clone() })
+                .is_err()
+        );
+        assert_eq!(database.saved_searches().unwrap(), before);
+        database
+            .connection
+            .execute_batch("DROP TRIGGER fail_batch_delete;")
+            .unwrap();
+        let wire = serde_json::json!({"kind":"deleteMany","ids":ids.iter().map(i64::to_string).collect::<Vec<_>>()});
+        let result = database
+            .change_saved_search(serde_json::from_value(wire).unwrap())
+            .unwrap();
+        assert_eq!(result.len(), 1);
+        assert_eq!(result[0].id, rows[2].id);
+        assert!(!result[0].is_home);
+        drop(database);
+        assert_eq!(
+            Database::open(&directory.database())
+                .unwrap()
+                .saved_searches()
+                .unwrap(),
+            result
+        );
+    }
 
     #[test]
     fn saved_search_limits_names_and_unverified_specs_leave_records_unchanged() {

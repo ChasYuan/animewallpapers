@@ -7,7 +7,7 @@ test('查看不可用原因与既有预算共用判定，不把可保存误判�
   const valid:ImageVariant={kind:'original',format:'jpg',width:4962,height:3508,sizeBytes:9343190,downloadAvailable:true};
   assert.equal(imageViewIssue([],'original'),'missing');
   assert.equal(imageViewIssue([valid],'original'),null);
-  for(const [patch,issue] of [[{format:null},'metadata'],[{format:'gif'},'format'],[{width:null},'metadata'],[{sizeBytes:NaN},'metadata'],[{height:0},'metadata'],[{height:1.5},'metadata'],[{width:6145},'budget'],[{width:6144,height:6144},'budget'],[{sizeBytes:16*1024*1024+1},'budget'],[{format:'png'},'budget'],[{downloadAvailable:false},'unavailable']] as const) {
+  for(const [patch,issue] of [[{format:null},'metadata'],[{format:'gif'},'format'],[{width:null},'metadata'],[{sizeBytes:NaN},'metadata'],[{height:0},'metadata'],[{height:1.5},'metadata'],[{width:16385},'budget'],[{width:6144,height:6144},'budget'],[{sizeBytes:100*1024*1024+1},'budget'],[{downloadAvailable:false},'unavailable']] as const) {
     const candidate={...valid,...patch};assert.equal(imageViewIssue([candidate],'original'),issue);assert.equal(canViewImage([candidate],'original'),false);
   }
   assert.equal(imageViewIssue([{...valid,downloadAvailable:false},valid],'original'),null);
@@ -19,7 +19,7 @@ test('明确高清Sample入口只接受已验证JPEG与有界完整尺寸／字�
   assert.equal(canViewSample([sample]),true);
   for (const invalid of [{...sample,kind:'original' as const},{...sample,downloadAvailable:false},{...sample,format:'png'},{...sample,width:null},{...sample,height:0},{...sample,width:4097},{...sample,sizeBytes:8*1024*1024+1},{...sample,sizeBytes:NaN},{...sample,width:1500.5}]) assert.equal(canViewSample([invalid]),false);
 });
-test('专用JPEG与原文件分别检查已验证能力，PNG仅用于原文件且不扩大显示预算', () => {
+test('专用JPEG与原文件分别检查已验证能力，PNG仅用于原文件并使用原图预算', () => {
   const original: ImageVariant={kind:'original',format:'png',width:2200,height:1384,sizeBytes:1767407,downloadAvailable:true};
   assert.equal(canViewImage([{...original,format:'jpg',sizeBytes:9*1024*1024}],'original'),true);
   assert.equal(canViewImage([original],'original'),true);
@@ -27,16 +27,16 @@ test('专用JPEG与原文件分别检查已验证能力，PNG仅用于原文件�
   assert.equal(canViewImage([{...original,kind:'jpeg'}],'jpeg'),false);
   assert.equal(canViewImage([{...original,kind:'jpeg',format:'jpg'}],'jpeg'),true);
   assert.equal(canViewImage([{...original,format:'jpg'}],'original'),true);
-  for (const change of [{width:4097},{height:4097},{sizeBytes:8*1024*1024+1},{downloadAvailable:false},
+  for (const change of [{width:16385},{height:16385},{sizeBytes:100*1024*1024+1},{downloadAvailable:false},
     {format:'gif'},{format:null},{width:null},{height:-1},{sizeBytes:Infinity}]) {
     assert.equal(canViewImage([{...original,...change}],'original'),false);
   }
 });
-test('较大JPEG仅原文件开放16MiB／6144／24Mi像素，旧格式与变体预算保持',()=>{
+test('JPEG与PNG原文件开放32MiB／16384／32Mi像素，旧格式与变体预算保持',()=>{
  const original: ImageVariant={kind:'original',format:'jpg',width:4962,height:3508,sizeBytes:9343190,downloadAvailable:true};
  assert.equal(canViewImage([original],'original'),true);
  assert.equal(canViewImage([{...original,width:6144,height:4096,sizeBytes:16*1024*1024}],'original'),true);
- for(const change of [{width:6145,height:1},{width:6144,height:4097},{sizeBytes:16*1024*1024+1},{downloadAvailable:false},{format:'png'}])assert.equal(canViewImage([{...original,...change}],'original'),false);
+ for(const change of [{width:16385,height:1},{width:8192,height:4097},{sizeBytes:100*1024*1024+1},{downloadAvailable:false}])assert.equal(canViewImage([{...original,...change}],'original'),false);
  for(const kind of ['sample','jpeg'] as const)assert.equal(canViewImage([{...original,kind}],kind),false);
  assert.equal(canViewImage([{...original,width:4096,height:4096,sizeBytes:8*1024*1024,format:'png'}],'original'),true);
 });

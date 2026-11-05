@@ -3,7 +3,7 @@ set -euo pipefail
 project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 electron_binary="/usr/lib/electron43/electron"
 desktop_profile=release
-# 普通GUI往返已验收；源码入口默认开放，仍须逐图审阅并确认才发送。
+# K普通写回已有旧候选GUI反馈，源码默认开放；1.0.5直接星级交互仍待实机试用。
 # 旧受控开关不继承，诊断构建仍不能由普通开关解除单图范围。
 unset ANIMEWALLPAPER_K_API_WRITE_TRIAL
 export ANIMEWALLPAPER_K_API_WRITE=1

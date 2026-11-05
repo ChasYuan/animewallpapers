@@ -1,12 +1,11 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import Preview from './Preview.svelte';
-  import type { PreviewFailure } from './preview';
   import type { Density, Post } from './contracts';
   import { text } from './text';
   import { CARD_HEIGHT, GRID_GAP, columnsFor, densityGeometry, gridWindow, resizedScrollTop, keyboardIndex, scrollToIndex } from './grid';
 
-  let { posts, loading, showInfo = true, density = 'standard', renderPreviews = true, leaseOnly = false, resetKey, onnearend, onnearstart, onposition, onselect, onpreviewready, onpreviewfailure }: { posts: Post[]; loading: boolean; resetKey?: number; onnearend?: () => void; onnearstart?: () => void; onposition?: (index: number, end?: number, atEnd?: boolean) => void; showInfo?: boolean; density?: Density; renderPreviews?: boolean; leaseOnly?: boolean; onselect: (post: Post) => void; onpreviewready?: (post: Post, size: {width: number; height: number}, token: string) => void; onpreviewfailure?: (post: Post, kind: PreviewFailure, token: string) => void } = $props();
+  let { posts, loading, showInfo = true, density = 'standard', resetKey, onnearend, onnearstart, onposition, onselect, onpreviewready }: { posts: Post[]; loading: boolean; resetKey?: number; onnearend?: () => void; onnearstart?: () => void; onposition?: (index: number, end?: number, atEnd?: boolean) => void; showInfo?: boolean; density?: Density; onselect: (post: Post) => void; onpreviewready?: (post: Post, size: {width: number; height: number}, token: string) => void; } = $props();
   let viewport: HTMLElement;
   let columns = $state(1);
   let height = $state(0);
@@ -217,16 +216,9 @@
         {@const column = index % columns}
         <div id={`grid-cell-${post.previewToken}`} class="post-card" role="gridcell" aria-colindex={column + 1} style:height={`${geometry.height}px`} data-post-id={post.postId} data-sample-download={post.imageVariants.some(variant=>variant.kind==='sample' && variant.downloadAvailable===true)} data-jpeg-download={post.imageVariants.some(variant=>variant.kind==='jpeg' && variant.downloadAvailable===true)} data-original-download={post.imageVariants.some(variant=>variant.kind==='original' && variant.downloadAvailable===true)} data-original-bytes={post.imageVariants.find(variant=>variant.kind==='original')?.sizeBytes ?? ''} data-original-format={post.imageVariants.find(variant=>variant.kind==='original')?.format ?? ''}>
           <button class="preview" disabled={loading} data-grid-index={index} tabindex={index === tabIndex ? 0 : -1} onfocus={() => { activeIndex = index; }} aria-label={`${text.imageView}：${post.site} #${post.postId}，${post.width} × ${post.height}`} onclick={() => onselect(post)}>
-            {#if !renderPreviews}<span data-preview-placeholder aria-hidden="true"></span>
-            {:else if leaseOnly}<Preview token={post.previewToken} alt={`${post.site} #${post.postId}`} leaseOnly
+            <Preview token={post.previewToken} alt={`${post.site} #${post.postId}`}
               onready={onpreviewready ? (size, token) => onpreviewready?.(post, size, token) : undefined}
-              onfailure={onpreviewfailure ? (kind, token) => onpreviewfailure?.(post, kind, token) : undefined}
               priority={index >= window.visibleStart && index < window.visibleEnd ? 'visible' : 'prefetch'} />
-            {:else}<Preview token={post.previewToken} alt={`${post.site} #${post.postId}`}
-              onready={onpreviewready ? (size, token) => onpreviewready?.(post, size, token) : undefined}
-              onfailure={onpreviewfailure ? (kind, token) => onpreviewfailure?.(post, kind, token) : undefined}
-              priority={index >= window.visibleStart && index < window.visibleEnd ? 'visible' : 'prefetch'} />
-            {/if}
           </button>
           {#if showInfo}<div class="info"><strong>{post.width} × {post.height}</strong><span title={post.uploader}>{text.uploader}：{post.uploader || text.unknown}</span><span class="secondary-info">#{post.postId} · {text[post.contentRating]} · {text.score} {post.aggregateScore}</span></div>{/if}
         </div>

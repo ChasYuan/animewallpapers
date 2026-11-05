@@ -6,7 +6,7 @@
   import { previewQueue, type PreviewJob } from './preview-queue';
   import type { PreviewPriority, ViewerVariant } from './contracts';
 
-  let { token, alt, priority, leaseOnly = false, sample = false, viewerVariant = null, onready, onfailure }: { token: string; alt: string; priority: PreviewPriority; leaseOnly?: boolean; sample?: boolean; viewerVariant?: ViewerVariant | null; onready?: (size: { width: number; height: number }, token: string) => void; onfailure?: (kind: PreviewFailure, token: string) => void } = $props();
+  let { token, alt, priority, sample = false, viewerVariant = null, onready, onfailure }: { token: string; alt: string; priority: PreviewPriority; sample?: boolean; viewerVariant?: ViewerVariant | null; onready?: (size: { width: number; height: number }, token: string) => void; onfailure?: (kind: PreviewFailure, token: string) => void } = $props();
   let image = $state<HTMLImageElement>();
   let decoded = $state(false);
   let failure = $state<PreviewFailure | null>(null);
@@ -29,7 +29,6 @@
   onMount(() => {
     if (!isDesktop()) return;
     const requestedToken = token;
-    const requestedLeaseOnly = leaseOnly;
     const requestedVariant = viewerVariant ?? (sample ? 'sample' : null);
     const loader = createPreviewLoader(
       async () => {
@@ -41,19 +40,12 @@
       (resource) => { void invoke('release_preview', { resource }).catch(() => {}); },
       async (value, signal) => {
         resource = value;
-        if (requestedLeaseOnly) return;
         const target = image;
         if (!target) throw new Error('预览卡片已卸载');
         // 同一个 DOM 图片负责加载和异步展示，不另建重复图片。
-        const displayedResource = import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1'
-          ? window.__ANIMEWALLPAPER_RESOURCE_URI__?.(value) ?? value : value;
-        const originalSource = convertFileSrc(displayedResource);
-        const source = import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1'
-          ? window.__ANIMEWALLPAPER_TRANSPORT_SOURCE__?.(value, originalSource) ?? originalSource : originalSource;
+        const source = convertFileSrc(value);
         try {
-          if (import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' && window.__ANIMEWALLPAPER_LOAD_IMAGE__)
-            await window.__ANIMEWALLPAPER_LOAD_IMAGE__(target, source, signal);
-          else await loadPreviewImage(target, source, signal, requestedVariant !== null ? 60_000 : 30_000);
+          await loadPreviewImage(target, source, signal, requestedVariant !== null ? 60_000 : 30_000);
         }
         catch (cause) {
           if (signal.aborted) throw new PreviewLoadError('resource_denied');
@@ -83,6 +75,5 @@
 </script>
 
 {#if failure}<span class="failure" data-preview-error={failure}>{failureText}</span>
-{:else if leaseOnly}<span data-preview-placeholder aria-hidden="true"></span>
 {:else}<img bind:this={image} {alt} data-priority={priority} data-decoded={decoded} data-quality={viewerVariant ?? (sample ? 'sample' : 'preview')}
   decoding="async" style:opacity={decoded ? 1 : 0} />{/if}

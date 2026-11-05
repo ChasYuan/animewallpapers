@@ -1,4 +1,7 @@
 import { sitePolicy } from './capabilities.ts';
+// Moebooru Tag::ParseMethods 的控制前缀；作品名中的普通冒号仍按字面标签处理。
+const queryFields = new Set('ratio unlocked deleted ext user sub vote fav md5 rating width height mpixels score source id date pool parent order change holds pending shown limit'.split(' '));
+export function isQueryField(tag: string): boolean { return queryFields.has(tag.split(':', 1)[0].toLowerCase()); }
 export interface TagQuery { tags: string[]; excludedTags: string[] }
 
 // 图片标签是单个字面值，不能把远端文本当作用户组合查询。
@@ -19,7 +22,7 @@ export function parseTagSearch(input: string, maxTags = 2): TagQuery {
     const excluded = token.startsWith('-');
     const tag = excluded ? token.slice(1) : token;
     if (!tag || new TextEncoder().encode(tag).length > 128 || tag.startsWith('-') || tag.startsWith('~')
-      || /[\s\x00-\x1f\x7f:*~"\\]/u.test(tag)) throw new Error('invalid');
+      || /[\s\x00-\x1f\x7f*~"\\]/u.test(tag) || tag.includes(':') && isQueryField(tag)) throw new Error('invalid');
     const target = excluded ? query.excludedTags : query.tags;
     if (!target.includes(tag)) target.push(tag);
   }

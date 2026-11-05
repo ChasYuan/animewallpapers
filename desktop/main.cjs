@@ -1,4 +1,4 @@
-const { app, BrowserWindow, protocol, session, ipcMain, Menu, net, dialog, safeStorage } = require('electron');
+const { app, BrowserWindow, protocol, session, ipcMain, Menu, net, dialog, safeStorage, screen } = require('electron');
 const { resolve, join, extname } = require('node:path');
 const { readdirSync } = require('node:fs');
 const { pathToFileURL } = require('node:url');
@@ -14,6 +14,7 @@ const { loadLayout } = require('./layout.cjs');
 const { prepareProfile } = require('./profile.cjs');
 const { inspectCookieEncryption } = require('./runtime-security.cjs');
 const { SessionProfiles } = require('./session-profiles.cjs');
+const { prepareWindowState } = require('./window-state.cjs');
 
 if (['no-sandbox', 'remote-debugging-port', 'remote-debugging-pipe', 'inspect', 'inspect-brk', 'enable-automation']
   .some(flag => app.commandLine.hasSwitch(flag))) throw new Error('unsafe_runtime_switches');
@@ -52,6 +53,7 @@ else app.whenReady().then(async () => {
     security:sessionSecurity(safeStorage, cookieEncryption), recovery:!!recoveryProfile});
   const webpages = new WebpageRoles({ BrowserWindow, session,
     lifecycle, profiles, isolatedApi:true,
+    onApiReady: site => { if (!stopping && window && !window.isDestroyed()) window.webContents.send('desktop:site-api-ready', site); },
     apiVotes: process.env.ANIMEWALLPAPER_K_API_WRITE === '1',
     timings: process.env.ANIMEWALLPAPER_DESKTOP_TIMINGS === '1' });
   worker = new Worker(layout.worker, join(trial, 'data'), { webpages: {
@@ -139,11 +141,14 @@ else app.whenReady().then(async () => {
         'Content-Length': String(opened.result.size), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
     } catch { opening = false; close(); return new Response(null, { status: request.signal.aborted ? 499 : 403 }); }
   });
-  window = new BrowserWindow({ width: 1050, height: 760, title: recoveryProfile
+  const windowState = prepareWindowState({ screen, profile: profileDirectory,
+    wayland: process.env.XDG_SESSION_TYPE === 'wayland' || !!process.env.WAYLAND_DISPLAY });
+  window = new BrowserWindow({ ...windowState.options, title: recoveryProfile
     ? `animewallpapers ${layout.manifest.version} · 恢复副本 ${recoveryProfile.id}` : `animewallpapers ${layout.manifest.version}`,
     webPreferences: { session: local, preload: join(__dirname, 'preload.cjs'), nodeIntegration: false,
       contextIsolation: true, sandbox: true, webSecurity: true, webviewTag: false,
       additionalArguments: recoveryProfile ? ['--animewallpaper-recovery-window'] : [] } });
+  windowState.attach(window);
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', event => event.preventDefault());
   window.webContents.on('will-attach-webview', event => event.preventDefault());

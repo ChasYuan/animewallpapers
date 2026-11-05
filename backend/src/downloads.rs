@@ -48,7 +48,7 @@ pub(crate) fn large_jpeg_fixture() -> (&'static [u8], (u32, u32)) {
             .unwrap();
         assert!(
             bytes.len() > crate::providers::sample::MAX_SAMPLE_BYTES
-                && bytes.len() <= crate::providers::sample::MAX_ORIGINAL_JPEG_BYTES
+                && bytes.len() <= crate::providers::sample::MAX_ORIGINAL_BYTES
         );
         bytes
     });
@@ -68,6 +68,7 @@ pub enum FileVariant {
 
 #[derive(Debug)]
 pub struct FileSpec {
+    pub source_filename: Option<String>,
     pub site: Site,
     pub post_id: u64,
     pub variant: FileVariant,
@@ -107,6 +108,10 @@ impl FileSpec {
                 "下载文件元数据无效或超过256MiB原型上限",
             ));
         }
+        if let Some(name) = &self.source_filename {
+            validate_filename(name, self.format)?;
+            return Ok(name.clone());
+        }
         Ok(format!(
             "{}-{}-{}.{}",
             self.site.name(),
@@ -123,6 +128,49 @@ impl FileSpec {
             }
         ))
     }
+}
+
+pub(crate) fn validate_filename(name: &str, format: FileFormat) -> Result<(), AppError> {
+    if name.is_empty()
+        || name.len() > 255
+        || name
+            .chars()
+            .any(|c| c.is_control() || c == '/' || c == '\\')
+        || !name.ends_with(&format!(".{}", format.extension()))
+    {
+        return Err(AppError::new(
+            "download_filename",
+            "源站文件名无法完整保存，请检查文件名或文件系统限制",
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) fn source_filename(url: &str, format: FileFormat) -> Result<String, AppError> {
+    let url = reqwest::Url::parse(url)
+        .map_err(|_| AppError::new("download_filename", "源站文件名无效"))?;
+    let raw = url
+        .path_segments()
+        .and_then(|mut parts| parts.next_back())
+        .unwrap_or("");
+    let mut bytes = Vec::with_capacity(raw.len());
+    let mut input = raw.bytes();
+    while let Some(byte) = input.next() {
+        if byte == b'%' {
+            let high = input.next().and_then(|c| (c as char).to_digit(16));
+            let low = input.next().and_then(|c| (c as char).to_digit(16));
+            let (Some(high), Some(low)) = (high, low) else {
+                return Err(AppError::new("download_filename", "源站文件名编码无效"));
+            };
+            bytes.push((high * 16 + low) as u8);
+        } else {
+            bytes.push(byte);
+        }
+    }
+    let name = String::from_utf8(bytes)
+        .map_err(|_| AppError::new("download_filename", "源站文件名编码无效"))?;
+    validate_filename(&name, format)?;
+    Ok(name)
 }
 
 #[derive(Debug, Serialize)]

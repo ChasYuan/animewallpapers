@@ -337,7 +337,7 @@ test('K精确标签诊断复用原解析与Session，拒绝缺项或模糊匹配
   assert.equal((await probe()).tagType,4);
   const count=requests.length;
   await assert.rejects(probe({...args,site:'yandere'}),{code:'api_contract_pending'});
-  for(const name of ['','x*','x y','x:y'])await assert.rejects(probe({...args,name}),{code:'invalid_input'});
+  for(const name of ['','x*','x y','rating:s'])await assert.rejects(probe({...args,name}),{code:'invalid_input'});
   assert.equal(requests.length,count);
   for(const value of ['[]','[{"id":7,"name":"xy","count":10,"type":4}]',
     '[{"id":7,"name":"x","count":10}]',' '.repeat(65537)]) {
@@ -1056,7 +1056,7 @@ test('JPEG请求事件只接受有界Rust声明，取消仅同站固定JPEG，�
   const request={rid:1,site:'konachan',url:'https://konachan.com/jpeg/0123456789abcdef0123456789abcdef/Konachan.com%20-%207%20fixture.jpg',bytes:100};
   const parser=new Frames();parser.push(frame({id:0,event:'jpeg_read',request}));
   const {bytes,...cancel}=request;parser.push(frame({id:0,event:'jpeg_cancel',request:cancel}));
-  for(const patch of [{site:'yandere'},{bytes:8*1024*1024+1},{bytes:0},{url:'file:///private'},{path:'/private'}])
+  for(const patch of [{site:'yandere'},{bytes:20*1024*1024+1},{bytes:0},{url:'file:///private'},{path:'/private'}])
     assert.throws(()=>new Frames().push(frame({id:0,event:'jpeg_read',request:{...request,...patch}})));
   for(const event of ['api_read','webpage_read'])assert.throws(()=>new Frames().push(frame({id:0,event,request})));
 });
@@ -1124,13 +1124,20 @@ test('正常关闭立即终结在途调用、清除旧超时；迟到回执不�
 });
 test('preload 不暴露通用 IPC、文件或内部图片流命令', async () => {
   let exposed, called = [];
+  const events = new (require('node:events').EventEmitter)();
   vm.runInNewContext(readFileSync(resolve(__dirname, '../desktop/preload.cjs'), 'utf8'), {
     require: name => { assert.equal(name, 'electron'); return {
       contextBridge: { exposeInMainWorld: (_name, value) => exposed = value },
-      ipcRenderer: { invoke: async (...args) => { called.push(args); return { result: 42 }; } },
+      ipcRenderer: { invoke: async (...args) => { called.push(args); return { result: 42 }; },
+        on: (...args) => events.on(...args), removeListener: (...args) => events.removeListener(...args) },
     }; },
   });
-  assert.deepEqual(Object.keys(exposed), ['version', 'supports', 'invoke']);
+  assert.deepEqual(Object.keys(exposed), ['version', 'supports', 'onSiteApiReady', 'invoke']);
+  const ready=[];
+  const unsubscribe=exposed.onSiteApiReady(site=>ready.push(site));
+  for (const site of ['yandere', {}, 'konachan']) events.emit('desktop:site-api-ready', {privateEvent:true}, site);
+  assert.deepEqual(ready,['konachan']);unsubscribe();
+  events.emit('desktop:site-api-ready',{},'konachan');assert.deepEqual(ready,['konachan']);
   assert.equal(exposed.supports('save_display'), true);
   assert.equal(exposed.supports('probe_session_api'), false);
   assert.equal(exposed.supports('read_preview'), false);
@@ -1332,6 +1339,7 @@ async function host(flags = [], { recoveryProfile = null, settingsFailure = fals
     execPath:process.execPath,connected:true,send:(value,done)=>{calls.push({command:'ready',value});done?.();}});
   vm.runInNewContext(readFileSync(resolve(__dirname, '../desktop/main.cjs'), 'utf8'), {
     require: name => name === 'electron' ? electron : name === './worker.cjs' ? { Worker: FakeWorker, trusted, COMMANDS: require('../desktop/worker.cjs').COMMANDS, verifyIdentity: require('../desktop/worker.cjs').verifyIdentity }
+      : name === './window-state.cjs' ? {prepareWindowState:()=>({options:{width:1358,height:764},attach(){}})}
       : name === './downloads.cjs' ? require('../desktop/downloads.cjs')
       : name === './favorites.cjs' ? require('../desktop/favorites.cjs')
       : name === './recovery.cjs' ? require('../desktop/recovery.cjs')
@@ -2176,4 +2184,17 @@ test('运行时保护检查每次启动仅一次，刷新不能注入路径或�
   }
   for(const value of [undefined,null,true,'future'])assert.equal(sessionSecurity(wallet,value).reason,'runtime_unverified');
   assert.equal(sessionSecurity({getSelectedStorageBackend(){throw new Error('must_not_call');}},'disabled').reason,'runtime_unprotected');
+});
+
+test('真实Rust管道标签批量删除与完整排序保持原子性，删除主页同步清理引用', {skip:!binary},async t=>{
+  const worker=await start(t),call=async(action)=>(await worker.request('change_saved_search',{action})).result;
+  const first=(await call({kind:'create',name:'批量甲',spec}))[0];
+  const rows=await call({kind:'create',name:'批量乙',spec});
+  await call({kind:'setHome',id:first.id});
+  await assert.rejects(call({kind:'deleteMany',ids:[first.id,999999]}));
+  assert.equal((await worker.request('get_saved_searches')).result.length,2);
+  const reordered=await call({kind:'reorder',ids:rows.map(item=>item.id).reverse()});
+  assert.deepEqual(reordered.map(item=>item.id),rows.map(item=>item.id).reverse());
+  assert.deepEqual(await call({kind:'deleteMany',ids:rows.map(item=>item.id)}),[]);
+  assert.equal((await worker.request('get_settings')).result.homeSearch,null);
 });

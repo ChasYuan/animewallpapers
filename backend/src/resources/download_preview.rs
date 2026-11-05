@@ -7,6 +7,14 @@ pub(crate) struct DownloadPreview {
     entry: Arc<Entry>,
     pub(crate) dimensions: Option<(Option<u32>, Option<u32>)>,
 }
+impl DownloadPreview {
+    pub(crate) fn source_url(&self) -> Result<&str, AppError> {
+        match &self.entry.source {
+            Source::Remote(url) => Ok(url.as_str()),
+            _ => Err(AppError::cancelled()),
+        }
+    }
+}
 
 impl Resources {
     pub(crate) fn download_preview(&self, token: &str) -> Result<DownloadPreview, AppError> {

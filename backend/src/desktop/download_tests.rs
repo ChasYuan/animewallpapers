@@ -192,10 +192,18 @@ async fn preview_case(worker: &Worker, post: &Post, body: &[u8]) -> String {
         .prime_preview_fixture(token, body.to_vec())
         .await
         .unwrap();
-    let destination = worker
-        .directory
-        .join("saved-previews")
-        .join(format!("{}-1270237-preview.jpg", post.site.name()));
+    let destination = worker.directory.join("saved-previews").join(
+        crate::downloads::source_filename(
+            worker
+                .resources
+                .download_preview(token)
+                .unwrap()
+                .source_url()
+                .unwrap(),
+            crate::core::image::FileFormat::Jpeg,
+        )
+        .unwrap(),
+    );
     fs::create_dir_all(destination.parent().unwrap()).unwrap();
     fs::write(&destination, b"existing-user-file").unwrap();
     let task = call(worker, "save_post_preview", json!({"token":token}))
