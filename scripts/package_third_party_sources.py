@@ -70,13 +70,13 @@ def registry_sources(project,lock_bytes):
 
 def collect(project):
     project=project.resolve(strict=True)
-    lock_bytes=read_file(project/'src-tauri/Cargo.lock',4*1024*1024)
+    lock_bytes=read_file(project/'backend/Cargo.lock',4*1024*1024)
     records=[p for p in tomllib.loads(lock_bytes.decode())['package'] if p['name']=='selectors']
     if len(records)!=1 or (records[0]['version'],records[0].get('checksum'),records[0].get('source')) != ('0.38.0',SELECTORS_SHA,'registry+https://github.com/rust-lang/crates.io-index'):
         raise ValueError('selectors_lock_changed')
     registry_files,registry,inventory_sha=registry_sources(project,lock_bytes)
     vendor=verify(project)
-    parent=project/'src-tauri/vendor'
+    parent=project/'backend/vendor'
     provenance_bytes=read_file(parent/'glib-provenance.json',64*1024)
     provenance=json.loads(provenance_bytes)
     files={**registry_files,'glib-provenance.json':provenance_bytes,
@@ -90,7 +90,7 @@ def collect(project):
         body=read_file(parent/'glib'/name)
         if sha(original_variant(body) if name==VARIANT_FILE else body)!=expected:raise ValueError('glib_capture_changed')
         files['glib-0.18.5/'+name]=body
-    if verify(project)!=vendor or read_file(project/'src-tauri/Cargo.lock',4*1024*1024)!=lock_bytes:raise ValueError('source_inputs_changed')
+    if verify(project)!=vendor or read_file(project/'backend/Cargo.lock',4*1024*1024)!=lock_bytes:raise ValueError('source_inputs_changed')
     files['README.txt']=('第三方源码离线补充\n\n'
         '五个.crate是当前Linux清单声明MPL-2.0的cssparser、cssparser-macros、dtoa-short、option-ext、selectors的原始crates.io源包。\n'
         '每份源包与Cargo.lock版本／checksum及当前依赖清单绑定，保留原字节，未抽取或执行。\n'

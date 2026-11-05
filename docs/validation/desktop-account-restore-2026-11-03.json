@@ -1,0 +1,117 @@
+{
+  "date": "2026-11-03",
+  "title": "启动身份恢复的安全门控、稳定ID绑定与离线故障路径",
+  "scope": "D3恢复逻辑切片；持久profile及生产自动恢复仍关闭，不是有效登录保存或实际重启验收",
+  "implementation": [
+    "SessionLifecycle保留v1撤权记录，新增严格v2 remembered/remoteUserId；稳定ID是待核对提示，不保存用户名、Cookie或凭据。沿用0600文件、0700目录、有界读取、原子替换与文件/目录同步；同站提交串行，较早记住不能越过较新撤权。",
+    "AccountRecovery接宿主启动与原登录/重核/退出/取消入口；双站各一次启动核对，用户动作先取消并等待本站启动任务，另一站独立。过时代次及迟到登录回执不能重新保存已退出身份。保存绑定失败先阻断恢复并取消本次账号，旧操作的失败不撤销更新账号。",
+    "restore_webpage_account仅在Worker内部白名单，主UI及preload拒绝；期望ID来自私有记录。Rust复用AccountReader登录生命周期，在网页解析后发布Session前比较稳定ID，不调用旧API。",
+    "purpose restore仅限本站固定/user/home；网页角色15秒上限，挑战/未登录立即返回，不弹窗、不自动重试。离线/挑战/身份不符保留记录及镜像，不清profile或自动重放同步队列。",
+    "当前sessionSecurity始终返回memory，生产不保存绑定或启动恢复，仍使用内存分区，没有环境变量或UI解锁；恢复副本额外禁止自动恢复。可恢复分支仅在隔离测试中注入满足条件。"
+  ],
+  "automated_cases": [
+    "临时文件：v2稳定ID重开、撤权移除候选、版本/字段/ID损坏、v1兼容、权限/链接/超量拒绝、异常退出阻断与两站隔离。",
+    "宿主协调替身：默认条件未满足零启动请求、双站只核对一次、网络/挑战保留记录、显式重核绑定ID、退出取消本站恢复、绑定写入失败撤权、迟到登录及同站写盘与退出乱序。",
+    "网页角色替身：restore用途固定主页约束、挑战/未登录不显示窗口、另一站仍可浏览。",
+    "真实默认配置worker配合合成DOM：双站保存ID匹配才登录、身份不符无许可、网络/挑战/未登录失败、非法ID在读取前拒绝、旧submitting/pending队列重启仍unknown/paused，恢复不重发写入。"
+  ],
+  "checks": {
+    "frontend_tools": {
+      "result": "完整20组通过，svelte-check 0 errors / 0 warnings；常规离线组未指定worker路径，其57项真实worker测试另在下方默认worker管道完整执行。",
+      "log": ".tools/desktop-recovery-offline.log"
+    },
+    "rust_all_features": {
+      "result": "848 passed / 16 ignored / 0 failed；既有vendor/glib依赖警告保留。",
+      "log": ".tools/desktop-recovery-rust.log"
+    },
+    "strict_clippy": {
+      "result": "all-targets / all-features / -D warnings通过；既有vendor/glib依赖警告不作无关修改。",
+      "log": ".tools/desktop-recovery-clippy.log"
+    },
+    "fmt": {
+      "result": "cargo fmt --check通过"
+    },
+    "debug_build": {
+      "result": "同版原Svelte界面、默认配置debug worker及372项构建清单通过；不是普通Release或GUI验收。",
+      "log": ".tools/desktop-recovery-build.log"
+    },
+    "default_worker_pipe": {
+      "result": "12项恢复文件/协调器、79项worker/宿主、26项网页角色全部通过，0失败/忽略；真实进程及SQLite配合合成网页，不证明真实浏览器profile持久化。",
+      "log": ".tools/desktop-recovery-pipe.log"
+    },
+    "docs": {
+      "result": "新增记录链接存在、验证索引一致、git diff --check通过。"
+    },
+    "rust_default": {
+      "result": "808 passed / 16 ignored / 0 failed；既有vendor/glib依赖警告保留。",
+      "log": ".tools/desktop-recovery-rust-default.log"
+    }
+  },
+  "limits": [
+    "尚未实现或验收受保护profile选择、实际钱包/运行时安全条件、记住选项及恢复状态UI；不能据状态机实现称持久登录完成。生产仍仅内存会话。",
+    "没有新增真实源站/账号/媒体、普通GUI、安全钱包或profile落盘保护、普通/异常重启登录、短时资源测量证据；原受限条件未变，不关闭沙箱重试。",
+    "没有源站写入、新依赖、全局环境变更、普通Release、提交或推送；旧正式版及随包候选保留。",
+    "原子写入及SIGKILL覆盖进程中断，不等同物理掉电耐久；稳定ID私有记录不具有账号许可，不进入业务库或普通业务快照。"
+  ],
+  "official_sources": [
+    {
+      "url": "https://www.electronjs.org/docs/latest/api/session",
+      "basis": "persist:前缀持久化与非persist分区内存行为；未启用持久分区。"
+    },
+    {
+      "url": "https://www.electronjs.org/docs/latest/api/safe-storage",
+      "basis": "Linux basic_text弱后端、所选后端不代表完整profile保护；同步接口可能等待用户交互。本轮未新增加解密调用，也不把latest新增异步接口视为锁定版本已提供。"
+    }
+  ],
+  "checkpoint": ".tools/snapshots/2026-11-03-desktop-account-restore",
+  "identities": {
+    "desktop/account-recovery.cjs": {
+      "bytes": 3522,
+      "sha256": "7212029b880ca50bec5b944d7a9ea2df4acbe16a50b351c6afc3c86ff12ab012"
+    },
+    "desktop/session-lifecycle.cjs": {
+      "bytes": 5317,
+      "sha256": "836ec8800c781e3e05e462d4f0f1dbac4a9066a3e9fcb859c14996482783642a"
+    },
+    "desktop/session-policy.cjs": {
+      "bytes": 1012,
+      "sha256": "c170c4a721dd326888eb6935ec495c8fc121cf9d0aee0c40460286df1b973fe5"
+    },
+    "desktop/webpages.cjs": {
+      "bytes": 14718,
+      "sha256": "150ed618efee1a5650da486a6e2a6041cd347ea40278b87c7e877ad0794205d5"
+    },
+    "desktop/main.cjs": {
+      "bytes": 10671,
+      "sha256": "64e85b5740941cfe7a5cdd297677deba6c4d28152c93f0f8957ef95d7eeaebce"
+    },
+    "desktop/worker.cjs": {
+      "bytes": 9877,
+      "sha256": "e3a4b402e4a001c1dbae4f30f15a84a796aa304d7446c66c3a46b08c10460eb3"
+    },
+    "desktop/protocol.json": {
+      "bytes": 471,
+      "sha256": "1c829faec9ec1f2e5d9a054ede5db34c8b0083f020e9ec297fbc9fde5d798816"
+    },
+    "backend/src/desktop.rs": {
+      "bytes": 74901,
+      "sha256": "4b1f15fa41fd43c3bf6c3979b22f947287a16b9e12f0e9b56cc8ec65d3e9f912"
+    },
+    "backend/src/desktop/webpages.rs": {
+      "bytes": 18857,
+      "sha256": "a56d8d91badd41b479a70aedec208499ab8cb3939115b7b0c668ff6545b41322"
+    },
+    "scripts/desktop-session.test.cjs": {
+      "bytes": 12518,
+      "sha256": "0207e3dc2852e9239ba84347f17d2f5caf8c65a2253bb5b33a1ecd05567c1370"
+    },
+    "scripts/desktop-worker.test.cjs": {
+      "bytes": 172843,
+      "sha256": "9fd6c5cee88b53074d9854b9e2beabd4d306eba2caa1482e38f88e3518113e70"
+    },
+    "scripts/desktop-webpages.test.cjs": {
+      "bytes": 30709,
+      "sha256": "7472ddc5d787279103ed7d9800b1ceab634de9cebff217cf2ab4ecca917eda15"
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "date": "2026-11-03",
+  "scope": "主界面源站收藏入口与官网登录复用",
+  "findings": [
+    "AccountRead组件未被当前App挂载，源站收藏功能缺少普通入口。",
+    "AccountRead的登录和切账号仍使用旧密码／独立宿主命令，不能用于统一Electron路径。"
+  ],
+  "changes": [
+    "主界面增加源站收藏入口，沿用原AccountRead、镜像、分页、缩略图与同步记录。",
+    "Electron下登录／切账号复用AccountLogin，旧密码表单仅留旧外壳兼容。",
+    "官网登录返回只核对身份并读取本地镜像，不自动扫描；真实读取仍须用户点击。",
+    "修正已开放Konachan在收藏站点选择器仍显示暂不可用的文案。"
+  ],
+  "checks": {
+    "svelte": "0 errors / 0 warnings",
+    "frontend": "test:account-check、test:viewer、test:pagination通过。",
+    "desktop": "40项会话＋84项worker／宿主＋31项网页角色，155项通过，0失败／跳过；默认debug worker配合合成DOM，非真实站点证据。",
+    "release": "普通Release构建成功；375项构建清单及worker摘要通过loadLayout检查。既有vendor glib产生34条生命周期警告。",
+    "launch": "工具沙箱启动exit 133，sandbox_host_linux EPERM；通过审批后保持Chromium沙箱启动。用户确认窗口正常、yande.re登录后应用显示账号；收藏读取与取消失败待定位。"
+  },
+  "limits": [
+    "生产仍为内存会话，记住登录关闭；实际钱包、profile与重启恢复未完成。",
+    "用户已确认窗口正常、yande.re登录后应用显示账号；收藏读取停留0／读取中且无法停止，分页及取消恢复未通过。",
+    "本轮没有执行真实评分写回，未获新写回授权。",
+    "未改Rust、共享IPC、依赖或数据库；未提交／推送。旧正式包和冻结候选保留。"
+  ],
+  "entry": "bash scripts/run-electron-trial.sh --encrypted-runtime",
+  "data": ".tools/electron-d1/",
+  "checkpoint": ".tools/snapshots/2026-11-03-desktop-collections-entry",
+  "identities": {
+    "src/App.svelte": "7e45197b4c41443ec7e9a14198863c0ce8a340709e69b49bb74d28312b1be206",
+    "src/lib/AccountRead.svelte": "81e7cdbbc1b2f56a26bdd3e639d3d55aead5cc0ddc0406163f8bcfdc1df9cbd9",
+    "src/lib/text.ts": "53750ec7fbc2437e8811ef880276b399c5f6650f8dbc86c60efc8ae184424373",
+    ".tools/desktop-build-release.json": "8786d4a79e95d550a913cfd25e4108f5096f66555904e48dc0c6eacc3ec014ca",
+    ".tools/target/release/desktop-worker": "b84a91dad91a1fe2d9200dfd634b88aa17bd9ce5920a3f77f4ca64a0fe86c757"
+  },
+  "user_feedback": {
+    "date": "2026-11-03",
+    "confirmed": [
+      "试用窗口正常显示。",
+      "yande.re官网登录后应用已显示账号。"
+    ],
+    "failure": [
+      "点击读取收藏后显示“最近一次读取：0 · 读取中”，用户报告所有按钮灰色且无法停止。"
+    ],
+    "not_confirmed": [
+      "未取得明确错误回执、实际等待时长或面板截图；未确认收藏读取、取消恢复通过。"
+    ],
+    "investigation": "现有运行日志包含广告子页面ERR_CONNECTION_CLOSED，不能据此判定收藏失败根因。源码的关闭按钮与读取取消按钮不带disabled，需确认实际呈现／模态遮挡与忙碌状态；尚未据猜测修改解析或超时。"
+  }
+}

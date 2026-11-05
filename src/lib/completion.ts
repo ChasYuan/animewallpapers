@@ -53,7 +53,8 @@ export class CompletionController {
   ) { this.request = request; this.cancel = cancel; this.publish = publish; this.schedule = schedule; }
   update(context: CompletionContext | null): void {
     if (this.disposed) return;
-    if (context && !sitePolicy(context.site).tags) context = null;
+    if (context && (!sitePolicy(context.site).tags
+      || context.site === 'konachan' && (context.mode === 'offline' || context.connection === 'api'))) context = null;
     const key = context ? JSON.stringify(context) : '';
     if (key === this.key) return;
     this.clear(); this.key = key;

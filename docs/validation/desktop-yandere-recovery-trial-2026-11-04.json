@@ -1,0 +1,187 @@
+{
+  "date": "2026-11-04",
+  "title": "取消与关闭修复集中进入普通候选，启动等待手动验证",
+  "status": "ordinary_candidate_running_manual_gui_feedback_pending",
+  "delivery": {
+    "entry": ".tools/desktop-packages/animewallpapers-yandere-recovery-2026-11-04/animewallpapers",
+    "version": "1.0.3 source candidate; not formal 1.0.4",
+    "workerSha256": "1a466aa17ac3ae1cd501c6afd50cd46e7b762688464b54c122717276daae67bd",
+    "workerBytes": 17087232,
+    "electron": "43.8.6",
+    "sourceLayoutFiles": 380,
+    "distributionAppFiles": 23,
+    "packageFilesVerified": 144,
+    "fallback": ".tools/desktop-packages/animewallpapers-yandere-daily-2026-11-04/animewallpapers",
+    "fallbackSha256Verified": "38b493ee89a8fd2e1cf48ce96a834ba8e8f1d7cfcb95db476c5908ee3fe9cd3b",
+    "data": "${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/",
+    "newDatabaseMigration": false,
+    "materials": "复用锁定运行时，随包许可、第三方源码材料及系统动态依赖核对通过；保留旧候选及正式包，不自动导入正式数据。"
+  },
+  "changesFromPreviousDaily": [
+    "纳入Session API取消／超时清理完成后归还额度、主动取消挂起reader",
+    "纳入图片预览取消、迟到打开及关闭的额度保护",
+    "纳入正常关闭终结在途请求与旧计时器，保留worker退出宽限期",
+    "纳入下载活动读取失败的未知状态保护及恢复",
+    "纳入宿主清单集合核对、默认worker的Tauri构建解耦及分段测量点"
+  ],
+  "checks": {
+    "frontendToolsGroups": 20,
+    "typecheck": "0 errors / 0 warnings",
+    "debugDesktopPipe": {
+      "passed": 197,
+      "failed": 0,
+      "skipped": 0
+    },
+    "releaseDesktopPipe": {
+      "passed": 197,
+      "failed": 0,
+      "skipped": 0
+    },
+    "releaseBuild": "passed; default features, locked/offline, CARGO_BUILD_JOBS=2; optimized compile 1m35s",
+    "releaseIdentityPreflight": "passed",
+    "anonymousLocalFavoriteRecheck": "用户反馈未登录无法收藏后，直接使用冻结候选worker定向复验原主界面本地业务用例，1项通过、0跳过；用例未连接账号，覆盖本地收藏添加／列表／导出及重启保留，不代表GUI按钮已确认可用。",
+    "sourceAndCopiedLayout": "passed",
+    "packageSha256": "144 files passed",
+    "reusedRustEvidence": {
+      "sourceCheckpoint": ".tools/snapshots/2026-11-04-download-test-limit-final/manifest.json",
+      "matchedFiles": 459,
+      "changedFiles": [],
+      "scope": "backend、desktop、src及package清单和构建／打包脚本逐项摘要一致；本轮不重跑未变化Rust全回归、fmt与Clippy，复用对应日志证据。"
+    },
+    "logs": [
+      ".tools/runtime/desktop-manual-build-2026-11-04.log",
+      ".tools/runtime/desktop-manual-offline-2026-11-04.log",
+      ".tools/runtime/desktop-manual-release-pipe-2026-11-04.log",
+      ".tools/runtime/desktop-manual-package-2026-11-04.log",
+      ".tools/runtime/desktop-manual-package-sha256-2026-11-04.log"
+    ]
+  },
+  "native": {
+    "launch": "随包入口在当前KDE Wayland会话启动，保留Chromium沙箱；未启用调试管道或页面注入。",
+    "workerObserved": true,
+    "startupTimingMs": {
+      "layout": 17,
+      "worker_ready": 17
+    },
+    "timingScope": "宿主分段清单校验及worker身份等待，不代表总启动、首图可见或收藏加载时间。",
+    "sample": {
+      "stage": "启动后，未标记具体GUI／下载阶段",
+      "seconds": 5.299598434001382,
+      "startProcesses": 9,
+      "endProcesses": 9,
+      "cpuPercentOneCore": 0.0,
+      "startPssKiB": 532146,
+      "endPssKiB": 532146,
+      "raw": ".tools/runtime/desktop-manual-native-resources-2026-11-04.json",
+      "scope": "只读核对本候选可执行文件及其子进程；5秒采样不代表完整性能、前台交互或长期稳定性。"
+    },
+    "manualGui": "partial; 用户确认下载完成及核验正常、未登录本地收藏可用。同一候选重开后本地收藏列表打开及下载文件打开均正常；收藏导出、导入正常且无重复。取消／重试与快照恢复仍待验。",
+    "reopen": {
+      "previousLaunchExitCode": 0,
+      "closeScope": "用户要求代重开时原窗口已退出，未发送关闭或强杀信号；原启动会话退出码0，不补记未观察的关窗动作。",
+      "sameEntry": true,
+      "candidateProcessesObserved": 9,
+      "workerObserved": true,
+      "before": {
+        "localFavorites": 1,
+        "downloadsCompleted": 2,
+        "downloadsPaused": 1,
+        "quickCheck": "ok"
+      },
+      "after": {
+        "localFavorites": 1,
+        "downloadsCompleted": 2,
+        "downloadsPaused": 1,
+        "quickCheck": "ok"
+      },
+      "completedFileChecks": [
+        {
+          "taskId": 1,
+          "exists": true,
+          "sizeMatches": true,
+          "sha256Matches": true
+        },
+        {
+          "taskId": 2,
+          "exists": true,
+          "sizeMatches": true,
+          "sha256Matches": true
+        }
+      ],
+      "startupTimingMs": {
+        "layout": 14,
+        "worker_ready": 15
+      },
+      "scope": "数据库以mode=ro及query_only只读核对；未读取账号秘密，未自动重试paused任务或修改文件。两张已完成文件按记录路径核对存在、大小与SHA256，不外推其他文件。",
+      "logs": [
+        ".tools/runtime/desktop-manual-reopen-before-2026-11-04.json",
+        ".tools/runtime/desktop-manual-reopen-after-2026-11-04.json",
+        ".tools/runtime/desktop-manual-reopen-process-2026-11-04.json",
+        ".tools/runtime/desktop-manual-reopen-native-2026-11-04.log"
+      ]
+    },
+    "userFeedback": [
+      {
+        "date": "2026-11-04",
+        "candidate": "1a466aa1",
+        "response": "下载已完成，核验正常",
+        "passed": [
+          "下载完成",
+          "下载文件核验正常"
+        ],
+        "scope": "用户手动反馈；未记录图片ID、变体、文件摘要或耗时，不补记取消、重试、系统打开与正常重开通过。"
+      },
+      {
+        "date": "2026-11-04",
+        "candidate": "1a466aa1",
+        "response": "不登录无法收藏图",
+        "status": "resolved_by_entry_clarification",
+        "scope": "说明下载区本地收藏文字按钮与源站星星区别后，用户后续确认本地收藏可用；未发现需要修改账号门控的故障。"
+      },
+      {
+        "date": "2026-11-04",
+        "candidate": "1a466aa1",
+        "response": "找到了，本地收藏可用",
+        "passed": [
+          "未登录时本地收藏可用"
+        ],
+        "scope": "仅确认本地收藏入口与操作；不外推收藏列表打开、导入导出、重启保留或源站写入。"
+      },
+      {
+        "date": "2026-11-04",
+        "candidate": "1a466aa1",
+        "response": "两项都正常",
+        "passed": [
+          "重开后本地收藏列表打开图片",
+          "重开后下载记录打开已完成图片"
+        ],
+        "scope": "按代重开后两项定向问题的用户反馈记录；结合只读核对确认本次收藏及下载保留，不补记导入导出、取消／重试、异常退出或登录矩阵通过。"
+      },
+      {
+        "date": "2026-11-04",
+        "candidate": "1a466aa1",
+        "response": "导出和导入正常，没有重复",
+        "passed": [
+          "本地收藏JSON导出",
+          "同一文件审阅导入",
+          "原收藏保留且无重复项"
+        ],
+        "scope": "用户按同一文件导出／审阅／导入步骤反馈；不外推其他文件、容量边界、损坏文件或跨版本导入。"
+      }
+    ]
+  },
+  "unverified": [
+    "新候选取消／重试、图片取消与关闭GUI反馈",
+    "历史／书签主页／设置、快照及恢复副本窗口的完整原生操作",
+    "首图／收藏耗时及下载面板空闲与传输的分阶段对照",
+    "专用临时worker的真实下载异常退出恢复",
+    "K同Session合法JSON、账号身份／写权限及安全持久会话"
+  ],
+  "boundaries": "无新增源站账号写入、K重复探测、提交、推送或公开发布。旧38b493ee与a76ef034的用户反馈保留原身份范围，不外推新候选GUI。",
+  "sourceSnapshot": ".tools/snapshots/2026-11-04-yandere-recovery-trial",
+  "deferredByUser": {
+    "date": "2026-11-04",
+    "response": "这个先不用验证，以后再说，优先保证双站",
+    "scope": "数据库快照创建／核验／隔离演练的人工验证延后，未记为通过；当前优先K API通行与双站接线。"
+  }
+}

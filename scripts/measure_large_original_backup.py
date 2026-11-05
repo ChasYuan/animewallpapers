@@ -74,7 +74,7 @@ def run(binary,output,resume=False):
     desktop=require_unlocked_desktop();fixed=output/('backup-smoke'+suffix)
     if fixed.exists():raise ValueError('existing_backup_binary')
     shutil.copy2(binary,fixed);sources={}
-    for name in ('scripts/measure_large_original_backup.py','scripts/webview-recovery-profile-smoke.js','src-tauri/src/lib.rs','src-tauri/src/storage/snapshots/files.rs','src-tauri/src/storage/snapshots/profiles.rs'):
+    for name in ('scripts/measure_large_original_backup.py','scripts/webview-recovery-profile-smoke.js','backend/src/lib.rs','backend/src/storage/snapshots/files.rs','backend/src/storage/snapshots/profiles.rs'):
         target=output/('backup-source'+suffix)/name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(name,target);sources[name]=sha(target)
     for name in ('src/lib/snapshots.ts','scripts/snapshots.test.ts'):
         target=output/('backup-source'+suffix)/name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(name,target);sources[name]=sha(target)

@@ -1,0 +1,87 @@
+{
+  "date": "2026-11-05",
+  "title": "Konachan同Session收藏／评分API写回受控准备",
+  "status": "offline_prepared_first_real_0_3_0_roundtrip_confirmed",
+  "authorization": "用户已明确同意：本机输入测试账号，仅#410399，Safe且权威原分0才执行0→3→0；未知停止保留队列，先只读核验，必要时用户官网恢复0再核验。",
+  "implementation": [
+    "复用既有审阅、持久队列、同图串行、基准检查和权威回读；修正Session API确认链误入旧DOM身份复核。",
+    "固定POST /post/vote.json，账号ID及认证代次贯穿Rust请求、宿主Session绑定和当前隔离世界；派生秘密不跨IPC或落盘。",
+    "回执只允许规范success字段且限制16KiB；未知结果停止、持久保存并只读核验，不重发、不换传输路线。",
+    "普通二进制即使设置受控环境开关也不能开放K API写入；受控account-write二进制独立保存，仅指定单图0与3。",
+    "修正旧网页诊断函数的特性条件，避免仅account-write且无legacy-tauri时引用不可用登录函数。"
+  ],
+  "checks": {
+    "frontendGroups": 13,
+    "toolGroups": 7,
+    "desktopJavaScript": {
+      "passed": 268,
+      "skipped": 0
+    },
+    "credentialInputPython": {
+      "passed": 5
+    },
+    "rustDefault": {
+      "passed": 837,
+      "ignored": 17,
+      "filtered": 0
+    },
+    "rustAllFeatures": {
+      "passed": 877,
+      "ignored": 17,
+      "filtered": 0
+    },
+    "fmt": "passed",
+    "strictClippyAllTargetsAllFeatures": "passed",
+    "controlledBuildAccountWriteOnly": "passed",
+    "controlledScopeOffline": {
+      "postId": 410399,
+      "targets": [
+        0,
+        3
+      ],
+      "networkRequests": 0
+    },
+    "faultCoverage": [
+      "正常3→2→1→0（默认测试配置）",
+      "受控0↔3",
+      "回执丢失但已生效，持久未知状态只读核验且无重复写入",
+      "错误账号／代次／路由／通道与关闭闸门拒绝",
+      "正文超限、挑战、重定向和取消停止",
+      "未批准入口不启动，隐藏输入不可用取消，不导出异常正文"
+    ]
+  },
+  "defaultBuild": {
+    "version": "1.0.3",
+    "profile": "debug",
+    "workerSha256": "92ba804fb7ac1e0686939b89e5a59d6fa80b8e4e6938bb15ea5f380228899c85",
+    "workerBytes": 186214312,
+    "layoutFiles": 384,
+    "guiRestartedThisRound": false,
+    "ordinaryReleaseRebuilt": false
+  },
+  "controlledBuild": {
+    "version": "1.0.3",
+    "sha256": "42323afc8d150ce90cf7f85a234fbdb296e04c3bcd1484038ac79339cad097fc",
+    "bytes": 186253456,
+    "features": [
+      "account-write"
+    ],
+    "ordinary": false
+  },
+  "realTestProposal": {
+    "account": "用户在本机隐藏终端输入的专用K测试账号，不经聊天",
+    "postId": 410399,
+    "preconditions": "仅Safe且权威原评分0／未收藏，否则写前停止",
+    "operations": "0→3，权威回读成功后3→0，再核验恢复；不涉及1／2分",
+    "failureRecovery": "任何提交未知或错误立即停止，保留独立业务队列及脱敏报告，先同账号同图只读核验；API恢复不可用时请用户官网手动恢复0并只读核验。",
+    "data": ".tools/validation/konachan-vote-*/",
+    "approval": "user_approved_2026-11-05",
+    "result": "两次confirmed且已恢复0，未决队列0；见konachan-vote-api-roundtrip-2026-11-05.json"
+  },
+  "limitations": [
+    "目标部署单图0↔3真实写权限已通过；1／2分、其他范围与普通GUI仍待验。",
+    "受控真实单图写回与恢复已通过；普通GUI、实际包及其余故障恢复仍未验收。",
+    "旧vendor/glib仍输出既有编译警告；项目严格Clippy通过。"
+  ],
+  "sourceCheckpoint": ".tools/snapshots/2026-11-05-konachan-vote-api-preparation"
+}

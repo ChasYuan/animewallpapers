@@ -60,3 +60,11 @@ test('等待读回期间不触发第二次写入，独立的分级与显示确�
   assert.equal(await confirmPreference(display,async()=>({display}),async()=>assert.fail('无需读取'),savedDisplay,sameDisplay),'saved');
   held.resolve({rating:'all',display});assert.equal(await rating,'different');assert.equal(writes,1);
 });
+
+test('磁盘缓存明确可用、仅内存与无法确认分开，不信任路径或畸形回执', async () => {
+  const { persistentCacheStatus } = await import('../src/lib/settings-persistence.ts');
+  assert.equal(persistentCacheStatus({persistent:true}),true);
+  assert.equal(persistentCacheStatus({persistent:false}),false);
+  for(const value of [null,undefined,{},'disk',{persistent:1},{persistent:'true'},{persistent:null},{persistent:true,path:'/outside'}])
+    assert.equal(persistentCacheStatus(value),null);
+});

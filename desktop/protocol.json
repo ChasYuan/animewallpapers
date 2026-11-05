@@ -1,0 +1,7 @@
+{
+  "ordinarySeconds": 30,
+  "webpageSeconds": 315,
+  "streamSeconds": 60,
+  "webpageCommands": ["get_account_read_status", "restore_account_login", "connect_account_read", "refresh_account_mirror", "continue_account_mirror", "probe_account_post", "verify_account_mirror", "inspect_account_sync", "review_account_vote", "confirm_account_vote", "suggest_tags", "get_uploader_profile"],
+  "liveCommands": ["list_posts", "reopen_saved_post", "load_favorite_preview"]
+}

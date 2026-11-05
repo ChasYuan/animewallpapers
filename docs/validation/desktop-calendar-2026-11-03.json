@@ -1,0 +1,84 @@
+{
+  "date": "2026-11-03",
+  "title": "Electron双站日期／投稿者／日周月年评分排行网页搜索",
+  "status": "implemented_offline_passed_live_and_gui_pending",
+  "implementation": {
+    "entry": "原日期筛选／详情投稿者／热门周期选择 → SearchSpec → 共用网页角色与固定/post → 原DOM／元数据／分页校验",
+    "reuse": "两站使用原查询编码与calendar_date_range／ranking_bounds，不复制站点业务；同站导航串行，按站隔离取消及会话。旧yande.re HTTP网页兼容入口保持原能力边界，替代验收后退役",
+    "queries": "日期单边／双边范围、投稿者列表，以及日／周／月／年UTC上传时段内当前总分降序；不是时段内新增评分，不本地重排。每次翻页保留全部原查询条件，保存查询结构不变",
+    "validation": "复用原raw日期及排行顺序核验，并在分级过滤之前核验所有原始项目的日期、排行分数与投稿者；隐藏项不能掩盖错误。下一页必须同站同路径并保留查询／limit，错误、挑战、登录与正常空页分别处理",
+    "capabilities": "实时网页开启日期／投稿者／排行；随机及旧热门语义仍明确拒绝，离线不模拟新增查询。投稿者资料API仍关闭，不把投稿者标作画师",
+    "business_api_fallback": false,
+    "cookie_export": false,
+    "persistent_login": false
+  },
+  "checks": {
+    "frontend_tools_groups": 19,
+    "targeted_session_calendar": {
+      "passed": 2
+    },
+    "desktop_debug": {
+      "worker_passed": 27,
+      "roles_passed": 9,
+      "skipped": 0
+    },
+    "synthetic_contracts": "双站四周期及两页真实Rust管道；闰日、UTC起止、缺日期、隐藏错序／投稿者、元标签注入、分页丢失筛选、API拒绝、挑战／登录／布局、取消与迟到／显式重试。均为合成网页与服务替身，不构成部署证据",
+    "rust_default": {
+      "passed": 789,
+      "ignored": 14
+    },
+    "rust_all_features": {
+      "passed": 829,
+      "ignored": 14
+    },
+    "fmt": "passed",
+    "strict_clippy": "passed; all-targets all-features -D warnings; existing vendor/glib warnings retained",
+    "docs": "160 local file links passed; generated validation index and diff whitespace checks passed",
+    "ordinary_release": "passed; default features, locked offline, desktop-worker",
+    "vite_original_ui": "passed; original App.svelte and styles, same frontend as preceding viewer build",
+    "desktop_release": {
+      "worker_passed": 27,
+      "roles_passed": 9,
+      "skipped": 0
+    }
+  },
+  "unverified": [
+    "双站新Electron日期／投稿者／排行的真实源站部署及普通GUI；本轮没有源站请求，旧API／旧K候选证据不代替新路径验收",
+    "新框架短时CPU／PSS；既有沙箱EPERM／session_unavailable条件未变，用户暂不能手动验证；未关闭沙箱或重复受限请求",
+    "持久网页登录、账号、随机、下载、导入／恢复及其余目标仍按TODO推进"
+  ],
+  "trial": {
+    "launcher": "bash scripts/run-electron-trial.sh",
+    "action": "添加筛选→日期；热门→日／周／月／年；图片详情→投稿者",
+    "data": ".tools/electron-d1/",
+    "rollback": "正常退出后使用原正式包／冻结候选；不让旧程序打开试用库"
+  },
+  "source_snapshot": ".tools/snapshots/2026-11-03-desktop-calendar/",
+  "scope": "保留正式包、冻结候选与原数据；无源站请求、真实写回、依赖／宿主环境变更、提交、推送或发布",
+  "ordinary_build": {
+    ".tools/target/release/desktop-worker": {
+      "bytes": 14315952,
+      "sha256": "81ed886ba20d49c021ad6b990c74e03410c11cda7dd4cda7f5eacef2645ea6a4"
+    },
+    ".tools/electron-ui/index.html": {
+      "bytes": 474,
+      "sha256": "7f931c71877af5b8374521c4f864997c66d35bf0c0eb5039684d0fb5da9826c4"
+    },
+    "desktop/main.cjs": {
+      "bytes": 6604,
+      "sha256": "cac142dfe420cf0163a4ea56f46e71bffa4b8cf9f50bdeeb5230e40c8cc0c456"
+    },
+    "desktop/webpages.cjs": {
+      "bytes": 8178,
+      "sha256": "2c1d9baa964871084923f1aa5e32de556c04e06528b3dbbe4db906d7aa33b28c"
+    },
+    "desktop/worker.cjs": {
+      "bytes": 7647,
+      "sha256": "6423a8daebddd3177607dbd173d3a38325471fc46220e47462ab5268649b88fc"
+    },
+    "desktop/preload.cjs": {
+      "bytes": 1574,
+      "sha256": "eb3675feb25a4de64406b0b1fa7c7ceb5d7cf16772269b80f1d1da19914c4198"
+    }
+  }
+}

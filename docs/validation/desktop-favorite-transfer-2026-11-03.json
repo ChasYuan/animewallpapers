@@ -1,0 +1,74 @@
+{
+  "date": "2026-11-03",
+  "title": "Electron本地收藏文件导入与导出目录迁移",
+  "status": "implemented_offline_passed_native_gui_pending",
+  "implementation": {
+    "entry": "原LocalFavorites面板 → 固定主frame IPC → FavoriteActions → 原Rust Storage与FavoriteExportDirectory／DirectoryGrant",
+    "import": "原文件输入、只读审阅与明确确认不变；16MiB／5000条限制、摘要与当前收藏校验、双站键及事务合并复用原实现；不请求源站或上传本地收藏",
+    "transport": "主进程按2048个UTF-16字符分片且不拆代理对；普通请求仍限16KiB。Rust仅一个16MiB暂存，单片至多8192字节，空闲30秒失效；完成、失败或主frame失效取消暂存，内部命令不向preload开放",
+    "export": "路径只来自原生对话框，Rust复核修订与目录身份；外部许可独立于下载且仅本次进程有效。取消保留原选择，恢复默认撤销迟到选择，目录替换拒绝提交，同名不覆盖",
+    "recovery": "确认事务丢回执后不重放；原UI只读刷新，重新审阅当前状态。重启保留收藏并回到默认导出目录；profile及凭据不进入归档"
+  },
+  "checks": {
+    "frontend_tools_groups": "19 passed with ordinary Release worker; no desktop tests skipped",
+    "desktop_release": {
+      "worker_passed": 41,
+      "roles_passed": 14,
+      "skipped": 0
+    },
+    "real_worker": "300条双站同ID记录，大于16KiB归档的分片审阅与事务；审阅前不写库、提交后故意丢回执、旧审阅拒绝、重新只读审阅确认300条已存在；重启保留记录",
+    "directory": "真实worker校验外部选择、取消、恢复默认后迟到回执、目录替换、显式重选、下载许可独立、两次导出文件不同且内容一致、重启默认目录",
+    "transport_faults": "模拟主frame失效、并发选择／上传、超长文件、Unicode分片和控制字符最坏转义；Rust测试16MiB边界、过期、重叠、错误ID与取消",
+    "ordinary_release": "default-feature locked offline desktop-worker passed; original Svelte Vite UI passed",
+    "rust_default": {
+      "passed": 797,
+      "ignored": 16
+    },
+    "fmt": "passed",
+    "strict_clippy": "passed; all-targets all-features -D warnings, vendor/glib existing warnings retained",
+    "rust_all_features": {
+      "passed": 837,
+      "ignored": 16
+    },
+    "docs": "new local links, new file encoding / trailing whitespace, generated index and git diff --check passed"
+  },
+  "unverified": [
+    "原生目录／文件选择、普通GUI与实体输入；已有EPERM／session_unavailable条件未变化，本轮不重复受限启动或关闭沙箱",
+    "持久网页登录、安全钱包、登录重启、新框架短时测量及源站账号收藏／评分仍按TODO保留"
+  ],
+  "trial": {
+    "launcher": "bash scripts/run-electron-trial.sh",
+    "action": "本地收藏 → 导入JSON → 审阅确认，或选择导出目录 → 导出",
+    "data": ".tools/electron-d1/data/",
+    "rollback": "正常退出后使用原正式AppImage或冻结候选，不让旧程序打开新试用库；保留试用数据与导出文件"
+  },
+  "scope": "无源站或真实账号写入、依赖安装、宿主配置变更、提交、推送或发布。",
+  "ordinary_build": {
+    ".tools/target/release/desktop-worker": {
+      "bytes": 15491384,
+      "sha256": "35aaf0843b72ad2736ea2260ac0c386dad050d77d078c83d89432b5ecbd2c6d0"
+    },
+    ".tools/electron-ui/index.html": {
+      "bytes": 474,
+      "sha256": "fef58e4c69fdccb8a29138cd2b7c0e01a651122c03786922c01b83af65e22266"
+    },
+    "desktop/main.cjs": {
+      "bytes": 7185,
+      "sha256": "e0ba4e6c6c41aa459554dc00f3412798c82201c0519a9e4b82fe0b38decdf072"
+    },
+    "desktop/favorites.cjs": {
+      "bytes": 4355,
+      "sha256": "9132fd8cb22c16b62282c5217c1e9fc0437591b1d6348c26d2fb7604885dc7a4"
+    },
+    "backend/src/desktop.rs": {
+      "bytes": 51726,
+      "sha256": "81d31cb9d7cd9e89e0ce8f84c9b12d155b7aa56995123d40e30e0a164f7448a7"
+    },
+    "backend/src/desktop/favorites.rs": {
+      "bytes": 3723,
+      "sha256": "45fd28c8016db7b6a6064de27721a81aec8c3fba02afc06e77979ee29ad97b79"
+    }
+  },
+  "source_snapshot": ".tools/snapshots/2026-11-03-desktop-favorite-transfer-final/",
+  "logs": ".tools/validation/desktop-favorite-transfer-2026-11-03/"
+}

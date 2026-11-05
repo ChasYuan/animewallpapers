@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-03",
+  "title": "yande.re匿名API：真实worker列表、补全和详情只读验证",
+  "status": "three_anonymous_samples_passed_full_api_and_gui_pending",
+  "entry": "node scripts/yandere-api-read-probe.cjs",
+  "scope": "固定Safe列表、tat补全与首图详情；复用生产worker和原API，不登录、不写回、不读取图片正文，不触及日常数据。",
+  "worker": {
+    "bytes": 348370672,
+    "sha256": "7da1d5ab20e19a123301c3c4bc7e7ee386735f28a6b30812c090aa1a1a3dee80",
+    "version": "1.0.3",
+    "profile": "debug",
+    "layoutAndIdentityVerified": true
+  },
+  "sandboxAttempt": {
+    "passed": false,
+    "steps": [{"name": "list", "kind": "network", "elapsedMs": 2}],
+    "webpageRequests": 0,
+    "retry": "允许的沙箱外执行一次固定只读入口；未改应用沙箱或网络实现"
+  },
+  "targetDeployment": {
+    "probe": "yandere_anonymous_api",
+    "passed": true,
+    "identityVerified": false,
+    "steps": [
+      {"name": "list", "kind": "ready", "count": 24, "elapsedMs": 1248},
+      {"name": "completion", "kind": "ready", "count": 8, "elapsedMs": 293},
+      {"name": "detail", "kind": "ready", "count": 1, "elapsedMs": 336},
+      {"name": "anonymous_status", "kind": "ready", "count": 0, "elapsedMs": 0}
+    ],
+    "webpageRequests": 0
+  },
+  "offline": {
+    "sessionApi": {"passed": 8, "skipped": 0},
+    "desktopSession": {"passed": 41, "skipped": 0},
+    "desktopWorker": {"passed": 92, "skipped": 0},
+    "desktopWebpages": {"passed": 34, "skipped": 0},
+    "coverage": ["首次网络／挑战／限流／访问拒绝立即停止", "拒绝网页回退和跨站列表", "拒绝不符详情和意外账号许可", "空页不冒记完整通过", "未知错误与远端正文不输出"]
+  },
+  "limits": [
+    "单次调用耗时只含worker往返及生产API链路，不分解DNS／TLS／首字节，不代表GUI或首屏图片性能，也无旧网页同条件对照",
+    "组合查询、分页、UTC排行、随机、旧热门和公开投稿者资料的目标部署矩阵未在本次验证",
+    "真实账号／收藏／评分／媒体／普通GUI／钱包／持久恢复未验证，K条件未变且未重试",
+    "未变更生产源码、构建、冻结候选或用户数据，未提交／推送／发布"
+  ]
+}

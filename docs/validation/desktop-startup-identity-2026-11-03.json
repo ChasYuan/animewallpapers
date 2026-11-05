@@ -1,0 +1,109 @@
+{
+  "date": "2026-11-03",
+  "title": "debug worker体积导致启动身份拒绝：修复与真实构建预检",
+  "status": "real_worker_identity_and_offline_passed_gui_pending",
+  "scope": "当前CachyOS／KDE Linux x86_64源码工作区；因构建／启动校验变化验证一次普通Release，不公开发布或替换冻结随包候选。",
+  "reproduction": {
+    "workerBytes": 348370664,
+    "previousNativeLimitBytes": 268435456,
+    "command": "get_running_build",
+    "observedError": "build_identity_unavailable",
+    "consequence": "主窗口创建前的身份核验失败；既有debug构建与普通业务管道通过不能证明入口可启动。"
+  },
+  "implementation": {
+    "nativeReleaseLimitBytes": 268435456,
+    "nativeDebugLimitBytes": 536870912,
+    "layoutFileLimitBytes": 536870912,
+    "hashBufferBytes": 65536,
+    "preflight": "build_desktop.py先经真实worker管道核对版本／完整摘要／精确大小，退出清理任务专属临时目录后才写清单；预检后文件再变化拒绝写清单。构建预检与main.cjs启动使用同一verifyIdentity，未向UI开放路径／配置入口。",
+    "layout": "布局摘要改用固定缓冲，保留短读／增长／修改、大小、路径与链接拒绝；Release原生身份仍限256MiB，界面只读身份支持debug上限。"
+  },
+  "artifacts": {
+    "debug": {
+      "passed": true,
+      "bytes": 348370672,
+      "sha256": "7da1d5ab20e19a123301c3c4bc7e7ee386735f28a6b30812c090aa1a1a3dee80",
+      "version": "1.0.3"
+    },
+    "release": {
+      "passed": true,
+      "bytes": 18752712,
+      "sha256": "4c89dc725acf872d83481272e00c895acbad5dd854d6561059dd54dd2ff29d2e",
+      "version": "1.0.3"
+    }
+  },
+  "releaseOverBudget": {
+    "passed": true,
+    "profile": "release",
+    "bytes": 268435457,
+    "rejection": "build_identity_unavailable"
+  },
+  "hashFunctionProbe": {
+    "method": "isolated Node processes; os.wait4 ru_maxrss, KiB on Linux",
+    "node": "v26.11.1",
+    "peakRssKiB": {
+      "before": 392724,
+      "after": 63564
+    },
+    "sameBinarySha256": "7da1d5ab20e19a123301c3c4bc7e7ee386735f28a6b30812c090aa1a1a3dee80",
+    "scope": "同一debug worker，旧readFileSync与新digestFile各一个新Node进程、各一次；是摘要函数微测，非Electron整应用、GUI或API性能验收。"
+  },
+  "checks": {
+    "frontendToolsGroups": 20,
+    "rustDefault": {
+      "passed": 817,
+      "failed": 0,
+      "ignored": 16
+    },
+    "rustAllFeatures": {
+      "passed": 857,
+      "failed": 0,
+      "ignored": 16
+    },
+    "fmt": "passed",
+    "strictClippy": "all-targets all-features -D warnings passed",
+    "desktopReleaseWorker": {
+      "tests": [
+        8,
+        41,
+        90,
+        34
+      ],
+      "pass": [
+        8,
+        41,
+        90,
+        34
+      ],
+      "fail": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "skipped": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "deliveryNodeTests": 5,
+    "deliveryPythonTests": 3,
+    "sourceAndOutputManifests": "debug and release loadLayout both passed"
+  },
+  "entry": {
+    "ordinary": "bash scripts/run-electron-trial.sh",
+    "debug": "bash scripts/run-electron-trial.sh --debug",
+    "title": "animewallpapers · Electron 网页试用",
+    "version": "1.0.3源码候选，不是正式1.0.4",
+    "data": ".tools/electron-d1/",
+    "rollback": "正常退出后使用原独立冻结候选或正式AppImage，保留新数据，不让旧程序打开新库。"
+  },
+  "limits": [
+    "未启动原生Electron GUI；既有工具沙箱限制未改变，未禁用沙箱重试。",
+    "没有新增真实源站／账号／媒体／写回／钱包／持久登录证据。",
+    "Konachan同Session挑战停止条件保持，记住登录仍关闭。",
+    "没有构建新的AppImage或独立随包目录，没有提交／推送／发布。"
+  ]
+}

@@ -21,11 +21,11 @@ PROTOCOL = 'ANIMEWALLPAPER_BACKUP_SCALE_V1'
 FILE_BYTES = 16 * 1024 * 1024
 RUNTIME = Path(__file__).resolve().parents[1] / '.tools/runtime'
 SOURCES = ('scripts/measure_backup_scale.py', 'scripts/webview-backup-scale.js',
-           'src-tauri/examples/backup_scale_probe.rs', 'src-tauri/src/lib.rs',
-           'src-tauri/src/storage/snapshots/files.rs', 'src-tauri/src/storage/snapshots/profiles.rs',
-           'src-tauri/src/storage/snapshots.rs', 'src-tauri/src/storage/download_tasks.rs',
-           'src-tauri/src/downloads.rs', 'src-tauri/src/providers/sample.rs',
-           'src/lib/DatabaseSnapshots.svelte', 'src/lib/snapshots.ts', 'src-tauri/Cargo.lock',
+           'backend/examples/backup_scale_probe.rs', 'backend/src/lib.rs',
+           'backend/src/storage/snapshots/files.rs', 'backend/src/storage/snapshots/profiles.rs',
+           'backend/src/storage/snapshots.rs', 'backend/src/storage/download_tasks.rs',
+           'backend/src/downloads.rs', 'backend/src/providers/sample.rs',
+           'src/lib/DatabaseSnapshots.svelte', 'src/lib/snapshots.ts', 'backend/Cargo.lock',
            'scripts/measure_performance.py', 'scripts/check_desktop.py')
 
 

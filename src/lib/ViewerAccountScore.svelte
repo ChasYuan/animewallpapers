@@ -2,7 +2,7 @@
   import { onMount, onDestroy, tick } from 'svelte';
   import { accountSession } from './account-api';
   import { siteCapability } from './capabilities.svelte.ts';
-  import { invoke } from '@tauri-apps/api/core';
+  import { invoke, supportsDesktopAction } from './desktop';
   import type { LocalInteger, Site, AccountVerification, AccountVoteAvailability } from './contracts';
   import { nextIdentityCheck, identityError } from './account-check';
   import { accountSampleObservation } from './account-samples';
@@ -24,8 +24,10 @@
   let historyOperation = $state<LocalInteger | null>(null), historyPost = $state<number | null>(null);
   const accountBusy = $derived(writeBusy || historyBusy);
   const voteState = $derived(viewerAccountVoteState(result));
-  const controlledWrite = $derived(import.meta.env.VITE_ACCOUNT_WRITE === '1' && writeSession !== null && writeAvailability?.availability === 'controlledOnly');
-  const canWrite = $derived(siteCapability(site).accountWrite && writeSession !== null && (controlledWrite || writeAvailability?.availability === 'ready'));
+  const controlledWrite = $derived(import.meta.env.VITE_ACCOUNT_WRITE === '1' && writeSession !== null);
+  const reviewWrite = $derived(controlledWrite || site === 'konachan');
+  const canWrite = $derived(siteCapability(site).accountWrite && writeSession !== null && (writeAvailability?.availability === 'ready' || controlledWrite && writeAvailability?.availability === 'controlledOnly'));
+  const canReview = $derived(writeSession !== null && supportsDesktopAction('review_account_vote') && !supportsDesktopAction('confirm_account_vote'));
   let feedback = $state<HTMLElement>();
   let scoreSection: HTMLDetailsElement;
   let revision = 0, pendingGeneration = 0, disposed = false;
@@ -54,7 +56,7 @@
       const observation = accountSampleObservation(value, session.generation, postId);
       let availability: AccountVoteAvailability | null = null;
       try {
-        availability = accountVoteAvailability(await invoke<unknown>('get_account_vote_availability', {
+        if (supportsDesktopAction('get_account_vote_availability')) availability = accountVoteAvailability(await invoke<unknown>('get_account_vote_availability', {
           query: { site, sessionGeneration: session.generation, postId },
         }), session.generation, postId);
       } catch { /* 能力读取失败不把已读到的评分当成可修改许可。 */ }
@@ -74,9 +76,9 @@
     }
   }
   async function rate(target: 0 | 1 | 2 | 3) {
-    if (!canWrite || !writeSession || busy || accountBusy || disabled || controlledWrite) return;
+    if (!canWrite || !writeSession || busy || accountBusy || disabled || reviewWrite) return;
     if (result?.observation.score === target) return;
-    const session = writeSession, current = ++revision;
+    const session = writeSession, availability = writeAvailability, current = ++revision;
     const reviewGeneration = nextIdentityCheck();
     let reviewId = 0, sending = false;
     busy = true; stopping = false; submitting = false; error = ''; notice = ''; pendingGeneration = reviewGeneration;
@@ -89,6 +91,9 @@
       if (!review) { error = text.accountVoteReceiptInvalid; return; }
       reviewId = review.reviewId;
       pendingGeneration = nextIdentityCheck(); sending = true; submitting = true;
+      // 确认一旦开始就可能已持久化／发送；未知回执期间只开放只读恢复。
+      writeAvailability = {sessionGeneration: session.generation, postId, availability: 'readbackRequired'};
+      result = null; username = '';
       // 确认阶段可能已入队；即使回执丢失或随后关闭，账号页也须重读本地记录。
       onaccountchange?.();
       const valueReceipt = await invoke<unknown>('confirm_account_vote', {
@@ -110,6 +115,8 @@
         result = { sessionGeneration: session.generation, postId, observation: {
           score: target, outcome: target === 3 ? 'highestScoreConfirmed' : target === 0 ? 'unvotedConfirmed' : 'lowerScoreObserved',
         } };
+        writeAvailability = availability;
+        username = session.username;
       }
     } catch (cause) {
       if (!disposed && current === revision) { result = null; error = sending ? accountVoteConfirmationError(cause) : accountVoteError(cause); }
@@ -141,18 +148,26 @@
     if (disposed || current !== revision) return;
     if (!after || after.kind !== 'connected' || !sameViewerAccount(session, after.session)) {
       writeSession = null; writeAvailability = null; historyOpen = false; notice = ''; error = text.viewerScoreChanged;
+      return;
     }
+    let availability: AccountVoteAvailability | null = null;
+    try {
+      availability = accountVoteAvailability(await invoke<unknown>('get_account_vote_availability', {
+        query: {site, sessionGeneration: session.generation, postId},
+      }), session.generation, postId);
+    } catch { /* 本地能力失败仍保持不可写；不自动重复源站请求。 */ }
+    if (!disposed && current === revision) writeAvailability = availability;
   }
   function openWriteHistory(operationId: LocalInteger | null, selectedPost: number) {
     if (selectedPost !== postId || !writeSession || accountBusy || busy || disabled) return;
     historyOperation = operationId; historyPost = selectedPost; ++historyRevision; historyOpen = true;
   }
   async function openWriteReview() {
-    if (!canWrite || busy || accountBusy || disabled) return;
+    if ((!canWrite && !canReview) || busy || accountBusy || disabled) return;
     const current = revision, origin = document.activeElement;
     writeOpen = true;
     await tick();
-    if (disposed || current !== revision || !writeOpen || !canWrite || document.activeElement !== origin) return;
+    if (disposed || current !== revision || !writeOpen || (!canWrite && !canReview) || document.activeElement !== origin) return;
     const target = scoreSection.querySelector<HTMLSelectElement>('[data-setting="vote-target"]');
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: 'center' });
@@ -175,10 +190,10 @@
   <div class="star-rating" role="group" aria-label={text.accountMyVote} title={text.starHint}>
     {#each [1, 2, 3] as star}
       <button class:filled={(result?.observation.score ?? 0) >= star} aria-label={`${star} ${text.starUnit}${star === 3 ? text.starFavorite : ''}`} aria-pressed={(result?.observation.score ?? 0) >= star}
-        disabled={!canWrite || busy || accountBusy || disabled || controlledWrite} onclick={() => rate(star === 1 ? 1 : star === 2 ? 2 : 3)}>★</button>
+        disabled={!canWrite || busy || accountBusy || disabled || reviewWrite} onclick={() => rate(star === 1 ? 1 : star === 2 ? 2 : 3)}>★</button>
     {/each}
     <button class="rating-refresh" data-action="read-viewer-account-score" aria-label={text.viewerScoreRead} title={text.viewerScoreRead} disabled={busy || accountBusy || disabled || !siteCapability(site).accountRead} onclick={() => read()}>↻</button>
-    <button class="clear-rating" disabled={!canWrite || busy || accountBusy || disabled || controlledWrite} onclick={() => rate(0)}>{text.starClear}</button>
+    <button class="clear-rating" disabled={!canWrite || busy || accountBusy || disabled || reviewWrite} onclick={() => rate(0)}>{text.starClear}</button>
   </div>
   
   {#if !siteCapability(site).accountRead}<p class="notice">{text.accountSiteUnavailable}</p>{/if}
@@ -191,18 +206,21 @@
         {#if result.observation.score === null}<p class="notice" data-status="viewer-account-observation">{result.observation.outcome === 'noVoteEvidence' ? text.viewerScoreNoVote : result.observation.outcome === 'postUnavailable' ? text.viewerScorePostUnavailable : text.viewerScoreObserved}</p>{/if}
         {#if voteState === 'favorite'}<p data-status="viewer-account-favorite">{text.viewerScoreFavorite}</p>{/if}
 
-        {#if writeAvailability?.availability !== 'ready'}<p class="notice" data-status="viewer-account-write-availability">{accountVoteAvailabilityLabel(writeAvailability)}</p>{/if}
       {/if}
     </div>
   {/if}
-  {#if controlledWrite && canWrite && writeSession}
+  {#if writeSession && supportsDesktopAction('get_account_vote_availability') && writeAvailability?.availability !== 'ready'}<p class="notice" data-status="viewer-account-write-availability">{accountVoteAvailabilityLabel(writeAvailability)}</p>{/if}
+  {#if ((reviewWrite && canWrite) || canReview) && writeSession}
     <button data-action="open-viewer-vote-review" disabled={busy || accountBusy || disabled} onclick={openWriteReview}>{text.viewerScoreOpenReview}</button>
     <p class="notice">{text.viewerScoreReviewStep}</p>
   {/if}
-  {#if writeSession}
+  {#if writeSession && !supportsDesktopAction('get_account_vote_availability')}
+    <p class="notice">{text.desktopAccountMirrorScope}</p>
+  {/if}
+  {#if writeSession && supportsDesktopAction('get_account_sync_history')}
     <button data-action="open-viewer-sync-history" disabled={busy || accountBusy || disabled} onclick={() => openWriteHistory(null, postId)}>{text.viewerScoreHistory}</button>
   {/if}
-  {#if controlledWrite && canWrite && writeSession}
+  {#if ((reviewWrite && canWrite) || canReview) && writeSession}
     <div data-viewer-account-write>
       {#key `${site}:${writeSession.generation}:${writeSession.userId}:${postId}`}
         <AccountVote {site} sessionGeneration={writeSession.generation} selectedPostId={postId} bind:expanded={writeOpen} accountPending={busy || historyBusy || disabled}

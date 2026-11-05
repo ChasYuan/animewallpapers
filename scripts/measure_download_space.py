@@ -98,10 +98,10 @@ def run(binary,output,pressure='bytes'):
     require_test_binary(fixed,pressure)
     sampler=output/'sampler.py';shutil.copy2(Path(__file__),sampler)
     sources={};source_root=output/'source';source_root.mkdir()
-    for name in ('src-tauri/src/downloads/manager/space_tests.rs','src-tauri/src/downloads/manager.rs',
-                 'src-tauri/src/downloads.rs','src-tauri/src/downloads/directory.rs',
-                 'src-tauri/src/resources.rs','src-tauri/src/storage/download_tasks.rs',
-                 'src-tauri/src/storage.rs','src-tauri/src/storage/lifecycle.rs','src-tauri/src/downloads/manager/recovery.rs'):
+    for name in ('backend/src/downloads/manager/space_tests.rs','backend/src/downloads/manager.rs',
+                 'backend/src/downloads.rs','backend/src/downloads/directory.rs',
+                 'backend/src/resources.rs','backend/src/storage/download_tasks.rs',
+                 'backend/src/storage.rs','backend/src/storage/lifecycle.rs','backend/src/downloads/manager/recovery.rs'):
         target_source=source_root/name;target_source.parent.mkdir(parents=True,exist_ok=True)
         shutil.copy2(name,target_source);sources[name]=hashlib.sha256(target_source.read_bytes()).hexdigest()
     namespaces={name:os.readlink('/proc/self/ns/'+name) for name in ('mnt','net')}

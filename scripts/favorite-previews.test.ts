@@ -39,3 +39,22 @@ test('拒绝越界页面与错绑回执，不接受其它图片令牌',async()=>
   await f.loader.start(Array.from({length:25},(_,id)=>item(id+1)),async()=>{++begins;return '1';});assert.equal(begins,0);assert.ok(f.error);
   await f.loader.start([item(1)],async()=>'1');assert.equal(f.states['1'].token,null);assert.match(f.states['1'].error,/回执无效/);
 });
+test('挑战、登录及会话错误停止整页并撤销会话，迟到结果不恢复缩略图',async()=>{
+  for(const code of ['challenge','login_required','html_layout_changed','access_session_closed','cancelled']) {
+    const late=deferred<string>();const calls:number[]=[];
+    const f=fixture(async(session,row)=>{
+      if(session==='2')return `favorite-preview-${session}-yandere-${row.postId}`;
+      calls.push(Number(row.postId));
+      if(row.postId===1)throw {code};
+      return late.promise;
+    });
+    const reading=f.loader.start([1,2,3,4].map(item),async()=>'1');
+    await new Promise(resolve=>setTimeout(resolve,0));
+    assert.deepEqual(calls,[1,2]);assert.deepEqual(f.cancelled,['1']);
+    late.resolve('favorite-preview-1-yandere-2');await reading;
+    assert.deepEqual(f.states,{});assert.ok(f.error);assert.equal(f.busy,false);
+    f.loader.stop();assert.deepEqual(f.cancelled,['1']);
+    await f.loader.start([item(3)],async()=>'2');
+    assert.equal(f.states['3'].token,'favorite-preview-2-yandere-3');assert.equal(f.error,'');
+  }
+});

@@ -18,7 +18,7 @@ APP='io.github.ChasYuan.animewallpaper'
 BASE=9007199254740992
 SOURCES=('scripts/measure_saved_integer.py','scripts/webview-saved-integer.js','scripts/saved_integer_validation_test.py',
          'src/App.svelte','src/lib/saved-search.ts','src/lib/contracts.ts','src/lib/local-integer.ts',
-         'src-tauri/src/storage/searches.rs','src-tauri/src/storage/ipc_integer.rs','src-tauri/src/lib.rs')
+         'backend/src/storage/searches.rs','backend/src/storage/ipc_integer.rs','backend/src/lib.rs')
 
 def sha(path):
     with path.open('rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()

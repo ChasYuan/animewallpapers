@@ -1,6 +1,34 @@
 import type { AccountReadStatus, Site } from './contracts.ts';
+import { nextIdentityCheck } from './account-check.ts';
 
 export type Invoke = (command: string, args?: Record<string, unknown>) => Promise<unknown>;
+const recoveryStates = ['not_saved','unavailable','blocked','waiting','checking','restored','network','challenge','login_required','identity_mismatch','cancelled','failed'] as const;
+export type WebpageRecovery = {site: Site; remembered: boolean; canRemember: boolean; state: typeof recoveryStates[number]};
+export function webpageRecoveryStatus(value: unknown, site: Site): WebpageRecovery {
+  if (!record(value) || Object.keys(value).sort().join() !== 'canRemember,remembered,site,state'
+    || value.site !== site || typeof value.remembered !== 'boolean' || typeof value.canRemember !== 'boolean'
+    || !recoveryStates.some(state => state === value.state)
+    || (value.state === 'not_saved' && value.remembered)
+    || (value.state !== 'not_saved' && value.state !== 'blocked' && !value.remembered)
+    || (value.state === 'blocked' && (value.canRemember || value.remembered))
+    || (!['not_saved','unavailable','blocked'].includes(String(value.state)) && !value.canRemember)
+    || (value.state === 'unavailable' && value.canRemember)) throw new Error('session_recovery_contract');
+  const state = recoveryStates.find(state => state === value.state);
+  if (state === undefined) throw new Error('session_recovery_contract');
+  return {site, remembered:value.remembered, canRemember:value.canRemember, state};
+}
+export function webpageSecurityReason(value: unknown): 'webpageRuntimeUnprotected' | 'webpageRuntimeUnverified' | 'webpageStorageWeak' | 'webpageStorageUnknown' | 'webpageStorageUnavailable' | 'webpageStorageUnverified' {
+  if (!record(value) || Object.keys(value).sort().join() !== 'mode,reason' || value.mode !== 'memory') throw new Error('session_security_contract');
+  switch (value.reason) {
+    case 'runtime_unprotected': return 'webpageRuntimeUnprotected';
+    case 'runtime_unverified': return 'webpageRuntimeUnverified';
+    case 'weak_backend': return 'webpageStorageWeak';
+    case 'backend_unknown': return 'webpageStorageUnknown';
+    case 'storage_unavailable': return 'webpageStorageUnavailable';
+    case 'profile_unverified': return 'webpageStorageUnverified';
+    default: throw new Error('session_security_contract');
+  }
+}
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const positive = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 export function validAccountStatus(value: unknown, site: Site): value is AccountReadStatus {
@@ -26,12 +54,24 @@ export function createAccountSession(call: Invoke) {
       return value;
     });
   };
+  const disconnect = (site: Site, generation: number) => call('disconnect_account_read', {site,generation}).then(() => undefined);
+  const cancel = (site: Site, generation: number) => call('cancel_account_read', {site,generation}).then(() => undefined);
   return {
     status: (site: Site) => statusResult('get_account_read_status', site, {site}),
+    saved: async (site: Site): Promise<boolean> => {
+      const value = await call('has_saved_account_login', {site});
+      if (typeof value !== 'boolean') throw {code:'contract',message:'保存登录状态回执无效'};
+      return value;
+    },
+    restore: (site: Site, generation: number) => statusResult('restore_account_login', site, {site,generation}),
     connect: (args: {input: {site: Site; username: string; password: string}; generation: number; remember: boolean}) =>
       statusResult('connect_account_read', args.input.site, args),
-    disconnect: (site: Site, generation: number) => call('disconnect_account_read', {site,generation}).then(() => undefined),
-    cancel: (site: Site, generation: number) => call('cancel_account_read', {site,generation}).then(() => undefined),
+    connectKonachan: (generation: number) => statusResult('connect_konachan_account', 'konachan', {generation}),
+    disconnect, cancel,
+    // 宿主先核对原登录代次，再以更新代次复用退出；迟到旧弹窗不能退出新账号。
+    cancelWebpageLogin: (site: Site, generation: number, remember: boolean) => remember
+      ? call('cancel_account_read', {site,generation,cleanupGeneration:nextIdentityCheck()}).then(() => undefined)
+      : cancel(site, generation),
     notice: async (site: Site): Promise<string> => {
       const value = await call('get_login_persistence_notice', {site});
       if (typeof value !== 'string') throw {code:'contract',message:'账号提示回执无效'};

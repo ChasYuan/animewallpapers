@@ -1,0 +1,262 @@
+# 开发与维护指南
+
+当前路线：2026-11-03双站API；A1受限Session传输和只读worker探测已开始，操作见[会话方案](KONACHAN_SESSION_PLAN.md#a1源码入口与只读验证)。A2已接yande.re匿名API读取，固定API无DOM回退，真实源站／GUI待验；yande.re内存API账号及其收藏／评分协调已接源码，真实登录／GUI未验；下方网页细节描述Konachan和验收前的旧网页会话兼容。业务HTML／DOM、固定控件写入及API／HTML自动切换最终退出，Konachan浏览器只用于授权与恢复。既有命令与下方“Electron网页迁移入口”描述普通界面尚未迁移的代码，标题保留以兼容链接，不是未来架构。目标见[架构](ARCHITECTURE.md#统一electron架构与剩余目标)。
+
+应用介绍与正式版启动见 [README](../README.md)。本页保存开发、验证与文档维护约定。
+
+## 文档更新与事实归属
+
+只更新本次变化的事实，不要求每轮同步全部文档或新建报告。
+
+| 事实 | 维护位置 |
+| --- | --- |
+| 当前选用程序与交付边界 | STATUS；启动操作在TRIAL，完整身份在发行manifest或对应候选验证记录，不互相冒用 |
+| 当前任务、优先级、完成条件与未验限制 | TODO；完成或用户接受后移出当前任务，结果与证据范围简记开发日志 |
+| 范围决定、接口契约、架构或使用方法 | 各领域原文；按需更新，不复制到多个入口 |
+| 常规检查 | 开发日志简记实际结果与限制 |
+| 新契约、复杂故障／恢复、实机验证 | 领域证据；有新增证据时运行 `python3 scripts/build_validation_index.py` |
+| 可重复执行的开发规则 | 仓库 AGENTS |
+| 版本方向与依赖顺序 | ROADMAP；不复制当前待办或声称能力已开放 |
+| 现有K会话／停止条件与未来统一设计 | KONACHAN_SESSION_PLAN保存浏览器授权与同Session API方案；ARCHITECTURE保存双站目标和边界；DEVELOPMENT_REVIEW保存本轮发现，任务仍只在TODO |
+
+旧记录保留当时事实，不作为当前任务或强制流程。`scripts/check_doc_preservation.py` 仅核对 2026-10-28 的固定历史快照，不是后续通用门禁。日常只检查改动文档的链接、事实与差异；纯文档不强制全仓快照。未提交的可运行交付／重要恢复检查点使用 `scripts/snapshot_worktree.py` 保存源码身份。
+
+## 敏捷切片与完成约定
+
+按[TODO](../TODO.md#当前待办)选择一个能观察结果的用户功能切片，每次只补足其必需的接口、状态和恢复路径。最小记录包含：目标行为、已有复用入口、站点差异、失败／取消处理、验收证据与未验项；普通小修不另建方案文档或阶段报告。
+
+双站同类功能沿同一调用链实现；公共逻辑先复用，重复已出现时随切片抽取，域名／API字段／分页／评分差异留在适配层。迁移所需的运行时解耦属于当前工作，但不因此重写业务框架或全仓改目录。每个临时旧入口记录替代路径和退出条件，新路径验收后及时删除专属实现，不无限维护双轨。
+
+功能覆盖沿用[双站功能矩阵](DEVELOPMENT_REVIEW.md#双站功能基线与迁移缺口)，以原Tauri yande.re实际用户动作为核对单位：旧入口、新入口、失败恢复及验证证据均须有去向。既有矩阵只维护范围，具体缺项与完成条件归TODO，实际交付归STATUS；不再增加平行迁移台账。若API尚无等价契约，记录差异与阻碍，不能静默删功能或恢复HTML／DOM兜底。
+
+切片与最终交付按四项质量门槛核对，复用现有测试和证据，不为此新建流程表：
+
+- **功能覆盖：** 对应用户动作能在普通程序走通；迁移核对包含导入导出、系统打开、默认主页和快照恢复等非浏览入口，双站差异有契约依据。
+- **故障恢复：** 随改动覆盖取消／迟到、跨站／账号隔离、未知写入、下载不覆盖及数据迁移／恢复；不为无关风险扩大专项。
+- **证据分层：** 代码接入、离线通过、目标站真实契约、普通GUI分别记录；受阻保留“待验”并推进独立工作，不用额外模拟数量替代实测。桌面条件具备后尽早验证新运行时已有路径，不全部推迟到最终打包。
+- **交付验证：** 按下方检查选择表执行，共享接口等变更做完整离线回归；最终普通Release核验当前KDE双站日常路径、登录重启、升级／回退及短时资源表现，不默认增加其他平台或长期压力门槛。
+
+只在可集中试用、运行时／构建边界变化或正式交付节点出包，不为每次小改动重复全量回归和打包；通过且未受影响的证据可复用。
+
+迁移涉及API传输、通信和会话存储：旧API／WebKit／网页会话的成功证据只能作为对应范围的对照；新路径的身份隔离、未知写入、资源／文件权限和数据恢复随切片验证。避免额外流程表、进度百分比、工期与无关专项，复杂决定留在对应领域原文。
+
+## 本机开发与试用
+
+调整路线时区分官方说明、源码、离线／原生模拟、目标站与实际包反馈，保留成功程序及失败实验身份。2026-11-03目标改为统一Electron主界面与双站API，保留Rust业务；当前yande.re匿名读取已接API，Konachan和旧网页会话仍走过渡网页，旧正式包及冻结候选另外保留。功能与交付按[TODO](../TODO.md#当前待办)推进，当前环境优先，不等待额外长期采样或自然挑战。当前K停止条件见[会话方案](KONACHAN_SESSION_PLAN.md#验证与恢复约束)，未来边界见[架构](ARCHITECTURE.md#统一electron架构与剩余目标)。
+
+下方原有命令适用于Tauri工具链；新增Electron离线切片见后面的独立入口，不能以其离线通过代替普通GUI验收。
+
+先按[开发基准](DEVELOPMENT_BASELINE.md#安装与日常运行)把 `.tools/pinned-node-bin` 加入当前 shell 的 PATH；已有兼容环境时无需重复安装。
+
+~~~bash
+npm run check
+npm run tauri -- dev
+~~~
+
+需要交付最新本机试用产物时（按关键节点，不每轮出包）：
+
+~~~bash
+npm run tauri -- build --no-bundle -- --locked --offline
+bash scripts/run-trial.sh
+~~~
+
+启动器对应用启用 `GDK_BACKEND=x11`、`WEBKIT_DISABLE_DMABUF_RENDERER=1`，不改系统配置；试用数据在 `.tools/trial-data/{data,config,cache}`，与日常数据隔离。系统打开图片／目录／网页时恢复启动器隔离前的桌面环境，使外部程序沿用原配置与主题。包体身份与当前可用入口见 [TRIAL](TRIAL.md) 和 [STATUS](../STATUS.md)。
+
+### Electron网页迁移入口
+
+Rust业务目录已由`src-tauri/`更名为`backend/`，Electron入口在`desktop/`；开发、CI、许可工具及快照统一使用新路径。历史发行材料与验证记录中的旧源码身份保留原文。`backend/tauri.conf.json`是仍参与编译的旧外壳兼容配置（工具要求固定名称），不是Electron配置；旧外壳及未迁移调用退役后连同专属依赖删除，不能提前改名导致编译失效。
+
+当前标签框在实时网页模式下复用原300ms防抖及候选交互，至少2字符、最多8项；列表和补全在同站依次导航，两站独立。清空、失焦或切站会取消旧补全，迟到结果不显示；挑战／登录／网络／布局错误显示为补全失败，可继续手动输入或显式重试。离线样本模式的补全尚未接入此入口。
+
+本地收藏／浏览历史的实时重开走固定本站`/post/show/<ID>`，与列表／补全共用网页角色及串行导航，复用原`SavedPostViewer`、单图解析与资源许可。显式API被拒绝；取消／切列表使迟到结果失效，分级不符或读取失败不删除原记录。固定ID由主进程及Rust复核；新增部署契约待验；离线重开继续只读原样本。
+
+双站实时列表／详情及返回导航已接原Sample、JPEG、原图查看。新会话解析保留经原站点URL及元数据校验的媒体声明，旧yande.re HTTP网页兼容入口与离线样本不扩大许可；旧入口在迁移验收后退役。查看许可核对站点与图片ID、单高清租约、格式／尺寸／字节预算及原图MD5；正文复用原匿名Rust资源、完整解码与共享缓存，不导出Cookie。Electron仍最多4流、每次64KiB按需二进制传输，已校验原JPEG最多16MiB，其他高清8MiB；取消／关闭／切图撤权。DTO分别表达查看与下载能力，保存许可继续由原资源层独立校验。普通GUI、目标详情及媒体仍待验。
+
+双站日期单边／双边筛选、投稿者列表与日／周／月／年排行已接原UI和SearchSpec，经统一会话生成固定`/post`网页查询；复用原日期／投稿者／排序编码，旧HTTP网页入口不扩权。排行按UTC上传时段内当前总分降序，不本地重排；原始响应的日期／排行分数／投稿者在分级过滤前核验，隐藏项不能掩盖异常。分页必须保留原查询及limit，取消、挑战和显式重试继续复用原队列；API及旧热门语义均不兜底。投稿者资料API仍关闭；新增部署及普通GUI待验。
+
+双站随机排序已接原“排序→随机”和“换一批”，每次只读第一页，保留标签／排除标签、分级及其他结构化筛选；源站顺序不经本地洗牌，不保证换批无重复。旧保存查询的随机发现结构在Electron实时入口转为相同随机排序，再进入原查询校验和生命周期；旧API／HTTP入口不扩权。保留分页链接校验，但随机结果始终不允许自动续页；非法第二页在导航前拒绝。挑战、失败、取消及显式重试复用同一网页队列，无业务API回退。新增部署与普通GUI仍待验。
+
+双站下载复用同一Downloads、Storage与Resources，主界面只传token／任务ID，图片正文在Rust内传给原文件事务，不经业务JSON。原预览／Sample／JPEG／原图保存、两任务并发、进度、取消、缺文件显式重试、历史审阅及清理已接原界面；清记录不删文件。媒体许可同时核对Post与Sample的site／ID，拒绝同ID跨站借用。启动额度槽不使用图片ID作键，双站同ID可并发；占位守卫在解锁前解除，避免迟到Drop清掉新任务复用的槽。首次保存和“选择目录”由主进程使用[Electron原生目录对话框](https://www.electronjs.org/docs/latest/api/dialog#dialogshowopendialogwindow-options)，主frame／窗口在回执后再核验；渲染器不能提交路径或内部目录回执。Rust继续复核目录身份与选择修订；取消不建任务，迟到选择拒绝，默认目录及记住／忘记复用原目录授权。启动先恢复被记住的目录，再只读核验任务；退出撤销图片许可并请求下载取消，有界排空，超时不重放。下载面板的系统打开文件／目录复用原Rust下载管理器与平台启动器；主界面仅传任务ID或无参数命令，重新核验文件摘要／状态、目录身份、格式与符号链接后以独立参数交给系统默认应用，失败显示错误并可显式重试。不经Electron shell或通用路径IPC；新增原生GUI、真实媒体与重启实机仍待验。
+
+详情的`open_post_link(token, target)`现在也接入Electron，和旧外壳共用`Resources::open_post_link`。原实时图片许可、当前分级与`platform::post_link`派生固定本站帖子或校验后的http(s)来源；界面不能提供URL／路径，离线样本、撤销许可与隐藏分级拒绝。系统启动器沿用独立参数及桌面环境恢复；单并发许可移入blocking任务，调用方取消也不会提前归还。系统失败仅反馈，显式重试不换路径。
+
+设置里的Konachan入口在Electron下显示“关闭网页窗口”，调用固定`close_webpage_window({site})`，只取消本站当前及排队读取并销毁网页窗口。主frame与参数白名单核验后由统一WebpageRoles处理，不清session、账号身份、本地数据或另一站；清理／阻塞状态下拒绝此动作，须通过原账号菜单恢复。旧外壳仍保留原会话关闭实现和文案，退出账号与关闭窗口不混用。
+
+原账号窗口中的`get_webpage_session_security`仅返回内存模式与有限原因。使用[Electron选中安全后端分类](https://www.electronjs.org/docs/latest/api/safe-storage#safestoragegetselectedstoragebackend-linux)识别basic_text、未知／缺失接口、读取异常与已选系统后端；不调用同步加解密或`isEncryptionAvailable`，不等待钱包输入、不写测试条目。系统后端已选时仍明确profile保护未验，不据此宣称密钥可用、Cookie已加密或重启可恢复。两站网页创建与清理共用同一内存分区命名策略；记住登录继续关闭。前端严格核验模式／原因且不显示未知回执，失败可显式重新检查。已核对[锁定43.8.6源码](https://raw.githubusercontent.com/electron/electron/v43.8.6/shell/browser/api/electron_api_safe_storage.cc)：该分类方法只返回选中后端；仍按API存在性检查，缺失时返回未知，不把上游结构当作本机钱包验收。
+
+外链、网页窗口及安全检查的自动证据见[窗口与外链记录](validation/desktop-session-actions-2026-11-03.json)；真实系统浏览器、原生窗口／钱包以及持久登录仍待验。本轮没有新增业务API、依赖或普通Release。
+
+本地收藏实时缩略图也复用此详情读取，并经原`load_favorite_preview_with`校验当前页、收藏成员、分级与代次；最多24项／两个在途，同站网页串行。换页／隐藏／关闭撤销在途详情与缩略图许可，移除收藏或改变分级后的回执不登记资源；API显式拒绝。共用前端加载器遇挑战、登录、布局或会话失效时撤销整页，停止后续项及迟到回执，用户可显式重载；普通单图失败仍保留记录和其他项。真实详情及媒体、普通GUI仍待验。
+
+双站账号的单图个人评分读取已接原详情查看器、账号面板明确ID观测及收藏行核验。`probe_account_post`仅返回只读观测，`verify_account_mirror`复用原镜像事务；同站固定详情前后核对稳定ID／用户名，缺项保持未知，不把空映射判为0。1／2星核验后该图从源站收藏显示移出，本地收藏不变；失败或取消保留镜像，身份变化／明确未登录撤权。网页核验预算300秒、外层305秒、主进程320秒；旧接口20秒预算不扩大。评分修改已接下文确认入口，持久登录尚未开放，同步记录见下文；新增部署／真实账号／普通GUI仍待验，见[单图评分读取记录](validation/desktop-account-score-2026-11-03.json)。
+
+原账号收藏页的“加载缩略图／隐藏”现已接`begin_account_previews`，与旧外壳共用同一页快照函数、账号许可及加载器；后续详情走同站网页队列，不接受界面传入URL。每页最多24项／两个在途，前后核对镜像成员与分级；隐藏／换页／关闭取消，账号退出／切换撤销在途详情和已签发图片租约。离线、API及跨站／页外图片拒绝，不把源站镜像转为本地收藏；挑战、登录或布局错误沿用整页停止与显式重载。新部署详情／媒体及普通GUI待验，见[账号缩略图记录](validation/desktop-account-previews-2026-11-03.json)。
+
+同步记录入口已接原`get_account_sync_history`／`clear_account_sync_history`／`inspect_account_sync`。历史与审阅清理仅访问原本地存储，按站点／稳定账号／会话隔离，每页24条，保留安全整数以外的十进制字符串ID；只能清理原批已确认修订，失败或回执未知后只读重载，不重发。未决核验复用同站网页详情及前后身份复核，核对结果记确认／冲突／需明确重试／未知；评分缺项不当0，不产生发送动作。网页核验最长300秒、外层305秒／主进程320秒；旧传输20秒不扩权。启动仅将旧submitting记unknown、pending记paused，重新认证后可显式只读核验，不能自动重放旧队列。新增真实账号和普通GUI仍待验，见[同步恢复记录](validation/desktop-account-sync-2026-11-03.json)。
+
+原快照面板现接数据库快照创建／列表／完整清单校验／隔离演练、下载图片备份／核验／演练，以及数据库或含图片恢复副本创建／校验。路径固定在Electron独立数据目录下的`database-snapshots/`和`recovery-profiles/`，图片仅从原Downloads已授权目录读取；不包含Electron profile、Cookie或旧钱包凭据。原8个快照／4个副本、64MiB数据库／128MiB图片、后台单操作许可和不覆盖规则继续生效。目录打开由Rust固定目标交给原系统启动器；界面不能传路径。下次启动选择已接入下述原Controller路由；独立恢复窗口现已接入原面板，详见下文。普通GUI与系统处理器仍待验，见[快照迁移记录](validation/desktop-snapshots-2026-11-03.json)。本轮仅debug worker与前端产物检查，试用仍须按下文构建匹配的普通worker，不以旧Release配合新源码宣称交付。
+
+Linux下的`get_recovery_selection`／`review_recovery_selection`／`confirm_recovery_selection`／`cancel_recovery_selection`现复用原恢复Controller与一次性审阅。worker启动先核验固定数据根的选择及绑定、持有原根和目标实例锁，再把选中业务目录交给原Storage、账号及Downloads；主界面不能提交路径。确认只改变下次启动，当前库不切换，关闭重开才进入副本；回执丢失后原UI只读核对，不重发。恢复副本继续撤销账号状态、暂停旧队列，不继承网页许可；切回原库不删除副本的新修改。快照与副本注册表固定在原试用根，选中副本后仍可访问既有恢复材料，下载／导出使用当前业务目录。
+
+损坏选择、绑定或目标目录被替换时不打开任何业务库，也不加载官网；只允许已发布快照／副本核验及恢复审阅。原启动恢复页可显式审阅遗留pending与无效选择，修复后仍须重启，不静默回退原库。阻塞状态与下次选择分别表达，不能将已保存的修复当成本次会话已恢复。读回、审阅、确认和取消共用两个后台操作额度；身份、摘要、目录绑定与原300秒审阅有效期不扩宽。普通GUI与真实实体输入仍待验，见[启动选择记录](validation/desktop-recovery-selection-2026-11-03.json)。
+
+原快照面板“在独立窗口打开”现启动同一Electron可执行文件与同一`desktop/main.cjs`／Svelte界面。主frame只提交原完整清单，主进程固定试用根和程序路径，不接受界面指定路径。独立worker启动复用原副本激活、旁文件预检、目录身份绑定与实例锁，和下次启动选择共用同一目标校验；不取得原库锁、不读写原库选择。原窗口与副本可并存，原窗口关闭不关闭已确认的副本；副本新修改保留，重开不覆盖。目标已占用、清单过期或目录被替换时拒绝启动。原数据与快照保留，失败后从原面板刷新／核验再显式打开。
+
+副本业务数据位于既有`recovery-profiles/<ID>/data/<应用标识>/`，图片缓存位于对应`cache/<应用标识>/`；Electron自身配置独立在`.tools/electron-d1/recovery-ui/<ID>/`，两站仍是新内存会话，不继承原窗口登录。窗口标题含副本ID；副本内可创建自己的快照，但其他副本仍从原窗口打开，副本不修改原库下次启动选择。启动器最多跟踪4个子窗口，35秒内必须收到匹配ID的就绪回执；业务设置读取与页面加载完成后才回执。回执前断连、失败或过期frame关闭未确认窗口；回执后释放父子通道，独立进程继续运行。原界面的失败反馈不自动重新打开。退出／升级／回退前需分别关闭原窗口与副本窗口。
+
+该隔离进程策略依据[Node detached／stdio／unref约定](https://nodejs.org/api/child_process.html#optionsdetached)，副本preload范围使用[Electron additionalArguments](https://www.electronjs.org/docs/latest/api/structures/web-preferences)。实际worker与替身宿主验证见[独立恢复窗口记录](validation/desktop-recovery-window-2026-11-03.json)；真实Electron就绪管道、窗口呈现、父窗口退出后操作与短时资源测量仍待验。未更新普通Release；当前旧普通worker不包含此接线，不能与新界面混用后宣称交付。
+
+Electron启动现已按原Storage保存的配额启用Resources／DiskCache，修复此前只有内存缓存的遗漏。普通试用缓存位于`.tools/electron-d1/data/preview-cache/previews-v1/`，恢复副本缓存使用原Controller路由`recovery-profiles/<ID>/cache/<应用标识>/previews-v1/`；两者不共享索引或清理范围。业务设置不可读／恢复选择阻塞时不创建缓存，也不启动下载目录恢复／核验。原有字节／条目配额、有界线程队列、摘要与解码、站点和图片许可、取消／代次继续生效，没有第二套资源实现。
+
+设置面板中的`get_preview_cache_status`只让原有界缓存线程核对索引，不读取官网或暴露路径；明确可用／仅内存与读取失败分开显示，可显式刷新。保存上限、清缓存后重新核对，迟到状态不覆盖新操作。索引故障保留外来文件，资源读取可继续使用内存或原匿名媒体链；未知状态不能当作已持久化。清理只影响当前缓存，不清账号分区、收藏、历史、下载文件或另一恢复目录。真实媒体和普通GUI／新框架短时测量仍待验，见[持久缓存记录](validation/desktop-persistent-cache-2026-11-03.json)。
+
+先把`.tools/pinned-node-bin`加入当前命令的PATH，复用已有本地依赖与Rust环境：
+
+```bash
+npm run build:desktop:debug
+DESKTOP_WORKER_BINARY="$PWD/.tools/target/debug/desktop-worker" npm run test:desktop
+bash scripts/run-electron-trial.sh --debug
+```
+
+`build:desktop:debug`使用`.tools/electron-debug-ui/`及默认配置debug worker；`build:desktop`才生成`.tools/electron-ui/`和普通Release worker。两个构建入口都在成功后发布`.tools/desktop-build-<profile>.json`，绑定宿主、前端源文件／产物、Rust源码／锁／vendor及worker。构建收尾先经真实worker私有管道核对版本／完整摘要／精确字节数，退出并清理任务专属临时目录后才写清单；预检后worker再变化也拒绝发布清单。启动前分块核验布局摘要，再用同一校验函数核对运行中的worker，拒绝旧二进制、被其他特性构建覆盖的worker或构建中途变更。debug身份最多512MiB以容纳调试符号，普通Release仍为256MiB；界面仅显示有界身份，不决定原生读取许可。手动单独运行Vite／Cargo不会更新一致性清单；完成整套构建后再启动。不改旧`dist`、冻结候选或正式包。
+
+本轮用户明确要求统一交付，因此收尾构建一次普通Release并生成独立候选目录；日常开发仍用debug。候选打包不安装工具、不下载Electron、不覆盖目标目录，复用锁定官方档案及已有运行时核验：
+
+```bash
+npm run build:desktop
+python3 scripts/package_desktop.py --output .tools/desktop-packages/animewallpapers-electron-2026-11-03
+cd .tools/desktop-packages/animewallpapers-electron-2026-11-03
+sha256sum -c SHA256SUMS
+./animewallpapers
+```
+
+独立目录包含Electron43.8.6 CookieEncryption副本、同版宿主／原界面／worker、运行时许可、当前依赖许可原文及必要第三方源码。运行无需全局Electron、Node或源码目录；当前Rust仍动态依赖系统GTK／WebKit等库，清单见`native-requirements.txt`，不宣称Ubuntu基线／其他发行版支持。脚本只生成候选，不安装桌面入口、不自动迁移数据、不创建公开Release。目录校验及实际验证见[交付记录](validation/desktop-delivery-2026-11-03.json)；普通GUI／随包原生运行仍待验。
+
+仓库启动器默认使用已有`/usr/lib/electron43/electron`，`--debug`选择配套debug构建；下列`--encrypted-runtime`可与`--debug`组合。随包候选直接使用自己的运行时，仍要求用户命名空间沙箱，不关闭Chromium沙箱。程序标题为`animewallpapers · Electron 网页试用`。工作区数据`.tools/electron-d1/`不变；随包候选数据为`${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，不会导入旧试用或正式数据。
+
+D3另提供项目专属Cookie加密运行时。复用已缓存且锁定SHA-256的官方43.8.6档案，以下准备命令只创建新副本，已有目录会拒绝覆盖；不下载依赖、不修改系统Electron或旧随包副本：
+
+```bash
+python3 scripts/appimage/electron_runtime.py \
+  --archive .tools/runtime/electron-v43.8.6-linux-x64.zip \
+  --appdir .tools/runtime/desktop-encrypted-43.8.6 --encrypt-cookies
+bash scripts/run-electron-trial.sh --encrypted-runtime
+```
+
+该入口启动前根据官方原档案重新推导并核验全部75个文件、权限和唯一CookieEncryption字节变更，不信任自报manifest；拒绝篡改／符号链接和未知fuse结构。默认入口仍使用宿主运行时。加密副本只是D3前置，网页角色仍在内存，未开放记住登录；内存网页登录已接入，实际钱包后端、profile落盘和账号重启待验。当前共用原Electron试用数据目录，尚无持久Cookie数据迁移。关闭相关进程后可仅删除`.tools/runtime/desktop-encrypted-43.8.6/`清理本次副本，保留官方档案和旧候选。依据为[43.8.6官方结构](https://github.com/electron/electron/blob/v43.8.6/build/fuses/fuses.json5)和[官方fuse格式与Cookie加密说明](https://www.electronjs.org/docs/latest/tutorial/fuses)。
+
+迁移入口保留原搜索栏、筛选／图库菜单、紧凑网格、详情、主题／密度设置和帮助布局，所有桌面调用集中经`src/lib/desktop.ts`；Tauri继续走原传输。Electron已接本地设置／缓存、书签、导航、收藏及历史，并开始D2：同一主进程按站创建隔离的内存网页角色，Rust只提出固定`/post`列表、`/post/show/<ID>`详情及`/tag`字面前缀读取，网页正常加载官网与脚本，提取有限DOM后交回原Provider／Resources校验和登记，应用不发业务API请求。普通启动在构建一致性核验并恢复设置后进入实时列表，换站仍沿用原操作；也可保留离线样本入口。当前列表共用标签／分级、分页、几何／分数／日期／投稿者查询与UTC时段排行；评分写回源码已接待验，持久登录尚待后续切片，不用API回退或换查询掩盖缺项。预览仍由Rust匿名读取并校验媒体，DOM成功不代表正文可读。
+
+业务库与实例锁在`.tools/electron-d1/data/`，Electron配置在`.tools/electron-d1/profile/`；不导入旧数据／Cookie，无持久站点会话。回退只需关闭该入口后使用原正式包或候选启动器，不让旧程序打开此试用库。确认相关进程均已退出且不再需要数据后，才可删除本次专用`.tools/electron-d1/`与`.tools/electron-ui/`；共享Cargo缓存及既有候选不在清理范围。
+
+原账号按钮现对两站调用固定`connect_webpage_account(site, generation)`：先清本站旧内存分区，再打开同站`/user/home`，用户亲自在官网输入凭据；原身份投影与Rust共用解析器核对稳定ID及收藏用户名入口后，AccountReader授予本站身份。主UI／Rust不接收网页密码、Cookie或存储。新网页Session无旧API／独立K宿主传输许可；收藏读取、单图评分读取／审阅及同步只读核验已接入，评分提交见下方新切片。取消／关闭丢弃迟到身份，显式退出先撤销许可再销毁本站窗口、关闭连接并清分区存储与缓存，清理失败继续阻止本站访问，可重新登录触发清理重试。另一站及业务数据不清除。该清理在主进程截获固定内部目标，不请求官网退出URL，依据[Electron Session清理接口](https://www.electronjs.org/docs/latest/api/session#sesclearstoragedataoptions)。当前仍是内存会话，重开账号为空，记住登录不开放；新增双站登录部署契约／GUI与实际钱包尚未验，不能据此完成D3。见[网页登录记录](validation/desktop-account-login-2026-11-03.json)。
+
+`test:desktop`默认跑协议、网页角色与桥接模拟组；设置上面的`DESKTOP_WORKER_BINARY`才附加真实Rust双向管道、双站同ID／分页、取消／迟到、独立本地操作、实例锁及进程回收测试。网页替身与脱敏DOM回放不发真实站点或账号请求，不能代替原生呈现。完整离线检查可在同一环境变量下执行`npm run check:offline`。本轮另用工具浏览器只读取得yande.re Safe前两页与Konachan一页公开DOM，证据只覆盖目标DOM结构，不是新应用会话或媒体实测。此前工具沙箱普通启动报`sandbox_host_linux ... Operation not permitted`，桌面检查`session_unavailable`；条件未变不机械重试，不关闭沙箱，普通GUI与短时CPU／PSS仍待验。
+
+定向诊断网页等待时，可仅在本次命令设置`ANIMEWALLPAPER_DESKTOP_TIMINGS=1 bash scripts/run-electron-trial.sh --encrypted-runtime`。最多输出64条`desktop_webpage_timing`，仅含站点、动作分类、排队／总耗时、正文就绪时间、DOM提取等待及结果分类，不记录URL、图片ID、账号、查询、Cookie或正文；默认关闭，不写入应用配置。身份核验仍从官网重新读取。当前仅取消已确认的`https://delivery.2d.net.co/www/delivery/afr.php`广告子框架请求，不扩成第三方、验证码或媒体的通用拦截；原生对照及真实试用边界见[慢读取后续记录](validation/desktop-collection-speed-2026-11-03.json)。
+
+本地收藏文件导入沿用原文件输入、只读审阅、明确确认及未知回执后的重新审阅。主进程仅接JSON文本和有限审阅DTO，按不截断Unicode代理对的2048字符片段送入私有Rust管道；普通请求仍限16KiB，每次至多一个16MiB传输、空闲30秒失效，完成／失败／frame失效后释放。内部传输命令不向preload开放，Rust最终仍复用Storage的5000条／摘要／当前收藏状态校验及事务合并，不自动写源站收藏。导出目录由原生选择取得，经原FavoriteExportDirectory修订与DirectoryGrant复核；与下载许可独立，取消保留原目录，恢复默认使迟到选择失效。外部目录许可只在本次进程有效，重启回到业务目录下`collection-exports/`；文件不覆盖，目录变化拒绝且不回退其他路径。自动验证见[收藏传输记录](validation/desktop-favorite-transfer-2026-11-03.json)，原生文件选择和普通GUI仍待验。
+
+双站网页登录后，原账号面板的刷新／继续／连续读取及停止走固定`refresh_account_mirror`／`continue_account_mirror`／`cancel_account_read`，本地镜像走`get_account_mirror`，每批仍两页×24条。复用原AccountReader／AccountCollections、持久扫描与续读边界，后台不自动重试；读取前后固定主页复核稳定ID与用户名，首尾详情须有显式评分3，未知评分不当0。私有请求只有固定`/user/home`可带`purpose: identity`，不主动显示登录窗口、不等待重新登录，回执须匹配用途；明确未登录／账号变化撤权，其余挑战／网络／布局错误保留镜像。网页整批限305秒、每页复核限300秒；旧传输仍保留原20秒页预算，不互相扩权。续读先复核首页和最后已提交页，短页再核对边界；扫描始终Filtered，空页不据此删除旧镜像。重启须重新登录核对身份才能读取旧镜像，不能恢复原续读令牌。单图评分核验和账号缩略图见前文；评分提交见下文，同步记录见前文；新增部署与GUI待验，见[网页收藏记录](validation/desktop-account-mirror-2026-11-03.json)。
+
+Electron原详情的个人评分与审阅／确认现接`get_account_vote_availability`、`review_account_vote`和`confirm_account_vote`。复用AccountReader短时单次审阅、原持久队列及AccountCollections同步协调器，入队后身份／基准复核，Rust只向私有网页管道发固定图片ID、基准及目标0至3；两站共用旧K已使用的严格星级控件校验，一次请求最多点击一次，不构造业务API或调用页面函数。外观回执不是成功，随后重新加载详情并核对身份／权威评分；丢回执、取消、异常及未知结果不自动重发，通过原同步记录只读核验。未评分只有完整0分控件与缺少个人votes映射同时成立、前后身份一致才确认，单独缺项保持未知；控件与映射不符拒绝。原受控范围、5分钟审阅及账号／代次隔离不变。新增两站控件部署与普通GUI待验，见[评分提交记录](validation/desktop-vote-submit-2026-11-03.json)。
+
+## 按改动运行检查
+
+本地迭代先检查受影响范围；同一主交付的连续修改合并收尾，只在新增改动、失败或疑点时重跑。共享接口、迁移、依赖、跨模块集成或正式发布前运行完整离线回归；小步试用按影响范围检查。
+
+当前以补齐既定全功能为优先。切片用于控制范围和失败恢复，可连续实现多个相关切片后合并检查；不以每个切片出普通Release或暂停交付为默认步骤。普通Release仅用于明确试用／阶段交付、优化构建特有行为或性能验证、构建／打包配置变化及发行验收，执行前说明触发原因；完整离线回归和源码检查点本身不触发Release。人工验证条件不具备时，保留缺项并继续独立开发。
+
+| 改动／场景 | 本地检查与扩大条件 |
+| --- | --- |
+| 纯文档 | 差异、事实、链接；不跑应用测试／构建，不扫描未变化的全仓库文档 |
+| Svelte／TypeScript | `npm run check`＋受影响测试组；共享查询／DTO、持久化或 IPC 变化同时检查 Rust 与调用方；交互变化验证相关原生 GUI 流程 |
+| Rust 业务逻辑 | 修改时跑相关单元／集成测试；收尾保留 fmt 与严格 Clippy；跨模块、依赖或影响不明时跑完整 Rust 离线组 |
+| Konachan网页宿主／提取脚本 | `npm run test:konachan-host`＋相关Rust契约测试；协议／DOM／导航／窗口变化定向验证受影响的原生路径，必要时用`python3 scripts/konachan_native_host_trial.py --local`；新能力仍需对应源站契约，保留成功基线 |
+| 后续Electron桌面桥接／共用网页宿主 | 迁移时扩展现有宿主与DTO契约组，覆盖双站隔离、发送者／frame／来源拒绝、进程退出、取消与资源流背压；协议／运行时变化做完整离线回归及受影响普通GUI。现有`test:konachan-host`只证明原宿主，不当作新外壳已验收 |
+| 后续持久会话 | 离线覆盖恢复／撤权／清理失败状态；当前Linux运行时实际验证关闭重开、显式退出后重开、钱包不可用、离线、异常退出与K验证入口。不能把profile目录存在或Cookie存在当作账号恢复成功，不将凭据收进夹具 |
+| 数据库／账号／取消／写入恢复 | 覆盖旧库升级、数据保留、身份隔离、迟到／超时／中断等受影响风险；生产链路仍需真实场景验收 |
+| 验证／测量脚本 | 改动脚本语法与相关 `test:performance`／`test:validation`；这两组是工具测试，不等于应用性能或 GUI 验收 |
+| 构建配置／依赖／CSP／资源／权限 | 静态检查、完整受影响语言测试及受影响运行路径；按变更验证所需构建，涉及正式构建／打包配置或需验证优化产物时才构建普通Release |
+| 源站契约／GUI／性能 | 新能力、相关实现变化、疑似部署变化或未满足验收时定向复验；条件未变化不反复探测 |
+| 跨模块集成／正式候选 | 跨模块集成做完整前端与Rust离线回归，管道测试优先debug worker；写回覆盖默认和实际启用的特性配置。明确交付本机试用候选时构建普通Release。纯文档阶段仍按首行，不触发应用回归 |
+
+测试组只在 [package.json](../package.json) 维护；完整前端／工具检查用统一入口，CI 也调用它。
+
+CI对默认配置worker显式运行真实管道，最后构建统一Electron Release及清单；旧Tauri构建工具保留用于必要兼容／重现，不再作为默认Release步骤。CI现仅运行当前维护目标`ubuntu-24.04`；旧macOS作业已移除，不表示macOS验收通过。AppImage的Linux Bash／ELF检查保持运行，没有跳过Linux测试。Python图片夹具依赖由[`scripts/requirements-ci.txt`](../scripts/requirements-ci.txt)固定到Pillow13.0.0，先创建`.tools/ci-python`虚拟环境，以`--require-virtualenv --only-binary=:all:`安装wheel，并把pip缓存限制到`.tools/pip-cache`；GitHub后续步骤通过`GITHUB_PATH`使用该venv。原生库与`python3-venv`的`apt`安装只存在于GitHub临时Linux runner步骤，不在本机执行。已读取的失败与本地复验见[CI修复记录](validation/ci-environment-2026-11-03.json)。
+
+本机需要复现干净Python依赖时，在项目根执行下列命令；不激活共享环境或修改shell配置。已有完整且兼容的项目环境可继续复用，不必每轮安装。
+
+~~~bash
+python3 -m venv .tools/ci-python
+.tools/ci-python/bin/python -m pip install --require-virtualenv --only-binary=:all: --disable-pip-version-check --cache-dir .tools/pip-cache --index-url https://pypi.org/simple -r scripts/requirements-ci.txt
+PATH="$PWD/.tools/ci-python/bin:$PWD/.tools/pinned-node-bin:$PATH" PYTHONNOUSERSITE=1 PIP_CACHE_DIR="$PWD/.tools/pip-cache" npm run check:offline
+~~~
+
+
+日常Electron管道验证可单独构建debug worker，避免调用包含普通Release的`npm run build:desktop`。需要检查前端产物时另行执行Vite构建；下面的worker测试不证明前端产物、优化构建或普通GUI已通过。
+
+~~~bash
+npm run rust -- build --locked --offline --manifest-path backend/Cargo.toml --bin desktop-worker
+DESKTOP_WORKER_BINARY="$PWD/.tools/target/debug/desktop-worker" npm run test:desktop
+~~~
+
+~~~bash
+npm run check:offline -- --list # 只列计划
+npm run check:offline           # 类型检查＋全部前端／工具组
+npm run check:offline -- frontend
+npm run check:offline -- tools
+~~~
+
+此入口不含 Rust、构建、真实源站或 GUI 验收。需要完整回归时同时运行 Rust 检查：
+
+~~~bash
+npm run rust -- fmt --check --manifest-path backend/Cargo.toml
+npm run rust -- clippy --locked --offline --manifest-path backend/Cargo.toml --all-targets --all-features -- -D warnings
+npm run rust -- test --locked --offline --manifest-path backend/Cargo.toml
+# 写回集成／候选还需覆盖受控与诊断特性；仍是离线测试，不授权真实发送
+npm run rust -- test --locked --offline --manifest-path backend/Cargo.toml --all-features
+# GTK3 兼容补丁与账号集合定向检查
+python3 scripts/verify_vendor.py
+npm run rust -- test --release --locked --offline --manifest-path backend/Cargo.toml --test glib_variant
+npm run rust -- test --locked --offline --manifest-path backend/Cargo.toml --test account_collections
+~~~
+
+前端与 Rust 检查可并行；共享 Cargo target 的命令顺序执行。Tauri 的 `beforeBuildCommand` 已执行 `npm run build`，不重复执行；`smoke-test` 构建不得交作普通试用。
+
+### 关键节点构建与打包验证
+
+普通 Release、阶段包归档与安装／升级验证按需触发，不在每轮修改或主交付结束时自动执行。
+
+| 节点 | 最小必要验证 |
+| --- | --- |
+| 日常功能／界面小步、文档、测试脚本 | 类型／静态检查与相关测试；交互变化按需定向 GUI 验证，不默认构建或打包 |
+| 一批功能可集中试用且用户可参与 | 合并后准备一个普通 Release 及必要阶段包，验证变化的端到端路径 |
+| 原生依赖、构建配置、权限／资源加载变化 | 构建普通 Release 并验证受影响启动／运行路径，不默认整套归档 |
+| 启动器、包材料、安装路径、升级／恢复链路变化 | 相关打包工具回归；只补受影响的包核验或隔离升级／恢复 |
+| 正式候选版／发行前 | 冻结候选、完整离线回归、普通 Release 与产物核验、当前支持范围的启动／升级／恢复与真实日常验收 |
+
+本机 `.tools/ordinary/<阶段>/` 的可执行文件统一命名 `anime-wallpaper`，`binary.sha256` 须校验同一文件。`package_trial.py` 导出归档中的 `animewallpapers` 是另一种布局，不能直接作为 ordinary 激活目录。试用入口须验证备份、激活、实际启动与回退链路，不能只验证二进制单独启动。
+
+一次试用交付提供一个普通程序／必要归档、一个启动入口、可用范围和限制、数据位置及恢复说明；身份登记 manifest，操作说明复用 TRIAL。受控写回材料与smoke程序不交作日常版本。本机试用不替代其他平台或真实账号验收，后移能力不自动成为当前前置。
+
+当前K试用依赖本机Electron43，已有43.8.6随包准备。后续围绕统一Electron＋Rust交付复用隔离构建、摘要／ABI／沙箱及许可材料；旧K专属包不单独成为前置。最终锁定运行时与更新方式，验证实际包、进程回收和安全存储，不依赖全局Electron或沿用Tauri构建结论。当前环境优先，Ubuntu构建基线作为已有可复用环境，不扩展其他发行版／平台验收。
+
+## 许可、材料与第三方来源
+
+依赖声明按锁文件离线生成，当前记录见[依赖清单](DEPENDENCY_LICENSES.md)、[原文归档与缺项](DEPENDENCY_LICENSE_TEXTS.md)与[第三方声明](THIRD_PARTY_NOTICES.md)。
+
+~~~bash
+npm run rust -- metadata --locked --offline --all-features --filter-platform x86_64-unknown-linux-gnu --format-version 1 --manifest-path backend/Cargo.toml > .tools/runtime/license-metadata.json
+python3 scripts/collect_licenses.py --cargo-metadata .tools/runtime/license-metadata.json
+python3 scripts/collect_license_texts.py --cargo-metadata .tools/runtime/license-metadata.json
+python3 scripts/collect_license_texts.py --cargo-metadata .tools/runtime/license-metadata.json --check
+~~~
+
+前端依赖范围核对（保留该次构建的 `dist`）：
+
+~~~bash
+node scripts/audit_frontend_bundle.mjs --binary .tools/target/release/anime-wallpaper --output .tools/runtime/frontend-bundle-audit-local-01
+~~~
+
+限定 MPL-2.0 锁源补充可运行 `python3 scripts/package_third_party_sources.py --output .tools/runtime/third-party-sources-local-01`；新本机阶段包自动收录同一补充与 JSON 清单。系统许可原件补充见 `python3 scripts/package_system_license_texts.py --help`；相关材料、范围和缺口见[证据](validation/native-license-scope-2026-10-28.json)。

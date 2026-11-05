@@ -1,0 +1,107 @@
+{
+  "date": "2026-11-04",
+  "scope": "K同Session账号API：认证失败与成功身份契约均已实测，普通账号操作未接通",
+  "sources": [
+    {
+      "url": "https://raw.githubusercontent.com/moebooru/moebooru/master/app/controllers/user_controller.rb",
+      "evidence": "check通过username／password认证；成功设置Session，返回id／name及认证材料；失败也可能success=true，须核对response／exists"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/moebooru/moebooru/master/app/models/post/api_methods.rb",
+      "evidence": "v2 votes只有post_id到score映射，不能提供稳定账号ID"
+    }
+  ],
+  "targetNegative": {
+    "probe": "konachan_account_negative",
+    "kind": "ready",
+    "sameSession": true,
+    "applicationLogin": false,
+    "credentialsRejected": true,
+    "identityVerified": false,
+    "site": "konachan",
+    "apiRequests": 1,
+    "bodyDiskWrites": 0,
+    "exitCode": 0,
+    "exitWarning": "既有GLib退出断言仍出现",
+    "source": "本轮工具输出的脱敏结构化观察记录，非原始日志；固定不存在账号与空密码"
+  },
+  "implementation": {
+    "transport": "复用原SessionApi／FrameApi、有界流／取消／暂停及固定API授权页；仅K精确/user/check.json，无查询，16KiB／20秒、POST表单，重定向拒绝。默认请求固定不存在账号／空密码，不接受用户输入",
+    "diagnosticSuccess": "仅专用临时诊断可注入单次凭据；普通WebpageRoles不注入该回调。凭据不经URL／命令参数／环境／文件／日志，不能走原生Session.fetch或Rust HTTP",
+    "response": "成功响应在隔离世界内核对success、response、exists、稳定ID、精确名称及40位哈希；仅标准化身份跨私有管道，pass_hash／user_info不跨世界。Rust再次严格核对身份，不升级AccountReader／AuthSessions或恢复标记",
+    "localInput": "本机Konsole中Python getpass隐藏输入，禁止回显降级，无TTY拒绝，45秒认证截止，异常只打印固定错误；临时Session关窗销毁，不记住登录、不写收藏评分",
+    "commands": "probe_session_account_negative／probe_session_account_identity仅INTERNAL，UI白名单关闭；无新增数据库或依赖"
+  },
+  "checks": {
+    "frameApiTargeted": 16,
+    "realWorkerTargeted": 2,
+    "terminalInputTests": 3,
+    "fullOffline": {
+      "groups": 20,
+      "passed": true
+    },
+    "rustDefault": {
+      "passed": 824,
+      "failed": 0,
+      "ignored": 17,
+      "filteredSandboxLoopback": 6
+    },
+    "strictClippyAllTargetsAllFeatures": "通过",
+    "rustFmt": "通过",
+    "desktopPipe": {
+      "passed": 247,
+      "breakdown": [
+        16,
+        16,
+        5,
+        8,
+        46,
+        121,
+        35
+      ],
+      "pythonInputTests": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    "rustAllFeatures": {
+      "passed": 864,
+      "failed": 0,
+      "ignored": 17,
+      "filteredSandboxLoopback": 6
+    },
+    "debugLayout": {
+      "files": 383,
+      "workerSha256": "97c44b260b62778479d0ecc364837dbe481a60c10fd8608880b292d04fab3fa7",
+      "manifestSha256": "01563d7e70af4c16490c202fb761820188df8fc571d21a9d88b338b5a374b36e",
+      "verified": true,
+      "ordinaryGuiReplaced": false
+    }
+  },
+  "successProbe": {
+    "state": "用户完成本机输入并确认ready；脱敏记录核对通过",
+    "applicationLogin": false,
+    "userAuthorization": "可以在本机验证；仅一次API认证、不保存登录、不写收藏评分",
+    "userFeedback": "已完成，显示 ready",
+    "result": {
+      "probe": "konachan_account_login",
+      "kind": "ready",
+      "sameSession": true,
+      "applicationLogin": false,
+      "identityVerified": true,
+      "site": "konachan",
+      "apiRequests": 1,
+      "bodyDiskWrites": 0,
+      "exitCode": 0,
+      "stderrSuppressed": true
+    },
+    "interpretation": "固定POST成功响应已在隔离世界核验success／response／exists／稳定ID／精确名称及哈希格式，Rust再次校验规范身份；本次不生成应用账号许可，临时Session退出，不保存登录。stderr主动丢弃，不能声称无告警退出。"
+  },
+  "limits": [
+    "负例成功不证明成功身份、当前开发Session、重启恢复、收藏或评分权限",
+    "当前普通532f002e业务GUI及JPEG验收保留原范围；本轮没有替换运行中主界面",
+    "成功诊断即使通过也不启用普通账号操作；后续须接既有账号协调器、生命周期及只读契约后验收"
+  ],
+  "logs": ".tools/validation/konachan-account-api-contract-2026-11-04",
+  "next": "复用既有账号协调器接K同Session登录、许可及撤销；核验本人评分／收藏API读契约后接普通入口。Cookie-only稳定身份与安全重启恢复仍缺目标契约，真实收藏／评分写回须另有针对性授权。",
+  "sourceCheckpoint": ".tools/snapshots/2026-11-04-konachan-account-contract-accepted"
+}

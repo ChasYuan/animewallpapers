@@ -18,6 +18,54 @@ from rebuild_verified_appdir import rebuild
 
 
 class LauncherTests(unittest.TestCase):
+    def test_cookie_fuse_rejects_unknown_or_ambiguous_schema(self):
+        original = b'ELF' + electron_runtime.SENTINEL + b'\x01\x09101100011' + b'end'
+        changed = electron_runtime.encrypted_cookie_binary(original)
+        self.assertEqual(sum(a != b for a, b in zip(original, changed)), 1)
+        self.assertIn(b'\x01\x09111100011', changed)
+        for invalid in [b'empty', original * 2, changed,
+                        original.replace(b'\x01\x09', b'\x02\x09'),
+                        original.replace(b'\x01\x09', b'\x01\x08'),
+                        original[:-5]]:
+            with self.assertRaisesRegex(ValueError, 'electron_fuse_'):
+                electron_runtime.encrypted_cookie_binary(invalid)
+
+    def test_encrypted_runtime_is_verified_against_archive_not_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archive = root / 'electron.zip'
+            binary = b'ELF' + electron_runtime.SENTINEL + b'\x01\x09101100011'
+            with zipfile.ZipFile(archive, 'w') as bundle:
+                for name in ['electron', 'version', 'LICENSE', 'LICENSES.chromium.html',
+                             'icudtl.dat', 'resources.pak', 'chrome_crashpad_handler']:
+                    entry = zipfile.ZipInfo(name)
+                    entry.external_attr = (0o100755 if name == 'electron' else 0o100644) << 16
+                    bundle.writestr(entry, binary if name == 'electron' else
+                                    '43.8.6' if name == 'version' else 'fixture')
+            digest = electron_runtime.sha(archive)
+            (root / 'electron-runtime.json').write_text(json.dumps({'version': '43.8.6', 'sha256': digest}))
+            (root / 'electron-launch').write_text('fixture')
+            appdir = root / 'new'
+            with patch.object(electron_runtime, 'HERE', root):
+                electron_runtime.stage(archive, appdir, encrypt_cookies=True)
+                electron_runtime.verified_files(archive, appdir, encrypt_cookies=True)
+                with self.assertRaisesRegex(ValueError, 'content_or_mode'):
+                    electron_runtime.verified_files(archive, appdir)
+                with self.assertRaisesRegex(ValueError, 'new_output'):
+                    electron_runtime.stage(archive, appdir, encrypt_cookies=True)
+                installed = appdir / electron_runtime.RELATIVE / 'electron'
+                installed.write_bytes(binary)
+                with self.assertRaisesRegex(ValueError, 'content_or_mode'):
+                    electron_runtime.verified_files(archive, appdir, encrypt_cookies=True)
+                installed.unlink()
+                source = root / 'source'
+                source.write_bytes(binary)
+                installed.symlink_to(source)
+                with self.assertRaisesRegex(ValueError, 'content_or_mode'):
+                    electron_runtime.verified_files(archive, appdir, encrypt_cookies=True)
+            self.assertEqual(electron_runtime.sha(archive), digest)
+            self.assertEqual(source.read_bytes(), binary)
+
     def test_electron_archive_is_locked_and_runtime_tampering_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

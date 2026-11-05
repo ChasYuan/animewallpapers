@@ -1,9 +1,25 @@
 import './install-backend-capabilities.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calendarDate, popularDiscovery, rankedDiscovery, discoveryLabel, dateInput, siteToday, rankingToday } from '../src/lib/discovery.ts';
+import { calendarDate, popularDiscovery, rankedDiscovery, discoveryLabel, dateInput, siteToday, rankingToday, legacyRankingAlternative } from '../src/lib/discovery.ts';
 import { restoredSearch, startupSearch } from '../src/lib/saved-search.ts';
 import type { Discovery, SearchSpec } from '../src/lib/contracts.ts';
+
+test('旧热门明确另开UTC排行，原日期／分级／书签对象保持不变，近期不伪装成等价24小时窗口',()=>{
+  for(const period of ['recent','day','week','month'] as const) {
+    const original:SearchSpec={site:'yandere',rating:'safe',page:1,limit:40,discovery:popularDiscovery(period,'2024-02-29')};
+    const before=structuredClone(original);
+    const next=legacyRankingAlternative(original,'2026-11-03')!;
+    assert.deepEqual(original,before);
+    assert.equal(next.rating,'safe');assert.equal(next.limit,24);assert.equal(next.sort,'score');
+    assert.equal(next.discovery?.kind,'rankedPeriod');
+    assert.equal(dateInput(next.discovery!),period==='recent'?'2026-11-03':'2024-02-29');
+    assert.match(discoveryLabel(next),/UTC/);
+    if(next.discovery?.kind==='rankedPeriod')next.discovery.date.day=1;
+    assert.deepEqual(original,before);
+  }
+  assert.equal(legacyRankingAlternative({site:'yandere',rating:'all',page:1,limit:24}),null);
+});
 
 test('站点日期固定+09:00，日历解析拒绝非法／越界／格式不完整日期', () => {
   assert.equal(siteToday(Date.parse('2026-10-11T16:00:00Z')), '2026-10-12');

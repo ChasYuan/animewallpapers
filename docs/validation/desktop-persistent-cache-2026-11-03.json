@@ -1,0 +1,99 @@
+{
+  "date": "2026-11-03",
+  "title": "Electron图片持久缓存接线与恢复目录隔离",
+  "status": "implemented_offline_passed_native_and_live_media_pending",
+  "implementation": {
+    "root_cause": "Electron入口已有缓存设置和清理命令，却未调用Resources::enable_disk_cache；此前只能使用内存缓存。",
+    "startup": "启动先读取原Storage设置；业务可读后按配额启用原Resources／DiskCache及下载恢复。业务不可读／恢复选择阻塞时不创建缓存或启动下载核验。",
+    "routing": "默认数据根preview-cache/previews-v1；恢复副本使用原Controller的cache/<应用标识>/previews-v1。快照注册表与业务／下载文件不作缓存处理，当前目录清理不触及其他恢复目录。",
+    "bounds": "沿用原1–100GiB设置范围、65,536项上限、32项工作队列、格式／字节／摘要、站点及图片许可与代次；没有新的图片业务链或API回退。",
+    "status": "get_preview_cache_status经原缓存线程检查路径／索引身份及有界SQL读取，返回唯一persistent布尔字段；错误不当作可用。设置面板区分可用、仅内存与未知，可显式刷新，保存／清理后复核，迟到回执丢弃。",
+    "failure": "缓存目录／索引故障保留外来文件，本地业务和原内存／匿名媒体读取仍可继续；清理不删收藏、历史、下载文件或浏览器会话。"
+  },
+  "checks": {
+    "frontend_tools_groups": 19,
+    "resource_tests": "双站合成JPEG经过原Resources缓存与桌面二进制流；重建资源层后磁盘命中2次且合成传输调用0次，清理后命中0次并重新调用合成传输2次。故障缓存下仍可读取合成JPEG与内存缓存，不发真实网络请求。",
+    "worker_tests": "实际worker覆盖配额保存／重启、外来文件保留、收藏／历史／下载不被清理，以及恢复副本独立索引与清理隔离。最终worker同时确认运行中替换缓存目录时状态拒绝且不覆盖外来文件；空根中存在损坏恢复选择时不创建preview-cache、wallpaper.sqlite3或saved-previews。",
+    "fixture_corrections": "首轮故障测试在clear后复用过期列表代次，按真实UI增加代次修正；首轮资源测试把空的合成传输误当作必然解码失败，改用不同的有效JPEG与正文／命中／传输次数断言。生产缓存实现没有因此放宽。",
+    "desktop_debug": {
+      "worker_passed": 59,
+      "roles_passed": 15,
+      "skipped": 0
+    },
+    "rust_default": {
+      "passed": 804,
+      "ignored": 16
+    },
+    "frontend": "完整19组通过；最终新增目录拒绝／损坏选择worker59项定向复验通过；最终svelte-check 0 errors 0 warnings与同一Svelte界面Vite构建通过。",
+    "rust_all_features": {
+      "passed": 844,
+      "ignored": 16
+    },
+    "fmt": "passed",
+    "strict_clippy": "passed; all-targets all-features -D warnings; vendor/glib既有34项警告保留",
+    "docs": "本地链接、生成索引与git diff --check通过",
+    "source_review": "与上轮CI修复源码快照比较，确认生产改动仅涉及缓存接线、状态核对与原设置面板；已有CI修复和其他工作区修改保留。",
+    "ordinary_release": "not built; debug worker and original Svelte UI only"
+  },
+  "unverified": [
+    "新增真实媒体、普通GUI缓存设置／重启与短时资源测量；原EPERM／session_unavailable条件未变，未重复受限启动。",
+    "原有真实账号、受保护持久登录和评分写回未因本切片完成；未读写真实源站。",
+    "本轮不安装新依赖、不更改宿主或共享环境、不构建普通Release；CI修复仍保留在工作区，未推送。"
+  ],
+  "logs": ".tools/validation/desktop-persistent-cache-2026-11-03/",
+  "source_snapshot": ".tools/snapshots/2026-11-03-desktop-persistent-cache-final/",
+  "artifacts": {
+    "backend/src/desktop.rs": {
+      "bytes": 66933,
+      "sha256": "8583bab0a26d422ceda2900c0f68f07da128c7901990457648d8a22cc7248605"
+    },
+    "backend/src/resources.rs": {
+      "bytes": 95145,
+      "sha256": "db4c27ec1f29cc468d7606b2cec291331d7013946023f6a8e02fd183a8feade6"
+    },
+    "backend/src/resources/disk.rs": {
+      "bytes": 56769,
+      "sha256": "68bc5d420f0a628d7e75c0151f55543970b5f5b42a980ca01385943d68a9632e"
+    },
+    "backend/src/desktop/download_tests.rs": {
+      "bytes": 25608,
+      "sha256": "cbdb4b564f1d0bbbd51ed134063315ef1a5cf078dc5b2404076060e3b31107c6"
+    },
+    "desktop/worker.cjs": {
+      "bytes": 9448,
+      "sha256": "a765f4b2a124f96be5a1111851cbd82c1c6c31c5055ffc7cc7fdbbfbb4b68fb4"
+    },
+    "desktop/preload.cjs": {
+      "bytes": 3067,
+      "sha256": "2f94f7d705fb8c7eb1827cc3e4ec4f73274fd3db45c95bdfdaccd36f9764531f"
+    },
+    "src/App.svelte": {
+      "bytes": 78874,
+      "sha256": "d70dc0198d8cc0361c668e13b769533957e8035220a534678371c6922f5731cf"
+    },
+    "src/lib/settings-persistence.ts": {
+      "bytes": 2702,
+      "sha256": "fbd0d95e148d5d838cf09f903da405bef3a5779a6b22f059b2e85b39caca4003"
+    },
+    "src/lib/text.ts": {
+      "bytes": 74675,
+      "sha256": "8b46528ed42ed57815d6ff00cbb7e29cfe4d32834a914c5dc4ee9d338cc27959"
+    },
+    "scripts/desktop-worker.test.cjs": {
+      "bytes": 131613,
+      "sha256": "718843b16d80dfeb81c2cc77a3054be01426008ba5fc82fffc1579eb28f8d21b"
+    },
+    "scripts/settings-persistence.test.ts": {
+      "bytes": 4626,
+      "sha256": "2a4986ed3d874a9e89b37510d821f3bcda784e7b67a10996147ed522538708a9"
+    },
+    ".tools/target/debug/desktop-worker": {
+      "bytes": 356793632,
+      "sha256": "1e3d78ec0c226eaeeb349b6e8a7834d821f1dbad5e35812e3d3c21e523d79d3a"
+    },
+    ".tools/electron-ui/index.html": {
+      "bytes": 474,
+      "sha256": "c026efda933a0495beb95895bfcee027a46fbcb6ce0b1df994047e608f1c7bd4"
+    }
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "date": "2026-11-03",
+  "title": "Electron旧热门、公开投稿者ID与本次运行登录恢复",
+  "status": "implemented_offline_passed_deployment_and_gui_pending",
+  "implementation": {
+    "legacy_popular": "yande.re旧Recent24h及Calendar日／周／月使用固定热门网页；复用原单批40条、日期边界／总分顺序／本地分级、媒体许可与列表生命周期，不改写保存查询。其他站旧热门契约不据此开放。",
+    "uploader": "双站固定/user?name=有界单页读取。投影8列表格首个资料ID和投稿查询，Rust核对同一行、固定站点、安全整数ID及精确名称；最多20行，缺项／歧义／结构变化明确拒绝，不扫描后页或调用API。",
+    "recheck": "原账号菜单新增显式recheck_webpage_account，复用AccountReader生命周期。只读本站/user/home并标记identity用途，不先清网页状态、访问钱包或重放队列。已有身份须核对ID和名称，无身份时核对当前内存会话；不等同持久登录。",
+    "delivery": "当前许可清单重新按现有离线元数据计算与归档相同；两份锁摘要一致，许可原文--check通过。保留旧Tauri／API／独立K宿主到对应功能与恢复验收后退役；本次无普通Release或新随包候选。"
+  },
+  "sources": [
+    {
+      "url": "https://github.com/moebooru/moebooru/blob/master/app/views/user/index.html.erb",
+      "blob_sha": "b8df642e5360a0f2e8ce32ba48f8f02cf6dbbcef",
+      "scope": "上游结构线索，不是目标部署证据"
+    },
+    {
+      "url": "https://github.com/moebooru/moebooru/blob/master/app/views/post/popular_recent.html.erb",
+      "blob_sha": "ccf21d638b4583da6335ade5e175a38704007023",
+      "scope": "上游结构线索"
+    },
+    {
+      "url": "https://github.com/moebooru/moebooru/blob/master/app/controllers/post_controller.rb",
+      "scope": "热门单批与日期／评分语义线索，不替代部署验证"
+    }
+  ],
+  "checks": {
+    "type_check": "0 errors, 0 warnings",
+    "offline_groups": 20,
+    "desktop_worker_passed": 73,
+    "desktop_roles_passed": 19,
+    "desktop_skipped": 0,
+    "strict_clippy": "all-targets all-features -D warnings passed; existing vendored glib warnings retained",
+    "rust_all_features": {
+      "passed": 847,
+      "failed": 0,
+      "ignored": 16
+    },
+    "debug_build": "passed; default worker rebuilt after all-features checks; final manifest verified",
+    "license_inventory_matches": true,
+    "license_texts_check": {
+      "packages": 425,
+      "unique_texts": 275,
+      "existing_text_missing": 2,
+      "optional_not_installed": 35
+    },
+    "rust_default": {
+      "passed": 807,
+      "failed": 0,
+      "ignored": 16
+    },
+    "debug_worker_sha256": "75922629cca5d2df1de7df2d87b9f884b9a0090420ccef1cb91dc37ec385b688",
+    "docs": "generated validation index, changed-document local links and git diff --check passed"
+  },
+  "coverage": [
+    "公开资料精确名称、歧义／跨站／超量／非法ID／重复参数拒绝；真实worker错误后显式重试，不建立账号许可",
+    "旧热门真实worker网页连接、有限批次过滤、原查询保持、API拒绝；隐藏项错序先拒绝；四周期固定路由／有效日期和明确空结果结构",
+    "本次运行身份重核不清会话／无源站写入；已有身份变化、未登录和挑战拒绝；另一站不受影响",
+    "身份重核取消后迟到身份不复活，另一站继续可用，同站显式重核可恢复；实际默认worker通过"
+  ],
+  "unverified": [
+    "新增目标部署契约：公开页面工具读取失败，CUA返回Local browser use is disabled in Work settings，未重试受限浏览器或关闭沙箱",
+    "普通GUI、实际账户／媒体与短时资源测量",
+    "D3持久登录、实际钱包／Cookie／profile落盘保护及重启恢复仍未完成；本次仅内存会话恢复入口",
+    "D5固定控件提交和未评分权威证明仍未实现；未执行真实评分／收藏写入，仍需专门账号和操作授权",
+    "本次上游用户列表模板未用真实双站部署验证，不将上游页面列数视为部署事实"
+  ],
+  "logs": ".tools/runtime/compat-*.log; .tools/runtime/uploader-*.log; .tools/runtime/popular-webpage-tests.log",
+  "source_snapshot": ".tools/snapshots/2026-11-03-desktop-compatibility-final/",
+  "source_sha256": {
+    "backend/src/providers/uploader.rs": "b29ed9aa5862dd2b26c471b130b15422597f075cbe797b00ad8985de1332ecf1",
+    "backend/src/providers/webpage.rs": "5b89d242be66601dcc02411b09ac61a17941b9cb699c185c8201bdbc352f09b4",
+    "backend/src/providers/popular.rs": "82be612ac1620caee0f89fdc22e956c0646fbed4f123704e088194b59780743a",
+    "backend/src/providers.rs": "09b751ec63ac0f64d4f7e3299e3168c58bde2fae252800f5fb9d073cf82f4484",
+    "backend/src/desktop.rs": "63a042a6d162f3c794fb68dc9ac974fa39e3a696d6a13ba1a3ad4227285fe8ee",
+    "backend/src/desktop/webpages.rs": "d960618437b9310d77d42de454a6e6be69f8bb6effd656d92967d27fc5e6b429",
+    "backend/src/site_access/browser_role.cjs": "a18a759bf2dc916dbbb00e997726c5090b146a11c065017b2bb152aaa8f750ec",
+    "backend/src/site_access/webpage_snapshot.js": "4fff229bb76edc85e20f9da585cc4dd1b64dcac5814e5fe9dee1d9e3591d2cd9",
+    "desktop/webpages.cjs": "8db5dd266298c974b457e0d2fec61fc8323228ae67a44549a76d927d54aa5344",
+    "desktop/preload.cjs": "5c04cc27bb152858c6865369fd3fd0b7c6b7ae638415d464f31e74d671135244",
+    "desktop/worker.cjs": "2b81e23048399b65eb6155a8973220f7f573953876a99eece929dafd760f9435",
+    "desktop/protocol.json": "1bbd0ce334348154cc7cbc96e1400c83661dcbc01864cbb20576bddacf0e01a8",
+    "src/App.svelte": "313ba3bc3540eb81b6dc74cb34151685e8700e3b392c7ce184988484c3f2009f",
+    "src/lib/AccountLogin.svelte": "806c3b61f05b86fe91ed3e071a3b25a065346c7f94e3cf428f49007b9433ef3b",
+    "src/lib/account-session.ts": "9a01910c2eb8c65926a27db1ed2f5d07d13dee8dd06c2acb11bfd19644445219",
+    "src/lib/text.ts": "1a4fd16879c9c9ed20b9a8dd22ec3894863dd39b4487451fa25e8921ab1b9c1b",
+    "scripts/desktop-worker.test.cjs": "8673a793b909e4eda158a44fd9ae5da93c712149bde53d362561851a07e2da37",
+    "scripts/desktop-webpages.test.cjs": "b2a8b9888dca3c886219fa7714fccbe458ec900c4a5165f392d1ac7cbda6232a"
+  },
+  "scope": "本地开发，无系统或依赖安装、Cookie读取／导出、真实写入、提交、推送、发布及旧交付覆盖。"
+}

@@ -1,0 +1,147 @@
+{
+  "date": "2026-11-04",
+  "title": "Konachan受限隔离流式API生产传输与列表／详情／补全接线",
+  "status": "release_candidate_gui_reads_confirmed",
+  "authorization": "用户明确允许一项例外：在隔离脚本世界内执行受限API fetch，逐块限制正文；保持不读DOM、不导出Cookie、不向远端页面开放本地桥接。已定向更新仓库AGENTS，未修改全局规则。Y人工验证继续延后。",
+  "decision": {
+    "nativeIdentityHeaders": {
+      "status": 200,
+      "declaredBytes": null,
+      "identityEncoding": true,
+      "transferEncoded": false,
+      "elapsedMs": 250,
+      "bodyRead": false
+    },
+    "reason": "原生下载虽通行，但无声明长度；未把诊断进程文件限制移入生产。经用户明确例外选择同Session主frame的独立脚本世界作为API传输，Rust仍保留语义／模型／许可／存储。"
+  },
+  "implementation": {
+    "transport": "desktop/frame-api.cjs：隔离世界1002，区别于官网主世界及旧DOM兼容1001。仅固定HTTPS站点GET /post.json、/tag.json及参数白名单；正文固定2MiB缓冲、UTF8／JSON检查、20秒截止、redirect:error。无正文落盘、Cookie读取、Node／preload／远端IPC或任意脚本输入。",
+    "lifecycle": "复用SessionApi每站2／全局4额度、暂停、取消与真实清理后归还槽位。导航／关闭／账号动作中止旧请求，拒绝迟到回执；取消前后乱序及已完成请求的迟到取消不会复活或积累无界墓碑。",
+    "rust": "K查询复用原SearchSpec本站编码，只将已选JSON读取送入api_read／api_result；同一RawPost、解析额度、Resources／Downloads及查询生命周期。详情和补全沿原协调器；旧连接偏好在新宿主下同样走API，错误不切DOM。",
+    "compatibility": "新宿主通过内部sessionApi选项显式开启K读取；旧宿主／Tauri及K账号／公开投稿者等未替代路径保留，不当作新API验收。不开放K API身份、收藏或评分写入。",
+    "recovery": "受信任本地主frame只可调用prepare_site_api(site=konachan,action=open|resume)。打开固定API官网验证，显式恢复才清暂停；重新打开会刷新旧JSON页，账号兼容动作占用窗口时拒绝干扰。"
+  },
+  "native": {
+    "source": "用户在桌面执行当前诊断并提供JSON结果；未独立采集退出码。",
+    "single": {
+      "kind": "ready",
+      "count": 1,
+      "elapsedMs": 232,
+      "transport": "isolated_api_stream",
+      "diskWrites": 0,
+      "identityVerified": false
+    },
+    "reads": {
+      "probe": "konachan_api_reads",
+      "passed": true,
+      "steps": [
+        {
+          "name": "safe_page_1",
+          "kind": "ready",
+          "elapsedMs": 253
+        },
+        {
+          "name": "safe_page_2",
+          "kind": "ready",
+          "elapsedMs": 228
+        },
+        {
+          "name": "tag_prefix",
+          "kind": "ready",
+          "elapsedMs": 227
+        },
+        {
+          "name": "detail_by_id",
+          "kind": "ready",
+          "elapsedMs": 239
+        }
+      ],
+      "identityVerified": false,
+      "pages": [
+        2,
+        2
+      ],
+      "suggestions": 8,
+      "apiRequests": 4,
+      "webpageRequests": 0,
+      "transport": "isolated_api_stream",
+      "diskWrites": 0
+    },
+    "scope": "两页Safe列表不重叠、ta前缀8条、首项按ID重开匹配。元数据经过普通worker解析和资源登记，不读图片正文；无真实账号操作。非全部查询／标签类型／媒体／GUI或长期通行证明。",
+    "terminal": "结果输出后仍有GLib退出断言；Wayland／Vulkan、STUN DNS和TLS提示保留，不计无错误退出，不自行禁用沙箱／Vulkan或修改系统设置。"
+  },
+  "checks": {
+    "frontendToolsGroups": 20,
+    "typecheck": "0 errors / 0 warnings",
+    "debugDesktopPipe": {
+      "passed": 222,
+      "failed": 0,
+      "skipped": 0,
+      "workerSha256": "44761db4cce62e48d6bf2dcbfe0d60ae844bdd045cd65fc04bc8d2aa02640e85"
+    },
+    "releaseDesktopPipe": {
+      "passed": 222,
+      "failed": 0,
+      "skipped": 0
+    },
+    "lateRecoveryRefinement": "完整离线与Release管道后，显式验证刷新及账号窗口占用守卫定向35项通过，重新发布相同Rust worker的完整Release布局。",
+    "rustDefault": {
+      "passed": 816,
+      "failed": 0,
+      "ignored": 17,
+      "filteredSandboxLoopback": 6
+    },
+    "rustAllFeatures": {
+      "passed": 856,
+      "failed": 0,
+      "ignored": 17,
+      "filteredSandboxLoopback": 6
+    },
+    "rustSandboxLimit": "初次默认库回归6项既有account_api_tests在TcpListener::bind(127.0.0.1:0)遭Operation not permitted；不冒记通过，未扩大权限／放宽沙箱。过滤这6项后执行其余默认及全特性组与集成测试。",
+    "fmtAndStrictClippy": "通过；依赖glib已有警告保留，未修改vendor。",
+    "logs": [
+      ".tools/runtime/k-api-production-offline-final-2026-11-04.log",
+      ".tools/runtime/k-api-release-pipe-2026-11-04.log",
+      ".tools/runtime/k-api-rust-default-rest-2026-11-04.log",
+      ".tools/runtime/k-api-rust-features-2026-11-04.log",
+      ".tools/runtime/k-api-clippy-2026-11-04.log"
+    ]
+  },
+  "delivery": {
+    "version": "1.0.3源码候选，非正式1.0.4",
+    "directory": ".tools/desktop-packages/animewallpapers-konachan-api-2026-11-04",
+    "workerSha256": "502b3feff1337d11090e3caef64dd54651ee100dd299f3d88edc870a2becfe0c",
+    "workerBytes": 17048256,
+    "buildInputFiles": 381,
+    "runtime": "随包Electron43.8.6，沿用现有沙箱和profile安全门控",
+    "newMigrations": false,
+    "packageVerification": {
+      "files": 145,
+      "sha256sums": "passed",
+      "log": ".tools/runtime/k-api-package-checksums-2026-11-04.log"
+    },
+    "gui": {
+      "source": "用户先确认搜索、预览、翻页、补全和详情返回正常，随后确认“从图片查看历史打开也是同一张图，正常”。",
+      "confirmed": [
+        "Konachan Safe空标签搜索",
+        "预览",
+        "下一页／上一页",
+        "ta标签补全",
+        "详情打开及返回",
+        "从图片查看历史按ID重新读取并核对同图"
+      ],
+      "pending": [
+        "官网验证显式恢复与取消未单独确认"
+      ],
+      "scope": "公开读取GUI已获用户确认；未单独确认官网验证恢复、取消、资源采样或账号操作。用户暂无法继续人工协助，后续无需重复请求，待条件恢复再核验。"
+    },
+    "rollback": "保留1a466aa1、38b493ee、a76ef034和正式包；退出新候选后启动旧入口，候选数据独立于正式数据。",
+    "rollback1aUnchanged": true
+  },
+  "sources": [
+    "https://www.electronjs.org/docs/latest/api/web-contents#contentsexecutejavascriptinisolatedworldworldid-scripts-usergesture",
+    "https://www.electronjs.org/docs/latest/tutorial/context-isolation",
+    "https://konachan.com/help/api"
+  ],
+  "sourceSnapshot": ".tools/snapshots/2026-11-04-k-api-production-read"
+}

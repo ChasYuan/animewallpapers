@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
+import { invoke } from './desktop';
 import type { ApplicationCapabilities, Site } from './contracts';
 import { closedSite, installCapabilities } from './capabilities';
 

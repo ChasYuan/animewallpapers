@@ -30,13 +30,13 @@ def rebuild(baseline, audit_path, binary, project, output):
     shutil.copy2(binary, output / 'usr/bin/anime-wallpaper')
     shutil.copy2('/usr/bin/secret-tool', output / 'usr/bin/secret-tool')
     for dimension, name in [('32x32', '32x32.png'), ('128x128', '128x128.png'), ('256x256@2', '128x128@2x.png')]:
-        shutil.copy2(project / 'src-tauri/icons' / name, output / 'usr/share/icons/hicolor' / dimension / 'apps/anime-wallpaper.png')
-    shutil.copy2(project / 'src-tauri/icons/128x128@2x.png', output / 'animewallpapers.png')
+        shutil.copy2(project / 'backend/icons' / name, output / 'usr/share/icons/hicolor' / dimension / 'apps/anime-wallpaper.png')
+    shutil.copy2(project / 'backend/icons/128x128@2x.png', output / 'animewallpapers.png')
     resources = output / 'usr/lib/animewallpapers/_up_/docs'
     for name in ['THIRD_PARTY_LICENSE_TEXTS.txt', 'THIRD_PARTY_NOTICES.md']:
         shutil.copy2(project / 'docs' / name, resources / name)
     notices = output / 'usr/share/doc/animewallpapers'
-    version = json.loads((project / 'src-tauri/tauri.conf.json').read_text())['version']
+    version = json.loads((project / 'desktop/app.json').read_text())['version']
     shutil.copy2(project / 'docs/releases' / f'appimage-{version}.md', notices / 'README.md')
     shutil.copy2(project / 'docs/THIRD_PARTY_LICENSE_TEXTS.txt', notices / 'licenses/THIRD_PARTY_LICENSE_TEXTS.txt')
     shutil.copy2(project / 'docs/THIRD_PARTY_NOTICES.md', notices / 'licenses/THIRD_PARTY_NOTICES.md')

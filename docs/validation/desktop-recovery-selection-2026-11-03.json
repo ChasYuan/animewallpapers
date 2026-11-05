@@ -1,0 +1,83 @@
+{
+  "date": "2026-11-03",
+  "title": "Electron下次启动恢复选择与损坏选择只读修复",
+  "status": "implemented_offline_passed_native_pending",
+  "implementation": {
+    "entry": "原DatabaseSnapshots／RecoverySelection → 原状态／审阅／确认／取消DTO → 既有恢复Controller；启动先解析固定根的选择，再将业务目录交给原Storage、AccountReader和Downloads。",
+    "routing": "确认只改下次启动，当前目录不换；重启持有原根与目标实例锁后进入副本。下载／导出使用选中业务目录；快照与恢复副本注册表固定在原试用根，始终可找回已有材料。切回原库不删除副本的新数据。",
+    "authorization": "UI不能传根目录、目标路径、执行文件或业务目录；沿用目录身份绑定、完整目标核验、原300秒一次性审阅和确认前指纹复核。状态／审阅／确认／取消最多两个后台操作，不阻塞异步执行器。",
+    "blocked": "损坏选择、目标替换或绑定失效时Storage::start_unavailable不打开业务库；dispatch仅开放恢复材料核验、恢复副本创建及选择审阅，不加载官网或变更业务状态。原启动恢复页可显式处理pending／无效选择，修复后仍须重启，不静默回退。",
+    "unknown": "原confirmSelection只发送一次，确认回执丢失后只读读取状态；已保存下次选择与本次blocked状态分别呈现，不把修复选择当成本次业务已打开。",
+    "accounts": "新进程启动重新实例化账号／资源许可；恢复副本沿用原撤销会话与暂停旧队列规则，不继承网页登录身份、Cookie或历史传输许可。",
+    "remaining": "独立恢复窗口尚未迁入，按钮禁用并明确提示；普通GUI／实体输入和源站／持久登录未据此验收。"
+  },
+  "checks": {
+    "frontend_tools_groups": 19,
+    "frontend": "svelte-check 0 errors 0 warnings；原Svelte界面Vite构建通过",
+    "desktop_debug": {
+      "worker_passed": 56,
+      "roles_passed": 15,
+      "skipped": 0
+    },
+    "lifecycle": "实际worker：审阅取消／替换令牌失效，确认回执丢失只发送一次后读回，当前库保持不变；重启进入副本、切回原库、再次进入副本保留新修改。",
+    "integrity": "同ID同内容目录替换后启动blocked且不回退；还原原目录后可正常继续。损坏选择与遗留pending保留原业务库字节，可读快照／副本；显式丢弃pending及审阅修复后仍blocked，重启才恢复。阻塞状态下实时列表和网页登录均在发出网页请求前拒绝，网页替身调用为0。",
+    "protocol": "根目录／额外路径字段及额外profileId在协议层拒绝；主frame来源检查、原单实例／EOF／异常退出与跨站网页组继续通过。",
+    "rust_default": {
+      "passed": 802,
+      "ignored": 16
+    },
+    "rust_all_features": {
+      "passed": 842,
+      "ignored": 16
+    },
+    "fmt": "passed",
+    "strict_clippy": "passed; all-targets all-features -D warnings; vendor/glib既有34项警告保留",
+    "docs": "本地链接、生成索引及git diff --check通过",
+    "ordinary_release": "not built; debug worker and original Svelte UI only"
+  },
+  "unverified": [
+    "普通GUI的恢复面板、确认与重启、实体输入；当前EPERM／session_unavailable条件未变，未重复受限启动或关闭沙箱。",
+    "独立恢复窗口启动、实际系统处理器、D3安全钱包与持久登录、双站评分写回仍未完成。",
+    "本轮未发真实源站请求、操作账号、安装依赖、修改宿主配置或构建普通Release；旧普通worker身份保留，源码检查不宣称匹配旧Release已交付。"
+  ],
+  "logs": ".tools/validation/desktop-recovery-selection-2026-11-03/",
+  "source_snapshot": ".tools/snapshots/2026-11-03-desktop-recovery-selection-final/",
+  "artifacts": {
+    "backend/src/desktop.rs": {
+      "bytes": 66009,
+      "sha256": "734643fa7b16bcb012080a06097fe407bd16381945aa1c5593da750a9125c06f"
+    },
+    "backend/src/desktop/download_tests.rs": {
+      "bytes": 20548,
+      "sha256": "a4a4baa76e45be56f11e06642bb79337a8f49bdac1091a1e9f799777e28c3311"
+    },
+    "desktop/worker.cjs": {
+      "bytes": 9420,
+      "sha256": "a59d3a8491d746f57473c7791408bc7214f897ee0b2eafa7ea6ee946742b7a8c"
+    },
+    "desktop/preload.cjs": {
+      "bytes": 3039,
+      "sha256": "bd34185ff7a8b7b5c542aaa57c139646bef14d6b05aa8ed0a7dd87223901402b"
+    },
+    "scripts/desktop-worker.test.cjs": {
+      "bytes": 126701,
+      "sha256": "27940398e13448d0d763e29939955e67be43732d0ca9280be4a8caaafe567620"
+    },
+    "src/lib/DatabaseSnapshots.svelte": {
+      "bytes": 18436,
+      "sha256": "04e4553caeedfb4989fb2da96fabf6ceecc3e09e0c8135b211c8399c40818de0"
+    },
+    "src/lib/text.ts": {
+      "bytes": 74324,
+      "sha256": "cf2dea65de20eb69bcfc43f430a96d6ca68cd4fe84d9a1828703aee656f0b9ca"
+    },
+    ".tools/target/debug/desktop-worker": {
+      "bytes": 356393896,
+      "sha256": "417f66499f7026413b7e73157a4724cbf257c44378d642de0538f2846624b76c"
+    },
+    ".tools/electron-ui/index.html": {
+      "bytes": 474,
+      "sha256": "b58f9ad994d2791e4e9d23b9003293dea97fe939ceac23b1fa167bb4b9cf24b8"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "date": "2026-11-04",
+  "title": "Konachan高级API查询覆盖核对与分级隐藏项契约校验修复",
+  "status": "source_fixed_offline_passed_target_contract_pending",
+  "scope": "用户暂无法协助验证，按既定顺序推进K读取能力；不访问源站、不使用用户profile、不操作真实账号或构建普通Release。",
+  "finding": {
+    "existingCoverage": "原SearchSpec与普通Session API列表已涵盖尺寸、比例、总分、日期、投稿者、排序、UTC日周月年上传时段排行和随机；无需复制查询实现。",
+    "bug": "实时元数据先按用户分级过滤再校验尺寸、比例、总分及排序，隐藏的Explicit／Unknown记录可能掩盖源站契约错误。",
+    "reproduction": "新增Rust反例在修复前失败：隐藏的越界记录未被拒绝。",
+    "fix": "复用既有解析和validate_order，在实时媒体元数据入口先以All解析并校验全部结果，再执行用户分级过滤；已有全量日期／投稿者核验保留，离线夹具本地筛选语义不变。",
+    "affectedPaths": "Konachan生产Session API及复用parse_raw_metadata的实时网页解析；yande.re独立v2 API解析不变。"
+  },
+  "regressions": [
+    "Explicit／Unknown隐藏项的宽高、比例、总分、Flash排除及总分／面积／比例／ID升序校验；合法隐藏项仍正常过滤",
+    "实际默认debug worker生产管道的四种UTC排行、相邻页查询保持、日期／投稿者／几何／分数／标签组合编码",
+    "实际worker隐藏项越界／错序拒绝，随机保留源站顺序且不翻页，合法空页、无DOM回退且不签发账号身份",
+    "完整前端／工具检查及默认Rust离线回归"
+  ],
+  "checks": {
+    "frontendToolGroups": 20,
+    "typecheck": "0 errors / 0 warnings",
+    "desktopPipe": {"passed": 228, "failed": 0, "skipped": 0},
+    "rustDefault": {"passed": 818, "failed": 0, "ignored": 17, "filteredSandboxLoopback": 6},
+    "rustAllFeatures": {"passed": 858, "failed": 0, "ignored": 17, "filteredSandboxLoopback": 6},
+    "fmtAndStrictClippy": "通过；vendor glib既有34条警告保留，未修改vendor。",
+    "defaultWorkerSha256": "2edb6313a5a681eac1817f858e0d071617997ebd8eb6442f3f161a87fb17b9bb",
+    "logs": [
+      ".tools/runtime/k-query-before-2026-11-04.log",
+      ".tools/runtime/k-query-after-2026-11-04.log",
+      ".tools/runtime/k-query-build-2026-11-04.log",
+      ".tools/runtime/k-query-pipe-2026-11-04.log",
+      ".tools/runtime/k-query-offline-2026-11-04.log",
+      ".tools/runtime/k-query-rust-default-2026-11-04.log",
+      ".tools/runtime/k-query-rust-features-2026-11-04.log",
+      ".tools/runtime/k-query-fmt-2026-11-04.log",
+      ".tools/runtime/k-query-clippy-2026-11-04.log"
+    ]
+  },
+  "delivery": {
+    "newRelease": false,
+    "existingCandidate": "502b3fef未改写，本轮修复仅在源码与debug worker中；原用户反馈保留原范围。",
+    "sourceSnapshot": ".tools/snapshots/2026-11-04-k-api-query-validation"
+  },
+  "limits": [
+    "没有新增K目标部署、普通GUI、媒体、稳定身份、收藏／评分或安全登录恢复证据。",
+    "6项既有desktop::account_api_tests保留已知沙箱loopback限制，过滤且未冒记通过。",
+    "单图标签类型、公开投稿者及账号API缺目标Session字段／权限契约，有依据才继续接线；不沿用Y认证或以公开资料匹配授予身份。"
+  ]
+}

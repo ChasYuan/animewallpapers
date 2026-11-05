@@ -1,0 +1,52 @@
+{
+  "date": "2026-11-03",
+  "title": "D3双站官网内存登录与身份生命周期",
+  "status": "implemented_offline_verified_deployment_gui_and_persistence_pending",
+  "behavior": [
+    "原账号面板调用固定网页登录动作；官网输入不进入主UI或Rust",
+    "双站共用AccountReader／AccountCollections／严格身份解析，按站隔离代次、镜像许可及会话",
+    "登录／切换先清本站旧状态；退出先撤权再清内存分区，失败阻断访问并可显式重试",
+    "新网页Session无旧API或独立K宿主传输，收藏／评分尚未迁入",
+    "当前仅内存登录；普通重启身份为空，不开放记住登录"
+  ],
+  "boundaries": {
+    "ipc": "仅site与generation，不接收密码、Cookie、路径或任意URL；固定home与内部清理目标经Rust／主进程复核，清理不导航官网logout",
+    "projection": "账号DOM仅两条有限链接；重复根、重复或半缺身份、异常布局拒绝；Rust核验稳定ID和收藏查询",
+    "cancellation": "沿用账号代次与操作所有者，取消／退出不接受迟到身份；本站队列串行，另一站独立",
+    "cleanup": "停止本站窗口、关闭连接、清全部分区存储和缓存；错误或仍在清理时阻止访问；不清业务数据或另一站；10秒内给出清理回执或超时，底层未完成时本站仍阻断"
+  },
+  "references": [
+    {
+      "url": "https://www.electronjs.org/docs/latest/api/session#sesclearstoragedataoptions",
+      "scope": "官方Session分区清理、连接关闭和缓存接口；不代替实机清理验证"
+    },
+    {
+      "url": "https://github.com/moebooru/moebooru/blob/master/app/views/user/home.html.erb",
+      "scope": "上游账号页提供稳定profile链接与vote:3用户名收藏入口；yande.re部署仍未验，不能照搬上游记为已验"
+    }
+  ],
+  "checks": {
+    "targeted_rust": "37 passed; includes identity parser and AccountReader lifecycle without legacy transport",
+    "frontend_tools": "最终完整离线19组通过，含Debug实际worker管道；Svelte 0 errors / 0 warnings",
+    "debug_pipeline": "最终37项worker + 14项网页角色通过，无跳过；含退出清理失败仍撤权、两站隔离、正常重启身份为空及取消迟到",
+    "rust_full": "默认796／全特性836项通过，各16项忽略；既有两项需回环监听专项仍未验",
+    "release": {
+      "sha256": "a45bf5b6f548216cf5e5bab5cab133d2bf2d43680baff1036149e569b82f102e",
+      "configuration": "ordinary release, default features, locked offline",
+      "ui": "同一App.svelte；网页登录错误文案收尾后再次类型检查、账号测试组和Vite构建通过"
+    },
+    "rust_default": "796 passed, 16 ignored（保留既有回环监听等限制）",
+    "frontend_build": "同一App.svelte的Vite生产构建通过，输出.tools/electron-ui/",
+    "rust_format_clippy": "cargo fmt --check与all-targets/all-features严格Clippy通过；vendor/glib保留34项既有警告",
+    "snapshot": ".tools/snapshots/2026-11-03-desktop-account-login/",
+    "release_pipeline": "普通Release实际worker 37项＋网页角色14项通过，无跳过"
+  },
+  "unverified": [
+    "新增yande.re与Konachan账号部署DOM、真实网页登录、普通GUI及原生实体输入",
+    "Linux安全钱包后端、profile落盘范围、Cookie保护、持久登录与重启恢复",
+    "收藏分页／个人评分与持久写队列迁入新入口",
+    "新框架短时资源与实际运行时分发"
+  ],
+  "environment": "沿用已记录sandbox_host_linux EPERM及session_unavailable边界；条件未变，不重复受限GUI、不关闭沙箱。没有真实账号请求／写回、宿主配置或依赖安装。",
+  "entry": "bash scripts/run-electron-trial.sh；原账号按钮，试用数据仍独立在.tools/electron-d1/；原正式包及冻结候选保留"
+}

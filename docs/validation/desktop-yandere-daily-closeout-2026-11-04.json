@@ -1,0 +1,137 @@
+{
+  "date": "2026-11-04",
+  "title": "Y API-only网页清理、下载恢复诊断与普通日常候选冻结",
+  "status": "y_daily_candidate_frozen_with_explicit_unverified_native_paths_k_migration_incomplete",
+  "delivery": {
+    "entry": ".tools/desktop-packages/animewallpapers-yandere-daily-2026-11-04/animewallpapers",
+    "version": "1.0.3 source candidate; not formal 1.0.4",
+    "workerSha256": "38b493ee89a8fd2e1cf48ce96a834ba8e8f1d7cfcb95db476c5908ee3fe9cd3b",
+    "workerBytes": 18955016,
+    "electron": "43.8.6",
+    "layoutFiles": 379,
+    "packageFilesVerified": 144,
+    "compilation": "一次Rust优化编译；晚补帮助文案后同一worker缓存复用，重绑前端及清单。仅保留一份本轮最终候选，旧草稿未发出且核对无进程和无未知文件后清理。",
+    "materials": "随包Electron许可、第三方声明／依赖许可／补充文本、源码材料、系统动态库需求和SHA256SUMS已核对；secret-tool为当前系统外部依赖，不随包。"
+  },
+  "changes": [
+    "Y所有旧连接偏好统一API，删除列表／单图／标签HTTP HTML回退，错误直传",
+    "删除Y-only热门网页路由与DOM投影；普通宿主拒绝Y网页业务／身份／写回，仅保留带代次的不导航旧状态清理",
+    "K及其共享解析、通用协调器仍有生产调用，保留至K API等价与恢复验收后退出",
+    "恢复诊断复用普通worker、账号无关临时库与目录；取消→核验→明确重试；仅强杀自建子进程；未知结果停止不重放",
+    "帮助与收藏说明修正为可选系统钱包及API-only现状，无功能范围缩减"
+  ],
+  "checks": {
+    "frontendToolsGroups": 20,
+    "rust": {
+      "default": {
+        "passed": 822,
+        "failed": 0,
+        "ignored": 17
+      },
+      "features": {
+        "passed": 862,
+        "failed": 0,
+        "ignored": 17
+      }
+    },
+    "fmt": "passed",
+    "strictClippy": "passed",
+    "debugDesktopPipe": {
+      "passed": 187,
+      "skipped": 0
+    },
+    "releaseDesktopPipe": {
+      "passed": 187,
+      "skipped": 0
+    },
+    "releaseGlibVariant": 2,
+    "lateTextTypecheck": "0 errors / 0 warnings",
+    "deliveryPythonTests": 3,
+    "note": "退役4个Y fallback测试并以API错误直传／旧偏好／K兼容及宿主拒绝测试覆盖，未删下载风险覆盖；最后脚本测试及文案已分别补验。"
+  },
+  "upgrade": {
+    "passed": true,
+    "phases": [
+      {
+        "phase": "new",
+        "worker": "38b493ee89a8fd2e1cf48ce96a834ba8e8f1d7cfcb95db476c5908ee3fe9cd3b",
+        "localFavorites": 1,
+        "viewHistory": 1,
+        "searchHistory": 1,
+        "bookmarkHome": true,
+        "theme": "dark"
+      },
+      {
+        "phase": "old",
+        "worker": "a76ef034e32ac7399d238b8340a48531476f15ad4a43c1255a1f303bbbe0c206",
+        "localFavorites": 1,
+        "viewHistory": 1,
+        "searchHistory": 1,
+        "bookmarkHome": true,
+        "theme": "dark"
+      },
+      {
+        "phase": "new_again",
+        "worker": "38b493ee89a8fd2e1cf48ce96a834ba8e8f1d7cfcb95db476c5908ee3fe9cd3b",
+        "localFavorites": 1,
+        "viewHistory": 1,
+        "searchHistory": 1,
+        "bookmarkHome": true,
+        "theme": "dark"
+      }
+    ],
+    "realAccount": false,
+    "network": false,
+    "scope": "独立临时业务库，新普通worker→旧a76ef034→新普通worker；不触碰正式或既有试用数据，不代表GUI或正式AppImage升级"
+  },
+  "realRecoveryAttempt": {
+    "probe": "yandere_download_recovery",
+    "passed": false,
+    "identityVerified": false,
+    "steps": [
+      {
+        "name": "list",
+        "kind": "network",
+        "elapsedMs": 20004
+      }
+    ],
+    "webpageRequests": 0,
+    "worker": {
+      "bytes": 350293048,
+      "sha256": "547904fd559df149f5a6e999624cf5a82408988ea6d8c52aca5ab85ba7ac4565",
+      "version": "1.0.3"
+    }
+  },
+  "recoveryAttemptBoundary": "首个Safe列表20秒network即停止，未进入下载、取消、重试或强杀；没有重复源站请求。受控故障与生产worker离线证据不等于真实源站恢复通过。",
+  "loginAcceptance": {
+    "decision": "按用户要求本轮暂记完成，其余功能继续",
+    "reference": "desktop-yandere-wallet-2026-11-03.json",
+    "userConfirmed": "a76ef034记住登录，正常关闭重开保持账号可用",
+    "reuse": "login_persistence.rs、platform/credentials.rs、App.svelte、AccountLogin.svelte与a76源码快照摘要相同；不外推新候选整套GUI",
+    "remainingUnmeasured": "不记住、异常退出、退出后不恢复、钱包与网络故障GUI；安全条件不满足继续明确内存模式。"
+  },
+  "nativeBoundary": {
+    "conditionCheck": "既有a76候选进程及AT-SPI均为空；未取得本候选可访问界面，不截其他窗口或干扰用户。",
+    "unverified": [
+      "同一个普通候选的搜索→详情→收藏→下载→关闭重开及穿插本地管理完整原生轨迹",
+      "实际系统打开",
+      "首屏、收藏加载及本候选短时CPU／PSS"
+    ],
+    "historical": "a76后台30秒和旧程序5分钟各保留原范围，不外推当前候选性能。"
+  },
+  "kBoundary": "同Session公开API仍受挑战，条件未变未重试；尚无K稳定身份API／写回／安全重启验收，不称双站迁移完成。",
+  "priorEvidence": [
+    "desktop-yandere-wallet-2026-11-03.json",
+    "desktop-yandere-daily-api-2026-11-03.json",
+    "desktop-yandere-query-api-2026-11-03.json",
+    "desktop-open-id-fix-2026-11-03.json"
+  ],
+  "sourceSnapshot": {
+    "path": ".tools/snapshots/2026-11-04-yandere-daily-38b493ee",
+    "scope": "源码与交付文档检查点，不含用户数据或包；快照后追加摘要指针及重新生成索引不影响产品身份。",
+    "verified": true,
+    "files": 1180,
+    "archiveBytes": 6858080,
+    "archiveSha256": "65fd6b84059f8ed1855d850c6cf6c7d0ef6030011325b35ea58acc6afe96d4b8"
+  }
+}

@@ -1,0 +1,153 @@
+{
+  "date": "2026-11-05",
+  "title": "Konachan普通详情页API评分／收藏写回与恢复验收",
+  "status": "ordinary_gui_0_3_0_confirmed_restored_source_launcher_enabled",
+  "changes": [
+    "普通默认worker与宿主使用独立K_API_WRITE开关；准备阶段显式--konachan-api-write选择，经普通GUI指定单图往返确认后源码启动器默认开启，--konachan-read-only保留只读入口；旧TRIAL开关不能解锁普通worker。",
+    "原详情页的K评分通过既有AccountVote审阅／输入图片ID／确认进入持久队列和权威回读；不另建界面或传输实现。",
+    "account-write构建保留原单图范围、评分转换、稳定账号与认证代次保护。",
+    "修复前端未接受受控0／1／2目标范围及选择器仍显示越界3分的问题，文案不再硬编码仅0／3。"
+  ],
+  "checks": {
+    "frontendGroups": 13,
+    "toolGroups": 7,
+    "typeErrors": 0,
+    "typeWarnings": 0,
+    "desktopJavaScript": {
+      "passed": 272,
+      "skipped": 0
+    },
+    "ordinaryProductionWorkerSynthetic": {
+      "passed": 2,
+      "skipped": 0,
+      "realNetworkRequests": 0,
+      "coverage": [
+        "关闭开关拒绝审阅；旧TRIAL开关不授予普通写回能力",
+        "开启后审阅不写入，确认0→1→2→3→0且各步confirmed",
+        "源站已执行而回执丢失保持unknown、阻止新审阅",
+        "显式只读核验恢复confirmed并恢复本图可操作状态，无重发",
+        "退出清理失败仍先撤权，旧审阅不能再次提交"
+      ]
+    },
+    "rustDefault": {
+      "passed": 832,
+      "ignored": 17,
+      "filtered": 6
+    },
+    "rustAllFeatures": {
+      "passed": 872,
+      "ignored": 17,
+      "filtered": 6
+    },
+    "fmt": "passed",
+    "strictClippy": "passed",
+    "rustRestriction": "初次默认全量的6项desktop::account_api_tests在TcpListener绑定时因沙箱EPERM失败；后续仅过滤该模块六项，不把过滤计为通过。",
+    "shellSyntax": "passed",
+    "diffWhitespace": "passed",
+    "controlledProductionWorkerSynthetic": {
+      "passed": 2,
+      "skipped": 0,
+      "realNetworkRequests": 0
+    },
+    "ordinaryReleaseDesktopJavaScript": {
+      "passed": 272,
+      "skipped": 0
+    },
+    "sourceLauncher": {
+      "casesPassed": 4,
+      "coverage": [
+        "默认开启且覆盖继承的0",
+        "显式只读关闭",
+        "debug配置默认开启",
+        "旧显式开启选项兼容"
+      ],
+      "inheritedTrialCleared": true,
+      "guiProcessesLaunchedByCheck": 0
+    }
+  },
+  "delivery": {
+    "release": {
+      "sha256": "7a8f39988d9f2d9c215a1576ba6f1185a9a133c58edc07031f2febcf94da8b16",
+      "bytes": 17610808,
+      "layoutFiles": 384,
+      "version": "1.0.3"
+    },
+    "debug": {
+      "sha256": "da12c687c8ff9b18e80dd3770d6fa547a7fa0535c173864559556cd6ec69c4cc",
+      "bytes": 186292416,
+      "layoutFiles": 384,
+      "version": "1.0.3"
+    },
+    "launch": "bash scripts/run-electron-trial.sh",
+    "dataDirectory": ".tools/electron-d1/",
+    "rollback": "关闭后加--konachan-read-only重开；旧冻结候选502b3fef与正式1.0.3独立保留",
+    "readOnlyLaunch": "bash scripts/run-electron-trial.sh --konachan-read-only",
+    "defaultEnableScope": "仅源码启动器；旧冻结随包候选能力不变，独立main.cjs仍须显式环境选择"
+  },
+  "boundaries": [
+    "此前离线准备没有真实网络；后续用户在已授权普通GUI中完成指定单图往返。本次收尾只读本地队列，不新增远端请求。",
+    "普通GUI指定单图0→3→0及审阅后取消已确认，刷新评分仍0且无新增提交；真实丢回执／冲突／中断等其余故障GUI未验，不外推其他账号／图片。",
+    "业务数据、原试验paused队列、冻结候选和正式1.0.3保留；无新增数据库迁移。",
+    "未提交、推送、合并或公开发布。",
+    "本轮授权限同一测试账号、Safe #410399、权威原评分0时普通GUI 0→3→0；不扩大到其他图片、账号或故障自动重试。"
+  ],
+  "guiAuthorization": {
+    "date": "2026-11-05",
+    "accountScope": "此前同一测试账号；不记录账号名或凭据",
+    "site": "konachan",
+    "postId": 410399,
+    "contentRating": "safe",
+    "requiredBaseVote": 0,
+    "transitions": [
+      [
+        0,
+        3
+      ],
+      [
+        3,
+        0
+      ]
+    ],
+    "entry": "普通Release详情页审阅／确认",
+    "stopOnErrorOrUnknown": true,
+    "source": "用户明确选择：授权并协助普通界面0→3→0",
+    "baselineLocalOperations": 0,
+    "baselineRemoteVote": "用户按授权流程确认原评分0",
+    "result": "用户确认两步均同步成功，最终恢复0；本地队列只读核对一致"
+  },
+  "guiResult": {
+    "worker": "7a8f3998",
+    "userFeedback": "0→3→0 两步均同步成功，最终为0",
+    "site": "konachan",
+    "postId": 410399,
+    "sameAccount": true,
+    "operations": [
+      {
+        "operationId": 1,
+        "baseVote": 0,
+        "targetVote": 3,
+        "state": "confirmed"
+      },
+      {
+        "operationId": 2,
+        "baseVote": 3,
+        "targetVote": 0,
+        "state": "confirmed"
+      }
+    ],
+    "unresolvedForPost": 0,
+    "finalRemoteVote": 0,
+    "finalRemoteEvidence": "用户普通GUI反馈及协调器confirmed回执；本轮收尾未另发远端请求",
+    "cancelReview": {
+      "userFeedback": "取消正常，刷新后仍为0",
+      "reviewDismissed": true,
+      "scoreAfterRefresh": 0,
+      "operationsBefore": 2,
+      "operationsAfter": 2,
+      "newSubmissions": 0,
+      "unresolvedForPost": 0,
+      "localEvidence": "只读核对操作1／2仍分别为0→3和3→0，均confirmed，无新增记录",
+      "scope": "同一账号、Safe #410399、普通Release 7a8f3998"
+    }
+  }
+}
