@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 from build_desktop import ROOT, IDENTIFIER, digest
 from appimage.electron_runtime import stage, verified_files, RELATIVE
-from package_trial import document_materials, source_materials
+from package_materials import document_materials, source_materials
 
 
 def package(output, archive):

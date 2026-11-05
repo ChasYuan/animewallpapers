@@ -1,8 +1,6 @@
 /** 只在内存重建前端，核对现有dist逐字节一致及实际模块图；不改写dist或原包。 */
 import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
-import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readBounded, sha256 } from './verify_npm_provenance.mjs';
 import { readReleaseInfo } from './release-info.mjs';
@@ -124,26 +122,6 @@ export function installedPackages(inventory, root, lock) {
   });
 }
 
-export function readBinaryIdentity(binary, version) {
-  const body = readBounded(binary, 256 * 1024 * 1024);
-  requireValue(body.length >= 20 && body.subarray(0,5).equals(Buffer.from([0x7f,0x45,0x4c,0x46,2])) && body.readUInt16LE(18) === 62
-    && body.includes(Buffer.from('ANIMEWALLPAPER_BUILD_INFO_V1'))
-    && !['M0_SMOKE_START','ANIMEWALLPAPER_ACCOUNT_WRITE_ENABLED_V1'].some(marker => body.includes(Buffer.from(marker))), 'ordinary_linux_binary_required');
-  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'animewallpaper-bundle-identity-'));
-  try {
-    const locations = ['data','cache','config'].map(name => path.join(temporary,name));
-    const env = { ...process.env, XDG_DATA_HOME:locations[0], XDG_CACHE_HOME:locations[1], XDG_CONFIG_HOME:locations[2] };
-    const output = execFileSync(binary,['--build-info'],{env,encoding:'utf8',timeout:10000,maxBuffer:4096});
-    requireValue(locations.every(file => !fs.existsSync(file)), 'identity_started_business_data');
-    const identity = JSON.parse(output);
-    requireValue(identity && Object.keys(identity).sort().join(',') === 'bytes,protocol,sha256,version'
-      && identity.protocol === 'ANIMEWALLPAPER_BUILD_INFO_V1' && identity.version === version
-      && identity.sha256 === sha256(body) && identity.bytes === body.length, 'binary_identity_mismatch');
-    requireValue(sha256(readBounded(binary,256 * 1024 * 1024)) === identity.sha256, 'binary_changed_during_audit');
-    return identity;
-  } finally { fs.rmSync(temporary,{recursive:true,force:true}); }
-}
-
 /** 绑定本次全部前端输入；拒绝链接及超量目录，读取不触及凭据或运行数据。 */
 export function sourceSnapshot(root) {
   const files = ['index.html','package.json','package-lock.json','backend/Cargo.toml','desktop/app.json',
@@ -167,32 +145,21 @@ export function sourceSnapshot(root) {
 }
 
 export function parseArguments(args, root = ROOT) {
-  const frontendOnly = args.at(-1) === '--frontend-only';
-  requireValue(frontendOnly ? args.length === 3 : args.length === 2 || args.length === 4,
-    'usage: --output NEW_PROJECT_RUNTIME_DIRECTORY [--binary ORDINARY_BINARY | --frontend-only]');
-  if (frontendOnly) args = args.slice(0,-1);
-  const options = {};
-  for (let i=0; i<args.length; i+=2) {
-    requireValue(['--output','--binary'].includes(args[i]) && !Object.hasOwn(options,args[i]) && args[i+1], 'invalid_audit_arguments');
-    options[args[i]] = path.resolve(args[i+1]);
-  }
-  const output = options['--output'];
-  requireValue(output && path.dirname(output) === path.join(root,'.tools/runtime')
+  if (args.at(-1) === '--frontend-only') args = args.slice(0,-1);
+  requireValue(args.length === 2 && args[0] === '--output' && args[1],
+    'usage: --output NEW_PROJECT_RUNTIME_DIRECTORY [--frontend-only]');
+  const output = path.resolve(args[1]);
+  requireValue(path.dirname(output) === path.join(root,'.tools/runtime')
     && /^frontend-bundle-audit-[a-z0-9-]{1,100}$/.test(path.basename(output)) && !fs.existsSync(output), 'new_dedicated_audit_directory_required');
   requireValue(fs.realpathSync(path.dirname(output)) === path.dirname(output), 'linked_audit_directory');
-  if (frontendOnly) return {output,binary:null};
-  const binary = options['--binary'] ?? path.join(root,'.tools/target/release/anime-wallpaper');
-  const relative = slash(path.relative(root,binary)); relativeFile(relative);
-  return {output,binary:projectFile(root,relative)};
+  return {output};
 }
 
-export async function audit({output,binary}, root = ROOT) {
-  const checked = parseArguments(binary === null ? ['--output',output,'--frontend-only'] : ['--output',output,'--binary',binary],root);
-  requireValue(checked.binary === binary && checked.output === output, 'unresolved_audit_arguments');
+export async function audit({output}, root = ROOT) {
+  requireValue(parseArguments(['--output',output],root).output === output, 'unresolved_audit_arguments');
   const hashes = () => sourceSnapshot(root);
   const before = hashes(), info = readReleaseInfo(root);
   const originalDist = snapshotDist(path.join(root,'dist'));
-  const identity = binary === null ? null : readBinaryIdentity(binary,info.version);
   const {build} = await import('vite');
   const result = await build({root,build:{write:false,emptyOutDir:false},logLevel:'warn'});
   const inventory = bundleInventory(result,root);
@@ -203,13 +170,11 @@ export async function audit({output,binary}, root = ROOT) {
   requireValue(['svelte'].every(name => packages.some(item => item.name === name && item.renderedModuleEntries > 0)), 'missing_application_runtime_modules');
   const builder = { node:process.versions.node, packages:['vite','rolldown','@sveltejs/vite-plugin-svelte'].map(name => packageDeclaration(`node_modules/${name}`,root,lock)) };
   requireValue(JSON.stringify(before) === JSON.stringify(hashes()), 'audit_inputs_changed');
-  if (identity) requireValue(sha256(readBounded(binary,256 * 1024 * 1024)) === identity.sha256, 'binary_changed_during_audit');
-  const report = { schemaVersion:2, verifiedAt:new Date().toISOString(), release:info, binary:identity,
-    scopeKind: identity ? 'binary-observation' : 'frontend-only',
+  const report = { schemaVersion:2, verifiedAt:new Date().toISOString(), release:info, binary:null,
+    scopeKind: 'frontend-only',
     sourceSha256:before, frontend:inventory, packages, builder,
     reproducibleDist:true, distWritten:false, distPreserved:true,
-    scope: (identity ? 'Rebuilt module graph and byte-identical existing dist observed with this ordinary Linux build identity; not a cryptographic attestation of embedded assets.'
-      : 'Current source/lock/configuration module graph and byte-identical existing dist only; no executable observed, built or bound. Does not apply to earlier or future native packages.')
+    scope: 'Current source/lock/configuration module graph and byte-identical existing dist only; no executable observed, built or bound. Does not apply to earlier or future native packages.'
       + ' Not a complete license/legal determination. Virtual/generated code and native/system libraries require separate review.' };
   const encoded = JSON.stringify(report,null,2)+'\n';
   requireValue(Buffer.byteLength(encoded) <= 4 * 1024 * 1024, 'report_byte_budget');

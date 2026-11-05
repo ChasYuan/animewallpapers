@@ -2,13 +2,13 @@
 
 结构复核：2026-11-05。当前为统一Electron主界面＋Rust业务核心，Y业务已固定API并接可选系统钱包；K受限Session API已接公开浏览、标签类型、投稿者、受限JPEG和账号读取，普通GUI已有各自有限反馈，高级查询已有有限部署样本。K基本安全登录恢复已获确认，普通API写回已接原详情审阅／确认且指定单图往返已获用户确认，源码启动器默认开放；故障专项按用户决定后移，旧网页／Tauri兼容源码与依赖已退出当前构建。当前身份与验证范围见[STATUS](../STATUS.md)，任务只在[TODO](../TODO.md)维护；历史逐日记录见[整理前原文](history/2026-10-29/ARCHITECTURE.before-delivery-rules.md.txt)。
 
-基于1.0.3工作树的[历史框架复审](DEVELOPMENT_REVIEW.md#103-技术与实现框架复审2026-10-31)保留当时发现，其后已完成文末的[扩展边界准备](#103-扩展边界准备)。正式1.0.3仍为yande.re／Linux；K候选已从有限匿名浏览扩展到搜索、图片与账号功能，具体可用范围及程序身份见[STATUS](../STATUS.md)，不代表完整普通GUI或持久会话已验收。
+基于1.0.3工作树的[历史框架复审](DEVELOPMENT_REVIEW.md#103-技术与实现框架复审2026-10-31)保留当时发现，其后已完成文末的[扩展边界准备](#103-扩展边界准备)。旧1.0.3对应yande.re／Linux；当前1.0.4已包含双站搜索、图片与账号功能，具体可用范围及程序身份见[STATUS](../STATUS.md)，不代表完整普通GUI或持久会话已验收。
 
 ## 技术与模块
 
 当前开发入口为Electron主进程／沙箱主界面／按站隔离网页角色＋Rust worker，使用同一Svelte5／TypeScript／Vite界面与SQLite业务模块。远端网页没有本地桥接；主界面经有限IPC调用Rust，Rust管理资源许可、图片、下载、账号协调和持久数据。版本以清单与锁文件为准。
 
-正式1.0.3及旧冻结候选独立保留。当前源码仅构建Electron＋Rust worker；旧Tauri命令注册／外壳、WebKit／GTK／DOM解析依赖、独立旧K宿主及专属smoke入口已退役。Rust使用进程级Tokio运行时，前端桥接仅接受受限Electron宿主；`ConnectionPreference::Webpage`等旧持久枚举仍可读取，但不能开启网页业务。产品元数据统一在`desktop/app.json`，npm与Cargo版本须一致。
+旧正式包和冻结候选已按用户要求清理，历史身份与证据保留。当前源码仅构建Electron＋Rust worker；旧Tauri命令注册／外壳、WebKit／GTK／DOM解析依赖、独立旧K宿主及专属smoke入口已退役。Rust使用进程级Tokio运行时，前端桥接仅接受受限Electron宿主；`ConnectionPreference::Webpage`等旧持久枚举仍可读取，但不能开启网页业务。产品元数据统一在`desktop/app.json`，npm与Cargo版本须一致。
 
 | 层 | 当前入口与职责 | 开发时复用什么 |
 | --- | --- | --- |
@@ -113,22 +113,12 @@ yande.re已将既有API认证及LoginPersistence适配到统一Electron入口，
 
 本节是改动方式，不是新功能清单。范围与退出条件只在 TODO 维护。
 
-现有K会话与停止条件见[Konachan会话方案](KONACHAN_SESSION_PLAN.md)，双站迁移按上方API目标执行；当前受限隔离读取的真实契约、普通候选及GUI边界见[生产接线记录](validation/konachan-api-production-read-2026-11-04.json)。yande.re现有API已恢复为业务主线，K旧网页路径仅兼容保留并最终删除；公开访问、稳定身份、图片和写回分别验证。工作区能力与冻结候选不同，以[状态](../STATUS.md)为准，不能把网页通行当账号登录。
+现有K会话与停止条件见[Konachan会话方案](KONACHAN_SESSION_PLAN.md)，双站迁移按上方API目标执行；当前受限隔离读取的真实契约、普通候选及GUI边界见[生产接线记录](validation/konachan-api-production-read-2026-11-04.json)。yande.re现有API已恢复为业务主线，K旧网页路径与专属工具已删除；公开访问、稳定身份、图片和写回分别验证。工作区能力与冻结候选不同，以[状态](../STATUS.md)为准，不能把网页通行当账号登录。
 
 - 优先扩展现有函数、DTO、组件或状态分支。只有实际重复、边界混乱或可证实阻塞本次交付时才抽取公共模块；不提前实现多站通用写回引擎、全局事件总线、新状态管理或常驻服务。
 - 先确认权威状态与失败恢复，再接普通入口。最小闭环表达加载、成功、失败／未知及必要取消或返回；已有逻辑直接复用，未涉及模块不陪同重构。
 - 诊断优先放既有测试／夹具／测量入口；smoke 与受控诊断不进入普通交付。只为待验风险增加必要观测，不为一个交互再造永久诊断页或报告矩阵。
 - 陌生契约调查只回答会改变本次实现的具体问题；证据足够即回到实现。依赖未变不反复探测，已满足的准备不扩成新专项。
-
-### Konachan 原生元数据传输（2026-11-01历史候选，源码已退役）
-
-以下描述旧网页实现及证据；其独立原生宿主源码／脚本／专属诊断现已删除，冻结二进制与报告保留，不是当前目标或新开发规范。
-
-最新候选使用现有会话协调器启动独立Electron原生宿主，固定脚本由`executeJavaScriptInIsolatedWorld`读取，回复仍进入原Rust HTML解析与Post／Resources链路。Rust由SearchSpec生成受限URL，通过原有有界帧与共享取消代次编排；无CDP、preload、页面业务IPC或Cookie迁移。普通取消保留会话，显式结束或退出回收进程组及私有临时配置。初始窗口隐藏，挑战时显示、读取成功后收起，关闭后台节流；依赖本机Electron43。实际GUI范围见[证据](validation/konachan-app-window-2026-11-01.json)。未配置宿主时明确失败，不回退旧路线。
-
-Post、全局分级、列表回执、资源签发与图片链路没有另建实现。Konachan网页提取数据经既有HTML解析及Post映射，预览复用匿名Rust客户端和Resources。120d586b验收仍限基础浏览／预览；0a188afa增加查询／排行，c0df3c70又接通补全、随机、高清／下载和账号读写，范围见[状态](../STATUS.md)。日期／排行缺失时间、越界或错序拒绝；高级查询固定网页路径，投稿者列表与公开资料分开，不调用yande.re资料API。早期JSON Provider证据不代表现行传输。
-
-网页角色的脚本世界隔离仅隔离JavaScript上下文；共享DOM与提取结果仍按不可信输入处理。页面运行自己的脚本不等于Rust执行抓取脚本。主页面及子资源由选定浏览器宿主加载，应用DTO／快照限额不约束其全部网络与内存；后台开销须实测。平台后端只承担访问生命周期与受限数据提取，公共查询、存储、资源和下载继续复用，不另建通用浏览器RPC。
 
 ## 当前有界实现（不是性能验收预算）
 
@@ -155,13 +145,9 @@ Post、全局分级、列表回执、资源签发与图片链路没有另建实�
 
 ## 当前交付与后续平台
 
-当前正式交付为 1.0.3 Linux x86_64 本机个人 AppImage，`bundle.active=true`、目标 `appimage`。使用项目隔离 Ubuntu 22.04 构建基线和 GTK 3.24.52（关闭 Tracker），最低 GLIBC 2.35／GLIBCXX 3.4.30；Ubuntu Xvfb 和 KDE Wayland/FUSE、X11/免 FUSE 启动有本版证据，不外推其他平台。原生普通 Release 与 [run-trial.sh](../scripts/run-trial.sh) 保留。AppImage 使用系统用户数据目录，仓库试用仍隔离在 `.tools/trial-data`，不会自动迁移或覆盖。主窗口按主屏幕比例、约一半屏幕面积初始化，使用逻辑尺寸适配高 DPI。
+当前交付为1.0.4 Linux x86_64双站AppImage，复用统一Electron／Svelte／Rust，不提供旧Tauri或独立K宿主。构建、打包和检查入口见[开发指南](DEVELOPMENT.md)，程序身份及实机限制见[STATUS](../STATUS.md)。旧二进制已删除，不再承诺通过旧包回退；业务数据、必要旧枚举、迁移链、取消与撤权保护保留。
 
-普通、account-write受控和smoke-test构建分清。普通命令已提供当前图片显式审阅／确认，不读取受控环境变量；account-write继续限定专用启动器及单图范围，smoke只在诊断构建存在。受控丢回执开关只在account-write编译：成功评分3后匹配指定图片原子单次丢回执，恢复0不受影响；普通恢复进程不携带受控变量，固定校验程序身份并与受控窗口共用独立数据锁。普通详情和账号“按图片ID查看”复用既有单图读取与Viewer，实际发送共用账号／持久协调器；不绕过受控启动器／普通打包保护。构建、浏览器合成、原生可见、实体输入、真实账号和跨平台分别记录证据。
-
-正式 1.0.3 已交付，后续按反馈提供普通试用程序，附启动方法、已知限制、数据位置及回退说明；验证范围按[开发指南](DEVELOPMENT.md#按改动运行检查)选择，当前待验证事项见 [TODO](../TODO.md)。
-
-后续主线为当前环境的统一Electron、双站API与安全登录恢复；Windows／macOS目标已从当前路标移除，GNOME、壁纸和其他未明确功能不自动纳入。现有Linux Secret Service与隔离GTK构建只证明旧路线的对应范围，新主界面／存储／实际包须独立验证；跨发行版、远端CI、签名公证与公开发布未执行不宣称通过。包身份与当前选择分别由[manifest](releases/manifest.json)和[STATUS](../STATUS.md)维护。
+Windows／macOS、GNOME、自动壁纸和公开发行不自动纳入；不将旧GTK／WebKit或Ubuntu基线验证外推新包。下方按版本记录的业务设计只用于追溯，当前接口和实现以实际源码为准。
 
 ## 1.0.2 登录与浏览恢复
 

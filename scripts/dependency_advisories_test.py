@@ -4,7 +4,6 @@ import hashlib
 import json
 from pathlib import Path
 import tempfile
-from unittest.mock import patch
 from query_dependency_advisories import parse_batch, prepare
 
 
@@ -20,7 +19,7 @@ class AdvisoryTests(unittest.TestCase):
         for invalid in ({'next_page_token':False},{'next_page_token':'x'*4097},{'vulns':'none'},{'vulns':[{'id':'../secret','modified':'x'}]},{'vulns':[{'id':'CVE-2020-1'}]}):
             with self.assertRaises(ValueError):parse_batch({'results':[invalid]},1)
 
-    def test_local_public_backport_is_queried_without_hiding_advisory_identity(self):
+    def test_local_dependency_cannot_be_queried_as_a_public_registry_package(self):
         with tempfile.TemporaryDirectory(prefix='animewallpaper-advisory-') as temporary:
             project=Path(temporary);(project/'backend').mkdir();(project/'docs').mkdir()
             runtime=project/'.tools/runtime';runtime.mkdir(parents=True)
@@ -34,16 +33,7 @@ class AdvisoryTests(unittest.TestCase):
                 'cargo_metadata_filename':'fixture.json','cargo_metadata_sha256':sha(metadata)},
                 'cargo':[{'name':'glib','version':'0.18.5'}],'npm':[]}
             (project/'docs/dependency-licenses.json').write_text(json.dumps(inventory))
-            proof={'local_fix_verified':True,'advisory':'RUSTSEC-2024-0429'}
-            with patch('query_dependency_advisories.verified_package',return_value=proof) as verifier:
-                rows,binding=prepare(project)
-            verifier.assert_called_once()
-            self.assertEqual(len(rows),1)
-            self.assertEqual(rows[0]['package'],{'ecosystem':'crates.io','name':'glib'})
-            self.assertEqual(rows[0]['version'],'0.18.5')
-            self.assertEqual(rows[0]['local_patch'],proof)
-            self.assertEqual(binding['skipped_non_public_or_unbound'],0)
-            with self.assertRaises((ValueError,FileNotFoundError)):
+            with self.assertRaisesRegex(ValueError, 'local_dependency_requires_review'):
                 prepare(project)
 
 

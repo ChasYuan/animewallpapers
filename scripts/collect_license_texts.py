@@ -290,16 +290,12 @@ def collect(project, inventory_path, metadata_path):
     sources = []
     actual = []
     for package in sorted(cargo, key=lambda value: (value['name'], value['version'], value['id'])):
-        vendor = None
         if package.get('source') is None:
-            from verify_vendor import verified_package
-            vendor = verified_package(project, package)
-            directory = package_root(Path(package['manifest_path']).parent, project / 'backend/vendor')
-        else:
-            directory = package_root(Path(package['manifest_path']).parent, project / '.tools/cargo/registry/src')
+            raise ValueError('local_dependency_requires_review')
+        directory = package_root(Path(package['manifest_path']).parent, project / '.tools/cargo/registry/src')
         manifest = read_regular(directory / 'Cargo.toml')
         actual.append((package['name'], package['version'], digest(manifest)))
-        sources.append(({'ecosystem':'cargo', 'name':package['name'], 'version':package['version'], 'declared_license':package.get('license'), 'evidence':'installed-package-manifest', 'manifest_sha256':digest(manifest), **({'local_patch': vendor} if vendor else {})}, directory, package.get('license_file')))
+        sources.append(({'ecosystem':'cargo', 'name':package['name'], 'version':package['version'], 'declared_license':package.get('license'), 'evidence':'installed-package-manifest', 'manifest_sha256':digest(manifest)}, directory, package.get('license_file')))
     if sorted(actual) != expected:
         raise ValueError('cargo_manifests_changed')
     lock = json.loads(read_regular(project / 'package-lock.json', 4 * MAX_FILE_BYTES))
