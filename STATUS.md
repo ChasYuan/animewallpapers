@@ -3,11 +3,13 @@
 1.0.4 已提交并发布到[现有私有仓库](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.4)。正式入口为`releases/1.0.4/animewallpapers-1.0.4-x86_64.AppImage`，本地附件与发布页一致。旧发行包、重复程序副本及缓存已清理，业务数据保留；完整身份与证据见[发行记录](docs/validation/appimage-1.0.4-2026-11-05.json)。
 
 
-更新：2026-11-05。当前交付为 **1.0.4 Linux x86_64 双站 AppImage**，开发分支`codex/1.0.4`。源码已提交并同步私有仓库；按用户要求清理旧发行包、重复候选与可重建缓存，业务数据保留。
+更新：2026-11-05。当前交付为 **1.0.4 Linux x86_64 双站 AppImage**，发行分支`codex/1.0.4`。源码已提交并同步私有仓库；按用户要求清理旧发行包、重复候选与可重建缓存，业务数据保留。
+
+后续源码清理位于`codex/retired-tools-cleanup`，按用户追加授权提交并同步该分支，未创建新版本；已删除旧工具、无消费者资产、glib补丁树和前端退役测量桥。当前源码布局各261项，18组离线及实际worker／目录打包检查通过，worker身份保持原值；已发布1.0.4附件不变。细节见[清理记录](docs/validation/retired-tools-cleanup-2026-11-05.json)。
 
 ## 当前程序
 
-- 已发布AppImage：124,029,432字节，SHA-256 `81fbe7897306a8bf1f5dab37d7077f7a8cb0de458932feb74a82bf6c2f335fa4`；随包worker **1bdbd1f0**，15,459,072字节，完整摘要见随包manifest。Ubuntu CI与本机构建分开登记。源码普通Release仍为 **f25043be**、debug为 **8d6fc87f**，各276项布局，版本统一1.0.4。
+- 已发布AppImage：124,029,432字节，SHA-256 `81fbe7897306a8bf1f5dab37d7077f7a8cb0de458932feb74a82bf6c2f335fa4`；随包worker **1bdbd1f0**，15,459,072字节，完整摘要见随包manifest。Ubuntu CI与本机构建分开登记。源码普通Release仍为 **f25043be**、debug为 **8d6fc87f**，各261项当前源码布局，版本统一1.0.4。
 - AppImage入口：`releases/1.0.4/animewallpapers-1.0.4-x86_64.AppImage`；包含锁定Electron43.8.6，无需全局Electron／Node。提取后146项文件校验、布局与实际worker身份通过。依赖见`native-requirements.txt`，不沿用旧AppImage的Ubuntu验证。本地交付已替换为实际发布附件；本机预检包仅留文本身份，不按版本号混用。
 - 源码入口仍为`bash scripts/run-electron-trial.sh`，debug加`--debug`。源码数据仍在`.tools/electron-d1/`；随包数据在`${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`。不自动导入正式1.0.3或源码试用数据。
 - 两种入口默认开放K普通评分审阅／确认；AppImage只读用`ANIMEWALLPAPER_K_API_WRITE=0 ./animewallpapers-1.0.4-x86_64.AppImage`，源码用`--konachan-read-only`。不扩大真实测试账号／动作授权，不自动提交或重放旧队列。

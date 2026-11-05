@@ -21,7 +21,7 @@
 | 版本方向与依赖顺序 | ROADMAP；不复制当前待办或声称能力已开放 |
 | 现有K会话／停止条件与未来统一设计 | KONACHAN_SESSION_PLAN保存浏览器授权与同Session API方案；ARCHITECTURE保存双站目标和边界；DEVELOPMENT_REVIEW保存本轮发现，任务仍只在TODO |
 
-旧记录保留当时事实，不作为当前任务或强制流程。`scripts/check_doc_preservation.py` 仅核对 2026-10-28 的固定历史快照，不是后续通用门禁。日常只检查改动文档的链接、事实与差异；纯文档不强制全仓快照。未提交的可运行交付／重要恢复检查点使用 `scripts/snapshot_worktree.py` 保存源码身份。
+旧记录保留当时事实，不作为当前任务或强制流程。旧文档整理的单次校验工具已退役，原记录通过 Git 历史追溯。日常只检查改动文档的链接、事实与差异；纯文档不强制全仓快照。未提交的可运行交付／重要恢复检查点使用 `scripts/snapshot_worktree.py` 保存源码身份。
 
 ## 敏捷切片与完成约定
 
@@ -44,7 +44,7 @@
 
 ## 本机开发与试用
 
-先按[环境基准](DEVELOPMENT_BASELINE.md#安装与日常运行)将项目已有 `.tools/pinned-node-bin` 加入当前命令PATH，复用本地依赖与Rust工具链，不重复安装。日常使用冻结候选见[TRIAL](TRIAL.md#kapi读取候选2026-11-04)；开发验证默认用debug：
+先按[环境基准](DEVELOPMENT_BASELINE.md#安装与日常运行)将项目已有 `.tools/pinned-node-bin` 加入当前命令PATH，复用本地依赖与Rust工具链，不重复安装。日常使用当前 AppImage 见[TRIAL](TRIAL.md#104-双站普通release2026-11-05)；开发验证默认用debug：
 
 ```bash
 npm run check
@@ -57,7 +57,7 @@ bash scripts/run-electron-trial.sh --debug
 
 ### Electron网页迁移入口
 
-标题保留以兼容旧链接。当前Y已迁移API，网页实现只描述K过渡路径。模块地图、受限传输、安全与删除条件统一见[架构](ARCHITECTURE.md)，不在本页逐轮累加功能接线报告。此前命令、协议数值及D1–D6经过保留在[整理前开发指南](history/2026-11-04-review/docs__DEVELOPMENT.md.before-review.md.txt)。
+标题保留以兼容旧链接。当前两站业务均走API，已删除旧网页过渡实现及其专属工具。模块地图、受限传输、安全与删除条件统一见[架构](ARCHITECTURE.md)，不在本页逐轮累加功能接线报告。此前命令、协议数值及D1–D6经过保留在[整理前开发指南](history/2026-11-04-review/docs__DEVELOPMENT.md.before-review.md.txt)。
 
 | 入口／产物 | 用途与边界 |
 | --- | --- |
@@ -66,7 +66,7 @@ bash scripts/run-electron-trial.sh --debug
 | `bash scripts/run-electron-trial.sh [--debug]` | 源码启动器依赖已有 `/usr/lib/electron43/electron`；不会安装运行时。`--encrypted-runtime`可选已有锁定加密副本，两种profile均可组合 |
 | 独立随包候选 | 自带Electron，不依赖全局Electron／Node；仍依赖`native-requirements.txt`所列系统库，Y记住登录另需可用Secret Service和`secret-tool` |
 
-两个构建入口成功后分别发布 `.tools/desktop-build-<profile>.json`，绑定宿主、前端源文件／产物、Rust源码／锁／vendor及worker。构建与启动共同核对真实worker版本、完整摘要和精确字节数；单独运行Vite／Cargo不会更新清单。worker被其他特性构建覆盖时应重建匹配布局，不能跳过一致性校验或关闭沙箱。
+两个构建入口成功后分别发布 `.tools/desktop-build-<profile>.json`，绑定宿主、前端源文件／产物、Rust源码／锁及worker。构建与启动共同核对真实worker版本、完整摘要和精确字节数；单独运行Vite／Cargo不会更新清单。worker被其他特性构建覆盖时应重建匹配布局，不能跳过一致性校验或关闭沙箱。
 
 需要新普通候选时，使用未占用的输出目录；打包工具不覆盖目标、不安装工具、不自动迁移数据，复用已有锁定运行时：
 
@@ -83,11 +83,11 @@ sha256sum -c SHA256SUMS
 - 源码入口业务库与锁在 `.tools/electron-d1/data/`，Electron配置在 `.tools/electron-d1/profile/`；debug／Release源码入口共用此试用根，运行前关闭其他入口。
 - 随包候选使用 `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，不导入正式或旧试用数据；回退步骤与具体候选兼容范围以TRIAL为准。
 - 业务快照不含浏览器profile、Cookie或钱包凭据；恢复副本重新核对身份，旧未决队列只读核验，不自动重放。双站浏览器Session均仅内存，钱包重认证的反馈范围以STATUS为准。
-- 清缓存不清业务数据；仅在相关进程退出且确认不再需要后清理本项目专用临时目录，不删除共享Cargo缓存、既有候选或用户数据。环境准备与恢复见[环境基准](DEVELOPMENT_BASELINE.md)。
+- 清缓存不清业务数据；仅在相关进程退出且确认不再需要后清理本项目专用临时目录，不删除共享工具链缓存或用户数据。环境准备与恢复见[环境基准](DEVELOPMENT_BASELINE.md)。
 
 ### 旧包回退与会话诊断
 
-旧正式包和冻结候选独立保留，只用各自已有启动器／数据目录回退。当前源码不再提供Tauri构建、smoke-test或HTML／DOM业务入口；旧命令属于对应日期的历史记录，不作为当前构建方式。
+旧发行包和重复候选已按用户要求删除；当前仅保留1.0.4交付，不再提供旧二进制回退。当前源码不再提供Tauri构建、smoke-test或HTML／DOM业务入口；旧命令属于对应日期的历史记录，不作为当前构建方式。
 
 K定向Session等待诊断可对当前命令设置`ANIMEWALLPAPER_DESKTOP_TIMINGS=1`；默认关闭，仅分类计时，不记录URL、账号、查询、Cookie或正文。桌面不可访问时记录停止点，不关闭沙箱或扩展自动化管道。用户已将故障恢复专项后移至正式使用反馈；保留日常数据保护与离线检查。
 
@@ -106,23 +106,14 @@ K定向Session等待诊断可对当前命令设置`ANIMEWALLPAPER_DESKTOP_TIMING
 | Electron桌面桥接／Session API／共用网页宿主 | 迁移时扩展现有宿主与DTO契约组，覆盖双站隔离、发送者／frame／来源拒绝、进程退出、取消与资源流背压；协议／运行时变化做完整离线回归及受影响普通GUI。已退役的原宿主证据不当作新外壳已验收 |
 | 持久会话变更 | 离线覆盖恢复／撤权／清理失败状态；当前Linux运行时实际验证关闭重开、显式退出后重开、钱包不可用、离线、异常退出与K验证入口。不能把profile目录存在或Cookie存在当作账号恢复成功，不将凭据收进夹具 |
 | 数据库／账号／取消／写入恢复 | 覆盖旧库升级、数据保留、身份隔离、迟到／超时／中断等受影响风险；生产链路仍需真实场景验收 |
-| 验证／测量脚本 | 改动脚本语法与相关 `test:performance`／`test:validation`；这两组是工具测试，不等于应用性能或 GUI 验收 |
+| 验证／测量脚本 | 改动脚本语法与相关 `test:validation`／`test:appimage`；这些是工具测试，不等于应用性能或 GUI 验收 |
 | 构建配置／依赖／CSP／资源／权限 | 静态检查、完整受影响语言测试及受影响运行路径；按变更验证所需构建，涉及正式构建／打包配置或需验证优化产物时才构建普通Release |
 | 源站契约／GUI／性能 | 新能力、相关实现变化、疑似部署变化或未满足验收时定向复验；条件未变化不反复探测 |
 | 跨模块集成／正式候选 | 跨模块集成做完整前端与Rust离线回归，管道测试优先debug worker；写回覆盖默认和实际启用的特性配置。明确交付本机试用候选时构建普通Release。纯文档阶段仍按首行，不触发应用回归 |
 
 测试组只在 [package.json](../package.json) 维护；完整前端／工具检查用统一入口，CI 也调用它。
 
-CI对默认配置worker显式运行真实管道，最后构建统一Electron Release及清单；旧Tauri构建步骤及WebKit／GTK原生依赖已退出。CI现仅运行当前维护目标`ubuntu-24.04`；旧macOS作业已移除，不表示macOS验收通过。AppImage的Linux Bash／ELF检查保持运行，没有跳过Linux测试。Python图片夹具依赖由[`scripts/requirements-ci.txt`](../scripts/requirements-ci.txt)固定到Pillow13.0.0，先创建`.tools/ci-python`虚拟环境，以`--require-virtualenv --only-binary=:all:`安装wheel，并把pip缓存限制到`.tools/pip-cache`；GitHub后续步骤通过`GITHUB_PATH`使用该venv。原生库与`python3-venv`的`apt`安装只存在于GitHub临时Linux runner步骤，不在本机执行。已读取的失败与本地复验见[CI修复记录](validation/ci-environment-2026-11-03.json)。
-
-本机需要复现干净Python依赖时，在项目根执行下列命令；不激活共享环境或修改shell配置。已有完整且兼容的项目环境可继续复用，不必每轮安装。
-
-~~~bash
-python3 -m venv .tools/ci-python
-.tools/ci-python/bin/python -m pip install --require-virtualenv --only-binary=:all: --disable-pip-version-check --cache-dir .tools/pip-cache --index-url https://pypi.org/simple -r scripts/requirements-ci.txt
-PATH="$PWD/.tools/ci-python/bin:$PWD/.tools/pinned-node-bin:$PATH" PYTHONNOUSERSITE=1 PIP_CACHE_DIR="$PWD/.tools/pip-cache" npm run check:offline
-~~~
-
+CI显式构建默认及受控worker，运行对应真实离线管道并构建统一Electron Release。现仅维护`ubuntu-24.04`；Tauri／WebKit构建、旧GUI测量及其Pillow依赖已退役。当前Python工具全部使用标准库，CI不再安装专用Python环境；本机继续复用项目Node／Rust和已有依赖。安装命令仅用于GitHub临时runner，不修改宿主环境。
 
 日常Electron管道验证可单独构建debug worker，避免调用包含普通Release的`npm run build:desktop`。需要检查前端产物时另行执行Vite构建；下面的worker测试不证明前端产物、优化构建或普通GUI已通过。
 
@@ -168,11 +159,9 @@ npm run rust -- test --locked --offline --manifest-path backend/Cargo.toml --tes
 | 启动器、包材料、安装路径、升级／恢复链路变化 | 相关打包工具回归；只补受影响的包核验或隔离升级／恢复 |
 | 正式候选版／发行前 | 冻结候选、完整离线回归、普通 Release 与产物核验、当前支持范围的启动／升级／恢复与真实日常验收 |
 
-本机 `.tools/ordinary/<阶段>/` 的可执行文件统一命名 `anime-wallpaper`，`binary.sha256` 须校验同一文件。`package_trial.py` 导出归档中的 `animewallpapers` 是另一种布局，不能直接作为 ordinary 激活目录。试用入口须验证备份、激活、实际启动与回退链路，不能只验证二进制单独启动。
-
 一次试用交付提供一个普通程序／必要归档、一个启动入口、可用范围和限制、数据位置及恢复说明；身份登记 manifest，操作说明复用 TRIAL。受控写回材料与smoke程序不交作日常版本。本机试用不替代其他平台或真实账号验收，后移能力不自动成为当前前置。
 
-历史K专属启动器依赖本机Electron43；当前统一随包候选已含43.8.6。后续复用隔离构建、摘要／ABI／沙箱及许可材料，旧K专属包不单独成为前置。最终核验运行时、实际包、进程回收和安全存储，不依赖全局Electron或沿用Tauri构建结论。当前环境优先，Ubuntu构建基线作为已有可复用环境，不扩展其他发行版／平台验收。
+当前打包只使用统一Electron入口；旧K专属启动器、Tauri阶段包和容器配方已删除。AppImage封装见[scripts/appimage](../scripts/appimage/README.md)；已发布附件保持冻结，不因工具整理覆盖旧版本。
 
 ## 许可、材料与第三方来源
 
@@ -185,17 +174,17 @@ python3 scripts/collect_license_texts.py --cargo-metadata .tools/runtime/license
 python3 scripts/collect_license_texts.py --cargo-metadata .tools/runtime/license-metadata.json --check
 ~~~
 
-前端依赖范围核对（先用`npm run build`生成对应`dist`；当前worker身份由build:desktop的实际管道预检核对，旧`--binary`模式仅支持历史普通CLI）：
+前端依赖范围核对（先用`npm run build`生成对应`dist`；worker身份由build:desktop实际管道预检核对，前端审计不执行程序）：
 
 ~~~bash
 node scripts/audit_frontend_bundle.mjs --output .tools/runtime/frontend-bundle-audit-local-01 --frontend-only
 ~~~
 
-限定 MPL-2.0 锁源补充可运行 `python3 scripts/package_third_party_sources.py --output .tools/runtime/third-party-sources-local-01`；新本机阶段包自动收录同一补充与 JSON 清单。系统许可原件补充见 `python3 scripts/package_system_license_texts.py --help`；相关材料、范围和缺口见[证据](validation/native-license-scope-2026-10-28.json)。
+当前无MPL／本地glib补丁依赖，专属旧源码打包／核验工具已删除。当前材料读取由`package_materials.py`提供有界路径、原文与摘要核对；以后引入本地补丁或需源码分发的依赖，须补齐匹配材料，现行工具会明确拒绝复用旧Tauri档案。
 
 ### worker 解耦与短时测量
 
-普通worker使用默认特性构建，受控写回诊断单独使用`account-write`。当前默认与全特性均无Tauri／WebKit／GTK／DOM解析器依赖；依赖图用`bash scripts/project-env.sh cargo tree --offline --manifest-path backend/Cargo.toml --edges normal,build`核对。旧vendor及源码补充工具仅保留历史包重现证据，不进入当前worker或随包源码材料。
+普通worker使用默认特性构建，受控写回诊断单独使用`account-write`。当前默认与全特性均无Tauri／WebKit／GTK／DOM解析器依赖；依赖图用`bash scripts/project-env.sh cargo tree --offline --manifest-path backend/Cargo.toml --edges normal,build`核对。旧vendor和专属源码补充工具已删除；旧包身份与许可证原文仍可通过历史记录追溯。
 
 `ANIMEWALLPAPER_DESKTOP_TIMINGS=1` 启动时输出 `desktop_startup_timing`，layout 段记录清单校验，worker_ready 段记录身份核验等待；两段使用宿主毫秒时钟。`desktop_download_read` 仅记录三类下载读取命令与累计次数，每次进程最多60条，无业务参数。分别在空闲和传输时打开下载面板对照，计数上限后重新启动独立测量进程。
 

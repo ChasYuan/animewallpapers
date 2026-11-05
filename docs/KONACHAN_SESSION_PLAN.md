@@ -42,7 +42,7 @@
 
 SessionApi保留每站2／全局4请求与实际清理后归还额度；导航、账号动作、关闭撤销旧请求。隔离世界记录有界、截止时间拒绝迟到启动，完成后的迟到取消不会留下无界墓碑。挑战／限流／非JSON暂停本站，主界面只能打开固定官网验证或显式允许重试；打开会刷新旧JSON页，兼容账号动作占用同窗口时拒绝干扰。Y业务继续原Rust API，不受K世界调度影响。
 
-新宿主显式开启api_reads，K列表和详情按既有SearchSpec／ID编码JSON路由，补全复用原代次与解析协调器；旧偏好也走选定API，不发生错误回退。旧宿主和未替代K账号／公开投稿者等保留独立兼容，验收后再退役。用户已完成Safe两页各2条不重叠、ta补全8条及首项按ID匹配，4次API／0次业务网页请求；有限样本不外推所有查询、媒体或身份。普通候选入口及GUI步骤见[TRIAL](TRIAL.md#kapi读取候选2026-11-04)，完整检查与限制见[本轮记录](validation/konachan-api-production-read-2026-11-04.json)。下方按日期保留此前实验原范围。
+新宿主显式开启api_reads，K列表和详情按既有SearchSpec／ID编码JSON路由，补全复用原代次与解析协调器；旧偏好也走选定API，不发生错误回退。旧宿主和未替代K账号／公开投稿者等保留独立兼容，验收后再退役。用户已完成Safe两页各2条不重叠、ta补全8条及首项按ID匹配，4次API／0次业务网页请求；有限样本不外推所有查询、媒体或身份。普通候选入口及GUI步骤见[TRIAL](https://github.com/ChasYuan/animewallpaper/blob/ee16a9ed5e914ea66a06e2e788e7f5565e66c4ff/docs/TRIAL.md#kapi读取候选2026-11-04)，完整检查与限制见[本轮记录](validation/konachan-api-production-read-2026-11-04.json)。下方按日期保留此前实验原范围。
 
 ## A1源码入口与只读验证
 

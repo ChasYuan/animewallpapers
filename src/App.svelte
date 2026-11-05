@@ -17,7 +17,6 @@
   import { loadCapabilities, siteCapability } from './lib/capabilities.svelte.ts';
   import { accountSession } from './lib/account-api';
   import { siteProfiles } from './lib/site-profiles';
-  import type { PreviewFailure } from './lib/preview';
   import type { ConnectionPath, ConnectionPreference, DisplayPreferences, Mode, Page, Post, Rating, SavedSearch, SavedSearchAction, SearchSpec, Settings, Site } from './lib/contracts';
   import { text } from './lib/text';
   import { runningBuild, type RunningBuild } from './lib/build-identity';
@@ -81,7 +80,6 @@
   let resourceGeneration = 0;
   let appendFailed = $state(false);
   let prependFailed = false;
-  let performancePreviewMode = $state<'normal' | 'placeholder' | 'lease-only'>('normal');
   let loading = $state(false);
   let pendingList = $state(0);
   let listStopped = $state(false);
@@ -341,16 +339,13 @@
   }
   const profile = $derived(siteProfiles[site]);
   let disposed = false;
-  let performancePreviewFailure = $state<((post: Post, kind: PreviewFailure, token: string) => void) | undefined>();
   let firstGridPreview = false;
-  function gridPreviewReady(post: Post, size: {width: number; height: number}, token: string) {
+  function gridPreviewReady() {
     if (!firstGridPreview) {
       firstGridPreview = true;
       performance.mark('anime:first-grid-preview');
     }
-    if (import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1') performancePreviewReady?.(post, size, token);
   }
-  let performancePreviewReady = $state<((post: Post, size: {width: number; height: number}, token: string) => void) | undefined>();
   let generation = Date.now() * 1000;
   const pagination = new Pagination();
   const ratingOptions: Rating[] = ['all', 'safe', 'questionable', 'explicit'];
@@ -761,47 +756,7 @@
     if (alternative) applySearch(alternative);
   }
   $effect(() => { document.documentElement.dataset.theme = display.theme; });
-  onMount(() => {
-    void initialize();
-    if (import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1') {
-      let active = true;
-      let cleanup: (() => void) | undefined;
-      void import('./lib/performance-diagnostics').then(({ installPreviewDiagnostics, DecodedGridObservation }) => {
-        if (!active) return;
-        const decodedGrid = new DecodedGridObservation();
-        performancePreviewReady = (post, size, token) => decodedGrid.observe(post, size, token);
-        performancePreviewFailure = (post, kind, token) => decodedGrid.failed(post, kind, token);
-        const removeBridge = installPreviewDiagnostics(async () => {
-          if (disposed) throw new Error('测量网格已卸载');
-          const current = ++generation;
-          decodedGrid.clear();
-          selectedIndex = null; posts = []; loading = true; error = '';
-          site = 'yandere'; rating = 'safe'; mode = 'live'; page = 1; canNext = false;
-          try {
-            const result = await invoke<{posts: Post[]; pagesRead: number; connection: ConnectionPath}>(
-              'prepare_performance_live_grid', { generation: current });
-            if (disposed || current !== generation) throw new Error('测量网格代次失效');
-            decodedGrid.begin(result.posts);
-            posts = result.posts; received = posts.length; duplicates = 0;
-            activeConnection = result.connection; fallbackReason = null;
-            return {posts: posts.length, pagesRead: result.pagesRead, connection: result.connection,
-              postIds: posts.map(post => post.postId)};
-          } catch (cause) {
-            if (current === generation && !disposed) error = typeof cause === 'object' && cause !== null && 'message' in cause
-              ? String(cause.message) : '真实长网格准备失败';
-            throw cause;
-          } finally { if (current === generation) loading = false; }
-        }, () => decodedGrid.snapshot(), async (requested) => {
-          if (disposed) throw new Error('测量网格已卸载');
-          performancePreviewMode = requested;
-          await tick();
-          return requested;
-        });
-        cleanup = () => {removeBridge(); decodedGrid.clear(); performancePreviewReady = undefined; performancePreviewFailure = undefined;};
-      });
-      return () => { active = false; cleanup?.(); };
-    }
-  });
+  onMount(() => { void initialize(); });
   onDestroy(() => { disposed = true; ++generation; clearTimeout(bookmarkFeedbackTimer); if (isDesktop()) void invoke('cancel_requests').catch(() => {}); });
 </script>
 
@@ -988,7 +943,7 @@
   {#if loginNotice}<p class="notice" role="status">{loginNotice}</p>{/if}
   {#if navigationError}<p class="error" role="alert">{navigationError}</p>{/if}
   {#if uploader}<section class="uploader-profile" aria-label={text.uploaderProfile}><h2 title={text.uploaderProfileLimited}>{uploader}</h2><p>{text.uploader}{uploaderProfile ? ` · ID ${uploaderProfile.id}` : ''}</p>{#if isElectron()}<p class="notice">{text.uploaderWebpagePending}</p>{/if}{#if uploaderError}<p class="error" role="alert">{uploaderError}</p><button onclick={readUploader}>{text.retry}</button>{/if}<h3>{text.uploaderPosts}</h3></section>{/if}
-  <VirtualGrid bind:this={grid} {posts} {loading} resetKey={gridRevision} onnearend={loadNext} onnearstart={loadPrevious} onposition={gridPosition} showInfo={display.showInfo} density={display.density} renderPreviews={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE !== '1' || performancePreviewMode !== 'placeholder'} leaseOnly={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' && performancePreviewMode === 'lease-only'} onselect={(post) => { selectedIndex = posts.indexOf(post); }} onpreviewready={gridPreviewReady} onpreviewfailure={import.meta.env.VITE_ANIMEWALLPAPER_PERFORMANCE === '1' ? performancePreviewFailure : undefined} />
+  <VirtualGrid bind:this={grid} {posts} {loading} resetKey={gridRevision} onnearend={loadNext} onnearstart={loadPrevious} onposition={gridPosition} showInfo={display.showInfo} density={display.density} onselect={(post) => { selectedIndex = posts.indexOf(post); }} onpreviewready={gridPreviewReady} />
   {#if !loading && !error && duplicates > 0}<p class="notice" role="status" data-status="duplicates" tabindex="-1">{text.duplicates}：{duplicates} {text.count}{posts.length === 0 ? ` · ${text.duplicatePage}${canNext ? text.duplicateNext : ''}` : ''}</p>{/if}
   {#if !loading && !error && !listStopped && received === 0}<p data-status="empty-list" tabindex="-1">{sort === 'random' ? text.randomEmpty : text.empty}</p>{/if}
   {#if legacyPopular && !loading && !error && !listStopped}<p class="notice" data-status="popular-end">{text.popularEnd}</p>{/if}

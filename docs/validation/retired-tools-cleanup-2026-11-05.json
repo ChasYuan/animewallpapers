@@ -1,0 +1,73 @@
+{
+  "date": "2026-11-05",
+  "title": "退役工具、旧代码与重复产物清理",
+  "status": "implemented_and_offline_verified",
+  "branch": "codex/retired-tools-cleanup",
+  "base_local_commit": "24f39256f8f89850d11a8bddf0449dd7b746ef80",
+  "base_remote_commit": "ee16a9ed5e914ea66a06e2e788e7f5565e66c4ff",
+  "scope": {
+    "deleted_tracked_files": 337,
+    "retired_scripts": 191,
+    "unused_glib_vendor_files": 123,
+    "unreferenced_html_fixtures": 12,
+    "unused_branding_assets": 6,
+    "retired_frontend_diagnostic_modules": 2,
+    "one_off_release_files": 3,
+    "remaining_script_files": 83
+  },
+  "changes": [
+    "删除旧Tauri/WebKit测量、网页注入、阶段包与容器配方；专属测试随工具退役",
+    "保留材料读取与预算／路径／摘要测试，抽为package_materials；移除硬编码旧glib/MPL源码补充，不接受未知本地依赖冒充原补丁",
+    "移除无后端支持的前端长网格／Tauri回调测量桥、图片替代加载与lease-only／placeholder分支；保留正常预览取消、背压和失败分类",
+    "CI移除已无消费者的Pillow/venv安装和单次1.0.4发布工作流，保留当前worker与API真实离线管道",
+    "当前操作文档移除失效启动入口；25处历史文件／章节链接固定到清理前远端提交，历史事实不改写"
+  ],
+  "checks": {
+    "offline_groups": 18,
+    "svelte_errors": 0,
+    "svelte_warnings": 0,
+    "actual_release_worker_desktop_javascript": 185,
+    "actual_release_worker_desktop_python": 7,
+    "rust_fmt": "passed",
+    "strict_clippy_all_targets_all_features": "passed",
+    "source_release_build": "passed",
+    "source_debug_build": "passed",
+    "source_build_manifest_entries_each": 261,
+    "current_package_file_digests": 146,
+    "actual_packaged_worker_identity": "passed",
+    "python_files_syntax": 23,
+    "workflow_and_shell_syntax": "passed",
+    "license_originals_check": "216 packages; 188 local texts, 1 upstream; existing 2 missing and 25 not installed retained",
+    "published_1_0_4_all_assets_checksums": "passed"
+  },
+  "identity": {
+    "source_release_worker_sha256": "f25043be483d71de0117684bf6463c37fa3289406f593640b08e572f71668319",
+    "source_debug_worker_sha256": "8d6fc87ff6405b1841a7baa448629adae3f5edd631b7feb1821903d5a5fdee03",
+    "published_appimage_sha256": "81fbe7897306a8bf1f5dab37d7077f7a8cb0de458932feb74a82bf6c2f335fa4",
+    "published_assets_unchanged": true
+  },
+  "disk": {
+    "obsolete_generated_files_logical_bytes": 1145606317,
+    "validation_cargo_caches_removed_logical_bytes": 2097997429,
+    "tools_directory_before_approx_gib": 6.3,
+    "tools_directory_after_bytes": 5498474496,
+    "note": "逻辑文件字节、du占用和实际可用空间受压缩／硬链接／文件系统计费影响，不直接相加。检查包与旧dist已删除。"
+  },
+  "preservation": {
+    "protected_file_digests_verified": 3931,
+    "all_unchanged": true,
+    "kept": [
+      "当前1.0.4发布附件",
+      "现用Node/npm/Rust、依赖缓存及锁定Electron/AppImage工具",
+      "业务库、profile、凭据、下载、含数据的验证目录与备份",
+      "必要旧持久枚举、数据库迁移、恢复／撤权和系统环境保护",
+      "历史文本证据、许可原文及关键源码检查点"
+    ]
+  },
+  "checkpoint": ".tools/snapshots/2026-11-05-retired-tools-cleanup",
+  "limits": [
+    "Rust业务源码与锁未改，worker摘要与清理前相同；未重新声称Rust完整单元测试已运行，既有发布CI证据保留原范围",
+    "本轮未新增GUI、源站、钱包重启或CPU/PSS验收，未访问源站或真实写入",
+    "源码清理留在独立工作分支，未改已发布1.0.4附件，未创建新版本"
+  ]
+}

@@ -62,15 +62,9 @@ def collect(include_display=False):
         report["os_release"] = release.read_text() if release.exists() else None
         commands.update(
             {
-                "flatpak": ["flatpak", "--version"],
-                "flatpak_builder": ["flatpak-builder", "--version"],
-                "flatpak_runtimes": [
-                    "flatpak", "list", "--runtime", "--columns=application,branch,arch"
-                ],
                 "graphics": ["lspci", "-nnk", "-d", "::03xx"],
                 "native_libraries": [
-                    "pkg-config", "--modversion", "gtk+-3.0", "webkit2gtk-4.1",
-                    "javascriptcoregtk-4.1", "libsoup-3.0", "openssl", "librsvg-2.0"
+                    "pkg-config", "--modversion", "gtk+-3.0", "nss", "gbm"
                 ],
             }
         )
