@@ -1,10 +1,10 @@
 # animewallpapers
 
-在 Linux 桌面浏览、收藏和下载 yande.re／Konachan 动漫图片。当前本机版本为 **1.0.5 Linux x86_64 AppImage**，统一 Electron43.8.6、原 Svelte 界面与 Rust 业务核心。
+在 Linux 桌面浏览、收藏和下载 yande.re／Konachan 动漫图片。当前版本为 **1.0.5 Linux x86_64 AppImage**，统一 Electron43.8.6、原 Svelte 界面与 Rust 业务核心。
 
-已提交并发布 [v1.0.4 私有 Release](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.4)，本地交付与发布附件一致。附件身份与实际检查见[发行记录](docs/validation/appimage-1.0.4-2026-11-05.json)。
+已提交并发布 [v1.0.5 私有 Release](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.5)，本地交付与发布附件一致。附件身份与实际检查见[发行记录](docs/validation/appimage-1.0.5-2026-11-05.json)。
 
-1.0.5本机AppImage已打包并核验，私有Release正在通过CI准备；发行进展与身份见[记录](docs/validation/appimage-1.0.5-2026-11-05.json)，变化与操作见[发行说明](docs/releases/appimage-1.0.5.md)。
+1.0.5包含界面、评分／验证恢复、较大原图、完整文件名及长期记录自动维护，变化与操作见[发行说明](docs/releases/appimage-1.0.5.md)。
 
 ## 功能
 
@@ -17,7 +17,7 @@
 
 ## 获取与启动
 
-1.0.5本机入口为 `releases/1.0.5/animewallpapers-1.0.5-x86_64.AppImage`；私有Release发布进展见上方记录，不改变仓库可见性。1.0.4附件保留，，二进制附件不进入 Git。
+正式入口为 `releases/1.0.5/animewallpapers-1.0.5-x86_64.AppImage`；私有Release见上方链接，不改变仓库可见性。1.0.4附件保留，二进制附件不进入 Git。
 
 ```bash
 cd releases/1.0.5
@@ -26,7 +26,7 @@ chmod +x animewallpapers-1.0.5-x86_64.AppImage
 ./animewallpapers-1.0.5-x86_64.AppImage
 ```
 
-无 FUSE 时使用 `./animewallpapers-1.0.5-x86_64.AppImage --appimage-extract-and-run`。启动、数据与恢复说明见[使用指南](docs/TRIAL.md#104-双站普通release2026-11-05)及[发行说明](docs/releases/appimage-1.0.4.md)。按用户要求已清理旧版本程序包，不再依赖旧二进制回退；历史源码与文本证据保留。
+无 FUSE 时使用 `./animewallpapers-1.0.5-x86_64.AppImage --appimage-extract-and-run`。启动、数据与恢复说明见[使用指南](docs/TRIAL.md#105-appimage2026-11-05)及[发行说明](docs/releases/appimage-1.0.5.md)。本次保留1.0.4附件作为回退入口；历史源码与文本证据保留。
 
 ## 系统要求与验证边界
 
@@ -57,4 +57,4 @@ Linux x86_64，优先当前 CachyOS／KDE。自带 Electron／Node；系统动�
 
 ## 许可
 
-应用自有代码目前**保留版权，未授予公开复制、修改或再分发许可**，详见[应用许可](docs/APPLICATION_LICENSE.md)。第三方组件与图标适用各自许可证，参见[第三方声明](docs/THIRD_PARTY_NOTICES.md)。当前 Electron 及依赖许可随 AppImage 提供，AppImage 运行时源码另作附件；具体位置见[1.0.4 发行说明](docs/releases/appimage-1.0.4.md)。图片权利属于各自权利人，请遵守源站条款及作品授权。
+应用自有代码目前**保留版权，未授予公开复制、修改或再分发许可**，详见[应用许可](docs/APPLICATION_LICENSE.md)。第三方组件与图标适用各自许可证，参见[第三方声明](docs/THIRD_PARTY_NOTICES.md)。当前 Electron 及依赖许可随 AppImage 提供，AppImage 运行时源码另作附件；具体位置见[1.0.4 发行说明](docs/releases/appimage-1.0.5.md)。图片权利属于各自权利人，请遵守源站条款及作品授权。
