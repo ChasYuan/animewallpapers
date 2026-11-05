@@ -1,9 +1,38 @@
 {
   "schema_version": 1,
-  "as_of": "2026-10-31",
+  "as_of": "2026-11-05",
   "source_of_truth": "STATUS.md",
-  "note": "包身份、材料与已知限制的唯一登记处；TRIAL 与 CHANGELOG 只引用，不各自复述。字段缺失表示未核对，不表示不存在。",
+  "note": "旧products保留原始身份与证据，不保证旧文件仍存在；2026-11-05按用户要求清理旧包／程序副本。当前交付和限制以STATUS及1.0.4发行记录为准。",
   "products": [
+    {
+      "id": "appimage-1.0.4",
+      "kind": "electron-appimage-private-release",
+      "date": "2026-11-05",
+      "version": "1.0.4",
+      "image": {
+        "name": "animewallpapers-1.0.4-x86_64.AppImage",
+        "bytes": 124029432,
+        "sha256": "81fbe7897306a8bf1f5dab37d7077f7a8cb0de458932feb74a82bf6c2f335fa4"
+      },
+      "worker": {
+        "sha256": "1bdbd1f0d3f3e9a5ca64a173f6d1cda13b6662f62582e90eb37eb024e563987b",
+        "bytes": 15459072
+      },
+      "release_url": "https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.4",
+      "source_commit": "9874fd4c0dd55315287a40995721b1bdfac19645",
+      "source_tree": "57b53452009c5b7ab7c1fb1d3bb75ce8e49df2e1",
+      "run": "releases/1.0.4/animewallpapers-1.0.4-x86_64.AppImage",
+      "source": "docs/validation/appimage-1.0.4-2026-11-05.json",
+      "known_gaps": [
+        "新产物普通GUI／实际renderer沙箱与进程／真实钱包重启／CPU/PSS未验",
+        "不自动迁移旧正式数据，不承诺任意降级；故障恢复专项后移"
+      ],
+      "verified": [
+        "完整CI离线检查与普通Release实际worker",
+        "AppImage提取、146文件摘要、布局及实际worker身份",
+        "9个发布附件服务端SHA与本地字节一致"
+      ]
+    },
     {
       "id": "trial-2026-10-26-e",
       "kind": "trial",

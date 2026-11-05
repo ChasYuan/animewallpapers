@@ -1,16 +1,16 @@
 # 当前状态
 
-当前交付动作：按用户2026-11-05明确要求，1.0.4已增加AppImage封装并通过本地提取／摘要／实际worker检查，正在提交及发布到现有私有GitHub仓库。正式入口为`releases/1.0.4/animewallpapers-1.0.4-x86_64.AppImage`；最终附件身份以发布页和随包manifest为准。过往本地release／程序副本与构建缓存将清理，用户数据和历史文本证据保留。当前状态见[发行记录](docs/validation/appimage-1.0.4-2026-11-05.json)。
+1.0.4 已提交并发布到[现有私有仓库](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.4)。正式入口为`releases/1.0.4/animewallpapers-1.0.4-x86_64.AppImage`，本地附件与发布页一致。旧发行包、重复程序副本及缓存已清理，业务数据保留；完整身份与证据见[发行记录](docs/validation/appimage-1.0.4-2026-11-05.json)。
 
 
-更新：2026-11-05。当前本机交付为 **1.0.4 Linux x86_64 双站普通Release目录**，开发分支`codex/1.0.4`。旧正式 **1.0.3 AppImage**及冻结候选独立保留，没有公开发布或替换旧包。
+更新：2026-11-05。当前交付为 **1.0.4 Linux x86_64 双站 AppImage**，开发分支`codex/1.0.4`。源码已提交并同步私有仓库；按用户要求清理旧发行包、重复候选与可重建缓存，业务数据保留。
 
 ## 当前程序
 
-- 普通Release worker：**f25043be**，完整SHA-256 `f25043be483d71de0117684bf6463c37fa3289406f593640b08e572f71668319`，15,634,696字节。debug为**8d6fc87f**；两种完整布局各276项，版本统一1.0.4。
-- 随包目录：`.tools/desktop-packages/animewallpapers-1.0.4-linux-x86_64/`，入口`./animewallpapers`；包含锁定Electron43.8.6，无需全局Electron／Node。146项文件校验和、布局与实际worker身份通过。依赖本机系统动态库，详见包内`native-requirements.txt`，不沿用旧AppImage的Ubuntu基线。
+- 已发布AppImage：124,029,432字节，SHA-256 `81fbe7897306a8bf1f5dab37d7077f7a8cb0de458932feb74a82bf6c2f335fa4`；随包worker **1bdbd1f0**，15,459,072字节，完整摘要见随包manifest。Ubuntu CI与本机构建分开登记。源码普通Release仍为 **f25043be**、debug为 **8d6fc87f**，各276项布局，版本统一1.0.4。
+- AppImage入口：`releases/1.0.4/animewallpapers-1.0.4-x86_64.AppImage`；包含锁定Electron43.8.6，无需全局Electron／Node。提取后146项文件校验、布局与实际worker身份通过。依赖见`native-requirements.txt`，不沿用旧AppImage的Ubuntu验证。本地交付已替换为实际发布附件；本机预检包仅留文本身份，不按版本号混用。
 - 源码入口仍为`bash scripts/run-electron-trial.sh`，debug加`--debug`。源码数据仍在`.tools/electron-d1/`；随包数据在`${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`。不自动导入正式1.0.3或源码试用数据。
-- 两种入口默认开放K普通评分审阅／确认；随包只读用`ANIMEWALLPAPER_K_API_WRITE=0 ./animewallpapers`，源码用`--konachan-read-only`。不扩大真实测试账号／动作授权，不自动提交或重放旧队列。
+- 两种入口默认开放K普通评分审阅／确认；AppImage只读用`ANIMEWALLPAPER_K_API_WRITE=0 ./animewallpapers-1.0.4-x86_64.AppImage`，源码用`--konachan-read-only`。不扩大真实测试账号／动作授权，不自动提交或重放旧队列。
 
 操作、数据与回退见[使用指南](docs/TRIAL.md#104-双站普通release2026-11-05)，完整证据见[本轮记录](docs/validation/desktop-api-runtime-retirement-2026-11-05.json)。
 
@@ -31,7 +31,8 @@
 - 完整离线19组通过，前端类型0错误／0警告；实际默认debug与普通Release各185项桌面JavaScript、7项Python通过，0跳过；受控实际worker合成2项通过。Rust默认779／全特性778项通过，各17忽略、6项既有回环端口沙箱过滤；fmt与严格Clippy通过。退役专属测试随旧实现删除，现行API／安全／资源／存储检查保留。
 - 新包146项校验和、锁定运行时／加密fuse、实际worker身份和无缺失动态库通过。一次布局约11.8ms、无GUI worker身份及停止约17.8ms，仅限该离线探测，不代表首屏／收藏或CPU／PSS。
 - 当前工具无法访问桌面会话；直接Electron运行时检查因沙箱`shutdown EPERM`终止，未禁用沙箱或重复请求。新产物普通GUI、实际renderer沙箱／进程树、真实钱包重启和CPU／PSS仍未新增证据，不能用旧反馈替代。
+- 发布CI完整检查通过：Rust默认785／全特性784，各17忽略、0过滤；fmt／严格Clippy、完整离线19组及普通Release实际worker185项JavaScript＋7项Python通过。9个发布附件大小／SHA均核对，本地已取回相同字节并复验146项payload、布局与实际worker。
 - 用户已将故障恢复专项后移至正式使用后的反馈，不作为本轮代码／出包前置。现有取消、撤权、未知结果先只读核验、文件事务与数据保护保留；未测项目不冒记通过，见[TODO](TODO.md)。
 - 许可证已按当前锁重建：Rust143条／npm73条；2条既有已安装缺独立原文、25条未安装包仅锁证据保留。rolldown通过项目缓存离线验签；Electron许可随包，应用／图标仅沿用本机私有使用范围。
 
-本轮未操作真实账号、未新增源站请求／真实写入、未搬移业务数据，未暂存、提交、推送、合并、打标签或公开发布。源码检查点及实际经过见[维护日志](docs/DEVELOPMENT_LOG.md)。
+本轮未操作真实账号、未新增源站请求／真实写入、未搬移业务数据。已按用户授权提交并同步源码，发布与清理结果见本页发行记录；没有合并main或改变仓库可见性。源码检查点及实际经过见[维护日志](docs/DEVELOPMENT_LOG.md)。
