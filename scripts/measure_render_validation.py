@@ -138,9 +138,9 @@ def run(binary,output,live=False,variant=None,post_id=None,image_format='jpeg',s
         source=Path(__file__).resolve().parent/name;target=sampler/name
         shutil.copy2(source,target);sources[name]=hashlib.sha256(target.read_bytes()).hexdigest()
     implementation={}
-    for name in ('src-tauri/src/resources.rs','src-tauri/src/resources/viewer.rs','src-tauri/src/render_validation.rs',
-                 'src-tauri/src/providers/sample.rs','src/lib/ImageViewer.svelte','src/lib/Preview.svelte','src/lib/viewer.ts',
-                 'src-tauri/Cargo.toml','src-tauri/Cargo.lock'):
+    for name in ('backend/src/resources.rs','backend/src/resources/viewer.rs','backend/src/render_validation.rs',
+                 'backend/src/providers/sample.rs','src/lib/ImageViewer.svelte','src/lib/Preview.svelte','src/lib/viewer.ts',
+                 'backend/Cargo.toml','backend/Cargo.lock'):
         source=Path(__file__).resolve().parents[1]/name;target=output/'implementation'/name
         target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source,target)
         implementation[name]=hashlib.sha256(target.read_bytes()).hexdigest()

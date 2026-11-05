@@ -1,0 +1,144 @@
+{
+  "date": "2026-11-02",
+  "title": "恢复原yande.re主界面与本地动作迁移",
+  "status": "original_ui_reused_local_flows_passed_native_gui_pending",
+  "user_requirement": "沿用原浅蓝紧凑网格和完整产品界面逐项迁移，不以独立简化演示界面替代。",
+  "implementation": {
+    "entry": "src/App.svelte for both runtimes",
+    "removed": "src/DesktopApp.svelte and VITE_DESKTOP UI split",
+    "bridge": "src/lib/desktop.ts; Tauri SDK fallback retained; Electron finite preload action catalog",
+    "local_actions": [
+      "settings, content rating, appearance and cache preferences",
+      "saved searches and default home",
+      "navigation checkpoints and resource reissuance",
+      "local favorites, scoped thumbnails, saved-post reopen and default directory export",
+      "search and view history",
+      "download variant preference",
+      "running worker build identity"
+    ],
+    "live_requests_in_new_entry": false,
+    "implicit_api_fallback": false,
+    "pending": [
+      "dual-site Electron webpage browsing",
+      "account login and persistence",
+      "download submission and lifecycle",
+      "favorite import",
+      "native directory selection, system open and recovery"
+    ]
+  },
+  "checks": {
+    "frontend_tools": {
+      "groups": 19,
+      "type_errors": 0,
+      "type_warnings": 0
+    },
+    "desktop_protocol_host_bridge_and_real_worker": {
+      "passed": 13,
+      "skipped": 0
+    },
+    "rust_default": {
+      "passed": 779,
+      "ignored": 14
+    },
+    "rust_all_features": {
+      "passed": 819,
+      "ignored": 14
+    },
+    "fmt": "passed",
+    "strict_clippy_all_targets_all_features": "passed; existing vendor/glib warnings retained",
+    "ordinary_release": "default features, locked offline passed",
+    "legacy_frontend_build": "passed",
+    "frontend_module_audit": "passed; existing audit tool, frontend-only scope",
+    "same_frontend_bytes_in_both_outputs": true,
+    "ui_reuse": {
+      "frontendReport": ".tools/runtime/frontend-bundle-audit-electron-original-ui-2026-11-02/report.json",
+      "modules": [
+        "src/App.svelte",
+        "src/lib/VirtualGrid.svelte",
+        "src/lib/ImageViewer.svelte",
+        "src/lib/LocalFavorites.svelte",
+        "src/lib/desktop.ts",
+        "src/app.css"
+      ],
+      "originalStylesAndGrid": {
+        "src/app.css": "26de16ad1134c9a3d4167701fc318cebfba061e792092a162b3c60b2b013383c",
+        "src/lib/VirtualGrid.svelte": "b1322df47498c2e065db77491d0bae0897ff989a0623cc6c8505b93f9be78f59"
+      },
+      "simplifiedEntryPresent": false,
+      "scope": "Source/module and artifact checks only; no native rendering or visual acceptance."
+    },
+    "real_worker_local_flow": "original list arguments -> settings/bookmarks/favorites/history -> thumbnail/reopen/export -> navigation reissuance -> restart retains settings, home search and favorites",
+    "live_mode_rejected": "migration_pending without restarting worker",
+    "stale_token_write_rejected": "resource_denied"
+  },
+  "native_gui": {
+    "status": "not_validated",
+    "launch_retried": false,
+    "reason": "previous tool-sandbox sandbox_host_linux EPERM and session_unavailable conditions unchanged",
+    "prior_evidence": "docs/validation/desktop-electron-d1-2026-11-02.json",
+    "sandbox_disabled": false,
+    "permissions_expanded": false,
+    "short_cpu_pss_sample": "not collected",
+    "scope": "Source/component reuse, module graph and pipe tests are not native rendering or entity-input evidence."
+  },
+  "artifacts": {
+    "worker": {
+      "path": ".tools/target/release/desktop-worker",
+      "sha256": "b3201d89c3f7a57578d90077dc2fe9a4cc411c36ceed1f3cbdef5e6ba6e9a3bb",
+      "bytes": 13973528
+    },
+    "frontend": [
+      {
+        "path": ".tools/electron-ui/assets/brand-tile-Dp_dGOaF.png",
+        "sha256": "4a1bf550560a288cc93eca1f53dc01307818909894f692131f87e725f7ec9d74",
+        "bytes": 149524
+      },
+      {
+        "path": ".tools/electron-ui/assets/index-CADCePkm.js",
+        "sha256": "6e5af3694f0b07e881e5d5f7d47672440106ecf09ce0f7f4448e433a95353a33",
+        "bytes": 368500
+      },
+      {
+        "path": ".tools/electron-ui/assets/index-DWZr2TxN.css",
+        "sha256": "63d659a03449b14c71444ff509e8529f0d438489d0260db98bcfa1ff3fdf8604",
+        "bytes": 33054
+      },
+      {
+        "path": ".tools/electron-ui/index.html",
+        "sha256": "598aa0f9974f05a52c5ad3d4a52752e28ec72133c3c07f1560e970ad185da821",
+        "bytes": 474
+      }
+    ],
+    "host": [
+      {
+        "path": "desktop/main.cjs",
+        "sha256": "a05ecd4448b968d7618945f643504c09a5acc8736ad90effd0653d6a4fec7dec"
+      },
+      {
+        "path": "desktop/preload.cjs",
+        "sha256": "5e35843586d68e995604e325f667122a4112dd7f25f33cd231c8942c66f03a4d"
+      },
+      {
+        "path": "desktop/worker.cjs",
+        "sha256": "8673fe7a46c520d1fbf05419abc335b932f9e7e212091e58c8598f3d2f5749a2"
+      }
+    ],
+    "source_snapshot": ".tools/snapshots/2026-11-02-electron-original-ui/"
+  },
+  "data": {
+    "trial": ".tools/electron-d1/",
+    "formal_data_imported": false,
+    "formal_candidates_replaced": false,
+    "source_snapshot_includes_profiles": false
+  },
+  "logs": [
+    ".tools/runtime/electron-original-ui-offline.log",
+    ".tools/runtime/electron-original-ui-rust-default.log",
+    ".tools/runtime/electron-original-ui-rust-all.log",
+    ".tools/runtime/electron-original-ui-clippy.log",
+    ".tools/runtime/electron-original-ui-build.log",
+    ".tools/runtime/electron-original-ui-legacy-build.log",
+    ".tools/runtime/electron-original-ui-audit.log",
+    ".tools/runtime/electron-original-ui-reuse.json"
+  ]
+}

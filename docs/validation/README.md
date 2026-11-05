@@ -3,7 +3,7 @@
 本页由 `scripts/build_validation_index.py` 从 `docs/validation/` 的文件名与元数据生成，**不要手工编辑**。
 按领域分组、日期倒序；每条证据的具体结论、方法与限制在文件内。带日期的时间线原文（含旧维护规则）见 [CHRONOLOGY](CHRONOLOGY.md)。
 
-共 285 份证据：下载与目录 31, 其他 34, 工程、构建与交付 33, 恢复与启动 30, 本地数据 18, 查看、预览与界面 56, 查询、搜索与标签 48, 稳定与性能 23, 账号与同步 12。
+共 368 份证据：下载与目录 31, 其他 57, 工程、构建与交付 92, 恢复与启动 30, 本地数据 18, 查看、预览与界面 56, 查询、搜索与标签 48, 稳定与性能 23, 账号与同步 13。
 
 证据边界：离线／模拟、真实源站、可见桌面与跨平台分别成立；旧报告的“待做”不代表当前状态，当前任务见 [TODO](../../TODO.md)。
 
@@ -11,6 +11,7 @@
 
 | 日期 | 证据 | 类型 |
 | --- | --- | --- |
+| 2026-11-05 | [account-konachan-wallet-2026-11-05.json](account-konachan-wallet-2026-11-05.json) | 结构化证据 |
 | 2026-10-18 | [account-viewer-selection-2026-10-18.json](account-viewer-selection-2026-10-18.json) | 结构化证据 |
 | 2026-10-18 | [account-samples-2026-10-18.json](account-samples-2026-10-18.json) | 结构化证据 |
 | 2026-10-13 | [sync-inspection-ui-2026-10-13.json](sync-inspection-ui-2026-10-13.json) | 结构化证据 |
@@ -264,6 +265,65 @@
 
 | 日期 | 证据 | 类型 |
 | --- | --- | --- |
+| 2026-11-05 | [desktop-dom-executor-retirement-2026-11-05.json](desktop-dom-executor-retirement-2026-11-05.json) | 结构化证据 |
+| 2026-11-05 | [desktop-api-runtime-retirement-2026-11-05.json](desktop-api-runtime-retirement-2026-11-05.json) | 结构化证据 |
+| 2026-11-05 | [desktop-api-only-host-2026-11-05.json](desktop-api-only-host-2026-11-05.json) | 结构化证据 |
+| 2026-11-04 | [desktop-yandere-recovery-trial-2026-11-04.json](desktop-yandere-recovery-trial-2026-11-04.json) | 结构化证据 |
+| 2026-11-04 | [desktop-yandere-daily-closeout-2026-11-04.json](desktop-yandere-daily-closeout-2026-11-04.json) | 结构化证据 |
+| 2026-11-04 | [desktop-session-transport-local-2026-11-04.json](desktop-session-transport-local-2026-11-04.json) | 结构化证据 |
+| 2026-11-04 | [desktop-session-backpressure-2026-11-04.json](desktop-session-backpressure-2026-11-04.json) | 结构化证据 |
+| 2026-11-04 | [desktop-preview-cancellation-2026-11-04.json](desktop-preview-cancellation-2026-11-04.json) | 结构化证据 |
+| 2026-11-04 | [desktop-independent-review-2026-11-04.json](desktop-independent-review-2026-11-04.json) | 结构化证据 |
+| 2026-11-04 | [desktop-independent-closeout-2026-11-04.json](desktop-independent-closeout-2026-11-04.json) | 结构化证据 |
+| 2026-11-03 | [desktop-yandere-wallet-2026-11-03.json](desktop-yandere-wallet-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-yandere-query-api-2026-11-03.json](desktop-yandere-query-api-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-yandere-daily-api-2026-11-03.json](desktop-yandere-daily-api-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-yandere-api-read-2026-11-03.json](desktop-yandere-api-read-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-yandere-account-api-2026-11-03.json](desktop-yandere-account-api-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-vote-submit-2026-11-03.json](desktop-vote-submit-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-viewer-2026-11-03.json](desktop-viewer-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-system-open-2026-11-03.json](desktop-system-open-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-startup-identity-2026-11-03.json](desktop-startup-identity-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-snapshots-2026-11-03.json](desktop-snapshots-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-session-profiles-2026-11-03.json](desktop-session-profiles-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-session-lifecycle-2026-11-03.json](desktop-session-lifecycle-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-session-choice-2026-11-03.json](desktop-session-choice-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-session-api-2026-11-03.json](desktop-session-api-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-session-actions-2026-11-03.json](desktop-session-actions-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-runtime-guard-2026-11-03.json](desktop-runtime-guard-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-recovery-window-2026-11-03.json](desktop-recovery-window-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-recovery-selection-2026-11-03.json](desktop-recovery-selection-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-readback-trial-2026-11-03.json](desktop-readback-trial-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-random-2026-11-03.json](desktop-random-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-profile-2026-11-03.json](desktop-profile-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-persistent-cache-2026-11-03.json](desktop-persistent-cache-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-open-id-fix-2026-11-03.json](desktop-open-id-fix-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-login-security-2026-11-03.json](desktop-login-security-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-login-options-2026-11-03.json](desktop-login-options-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-login-cancel-2026-11-03.json](desktop-login-cancel-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-favorite-transfer-2026-11-03.json](desktop-favorite-transfer-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-favorite-previews-2026-11-03.json](desktop-favorite-previews-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-encrypted-runtime-2026-11-03.json](desktop-encrypted-runtime-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-downloads-2026-11-03.json](desktop-downloads-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-detail-2026-11-03.json](desktop-detail-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-delivery-2026-11-03.json](desktop-delivery-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-compatibility-2026-11-03.json](desktop-compatibility-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-collections-entry-2026-11-03.json](desktop-collections-entry-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-collection-wait-2026-11-03.json](desktop-collection-wait-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-collection-speed-2026-11-03.json](desktop-collection-speed-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-calendar-2026-11-03.json](desktop-calendar-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-account-sync-2026-11-03.json](desktop-account-sync-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-account-score-2026-11-03.json](desktop-account-score-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-account-review-2026-11-03.json](desktop-account-review-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-account-restore-2026-11-03.json](desktop-account-restore-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-account-previews-2026-11-03.json](desktop-account-previews-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-account-mirror-2026-11-03.json](desktop-account-mirror-2026-11-03.json) | 结构化证据 |
+| 2026-11-03 | [desktop-account-login-2026-11-03.json](desktop-account-login-2026-11-03.json) | 结构化证据 |
+| 2026-11-02 | [desktop-webpages-2026-11-02.json](desktop-webpages-2026-11-02.json) | 结构化证据 |
+| 2026-11-02 | [desktop-tags-2026-11-02.json](desktop-tags-2026-11-02.json) | 结构化证据 |
+| 2026-11-02 | [desktop-reopen-2026-11-02.json](desktop-reopen-2026-11-02.json) | 结构化证据 |
+| 2026-11-02 | [desktop-original-ui-2026-11-02.json](desktop-original-ui-2026-11-02.json) | 结构化证据 |
+| 2026-11-02 | [desktop-electron-d1-2026-11-02.json](desktop-electron-d1-2026-11-02.json) | 结构化证据 |
 | 2026-10-31 | [trial-1.0.2-2026-10-31.json](trial-1.0.2-2026-10-31.json) | 结构化证据 |
 | 2026-10-31 | [security-framework-preparation-1.0.3-2026-10-31.json](security-framework-preparation-1.0.3-2026-10-31.json) | 结构化证据 |
 | 2026-10-31 | [linux-kde-titlebar-icon-2026-10-31.json](linux-kde-titlebar-icon-2026-10-31.json) | 结构化证据 |
@@ -302,6 +362,29 @@
 
 | 日期 | 证据 | 类型 |
 | --- | --- | --- |
+| 2026-11-05 | [konachan-vote-scores-preparation-2026-11-05.json](konachan-vote-scores-preparation-2026-11-05.json) | 结构化证据 |
+| 2026-11-05 | [konachan-vote-scope-fix-2026-11-05.json](konachan-vote-scope-fix-2026-11-05.json) | 结构化证据 |
+| 2026-11-05 | [konachan-vote-api-roundtrip-2026-11-05.json](konachan-vote-api-roundtrip-2026-11-05.json) | 结构化证据 |
+| 2026-11-05 | [konachan-vote-api-preparation-2026-11-05.json](konachan-vote-api-preparation-2026-11-05.json) | 结构化证据 |
+| 2026-11-05 | [konachan-product-vote-2026-11-05.json](konachan-product-vote-2026-11-05.json) | 结构化证据 |
+| 2026-11-05 | [konachan-native-host-retirement-2026-11-05.json](konachan-native-host-retirement-2026-11-05.json) | 结构化证据 |
+| 2026-11-05 | [konachan-advanced-query-contract-2026-11-05.json](konachan-advanced-query-contract-2026-11-05.json) | 结构化证据 |
+| 2026-11-05 | [appimage-1.0.4-cleanup-2026-11-05.json](appimage-1.0.4-cleanup-2026-11-05.json) | 结构化证据 |
+| 2026-11-05 | [appimage-1.0.4-2026-11-05.json](appimage-1.0.4-2026-11-05.json) | 结构化证据 |
+| 2026-11-04 | [konachan-public-uploader-api-preparation-2026-11-04.json](konachan-public-uploader-api-preparation-2026-11-04.json) | 结构化证据 |
+| 2026-11-04 | [konachan-public-read-contracts-2026-11-04.json](konachan-public-read-contracts-2026-11-04.json) | 结构化证据 |
+| 2026-11-04 | [konachan-partitioned-api-2026-11-04.json](konachan-partitioned-api-2026-11-04.json) | 结构化证据 |
+| 2026-11-04 | [konachan-main-account-read-2026-11-04.json](konachan-main-account-read-2026-11-04.json) | 结构化证据 |
+| 2026-11-04 | [konachan-jpeg-session-stream-2026-11-04.json](konachan-jpeg-session-stream-2026-11-04.json) | 结构化证据 |
+| 2026-11-04 | [konachan-exact-tag-api-preparation-2026-11-04.json](konachan-exact-tag-api-preparation-2026-11-04.json) | 结构化证据 |
+| 2026-11-04 | [konachan-download-challenge-2026-11-04.json](konachan-download-challenge-2026-11-04.json) | 结构化证据 |
+| 2026-11-04 | [konachan-api-typed-metadata-2026-11-04.json](konachan-api-typed-metadata-2026-11-04.json) | 结构化证据 |
+| 2026-11-04 | [konachan-api-query-validation-2026-11-04.json](konachan-api-query-validation-2026-11-04.json) | 结构化证据 |
+| 2026-11-04 | [konachan-api-production-read-2026-11-04.json](konachan-api-production-read-2026-11-04.json) | 结构化证据 |
+| 2026-11-04 | [konachan-api-authorization-2026-11-04.json](konachan-api-authorization-2026-11-04.json) | 结构化证据 |
+| 2026-11-04 | [konachan-account-api-contract-2026-11-04.json](konachan-account-api-contract-2026-11-04.json) | 结构化证据 |
+| 2026-11-03 | [ci-environment-2026-11-03.json](ci-environment-2026-11-03.json) | 结构化证据 |
+| 2026-11-02 | [konachan-features-account-2026-11-02.json](konachan-features-account-2026-11-02.json) | 结构化证据 |
 | 2026-11-01 | [konachan-webpage-2026-11-01.json](konachan-webpage-2026-11-01.json) | 结构化证据 |
 | 2026-11-01 | [konachan-visible-page-2026-11-01.json](konachan-visible-page-2026-11-01.json) | 结构化证据 |
 | 2026-11-01 | [konachan-session-retain-2026-11-01.json](konachan-session-retain-2026-11-01.json) | 结构化证据 |

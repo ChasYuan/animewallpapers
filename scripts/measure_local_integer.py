@@ -52,7 +52,7 @@ def run(binary,output):
     desktop=require_unlocked_desktop();output.mkdir(mode=0o700,exist_ok=False)
     fixed=output/'anime-wallpaper-smoke';shutil.copy2(binary,fixed)
     sources={}
-    for name in ('scripts/measure_local_integer.py','scripts/webview-local-integer.js','src-tauri/src/lib.rs','src-tauri/src/storage.rs','src-tauri/src/storage/favorites.rs','src-tauri/src/storage/import.rs','src-tauri/src/storage/ipc_integer.rs','src-tauri/src/storage/export.rs','src/lib/LocalFavorites.svelte','src/lib/favorite-import.ts','src/lib/SavedPostViewer.svelte','src/lib/local-integer.ts','src/lib/contracts.ts','src/lib/text.ts','scripts/local-integer.test.ts'):
+    for name in ('scripts/measure_local_integer.py','scripts/webview-local-integer.js','backend/src/lib.rs','backend/src/storage.rs','backend/src/storage/favorites.rs','backend/src/storage/import.rs','backend/src/storage/ipc_integer.rs','backend/src/storage/export.rs','src/lib/LocalFavorites.svelte','src/lib/favorite-import.ts','src/lib/SavedPostViewer.svelte','src/lib/local-integer.ts','src/lib/contracts.ts','src/lib/text.ts','scripts/local-integer.test.ts'):
         target=output/'sources'/name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(name,target);sources[name]=sha(target)
     env=dict(os.environ,GDK_BACKEND='x11',WEBKIT_DISABLE_DMABUF_RENDERER='1')
     for key,name in [('XDG_DATA_HOME','data'),('XDG_CONFIG_HOME','config'),('XDG_CACHE_HOME','cache')]:

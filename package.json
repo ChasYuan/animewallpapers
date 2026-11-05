@@ -1,6 +1,6 @@
 {
   "name": "anime-wallpaper",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "type": "module",
   "packageManager": "npm@12.2.0",
@@ -9,10 +9,13 @@
     "npm": "12.2.0"
   },
   "scripts": {
+    "build:desktop": "python3 scripts/build_desktop.py --profile release",
+    "build:desktop:debug": "python3 scripts/build_desktop.py --profile debug",
+    "test:desktop-delivery": "node scripts/desktop-delivery.test.cjs && python3 scripts/desktop_delivery_test.py",
+    "test:desktop": "node scripts/session-api.test.cjs && node scripts/frame-api.test.cjs && node scripts/frame-jpeg.test.cjs && node scripts/konachan-api-body.test.cjs && node scripts/desktop-session.test.cjs && node scripts/desktop-worker.test.cjs && node scripts/desktop-webpages.test.cjs && python3 scripts/konachan_account_probe_test.py",
     "check:offline": "node scripts/check-offline.mjs",
     "test:workflow": "node scripts/check-offline.test.mjs",
-    "test:appimage": "python3 scripts/appimage/test_packaging.py",
-    "test:konachan-host": "python3 scripts/konachan_native_host_trial_test.py && node scripts/konachan-native-host.test.mjs",
+    "test:appimage": "python3 scripts/appimage/test_packaging.py && python3 scripts/appimage_release_test.py",
     "test:settings": "node scripts/settings-persistence.test.ts",
     "test:account-check": "node scripts/account-check.test.ts && node scripts/account-continuation.test.ts && node scripts/account-vote.test.ts && node scripts/sync-integer.test.ts && node scripts/framework.test.ts",
     "test:downloads": "node scripts/downloads.test.ts && node scripts/download-integer.test.ts",
@@ -31,18 +34,15 @@
     "dev": "vite --host 127.0.0.1",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "build": "vite build",
-    "tauri": "bash scripts/project-env.sh tauri",
     "rust": "bash scripts/project-env.sh cargo"
   },
   "dependencies": {
-    "@tauri-apps/api": "2.12.2",
     "svelte": "5.57.2"
   },
   "devDependencies": {
     "@types/node": "26.6.5",
     "svelte-check": "4.7.6",
     "@sveltejs/vite-plugin-svelte": "7.3.1",
-    "@tauri-apps/cli": "2.12.1",
     "typescript": "6.0.3",
     "vite": "8.3.4"
   }

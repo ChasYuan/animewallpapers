@@ -1,0 +1,97 @@
+{
+  "date": "2026-11-03",
+  "scope": "收藏超过一分钟：真实隔离执行等待、已确认广告iframe与重复导航",
+  "user_feedback": [
+    "上一轮能正常读到收藏，但读取超过1分钟。",
+    "用户确认“停止读取”可以暂停；取消恢复该路径保留为通过，未确认立即重试或完整分页。"
+  ],
+  "investigation": {
+    "trigger": "原生探针收到dom-ready后，实际executeJavaScriptInIsolatedWorld仍等待未结束的子框架，返回超时；这解释上一轮只改dom-ready仍不能保证消除慢等待。",
+    "observed_frame": {
+      "origin": "https://delivery.2d.net.co",
+      "path": "/www/delivery/afr.php",
+      "resourceType": "subFrame",
+      "basis": "本轮普通GUI进程日志多次显示该独立子框架加载失败；原DOM提取与固定业务控件不使用其内容。仅记录脱敏host/path，不保存查询。"
+    },
+    "native_control": {
+      "method": "同版43.8.6、实际WebpageRoles／snapshot／BrowserWindow。内存Session将全部HTTPS拦截为本地合成响应，无源站或真实账号。唯一对照为已确认广告iframe是否放行，其他代码相同。",
+      "allow_fixture": [
+        {
+          "site": "yandere",
+          "outcome": "timeout",
+          "elapsedMs": 1003
+        },
+        {
+          "site": "konachan",
+          "outcome": "timeout",
+          "elapsedMs": 1002
+        }
+      ],
+      "production_rule": [
+        {
+          "site": "yandere",
+          "outcome": "ready",
+          "elapsedMs": 126,
+          "domReadyToReplyMs": 10
+        },
+        {
+          "site": "konachan",
+          "outcome": "ready",
+          "elapsedMs": 30,
+          "domReadyToReplyMs": 6
+        }
+      ],
+      "limit": "只证明本机合成阻塞与恢复，不代表真实收藏耗时。"
+    },
+    "counts": "真实默认worker＋合成网页通过：每批48项从12次导航减至10次；两站每页前后身份与首尾评分仍在，收尾身份不符撤权、重连后镜像保留。"
+  },
+  "changes": [
+    "仅取消精确广告host/path的subFrame，不扩大到验证码、本站、媒体、脚本或其他第三方；隔离执行接口、沙箱及网页业务路线不变。",
+    "正文就绪事件直接唤醒等待，不再睡满每次500ms轮询。",
+    "每页已完成前后身份与首尾详情评分校验后，不再紧接着追加同一身份主页请求；旧API评分锚点保留。",
+    "本次命令可选ANIMEWALLPAPER_DESKTOP_TIMINGS=1，最多64条有限计时，区分排队、总耗时、正文就绪与隔离DOM等待，不输出URL、查询、图片ID、账号或正文，默认关闭。"
+  ],
+  "checks": {
+    "frontend": "完整前端13组通过，含类型检查。",
+    "rust_default": {
+      "passed": 809,
+      "failed": 0,
+      "ignored": 16
+    },
+    "rust_all_features": {
+      "passed": 849,
+      "failed": 0,
+      "ignored": 16
+    },
+    "fmt_clippy": "fmt --check及all-targets/all-features严格Clippy通过；既有vendor glib 34条依赖生命周期警告。",
+    "webpage_roles": "34项通过，包括500ms轮询负对照、计时默认关闭／64条／隐私字段边界和窄范围frame取消。",
+    "tools": "完整工具7组通过；与前端13组合计20组。含40项会话／86项真实worker及宿主／34项网页角色，共160项桌面测试，0失败／跳过。",
+    "debug_build": "默认debug worker＋同版前端及375项清单通过。",
+    "release": "普通Release构建成功，375项清单／worker摘要核验通过；为本次真实耗时复验触发。",
+    "launch": "已通过审批启动最新普通Release，PTY进程持续存活，项目profile实例锁确认PID 54910；本次启用有限分类计时。用户要求重开窗口已处理，真实速度反馈待验。"
+  },
+  "build_environment": "仅本轮命令CARGO_BUILD_JOBS=2，降低并行链接内存压力；未清缓存、安装依赖或改系统配置。",
+  "limits": [
+    "修复后真实收藏耗时尚未复验，仍可能受到必要网页导航、源站和其他资源加载影响；不承诺目标时间。",
+    "不直接请求业务API、导出Cookie或开放持久会话；无真实写回。",
+    "不泛化阻断广告域／第三方；若仍慢，先使用本次有限分类计时定位，不盲目扩大过滤。",
+    "本轮未提交、推送或替换旧正式包／冻结候选。"
+  ],
+  "official_sources": [
+    "https://www.electronjs.org/docs/latest/api/web-contents#contentsexecutejavascriptcode-usergesture",
+    "https://www.electronjs.org/docs/latest/api/web-contents#contentsexecutejavascriptinisolatedworldworldid-scripts-usergesture",
+    "https://www.electronjs.org/docs/latest/api/web-request#webrequestonbeforerequestfilter-listener"
+  ],
+  "checkpoint": ".tools/snapshots/2026-11-03-desktop-collection-speed-ready",
+  "identities": {
+    "desktop/webpages.cjs": "8322f5ba03c055fdfc30e7e5ca991b5f09a0f4377312ec57003b7f6d936f6c17",
+    "desktop/main.cjs": "d64d2605cc542649648e9ff9f2dd762e9617e9046d375bc08a3b259341deb50f",
+    "backend/src/site_access/browser_role.cjs": "1c161144fac10373d96ee95a3e5728d180b156b4571a764a21500b16fc42268f",
+    "backend/src/providers/account_read/continuation.rs": "5380d4628be9b0aeb74a2a5f2cf0b10d570200459488c521179b39a527d2103d",
+    "scripts/desktop-webpages.test.cjs": "ade38cbb53cb8ee430d76e0537a6d4477ba33597cda4b0bdeaf90a1f1befb981",
+    "scripts/desktop-worker.test.cjs": "e7cba8a210192c071b90a41e6f011fc7599d3b673b360f183d5e3bd03a512b4c",
+    ".tools/desktop-build-release.json": "908c9a03a71c7403c32e192ff4f4ad55623997004fe8dbd0a1d8f0ccb3f9ca27",
+    ".tools/target/release/desktop-worker": "9179a44a8c7a88bd5c05739b12c36c191c8d88ff1ee30ab731104df43ca45c7d"
+  },
+  "qa_artifacts": ".tools/collection-ui-probe/native-event.cjs保存离线原生对照脚本；临时profile已清理，无真实凭据。"
+}

@@ -37,7 +37,7 @@ def original_variant(body):
 
 def verify(project, archive=None):
     project = project.resolve(strict=True)
-    parent = project / 'src-tauri/vendor'
+    parent = project / 'backend/vendor'
     root = parent / 'glib'
     if parent.is_symlink() or root.is_symlink() or root.resolve(strict=True) != root:
         raise ValueError('vendor_unsafe_root')
@@ -97,7 +97,7 @@ def verified_package(project, package):
     """仅接受已校验的唯一已知本地补丁，不将任意path依赖当作公开注册表包。"""
     if package.get('source') is not None or (package['name'], package['version']) != ('glib', '0.18.5'):
         raise ValueError('vendor_package_unrecognized')
-    if Path(package['manifest_path']) != project.resolve() / 'src-tauri/vendor/glib/Cargo.toml':
+    if Path(package['manifest_path']) != project.resolve() / 'backend/vendor/glib/Cargo.toml':
         raise ValueError('vendor_manifest_unrecognized')
     return verify(project)
 

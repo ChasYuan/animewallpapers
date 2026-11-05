@@ -1,0 +1,115 @@
+{
+  "date": "2026-11-03",
+  "title": "记住选择与启动恢复绑定按站Session模式及账号操作代次",
+  "scope": "D3明确记住/仅本次登录、退出与启动恢复的会话切换源码；生产安全门控仍仅内存，不作为真实持久登录/钱包/profile保护验收",
+  "implementation": [
+    "按站默认memory，即使宿主安全资格可用，也不自动持久化匿名浏览。AccountRecovery剥离UI记住选项，经内部prepare回调登记本站当前代次和login/logout/restore意图；模式、路径与恢复ID不进入主UI/Rust登录命令。",
+    "Rust内部固定账号网页请求新增可选generation；登录清理/登录主页、退出清理与启动restore携带原账号代次，回执须匹配。普通列表、详情、标签及后台identity用途不能携带它。主UI DTO不变，未知模式/profile/期望ID参数拒绝。",
+    "登录/退出复用原Rust协调器先撤销许可，再由本站网页队列取消旧请求、回收窗口并持久记录cleanup_pending；清理本站内存与已有持久Session，核对当前意图后切换，成功才写revoked解除阻断。旧请求/回执不能切换新会话，清理失败或迟到旧动作保持阻断，显式重试。",
+    "仅本次登录和显式退出选择memory；明确记住且安全资格满足才选择固定本站persistent目录。另一站不清、不阻塞。存在旧持久目录但安全资格不足时拒绝打开及清理，不假称已退出；链接/权限/目录身份沿原边界拒绝，不改已有文件权限。",
+    "启动恢复仅对已保存稳定ID且安全资格满足的站点登记restore意图，选择persistent并沿原Rust读取官网身份；不执行登录清理，不因失败清profile或重放评分。恢复窗口继续强制内存、禁止继承绑定。",
+    "保存账号绑定前flushStorageData并等待cookies.flushStore，有5秒上限；失败/超时/期间取消不写迟到绑定，沿原撤权/取消恢复。清理持久状态后也等待存储写入回执；不读取、导出Cookie或手改Cookie寿命，不将回执当作掉电保证。",
+    "共用configureSession在Session第一次打开即禁止请求/权限/下载，包括只为清理打开的旧持久profile；窗口创建后仅放行当前启用模式。切换后旧Session仍禁止请求，旧候选继续使用同一网页安全边界。"
+  ],
+  "automated_cases": [
+    "临时目录与Session替身：安全资格可用仍默认内存、不建持久目录；明确选择/退出/重开只读恢复/仅本次切回内存；清理两种状态、弱资格不打开旧磁盘状态；旧动作清理等待时被退出取代，不启用持久Session，另一站仍可浏览。",
+    "写入时序：保存绑定等待Cookie存储回执；写入失败/期间取消不保存绑定；受控时钟验证5秒超时、迟到完成不改变已返回结果。缺失/不匹配generation及跨用途/任意mode参数拒绝。",
+    "新增真实Rust worker+WebpageRoles+SessionProfiles+临时文件系统+合成Electron Session/DOM完整管道，覆盖双站记住、关闭worker后重开仅两次只读恢复、仅本次登录清绑定并切内存、退出及另一站身份保留。该管道没有真实浏览器Cookie，不能证明真实会话跨进程持久化。",
+    "Rust定向测试：固定账号清理请求携带代次，缺失/错误代次回执拒绝，匹配才完成；无效代次拒绝。既有取消、未知评分、恢复及双站隔离继续回归。",
+    "启动回调晚于显式账号动作时，不再发起旧绑定恢复或覆盖当前状态。"
+  ],
+  "checks": {
+    "frontend_tools": {
+      "result": "完整20组分步通过：19组前端/工具检查（含svelte-check 0 errors / 0 warnings）与新默认debug worker构建后单独执行的test:desktop；没有跳过测试组。",
+      "log": ".tools/desktop-session-choice-offline.log",
+      "desktop_log": ".tools/desktop-session-choice-desktop.log"
+    },
+    "rust_default": {
+      "result": "809通过，0失败，16忽略。",
+      "log": ".tools/desktop-session-choice-rust-default.log"
+    },
+    "rust_all_features": {
+      "result": "849通过，0失败，16忽略。",
+      "log": ".tools/desktop-session-choice-rust-all.log"
+    },
+    "clippy": {
+      "result": "all-targets/all-features严格Clippy通过，fmt --check通过；依赖vendor glib仍有既有34条生命周期警告，未修改第三方代码。",
+      "log": ".tools/desktop-session-choice-clippy.log"
+    },
+    "desktop": {
+      "result": "40项会话/目录/运行时、84项真实worker/宿主、31项网页角色，共155项通过，0失败/跳过。含新增真实Rust worker+合成Electron Session/DOM完整模式切换管道。",
+      "log": ".tools/desktop-session-choice-desktop.log"
+    },
+    "debug_build": {
+      "result": "默认特性debug worker、原Svelte及375项构建清单通过；在全特性回归后重建默认worker，避免混用测试特性。非普通Release或GUI验收。",
+      "log": ".tools/desktop-session-choice-build.log"
+    },
+    "docs": {
+      "result": "新增链接存在、验证索引一致、git diff --check通过；debug清单与源码快照另行核验。"
+    }
+  },
+  "limits": [
+    "sessionSecurity生产逻辑未改：当前运行时/钱包/profile实际条件仍只返回memory，记住选项禁用；没有通过环境变量或UI解锁持久路径。模式切换在安全资格替身下验证，没有向现有profile写浏览器凭据。",
+    "未启动真实Electron、登录网站、使用真实账号、调用钱包或读取Cookie/profile正文。真实钱包可用性、Cookie实际加密、profile完整落盘保护、网站自身Cookie寿命、正常/异常重启及普通GUI仍待验；不把替身和源码通过当作有效登录已保存。",
+    "浏览器写入API回执不证明掉电持久性；超时不强制取消Chromium内部IO，迟到完成不再保存账号绑定。清理失败保持持久阻断，并等待显式重试。",
+    "既有EPERM/session_unavailable条件未变，未关闭沙箱或重复受限启动；不追加长期采样。",
+    "无依赖/数据库迁移、普通Release、真实源站请求或写入、宿主配置、提交或推送；旧正式包/随包候选/用户数据保留。"
+  ],
+  "official_sources": [
+    {
+      "url": "https://raw.githubusercontent.com/electron/electron/v43.8.6/docs/api/session.md",
+      "basis": "固定版本Session路径/隔离、clearStorageData、closeAllConnections与flushStorageData语义；本轮在线核对。"
+    },
+    {
+      "url": "https://www.electronjs.org/docs/latest/api/cookies#cookiesflushstore",
+      "basis": "Cookie存储写入不会逐次立即落盘，flushStore返回完成Promise；本轮在线核对，不修改或导出Cookie。"
+    }
+  ],
+  "checkpoint": ".tools/snapshots/2026-11-03-desktop-session-choice",
+  "identities": {
+    "desktop/account-recovery.cjs": {
+      "bytes": 8155,
+      "sha256": "e3d11a7115e1ed9598c6e74e594fb9902cc9a2c7ecf62714b06ca8d473311758"
+    },
+    "desktop/main.cjs": {
+      "bytes": 11361,
+      "sha256": "16c4a9ab38e5362ccff0706a6b5d4af7f94facc477b23c638f93f754e4354a76"
+    },
+    "desktop/profile.cjs": {
+      "bytes": 3119,
+      "sha256": "20ddc7ce449b16545f5517da5960e2ee5d127f569381354d8544b91aa4893c3c"
+    },
+    "desktop/session-profiles.cjs": {
+      "bytes": 3808,
+      "sha256": "d5714f7bca2c9a59624ac15ca696660259fa311b286f976f875936185d857249"
+    },
+    "desktop/webpages.cjs": {
+      "bytes": 17284,
+      "sha256": "b653379a580f86e2027a1f2e4b288f8d4506cc8e83e71ad47f95e3e601c2da8a"
+    },
+    "backend/src/desktop.rs": {
+      "bytes": 74949,
+      "sha256": "d5c625d8db82c5fb7389345cdb6f14d1957f7cb426bd1028e6cbed85b3f13e5a"
+    },
+    "backend/src/desktop/webpages.rs": {
+      "bytes": 21005,
+      "sha256": "f853d6887369689e820c3dd64129348ebf14736c60e53a2026d01d67c7fa1ddf"
+    },
+    "backend/src/site_access/browser_role.cjs": {
+      "bytes": 6443,
+      "sha256": "21103f711ca91857cc2f66f970bc71887da6a381f3dee7b68629f431cb12875a"
+    },
+    "scripts/desktop-session.test.cjs": {
+      "bytes": 45910,
+      "sha256": "549ba312454dec3c1daf84390bf891a227f0eca5a2137992632e01627115db6e"
+    },
+    "scripts/desktop-webpages.test.cjs": {
+      "bytes": 39676,
+      "sha256": "826836a8047f1e88da83b851d4afeaa83c0bd4073a2ac9028a3463281273ea07"
+    },
+    "scripts/desktop-worker.test.cjs": {
+      "bytes": 188088,
+      "sha256": "4d564bc2c1ddfb6101769d76e45b7845d209fa58e6bd595377c08b9cf961397d"
+    }
+  }
+}

@@ -1,5 +1,11 @@
 # 第三方依赖声明
 
+## 当前1.0.4普通Release（2026-11-05）
+
+当前Electron＋Rust worker已退出Tauri／WebKit／GTK／dom_query及其专属依赖，Linux Cargo闭包143条、npm锁73条。许可原文已随新锁重新生成；rolldown来源／发布证明使用既有项目专属TUF缓存离线重新验签并保存新回执，没有联网或修改共享工具。原文覆盖188条本地、1条上游补充；2条既有已安装缺独立原文、25条未安装包仅锁证据继续明确保留。
+
+新worker不再链接项目内glib补丁或MPL解析器；当前随包源码材料按清单说明没有该类依赖，旧包的MPL／glib源码补充与许可原件独立保留。Electron原档案LICENSE／Chromium声明仍随运行时保留，系统动态库只记录、不复制。当前为本机私有普通Release，应用及图标许可范围不扩大；下方AppImage与较早日期段落保留对应历史产物范围。
+
 ## AppImage 1.0.1 的范围
 
 本版本采用 Ubuntu 22.04 构建基线与 GTK 3.24.52 的 `tracker3=false` 配置，独立核对最终 AppDir；不复用下文所述 CachyOS 系统运行库清单。TinySPARQL 的历史声明冲突没有被重新解释：发行方案通过不包含该库及其 Tracker 适配器避开这条依赖链。最终交付事实、哈希与通过的检查以 `releases/1.0.1/manifest.json` 和随包审计为准。
@@ -24,7 +30,7 @@
 
 2026-10-19补充selectors0.38.0：安装源码与[固定提交的声明](https://github.com/servo/stylo/blob/572ecba2d1600e7c3d490586692a209faf703baa/selectors/lib.rs)逐字节一致，明确引用MPL2.0官方正文；已归档[原声明](licenses/upstream/selectors-0.38.0-lib.rs.txt)及[Mozilla原文](licenses/upstream/mozilla-MPL-2.0.txt)，正文也收入随包许可合集。该包对应源码可从[固定上游目录](https://github.com/servo/stylo/tree/572ecba2d1600e7c3d490586692a209faf703baa/selectors)与crates.io的selectors0.38.0包取得；此处提供来源与原文，不表示全部发行义务已经完成。其余已安装缺原文为is-reference3.0.3与locate-character3.0.0，当前完整状态以[归档索引](DEPENDENCY_LICENSE_TEXTS.md)为准。
 
-2026-10-16安全整改：rustls锁定0.23.46，原许可归档随当前清单更新。GTK3使用的glib0.18.5以[项目内副本](../src-tauri/vendor/README.md)回移上游RUSTSEC-2024-0429两行修复；保留原MIT [LICENSE](../src-tauri/vendor/glib/LICENSE)与[COPYRIGHT](../src-tauri/vendor/glib/COPYRIGHT)，来源／改动清单和离线核对随仓库维护。此项不改变其余依赖的许可选择。
+2026-10-16安全整改：rustls锁定0.23.46，原许可归档随当前清单更新。GTK3使用的glib0.18.5以[项目内副本](../backend/vendor/README.md)回移上游RUSTSEC-2024-0429两行修复；保留原MIT [LICENSE](../backend/vendor/glib/LICENSE)与[COPYRIGHT](../backend/vendor/glib/COPYRIGHT)，来源／改动清单和离线核对随仓库维护。此项不改变其余依赖的许可选择。
 
 2026-10-12预览保存交付新增的直接／传递依赖。选择下表所列许可，原声明全文保留；不代表已有全部依赖的发行许可审视已完成。
 
@@ -45,6 +51,10 @@
 
 隔离GTK的目录选择／取消／默认恢复／重启导出补验通过；项目子进程补入已有GTK模块搜索路径后，两项KDE模块初始化、原6条提示消失，没有改变正式启动器。动态加载引入的kde-gtk-config6.8.1-1.1另列范围：两个安装模块与缓存发行包原字节一致；[KDE官方6.8.1发布摘要](https://kde.org/info/sources/source-plasma-6.8.1/)校验相符的源码中，两模块的reloader.c均声明GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL，安装包却声明LGPL-2.0-or-later。原文与构建目标一并保留，不据包概述覆盖逐文件声明，不声称重现了下游精确构建或判断最终应用许可；无联系维护者、模块打包、正式采用或宿主变更。原静态28项缺口口径不变，此新增动态模块审视另记[同一证据](validation/native-license-scope-2026-10-28.json)。
 
+## 2026-11-03 Electron独立候选材料
+
+本轮根据当前Cargo.lock重新生成339条Rust、86条npm依赖声明及425条原文索引；锁摘要、元数据和补充原文重新绑定。现有rolldown来源证明指向旧锁文件，本轮使用项目专属Sigstore缓存重新验证来源／发布签名，将新回执单独归档，旧回执保留未改。原文覆盖380条本地、8条匹配上游补充、2条已安装缺独立原文和35条未安装；没有将缺项改为通过。候选目录携带当前许可合集、补充原文及必要MPL／glib补丁源码，Electron原档案的LICENSE／Chromium声明随运行时保留；系统动态库仅记录依赖，不从宿主复制。图标及应用自有代码仍限现有本机个人／私有使用授权，不创建公开发行。实际材料和限制见[交付记录](validation/desktop-delivery-2026-11-03.json)。
+
 ## 1.0.2 用户指定的图标素材
 
-Linux 标题栏、应用页眉和页签统一采用仓库 store tile（早期试用页眉曾用 store hero），来源与授权边界见 [图标记录](../src-tauri/icons/README.md)。这些作品未附独立再分发许可，不适用旧 favicon 的 ISC 声明；公开发行前需另行确认素材授权。后续拟随包的 Secret Service 助手为 Ubuntu `libsecret-tools 0.20.5-2`，其版权原文和对应 libsecret 源包在后续打包时随发行材料提供。
+Linux 标题栏、应用页眉和页签统一采用仓库 store tile（早期试用页眉曾用 store hero），来源与授权边界见 [图标记录](../backend/icons/README.md)。这些作品未附独立再分发许可，不适用旧 favicon 的 ISC 声明；公开发行前需另行确认素材授权。后续拟随包的 Secret Service 助手为 Ubuntu `libsecret-tools 0.20.5-2`，其版权原文和对应 libsecret 源包在后续打包时随发行材料提供。

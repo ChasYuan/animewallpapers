@@ -1,5 +1,7 @@
 # AppImage 构建
 
+以下Tauri／GTK容器流程仅用于旧1.0.1–1.0.3源码检查点重现，不能用于当前1.0.4。当前统一目录交付使用`npm run build:desktop`及`scripts/package_desktop.py`，见[开发指南](../../docs/DEVELOPMENT.md)。保留这些工具供旧包审计，不恢复已退役外壳。
+
 正式产物进入 `releases/<版本>/`；构建、验证和源码下载仅使用 `.tools/appimage-build/`。两个 Containerfile 分别锁定 Ubuntu 22.04 与 Alpine 3.21 基础镜像摘要，不安装或替换宿主 GTK、glibc、FUSE 或系统编译工具。
 
 `podman.sh` 把 rootless Podman 的镜像存储、运行目录和临时目录限定在项目内。首次构建需要允许容器网络下载；应用编译、测试使用已有 Rust/npm 缓存和 `--network=none`。运行测试必须使用 `--userns=keep-id`，不能以容器 root 运行目录写权限测试。

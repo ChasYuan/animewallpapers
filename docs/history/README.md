@@ -2,6 +2,10 @@
 
 这些文件保存重大文档整理前已有入口的全文，供查证旧决定、逐轮经过、命令和历史验收要求；它们不作为当前执行清单。当前入口为[README](../../README.md)、[STATUS](../../STATUS.md)、[TODO](../../TODO.md)、[开发日志](../DEVELOPMENT_LOG.md)与[验证索引](../validation/README.md)。
 
+## 2026-11-04 交付状态与开发规范审视
+
+将当前状态与待办从逐轮经过中分离，开发指南改为优先Electron入口，规则移除重复进展和安装／检查细则。整理前工作区全文保留：[STATUS](2026-11-04-review/STATUS.md.before-review.md.txt)、[TODO](2026-11-04-review/TODO.md.before-review.md.txt)、[AGENTS](2026-11-04-review/AGENTS.md.before-review.md.txt)、[开发指南](2026-11-04-review/docs__DEVELOPMENT.md.before-review.md.txt)，字节数与摘要见[清单](2026-11-04-review/manifest.json)。历史相对链接仅供追溯；程序、用户数据及原始验证记录未改变。
+
 ## 2026-11-01 Konachan优先级与文档整理
 
 用户确认接受现有5分钟采样，保留Tauri主界面／yande.re与Konachan Electron角色，暂不迁移，优先补齐Konachan功能和正式交付。当前任务统一到TODO，规范与路标引用其完成条件；STATUS和TRIAL突出当前程序，不并列多个“最新候选”。

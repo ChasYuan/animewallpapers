@@ -1,0 +1,173 @@
+{
+  "date": "2026-11-02",
+  "title": "D2统一Electron双站网页列表首片",
+  "status": "implemented_offline_and_public_dom_replay_passed_native_gui_pending",
+  "implementation": {
+    "ui": "同一src/App.svelte、原浅蓝紧凑布局与VirtualGrid；生产入口默认网页实时列表",
+    "scope": "双站列表读取、分页、换站、取消与重试；原本地动作保留",
+    "roles": "同一Electron进程体系内按站实例化隔离内存session；共享browser_role窗口安全和DOM提取",
+    "transport": "Rust反向请求固定本站列表URL；DOM经有限私有管道回传，由原解析器及列表生命周期处理",
+    "business_api_fallback": false,
+    "cookie_export": false,
+    "persistent_login": false,
+    "remote_preload": false,
+    "ordinary_reply_overflow": "返回有限response_too_large错误，不因业务回执超限直接结束进程",
+    "legacy_retention": "旧Tauri/API及独立K宿主仅供尚未替代的候选；完成替代验收且无生产调用后退役"
+  },
+  "limits": {
+    "ordinary_request_bytes": 16384,
+    "private_dom_message_bytes": 4194304,
+    "dom_bytes": 2097152,
+    "dom_characters": 500000,
+    "event_queue": 8,
+    "rust_pending_dom": 2,
+    "per_site_navigation": 1,
+    "per_site_queued": 1,
+    "role_global_requests": 4,
+    "ordinary_slots": 16,
+    "ordinary_normal_slots": 12,
+    "private_completion_ack": false,
+    "timeout_seconds": {
+      "role": 300,
+      "rust_dom": 305,
+      "rust_live_list": 315,
+      "parent_live_list": 320
+    }
+  },
+  "checks": {
+    "frontend_tools_groups": 19,
+    "type_errors": 0,
+    "type_warnings": 0,
+    "desktop_worker_tests": 18,
+    "desktop_role_tests": 5,
+    "desktop_skipped": 0,
+    "legacy_k_host_node_tests": 20,
+    "legacy_k_host_python": "passed",
+    "rust_default": {
+      "passed": 782,
+      "ignored": 14
+    },
+    "rust_all_features": {
+      "passed": 822,
+      "ignored": 14
+    },
+    "rust_full_scope": "完整回归在最后的超预算回执保护前完成；最终代码补跑desktop模块5项及真实管道测试，未宣称重跑完整823项",
+    "final_rust_desktop_focused_passed": 5,
+    "fmt": "passed",
+    "strict_clippy_all_targets_all_features": "passed; existing vendor/glib warnings retained",
+    "ordinary_release": "passed; default features, locked offline",
+    "legacy_frontend_build": "passed",
+    "same_frontend_bytes_in_both_outputs": true,
+    "frontend_module_audit": ".tools/runtime/frontend-bundle-audit-desktop-webpages-2026-11-02/report.json"
+  },
+  "public_dom_observation": {
+    "method": "工具浏览器只读真实部署DOM；不是应用Electron会话／GUI验收",
+    "pages": [
+      {
+        "url": "https://yande.re/post?limit=1&tags=rating%3Asafe",
+        "post_id": 1271964,
+        "next_href": "/post?limit=1&page=2&tags=rating%3Asafe"
+      },
+      {
+        "url": "https://yande.re/post?limit=1&page=2&tags=rating%3Asafe",
+        "post_id": 1271871,
+        "next_href": "/post?limit=1&page=3&tags=rating%3Asafe"
+      },
+      {
+        "url": "https://konachan.com/post?page=1&limit=1&tags=rating%3Asafe",
+        "post_id": 410208,
+        "next_href": "/post?limit=1&page=2&tags=rating%3Asafe"
+      }
+    ],
+    "fixture_scope": "最小脱敏DOM投影，保留公开帖子／预览／标签类型／分页；author改public-sample，去账号、creator、source及不必要高清字段，不保存整页、Cookie或图片正文",
+    "replay": "真实Rust管道回放三页，校验分页retainTokens、跨站失效和artist映射",
+    "account_operations": false,
+    "image_body_verified": false
+  },
+  "limitations": [
+    "普通Electron启动此前在工具沙箱报sandbox_host_linux Operation not permitted，桌面session_unavailable；条件未变，本轮未机械重试、未关闭沙箱或扩大权限",
+    "新应用原生GUI、人工挑战交互和短时CPU/PSS未验",
+    "详情读取／按ID重开实时路径、标签补全、未迁入查询、高清与下载、账号及持久会话仍待后续切片",
+    "不将公开DOM观察、离线回放或旧候选结果当作新框架完整验收"
+  ],
+  "artifacts": {
+    ".tools/target/release/desktop-worker": {
+      "bytes": 14057832,
+      "sha256": "c1a6d4db6ea558f8642f491805883ceb50651c47f432f9adf0e8496f1e1acb60"
+    },
+    "desktop/main.cjs": {
+      "bytes": 6606,
+      "sha256": "79f880214061a36d6d9ad6dfc43e7bf98f1617eca075e1b82e441db420eb0855"
+    },
+    "desktop/worker.cjs": {
+      "bytes": 7399,
+      "sha256": "961641e98d335471e1ca361d3ab11ce184846e1b0ee45d37f8c2e286c8a08948"
+    },
+    "desktop/webpages.cjs": {
+      "bytes": 7115,
+      "sha256": "8642f3a2763fdee060567e673c51a2feb9af606502f3c6c43de1df10276be9d0"
+    },
+    "src-tauri/src/desktop.rs": {
+      "bytes": 27043,
+      "sha256": "a915bd594c527edeae3bb1b4dcd0917950d9c62561d40aa3d75ff95a2a4c95d9"
+    },
+    "src-tauri/src/desktop/webpages.rs": {
+      "bytes": 10492,
+      "sha256": "fa8523964ebedb29788dc51e5631b85feaadb3fadf415e9aa335de26475f947e"
+    },
+    "src-tauri/src/site_access/browser_role.cjs": {
+      "bytes": 3837,
+      "sha256": "ec59342bc93b6ac17775c1ad41933998678b59bd1d595309c73b2f321630ed4a"
+    },
+    "src-tauri/src/site_access/electron_host.cjs": {
+      "bytes": 15783,
+      "sha256": "4f3072629d9d2d117b6546ee30ea06599a56d01b98528eca2932ac283353f0c7"
+    },
+    "src-tauri/src/site_access/webpage_snapshot.js": {
+      "bytes": 4913,
+      "sha256": "8641dd7f15e3c8b320af449801c3185b48dce6b59e952c6e4ac8fef0f0e29bd0"
+    },
+    "src-tauri/fixtures/desktop-yandere-page-1.html": {
+      "bytes": 987,
+      "sha256": "e2201acd03ae59ccec5133bf2a1bc2e4217d4e9bf4214648d753b52b599e0902"
+    },
+    "src-tauri/fixtures/desktop-yandere-page-2.html": {
+      "bytes": 911,
+      "sha256": "63fa0f42f63ece519d0d8af74fd0abca97341ad861c907554103aa52cc3e7d20"
+    },
+    "src-tauri/fixtures/desktop-konachan-page-1.html": {
+      "bytes": 1094,
+      "sha256": "0a62d27e1b47f27ceb64c293dc1ab502411f7bca1c9959ba9de5ef0be1fdcc86"
+    }
+  },
+  "logs": {
+    "frontend_tools": ".tools/runtime/desktop-webpages-offline.log",
+    "rust_default": ".tools/runtime/desktop-webpages-rust-default.log",
+    "rust_all": ".tools/runtime/desktop-webpages-rust-all.log",
+    "final_rust": ".tools/runtime/desktop-webpages-rust-final-focused.log",
+    "clippy": ".tools/runtime/desktop-webpages-clippy.log",
+    "release": ".tools/runtime/desktop-webpages-build.log",
+    "legacy_host": ".tools/runtime/desktop-webpages-legacy-host.log",
+    "frontend_audit": ".tools/runtime/desktop-webpages-frontend-audit.log",
+    "legacy_frontend": ".tools/runtime/desktop-webpages-legacy-frontend.log"
+  },
+  "official_sources": [
+    "https://www.electronjs.org/docs/latest/api/session",
+    "https://www.electronjs.org/docs/latest/api/web-contents"
+  ],
+  "source_snapshot": ".tools/snapshots/2026-11-02-desktop-webpages/",
+  "trial": {
+    "command": "bash scripts/run-electron-trial.sh",
+    "title": "animewallpapers · Electron 网页试用",
+    "data": ".tools/electron-d1/data",
+    "profile": ".tools/electron-d1/profile",
+    "session": "双站网页角色仅内存；关闭不保留登录",
+    "fallback": "保留原普通候选与正式包，未覆盖旧数据"
+  },
+  "repository_actions": {
+    "committed": false,
+    "pushed": false,
+    "published": false,
+    "host_environment_changed": false
+  }
+}

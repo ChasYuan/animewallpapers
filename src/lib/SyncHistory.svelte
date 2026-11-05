@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, onDestroy, untrack } from 'svelte';
   import { accountSession } from './account-api';
-  import { invoke } from '@tauri-apps/api/core';
+  import { invoke } from './desktop';
   import type { LocalInteger, Site, SyncHistoryPage, SyncOperation, SyncInspection } from './contracts';
   import { SyncHistoryRequests, syncHistoryAnchor, sameSyncOperationId, canInspectSync, syncHistoryError, syncStateLabel, syncInspectionLabel, syncInspectionOutcome } from './sync-history';
   import { sourcePostId } from './local-integer';

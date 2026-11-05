@@ -107,7 +107,7 @@ test('输出只允许新专属目录，错误参数不会覆盖旧报告或运�
 
 test('当前模块图绑定全部src输入和配置，源文件变更／新增可见且不跟随链接',t=>{
   const root=fixture(t);
-  for(const file of ['index.html','package.json','package-lock.json','src-tauri/Cargo.toml','src-tauri/tauri.conf.json','vite.config.ts',
+  for(const file of ['index.html','package.json','package-lock.json','backend/Cargo.toml','desktop/app.json','vite.config.ts',
     'scripts/release-info.mjs','scripts/verify_npm_provenance.mjs','scripts/audit_frontend_bundle.mjs','src/App.svelte','src/lib/text.ts']) {
     fs.mkdirSync(path.dirname(path.join(root,file)),{recursive:true});fs.writeFileSync(path.join(root,file),'fixture '+file);
   }

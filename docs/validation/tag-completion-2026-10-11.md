@@ -4,7 +4,7 @@
 
 ## 源站契约
 
-匿名HTTPS九条查询均200，禁重定向、limit8／order=count、512KiB探测上限，见[脱敏证据](tag-completion-source-2026-10-11.json)与[八行最小样本](../../src-tauri/fixtures/yandere-tag-completion.json)。不保存完整网页、账号或Cookie。
+匿名HTTPS九条查询均200，禁重定向、limit8／order=count、512KiB探测上限，见[脱敏证据](tag-completion-source-2026-10-11.json)与[八行最小样本](../../backend/fixtures/yandere-tag-completion.json)。不保存完整网页、账号或Cookie。
 
 [官方帮助](https://yande.re/help/api)本机读取200（Web工具404），记录name_pattern与类型映射；前者与实际部署不符。[上游控制器](https://raw.githubusercontent.com/moebooru/moebooru/master/app/controllers/tag_controller.rb)支持name的星号查询，符合实测。
 

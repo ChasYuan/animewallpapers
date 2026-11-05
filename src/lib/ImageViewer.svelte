@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { invoke } from '@tauri-apps/api/core';
+  import { invoke, supportsDesktopAction } from './desktop';
   import Preview from './Preview.svelte';
   import ViewerAccountScore from './ViewerAccountScore.svelte';
   import Downloads from './Downloads.svelte';
@@ -59,17 +59,18 @@
     if (closeRequested || previewPhase !== 'failed') return;
     previewOrigin = document.activeElement; previewPhase = 'retrying'; ++previewAttempt;
   }
-  const sampleViewAvailable = $derived(canViewSample(post.imageVariants));
-  const jpegViewAvailable = $derived(canViewImage(post.imageVariants, 'jpeg'));
-  const originalViewAvailable = $derived(canViewImage(post.imageVariants, 'original'));
+  const sampleViewAvailable = $derived(supportsDesktopAction('acquire_viewer_sample') && canViewSample(post.imageVariants));
+  const jpegViewAvailable = $derived(supportsDesktopAction('acquire_viewer_image') && canViewImage(post.imageVariants, 'jpeg'));
+  const originalViewAvailable = $derived(supportsDesktopAction('acquire_viewer_image') && canViewImage(post.imageVariants, 'original'));
   function viewHint(variants: ImageVariant[], kind: ViewerVariant) {
+    if (!supportsDesktopAction(kind === 'sample' ? 'acquire_viewer_sample' : 'acquire_viewer_image')) return text.desktopActionPending;
     if (connection === null) return text.variantPathUnknown;
     if (connection === 'offline') return text.variantOffline;
     const issue = imageViewIssue(variants, kind);
     return issue === null ? text.variantViewReady : ({missing:text.variantMissing,metadata:text.variantMetadata,format:text.variantUnsupported,budget:text.variantViewBudget,unavailable:text.variantUnavailable})[issue];
   }
   function requestImage(kind: ViewerVariant) { highReady = false; highError = ''; requestedVariant = kind; imageSize = previewSize; reset(); }
-  $effect.pre(() => { void post.previewToken; requestedVariant = connection !== null && connection !== 'offline' && canViewSample(post.imageVariants) ? 'sample' : null; highReady = false; highError = ''; previewSize = {width:0,height:0}; previewPhase = 'idle'; previewOrigin = null; });
+  $effect.pre(() => { void post.previewToken; requestedVariant = connection !== null && connection !== 'offline' && supportsDesktopAction('acquire_viewer_sample') && canViewSample(post.imageVariants) ? 'sample' : null; highReady = false; highError = ''; previewSize = {width:0,height:0}; previewPhase = 'idle'; previewOrigin = null; });
   let linkBusy = $state(false);
   let saveBusy = $state(false);
   let saveMessage = $state('');
@@ -375,8 +376,8 @@
   {#key `${post.site}:${post.postId}`}<ViewerAccountScore site={post.site} postId={post.postId} disabled={closeRequested} {onaccountchange} />{/key}
   {#if artists.length}<p class="viewer-artists notice" data-artist-tags>{text.artistTags} · {artists.map(tag => tag.replaceAll('_', ' ')).join('、')}</p>{/if}
   <div class="viewer-links" aria-label={text.webLinks}>
-    <button data-action="open-post-link" disabled={linkBusy || closeRequested || connection === null || connection === 'offline'} onclick={() => openLink('post')}>{text.postLink}</button>
-    <button data-action="open-source-link" disabled={linkBusy || closeRequested || !post.sourceUrl || connection === null || connection === 'offline'} onclick={() => openLink('source')}>{text.sourceLink}</button>
+    <button data-action="open-post-link" disabled={linkBusy || closeRequested || !supportsDesktopAction('open_post_link') || connection === null || connection === 'offline'} onclick={() => openLink('post')}>{text.postLink}</button>
+    <button data-action="open-source-link" disabled={linkBusy || closeRequested || !supportsDesktopAction('open_post_link') || !post.sourceUrl || connection === null || connection === 'offline'} onclick={() => openLink('source')}>{text.sourceLink}</button>
 
     <span role="status">{linkMessage}</span>
   </div>

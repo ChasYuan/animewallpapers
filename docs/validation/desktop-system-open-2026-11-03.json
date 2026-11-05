@@ -1,0 +1,69 @@
+{
+  "date": "2026-11-03",
+  "title": "Electron下载文件与目录系统打开迁移",
+  "status": "implemented_offline_passed_native_gui_pending",
+  "implementation": {
+    "entry": "原Downloads面板 → 固定open_download_file(taskId)／open_download_directory → 原Rust Downloads与platform::open_local",
+    "authority": "主窗口主frame白名单；只接任务ID或无参数命令，不接受界面路径／URL。文件重新核验任务状态、摘要、目录身份；沿用格式与符号链接校验、单个打开许可、有界阻塞启动器及固定脱敏错误",
+    "launch": "Linux复用xdg-open独立路径参数，不经shell；保留原桌面环境恢复与5秒退出边界。系统失败后可显式重试，不自动循环打开",
+    "shared": "双站共用同一协调器；不新增Electron shell或另一套文件业务。旧Tauri入口保留直到迁移验收"
+  },
+  "checks": {
+    "frontend_tools_groups": 19,
+    "desktop_debug": {
+      "worker_passed": 35,
+      "roles_passed": 9,
+      "skipped": 0
+    },
+    "both_site_integrity": "passed; cached real JPEG downloads then same-length corruption and removal rejected through desktop dispatch, files preserved until test cleanup",
+    "system_handoff": "passed; actual worker and temporary fake xdg-open receive only Rust-selected directory, literal spaces／shell characters preserved as a single argv; nonzero exit reports failure, explicit retry succeeds; malformed path and integer requests end protocol session",
+    "initial_test_adjustment": "首轮测试把协议反序列化错误误当可继续业务错误；按既有规则改为独立会话验证拒绝，不修改生产协议保护。",
+    "fmt": "passed",
+    "strict_clippy": "passed; all-targets all-features -D warnings, existing vendor/glib warnings retained",
+    "rust_default": {
+      "passed": 794,
+      "ignored": 16
+    },
+    "rust_all_features": {
+      "passed": 834,
+      "ignored": 16
+    },
+    "ordinary_release": "passed; original Svelte interface, default-feature locked offline desktop-worker",
+    "desktop_release": {
+      "worker_passed": 35,
+      "roles_passed": 9,
+      "skipped": 0
+    },
+    "docs": "passed; local targets, diff whitespace and generated validation index checked"
+  },
+  "unverified": [
+    "真实系统文件管理器／图片查看器、普通GUI与实体输入；现有EPERM／session_unavailable条件未变，不重复受限启动或关闭沙箱",
+    "真实媒体、持久网页登录、登录重启和新框架短时测量仍按TODO保留，模拟系统启动器不替代实机验收"
+  ],
+  "trial": {
+    "launcher": "bash scripts/run-electron-trial.sh",
+    "action": "下载面板 → 已完成任务打开文件／打开目录",
+    "data": ".tools/electron-d1/",
+    "rollback": "正常退出后使用原正式AppImage或冻结候选，不让旧程序打开新试用库；保留下载文件和试用数据"
+  },
+  "source_snapshot": ".tools/snapshots/2026-11-03-desktop-system-open-final/",
+  "scope": "没有源站请求、账号写回、依赖／宿主环境变更、提交、推送或发布。测试只在任务临时目录创建并清理假系统处理器。",
+  "ordinary_build": {
+    ".tools/target/release/desktop-worker": {
+      "bytes": 15154152,
+      "sha256": "285ab5e6f6a44d1e69e33fbebdc1c88c2e4534a6f3f4841736be444dbc7a81d0"
+    },
+    ".tools/electron-ui/index.html": {
+      "bytes": 474,
+      "sha256": "436b8261bff0f92ba43f15367b8311bb6063eb9b00dd9da984c9f313af441c76"
+    },
+    "desktop/worker.cjs": {
+      "bytes": 8192,
+      "sha256": "cb60bd67f7884b71fb0c20c634c80532f28beaed36631bda9a126bacb8fe7cca"
+    },
+    "desktop/preload.cjs": {
+      "bytes": 2087,
+      "sha256": "0b5763f23f70b0aae2de87adb61bb7526671b444ecef878e81fecf0384fa3021"
+    }
+  }
+}

@@ -40,3 +40,9 @@ export async function confirmPreference<T>(requested: T, write: () => Promise<un
     return saved === null ? 'unknown' : equal(saved, requested) ? 'readBack' : 'different';
   } catch { return 'unknown'; }
 }
+
+/** 磁盘缓存必须由工作线程明确确认；false与未知状态分别显示。 */
+export function persistentCacheStatus(value: unknown): boolean | null {
+  if (typeof value !== 'object' || value === null || Object.keys(value).join() !== 'persistent') return null;
+  return 'persistent' in value && typeof value.persistent === 'boolean' ? value.persistent : null;
+}

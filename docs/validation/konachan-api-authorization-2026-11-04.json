@@ -1,0 +1,55 @@
+{
+  "date": "2026-11-04",
+  "title": "Konachan固定API地址人工验证与同Session只读传输对照",
+  "status": "blocked_same_session_fetch_challenge_after_api_page_json",
+  "priority": "按用户要求延后快照人工验证，优先双站API；本次仅处理K通行的最小对照。",
+  "trigger": "此前/user/home人工验证及登录后，同Session API仍challenge；缺少对固定API地址本身人工验证的对照。",
+  "experiment": {
+    "entry": "scripts/konachan-session-api-probe.cjs --api-page",
+    "authorizationUrl": "https://konachan.com/post.json?page=1&limit=1",
+    "changedVariable": "人工验证窗口初始地址由/user/home改为生产探测使用的固定单条API地址",
+    "sameTransport": "生产SessionProfiles、WebpageRoles、SessionApi与Rust probe_session_api；GET，credentials include，redirect error，JSON Accept、超时与额度边界不变。",
+    "limits": "手动完成官网验证后才显式请求一次；结果输出即退出。API页面不参与DOM快照或业务数据读取，无脚本注入、Cookie导出、UA／请求头伪装、调试管道或账号写回。",
+    "data": "独立临时数据与内存Session，不打开Y日常候选库或账号profile。",
+    "workerSha256": "0766e102abc3fe0c89b6092b92f5c3ff3c4cad3b0304c282667d84a0c9bc1f39",
+    "workerBytes": 180577056
+  },
+  "implementation": [
+    "createBrowser默认仍拒绝API页面导航；仅宿主显式apiAuthorization布尔值允许固定K单条API URL，其他查询、站点、片段及本地窗口拒绝。暂停时仍拒绝。",
+    "WebpageRoles只将诊断选项交给K窗口，普通生产调用默认false；DOM snapshot仍拒绝API URL。",
+    "诊断--api-page不允许与--once组合；单次worker请求后退出，重复输入不触发第二次请求，导航失败退出。"
+  ],
+  "checks": {
+    "targetedNewTests": {"passed": 2, "failed": 0},
+    "frontendToolsGroups": 20,
+    "typecheck": "0 errors / 0 warnings",
+    "actualDebugWorkerDesktopPipe": {"passed": 199, "failed": 0, "skipped": 0},
+    "javascriptSyntax": "browser_role.cjs、webpages.cjs、诊断入口通过",
+    "rust": "Rust源码、依赖与数据库迁移未变；复用前序默认／全特性回归、fmt与严格Clippy证据，未重编worker。",
+    "offlineLog": ".tools/runtime/konachan-api-authorization-offline-2026-11-04.log"
+  },
+  "native": {
+    "userResponse": "已通过验证，显示JSON文本",
+    "hostProbeRequests": 1,
+    "result": {
+      "probe": "konachan_session_api",
+      "sameSession": true,
+      "authorizationTarget": "api",
+      "kind": "challenge",
+      "count": null,
+      "elapsedMs": 62,
+      "identityVerified": false
+    },
+    "exitCode": 0,
+    "log": ".tools/runtime/konachan-api-authorization-native-2026-11-04.log",
+    "scope": "页面JSON由用户反馈，未提取或保存正文；生产Session.fetch返回challenge，无有效API字段／分页／媒体或账号契约样本。两条路径差异的具体原因未确定，不宣称源站故障、Electron缺陷或认证成功。"
+  },
+  "stop": "本最小对照未取得合法JSON，已退出并停止重复请求；不开放K API业务，不恢复页面注入／DOM回退，不请求其他端点或新增账号写入。后续需要合法API通行条件或有独立证据支持的新传输方案。",
+  "delivery": "未重新构建普通Release；1a466aa1及其Y手动验证范围不变，旧候选和数据保留。",
+  "sources": [
+    "https://konachan.com/help/api",
+    "https://www.electronjs.org/docs/latest/api/session#sesfetchinput-init",
+    "https://www.electronjs.org/docs/latest/api/web-contents#event-will-navigate"
+  ],
+  "sourceSnapshot": ".tools/snapshots/2026-11-04-konachan-api-authorization"
+}

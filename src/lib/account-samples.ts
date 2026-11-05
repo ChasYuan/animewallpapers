@@ -32,7 +32,8 @@ export function accountSampleObservation(value: unknown, session: number, postId
   if (typeof found !== 'object' || found === null || !('outcome' in found) || !('score' in found)) return null;
   const { outcome, score } = found;
   let observation: AccountVerification['observation'];
-  if (outcome === 'highestScoreConfirmed' && score === 3) observation = { outcome, score };
+  if (outcome === 'unvotedConfirmed' && score === 0) observation = { outcome, score };
+  else if (outcome === 'highestScoreConfirmed' && score === 3) observation = { outcome, score };
   else if (outcome === 'lowerScoreObserved' && (score === 1 || score === 2)) observation = { outcome, score };
   else if ((outcome === 'noVoteEvidence' || outcome === 'postUnavailable') && score === null) observation = { outcome, score };
   else return null;

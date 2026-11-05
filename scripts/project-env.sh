@@ -10,6 +10,5 @@ export MACOSX_DEPLOYMENT_TARGET=26.0
 cd "$project_root"
 case "${1:-}" in
   cargo) shift; exec cargo "$@" ;;
-  tauri) shift; exec "$project_root/node_modules/.bin/tauri" "$@" ;;
-  *) echo '用法：bash scripts/project-env.sh cargo|tauri [参数]' >&2; exit 2 ;;
+  *) echo '用法：bash scripts/project-env.sh cargo [参数]' >&2; exit 2 ;;
 esac

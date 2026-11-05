@@ -14,7 +14,7 @@
 | 不存在ID 9007199254740991，All | 正常空结果，没有注册数据 |
 | `/post.json` 同ID、Safe | 单项数组，ID与分级相同 |
 
-新[最小网页样本](../../src-tauri/fixtures/yandere-lookup.html)仅保留必要DOM及公开元数据白名单；不保存完整网页、Cookie或令牌。复用既有正常空网页样本。上游[列表控制器](https://raw.githubusercontent.com/moebooru/moebooru/master/app/controllers/post_controller.rb)只作线索，开放能力依据目标站实测与Rust／WebView验证。官方帮助Web工具仍404，未据此声称新增官方详情契约。
+新[最小网页样本](../../backend/fixtures/yandere-lookup.html)仅保留必要DOM及公开元数据白名单；不保存完整网页、Cookie或令牌。复用既有正常空网页样本。上游[列表控制器](https://raw.githubusercontent.com/moebooru/moebooru/master/app/controllers/post_controller.rb)只作线索，开放能力依据目标站实测与Rust／WebView验证。官方帮助Web工具仍404，未据此声称新增官方详情契约。
 
 ## 行为和资源边界
 

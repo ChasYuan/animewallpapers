@@ -1,0 +1,223 @@
+{
+  "date": "2026-11-04",
+  "scope": "K普通登录、收藏镜像及个人评分读取接入原Svelte主界面",
+  "previousAuthenticationEvidence": "konachan-account-api-contract-2026-11-04.json：同Session成功与失败认证已实测",
+  "targetReadContract": {
+    "state": "用户已确认b7b964c2普通GUI登录、收藏和个人评分读取均正常；登录弹窗内完成官网验证／允许重试后重新连接正常，原收藏镜像仍在",
+    "required": [
+      "K普通登录",
+      "收藏首批与继续／停止读取",
+      "Safe图片个人评分读取",
+      "退出及重新登录后的许可隔离"
+    ],
+    "userFeedback": "登录、收藏和个人评分读取均正常"
+  },
+  "checks": {
+    "fullOffline": {
+      "groups": 20,
+      "passed": true
+    },
+    "strictClippy": "命名GET方案全目标／全特性通过；vendor既有警告保留",
+    "rustDefault": {
+      "passed": 826,
+      "failed": 0,
+      "ignored": 17,
+      "filteredSandboxLoopback": 6
+    },
+    "rustAllFeatures": {
+      "passed": 866,
+      "failed": 0,
+      "ignored": 17,
+      "filteredSandboxLoopback": 6
+    },
+    "ordinaryGui": "登录、收藏和个人评分读取通过；退出后验证恢复、重新连接及原收藏镜像保留已获用户确认",
+    "desktopPipe": {
+      "passed": 255,
+      "breakdown": [
+        18,
+        18,
+        5,
+        8,
+        47,
+        124,
+        35
+      ],
+      "pythonInputTests": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    "rustFmt": "通过",
+    "debugLayout": {
+      "files": 384,
+      "workerSha256": "b7b964c211176f0c9bd9cf1d9f4ba686c7135bcbea3f4d449c34a9e790ad7d98",
+      "manifestSha256": "d1a5e66269ba63f40e84d8a45e058133e2385eced7310372d509aff0e4fa3102",
+      "verified": true
+    },
+    "loginRecoveryTypeCheck": "0错误、0警告",
+    "resourceSample": {
+      "durationSeconds": 5.028,
+      "processes": 10,
+      "rssBytesSum": 927084544,
+      "cpuPercentOneCore": 3.78,
+      "workerCount": 1,
+      "context": "b7b964c2普通主界面进程树5秒观察；用户操作阶段未知，RSS含共享页，不外推长期、PSS或并发下载性能"
+    },
+    "loginRecoveryOffline": {
+      "groups": 20,
+      "passed": true
+    }
+  },
+  "limits": [
+    "同Session初次身份认证不证明Cookie-only稳定身份恢复；本轮只支持本次运行内登录",
+    "真实写入未授权也未启用",
+    "旧532f002e及正式AppImage独立保留，当前仅debug开发布局"
+  ],
+  "logs": ".tools/validation/konachan-main-account-read-2026-11-04",
+  "attempts": [
+    {
+      "worker": "ae73bde3",
+      "userFeedback": "登录失败",
+      "knownDefect": "登录后核验误用GET post/vote；上游routes仅POST／PUT，当前失败的HTTP状态未取得，不冒记404",
+      "fix": "选定固定POST /post/vote.json?id=...且不提供正文／score；不自动换路、显式新验证。FrameApi固定方法及拒绝score测试通过"
+    },
+    {
+      "type": "isolated_ordinary_read_probe",
+      "userFeedback": "显示ready，但终端已关闭，无法确认probe字段",
+      "record": {
+        "probe": "konachan_account_read",
+        "kind": "credentials_rejected",
+        "identityVerified": false,
+        "applicationLogin": false,
+        "exitCode": 0,
+        "stderrSuppressed": true
+      },
+      "interpretation": "不记通过；本轮期间Cargo全特性覆盖共享worker路径，实际文件371719952字节，不能作为普通worker证据。credentials_rejected的具体阶段未采集，不能据此断言账号密码错误或读取契约失败。",
+      "fix": "默认构建重建后，诊断先复制任务专属worker并用普通debug清单核对运行身份，再执行凭据输入；补阶段及固定路由分类，不记录账号／URL参数／正文"
+    },
+    {
+      "type": "isolated_default_worker_read_probe_2",
+      "result": {
+        "probe": "konachan_account_read",
+        "kind": "access_restricted",
+        "stage": "login",
+        "trace": [
+          {
+            "route": "/user/check.json",
+            "kind": "ready",
+            "authAccepted": true
+          },
+          {
+            "route": "/post.json",
+            "kind": "ready"
+          },
+          {
+            "route": "/post/vote.json",
+            "kind": "restricted"
+          }
+        ],
+        "identityVerified": false,
+        "applicationLogin": false,
+        "exitCode": 0,
+        "stderrSuppressed": true
+      },
+      "interpretation": "默认worker已固定并核验。认证check接受；公开post正常；POST无score的post/vote被拒绝。原因尚未判定，不宣称Cookie会话已认证、账户级别不足或CSRF。未授予应用许可，未到收藏／个人评分读取。"
+    },
+    {
+      "type": "isolated_explicit_session_establish",
+      "result": {
+        "probe": "konachan_account_read",
+        "kind": "access_restricted",
+        "stage": "login",
+        "trace": [
+          {
+            "route": "/user/check.json",
+            "kind": "ready",
+            "authAccepted": true
+          },
+          {
+            "route": "/post.json",
+            "kind": "ready"
+          },
+          {
+            "route": "/post/vote.json",
+            "kind": "restricted"
+          }
+        ],
+        "identityVerified": false,
+        "applicationLogin": false,
+        "exitCode": 0,
+        "stderrSuppressed": true
+      },
+      "interpretation": "显式authenticate成功后，protected post/vote仍受限，未授予许可；已停止此读取路线。"
+    },
+    {
+      "type": "official_manual_session_ab",
+      "userConfirmedOfficialFunctions": "官网收藏和评分都正常",
+      "result": {
+        "sameSession": true,
+        "cases": [
+          {
+            "xhr": false,
+            "kind": "restricted",
+            "jsonBytes": 0
+          },
+          {
+            "xhr": true,
+            "kind": "restricted",
+            "jsonBytes": 0
+          }
+        ],
+        "identityVerified": false,
+        "applicationLogin": false,
+        "bodyDiskWrites": 0,
+        "exitCode": 0,
+        "exitWarning": "既有GLib退出断言仍出现"
+      },
+      "interpretation": "官网手工登录后普通头与XHR头同样拒绝；停止post/vote读取，不推测CSRF／Cookie或账号权限根因。命名GET读取为后续显式选定方案，不是生产失败自动换路。"
+    }
+  ],
+  "selectedReadContract": {
+    "authentication": "固定user/check账号密码核验稳定远端ID后，只建立本次运行内的应用只读账号绑定；不声称已取得浏览器Cookie的写权限或记住登录。公开用户资料绝不建立许可。",
+    "nameBinding": "账号请求使用私有purpose=account_read，必须有同一Session的登录绑定；每次读取前后复核已认证名称仍对应原远端ID。该公开查询只防止名称重用，不作为新的认证证明。",
+    "favorites": "K官方cheatsheet明确定义vote:3:username为该用户收藏；按命名过滤返回的完整v2元数据建立3星镜像，复用原分页、短页与边界复核。不要套用另一个Cookie账号的votes字段；不请求include_votes。",
+    "personalScore": "先确认图片存在，再对同一账号的1／2／3分和-vote无评分做4个互斥GET查询，只接受唯一命中并复读赢家。无命中、多命中、图片隐藏、结构或网络错误绝不推断0分。",
+    "notCookieAuthority": "GET数据按已认证的账号名查询，具有公开读取语义；应用账号许可与浏览器Cookie主体／写权限明确分开。原私有写入与安全恢复仍未开放。",
+    "sources": [
+      "https://konachan.com/help/cheatsheet",
+      "https://raw.githubusercontent.com/moebooru/moebooru/master/app/models/post/sql_methods.rb"
+    ]
+  },
+  "initialImplementation": {
+    "login": "原AccountLogin表单、AccountRecovery代次及Rust AccountReader共用生命周期；CheckInput只在认证层解出有界凭据，经私有api_login二进制正文交同Session FrameApi。原始缓冲区用后清零；密码哈希／user_info不跨隔离世界",
+    "permission": "登录响应规范身份经Rust复核，再读取一张Safe图片及只读POST（无score／正文） post/vote.json，确认会话后授予当前运行内许可。账号API绑定确切Session对象；导航、关闭、取消及切换撤销旧绑定，明确失效撤权，不以公开资料授予身份",
+    "favorites": "沿原Collection协调器／SQLite镜像／分页、短页及边界复核，K只替换站点适配。post.json v2 include_tags/include_votes固定参数；每页vote:3与fav查询一致、个人3星边界一致后提交。错误不清镜像，不自动重试或HTML回退",
+    "personalScore": "同Session固定POST（无score／正文） /post/vote.json?id=合法ID，不接受score或POST；与单图v2 votes映射交叉核验，显式0才记未评分。总分与本人评分分开，原ViewerAccountScore入口显示",
+    "bounds": "账号元数据256KiB、个人评分16KiB、每次API20秒，复用每站2／全局4与实际清理后归还额度；Rust旧取消／账号代次与数据库事务保持",
+    "readOnly": "普通K能力accountWrite=false；会话只读标记、审阅／确认及宿主提交均阻止写入，不保存登录、密码或钱包条目，不恢复旧网页账号profile",
+    "compatibility": "Y原API／钱包及旧外壳必要兼容保留；普通Electron拒绝双站网页账号连接／重核，不新增第二套账号协调器或数据库迁移"
+  },
+  "implementation": {
+    "authentication": "固定user/check账号密码核验稳定远端ID后，只建立本次运行内的应用只读账号绑定；不声称已取得浏览器Cookie的写权限或记住登录。公开用户资料绝不建立许可。",
+    "nameBinding": "账号请求使用私有purpose=account_read，必须有同一Session的登录绑定；每次读取前后复核已认证名称仍对应原远端ID。该公开查询只防止名称重用，不作为新的认证证明。",
+    "favorites": "K官方cheatsheet明确定义vote:3:username为该用户收藏；按命名过滤返回的完整v2元数据建立3星镜像，复用原分页、短页与边界复核。不要套用另一个Cookie账号的votes字段；不请求include_votes。",
+    "personalScore": "先确认图片存在，再对同一账号的1／2／3分和-vote无评分做4个互斥GET查询，只接受唯一命中并复读赢家。无命中、多命中、图片隐藏、结构或网络错误绝不推断0分。",
+    "notCookieAuthority": "GET数据按已认证的账号名查询，具有公开读取语义；应用账号许可与浏览器Cookie主体／写权限明确分开。原私有写入与安全恢复仍未开放。",
+    "sources": [
+      "https://konachan.com/help/cheatsheet",
+      "https://raw.githubusercontent.com/moebooru/moebooru/master/app/models/post/sql_methods.rb"
+    ],
+    "ui": "原AccountLogin本机密码输入、SourceFavorites／AccountRead镜像及ViewerAccountScore入口；记住选项禁用，普通K写能力false。",
+    "transport": "账号密码只在Rust认证层及受限私有api_login帧流转；8192字节认证正文有界，缓冲区用后清零，pass_hash／user_info不跨隔离世界。账号读取通过固定private purpose和Session绑定，账号元数据256KiB／公开名称64KiB、20秒单次截止。",
+    "lifecycle": "共用原AccountReader／Collections，按站点、稳定远端ID和账号代次隔离。初次身份只由成功凭据响应产生；公开名称查询仅维护已有绑定。关闭／导航／取消后旧读绑定失效，明确失效撤权，镜像保留。",
+    "runtimeIdentity": "普通宿主运行专属worker副本，启动验证运行摘要，退出删除专属目录；定向测试证明构建覆盖原路径不改变运行身份。诊断亦独立复制并核验普通清单，禁止混用共享target中的全特性worker。",
+    "schema": "无新增数据库迁移或依赖；Y API／钱包保持原链路，K写回／Cookie-only恢复及安全记住登录仍未开放。"
+  },
+  "loginRecovery": {
+    "trigger": "退出账号后再次连接显示本站验证尚未完成，旧弹窗只有清理按钮，缺少就地恢复入口",
+    "fix": "复用KonachanAccess，在K登录弹窗中提供打开官网验证和验证完成允许重试；登录忙碌时禁用，恢复不自动提交凭据，不提供关闭验证窗口按钮",
+    "gui": "用户确认：重新连接正常，原收藏仍在",
+    "launched": true,
+    "confirmedDate": "2026-11-05"
+  },
+  "sourceCheckpoint": ".tools/snapshots/2026-11-05-konachan-main-account-read-accepted"
+}

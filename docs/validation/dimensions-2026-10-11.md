@@ -10,7 +10,7 @@
 
 API与网页共用查询生成器；真实结果公开宽高越界或含已排除Flash返回dimensions_contract，不静默过滤／重排掩盖契约异常。零／负／null尺寸仍被已有解析器拒绝。离线仅在既有3条样本上筛选，包含端点，与标签／总分／排序共同生效。
 
-匿名固定HTTPS GET、禁重定向、Safe／limit3／2MiB上限读取[官方帮助](https://yande.re/help/cheatsheet)200并独立核验目标部署；网页工具读取404，证据来自本机HTTPS。HTML仅JSON解码注册数据，不执行远端脚本。[脱敏证据](dimensions-source-2026-10-11.json)18条全200，包含两路径宽区间各2页、最小宽、最大高、等宽、宽高组合各2页及极大等宽空结果；另补读最终正尺寸最大高条件。首轮无另一轴正尺寸条件的探索未保留为最终证据。公开[API样本](../../src-tauri/fixtures/yandere-dimensions.json)为组合首页3条／8个字段，无原始网页或完整响应。
+匿名固定HTTPS GET、禁重定向、Safe／limit3／2MiB上限读取[官方帮助](https://yande.re/help/cheatsheet)200并独立核验目标部署；网页工具读取404，证据来自本机HTTPS。HTML仅JSON解码注册数据，不执行远端脚本。[脱敏证据](dimensions-source-2026-10-11.json)18条全200，包含两路径宽区间各2页、最小宽、最大高、等宽、宽高组合各2页及极大等宽空结果；另补读最终正尺寸最大高条件。首轮无另一轴正尺寸条件的探索未保留为最终证据。公开[API样本](../../backend/fixtures/yandere-dimensions.json)为组合首页3条／8个字段，无原始网页或完整响应。
 
 | Safe宽2400..4000、高2000..4100 | ID与尺寸 |
 | --- | --- |

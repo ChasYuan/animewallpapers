@@ -14,7 +14,7 @@ Python一次正文请求在TLS握手超时。独立curl两条GET使用HTTPS、�
 
 ## 写盘实现
 
-[downloads.rs](../../src-tauri/src/downloads.rs)提供 `FileSpec`、`FileTransaction` 和完整 `FileReceipt`。它是Rust内部写盘层，尚无源站传输、IPC、UI、目录选择或数据库任务接入。
+[downloads.rs](../../backend/src/downloads.rs)提供 `FileSpec`、`FileTransaction` 和完整 `FileReceipt`。它是Rust内部写盘层，尚无源站传输、IPC、UI、目录选择或数据库任务接入。
 
 - `FileSpec`只能由Rust构造，不接受IPC反序列化；站点、稳定图片ID、JPEG／原文件变体和JPEG／PNG格式生成固定名称，不使用远端文件名或URL。元数据在创建文件前校验；最大256MiB是候选传输预算，尚未实测冻结。
 - 目录由后续Rust平台层授权，当前层要求已有目录，拒绝目录本身为符号链接，不创建任意父目录。选定目录内以create_new创建唯一 `.download-*.part`，Unix权限0600；不存在覆盖已有临时文件的路径。
@@ -28,7 +28,7 @@ Python一次正文请求在TLS握手超时。独立curl两条GET使用HTTPS、�
 
 ## 验证
 
-新增 [12项测试](../../src-tauri/src/downloads/tests.rs)：
+新增 [12项测试](../../backend/src/downloads/tests.rs)：
 
 1. 完整文件、受控名称、回执字节数／SHA-256、无残留临时文件与Unix权限。
 2. 短读、错误SHA-256、错误格式边界均不提交。

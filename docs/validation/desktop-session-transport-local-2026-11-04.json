@@ -1,0 +1,49 @@
+{
+  "date": "2026-11-04",
+  "title": "Electron同Session原生fetch的本机Cookie／UA／重定向对照",
+  "status": "synthetic_native_transport_passed_source_access_still_blocked",
+  "trigger": "K固定API页面显示JSON但同Session fetch仍challenge，先排查基础传输差异，不重复请求源站。",
+  "entry": "scripts/session-api-transport-probe.cjs",
+  "experiment": {
+    "sessions": "生产SessionProfiles的K／Y内存Session及临时userData下的默认Session",
+    "transport": "沙箱BrowserWindow loadURL固定loopback页面，服务器设置合成HttpOnly Lax／Strict Cookie；同Session.fetch使用生产GET／credentials include／redirect error／cache no-store／JSON Accept选项。",
+    "network": "只监听127.0.0.1随机端口；诊断Session网络钩子只允许本次loopback origin；无源站请求。",
+    "data": "独立临时profile，不打开日常库、已有profile或钱包；不读取DOM，不输出Cookie值、UA原文、账号或正文。",
+    "deadline": "整体30秒、单次fetch5秒；退出仅清理本次创建的临时目录，强杀可能遗留。"
+  },
+  "native": {
+    "source": "用户在本机桌面终端执行后提供JSON及终端错误，未独立采集进程退出码。",
+    "result": {
+      "probe": "local_session_transport",
+      "electron": "43.8.6",
+      "sameSession": true,
+      "checks": {
+        "konachan": {"lax": true, "strict": true, "isolated": true, "sameUserAgent": true},
+        "yandere": {"lax": true, "strict": true, "isolated": true, "sameUserAgent": true},
+        "default": {"lax": true, "strict": true, "isolated": true, "sameUserAgent": true}
+      },
+      "redirectRejected": true,
+      "redirectFollowed": false,
+      "sourceRequests": 0
+    },
+    "postResultError": "GLib: g_main_context_pop_thread_default: assertion 'stack != NULL' failed",
+    "exitCode": null,
+    "limits": "合成HTTP loopback样本，不代表K HTTPS真实Cookie发送、挑战通行、API契约或身份；GLib错误原因未确定，不计无错误退出。"
+  },
+  "checks": {
+    "javascriptSyntax": "通过",
+    "sessionApiTests": {"passed": 14, "failed": 0},
+    "sessionTests": {"passed": 44, "failed": 0},
+    "diffWhitespace": "通过",
+    "toolNativeAttempt": "Electron初始化Operation not permitted，退出133，未发送请求，未关闭沙箱或扩大权限重试。",
+    "scope": "未改生产JS、Rust、依赖、数据库或前端；未新增普通Release；离线组不计本机原生实验或K通行。"
+  },
+  "decision": "未复现基础Cookie隔离或默认UA差异；未取得新的合法K通行条件，继续停止同条件K请求。Y普通候选1a466aa1与已有反馈不变，继续下载取消／核验／显式重试人工验证；快照按用户决定延后。",
+  "sources": [
+    "https://github.com/electron/electron/blob/v43.8.6/lib/browser/api/session.ts",
+    "https://github.com/electron/electron/blob/v43.8.6/lib/browser/api/net-fetch.ts",
+    "https://github.com/electron/electron/issues/44456",
+    "https://konachan.com/help/api",
+    "https://developers.cloudflare.com/cloudflare-challenges/concepts/clearance/"
+  ]
+}

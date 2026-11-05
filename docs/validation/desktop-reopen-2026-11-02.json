@@ -1,0 +1,97 @@
+{
+  "date": "2026-11-02",
+  "title": "统一Electron双站按ID重开与废弃实验缓存清理",
+  "status": "implemented_offline_passed_native_and_new_live_lookup_pending",
+  "implementation": {
+    "entry": "原LocalFavorites／ViewHistory → SavedPostViewer → reopen_saved_post",
+    "webpage": "固定本站/post?limit=1&tags=id:<ID>及可选rating；使用按ID筛选的单图列表，不宣称/post/show详情已迁移",
+    "reuse": "read_saved_post_using共用原分级、请求代次、取消、资源登记与原记录保留；Provider单图解析及阻塞槽不变",
+    "roles": "共用列表／补全的同站内存session和串行导航；两站隔离；取消／迟到／挑战沿既有协议",
+    "cleanup": "webpage_url解除API能力耦合，旧K宿主复用同一地址生成，移除专属重复拼装",
+    "bounds": "ID为正安全整数；固定本站路径、limit=1及分级；拒绝API、任意参数、重复参数、跨站和无效ID",
+    "timeouts_seconds": {
+      "role": 300,
+      "rust_dom": 305,
+      "worker": 315,
+      "parent": 320
+    },
+    "business_api_fallback": false,
+    "cookie_export": false,
+    "persistent_login": false,
+    "legacy_retention": "Tauri与旧Provider仍服务未替代普通候选及离线样本；统一路径功能／恢复验收且无生产调用后再退役，不删除数据兼容"
+  },
+  "removed_process_artifacts": {
+    "basis": "旧MiniBrowser路线已退役，无当前源码／脚本调用；删除前限定三个项目专属目录、拒绝符号链接并确认所有文件仅在cache下，data／config／profile无文件",
+    "directories": [
+      {
+        "path": ".tools/runtime/konachan-minibrowser-private",
+        "files": 5,
+        "bytes": 1258775
+      },
+      {
+        "path": ".tools/runtime/konachan-minibrowser-default-renderer",
+        "files": 5,
+        "bytes": 1287598
+      },
+      {
+        "path": ".tools/runtime/konachan-minibrowser-wayland",
+        "files": 9,
+        "bytes": 1563981
+      }
+    ],
+    "files": 19,
+    "bytes": 4110354,
+    "retained": "正式包、冻结普通候选、源码快照、业务数据、历史证据、AppImage工作副本／发行材料与共享构建缓存；无宿主依赖或环境修改"
+  },
+  "checks": {
+    "frontend_tools_groups": 19,
+    "type_errors": 0,
+    "type_warnings": 0,
+    "strict_clippy": "passed; all-targets all-features -D warnings; existing vendor/glib warnings retained",
+    "ordinary_release": "passed; default features, locked offline, desktop-worker",
+    "rust_default": {
+      "passed": 784,
+      "ignored": 14
+    },
+    "rust_all_features": {
+      "passed": 824,
+      "ignored": 14
+    },
+    "desktop_debug": {
+      "passed": 29,
+      "skipped": 0
+    },
+    "desktop_release": {
+      "passed": 29,
+      "skipped": 0
+    },
+    "fmt": "passed",
+    "vite_original_ui": "passed",
+    "docs": "86 local file links checked; diff whitespace and generated index check passed"
+  },
+  "unverified": [
+    "新增统一入口按ID重开的目标站真实读取；本轮仅复用既有源站样本与合成双站回放，无新增源站／账号请求",
+    "普通Electron双站收藏／历史重开、取消／重试、分级与实体交互GUI",
+    "此前工具沙箱EPERM／session_unavailable条件未变，未关闭沙箱重试；短时CPU／PSS与实际新进程回收仍待验",
+    "独立/post/show详情、持久网页登录、高清／下载及完整账号能力仍待迁移",
+    "实时收藏批量缩略图仍拒绝live，未因本轮单图重开接通而宣称整页缩略图已迁移"
+  ],
+  "trial": {
+    "launcher": "bash scripts/run-electron-trial.sh",
+    "data": ".tools/electron-d1/",
+    "rollback": "正常退出后使用原正式包或冻结候选；不让旧程序打开试用库"
+  },
+  "source_snapshot": ".tools/snapshots/2026-11-02-desktop-reopen-cleanup/",
+  "ordinary_build": {
+    "worker": {
+      "path": ".tools/target/release/desktop-worker",
+      "bytes": 14181664,
+      "sha256": "f54bd0126607cc047c7717c2e0021d0676ba90f32fb4d5937fa6f81ea6a84435"
+    },
+    "ui_index": {
+      "path": ".tools/electron-ui/index.html",
+      "bytes": 474,
+      "sha256": "7ee29f59b3105b54a9d8ece1410e98fbc6a628f2795ecab0d1db739a9be2fd21"
+    }
+  }
+}

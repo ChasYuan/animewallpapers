@@ -13,8 +13,8 @@ from measure_recovery_selection import launch
 
 SOURCES=('scripts/measure_download_preference.py','scripts/webview-download-preference.js',
          'src/lib/download-preference.ts','src/lib/Downloads.svelte','src/lib/ImageViewer.svelte',
-         'src/lib/contracts.ts','src/lib/text.ts','src-tauri/src/lib.rs','src-tauri/src/storage.rs',
-         'src-tauri/src/storage/download_preferences.rs','src-tauri/migrations/019-download-preference.sql')
+         'src/lib/contracts.ts','src/lib/text.ts','backend/src/lib.rs','backend/src/storage.rs',
+         'backend/src/storage/download_preferences.rs','backend/migrations/019-download-preference.sql')
 
 
 def run(binary,output):

@@ -1,0 +1,80 @@
+{
+  "date": "2026-11-03",
+  "title": "Electron双站随机浏览与旧随机查询恢复",
+  "status": "implemented_offline_passed_live_and_gui_pending",
+  "implementation": {
+    "entry": "原排序→随机／换一批 → SearchSpec → 共用网页队列 → 原Provider与Resources",
+    "semantics": "保留标签、排除标签、分级、日期、投稿者及其他结构化筛选；只读第一页，保持源站顺序，不作本地洗牌，不保证换批无重复",
+    "compatibility": "旧Discovery::Random在Electron实时入口转换为Latest＋Sort::Random，然后复用原查询校验、取消及资源生命周期；旧HTTP／API入口保持原能力边界",
+    "pagination": "拒绝第二页；仍校验源站下一页链接，但随机结果不允许自动续页",
+    "business_api_fallback": false,
+    "cookie_export": false,
+    "persistent_login": false
+  },
+  "checks": {
+    "frontend_tools_groups": 19,
+    "rust_default": {
+      "passed": 790,
+      "ignored": 14
+    },
+    "desktop_debug": {
+      "worker_passed": 28,
+      "roles_passed": 9,
+      "skipped": 0
+    },
+    "fmt": "passed",
+    "docs": "73 local file links passed; generated validation index and diff whitespace checks passed",
+    "synthetic_contracts": "双站随机排序与旧随机发现、非单调图片ID源站顺序、单批结束、筛选保留、第二页／API拒绝、隐藏项日期错误、异常分页、挑战／登录／布局及取消／迟到／显式重试。网页与服务替身不构成部署证据",
+    "rust_all_features": {
+      "passed": 830,
+      "ignored": 14
+    },
+    "strict_clippy": "passed; all-targets all-features -D warnings; existing vendor/glib warnings retained",
+    "ordinary_release": "passed; default features, locked offline, desktop-worker",
+    "vite_original_ui": "reused unchanged build from desktop-calendar; no frontend source changes",
+    "desktop_release": {
+      "worker_passed": 28,
+      "roles_passed": 9,
+      "skipped": 0
+    }
+  },
+  "unverified": [
+    "新增双站随机查询部署与普通GUI；合成网页和实际Rust管道不是源站或渲染验收",
+    "新框架短时CPU／PSS，既有沙箱EPERM／session_unavailable条件未变，用户暂不能手动验证",
+    "持久网页登录、账号、下载及其余目标按TODO继续"
+  ],
+  "trial": {
+    "launcher": "bash scripts/run-electron-trial.sh",
+    "action": "排序→随机，然后点击换一批",
+    "data": ".tools/electron-d1/",
+    "rollback": "正常退出后使用原正式包／冻结候选，不让旧程序打开试用库"
+  },
+  "source_snapshot": ".tools/snapshots/2026-11-03-desktop-random/",
+  "scope": "保留正式包、冻结候选与原数据；无源站请求、真实写回、依赖／宿主环境变更、提交、推送或发布",
+  "ordinary_build": {
+    ".tools/target/release/desktop-worker": {
+      "bytes": 14318136,
+      "sha256": "184896a27edf2c3d28bf63bd510cfe5be134e40eee26d39b640de1708045332e"
+    },
+    ".tools/electron-ui/index.html": {
+      "bytes": 474,
+      "sha256": "7f931c71877af5b8374521c4f864997c66d35bf0c0eb5039684d0fb5da9826c4"
+    },
+    "desktop/main.cjs": {
+      "bytes": 6604,
+      "sha256": "cac142dfe420cf0163a4ea56f46e71bffa4b8cf9f50bdeeb5230e40c8cc0c456"
+    },
+    "desktop/webpages.cjs": {
+      "bytes": 8178,
+      "sha256": "2c1d9baa964871084923f1aa5e32de556c04e06528b3dbbe4db906d7aa33b28c"
+    },
+    "desktop/worker.cjs": {
+      "bytes": 7647,
+      "sha256": "6423a8daebddd3177607dbd173d3a38325471fc46220e47462ab5268649b88fc"
+    },
+    "desktop/preload.cjs": {
+      "bytes": 1574,
+      "sha256": "eb3675feb25a4de64406b0b1fa7c7ceb5d7cf16772269b80f1d1da19914c4198"
+    }
+  }
+}

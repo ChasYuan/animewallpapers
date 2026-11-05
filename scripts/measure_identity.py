@@ -281,7 +281,7 @@ def run(binary, output, scenario="identity", expected_write_checks=None):
                     raise ValueError('viewer_favorite_database_invalid')
                 counts = {table:db.execute('SELECT count(*) FROM '+table).fetchone()[0] for table in ('account_mirror','sync_operations','downloads','local_favorites')}
                 if any(counts.values()): raise ValueError('viewer_favorite_unexpected_rows')
-                expected = [('yandere', row['id']) for row in json.loads(Path('src-tauri/fixtures/yandere-safe.json').read_text())[:2]]
+                expected = [('yandere', row['id']) for row in json.loads(Path('backend/fixtures/yandere-safe.json').read_text())[:2]]
                 if sorted(db.execute('SELECT site,post_id FROM view_history').fetchall()) != sorted(expected):
                     raise ValueError('viewer_favorite_unexpected_history')
             report['audit'] = {'passed':True,'integrity':'ok','foreign_key_errors':0,'business_counts':counts,'view_history':expected}

@@ -1,0 +1,124 @@
+{
+  "date": "2026-11-04",
+  "title": "Konachan分区Cookie差异与原生主frame API传输实验",
+  "status": "fixed_public_api_body_passed_rust_parse",
+  "priority": "用户明确延后Y下载取消／重试，继续优先跑通K；快照仍延后。",
+  "trigger": "Cloudflare官方说明通行Cookie使用SameSite=None; Secure; Partitioned；此前本机Lax／Strict Cookie样本未覆盖Partitioned。",
+  "local": {
+    "source": "用户在Electron43.8.6桌面执行并反馈JSON，未独立采集退出码。",
+    "entry": "scripts/session-api-transport-probe.cjs --chips --chips-download",
+    "sessions": [
+      "konachan",
+      "yandere",
+      "default"
+    ],
+    "eachSession": {
+      "browserPartitionedSent": true,
+      "fetchPartitionedSent": false,
+      "nativeDownloadPartitionedSent": true,
+      "secureControlBrowser": true,
+      "secureControlFetch": true,
+      "secureControlDownload": true,
+      "ordinaryLaxStrictIsolationAndUserAgent": true
+    },
+    "sameSession": true,
+    "redirectRejected": true,
+    "redirectFollowed": false,
+    "sourceRequests": 0,
+    "disk": "默认下载拒绝及本机事件取消，无合成正文落盘。",
+    "terminalErrors": [
+      "Wayland与Vulkan不兼容提示",
+      "GLib g_main_context_pop_thread_default断言"
+    ],
+    "limits": "原生Cookie发送差异仅为合成loopback样本，不直接证明K真实Cookie或拒绝原因；不计无错误退出。"
+  },
+  "nativeHeaders": {
+    "entry": "scripts/konachan-session-api-probe.cjs --api-page --native-headers",
+    "changedVariable": "固定API、同Session、用户手动授权不变，以官方webContents.downloadURL从窗口主frame创建请求，替代无顶层上下文的fetch；不添加Cookie／UA／Origin等头。",
+    "requests": 1,
+    "result": {
+      "probe": "konachan_session_api",
+      "sameSession": true,
+      "authorizationTarget": "api",
+      "kind": "json_headers",
+      "count": null,
+      "elapsedMs": 261,
+      "transport": "native_download_headers",
+      "status": 200,
+      "declaredBytes": null,
+      "bodyRead": false,
+      "identityVerified": false
+    },
+    "stopAtHeaders": "onHeadersReceived收到固定API响应后立即取消，默认下载拒绝保留，无正文／DOM读取或落盘。",
+    "postResultError": "GLib g_main_context_pop_thread_default断言；退出码未独立取得。"
+  },
+  "nativeBody": {
+    "entry": "python3 scripts/run-konachan-api-body-probe.py",
+    "status": "passed_fixed_one_post_public_api",
+    "bounds": "官网验证完成后、固定正文请求前，仅诊断主进程临时RLIMIT_FSIZE软上限8MiB，硬上限不变；下载实际终结后恢复原限制，清理失败也执行恢复。2MiB更新取消及最终解析上限；默认下载拒绝保留，唯一固定API临时文件，无账号写回。",
+    "rust": "复用现有probe_session_api与api_result、RawPost解析；未改Rust源码或重编worker。",
+    "workerSha256": "0766e102abc3fe0c89b6092b92f5c3ff3c4cad3b0304c282667d84a0c9bc1f39",
+    "attempts": [
+      {
+        "result": "authorization_navigation_failed_ERR_BLOCKED_BY_CLIENT",
+        "bodyRead": false,
+        "cause": "诊断正文响应钩子过早拦截首次授权导航，已修复为probe前放行官网响应并增加回归。"
+      },
+      {
+        "result": "font_data_service_FATAL_File_too_large_27",
+        "bodyRead": false,
+        "cause": "初版启动期进程树8MiB文件限制影响字体服务。已改为官网验证后仅主进程正文阶段临时软限制，启动不设置限制；本机设置／完整恢复与初始化不改限制验证通过，修复后原生结果待用户反馈。"
+      }
+    ],
+    "source": "用户在当前修正版桌面执行，等待固定API验证完成后输入probe并提供终端结果；未独立取得进程退出码。",
+    "requestsAfterAuthorization": 1,
+    "result": {
+      "probe": "konachan_session_api",
+      "sameSession": true,
+      "authorizationTarget": "api",
+      "kind": "ready",
+      "count": 1,
+      "elapsedMs": 277,
+      "transport": "native_download_body",
+      "bodyRead": true,
+      "bytes": 1849,
+      "identityVerified": false
+    },
+    "scope": "固定https://konachan.com/post.json?page=1&limit=1完整JSON正文，经现有Rust Provider parse_list／RawPost校验得到1条；不代表分页、详情、补全、身份、收藏、评分、媒体或普通GUI已接API。未保存或输出远端正文。",
+    "postResultError": "GLib g_main_context_pop_thread_default断言仍出现；本轮无字体File too large错误，其他Wayland／Vulkan、STUN DNS和TLS提示原样保留，不推断与业务返回的因果关系。"
+  },
+  "checks": {
+    "bodyBoundaryTests": {
+      "passed": 8,
+      "failed": 0
+    },
+    "sessionTests": {
+      "passed": 46,
+      "failed": 0
+    },
+    "javascriptAndPythonSyntax": "通过",
+    "fullOffline": {
+      "groups": 20,
+      "failed": 0,
+      "log": ".tools/runtime/konachan-native-body-offline-2026-11-04.log",
+      "scope": "字体限制修复前完整通过；之后仅诊断正文限制实现变化，8项定向复验通过；生产守卫及其余源码不变。"
+    },
+    "production": "普通候选未更新；configureSession新增内部宿主下载策略，默认仍拒绝，生产未配置原生API正文策略。",
+    "debugWorkerDesktopPipe": {
+      "passed": 209,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "首次授权拦截修复后、字体限制修复前的完整桌面管道；最后正文限制修复另用8项定向复验。",
+      "log": ".tools/runtime/konachan-native-body-fixed-desktop-2026-11-04.log"
+    }
+  },
+  "sources": [
+    "https://developers.cloudflare.com/waf/troubleshooting/samesite-cookie-interaction/",
+    "https://github.com/electron/electron/blob/v43.8.6/shell/common/api/electron_api_url_loader.cc",
+    "https://github.com/electron/electron/blob/v43.8.6/shell/browser/api/electron_api_web_contents.cc",
+    "https://www.electronjs.org/docs/latest/api/web-contents#contentsdownloadurlurl-options",
+    "https://www.electronjs.org/docs/latest/api/download-item"
+  ],
+  "decision": "固定公开单条API原生读取已通过，保存基线。下一步核验必要读取契约及生产有界传输集成；临时主进程文件限制只属于独立诊断，不直接移入日常应用。旧fetch失败与普通候选身份保留；不授账号权限或扩大真实写入。",
+  "sourceSnapshot": ".tools/snapshots/2026-11-04-konachan-native-api-success"
+}

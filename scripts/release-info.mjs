@@ -17,8 +17,8 @@ function validVersion(value) {
 export function readReleaseInfo(root = new URL('../', import.meta.url)) {
   const directory = root instanceof URL ? fileURLToPath(root) : root;
   const npm = JSON.parse(readFileSync(resolve(directory, 'package.json'), 'utf8'));
-  const tauri = JSON.parse(readFileSync(resolve(directory, 'src-tauri/tauri.conf.json'), 'utf8'));
-  const sections = readFileSync(resolve(directory, 'src-tauri/Cargo.toml'), 'utf8').split(/^\s*\[([^\]]+)\][ \t]*$/m);
+  const app = JSON.parse(readFileSync(resolve(directory, 'desktop/app.json'), 'utf8'));
+  const sections = readFileSync(resolve(directory, 'backend/Cargo.toml'), 'utf8').split(/^\s*\[([^\]]+)\][ \t]*$/m);
   const packageSections = sections.filter((value, index) => index % 2 === 1 && value === 'package');
   const packageIndex = sections.findIndex((value, index) => index % 2 === 1 && value === 'package');
   const section = packageIndex >= 0 ? sections[packageIndex + 1] : '';
@@ -26,10 +26,10 @@ export function readReleaseInfo(root = new URL('../', import.meta.url)) {
   if (packageSections.length !== 1 || versions.length !== 1) throw new Error('Cargo必须显式声明唯一的package.version');
   const version = npm.version;
   if (!validVersion(version)
-    || version !== tauri.version || version !== versions[0][1]) throw new Error('npm、Tauri与Cargo版本不一致或无效，停止构建／打包');
-  if (typeof tauri.productName !== 'string' || !tauri.productName.trim()
-    || typeof tauri.identifier !== 'string' || !tauri.identifier.trim()) throw new Error('缺少应用名称或标识');
-  return { version, name: tauri.productName, identifier: tauri.identifier };
+    || version !== app.version || version !== versions[0][1]) throw new Error('npm、Electron与Cargo版本不一致或无效，停止构建／打包');
+  if (typeof app.productName !== 'string' || !app.productName.trim()
+    || typeof app.identifier !== 'string' || !app.identifier.trim()) throw new Error('缺少应用名称或标识');
+  return { version, name: app.productName, identifier: app.identifier };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

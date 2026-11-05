@@ -1,0 +1,107 @@
+{
+  "date": "2026-11-04",
+  "scope": "K列表／详情／历史重开的单次v2标签元数据，复用双站原Provider和标签类型映射",
+  "sources": [
+    {
+      "url": "https://github.com/moebooru/moebooru/blob/master/app/controllers/post_controller.rb",
+      "evidence": "index JSON分支api_version=2，include_tags=1且不指定include_votes／include_pools时仅返回posts与tags；上游线索不代替目标部署"
+    },
+    {
+      "url": "https://github.com/moebooru/moebooru/blob/master/app/models/post/api_methods.rb",
+      "evidence": "batch_api_data按独立选项返回posts、tags、votes及pools"
+    }
+  ],
+  "targetProbe": {
+    "runtime": "本机Electron43.8.6与默认debug worker，独立临时数据与内存Session；保留Chromium沙箱",
+    "userAction": "用户在固定API授权页完成验证并确认JSON显示后，单次probe",
+    "request": "GET https://konachan.com/post.json?page=1&limit=1&tags=rating%3Asafe&api_version=2&include_tags=1",
+    "result": "ready",
+    "sameSession": true,
+    "count": 1,
+    "tagCount": 1,
+    "classifiedTags": 1,
+    "elapsedMs": 849,
+    "identityVerified": false,
+    "bodyDiskWrites": 0,
+    "apiRequests": 1,
+    "businessWebpageRequests": 0,
+    "exitCode": 0,
+    "exitWarning": "既有GLib退出断言仍出现，未认为根因已解决"
+  },
+  "implementation": {
+    "transport": "只新增K post.json固定成对api_version=2／include_tags=1，不允许部分参数、其他版本、include_votes／include_pools／凭据或跨站；2MiB逐块限制、20秒截止和既有清理额度不变",
+    "provider": "复用RawApiPage、TagTypes和parse_raw_metadata；K会话保留全记录查询／排序核验后再过滤分级和既有媒体许可；Y解析语义不变",
+    "production": "K普通列表及详情URL增加固定参数；历史重开沿同一详情解析器，旧数组不回退，未知类型保留、仅把本图标签加入映射，不把投稿者当画师",
+    "diagnostic": "既有仅宿主probe_session_api增加默认false的typed选项；只返回图片／标签计数，不签发图片或账号许可。独立诊断--typed-api只执行一次，不逐标签发请求",
+    "migration": "无新增迁移或依赖，tagTypes为既有字段，不重写旧历史／缓存"
+  },
+  "checks": {
+    "frontendTools": {
+      "groups": 20,
+      "passed": true,
+      "log": ".tools/validation/konachan-api-typed-metadata-2026-11-04/offline.log"
+    },
+    "desktopPipe": {
+      "passed": 234,
+      "failed": 0,
+      "skipped": 0,
+      "breakdown": [
+        16,
+        13,
+        8,
+        46,
+        116,
+        35
+      ]
+    },
+    "rustDefault": {
+      "passed": 821,
+      "failed": 0,
+      "ignored": 17,
+      "filteredSandboxLoopback": 6,
+      "isolatedTmpdir": true,
+      "log": ".tools/validation/konachan-api-typed-metadata-2026-11-04/rust-default.log"
+    },
+    "targetedRust": {
+      "passed": 21,
+      "failed": 0
+    },
+    "rustAllFeatures": {
+      "passed": 861,
+      "failed": 0,
+      "ignored": 17,
+      "filteredSandboxLoopback": 6,
+      "isolatedTmpdir": true
+    },
+    "fmtAndStrictClippy": "通过；保留既有vendor glib警告，未改vendor",
+    "logs": ".tools/validation/konachan-api-typed-metadata-2026-11-04",
+    "debugLayout": {
+      "profile": "debug",
+      "files": 381,
+      "workerSha256": "f9f62fea14a93225a0f5193e35597892a31f58f7f6a9ef11d85c7eeec6239200",
+      "workerBytes": 182364528,
+      "manifestSha256": "dcf6313471971eee911d7f775a9862ebd6a7b29ecd72b655e6d2085327146727",
+      "verified": true
+    }
+  },
+  "gui": {
+    "state": "用户确认刷新翻页、标签类型和历史同图重开均正常",
+    "userConfirmed": true,
+    "worker": "f9f62fea",
+    "entry": "bash scripts/run-electron-trial.sh --debug",
+    "data": ".tools/electron-d1/",
+    "limits": "不外推全部类型／查询、媒体或账号；此前恢复与公开资料反馈保留各自构建范围"
+  },
+  "limits": [
+    "真实v2诊断样本为Safe单图及一项标签；普通GUI刷新／翻页／标签类型／历史重开已获用户确认，不外推穷举类型和查询",
+    "不证明当前账号身份、收藏、评分、写入或安全登录恢复",
+    "旧日常候选502b3fef及正式包未改写，旧非API兼容仍按退出条件保留"
+  ],
+  "accountFollowup": {
+    "source": "https://github.com/moebooru/moebooru/blob/master/app/models/user.rb",
+    "finding": "UserApiMethods#as_json上游无条件仅返回name/id，没有当前Session标志或本人限定分支；公开用户匹配不能签发身份。不据上游断言目标站绝无其他接口。",
+    "targetAccountRequests": 0,
+    "cookieOrDomRead": false,
+    "decision": "保持账号稳定身份调查停止点，不猜路由或新增账号API白名单"
+  }
+}

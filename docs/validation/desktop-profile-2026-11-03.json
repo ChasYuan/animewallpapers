@@ -1,0 +1,86 @@
+{
+  "date": "2026-11-03",
+  "title": "私有profile目录检查与会话记录目录身份绑定",
+  "scope": "D3目录前置；当前仍为隔离内存会话，未开放持久profile、记住登录或生产自动恢复",
+  "implementation": [
+    "prepareProfile沿固定普通profile/或recovery-ui/<已验证副本ID>/布局准备目录；先检查已有路径元数据，再逐层创建缺失目录，不沿链接recursive mkdir。试用根、恢复根与profile必须为当前用户所有且0700；拒绝非目录、链接、宽权限或特殊权限位，不自动chmod、搬移或删除已有内容。",
+    "私有目录使用BigInt dev/inode固定身份，在进入ready与异步载入会话撤权记录后再次复核；失败不创建网页角色/worker，不确认恢复窗口就绪。主界面不能提供profile路径或解除检查。",
+    "SessionLifecycle创建目录前核验私有父目录，固定状态目录原dev/inode；写入、提交重命名及异常临时文件清理均复核。目录被替换时拒绝提交，不覆盖替换目录中的记录，也不误删同名临时文件。保留v1/v2格式、原子提交、按站撤权及原账号协调流程。",
+    "现有.tools/electron-d1/profile仅做目录元数据检查通过；未启动Electron、读取Cookie/Local Storage等浏览器正文、创建测试凭据或修改已有权限。"
+  ],
+  "automated_cases": [
+    "真实临时文件系统：普通/恢复目录隔离、首次创建0700、重开保留内容、非法ID/路径拒绝；私有根/profile/恢复根及已有祖先链接、宽权限、非目录、归属不符拒绝，不写外部目标、不自动修复。归属不符用fs元数据替身验证，未执行chown。",
+    "真实目录移动/替换与权限变化：启动目录身份复核失败；会话状态目录或父路径链接拒绝；临时文件写入后替换目录不提交且不删除替换目录的同名文件。",
+    "宿主替身：普通/恢复入口共用准备，ready前后复核顺序；不安全目录或异步初始化期间替换阻止worker/窗口建立。",
+    "完整真实默认worker管道及合成网页继续覆盖两站身份恢复、记住选择、退出失败/重试、未知写入只读恢复、数据/下载/快照/媒体权限，未执行源站写入。"
+  ],
+  "checks": {
+    "frontend_tools": {
+      "result": "最终完整20组通过，svelte-check 0 errors / 0 warnings；显式使用默认配置debug worker，真实管道未跳过。",
+      "log": ".tools/desktop-profile-final-offline.log"
+    },
+    "desktop_pipe": {
+      "result": "24项会话/目录、81项worker/宿主、27项网页角色，共132项通过，0失败/忽略。",
+      "log": ".tools/desktop-profile-final-offline.log"
+    },
+    "debug_build": {
+      "result": "同版Svelte、默认worker与373项清单通过；不是普通Release或GUI验收。",
+      "log": ".tools/desktop-profile-final-build.log"
+    },
+    "rust_reuse": {
+      "result": "与上一已核验源码快照的362个Rust相关文件逐项摘要一致，复用默认808/全特性848通过（各16忽略）、fmt和严格Clippy结果，未重复运行不变的Rust回归。",
+      "identity_check": ".tools/desktop-profile-rust-reuse.json",
+      "baseline": ".tools/snapshots/2026-11-03-desktop-login-options",
+      "record": "docs/validation/desktop-login-options-2026-11-03.json"
+    },
+    "existing_profile_metadata": {
+      "result": "现有debug试用根和profile归属/0700/非链接/目录身份核验通过；仅元数据，无浏览器正文读取或权限变更。"
+    },
+    "docs": {
+      "result": "新增本地链接存在、验证索引一致、git diff --check通过。"
+    }
+  },
+  "limits": [
+    "目录权限/身份是落盘前置，不证明Cookie、Local Storage、Session Storage、IndexedDB等浏览器数据整体加密；仍未完成受保护的双站持久profile选择、运行时/钱包/落盘范围验收，不开放persist分区。",
+    "没有新增普通GUI、真实安全钱包/锁定或不可用、Cookie加密、正常/异常重启登录或短时资源实测。元数据检查不构成活跃浏览器所有落盘行为或恶意同UID并发替换防护证明。",
+    "已有目录不符合条件会拒绝启动并保留内容，需恢复正确目录/归属/权限；不自动切空profile、迁移旧数据、chmod或删除内容。当前debug目录已只读核验，不要求用户立即手动操作。",
+    "本次只修改宿主/会话目录与测试/文档，无Rust/依赖/数据库迁移/全局配置变更、源站写入、普通Release、提交或推送。旧正式版与随包候选保留原身份。"
+  ],
+  "official_sources": [
+    {
+      "url": "https://raw.githubusercontent.com/electron/electron/v43.8.6/docs/api/session.md",
+      "basis": "锁定版本fromPartition的persist前缀与内存分区语义；仍不创建持久分区。"
+    },
+    {
+      "url": "https://www.electronjs.org/docs/latest/api/safe-storage",
+      "basis": "复核当前官方说明中的Linux弱后端和同步调用边界；本次未添加safeStorage接口调用，不将latest新增能力外推到43.8.6。"
+    }
+  ],
+  "checkpoint": ".tools/snapshots/2026-11-03-desktop-profile",
+  "identities": {
+    "desktop/profile.cjs": {
+      "bytes": 2175,
+      "sha256": "c4dcd9860706a090c6d183b4cef980284e1c2b142c25bcfff0babe375e6ffd38"
+    },
+    "desktop/main.cjs": {
+      "bytes": 10854,
+      "sha256": "7b64a78867df5154bb0eeeb6229eaade6dfbebb60cc4a4a8dc9895f5c1d056f6"
+    },
+    "desktop/session-lifecycle.cjs": {
+      "bytes": 6063,
+      "sha256": "fbfcebc134d4610e8dd19edcc81bfdd55b61c842cd1f259dc0f51186da56b81b"
+    },
+    "desktop/session-policy.cjs": {
+      "bytes": 1012,
+      "sha256": "c170c4a721dd326888eb6935ec495c8fc121cf9d0aee0c40460286df1b973fe5"
+    },
+    "scripts/desktop-session.test.cjs": {
+      "bytes": 25936,
+      "sha256": "8814ca46ab10610093e27ed9f8f4913b6675d13b8da49bfa52ae079337cf89b3"
+    },
+    "scripts/desktop-worker.test.cjs": {
+      "bytes": 177990,
+      "sha256": "fd240cae8098f47e4caafee510f214103d881fa5dd38aa84fbeb5777ddb759e7"
+    }
+  }
+}

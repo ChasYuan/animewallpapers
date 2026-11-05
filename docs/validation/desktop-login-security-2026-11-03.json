@@ -1,0 +1,22 @@
+{
+  "date": "2026-11-03",
+  "title": "D3持久网页登录的运行时安全前置核对",
+  "status": "current_cookie_encryption_disabled_persistence_not_enabled",
+  "checks": {
+    "binary": "/usr/lib/electron43/electron",
+    "method": "只读mmap定位官方fuse sentinel；唯一匹配，版本1、9项，读取wire，不启动桌面或访问网站",
+    "fuse_wire": "101100011",
+    "cookie_encryption_index": 1,
+    "cookie_encryption_enabled": false,
+    "official_schema": "https://github.com/electron/electron/blob/v45.2.1/build/fuses/fuses.json5",
+    "schema_scope": "官方v1结构定义禁止改变既有索引含义；本机wire版本为1。未将v45版本功能当成本机Electron43实测。",
+    "official_explanation": "https://www.electronjs.org/docs/latest/tutorial/fuses#cookieencryption",
+    "safe_storage_reference": "https://www.electronjs.org/docs/latest/api/safe-storage#safestoragegetselectedstoragebackend-linux"
+  },
+  "decision": "当前继续只用内存站点session，不开放持久分区或记住登录。D3后续在项目专属／随包运行时启用并校验CookieEncryption，结合Linux安全后端及实际profile范围检查后接入持久会话；不修改宿主Electron，不导出Cookie或迁移旧凭据。",
+  "unverified": [
+    "实际钱包后端、锁定／不可用与浏览器profile落盘范围",
+    "双站稳定身份部署DOM、完整网页登录、显式退出、正常／异常重启与离线恢复"
+  ],
+  "scope": "只读二进制检查与官方文档核对，无账号请求、Cookie读取、runtime修改或宿主环境变更。D3尚未实现或验收。"
+}

@@ -77,10 +77,10 @@ def run(binary,output):
     fixed=output/'anime-wallpaper-smoke';shutil.copy2(binary,fixed);require_binary(fixed)
     sources={}
     for name in ('scripts/measure_download_history.py','scripts/webview-download-history-smoke.js',
-                 'src/lib/Downloads.svelte','src/lib/download-state.ts','src-tauri/src/downloads/manager/history.rs',
-                 'src-tauri/src/history_list_validation.rs',
-                 'src-tauri/src/downloads/manager/history_smoke.rs','src-tauri/src/downloads/manager/recovery.rs','src-tauri/src/storage/download_tasks/history.rs',
-                 'src-tauri/src/storage/download_tasks.rs','src-tauri/src/storage.rs','src-tauri/src/lib.rs'):
+                 'src/lib/Downloads.svelte','src/lib/download-state.ts','backend/src/downloads/manager/history.rs',
+                 'backend/src/history_list_validation.rs',
+                 'backend/src/downloads/manager/history_smoke.rs','backend/src/downloads/manager/recovery.rs','backend/src/storage/download_tasks/history.rs',
+                 'backend/src/storage/download_tasks.rs','backend/src/storage.rs','backend/src/lib.rs'):
         saved=output/'source'/name;saved.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(name,saved)
         sources[name]=hashlib.sha256(saved.read_bytes()).hexdigest()
     env=os.environ.copy();env.update(GDK_BACKEND='x11',WEBKIT_DISABLE_DMABUF_RENDERER='1')

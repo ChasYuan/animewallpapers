@@ -17,10 +17,10 @@ class LicenseTextsTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix='animewallpaper-license-test-')
         self.addCleanup(self.temporary.cleanup)
         self.project = Path(self.temporary.name).resolve()
-        (self.project/'src-tauri').mkdir()
+        (self.project/'backend').mkdir()
         (self.project/'docs').mkdir()
-        (self.project/'src-tauri/Cargo.toml').write_text('[package]\nname="app"\nversion="0.1.0"\n')
-        (self.project/'src-tauri/Cargo.lock').write_text('# test lock\n')
+        (self.project/'backend/Cargo.toml').write_text('[package]\nname="app"\nversion="0.1.0"\n')
+        (self.project/'backend/Cargo.lock').write_text('# test lock\n')
         self.crate = self.project/'.tools/cargo/registry/src/test/fixture-1.0.0'
         self.crate.mkdir(parents=True)
         (self.crate/'Cargo.toml').write_text('[package]\nname="fixture"\nversion="1.0.0"\nlicense="MIT"\n')
@@ -34,7 +34,7 @@ class LicenseTextsTests(unittest.TestCase):
         lock={'packages':{'':{},'node_modules/fixture':{'version':'1.0.0','license':'MIT'},'node_modules/optional':{'version':'2.0.0','license':'ISC','optional':True}}}
         (self.project/'package-lock.json').write_text(json.dumps(lock))
         self.metadata=self.project/'metadata.json'
-        self.meta={'resolve':{'root':'app','nodes':[{'id':'app','deps':[{'pkg':'fixture'}]},{'id':'fixture','deps':[]}]},'packages':[{'id':'app','name':'app','version':'0.1.0','manifest_path':str(self.project/'src-tauri/Cargo.toml'),'license':None},{'id':'fixture','name':'fixture','version':'1.0.0','manifest_path':str(self.crate/'Cargo.toml'),'license':'MIT','license_file':None}]}
+        self.meta={'resolve':{'root':'app','nodes':[{'id':'app','deps':[{'pkg':'fixture'}]},{'id':'fixture','deps':[]}]},'packages':[{'id':'app','name':'app','version':'0.1.0','manifest_path':str(self.project/'backend/Cargo.toml'),'license':None},{'id':'fixture','name':'fixture','version':'1.0.0','manifest_path':str(self.crate/'Cargo.toml'),'license':'MIT','license_file':None}]}
         self.meta['packages'][1]['source']='registry+https://github.com/rust-lang/crates.io-index'
         self.index=self.project/'docs/dependency-licenses.json'
         self.refresh()
@@ -96,7 +96,7 @@ class LicenseTextsTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(bundle).hexdigest(),report['bundle_sha256'])
 
     def test_changed_lock_manifest_or_metadata_cannot_publish_stale_inventory(self):
-        for path in (self.project/'src-tauri/Cargo.lock',self.project/'package-lock.json',self.metadata,self.crate/'Cargo.toml',self.npm/'package.json'):
+        for path in (self.project/'backend/Cargo.lock',self.project/'package-lock.json',self.metadata,self.crate/'Cargo.toml',self.npm/'package.json'):
             body=path.read_bytes()
             path.write_bytes(body+b'\n')
             try:

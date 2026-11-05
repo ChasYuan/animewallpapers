@@ -1,0 +1,405 @@
+{
+  "date": "2026-11-03",
+  "title": "yande.re独立钱包接入、真实媒体样本与集中普通候选；账号恢复及综合GUI待验",
+  "status": "login_provisionally_complete_by_user_decision_remaining_daily_work_active",
+  "implementation": {
+    "coordinator": "Electron API账号入口复用Rust LoginPersistence／AccountReader／IdentityChecks；恢复核对稳定远端ID，不重放同步队列。",
+    "scope": "purpose=electron-api-login-v1-<规范数据目录SHA-256>；electron-api-login-v1.enabled仅含稳定ID，0600；旧remember-login-v1及旧标记不读取、转换或清理。工作区、随包候选与恢复目录独立。",
+    "failures": "登录先在原可取消认证操作内撤权并禁用旧的新作用域标记，清本站旧浏览器绑定后认证；钱包等待在API认证超时预算外。未选择记住且无既存新标记时不访问钱包。保存失败移除恢复标记，保持内存许可并提示；退出先撤权并持久禁用标记，即使钱包清理失败仍继续本站浏览器清理。",
+    "helper": "stdout≤8192、stderr≤4096字节，均使用清零缓冲。lookup/clear仅当返回1且两路输出均为空时视为无匹配；真实错误／异常退出／超限拒绝。stderr不进入日志或UI。",
+    "apiRemember": "记住选项仅交Rust，不选择持久浏览器Session、不刷新Cookie、不写网页身份恢复记录。"
+  },
+  "walletNative": {
+    "provider": "/usr/bin/ksecretd，org.freedesktop.secrets实际所有者已核对；未修改服务或全局配置。",
+    "helper": "/usr/bin/secret-tool；libsecret 0.21.8.2-1.1，候选不捆绑该系统助手，缺失或不可用时内存模式。",
+    "firstClearFinding": "真实无匹配clear返回1、stdout/stderr均为0字节；修复旧逻辑首次保存会失败的问题。",
+    "roundtrip": "通过生产Rust助手执行独立随机非账号条目：不存在条目clear／lookup→store→lookup正文内存比对→clear。2项定向测试通过；无真实账号秘密或旧条目访问。",
+    "protection": "只读核对钱包权限0600及16字节非秘密格式头；对照KDE实现为Blowfish CBC／PBKDF2-SHA512。未读取条目内容、钱包主密码或验证密码强度。",
+    "sources": [
+      "https://github.com/GNOME/libsecret/blob/master/tool/secret-tool.c",
+      "https://github.com/KDE/kwallet/blob/master/src/runtime/kwalletbackend/backendpersisthandler.cpp"
+    ]
+  },
+  "offlineScenarios": [
+    "模拟API认证与收藏许可走生产分发",
+    "重建全部内存许可后核对记住账号",
+    "不记住重建后无账号",
+    "网络／挑战失败保留标记、不在同次运行自动重试",
+    "钱包不可用时恢复无许可且保留标记",
+    "钱包不可用时显式认证仍为内存登录并提示",
+    "退出钱包清理失败后无恢复标记",
+    "取消后不恢复",
+    "身份不符撤权并禁用新恢复状态",
+    "旧标记字节不变",
+    "真实写回次数0"
+  ],
+  "checks": {
+    "fmt": "passed",
+    "strictClippyAllTargetsAllFeatures": "passed",
+    "defaultRust": {
+      "passed": 826,
+      "failed": 0,
+      "ignored": 17,
+      "suites": 9
+    },
+    "allFeaturesRust": {
+      "passed": 866,
+      "failed": 0,
+      "ignored": 17,
+      "suites": 9
+    },
+    "frontendAndTools": {
+      "groups": 20,
+      "passed": true,
+      "debugRealPipe": {
+        "passed": 183,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    "ordinaryReleaseRealPipe": {
+      "passed": 183,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "media": {
+    "probe": "yandere_variant_api",
+    "passed": true,
+    "identityVerified": false,
+    "steps": [
+      {
+        "name": "list",
+        "kind": "ready",
+        "count": 24,
+        "elapsedMs": 1416
+      },
+      {
+        "name": "completion",
+        "kind": "ready",
+        "count": 8,
+        "elapsedMs": 287
+      },
+      {
+        "name": "detail",
+        "kind": "ready",
+        "count": 1,
+        "elapsedMs": 333
+      },
+      {
+        "name": "jpeg_download",
+        "kind": "ready",
+        "bytes": 969740,
+        "elapsedMs": 4448
+      },
+      {
+        "name": "original_download",
+        "kind": "ready",
+        "bytes": 5137308,
+        "elapsedMs": 5566
+      },
+      {
+        "name": "anonymous_status",
+        "kind": "ready",
+        "count": 0,
+        "elapsedMs": 0
+      }
+    ],
+    "webpageRequests": 0,
+    "worker": {
+      "bytes": 350290728,
+      "sha256": "e00bcd1498499898e8ad95b3bc5f190b828cff0e3c972bc005b869626a31091e",
+      "version": "1.0.3"
+    }
+  },
+  "rollback": {
+    "passed": true,
+    "phases": [
+      {
+        "phase": "new",
+        "worker": "a76ef034e32ac7399d238b8340a48531476f15ad4a43c1255a1f303bbbe0c206",
+        "localFavorites": 1,
+        "viewHistory": 1,
+        "searchHistory": 1,
+        "bookmarkHome": true,
+        "theme": "dark"
+      },
+      {
+        "phase": "old",
+        "worker": "1d63fae294e67f99e4a6558f55bfb43dbcb87925bb77b0b58b8f8ff146aa19f2",
+        "localFavorites": 1,
+        "viewHistory": 1,
+        "searchHistory": 1,
+        "bookmarkHome": true,
+        "theme": "dark"
+      },
+      {
+        "phase": "new_again",
+        "worker": "a76ef034e32ac7399d238b8340a48531476f15ad4a43c1255a1f303bbbe0c206",
+        "localFavorites": 1,
+        "viewHistory": 1,
+        "searchHistory": 1,
+        "bookmarkHome": true,
+        "theme": "dark"
+      }
+    ],
+    "realAccount": false,
+    "network": false,
+    "scope": "独立临时业务库，新普通worker→旧1d63fae2→新普通worker；不触碰正式或既有试用数据，不代表GUI或正式AppImage升级"
+  },
+  "build": {
+    "debug": {
+      "sha256": "e00bcd1498499898e8ad95b3bc5f190b828cff0e3c972bc005b869626a31091e",
+      "bytes": 350290728
+    },
+    "release": {
+      "sha256": "a76ef034e32ac7399d238b8340a48531476f15ad4a43c1255a1f303bbbe0c206",
+      "bytes": 18949648
+    },
+    "sourceFilesCompared": 374,
+    "sourceHashesMatch": true,
+    "manifestFiles": 379,
+    "ordinaryReleaseBuilds": 1,
+    "candidate": ".tools/desktop-packages/animewallpapers-yandere-wallet-2026-11-03",
+    "distributionFiles": 144,
+    "runtime": "Electron43.8.6锁定CookieEncryption副本；原生库ldd无缺项；旧候选与正式包保留。",
+    "checksumsVerified": 144,
+    "snapshot": {
+      "path": ".tools/snapshots/2026-11-03-yandere-wallet-a76ef034",
+      "files": 1179,
+      "archiveSha256": "25e1b09c091a10aebc6e9ec78754a0aa3a1982f25383bd5be1f16ac0abe5a0e9",
+      "verified": true
+    }
+  },
+  "nativeAttempt": {
+    "scope": "当前KDE Wayland，普通候选，独立临时数据，--force-renderer-accessibility；只对子进程设置NO_AT_BRIDGE=0。",
+    "outcome": "候选进程树存活；工具仍无候选可访问界面，活动窗口并非候选。没有把截图或后台采样冒充可见GUI／实体输入通过；非候选截图已删除，临时实例已终止。",
+    "warning": "原生日志有Wayland／Vulkan兼容提示；未关闭沙箱、GPU或切换平台重试，不能仅据日志断定呈现故障。",
+    "backgroundSamples": [
+      {
+        "elapsedMs": 16291,
+        "pssBytes": 469539840,
+        "processCount": 9,
+        "cpuPercentOneCore": null
+      },
+      {
+        "elapsedMs": 17321,
+        "pssBytes": 469539840,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 18354,
+        "pssBytes": 469527552,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 19384,
+        "pssBytes": 469527552,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.97
+      },
+      {
+        "elapsedMs": 20414,
+        "pssBytes": 469527552,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 21446,
+        "pssBytes": 469511168,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 22482,
+        "pssBytes": 469511168,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 23513,
+        "pssBytes": 469511168,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 24547,
+        "pssBytes": 469511168,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.97
+      },
+      {
+        "elapsedMs": 25580,
+        "pssBytes": 469515264,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 26608,
+        "pssBytes": 469515264,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 27638,
+        "pssBytes": 469515264,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.97
+      },
+      {
+        "elapsedMs": 28670,
+        "pssBytes": 469515264,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 29703,
+        "pssBytes": 469515264,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 30736,
+        "pssBytes": 465415168,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.97
+      },
+      {
+        "elapsedMs": 31766,
+        "pssBytes": 461748224,
+        "processCount": 9,
+        "cpuPercentOneCore": 1.94
+      },
+      {
+        "elapsedMs": 32800,
+        "pssBytes": 460711936,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.97
+      },
+      {
+        "elapsedMs": 33831,
+        "pssBytes": 460711936,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 34865,
+        "pssBytes": 460711936,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 35895,
+        "pssBytes": 460711936,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 36928,
+        "pssBytes": 460711936,
+        "processCount": 9,
+        "cpuPercentOneCore": 1.94
+      },
+      {
+        "elapsedMs": 37959,
+        "pssBytes": 460711936,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 38988,
+        "pssBytes": 460711936,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 40022,
+        "pssBytes": 460711936,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 41055,
+        "pssBytes": 459336704,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 42088,
+        "pssBytes": 459336704,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 43117,
+        "pssBytes": 459336704,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 44145,
+        "pssBytes": 459336704,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 45179,
+        "pssBytes": 459336704,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      },
+      {
+        "elapsedMs": 46212,
+        "pssBytes": 459315200,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.97
+      },
+      {
+        "elapsedMs": 47250,
+        "pssBytes": 459315200,
+        "processCount": 9,
+        "cpuPercentOneCore": 0.0
+      }
+    ],
+    "limits": [
+      "仅后台约30秒，9个观察到的候选进程；其他前台负载未控制。",
+      "非完整GUI、首屏或收藏加载测量；不与旧5分钟基线作同条件对照，不外推长期稳定性。"
+    ]
+  },
+  "pending": [
+    "同一普通候选的搜索→详情→本地收藏→下载→关闭重开，并穿插书签／历史／导入导出／快照／系统打开",
+    "前台关键流程与首屏／账号收藏加载测量",
+    "满足API功能及恢复退出条件后删除Y网页专属生产路径；共享与K兼容保留",
+    "综合验收后冻结明确日常入口；K API受限条件未变，不宣称双站迁移完成"
+  ],
+  "operations": "无新依赖安装、系统设置修改、真实账号写回、旧凭据访问、用户数据覆盖、提交、推送或发布。原普通候选保留。本轮高并发全目标链接曾资源争用，已只中止本轮构建并改CARGO_BUILD_JOBS=2；另一次debug构建因收尾时源码变化被身份保护拒绝，未交付该布局，稳定后完整重建通过。",
+  "manualStatus": "Y登录按用户决定暂记完成；正常关闭重开有用户确认，其余登录故障矩阵保留为接受的未测边界，不继续阻塞日常功能与验证。",
+  "normalRestartUserFeedback": {
+    "date": "2026-11-03",
+    "candidate": "a76ef034",
+    "quote": "已勾选“记住登录”并登录成功，关闭重开后，维持了登录状态，可以直接用登录账号操作",
+    "confirmed": [
+      "勾选记住登录并认证成功",
+      "正常关闭重开后账号恢复可用"
+    ],
+    "limits": [
+      "未记录具体账号ID、耗时或逐项账号操作，不补记新的真实写回验收",
+      "不外推异常退出、不记住、显式退出或钱包／断网故障GUI通过"
+    ]
+  },
+  "acceptanceDecision": {
+    "recordedDate": "2026-11-04",
+    "userInstruction": "暂标记为完成吧，先继续把功能和需要验证的都赶紧做完",
+    "scope": "Y登录本轮暂记完成，不再以剩余登录手工矩阵阻塞功能收尾",
+    "confirmed": "记住登录及正常关闭重开后的账号可用已获用户确认",
+    "acceptedUnmeasured": [
+      "不记住登录关闭重开",
+      "异常退出后的真实账号恢复",
+      "显式退出后不恢复的真实GUI",
+      "钱包不可用／断网等真实账号故障GUI"
+    ],
+    "boundary": "这些场景的离线覆盖保留，用户接受决定不改写成逐项实机通过；安全后端不足仍维持内存模式，K目标与门控不变。"
+  }
+}

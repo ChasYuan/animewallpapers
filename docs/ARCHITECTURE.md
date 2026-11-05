@@ -1,26 +1,26 @@
 # 当前架构与后续边界
 
-源码复核：2026-10-31；Konachan 边界复核：2026-11-01。本文件负责当前模块职责、复用入口和设计不变式；执行规则见 [AGENTS](../AGENTS.md)，交付顺序与验收只在 [TODO](../TODO.md)。1.0.2 新增链路见文末；实际验证见当前发行记录。包含逐日实现记录的[整理前完整原文](history/2026-10-29/ARCHITECTURE.before-delivery-rules.md.txt)保留追溯，旧“未实现／待接入”不能直接当作当前缺口。
+结构复核：2026-11-05。当前为统一Electron主界面＋Rust业务核心，Y业务已固定API并接可选系统钱包；K受限Session API已接公开浏览、标签类型、投稿者、受限JPEG和账号读取，普通GUI已有各自有限反馈，高级查询已有有限部署样本。K基本安全登录恢复已获确认，普通API写回已接原详情审阅／确认且指定单图往返已获用户确认，源码启动器默认开放；故障专项按用户决定后移，旧网页／Tauri兼容源码与依赖已退出当前构建。当前身份与验证范围见[STATUS](../STATUS.md)，任务只在[TODO](../TODO.md)维护；历史逐日记录见[整理前原文](history/2026-10-29/ARCHITECTURE.before-delivery-rules.md.txt)。
 
-基于最新 1.0.3 工作树的[技术与实现框架复审](DEVELOPMENT_REVIEW.md#103-技术与实现框架复审2026-10-31)保留发现与建议；其后已完成本页文末的[扩展边界准备](#103-扩展边界准备)。正式1.0.3范围仍为yande.re／Linux；Konachan工作区候选已开放有限匿名浏览，具体可用能力与程序身份见[STATUS](../STATUS.md)，不代表其他能力或平台已验收。
+基于1.0.3工作树的[历史框架复审](DEVELOPMENT_REVIEW.md#103-技术与实现框架复审2026-10-31)保留当时发现，其后已完成文末的[扩展边界准备](#103-扩展边界准备)。正式1.0.3仍为yande.re／Linux；K候选已从有限匿名浏览扩展到搜索、图片与账号功能，具体可用范围及程序身份见[STATUS](../STATUS.md)，不代表完整普通GUI或持久会话已验收。
 
 ## 技术与模块
 
-现有工程为Tauri2／Rust、Svelte5／TypeScript／Vite、SQLite；版本以清单与锁文件为准。UI通过Tauri命令使用Rust业务模块，业务HTTP、数据库、文件提交由Rust管理。Konachan元数据例外由Rust编排隔离网页角色正常加载官网并提取有限DOM；当前唯一实现为120d586b验证的无调试模式Electron原生宿主，旧WebKit实现已移除，历史程序／证据保留。本地主界面不直接请求源站，不替换现有业务框架。
+当前开发入口为Electron主进程／沙箱主界面／按站隔离网页角色＋Rust worker，使用同一Svelte5／TypeScript／Vite界面与SQLite业务模块。远端网页没有本地桥接；主界面经有限IPC调用Rust，Rust管理资源许可、图片、下载、账号协调和持久数据。版本以清单与锁文件为准。
 
-2026-11-01用户确认暂不迁移：保留Tauri主界面与yande.re链路，Konachan继续使用隔离Electron网页角色；两站共用Rust业务、本地图库及图片资源链路。当前以Konachan功能和正式交付为优先，统一桌面外壳留待未来评估，不纳入1.0.4前置。
+正式1.0.3及旧冻结候选独立保留。当前源码仅构建Electron＋Rust worker；旧Tauri命令注册／外壳、WebKit／GTK／DOM解析依赖、独立旧K宿主及专属smoke入口已退役。Rust使用进程级Tokio运行时，前端桥接仅接受受限Electron宿主；`ConnectionPreference::Webpage`等旧持久枚举仍可读取，但不能开启网页业务。产品元数据统一在`desktop/app.json`，npm与Cargo版本须一致。
 
 | 层 | 当前入口与职责 | 开发时复用什么 |
 | --- | --- | --- |
 | UI | [App.svelte](../src/App.svelte)、[src/lib](../src/lib)：搜索／热门、网格、查看、本地数据、账号与下载面板 | 现有组件、text.ts 文案、分页／回执／代次辅助模块；UI 管交互和展示，不成为业务权威状态 |
-| Commands | [lib.rs](../src-tauri/src/lib.rs)：注册命令，校验输入／作用域，调用业务模块并返回有限 DTO | 扩展实际需要的命令与调用方；事务、HTTP、恢复状态机留在业务模块，不为加一个入口重拆全部命令 |
-| Core | [core.rs](../src-tauri/src/core.rs)、[core/](../src-tauri/src/core)：身份、SearchSpec、分级、变体、链接、图片预算及错误模型 | 通用输入校验与规范化；部署能力由 [sites.rs](../src-tauri/src/sites.rs) 提供，原始图片字段解析归 Provider |
-| Providers | [providers/](../src-tauri/src/providers)：列表／网页／标签／热门、元数据与受限正文，账号读取和受控写回 | account_read/vote.rs 负责审阅与协调接入，collection_check/vote.rs 负责传输／读回适配；实现存在不等于目标部署验收 |
-| Resources | [resources.rs](../src-tauri/src/resources.rs)、[resources/](../src-tauri/src/resources)：图片登记、token／租约、代次、缓存、调度与取消 | 缩略图、查看器和保存复用可信资源入口，不另建图片下载器或绕过许可 |
-| Storage | [storage.rs](../src-tauri/src/storage.rs)、[storage/](../src-tauri/src/storage)、[migrations/](../src-tauri/migrations)：专用线程、事务、镜像／队列／下载／历史／快照 | 1.0.3 工作树迁移已至 020；已有表与有界读写先复用，持久结构确需变化才新增迁移，不改旧迁移重建用户库 |
-| Auth／Sync | [auth.rs](../src-tauri/src/auth.rs)、[accounts.rs](../src-tauri/src/accounts.rs)、[accounts/sync.rs](../src-tauri/src/accounts/sync.rs)：会话隔离、操作许可与持久同步协调 | 已有受控真实0→3→0与恢复；普通详情审阅／确认、记录／核验共用持久协调器，普通原生成功、原状恢复与退出／重启已确认记录保留已验；本批受控丢回执unknown持久化、普通重启只读核验及恢复0已验；真实冲突再次复核及原状恢复已验；其他隔离／恢复待验。不能另写“按钮直接 POST”路径 |
-| Downloads | [downloads.rs](../src-tauri/src/downloads.rs)、[downloads/](../src-tauri/src/downloads)：传输、写盘、目录、任务、取消／核验／明确重试 | preview／Sample／JPEG／有界 JPEG／PNG 原文件、目录／版本偏好、进度与重启核验已有，不重建下载框架 |
-| Platform／恢复 | [platform.rs](../src-tauri/src/platform.rs)、[platform/](../src-tauri/src/platform)、[instance.rs](../src-tauri/src/instance.rs)、[storage/snapshots/](../src-tauri/src/storage/snapshots)：选择器／系统打开、目录许可／发布、凭证后端、启动路由、单实例和恢复 | 平台文件能力供下载／缓存／导出共用；恢复业务保留快照／副本校验，Linux XDG／AppImage 启动归平台后端 |
+| Commands | [desktop.rs](../backend/src/desktop.rs)处理新worker命令；[lib.rs](../backend/src/lib.rs)保留共享列表／详情／预览生命周期。命令校验作用域并调用共享业务 | 扩展实际需要的命令与调用方；事务、HTTP、恢复状态机留在业务模块，不为加一个入口重拆全部命令 |
+| Core | [core.rs](../backend/src/core.rs)、[core/](../backend/src/core)：身份、SearchSpec、分级、变体、链接、图片预算及错误模型 | 通用输入校验与规范化；部署能力由 [sites.rs](../backend/src/sites.rs) 提供，原始图片字段解析归 Provider |
+| Providers | [providers/](../backend/src/providers)：API列表／标签／热门、元数据与受限正文，账号读取和受控写回 | account_read/vote.rs 负责审阅与协调接入，collection_check/vote.rs 负责传输／读回适配；实现存在不等于目标部署验收 |
+| Resources | [resources.rs](../backend/src/resources.rs)、[resources/](../backend/src/resources)：图片登记、token／租约、代次、缓存、调度与取消 | 缩略图、查看器和保存复用可信资源入口，不另建图片下载器或绕过许可 |
+| Storage | [storage.rs](../backend/src/storage.rs)、[storage/](../backend/src/storage)、[migrations/](../backend/migrations)：专用线程、事务、镜像／队列／下载／历史／快照 | 正式1.0.3至020；工作区已增加021 Konachan下载。已有表与有界读写先复用，持久结构确需变化才新增迁移，不改旧迁移重建用户库 |
+| Auth／Sync | [auth.rs](../backend/src/auth.rs)、[accounts.rs](../backend/src/accounts.rs)、[accounts/sync.rs](../backend/src/accounts/sync.rs)：会话隔离、操作许可与持久同步协调 | 已有受控真实0→3→0与恢复；普通详情审阅／确认、记录／核验共用持久协调器，普通原生成功、原状恢复与退出／重启已确认记录保留已验；本批受控丢回执unknown持久化、普通重启只读核验及恢复0已验；真实冲突再次复核及原状恢复已验；其他隔离／恢复待验。不能另写“按钮直接 POST”路径 |
+| Downloads | [downloads.rs](../backend/src/downloads.rs)、[downloads/](../backend/src/downloads)：传输、写盘、目录、任务、取消／核验／明确重试 | preview／Sample／JPEG／有界 JPEG／PNG 原文件、目录／版本偏好、进度与重启核验已有，不重建下载框架 |
+| Platform／恢复 | [platform.rs](../backend/src/platform.rs)、[platform/](../backend/src/platform)、[instance.rs](../backend/src/instance.rs)、[storage/snapshots/](../backend/src/storage/snapshots)：选择器／系统打开、目录许可／发布、凭证后端、启动路由、单实例和恢复 | 平台文件能力供下载／缓存／导出共用；恢复业务保留快照／副本校验，Linux XDG／AppImage 启动归平台后端 |
 
 ### 按用户动作接通已有链路
 
@@ -28,10 +28,73 @@
 
 | 用户动作 | 主要链路 | 修改边界 |
 | --- | --- | --- |
-| 搜索／看图 | UI → Commands → Core／Providers → Resources → 受控图片协议 | 查询在 Core／Provider，展示在 UI；正文不经 IPC |
+| 搜索／看图 | UI → Commands → Core／Providers → Resources → 受控图片协议 | 查询在 Core／Provider，展示在 UI；正文不经业务JSON，使用有界二进制资源流 |
 | 本地收藏／保存规则 | UI → Commands → Storage → 回执／读回 | 在已有事务内维护修订；回执不明先查结果，不重复提交 |
 | 单图评分／收藏写回 | ViewerAccountScore／AccountVote → 受控命令 → AccountReader → AccountCollections 同步协调 → Provider／Storage → SyncHistory | 契约、普通产品接线、恢复验收分步收口；不靠取消诊断保护开放发送 |
 | 下载／重试 | UI → Commands → Downloads → Resources／Provider＋Storage → 文件提交 | 复用图片／目录许可、持久任务和提交保护；不从历史 URL 或任意路径重放 |
+
+## 统一Electron架构与剩余目标
+
+2026-11-03决定覆盖先前双站网页路线。保留Electron、同一Svelte UI、Rust业务核心及SQLite；目标是完全移除业务HTML／DOM读取、网页固定控件写入和API／HTML回退。浏览器窗口用于Konachan人工验证、登录及恢复；2026-11-04经用户明确例外，可在独立隔离世界执行受限API fetch，逐块限制正文，不读取业务HTML／DOM或向页面开放本地桥接。查询、身份、收藏和评分语义仍由Rust负责。截图只是早期方案线索。
+
+```text
+Svelte UI → 有限桌面IPC → Electron主进程 → Rust worker业务协调
+                                           ├─ yande.re API适配 → Rust HTTP
+                                           └─ Konachan API适配 → 私有有界传输
+                                                               ↓
+                                              Electron同Session隔离API fetch → API
+                                                        ↑ 同一Session
+                                              隔离的验证／登录窗口
+Rust Resources / Downloads / Storage → 图片许可、缓存、下载提交、镜像和队列
+```
+
+| 所有者 | 目标职责与复用 | 强制边界 |
+| --- | --- | --- |
+| UI／Commands | 沿用App.svelte、查询／网格／查看器／账号／下载入口与有限命令 | UI不直接请求源站，不接收Cookie、认证秘密、任意网络代理或执行脚本权限 |
+| Rust Providers | 复用yande.re API、SearchSpec与Post解析，逐站核验JSON、身份、分页、评分／收藏契约 | 站点差异留适配；缺失字段不当空集合／零评分，不从HTML补数据 |
+| Electron会话传输 | Konachan固定API操作经验证窗口同一Session主frame的隔离世界流式fetch；原Session选择、撤权及安全门控复用 | 不用默认net.fetch、Node fetch或复制Cookie到Rust；仅限定HTTPS origin／路由／方法／参数，拒绝任意URL与跨站带凭据跳转 |
+| Rust Accounts／Sync | 复用身份代次、镜像、持久队列、审阅、冲突与未知结果核验 | 授权和API身份分别验证；同图写串行，发送前持久化，取消／超时后先读回，不自动重发 |
+| Resources／Downloads／Storage | 原许可、图片解码、缓存、调度、短事务、文件不覆盖提交 | API给出媒体声明后独立校验；匿名媒体传输优先复用，受限媒体按下述规则适配，不另建业务系统 |
+
+### API协议与调度
+
+Rust保留语义与业务权威；Electron承载Konachan网络I/O。复用现有父子进程私有管道，新增明确的API请求／取消／结果协议并版本化，不能把现有webpage_read正文偷偷改成JSON。请求绑定站点、操作类型、请求ID、账号／会话代次与截止时间；双方校验允许操作和字段、响应状态／类型／长度及结构。远端JSON不可信，限定正文与嵌套／条目预算后解析；过量响应取消。不得将凭据、Set-Cookie、远端原始错误或全量正文进入UI与日志。
+
+采用有界并发、去重、取消与背压；读请求无需经单个网页的串行导航队列，同图写仍串行。身份复核覆盖账号切换与过期，不用每条元数据重新打开身份页。身份缓存范围、批次边界与读并发由契约／测量确定，不机械沿用网页300秒等待或旧并发数字。人工验证等待与普通API超时分开；401／403、挑战HTML、429及Retry-After、网络错误和JSON空列表分别表达。结果未知的写入不走自动重试。EOF／子进程崩溃撤销在途许可，写入转未知，不自动重放。
+
+重定向在跟随前校验，不仅检查最终Response.url；不得让授权头／Cookie被转发到未批准站点。API端点返回HTML只作为非预期响应／挑战分类，不解析为业务数据。暂停本站请求后由用户打开验证窗口，完成后显式重试固定只读API；不自动解验证码、后台保活或轮询撞站。用户授权的隔离API流是选定传输，禁止失败后改走DOM、控件或其他网络路线。
+
+### 图片与性能
+
+列表／详情／标签／账号数据来自API；图片正文仍走媒体URL，并非改成JSON传图。复用Rust的URL／站点／ID校验、分级、租约、缓存、完整解码、MD5和下载提交。若Konachan某变体必须使用浏览器会话，可由同一Session提供限定媒体传输，经有界二进制流回Rust校验与缓存，再沿既有资源协议供UI；Cookie不离开Electron，不把原图转Base64，不赋予浏览器落盘权限。媒体域／重定向／授权范围逐项验证，本站API通行不证明CDN可读。
+
+性能分别记录API首批元数据、首屏预览可见、收藏每批耗时、高清／下载首字节与完成、冷热缓存、取消及CPU／PSS；相同查询／数量／分级／媒体版本下比较旧网页与新API。现有每批48项多次导航是可见额外成本，不是全部图片延迟的已证实根因。保留既有5分钟接受范围，不新增长期采样门槛，不预先承诺加速倍率。
+
+### 当前迁移实现与兼容退出条件
+
+构建与启动共同核对实际worker的版本、完整文件摘要和精确字节数；构建真实管道预检成功且文件未变化后才发布清单。布局摘要以64KiB缓冲读取，单文件512MiB有界；Rust Release身份读取仍限256MiB，debug单独限512MiB以支持符号。身份核对通过只证明可执行文件一致，不代替Electron窗口、Session、源站或安全存储验收。
+
+当前desktop.rs的Y列表、补全、公开用户、单图重开及收藏缩略图使用原Rust API；账号沿系统钱包／内存模式及uses_api_session分派到既有收藏、评分与只读恢复协调器。Y专属HTTP HTML回退与热门DOM投影已删除，普通宿主拒绝Y业务网页命令。
+
+当前K列表、详情／历史重开使用post.json v2，补全和公开投稿者走固定API；凭据认证核对稳定ID后由login_session建立连接，收藏与个人评分复用原AccountReader／Collections。普通写回复用审阅／确认／持久队列／权威回读，记住登录仅交Rust系统钱包。旧网页登录／重核／浏览器ID恢复命令已从Rust、preload和worker白名单退出，不再保留业务HTML解析器或控件写回；webpage_read仅用于带账号代次的固定本站退出清理，禁止业务正文。模块中沿用的webpage命名不表示仍有DOM传输。
+
+Y与K系统钱包、正常重开恢复及明确退出后不恢复已有各自有限GUI反馈；凭据仅在Rust认证层与固定Session请求中使用。浏览器Session保持内存，不从profile恢复业务身份。普通源码与随包入口默认开放已接通的K评分能力，仍需每图审阅／确认；只读模式可显式关闭。对应真实写回授权不会因开关默认值扩大。
+
+旧Tauri／WebKit／GTK和dom_query不再进入Cargo默认或全特性依赖图；前端不再依赖Tauri API／CLI。旧外壳专属smoke测试随其入口退役，现行API安全、跨站／账号隔离、取消、资源、文件事务及数据兼容仍由已有测试与实际worker管道验证。旧二进制、历史证据、必要数据枚举与前置源码快照独立保留。
+
+旧D1–D6设计、协议数值与持久会话过程保存于[调整前架构原文](history/2026-11-03-api/ARCHITECTURE.before-api.md.txt)，仅用于追溯，不再驱动新开发；执行顺序唯一入口为[TODO](../TODO.md#当前待办)。
+
+### 持久会话与账号生命周期
+
+Konachan验证窗口与API从同一站点Session选择器取实例；关闭窗口不退出账号，正常关闭应用保留明确记住且安全条件满足的会话。验证通行、账号登录、稳定身份、API读权限与写权限独立确认；公开列表成功不授予账号许可，无法通过API确认当前稳定身份时保持待验／不可用，不抓取账号DOM填补。
+
+yande.re已将既有API认证及LoginPersistence适配到统一Electron入口，可选使用Rust系统钱包，未勾选或钱包不可用时保持内存模式；记住登录正常关闭重开已获用户确认，异常退出及其余GUI仍待验。不恢复Tauri应用外壳、不自动提取浏览器Cookie或转换旧凭据。实际登录参数、稳定身份接口及安全持久化在实现前核验，不假定Konachan照搬同一认证方式。
+
+两站仅各一个活动账号，隔离Cookie／秘密／代次／镜像与队列。退出先撤权并持久禁止自动恢复，再清理本站登录；清理失败重启仍阻断，显式重试。切账号取消旧请求、暂停旧队列；正常关闭、退出、清缓存分离，不动另一站、本地收藏和下载。启动恢复先只读确认稳定身份，再授予新许可；旧未知写入只读核验，恢复副本不继承发送许可。
+
+2026-11-05按用户明确选择，Konachan不再依赖持久浏览器profile恢复账号。LoginPersistence与Y共用钱包、标记、撤权和状态机，K密钥按site及数据目录作用域隔离，标记为electron-api-login-konachan-v1.enabled；秘密仅经既有api_login有界管道交给同Session隔离API，不发Rust普通HTTP、不读Cookie／DOM。启动首次账号状态读取最多尝试一次，成功认证且ID与保存值一致后才发布只读许可；挑战／网络失败保留钱包但不授予身份，用户完成验证后可用restore_account_login显式重试。UI只提交站点和新代次，期望ID与凭据由Rust从钱包取得。认证拒绝／身份不符停用恢复，退出先禁用标记再清钱包，钱包失败不复活旧账号。新登录／显式恢复在等待钱包锁前取消旧认证，另一站独立。
+
+浏览器profile持久模式仍由原安全门控关闭，SessionProfiles保持内存，未因钱包方案解锁Cookie持久化。当前KDE钱包的合成条目存取／清理及真实账号记住、正常重开恢复与退出后不恢复已获确认；钱包锁定、异常退出及显式恢复按钮等其余GUI不外推通过，按STATUS保留实际反馈边界。
 
 ## 数据与安全不变式
 
@@ -39,29 +102,31 @@
 - 共用结构化 SearchSpec，分级首次 All、持久化且全入口即时生效；unknown 不当 Safe。挑战、解析失败、登录失效不当空结果。真实契约依据见[源站矩阵](../SOURCE_ADAPTER_REVIEW.md)。
 - SQLite 专用线程和短事务统一提交业务状态、修订与游标。缓存、收藏、下载、镜像、队列分别管理；清缓存、退出和源站取消收藏均不删本地业务数据。
 - 本地 SQLite 64 位身份／修订在 IPC 使用安全数字或规范十进制字符串，前端复用 [local-integer.ts](../src/lib/local-integer.ts)，不先转 JS 数字舍入。库中仍保存整数，本地编码不扩大远端身份契约。
-- IPC 只传有限 DTO、资源 token 和目录／操作许可，不传整图 Base64、凭据或任意 URL／路径。Rust 复核账号、分级、身份、代次和许可，前端禁用按钮不替代校验。远端页面无应用 IPC／文件能力；CSP、capabilities 和入口校验共同维持边界，不能仅靠空插件权限推断自定义命令隔离。
-- HTTP 使用已核验站点／CDN 路径，凭据只用于对应账号服务，不进入 CDN、URL、普通库、日志或夹具。内存会话重启撤销，未验证安全存储前不提供“记住登录”。
+- 普通业务IPC只传有限DTO、资源token和目录／操作许可，不传整图Base64或任意URL／路径；yande.re登录仅在限定认证命令中传CheckInput，不扩为凭据代理。Rust 复核账号、分级、身份、代次和许可，前端禁用按钮不替代校验。远端页面无应用 IPC／文件能力；CSP、capabilities 和入口校验共同维持边界，不能仅靠空插件权限推断自定义命令隔离。
+- HTTP使用已核验站点／媒体路径；持久浏览器状态只归所属站点会话，不导出给Rust／UI，不进入URL、普通库、日志或夹具。当前内存许可重启撤销；目标持久会话在重启身份核对后重新授予许可，不序列化旧许可。
 - 镜像按页原子提交，过滤、有限窗口、动态分页及半页失败不成为删除权威。续读保留边界复核、上限与会话约束；取消／退出／重启暂停旧工作，不重放旧会话游标。
 - 写入先持久化目标，绑定账号／图片／基准／修订，同图串行；未发送目标可合并。回执不等于已同步，须权威读回。冲突记录仍进入待核验列表并允许再次只读核验；到原基准只暂停，到原目标才确认，不能生成发送许可，新的目标仍须重新审阅确认。超时／取消／丢回执按未知处理，先核验，不自动重发；切账号撤销旧许可并暂停旧队列。
-- 首版写回仅 0↔3 与对应收藏切换；评分 2 可作只读冲突证据，1／2／未知基准不写，无映射不直接当 0。短时审阅绑定对象、实例、修订与单调／墙钟期限，提交重新核对；真实操作须有针对性授权，受控未评分证明不代替真实部署验收。
+- 现行目标包含0／1／2／3星与收藏耦合，逐站验证；旧首版0↔3及后续单图证据保留各自范围。无映射不直接当0。短时审阅绑定对象、实例、修订与单调／墙钟期限，提交重新核对；真实操作须有针对性授权，受控未评分证明不代替真实部署验收。
 - UI 取消／卸载不代表后台已停止。迟到结果核对代次，租约及并发许可待实际工作结束释放；临时重开图按 token 精确释放。明确提交的保存由应用任务持有，不因查看器关闭误撤销；回执未知不盲目补发。
 
 ## 待接入能力的执行约束
 
 本节是改动方式，不是新功能清单。范围与退出条件只在 TODO 维护。
 
-站点访问设计见[Konachan 网页会话方案](KONACHAN_SESSION_PLAN.md)：yande.re 保留原 API 与账号链路；Konachan 以同一浏览器上下文读取公开网页，不再要求向 Rust 迁移通行材料。公开访问、稳定账号身份、资源读取与写回分别验证，当前候选只开放有限匿名浏览。版本顺序见[路标](../ROADMAP.md)，不能把网页通行当作账号登录。
+现有K会话与停止条件见[Konachan会话方案](KONACHAN_SESSION_PLAN.md)，双站迁移按上方API目标执行；当前受限隔离读取的真实契约、普通候选及GUI边界见[生产接线记录](validation/konachan-api-production-read-2026-11-04.json)。yande.re现有API已恢复为业务主线，K旧网页路径仅兼容保留并最终删除；公开访问、稳定身份、图片和写回分别验证。工作区能力与冻结候选不同，以[状态](../STATUS.md)为准，不能把网页通行当账号登录。
 
 - 优先扩展现有函数、DTO、组件或状态分支。只有实际重复、边界混乱或可证实阻塞本次交付时才抽取公共模块；不提前实现多站通用写回引擎、全局事件总线、新状态管理或常驻服务。
 - 先确认权威状态与失败恢复，再接普通入口。最小闭环表达加载、成功、失败／未知及必要取消或返回；已有逻辑直接复用，未涉及模块不陪同重构。
 - 诊断优先放既有测试／夹具／测量入口；smoke 与受控诊断不进入普通交付。只为待验风险增加必要观测，不为一个交互再造永久诊断页或报告矩阵。
 - 陌生契约调查只回答会改变本次实现的具体问题；证据足够即回到实现。依赖未变不反复探测，已满足的准备不扩成新专项。
 
-### Konachan 原生元数据传输（2026-11-01 工作区候选）
+### Konachan 原生元数据传输（2026-11-01历史候选，源码已退役）
+
+以下描述旧网页实现及证据；其独立原生宿主源码／脚本／专属诊断现已删除，冻结二进制与报告保留，不是当前目标或新开发规范。
 
 最新候选使用现有会话协调器启动独立Electron原生宿主，固定脚本由`executeJavaScriptInIsolatedWorld`读取，回复仍进入原Rust HTML解析与Post／Resources链路。Rust由SearchSpec生成受限URL，通过原有有界帧与共享取消代次编排；无CDP、preload、页面业务IPC或Cookie迁移。普通取消保留会话，显式结束或退出回收进程组及私有临时配置。初始窗口隐藏，挑战时显示、读取成功后收起，关闭后台节流；依赖本机Electron43。实际GUI范围见[证据](validation/konachan-app-window-2026-11-01.json)。未配置宿主时明确失败，不回退旧路线。
 
-Post、全局分级、列表回执、资源签发与图片链路没有另建实现。Konachan网页提取数据经既有HTML解析及Post映射，预览使用现有匿名Rust客户端和Resources许可、去重、背压、取消及磁盘缓存。120d586b验收仍限Linux基础浏览／预览；开发候选新增尺寸、比例、分数、日期、投稿者和时段评分排行，不扩大账号、补全、随机、高清或其他平台能力。日期／排行复用原始元数据校验，缺失时间、越界或错序拒绝；Konachan高级查询固定网页实时路径，不沿用yande.re的API限定，也不以离线样本模拟。投稿者列表与公开账号资料分开，Konachan不调用yande.re资料API。当前验证范围见[状态](../STATUS.md)，早期JSON Provider证据不代表现行传输。
+Post、全局分级、列表回执、资源签发与图片链路没有另建实现。Konachan网页提取数据经既有HTML解析及Post映射，预览复用匿名Rust客户端和Resources。120d586b验收仍限基础浏览／预览；0a188afa增加查询／排行，c0df3c70又接通补全、随机、高清／下载和账号读写，范围见[状态](../STATUS.md)。日期／排行缺失时间、越界或错序拒绝；高级查询固定网页路径，投稿者列表与公开资料分开，不调用yande.re资料API。早期JSON Provider证据不代表现行传输。
 
 网页角色的脚本世界隔离仅隔离JavaScript上下文；共享DOM与提取结果仍按不可信输入处理。页面运行自己的脚本不等于Rust执行抓取脚本。主页面及子资源由选定浏览器宿主加载，应用DTO／快照限额不约束其全部网络与内存；后台开销须实测。平台后端只承担访问生命周期与受限数据提取，公共查询、存储、资源和下载继续复用，不另建通用浏览器RPC。
 
@@ -71,10 +136,10 @@ Post、全局分级、列表回执、资源签发与图片链路没有另建实�
 
 | 范围 | 当前权威入口 |
 | --- | --- |
-| 网络、租约、缓存 | [Resources](../src-tauri/src/resources.rs)、[scheduler](../src-tauri/src/resources/scheduler.rs)、[disk](../src-tauri/src/resources/disk.rs) |
+| 网络、租约、缓存 | [Resources](../backend/src/resources.rs)、[scheduler](../backend/src/resources/scheduler.rs)、[disk](../backend/src/resources/disk.rs) |
 | 前端图片加载／解码 | [preview-queue](../src/lib/preview-queue.ts)、[preview](../src/lib/preview.ts) |
-| SQLite 队列与镜像容量 | [Storage](../src-tauri/src/storage.rs)、[mirror](../src-tauri/src/storage/mirror.rs)；当前队列32项、镜像每账号24000条，旧包上限见对应证据 |
-| 下载与高清查看 | [Downloads](../src-tauri/src/downloads.rs)、[manager](../src-tauri/src/downloads/manager.rs)、[viewer](../src-tauri/src/resources/viewer.rs) |
+| SQLite 队列与镜像容量 | [Storage](../backend/src/storage.rs)、[mirror](../backend/src/storage/mirror.rs)；当前队列32项、镜像每账号24000条，旧包上限见对应证据 |
+| 下载与高清查看 | [Downloads](../backend/src/downloads.rs)、[manager](../backend/src/downloads/manager.rs)、[viewer](../backend/src/resources/viewer.rs) |
 
 普通 Release 日常使用须可操作、可取消返回，无持续卡死、崩溃、数据破坏或影响任务完成的资源耗尽。精确帧预算、长期增长归因和压力专项后移；实际证据见[验证索引](validation/README.md)，不按测试数量或平均 FPS 宣称通过。
 
@@ -94,13 +159,15 @@ Post、全局分级、列表回执、资源签发与图片链路没有另建实�
 
 普通、account-write受控和smoke-test构建分清。普通命令已提供当前图片显式审阅／确认，不读取受控环境变量；account-write继续限定专用启动器及单图范围，smoke只在诊断构建存在。受控丢回执开关只在account-write编译：成功评分3后匹配指定图片原子单次丢回执，恢复0不受影响；普通恢复进程不携带受控变量，固定校验程序身份并与受控窗口共用独立数据锁。普通详情和账号“按图片ID查看”复用既有单图读取与Viewer，实际发送共用账号／持久协调器；不绕过受控启动器／普通打包保护。构建、浏览器合成、原生可见、实体输入、真实账号和跨平台分别记录证据。
 
-正式 1.0.3 已交付，后续按反馈提供普通试用程序，附启动方法、已知限制、数据位置及回退说明；验证范围按 [README](DEVELOPMENT.md#按改动运行检查) 选择，当前待验证事项见 [TODO](../TODO.md)。
+正式 1.0.3 已交付，后续按反馈提供普通试用程序，附启动方法、已知限制、数据位置及回退说明；验证范围按[开发指南](DEVELOPMENT.md#按改动运行检查)选择，当前待验证事项见 [TODO](../TODO.md)。
 
-Konachan是当前1.0.4主线；Windows／macOS按版本路标推进，GNOME扩展验收、壁纸及其他未明确功能不自动纳入当前交付。Linux安全存储已接入Secret Service，真实账号与钱包仍有未验边界；GTK使用隔离构建且关闭Tracker。新Electron角色的实际包须独立验收，跨发行版、远端CI、签名公证与公开发布未执行不宣称通过。包身份与当前选择分别由[manifest](releases/manifest.json)和[STATUS](../STATUS.md)维护。
+后续主线为当前环境的统一Electron、双站API与安全登录恢复；Windows／macOS目标已从当前路标移除，GNOME、壁纸和其他未明确功能不自动纳入。现有Linux Secret Service与隔离GTK构建只证明旧路线的对应范围，新主界面／存储／实际包须独立验证；跨发行版、远端CI、签名公证与公开发布未执行不宣称通过。包身份与当前选择分别由[manifest](releases/manifest.json)和[STATUS](../STATUS.md)维护。
 
 ## 1.0.2 登录与浏览恢复
 
 `login_persistence.rs` 编排 `AccountReader` 与平台凭证后端（Linux 为 Secret Service 助手）：凭据仅经 stdin/stdout 管道传输并在内存中清零，不经过日志、普通配置或数据库；进程执行位于阻塞工作线程，有 30 秒边界。非敏感账号 ID 标记控制自动登录，退出先校验代次并撤销内存账号许可，再清理标记与钱包，避免钱包等待或失败延迟撤销；取消或切换同样撤销标记。标记使用独占新建和 0600 权限，不覆盖既有文件，启动只读取有界普通文件；启动重新认证、核对稳定账号 ID 后才恢复镜像许可。失败不降级明文保存，取消先撤销原有请求，再按登录代次处理迟到存储。
+
+Electron使用独立的`electron-api-login-v1-<规范数据目录SHA-256>`钱包作用域和`electron-api-login-v1.enabled`标记；旧Tauri键／标记不读取、转换或清理。新标记写入和删除均同步目录，降低异常退出后恢复旧状态的风险。钱包访问不占用API认证的20秒预算；普通不记住登录且无既存新标记时不访问钱包。API记住选项不选择持久浏览器Session，也不经Electron保存账号／凭据。真实KDE的独立非账号条目存取／清理已验证，账号及GUI验收仍分开记录。
 
 `resources/navigation.rs` 保存至多 24 份、每份至多 240 张公开列表元数据；前端返回／前进各保留至多 10 步的查询、分页与网格位置。快照不持有图片租约或账号预览许可；恢复创建新代次和新 token，旧租约继续失效。高清正文仍由既有资源预算控制。
 

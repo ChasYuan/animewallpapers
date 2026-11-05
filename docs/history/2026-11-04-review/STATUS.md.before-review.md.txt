@@ -1,0 +1,118 @@
+# 当前状态
+
+最新Y日常普通候选 **38b493ee**，入口`.tools/desktop-packages/animewallpapers-yandere-daily-2026-11-04/animewallpapers`，随包Electron43.8.6，仍为1.0.3源码候选。Y列表、单图、补全与旧保存的连接偏好统一走API，错误直传；已删除无生产调用的Y HTTP网页分支和热门DOM投影，普通宿主拒绝Y业务网页／旧网页账号入口，仅保留不导航的旧状态清理。K及其共享网页解析／协调代码保留至API替代和恢复验收满足退出条件，双站迁移尚未完成。
+
+集中验证通过：前端／工具20组、Rust默认822／全特性862项（各17忽略）、fmt与严格Clippy；新普通Release真实桌面管道187项、0跳过，glib_variant定向2项。最后帮助文案修正后复用同一Rust worker更新前端及构建清单，未再次编译不同Release。379文件布局、144文件随包摘要及许可材料核对通过；临时业务库新→a76ef034→新保留收藏、两类历史、书签主页及设置，无新增数据库迁移。用户已确认a76ef034记住登录正常重开，按用户决定本轮暂记完成；相关钱包及登录UI源码与本候选一致，故复用该范围反馈，不称整套新GUI已实测。
+
+本轮真实下载恢复探测在首个Safe列表请求20秒网络超时后停止，网页调用0，尚未进入取消／重试／强杀；这些路径已有离线实际worker和受控故障验证，不能记为真实源站恢复通过。此前JPEG／原图合法样本通过证据保留。当前没有新的前台GUI、首屏／收藏加载或新候选CPU／PSS实测；旧a76后台30秒与旧5分钟采样各保留原范围。交付为当前环境Y日常候选冻结，不是正式1.0.4或双站迁移完成。见[本轮记录](docs/validation/desktop-yandere-daily-closeout-2026-11-04.json)和[唯一日常入口](docs/TRIAL.md#y日常候选2026-11-04)。a76ef034与正式包保留用于回退。
+
+## 前一钱包候选（历史范围）
+
+前一普通候选 **a76ef034** 已接回yande.re的Rust系统钱包，入口`.tools/desktop-packages/animewallpapers-yandere-wallet-2026-11-03/animewallpapers`，随包Electron43.8.6；仍为1.0.3源码候选。新凭据按规范数据目录隔离作用域，默认不勾选记住，不读取／转换／清理旧凭据；钱包失败明确内存模式。恢复核对稳定ID，退出先撤权并持久移除标记。已修复真实secret-tool无匹配clear返回1导致首次保存失败的契约处理，错误正文有界清零、不进入日志／UI。当前KDE独立非账号条目首次清理／查询／存入／读回／清理通过；模拟API恢复／钱包不可用／断网／挑战／退出／取消／身份不符通过。用户已确认本候选勾选记住并登录成功，正常关闭重开后维持账号，可直接用登录账号操作；登录本轮已按用户决定暂记完成；异常退出、不记住、退出不恢复及故障GUI保留为接受的未测边界，不记为逐项实测通过。其余日常能力与验证继续。
+
+集中检查：前端／工具20组，Rust默认826／全特性866项（各17忽略），fmt与严格Clippy通过；普通Release真实桌面管道183项通过、0跳过。debug **e00bcd14** 与Release的374份输入源码摘要相同，379文件构建清单及144文件随包候选身份核对通过。Y真实JPEG969740字节／原图5137308字节下载及摘要核对通过，网页业务请求0；独立临时业务库新→旧1d63fae2→新往返保留收藏、历史、书签主页及设置。原生后台30秒记录CPU／PSS，但工具未取得候选可访问界面，不计首屏、收藏加载或综合GUI通过。见[集中记录](docs/validation/desktop-yandere-wallet-2026-11-03.json)及[试用步骤](docs/TRIAL.md#yandere钱包集中候选2026-11-03真实账号与综合gui待验)。旧候选与正式包保留；Y网页清理与最终冻结仍待退出条件，K目标保留，不称双站迁移完成。
+
+A2的yande.re固定20项查询样本（19项非空，旧月热门为空）后，已补标签类型／公开投稿者、固定相邻两页与空页验证。A5新增一图预览冷／热一致、Sample查看／下载、摘要、不覆盖及正常重启后重新选目录的只读核验，均通过生产worker、网页调用0次；真实管道98项通过。复用debug **94753aec**，379文件清单／身份核对通过，不更换普通候选。固定样本不代表全部查询、其他媒体变体、GUI、性能对照或持久登录通过；见[查询记录](docs/validation/desktop-yandere-query-api-2026-11-03.json)与[日常API记录](docs/validation/desktop-yandere-daily-api-2026-11-03.json)。
+
+上一普通候选 **1d63fae2**（版本号仍1.0.3源码候选）冻结在`.tools/desktop-packages/animewallpapers-yandere-open-fix-2026-11-03/`，随包Electron43.8.6；该阶段工作区默认普通构建也为同一worker（当前已由钱包候选取代）。已修复响应式Proxy跨Electron桥无法克隆导致主列表未发出，以及无主列表时按ID重开误报取消的问题；不放宽取消、命令或资源许可。用户已确认此候选主列表、图片1271998打开、1→2→3→0写回与重新读取均正常，已恢复原评分0；该专项测试完成，不继续发起写入。前端／工具20组、Rust默认824／全特性864项（各16忽略；全特性完整串行复验）、fmt与严格Clippy通过；新普通worker桌面4组176项通过、0跳过。379文件源构建、144文件随包摘要及复制后身份核对通过，旧c8b8b4bc与正式包保留。原先并行全特性下载用例争抢写盘许可的失败记录保留，不称该测试并行可靠性已修复。该单账号／单图通过不外推全部查询、故障恢复、媒体或记住登录；持久门控继续关闭。入口、数据与回退见[使用指南](docs/TRIAL.md#yandere账号与收藏api手动验收)，实际结果见[打开修复记录](docs/validation/desktop-open-id-fix-2026-11-03.json)。
+
+上一普通候选 **c8b8b4bc**（版本号仍1.0.3源码候选）已冻结到`.tools/desktop-packages/animewallpapers-yandere-api-2026-11-03/`，用其`animewallpapers`启动，随包Electron43.8.6；工作区默认普通入口也已重建为同一worker。候选144文件完整性、379文件源构建布局及复制后worker身份核对通过。新增未决评分保护：同账号／同图的unknown或submitting先在同步记录只读核验，详情星级和审阅入口同步阻断；已核验为paused后仍可执行新的明确操作。前端／工具20组、Rust默认823／全特性863项（各16忽略）、fmt与严格Clippy通过；新普通worker的桌面4组175项通过、0跳过。用户已确认本候选“登录、收藏和评分读取均正常”，作为普通GUI读取链路反馈，不外推未记录的逐步轨迹、全部评分值或性能。该候选后来在按ID打开时出现取消，写回尚未开始；任务转由上方修复候选完成，失败原文保留；记住登录继续关闭。入口、数据与回退见[使用指南](docs/TRIAL.md#yandere账号与收藏api手动验收)，实际边界见[候选记录](docs/validation/desktop-readback-trial-2026-11-03.json)。
+
+上一源码检查点debug **10894c1e**已补齐yande.re普通详情的严格0分读取，并修正收藏／评分提交将带挑战头401误作凭据失效的问题。生产Rust分发、原API、分页／SQLite镜像、评分持久队列及权威读回已在本地模拟服务串联：51项收藏续读、0／1／2／3评分与收藏耦合、丢回执重建后只读恢复、账号隔离、提交挑战与分页变化均通过。前端／工具20组、Rust默认822／全特性862项（各16忽略）、fmt与严格Clippy通过；debug构建379文件布局和真实身份已核对。新默认debug的桌面4组175项通过、0跳过。普通GUI、真实账号／写回与钱包／持久登录仍未验；没有开放记住登录或更新普通Release／冻结候选，见[闭环记录](docs/validation/desktop-yandere-account-api-2026-11-03.json)。
+
+上一轮只读验证补齐yande.re匿名API的部分目标部署证据：当时debug worker **7da1d5ab**读取24条Safe列表、8条标签补全及对应1条详情成功，单次耗时分别1248／293／336ms，网页请求0次、无账号许可。新增固定诊断入口`node scripts/yandere-api-read-probe.cjs`，复用普通worker与临时数据，失败即停止；不登录、不写回或读取图片正文。桌面4组175项通过、0跳过。组合查询／排行／随机／分页、账号、图片和普通GUI仍待验；未构建或替换普通程序，详见[匿名API记录](docs/validation/desktop-yandere-api-read-2026-11-03.json)。
+
+更早的普通Release4c89dc72与debug体积／启动预检修复见[启动记录](docs/validation/desktop-startup-identity-2026-11-03.json)，原构建证据保留历史范围；当前工作区普通构建已由上方候选替换。旧独立随包目录、日常冻结程序与正式1.0.3包保留，没有自动导入其数据。
+
+前一检查点已接yande.re API账号密码登录，当时只保留本次运行；原账号协调器确认身份和既有3星样本后才授予许可。API会话的收藏分页／停止／续读、评分核验／审阅／确认及未知结果只读恢复均接原API实现，失败不转DOM。登录先撤销旧许可并清理本站旧浏览器绑定；旧状态清理失败可在未登录时重试。不会从旧Y浏览器绑定自动恢复API身份，不读取或转换旧钱包凭据；记住登录仍关闭。当前独立普通候选见上；用户已确认登录与收藏／个人评分读取正常，指定单图写回已在上方修复候选通过，完整恢复GUI仍待验；具体检查见[维护日志](docs/DEVELOPMENT_LOG.md)。
+
+上一检查点（A2）已完成yande.re匿名读取接线：列表／组合搜索／日周月年排行／随机、旧热门、标签补全、公开投稿者资料、按ID重开和收藏缩略图复用原Rust API；旧网页连接偏好也固定进入API，失败不回退DOM。资源、缓存、下载与本地数据链路保持共用。Konachan因同Session挑战继续暂停API业务切换，当时双站账号／评分仍为待迁移网页实现，持久门控未开放。此次只更新debug构建，独立随包候选不变；离线结果见[维护日志](docs/DEVELOPMENT_LOG.md)，真实源站与普通GUI仍待验。
+
+## 本轮API路线调整（A1只读传输已接入，目标Session待验）
+
+2026-11-03用户要求全项目回归API：yande.re恢复API，Konachan使用浏览器授权后的同Session API，最终删除HTML／DOM业务路径及控件写入。已开始A1：新增受限`Session.fetch`、独立API事件／回复及只读探测，复用SessionProfiles、安全窗口、worker取消协调和Rust列表校验；探测不授予账号或图片许可。工具沙箱启动为EPERM；用户在普通桌面完成同窗口验证并确认登录后，探测仍返回`sameSession:true / kind:challenge`（106ms），已停止重复请求。当前没有Konachan API通行、API身份、登录恢复或性能提升通过证据。普通界面、以下候选及旧网页验证事实保留，实施任务由[TODO](TODO.md#当前待办)接管。
+
+更新：2026-11-03。正式交付仍为 **1.0.3 Linux x86_64 AppImage**，开发分支为`codex/1.0.4`。统一Electron源码和本机候选使用独立身份，不替代正式版本或已保留候选。执行项只在[TODO](TODO.md)维护，逐次实现／验证见[维护日志](docs/DEVELOPMENT_LOG.md)及[验证索引](docs/validation/README.md)。
+
+## 迁移前冻结的Electron统一候选
+
+该冻结入口已补“源站收藏”，登录／切账号复用官网窗口，返回先读本地镜像。用户已确认窗口与yande.re登录正常、收藏能读取、“停止读取”可暂停；读取仍超过1分钟，完整分页和停止后立即重试尚未验收。
+
+本轮进一步定位隔离DOM执行仍等待整页加载：正文就绪并不意味着该接口立即执行。对运行日志确认的精确广告iframe做定向取消，同时用DOM事件唤醒并去掉每页收尾重复身份导航（每批48项12→10次）；本站／媒体／验证码、每页前后身份与首尾评分校验保留。完整前端／工具20组、Rust默认809／全特性849项（各16忽略）、fmt及严格Clippy通过；普通Release为耗时复验重建。本次进程可选有界分类计时，不含账号、URL或查询；真实速度改善待用户复验，持久登录仍关闭。见[入口记录](docs/validation/desktop-collections-entry-2026-11-03.json)、[停止恢复记录](docs/validation/desktop-collection-wait-2026-11-03.json)及[慢读取后续记录](docs/validation/desktop-collection-speed-2026-11-03.json)。
+
+沿用同一`App.svelte`、浅蓝紧凑网格和Rust业务核心。迁移前候选的双站业务读取通过同一Electron内的隔离网页角色，Rust校验有限DOM，图片、下载、存储和恢复继续复用原实现；新入口不回退业务API。登录仅本次运行，持久登录尚未完成；网页评分提交源码已接入，真实写回与GUI待验。
+
+| 已接入源码的能力 | 证据与边界 |
+| --- | --- |
+| 标签／分级／分页、补全、随机、UTC日周月年排行、日期与投稿者列表 | [列表](docs/validation/desktop-webpages-2026-11-02.json)、[日历](docs/validation/desktop-calendar-2026-11-03.json)、[随机](docs/validation/desktop-random-2026-11-03.json)；[兼容补齐](docs/validation/desktop-compatibility-2026-11-03.json)新增yande.re旧热门四周期网页和双站公开投稿者ID读取，原查询不改写；真实部署待验 |
+| 详情重开、标签／来源、按需高清、图片缓存与下载、系统打开 | [高清](docs/validation/desktop-viewer-2026-11-03.json)、[下载](docs/validation/desktop-downloads-2026-11-03.json)、[缓存](docs/validation/desktop-persistent-cache-2026-11-03.json)、[窗口／外链](docs/validation/desktop-session-actions-2026-11-03.json)；真实媒体与GUI待验，Konachan JPEG挑战仍单列 |
+| 本地收藏／历史／书签、导入导出、快照、启动选择与独立恢复窗口 | [收藏传输](docs/validation/desktop-favorite-transfer-2026-11-03.json)、[快照](docs/validation/desktop-snapshots-2026-11-03.json)、[恢复窗口](docs/validation/desktop-recovery-window-2026-11-03.json)；不覆盖原库，不自动上传收藏 |
+| 官网内存登录、收藏分页／续读与缩略图、个人评分读取／审阅／确认、同步记录与只读恢复 | [收藏读取](docs/validation/desktop-account-mirror-2026-11-03.json)、[评分审阅](docs/validation/desktop-account-review-2026-11-03.json)、[同步恢复](docs/validation/desktop-account-sync-2026-11-03.json)；[评分提交](docs/validation/desktop-vote-submit-2026-11-03.json)已接固定控件与权威读回，未决不自动重发，真实部署待验 |
+
+构建现在通过清单绑定宿主、界面与默认配置worker，启动校验文件摘要，并核对运行中worker的版本／摘要；混用旧程序或部分构建会拒绝。debug入口与Release入口分开，CI显式构建并测试真实worker；两端网页等待预算共用一份配置。独立候选目录附锁定Electron43.8.6 CookieEncryption副本、许可／源码材料和校验清单，不依赖全局Electron或Node，仍依赖当前机器的系统动态库。构建／交付身份和实际检查见[统一交付记录](docs/validation/desktop-delivery-2026-11-03.json)，启动见[使用指南](docs/TRIAL.md#electron网页迁移入口2026-11-02普通gui待验)。
+
+工作区数据仍为`.tools/electron-d1/`；随包候选使用`${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，不导入正式或工作区试用数据。退出后可直接使用旧程序回退，新数据继续保留。
+
+普通GUI、真实站点／账号／媒体、钱包与profile安全、随包原生运行及短时资源测量仍待验。已有工具沙箱EPERM与`session_unavailable`条件未变，未关闭沙箱重试。离线通过不代表这些项目通过；旧5分钟采样仍只属于原程序。
+
+最新源码另提供“核对本次运行的官网登录”，通过原AccountReader重核身份；不清本站会话、不重放同步队列，已有身份不符拒绝恢复。仍仅内存登录，未开放持久分区；评分提交见下段。本次改动仅更新debug构建，上一独立随包候选不包含这些源码变化，见[兼容与恢复记录](docs/validation/desktop-compatibility-2026-11-03.json)。
+
+源码继续补齐持久登录的撤权前置：退出清理状态按站落盘，失败／异常终止后重开仍阻断本站读取，显式重试成功才解除；不持久保存账号或凭据，另一站独立。自动验证与限制见[撤权恢复记录](docs/validation/desktop-session-lifecycle-2026-11-03.json)。持久会话和自动身份恢复仍未开放，既有普通候选不变。
+
+最新debug源码已接双站0至3评分确认：复用原单次审阅、持久队列与固定星级控件，重新加载详情核对后才确认；丢回执／取消保留未知并只读恢复。未评分必须有严格0分控件及缺映射的共同证明，不能把任意缺项当0。合成网页与真实worker通过不替代两站真实账号／控件／GUI验收，详见[评分提交记录](docs/validation/desktop-vote-submit-2026-11-03.json)；旧普通候选／随包版本保留。
+
+最新源码已接启动身份恢复的安全门控和状态机：私有记录只保存待核对的稳定账号ID，Rust读取官网身份并匹配后才授予许可，启动遇挑战不弹窗或自动重试，未决评分仍只读恢复。当前安全条件未验，生产仍仅内存会话，保存绑定及自动核对均不启用；没有新增登录重启成功证据。具体实现和离线边界见[启动身份恢复记录](docs/validation/desktop-account-restore-2026-11-03.json)，上一随包候选仍保留原身份。
+
+最新源码已补账号窗口的记住选择和按站恢复状态；安全条件不足时选项禁用。存在旧恢复绑定可取消保存并退出，清理失败可在未登录时重试；本地状态刷新不触发官网读取。只有明确选择且宿主条件满足才保存绑定；已修复写盘中取消仍可能留下绑定的竞态，关闭待完成的记住登录会精确作用于原请求并复用退出清理。取消早到也封住迟到登录，旧弹窗不退出新账号；等待启动恢复后复核代次，旧请求不再启动。当前仍未开放持久分区，真实钱包／profile保护及重启登录待验；旧随包候选保留，证据见[记住选择与状态记录](docs/validation/desktop-login-options-2026-11-03.json)及[登录取消竞态记录](docs/validation/desktop-login-cancel-2026-11-03.json)。
+
+最新源码补入普通／恢复窗口共用的私有profile目录检查：启动前核验归属、权限、链接与目录身份，会话状态写入拒绝被替换的目录，保留原内容且不自动改权限。现有debug profile仅元数据核验通过；未启动浏览器或读取Cookie等正文。受保护持久profile与真实安全／重启验收仍未完成，不开放持久分区。见[profile目录记录](docs/validation/desktop-profile-2026-11-03.json)。
+
+最新源码把当前执行文件的CookieEncryption只读检查接入登录保存条件：启动异步有界检查一次并缓存，刷新不重新扫描；关闭／无法核验分别表达，仍不启用持久分区。现有宿主与项目副本仅文件检查分别为关闭／开启；运行时开启不代表钱包／profile保护通过。见[运行时门控记录](docs/validation/desktop-runtime-guard-2026-11-03.json)。
+
+最新源码将按站Session选择器进一步接到明确记住／仅本次登录、退出与启动恢复：Rust内部网页请求绑定原操作代次，清理本站两种旧状态后才切换，保存账号绑定前等待浏览器Cookie写入；旧请求不能切换新会话，未启用Session禁止请求。受控Session／临时目录与真实worker管道用于离线验证，不能证明真实Cookie或登录跨进程保留。生产安全门控仍只返回内存，实际钱包／profile保护与正常／异常重启尚未验收；debug构建更新，旧随包候选保留，见[会话模式切换记录](docs/validation/desktop-session-choice-2026-11-03.json)。
+
+## 正式1.0.3
+
+- 入口：`releases/1.0.3/animewallpapers-1.0.3-x86_64.AppImage`，普通Release，不启用smoke或受控写回特性。完整版本变化见[发行说明](docs/releases/appimage-1.0.3.md)，摘要、大小、ABI与材料身份见[manifest](docs/releases/manifest.json)。
+- 支持yande.re浏览、高清、下载、本地图库与可选账号；Konachan、其他平台与自动设置壁纸未在此正式包开放。
+- Ubuntu22.04隔离构建基线；Ubuntu可见窗口、免FUSE及KDE Wayland/FUSE、X11/免FUSE启动有既有证据。具体范围见[发行验证](docs/validation/appimage-1.0.3-2026-10-31.json)，不外推为所有桌面／发行版或完整实体交互通过。
+- 源码与发行记录按既有授权同步私有开发分支，不创建公开Release、标签或合并main；本页不代表本次未提交工作已同步。
+
+## yande.re评分优化候选
+
+普通Release **4469a5bd**，入口`bash scripts/run-yandere-vote-trial.sh`；独立冻结在`.tools/ordinary/yandere-vote-2026-11-01/`，不替换默认普通程序或正式AppImage。评分只读核验改为每批最多4个请求并行，保留原请求、双轮证明、冲突检查及提交后读回。前端／工具18组、Rust默认770／全特性810项（各14忽略）、fmt、严格Clippy、普通Release及启动器摘要／互斥拒绝检查通过。模拟请求延迟下耗时降低，桌面检查为`session_unavailable`，新GUI与真实评分耗时未验；数据与回退见[使用指南](docs/TRIAL.md#yandere评分速度候选)。
+
+## Konachan功能实现工作区（2026-11-02）
+
+源码已接通同会话标签补全、随机批次、高清／下载许可与数据库迁移021、官网手动登录、稳定身份、收藏分页和详情个人评分读取。实际官网确认随机24项、标签6项／空结果、Sample正文与临时文件提交；登录身份、24项收藏投影及单图3星详情通过检查。列表分页账号名的小写归一化已修正，脱敏回放通过；普通应用完整账号链路尚未实机验收。
+
+写回传输已接入现有Provider；已授权单图3→2→3及恢复后的权威读回通过，工作源码开放普通审阅／写回入口，GUI持久队列链路仍待试用。JPEG失败已确认为图片请求遭源站挑战，明确报错且不自动重试；Sample再次通过，原PNG超预算按规则拒绝。普通Release **c0df3c70** 已冻结并启动，入口`bash scripts/run-konachan-features-trial.sh`，使用独立数据。前端／工具18组、Rust默认778／全特性817项（各14忽略）、最终类型检查／fmt／严格Clippy通过；已确认候选进程与可见窗口，未把启动等同完整GUI验收。此候选不替换下列冻结日常程序，也不是正式1.0.4交付。
+
+## Konachan当前候选
+
+现有候选仍是Tauri主界面与yande.re链路，Konachan由隔离Electron网页角色读取同一官网会话的有限DOM，Rust负责解析、图片、缓存和本地业务。这是迁移前现状，后续统一Electron的目标见[架构](docs/ARCHITECTURE.md#统一electron架构与剩余目标)；旧双运行时正式包不再作为迁移前置，冻结候选继续保留。
+
+| 内容 | 当前事实 |
+| --- | --- |
+| 日常试用 | **120d586b**冻结普通程序，入口`bash scripts/run-konachan-app-window-trial.sh`；程序版本号仍为1.0.3，不是正式1.0.4 AppImage |
+| 已确认交互 | 搜索、翻页、详情标签、取消后立即重试、停留后继续，验证窗口按需显示、通过后收起，正常加载初始隐藏 |
+| 稳定性基线 | dea579d6约5分钟完整应用采样，PSS约924–990MiB、单核CPU均值4.02%；用户接受其作为本轮基线，不再追加长期采样作为上线前置。测量时长与程序身份保持原证据范围 |
+| 实现清理 | 工作源码只保留现行Electron路线；旧WebKit／调试管道实现及专属依赖已移除；修正yande.re按ID重开解析分派 |
+| 搜索开发 | **0a188afa**普通Release，入口`bash scripts/run-konachan-calendar-trial.sh`；包含宽高／比例／分数／日期／投稿者筛选、排序及日／周／月／年评分排行。前端／工具18组、Rust默认767／全特性807项（各14忽略）、fmt、严格Clippy、普通Release通过。本轮真实读取首项日期查询因`challenge`暂停，未取得结果，新程序GUI尚未验收；未切换120d586b日常入口 |
+| 清理版验证 | 前端／工具17组，Rust默认761／全特性801项（各14忽略）、fmt、严格Clippy与普通Release构建通过；宿主／提取脚本字节与120d586b一致。**新构建未单独启动GUI，日常入口未切换** |
+| 日常入口尚未开放 | 补全、高级查询／排序／排行、高清与下载、账号读取及写回；120d586b只开放有限匿名网页浏览和预览链路。开发候选新增查询与排行仍待实机／源站验收 |
+| 交付限制 | 依赖本机Electron43；正式运行时分发与实际AppImage待完成，仅有本机Linux KDE／X11的相关成功反馈 |
+
+本轮新增证据见[功能与账号验证](docs/validation/konachan-features-account-2026-11-02.json)。
+
+当前用户验收见[初始隐藏记录](docs/validation/konachan-app-window-2026-11-01.json)，采样见[后台调度记录](docs/validation/konachan-background-scheduling-2026-11-01.json)，清理版身份与检查见[清理审查](docs/KONACHAN_CLEANUP_REVIEW.md)及[机器记录](docs/validation/konachan-cleanup-2026-11-01.json)。
+
+日期／排行实现、错误分类与本地原生验证见[本轮记录](docs/validation/konachan-calendar-2026-11-01.json)；原搜索候选ced49767及其未验范围保留于[上一轮记录](docs/validation/konachan-search-2026-11-01.json)。
+
+0591f45d、61db3d7f、dea579d6与120d586b成功程序及源码检查点保留；启动、数据与回退见[使用指南](docs/TRIAL.md#konachan-工作区候选)。旧WebKit／CDP实验只作追溯，不作为当前可选后端。历史过程原文见[整理前状态](docs/history/2026-11-01/STATUS.before-konachan-priorities.md.txt)，各次通过／失败不改写。
+
+## 数据与限制
+
+正式数据沿用应用标识及XDG目录；Konachan试用目录独立，不自动导入正式数据。升级前正常退出并备份完整数据及外部下载；迁移020后回退1.0.2须恢复升级前备份并保留新增数据，见[恢复指南](docs/UPGRADE_RECOVERY.md)。
+
+自然故障随反馈定向修复；实际包、账号和新增能力按各自契约验收，不用匿名通行替代。旧版钱包、真实图片／实体输入、GNOME及其他发行版未验边界集中保留在[TODO](TODO.md#已知限制与后续反馈)，不因本轮接受5分钟采样而记为实测通过。图标素材继续限本机个人使用与私有仓库范围。

@@ -1,0 +1,95 @@
+{
+  "date": "2026-11-03",
+  "title": "Electron双站下载与目录授权迁移",
+  "status": "implemented_offline_passed_loopback_native_live_and_gui_pending",
+  "implementation": {
+    "entry": "原查看器保存／下载面板 → 固定IPC命令 → 同一Rust Downloads／Resources／Storage",
+    "variants": "预览、Sample、JPEG和原图；原格式／尺寸／字节／摘要及文件提交预算保持独立于查看许可",
+    "directory": "主进程原生openDirectory；渲染器不传路径，内部准备／完成命令不暴露到preload；主frame与窗口在异步回执后再核验，Rust复核选择修订和DirectoryGrant身份。取消不建任务，默认目录显式确认，记住／忘记复用原目录许可",
+    "media_authority": "将trusted_download_image中的yande.re硬编码修正为Post.site == Sample.site且post_id一致；双站同ID不互借媒体许可",
+    "lifecycle": "原两任务并发、进度、取消、缺文件显式重试、只读重启核验及历史审阅清理；关图／搜索变化保留已接单任务，退出请求取消并有界排空。提交未知不重放，历史清理不删文件，同名文件不覆盖；启动额度槽与(site,post_id)身份分开，双站同ID可并发；占位守卫在解锁前解除，避免迟到Drop删除新任务复用的槽",
+    "system_open": "文件／目录外部打开尚未迁入，原控件禁用并提示",
+    "business_api_fallback": false,
+    "cookie_export": false
+  },
+  "checks": {
+    "frontend_tools_groups": 19,
+    "vite_original_ui": "passed; original App.svelte and Downloads panel",
+    "cached_preview_dispatch": "passed; both sites, real file submission, no overwrite, missing-file verification／retry, history cleanup preserves files, shutdown denies late submissions",
+    "desktop_debug": {
+      "worker_passed": 34,
+      "roles_passed": 9,
+      "skipped": 0
+    },
+    "initial_failures": "首次新增回环测试因bind(127.0.0.1)返回EPERM失败；保留测试并按仓库现有专项组规则标记需监听权限，不计作实测通过。初次管道测试未提供既有before参数导致协议拒绝，修正测试调用后34＋9项通过",
+    "site_authority": "passed; both sites and three media variants; wrong site／post ID rejected without network",
+    "same_id_concurrency": "passed; both sites with same ID submit cached previews concurrently into shared two-task coordinator, distinct task IDs and files",
+    "rust_default": {
+      "passed": 793,
+      "ignored": 16
+    },
+    "rust_all_features": {
+      "passed": 833,
+      "ignored": 16
+    },
+    "rust_scope": "cargo test --locked --offline --manifest-path backend/Cargo.toml --lib --tests --no-fail-fast; all-features另跑。16忽略包含既有14项与本次2项需监听的专项，后者明确未验",
+    "targeted_download_dispatch": {
+      "passed": 3,
+      "ignored": 1
+    },
+    "fmt": "passed",
+    "strict_clippy": "passed; all-targets all-features -D warnings; existing vendor/glib warnings retained",
+    "ordinary_release": "passed; default features, locked offline, desktop-worker",
+    "desktop_release": {
+      "worker_passed": 34,
+      "roles_passed": 9,
+      "skipped": 0
+    },
+    "docs": "local file links and diff whitespace checked; validation index generated"
+  },
+  "unverified": [
+    "新增双站Sample／JPEG／原图完整回环下载与部分正文退出取消两项专项：当前沙箱禁止监听；没有放宽权限",
+    "原生目录对话框、真实源站媒体、下载／目录授权重启、实体输入与普通GUI；工具沙箱EPERM／session_unavailable条件未变，用户暂不能手动验证",
+    "新框架短时CPU／PSS与实际包；持久网页登录、账号及其余目标按TODO推进"
+  ],
+  "trial": {
+    "launcher": "bash scripts/run-electron-trial.sh",
+    "action": "查看器保存／顶部下载面板；首次保存选择目录，或下载面板明确使用默认目录",
+    "data": ".tools/electron-d1/",
+    "default_downloads": ".tools/electron-d1/data/saved-previews/",
+    "rollback": "正常退出新入口后使用原正式包／冻结候选，不让旧程序打开试用库；保留外部下载文件及新试用数据"
+  },
+  "source_snapshot": ".tools/snapshots/2026-11-03-desktop-downloads/",
+  "official_reference": "https://www.electronjs.org/docs/latest/api/dialog#dialogshowopendialogwindow-options",
+  "scope": "保留正式包、冻结候选与原数据；无源站请求、真实账号写回、依赖／宿主环境变更、提交、推送或发布",
+  "ordinary_build": {
+    ".tools/target/release/desktop-worker": {
+      "bytes": 15095352,
+      "sha256": "3cd1b4cac2a663272b942054f92ffc58329fb9467944b95f8e9b6c8cfa6076aa"
+    },
+    ".tools/electron-ui/index.html": {
+      "bytes": 474,
+      "sha256": "436b8261bff0f92ba43f15367b8311bb6063eb9b00dd9da984c9f313af441c76"
+    },
+    "desktop/main.cjs": {
+      "bytes": 6857,
+      "sha256": "49e2fd82dbb097c05049db7cb7805fead406d3e4d49b53382b9da22d5c7b644b"
+    },
+    "desktop/downloads.cjs": {
+      "bytes": 3143,
+      "sha256": "5adcd609b101b23abb1f1dad4e541da0632f882b3464ec10297502ffd16131cf"
+    },
+    "desktop/webpages.cjs": {
+      "bytes": 8178,
+      "sha256": "2c1d9baa964871084923f1aa5e32de556c04e06528b3dbbe4db906d7aa33b28c"
+    },
+    "desktop/worker.cjs": {
+      "bytes": 8141,
+      "sha256": "3704de0de522d9218daa51e30eb70e49246d0b8700e1ceed24abeabb217f639c"
+    },
+    "desktop/preload.cjs": {
+      "bytes": 2036,
+      "sha256": "ad1aca02954f29da300196b571015432518df5e8fbe0448500b95bd21e6c028c"
+    }
+  }
+}

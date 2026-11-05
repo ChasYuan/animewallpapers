@@ -6,7 +6,7 @@
 
 `AccountCollections::read_page`原来直接等待Provider Future，没有协调层超时或并发限制；`read_verification`单独使用核验额度。新增重复分页回归测试在修复前触发“重复页请求不应启动网络”的panic，证实同站第二个请求会被poll。
 
-在[accounts.rs](../../src-tauri/src/accounts.rs)将分页与单图核验统一到每站一个读取额度、单请求20秒网络预算。两站额度独立；同站超限返回`collection_busy`，不poll响应Future，也不暂停正在进行或刚替换的扫描。取消信号与许可失效不提前释放额度；持有额度的调用退出、提交／暂停收尾完成后才可启动下一请求，没有自动排队或重试。
+在[accounts.rs](../../backend/src/accounts.rs)将分页与单图核验统一到每站一个读取额度、单请求20秒网络预算。两站额度独立；同站超限返回`collection_busy`，不poll响应Future，也不暂停正在进行或刚替换的扫描。取消信号与许可失效不提前释放额度；持有额度的调用退出、提交／暂停收尾完成后才可启动下一请求，没有自动排队或重试。
 
 分页超时返回`network`，丢弃未完成响应并暂停当前扫描。已提交页、镜像、收藏／个人评分与游标保留，不把未读取部分标为缺项。暂停后的旧扫描许可无法再次发请求；新刷新从第一页重扫，完整扫描结束后才按既有规则标缺项待核验。旧任务退出的错误收尾不能暂停新扫描。
 
@@ -31,7 +31,7 @@ npm run tauri -- build --no-bundle -- --locked --offline
 git diff --check
 ~~~
 
-[account_collections.rs](../../src-tauri/tests/account_collections.rs)新增5项故障测试，21项协调测试全部通过，组耗时约20.1秒；使用真实Tokio计时，分页与原核验超时测试并行执行。新旧任务的取消窗口通过暂不poll旧Future确定性覆盖，不依赖线程竞态或sleep猜测。
+[account_collections.rs](../../backend/tests/account_collections.rs)新增5项故障测试，21项协调测试全部通过，组耗时约20.1秒；使用真实Tokio计时，分页与原核验超时测试并行执行。新旧任务的取消窗口通过暂不poll旧Future确定性覆盖，不依赖线程竞态或sleep猜测。
 
 | 新增场景 | 实际断言 |
 | --- | --- |

@@ -33,7 +33,7 @@
 | 同ID追加`rating:explicit` | 200 JSON空数组 |
 | ID9223372036854775807 | 200 JSON空数组 |
 
-正常完整响应1921字节，仅保存8个公开字段的426字节最小样本 [yandere-by-id.json](../../src-tauri/fixtures/yandere-by-id.json)，无凭据、登录Cookie、个人评分、下载路径或整图。官方文档是参数线索，实际响应与Rust／CDN运行验证是当前部署依据；上游[按ID查询讨论](https://github.com/moebooru/moebooru/issues/144)仅辅助理解，不能替代部署实测。[官方API文档](https://yande.re/help/api)在网页工具失败、直接HTTPS读取成功，不掩盖这一区别。
+正常完整响应1921字节，仅保存8个公开字段的426字节最小样本 [yandere-by-id.json](../../backend/fixtures/yandere-by-id.json)，无凭据、登录Cookie、个人评分、下载路径或整图。官方文档是参数线索，实际响应与Rust／CDN运行验证是当前部署依据；上游[按ID查询讨论](https://github.com/moebooru/moebooru/issues/144)仅辅助理解，不能替代部署实测。[官方API文档](https://yande.re/help/api)在网页工具失败、直接HTTPS读取成功，不掩盖这一区别。
 
 ## 复核与限制
 

@@ -1,0 +1,134 @@
+{
+  "date": "2026-11-02",
+  "title": "D1 Electron与Rust离线窗口及有界预览传输",
+  "status": "offline_passed_ordinary_gui_blocked",
+  "scope": {
+    "implemented": [
+      "local Svelte window",
+      "capabilities and settings",
+      "existing offline list and preview leases",
+      "bounded private-pipe RPC and binary preview stream",
+      "cancellation, instance lock, EOF and parent-death cleanup"
+    ],
+    "live_site_requests": false,
+    "account_operations": false,
+    "old_candidates_replaced": false
+  },
+  "checks": {
+    "frontend_tools": {
+      "groups": 19,
+      "type_errors": 0,
+      "type_warnings": 0,
+      "desktop_tests_on_final_release": 11,
+      "desktop_skipped": 0
+    },
+    "rust_default": {
+      "passed": 778,
+      "ignored": 14
+    },
+    "rust_all_features": {
+      "passed": 818,
+      "ignored": 14
+    },
+    "final_reservation_timeout": {
+      "passed": 1,
+      "ignored": 0
+    },
+    "scope_note": "Full Rust suites preceded the final stream-reservation cancellation guard; that guard has its additional targeted test, final strict Clippy and final Release pipe tests.",
+    "fmt": "passed",
+    "strict_clippy_all_targets_all_features": "passed; existing vendor/glib warnings retained",
+    "ordinary_release": "default features, locked offline passed",
+    "legacy_frontend_build": "passed",
+    "local_document_paths_and_whitespace": "passed"
+  },
+  "protocol": {
+    "version": 1,
+    "max_request_bytes": 16384,
+    "max_reply_header_bytes": 1048576,
+    "max_binary_chunk_bytes": 65536,
+    "max_worker_requests": 16,
+    "ordinary_parent_request_limit": 12,
+    "max_streams": 4,
+    "max_preview_bytes_per_stream": 524288,
+    "worker_timeout_seconds": 30,
+    "parent_timeout_seconds": 32,
+    "preview_lifetime_seconds": 30,
+    "transport": "private stdin JSON lines; stdout big-endian header length, JSON metadata, then bounded raw binary chunk; pull-driven preview protocol"
+  },
+  "ordinary_startup": {
+    "attempted": true,
+    "result": "failed_in_current_tool_sandbox",
+    "observed_error": "sandbox_host_linux.cc:41 Check failed: . shutdown: Operation not permitted (1)",
+    "desktop_check": "session_unavailable",
+    "sandbox_disabled": false,
+    "permissions_expanded": false,
+    "gui_browse_cancel_exit": "not validated",
+    "short_cpu_pss_sample": "not collected",
+    "boundary": "Does not establish failure in the user ordinary desktop terminal; no sandbox bypass retry."
+  },
+  "artifacts": {
+    "worker": {
+      "path": ".tools/target/release/desktop-worker",
+      "bytes": 13165048,
+      "sha256": "6a800a5a97dfb30bea7923abbf0dae6dd783e9456ef51186dc15ef8a2456f39d"
+    },
+    "frontend": [
+      {
+        "path": ".tools/electron-ui/assets/brand-tile-Dp_dGOaF.png",
+        "bytes": 149524,
+        "sha256": "4a1bf550560a288cc93eca1f53dc01307818909894f692131f87e725f7ec9d74"
+      },
+      {
+        "path": ".tools/electron-ui/assets/index-BE6-GRz9.js",
+        "bytes": 128307,
+        "sha256": "b82d87a730c713dab0ecf60163f08c77b481c2f80bcce00ae130ccaf58b932be"
+      },
+      {
+        "path": ".tools/electron-ui/assets/index-DZrT75Gv.css",
+        "bytes": 28356,
+        "sha256": "4661d0a742a18eeaa329fa3d78e198ac920de0879347d2293823a95a2cb20423"
+      },
+      {
+        "path": ".tools/electron-ui/index.html",
+        "bytes": 474,
+        "sha256": "7835ff369a440949ef41790324d8a4d5187913a9bb5692a679ccd82de2fb21a5"
+      }
+    ],
+    "host_sources": [
+      {
+        "path": "desktop/main.cjs",
+        "sha256": "04c51805d2e0ad55864a05128b08f6a18a92dc7a42c059c1a64d0ebe5100bf90"
+      },
+      {
+        "path": "desktop/preload.cjs",
+        "sha256": "335c114c7c768edb756c72c9d27ac5f2d965915131110e159c6a4f496e41905a"
+      },
+      {
+        "path": "desktop/worker.cjs",
+        "sha256": "72e97065bc5b65010f95bfe05637a7ef6665855303e6a419e5d9dbf2cce91f84"
+      }
+    ],
+    "source_snapshot": ".tools/snapshots/2026-11-02-electron-d1-offline/"
+  },
+  "data": {
+    "business": ".tools/electron-d1/data/",
+    "electron_profile": ".tools/electron-d1/profile/",
+    "previous_data_imported": false,
+    "profiles_in_source_snapshot": false
+  },
+  "logs": [
+    ".tools/runtime/electron-d1-offline.log",
+    ".tools/runtime/electron-d1-rust-default.log",
+    ".tools/runtime/electron-d1-rust-all.log",
+    ".tools/runtime/electron-d1-reservation-test.log",
+    ".tools/runtime/electron-d1-clippy.log",
+    ".tools/runtime/electron-d1-build.log",
+    ".tools/runtime/electron-d1-legacy-frontend-build.log",
+    ".tools/runtime/electron-d1-startup.log"
+  ],
+  "sources": [
+    "https://www.electronjs.org/docs/latest/tutorial/security",
+    "https://www.electronjs.org/docs/latest/api/protocol",
+    "https://www.electronjs.org/docs/latest/api/app#appsetpathname-path"
+  ]
+}

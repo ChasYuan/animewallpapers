@@ -1,0 +1,96 @@
+{
+  "date": "2026-11-04",
+  "title": "无需人工协助的API与兼容调用审查收尾",
+  "status": "bounded_review_completed_target_contract_and_gui_pending",
+  "scope": "完成账号契约定向调查、生产调用及取消边界审查、兼容退出清单、文档收敛和现有定向验证；非全仓逐行安全审计。",
+  "sources": [
+    {
+      "url": "https://konachan.com/help/api",
+      "observed": "用户搜索为公开id／name查询；favorite/list_users是某图收藏者列表；旧Vote说明与当前0–3目标不同。",
+      "limit": "文档不提供本轮所需的当前Session稳定身份及目标账号闭环证据。"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/moebooru/moebooru/master/app/controllers/user_controller.rb",
+      "observed": "home无显式JSON身份分支；index为公开列表；check验证密码且成功设置会话、返回认证材料。",
+      "limit": "查询时master上游线索，非K部署响应；未调用check。"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/moebooru/moebooru/master/app/controllers/application_controller.rb",
+      "observed": "上游可由session user_id解析用户，也存在独立凭据分支。",
+      "limit": "不是K部署、具体端点权限或稳定身份响应的证明。"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/moebooru/moebooru/master/app/controllers/post_controller.rb",
+      "observed": "vote缺少score时只读当前用户分数；index的v2支持include_votes。",
+      "limit": "仅后续定向验证线索，未加入任何传输白名单，未据此开放账号API。"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/moebooru/moebooru/master/app/controllers/favorite_controller.rb",
+      "observed": "list_users返回指定图片的收藏者，不能替代当前账号收藏分页。",
+      "limit": "只读上游源码，未请求K账号或业务API。"
+    }
+  ],
+  "review": {
+    "entrypoints": [
+      "desktop/main.cjs、worker.cjs、session-api.cjs、frame-api.cjs、webpages.cjs",
+      "desktop/session-policy.cjs、session-profiles.cjs、session-lifecycle.cjs",
+      "backend/src/desktop.rs、desktop/webpages.rs、providers/account_read.rs、providers/collection_check及uploader.rs",
+      "backend/Cargo.toml、runtime.rs和src/lib/desktop.ts"
+    ],
+    "confirmedNewCodeDefects": 0,
+    "boundaries": [
+      "普通K列表／详情／补全选API，不因失败切DOM；Y固定Rust API。",
+      "Session／主frame／来源核对、固定路由、分站额度、取消／迟到与实际流清理保护已有实现。",
+      "K账号及公开投稿者仍有网页生产调用，精确标签仅受控准备，不提前删旧路径。",
+      "默认worker已用Tokio；legacy-tauri保留旧入口，构建解耦与业务退役分别判断。",
+      "持久profile安全门控仍为内存，不以公开API成功签发账号许可。"
+    ],
+    "changes": "仅更新文档和证据：当前架构、唯一试用入口、功能矩阵、正文限额、账号调查停止点与逐项兼容退出条件。保留历史审查原事实并标明适用范围。"
+  },
+  "checks": {
+    "node": "26.11.1，项目pinned-node-bin",
+    "defaultWorkerBuild": "locked／offline debug通过，未构建普通Release。",
+    "defaultWorkerSha256": "5f4d7f1ab9ba63f72021554decd0eff1631a2da2c44e2478f8bbf273e0f5d5b6",
+    "defaultDependencies": "normal／build依赖树无tauri或webkit条目。",
+    "desktopPipe": {
+      "passed": 232,
+      "failed": 0,
+      "skipped": 0,
+      "groups": [16, 12, 8, 46, 115, 35],
+      "worker": "显式指定本轮默认配置debug worker，非仅模拟且非全特性同名二进制。"
+    },
+    "delivery": {"nodePassed": 6, "pythonPassed": 3, "failed": 0},
+    "documentation": {
+      "localFileLinks": 460,
+      "missingTargets": 0,
+      "newOrAdjustedAnchors": "通过",
+      "validationIndex": "由脚本生成，349份证据，check一致",
+      "gitDiffCheck": "通过",
+      "codeFilesComparedAfterDocumentationEdits": 719,
+      "codeDriftFromVerifiedCheckpoint": 0
+    },
+    "sourceCheckpoint": {
+      "path": ".tools/snapshots/2026-11-04-k-exact-tag-api-prepare",
+      "archiveDigest": "通过",
+      "files": 1204,
+      "worktreeDriftBeforeDocumentationEdits": 0,
+      "limit": "本轮仅文档变更，不重复全仓快照；未进行业务数据备份或GUI恢复演练。"
+    },
+    "logs": [
+      ".tools/runtime/independent-review-deps-2026-11-04.log",
+      ".tools/runtime/independent-review-build-2026-11-04.log",
+      ".tools/runtime/independent-review-pipe-2026-11-04.log",
+      ".tools/runtime/independent-review-delivery-2026-11-04.log",
+      ".tools/runtime/independent-review-snapshot-2026-11-04.log"
+    ],
+    "reuse": "无业务源码变更，完整前端／Rust、fmt和Clippy复用精确标签准备记录；本轮不冒记重跑。既有6项loopback沙箱限制未重新尝试。"
+  },
+  "stop": "未取得当前K稳定身份契约；待新官方部署依据、可核对目标证据或当前Session最小只读验证条件出现后恢复。不继续猜测路由、重复请求或追加同类模拟。真实写回仍需对应授权。",
+  "delivery": {"newRelease": false, "databaseMigration": false, "candidate": "502b3fef未改写"},
+  "limits": [
+    "本轮未访问用户Session／profile，未请求目标业务API、真实账号读取或写入，未新增GUI／媒体／性能证据。",
+    "K完整API账号闭环、安全重启及最终兼容退役仍待相应契约与恢复验收。",
+    "Y取消／重试和快照人工演练继续延后；已接受的Y登录边界不重新设为阻塞。",
+    "未提交、推送、合并或发布；保留已有未提交成果。"
+  ]
+}

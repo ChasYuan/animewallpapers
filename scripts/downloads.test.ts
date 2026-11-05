@@ -146,7 +146,7 @@ test('下载面板按站点变体格式拒绝预算越界，不扩大其他路�
     ['yandere','preview','jpeg',512*1024],['konachan','preview','jpeg',512*1024],
     ['yandere','sample','jpeg',8*1024*1024],['yandere','jpeg','jpeg',8*1024*1024],
     ['yandere','original','png',8*1024*1024],['yandere','original','jpeg',16*1024*1024],
-    ['konachan','original','jpeg',0],['yandere','sample','png',0],['yandere','preview','png',0],
+    ['konachan','original','jpeg',16*1024*1024],['yandere','sample','png',0],['yandere','preview','png',0],
   ] as const) {
     const bounded={...task,site,variant,format};
     if (limit>0) assert.equal(canClearDownloadHistory({...bounded,expectedBytes:limit,committedBytes:limit}),true);
@@ -186,10 +186,11 @@ test('重试入口仅限已支持的暂停记录，必须确认文件缺失才�
     assert.equal(canRetryDownload({...missing,variant}),true);
     assert.equal(retryFileMissing({...missing,variant}),true);
   }
-  for (const blocked of [task, {...missing,site:'konachan' as const,variant:'sample'}, {...missing,variant:'unverified'}, {...missing,state:'transferring' as const}]) {
+  for (const blocked of [task, {...missing,variant:'unverified'}, {...missing,state:'transferring' as const}]) {
     assert.equal(canRetryDownload(blocked),false); assert.equal(retryFileMissing(blocked),false);
   }
   assert.equal(canRetryDownload({...missing,site:'konachan',variant:'preview'}),true);
+  assert.equal(canRetryDownload({...missing,site:'konachan',variant:'sample'}),true);
   for (const unknown of [{...missing,needsVerification:true}, {...missing,errorCode:'interrupted'}, {...missing,errorCode:'download_integrity'}]) assert.equal(retryFileMissing(unknown),false);
   assert.equal(retryFileMissing({...missing,variant:'original',format:'png'}),true);
   assert.equal(canRetryDownload({...missing,format:'png'}),false);
@@ -278,6 +279,15 @@ test('目录未重新授权或平台不支持时给出恢复入口，不误报�
     ['platform_unavailable', text.downloadPlatformUnavailable],
   ]) assert.equal(downloadError({code, message:'/private/raw/path'}), expected);
 });
+test('源站挑战／受限／限流下载保留真实原因，不显示泛化的任务中断提示', () => {
+  for (const [code, hint] of [['challenge',text.downloadChallengeHint],['access_restricted',text.downloadRestrictedHint],['rate_limited',text.downloadRateLimitedHint]]) {
+    const failed={...task,state:'paused' as const,errorCode:code,needsVerification:false};
+    assert.equal(downloadError({code,message:'private_body'}),hint);
+    assert.equal(downloadFailureHint(failed),hint);
+    assert.equal(canOpenDownload(failed),false);
+    assert.equal(downloadStatus(failed),text.downloadFailed);
+  }
+});
 test('空间和权限失败保留具体恢复入口，未知提交仍不能打开或宣称完成', () => {
   for (const [code, hint] of [['download_space',text.downloadSpaceFailed], ['download_permission',text.downloadPermissionFailed]]) {
     const failed = {...task,state:'paused' as const,errorCode:code,needsVerification:true};
@@ -293,4 +303,42 @@ test('取消首次目录选择是明确未提交，不提示结果未知', () =>
   const result = downloadSubmissionError({code:'download_directory_cancelled'});
   assert.equal(result.unknown, false);
   assert.match(result.message, /取消.*未开始下载/);
+});
+
+test('任务页成功而活动读取失败时保留记录并标记未知，重读后恢复', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { transpileModule, ScriptTarget } = await import('typescript');
+  const source = readFileSync(new URL('../src/lib/Downloads.svelte', import.meta.url), 'utf8');
+  const body = source.slice(source.indexOf('  async function load(revealFirst'), source.indexOf('  function changePage('));
+  const javascript = transpileModule(body, { compilerOptions: { target: ScriptTarget.ESNext } }).outputText;
+  const run = new Function('invoke', `
+    let busy=false, listLoading=false, closed=false, historyReview=null;
+    let revision=0, before=null, listBefore=null, listReady=false, listError='';
+    let items=[], next=null, recovery=null, activity=[], activityKnown=false, initialLanding=false;
+    const document={activeElement:null};
+    const validDownloadPage=()=>true;
+    const downloadError=()=> 'error';
+    ${javascript}
+    return async () => {
+      await load();
+      return {listReady, items, activityKnown, activity};
+    };
+  `);
+  let fail = false;
+  const load = run(async (command: string) => {
+    if (command === 'get_download_tasks') return {items:[{taskId:1}],nextBefore:null};
+    if (command === 'get_download_activity') {
+      if (fail) throw new Error('unavailable');
+      return [{taskId:1}];
+    }
+    return null;
+  });
+  assert.equal((await load()).activityKnown, true);
+  fail = true;
+  const unknown = await load();
+  assert.equal(unknown.listReady, true);
+  assert.deepEqual(unknown.items, [{taskId:1}]);
+  assert.equal(unknown.activityKnown, false);
+  fail = false;
+  assert.equal((await load()).activityKnown, true);
 });

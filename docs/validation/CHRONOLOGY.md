@@ -292,7 +292,7 @@
 | [preview-cache-live-2026-10-12.json](preview-cache-live-2026-10-12.json) | [报告](preview-cache-live-2026-10-12.md) | 两进程真实JPEG路径／计数／摘要 |
 | [sample-body-source-2026-10-12.json](sample-body-source-2026-10-12.json) | [报告](download-writer-2026-10-12.md) | Sample正文读取失败证据；不是完整图片或下载成功 |
 
-解析夹具和离线回放说明见[fixtures README](../../src-tauri/fixtures/README.md)。夹具只证明该样本契约，正常页／空页／挑战页／错误页不能混淆，不执行远端脚本。
+解析夹具和离线回放说明见[fixtures README](../../backend/fixtures/README.md)。夹具只证明该样本契约，正常页／空页／挑战页／错误页不能混淆，不执行远端脚本。
 
 ## 新增与维护规则
 

@@ -1,0 +1,86 @@
+{
+  "date": "2026-11-03",
+  "title": "Electron双站账号收藏缩略图迁移",
+  "status": "implemented_offline_passed_native_and_deployment_pending",
+  "implementation": {
+    "entry": "原AccountRead加载／隐藏缩略图 → begin_account_previews → 原AccountReader::preview_page、AccountCollections、Resources；load_favorite_preview继续使用同站网页详情。",
+    "shared": "旧Tauri命令与Electron分发共用read_account_previews页快照函数，沿用AccountPreviewScope、FavoritePreviewLoader与资源／租约实现，不增加第二套状态机或业务API回退。",
+    "bounds": "每页最多24项、最多两个在途详情；资源许可绑定站点、当前页、镜像成员、分级、账号及资源代次。UI只传查询／页令牌及图片键，不传URL、Cookie或图片Base64。",
+    "cancellation": "隐藏／换页／关闭撤销页资源；退出／切账号撤销在途详情及已有图片租约；迟到正文不能复活旧资源。本站退出不撤销另一站身份和租约。",
+    "recovery": "挑战／登录／布局或会话失效由原前端加载器停止整页，可处理后显式重载；普通单图错误保留镜像。离线及API请求、跨站／页外图片拒绝，不生成本地收藏。",
+    "compatibility": "旧外壳及其未迁移能力保留到替代验收；新入口不借旧传输读取元数据。媒体正文复用原匿名Rust资源、校验／缓存及有界二进制通道。"
+  },
+  "checks": {
+    "frontend_tools_groups": 19,
+    "frontend": "svelte-check 0 errors 0 warnings; original Svelte UI production build",
+    "fmt": "passed",
+    "strict_clippy": "passed; all-targets all-features -D warnings, vendor/glib existing 34 warnings retained",
+    "desktop_debug": {
+      "worker_passed": 50,
+      "roles_passed": 15,
+      "skipped": 0
+    },
+    "real_worker": "双站同ID、页外／跨站／过期代次／离线／API拒绝；分页许可、分级更改和成员变为2星后不签发资源；加载／隐藏与显式重载，不生成本地收藏。",
+    "cancellation": "隐藏／换页／切账号取消详情并拒绝迟到回执；账号退出撤销已取得图片租约，另一站身份和已有租约保持有效。",
+    "failure_recovery": "挑战／未登录／网络／布局失败保留镜像，前端原加载器整页停止与重载测试复用；媒体解码、正文取消与租约撤销沿用原Rust账号资源测试。",
+    "docs": "local links, generated validation index and git diff --check passed",
+    "rust_default": {
+      "passed": 801,
+      "ignored": 16
+    },
+    "rust_all_features": {
+      "passed": 841,
+      "ignored": 16
+    },
+    "ordinary_release": {
+      "worker_passed": 50,
+      "roles_passed": 15,
+      "skipped": 0,
+      "build": "default-feature locked offline desktop-worker and original Svelte production UI passed"
+    }
+  },
+  "unverified": [
+    "新增真实yande.re／Konachan详情、账号缩略图媒体正文及普通GUI；合成网页和实际Rust管道不替代目标部署与桌面证据。",
+    "原生输入、窗口及新框架短时资源测量；既有EPERM／session_unavailable条件未变，未重复受限启动或关闭沙箱。",
+    "评分写回、同步记录与受保护持久登录／重启恢复仍未接入；本切片不产生源站写入。"
+  ],
+  "logs": ".tools/validation/desktop-account-previews-2026-11-03/",
+  "source_snapshot": ".tools/snapshots/2026-11-03-desktop-account-previews-final/",
+  "scope": "本轮无真实源站账号请求／写入、依赖安装、宿主配置修改、提交、推送或发布。",
+  "trial": {
+    "launcher": "bash scripts/run-electron-trial.sh",
+    "action": "本站官网登录 → 账号收藏 → 读取收藏 → 加载缩略图；可隐藏或换页后显式重新加载。",
+    "data": ".tools/electron-d1/data/",
+    "rollback": "正常退出后使用原正式AppImage或冻结候选，保留试用数据；旧程序不直接打开新试用库。"
+  },
+  "ordinary_build": {
+    ".tools/target/release/desktop-worker": {
+      "bytes": 16143936,
+      "sha256": "c5b2d2f6fe324731c25165d1316061e9fcda424ae58ada5b2c99decf996c562e"
+    },
+    ".tools/electron-ui/index.html": {
+      "bytes": 474,
+      "sha256": "4b7e82f0bd3f6394b67cbcbff3f2346cb74b14fc12653dcc7215068025c3312f"
+    },
+    "desktop/main.cjs": {
+      "bytes": 7185,
+      "sha256": "e0ba4e6c6c41aa459554dc00f3412798c82201c0519a9e4b82fe0b38decdf072"
+    },
+    "desktop/worker.cjs": {
+      "bytes": 8827,
+      "sha256": "64d4fde7de726877aaebd8af0153eb7a2eaa878de0bc96a793bc86a2e360d002"
+    },
+    "desktop/preload.cjs": {
+      "bytes": 2470,
+      "sha256": "436782628d321714545d634496a89282b7a32f843254a667949ceac257295835"
+    },
+    "backend/src/desktop.rs": {
+      "bytes": 54397,
+      "sha256": "6fcf333e61c81813c04743f1fc4d664cfa0df9eabd06c67ee5283522f407b67b"
+    },
+    "backend/src/lib.rs": {
+      "bytes": 211751,
+      "sha256": "c86fe0ef5064128a04329d2e24a08afe7baa6d8fc022430737a73fad70c79d4c"
+    }
+  }
+}

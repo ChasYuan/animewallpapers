@@ -48,7 +48,7 @@ def run(binary, output, matrix=True):
     shutil.copy2(binary, copied)
     require_binary(copied,matrix)
     sources={}
-    for name in ('scripts/measure_popular.py','scripts/webview-popular-smoke.js','src-tauri/src/popular_validation.rs','src-tauri/src/lib.rs','src-tauri/src/providers/popular.rs','src/App.svelte','src/lib/text.ts'):
+    for name in ('scripts/measure_popular.py','scripts/webview-popular-smoke.js','backend/src/popular_validation.rs','backend/src/lib.rs','backend/src/providers/popular.rs','src/App.svelte','src/lib/text.ts'):
         target=output/'sources'/name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(name,target)
         sources[name]=hashlib.sha256(target.read_bytes()).hexdigest()
     environment = os.environ.copy()

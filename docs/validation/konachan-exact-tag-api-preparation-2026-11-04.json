@@ -1,0 +1,70 @@
+{
+  "date": "2026-11-04",
+  "title": "Konachan精确标签API受控准备与账号契约调查",
+  "status": "source_prepared_offline_passed_current_session_contract_pending",
+  "scope": "继续K；用户暂无法协助验证，不新增人工请求、真实账号写入或普通Release。",
+  "sources": [
+    {
+      "url": "https://konachan.com/help/api",
+      "observed": "文档支持JSON后缀、标签精确name查询及order=count，列出标签类型0／1／3／4；公开用户搜索不能证明当前身份，旧正负评分说明不能证明当前0–3契约。",
+      "limit": "文档线索，不是当前Session的部署响应样本。"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/moebooru/moebooru/master/app/controllers/user_controller.rb",
+      "observed": "上游check验证用户名／密码，成功设置会话并返回认证材料；home未显式提供JSON身份响应。",
+      "limit": "仅上游源码调查；未据此开放K密码认证、会话身份读取或写回。"
+    },
+    {
+      "evidence": "konachan-bounded-reading-2026-10-31.json",
+      "observed": "旧原生有界实验曾确认唯一landscape标签。",
+      "limit": "保留旧运行时原范围，不外推当前Electron隔离流的精确标签类型／账号权限。"
+    }
+  ],
+  "implementation": {
+    "command": "probe_session_tag仅加入宿主INTERNAL，不在主界面COMMANDS白名单。",
+    "route": "仅Konachan固定HTTPS GET /tag.json，字面name最长128个UTF8字节，limit=1、order=count固定；禁止通配符、操作符、额外参数、写方法及重定向。",
+    "parser": "补全和精确查询共用RawTag及有界解析，精确查询要求唯一完全相同名称；ID／计数／type必需，未知类型原编号保留，不猜测画师或其他类别。",
+    "limits": "标签正文在Session、1002隔离世界及回执层均限制65536字节，Rust保留同一解析上限；post列表仍为2MiB。",
+    "lifecycle": "复用原Session、请求编号、取消／迟到、解析槽和错误分类，不增加HTTP客户端、数据库或缓存。",
+    "probe": "既有读取诊断显式--tag-api才增加一次首项补全名称的精确查询，并核对两次类型一致；默认4次，与公开投稿者选项合用最多6次元数据读取，首错停止并释放详情。报告不含名称、作品ID、正文或认证材料。",
+    "production": "不为单图逐标签自动请求，不改变普通单图标签类型或账号入口，不改写502b3fef。"
+  },
+  "checks": {
+    "frontendToolGroups": 20,
+    "typecheck": "0 errors / 0 warnings",
+    "desktopPipe": {"passed": 232, "failed": 0, "skipped": 0},
+    "rustDefault": {"passed": 819, "failed": 0, "ignored": 17, "filteredSandboxLoopback": 6},
+    "rustAllFeatures": {"passed": 859, "failed": 0, "ignored": 17, "filteredSandboxLoopback": 6},
+    "fmtAndStrictClippy": "通过；vendor glib既有34条警告保留，未修改vendor。",
+    "defaultWorkerSha256": "5f4d7f1ab9ba63f72021554decd0eff1631a2da2c44e2478f8bbf273e0f5d5b6",
+    "covered": [
+      "一字符精确名称、唯一匹配、缺项／模糊／重复／空响应拒绝及未知类型原样保留",
+      "主进程与隔离世界白名单一致、非法名称／跨站／UTF8超限拒绝及未知长度超额标签流主动取消",
+      "实际默认debug worker的内部命令、固定本站API、错误不回退DOM、不签发账号身份及未验入口不暴露UI",
+      "可选诊断类型一致性、首错停止、详情资源释放与脱敏报告"
+    ],
+    "logs": [
+      ".tools/runtime/k-tag-frame-2026-11-04.log",
+      ".tools/runtime/k-tag-session-2026-11-04.log",
+      ".tools/runtime/k-tag-rust-targeted-2026-11-04.log",
+      ".tools/runtime/k-tag-build-2026-11-04.log",
+      ".tools/runtime/k-tag-pipe-2026-11-04.log",
+      ".tools/runtime/k-tag-offline-2026-11-04.log",
+      ".tools/runtime/k-tag-rust-default-2026-11-04.log",
+      ".tools/runtime/k-tag-rust-features-2026-11-04.log",
+      ".tools/runtime/k-tag-fmt-2026-11-04.log",
+      ".tools/runtime/k-tag-clippy-2026-11-04.log"
+    ]
+  },
+  "delivery": {
+    "newRelease": false,
+    "databaseMigration": false,
+    "existingCandidate": "502b3fef未改写；新增能力仅在源码与debug worker中。",
+    "sourceSnapshot": ".tools/snapshots/2026-11-04-k-exact-tag-api-prepare"
+  },
+  "limits": [
+    "没有新增当前K Session精确标签API或普通GUI通过证据，未运行目标站诊断或访问用户profile。",
+    "精确标签或公开用户查询成功均不授予账号身份；K身份／收藏／个人评分／安全恢复仍缺各自目标契约。",
+    "6项既有desktop::account_api_tests保留已知沙箱loopback限制，过滤且未冒记通过。"
+  ]
+}

@@ -28,7 +28,7 @@ def png():
 def prepare(output, reference):
     output.mkdir(parents=True,exist_ok=False,mode=0o700)
     for name in ['data','config','cache']:(output/name).mkdir(mode=0o700)
-    app=json.loads(Path('src-tauri/tauri.conf.json').read_text())['identifier']
+    app=json.loads(Path('desktop/app.json').read_text())['identifier']
     data=output/'data'/app;data.mkdir(mode=0o700)
     directory=data/'saved-previews';directory.mkdir(mode=0o700)
     body=(reference/'reference.jpg').read_bytes()
@@ -39,7 +39,7 @@ def prepare(output, reference):
     fixtures=[('jpeg','preview',1,'jpg',body,width,height),('png','original',2,'png',png(),32,24)]
     with closing(sqlite3.connect(data/'wallpaper.sqlite3')) as connection:
         # 仅全新测试库，使用实际迁移；不读取或修改日常库。
-        migrations=sorted(Path('src-tauri/migrations').glob('*.sql'))
+        migrations=sorted(Path('backend/migrations').glob('*.sql'))
         for index,path in enumerate(migrations,1):
             if int(path.name.split('-')[0])!=index:raise ValueError('migration_gap')
             connection.executescript(path.read_text())

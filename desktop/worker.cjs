@@ -1,0 +1,240 @@
+const { spawn } = require('node:child_process');
+const { EventEmitter } = require('node:events');
+const {mkdtempSync,copyFileSync,chmodSync,statSync,rmSync}=require('node:fs');
+const {join}=require('node:path');
+const {tmpdir}=require('node:os');
+const { validClearRequest: validRequest, KINDS } = require('./webpages.cjs');
+const { validApiRequest, validApiVoteRequest, KINDS: API_KINDS, MAX_BYTES } = require('./session-api.cjs');
+const {validJpegRequest,CHUNK:JPEG_CHUNK}=require('./frame-jpeg.cjs');
+const budgets = require('./protocol.json');
+
+const MAX_HEADER = 1024 * 1024;
+const MAX_BODY = 64 * 1024;
+const COMMANDS = new Set([
+  'has_saved_account_login', 'restore_account_login',
+  'get_account_vote_scope', 'get_account_vote_availability', 'review_account_vote', 'confirm_account_vote', 'cancel_account_vote_review',
+  'open_post_link',
+  'get_account_read_status', 'connect_account_read', 'disconnect_account_read', 'cancel_account_read', 'get_login_persistence_notice',
+  'get_account_mirror', 'refresh_account_mirror', 'continue_account_mirror',
+  'probe_account_post', 'verify_account_mirror', 'probe_account_unvoted', 'probe_account_pagination',
+  'begin_account_previews',
+  'get_account_sync_history', 'clear_account_sync_history', 'inspect_account_sync',
+  'get_recovery_selection', 'review_recovery_selection', 'confirm_recovery_selection', 'cancel_recovery_selection',
+  'open_database_snapshot_directory', 'get_database_snapshots', 'create_database_snapshot', 'verify_database_snapshot', 'rehearse_database_snapshot', 'create_snapshot_preview_backup', 'verify_snapshot_preview_backup', 'rehearse_snapshot_preview_backup', 'get_recovery_profiles', 'create_recovery_profile', 'create_database_recovery_profile', 'verify_recovery_profile',
+  'suggest_tags', 'cancel_tag_suggestions', 'get_uploader_profile',
+  'get_preview_cache_status', 'get_capabilities', 'get_settings', 'get_running_build', 'list_posts',
+  'cancel_list_request', 'cancel_requests', 'acquire_preview', 'release_preview',
+  'acquire_viewer_sample', 'acquire_viewer_image',
+  'set_preview_priority', 'get_preview_failure', 'save_rating', 'save_display',
+  'save_cache_limit', 'clear_preview_cache', 'save_search', 'get_saved_searches',
+  'change_saved_search', 'checkpoint_navigation', 'restore_navigation', 'is_local_favorite',
+  'add_local_favorite', 'remove_local_favorite', 'remove_local_favorites', 'get_local_favorites',
+  'begin_favorite_previews', 'load_favorite_preview', 'cancel_favorite_previews', 'reopen_saved_post',
+  'release_saved_post', 'cancel_saved_post', 'record_view', 'get_view_history',
+  'clear_view_history', 'get_search_history', 'clear_search_history', 'get_download_preference',
+  'save_download_preference', 'get_favorite_export_directory', 'use_default_favorite_export_directory', 'export_local_favorites',
+  'save_post_preview', 'save_post_sample', 'save_post_jpeg', 'save_post_original', 'get_download_tasks',
+  'get_download_activity', 'get_download_recovery', 'verify_download', 'cancel_download', 'retry_download',
+  'get_download_directory', 'get_download_directory_preferences', 'use_default_download_directory',
+  'open_download_file', 'open_download_directory',
+  'remember_download_directory', 'review_download_history', 'clear_download_history', 'cancel_download_history_review',
+]);
+const INTERNAL = new Set([...COMMANDS, 'probe_session_account_identity', 'probe_session_account_negative', 'probe_session_api', 'probe_session_uploader', 'probe_session_tag', 'probe_jpeg_source', 'probe_session_jpeg', 'open_preview', 'read_preview', 'close_preview', 'prepare_download_directory', 'complete_download_directory',
+  'prepare_favorite_export_directory', 'complete_favorite_export_directory', 'begin_favorite_import', 'append_favorite_import',
+  'review_favorite_import', 'commit_favorite_import', 'cancel_favorite_import']);
+
+class Frames extends EventEmitter {
+  buffer = Buffer.alloc(0);
+  push(chunk) {
+    this.buffer = Buffer.concat([this.buffer, chunk]);
+    while (this.buffer.length >= 4) {
+      const size = this.buffer.readUInt32BE();
+      if (!size || size > MAX_HEADER) throw new Error('invalid_header_size');
+      if (this.buffer.length < size + 4) return;
+      const header = JSON.parse(this.buffer.subarray(4, size + 4).toString('utf8'));
+      const api = ['api_read', 'api_cancel','api_login','api_vote'].includes(header.event);
+      const jpeg=['jpeg_read','jpeg_cancel'].includes(header.event);
+      const jpegScope=header.event==='jpeg_read'?validJpegRequest(header.request)
+        :!!header.request&&Object.keys(header.request).sort().join()==='rid,site,url'&&validJpegRequest({...header.request,bytes:1});
+      const event = header.id === 0 && ['webpage_read', 'webpage_cancel', 'api_read', 'api_cancel','api_login','api_vote','jpeg_read','jpeg_cancel'].includes(header.event)
+        && Object.keys(header).sort().join() === 'bodyBytes,event,id,request,v'
+        && (jpeg?jpegScope:api ? (header.event==='api_vote'?validApiVoteRequest(header.request):header.event==='api_cancel'?(validApiRequest(header.request)||validApiVoteRequest(header.request)):validApiRequest(header.request)) : validRequest(header.request)) && (header.event==='api_login'
+          ? header.request?.site==='konachan'&&header.request?.url==='https://konachan.com/user/check.json'&&header.bodyBytes>0&&header.bodyBytes<=8192
+          :header.bodyBytes===0);
+      if (header.v !== 1 || !Number.isSafeInteger(header.id) || (header.id <= 0 && !event) || (header.id > 0 && 'event' in header)
+        || !Number.isSafeInteger(header.bodyBytes) || header.bodyBytes < 0 || header.bodyBytes > MAX_BODY
+        || (header.error && header.bodyBytes)) throw new Error('invalid_frame');
+      const end = size + 4 + header.bodyBytes;
+      if (this.buffer.length < end) return;
+      const body = Buffer.from(this.buffer.subarray(size + 4, end));
+      if(header.event==='api_login')this.buffer.fill(0,size+4,end);
+      this.buffer = this.buffer.subarray(end);
+      this.emit('frame', header, body);
+    }
+  }
+}
+class Worker extends EventEmitter {
+  next = 0;
+  pending = new Map();
+  closed = false;
+  stopping = null;
+  webRequests = new Set();
+  jpegRequests = new Map();
+  constructor(binary, data, { webpages = null, recoveryProfile = null, sessionApi = false, freeze = false } = {}) {
+    super();
+    this.webpages = webpages;
+    if(freeze) {
+      const stat=statSync(binary);if(!stat.isFile()||stat.size<1||stat.size>512*1024*1024)throw new Error('invalid_worker');
+      this.frozenDirectory=mkdtempSync(join(tmpdir(),'animewallpaper-worker-'));
+      try {const fixed=join(this.frozenDirectory,'desktop-worker');copyFileSync(binary,fixed);chmodSync(fixed,0o700);binary=fixed;}
+      catch(error){rmSync(this.frozenDirectory,{recursive:true,force:true});throw error;}
+    }
+    this.child = spawn(binary, [], { stdio: ['pipe', 'pipe', 'pipe'], env: {
+      ...process.env, ANIMEWALLPAPER_DESKTOP_DATA: data, ANIMEWALLPAPER_DESKTOP_WEBPAGES: webpages ? '1' : '0',
+      ANIMEWALLPAPER_DESKTOP_SESSION_API: webpages && sessionApi ? '1' : undefined,
+      // 不继承启动器环境中的副本选择；只有主进程核定的清单可传给worker。
+      ANIMEWALLPAPER_DESKTOP_RECOVERY: recoveryProfile === null ? undefined : JSON.stringify(recoveryProfile),
+    } });
+    const frames = new Frames();
+    frames.on('frame', (header, body) => {
+      // 关闭后不再发布业务结果；宽限期内的迟到回执不应触发协议失败或强杀。
+      if (this.closed) return;
+      if (header.id === 0) {
+        if (!this.webpages) return this.fail(new Error('unexpected_webpage_request'));
+        if(header.event==='jpeg_cancel') {const active=this.jpegRequests.get(header.request.rid);if(active)active.cancelled=true;this.webpages.api.cancel(header.request);}
+        else if(header.event==='jpeg_read')void this.readJpeg(header.request);
+        else if (['webpage_cancel','api_cancel'].includes(header.event)) { this.webRequests.delete(header.request.rid); this.webpages.cancel(header.request); }
+        else void this.readWebpage(header.request, ['api_read','api_login','api_vote'].includes(header.event),header.event==='api_login'?body:null);
+        return;
+      }
+      const task = this.pending.get(header.id);
+      if (!task) return this.fail(new Error('unexpected_reply'));
+      this.pending.delete(header.id);
+      clearTimeout(task.timer);
+      if (header.error) task.reject(header.error);
+      else task.resolve({ result: header.result, body });
+    });
+    this.child.stdout.on('data', chunk => { try { frames.push(chunk); } catch (error) { this.fail(error); } finally {chunk.fill(0);} });
+    // Rust 只输出固定分类；不把进程环境或业务正文写入桌面日志。
+    this.child.stderr.resume();
+    this.child.stdin.on('error', () => this.fail(new Error('worker_pipe_closed')));
+    this.child.on('error', () => this.fail(new Error('worker_start_failed')));
+    this.child.on('close', () => { this.fail(new Error('worker_exited'));
+      if(this.frozenDirectory)rmSync(this.frozenDirectory,{recursive:true,force:true});this.emit('exit'); });
+  }
+  closeRequests(error) {
+    const wasClosed = this.closed;
+    this.closed = true;
+    if (!wasClosed) this.webpages?.close();
+    for (const task of this.pending.values()) { clearTimeout(task.timer); task.reject(error); }
+    this.pending.clear();
+    this.webRequests.clear();
+    this.jpegRequests.clear();
+  }
+  fail(error) {
+    this.closeRequests(error);
+    if (this.child.exitCode === null && this.child.signalCode === null) this.child.kill('SIGKILL');
+  }
+  request(command, args) {
+    if (this.closed || !INTERNAL.has(command)) return Promise.reject(new Error('unsupported_command'));
+    // 为取消／释放保留容量，不让图片读取占满控制请求。
+    if (this.pending.size >= (command.startsWith('cancel_') || command.startsWith('close_') || command.startsWith('release_') ? 16 : 12))
+      return Promise.reject({ code: 'busy', message: '桌面请求繁忙，请稍后重试' });
+    if (process.env.ANIMEWALLPAPER_DESKTOP_TIMINGS === '1'
+      && ['get_download_tasks', 'get_download_recovery', 'get_download_activity'].includes(command)) {
+      this.downloadReads = (this.downloadReads ?? 0) + 1;
+      if (this.downloadReads <= 60) console.info('desktop_download_read', JSON.stringify({command, count:this.downloadReads}));
+    }
+    const id = ++this.next;
+    const wire = JSON.stringify({ v: 1, id, command, ...(args === undefined ? {} : { args }) }) + '\n';
+    if (Buffer.byteLength(wire) > 16 * 1024) return Promise.reject(new Error('request_too_large'));
+    return new Promise((resolve, reject) => {
+      const webpage = budgets.webpageCommands.includes(command) || budgets.liveCommands.includes(command) && args?.mode === 'live';
+      const seconds = webpage ? budgets.webpageSeconds + 5 : (command === 'open_preview' ? budgets.streamSeconds : budgets.ordinarySeconds) + 2;
+      const timer = setTimeout(() => this.fail(new Error('worker_timeout')), seconds * 1000);
+      this.pending.set(id, { resolve, reject, timer });
+      this.child.stdin.write(wire, error => { if (error) this.fail(new Error('worker_pipe_closed')); });
+    });
+  }
+  async readWebpage(request, api = false, loginBody = null) {
+    if (this.webRequests.size+this.jpegRequests.size >= 4 || this.webRequests.has(request.rid)) return this.fail(new Error('webpage_request_limit'));
+    this.webRequests.add(request.rid);
+    try {
+      let result;
+      const field = api ? 'body' : 'html';
+      try {
+        let credential;
+        if(loginBody){try{credential=JSON.parse(loginBody.toString('utf8'));}finally{loginBody.fill(0);loginBody=null;}}
+        result = await (api ? this.webpages.api.read(request,credential) : this.webpages.read(request));
+        credential=undefined;
+      }
+      catch { result = { kind: 'protocol', [field]: '' }; }
+      if (this.closed || !this.webRequests.has(request.rid)) return;
+      if (!result || !(api ? API_KINDS : KINDS).has(result.kind) || typeof result[field] !== 'string'
+        || (!api && result.html.length > 500000) || Buffer.byteLength(result[field]) > MAX_BYTES
+        || Object.keys(result).sort().join() !== `${field},kind` || result.kind !== 'ready' && result[field] !== '')
+        throw new Error('invalid_webpage_result');
+      // 反向读取回复是单向完成消息，不占业务请求槽，也不等待第二次回执。
+      const id=++this.next;
+      const encode=value=>JSON.stringify({ v: 1, id, command: api ? 'api_result' : 'webpage_result', args: { ...request, ...value } }) + '\n';
+      let wire=encode(result);
+      if (Buffer.byteLength(wire) > 4 * 1024 * 1024) {
+        if (!api) throw new Error('webpage_reply_limit');
+        wire=encode({kind:'limit',body:''});
+      }
+      await new Promise((resolve, reject) => this.child.stdin.write(wire, error => error ? reject(error) : resolve()));
+    } catch { this.fail(new Error('webpage_protocol')); }
+    finally { this.webRequests.delete(request.rid); }
+  }
+  async readJpeg(request) {
+    if(!validJpegRequest(request)||this.webRequests.size+this.jpegRequests.size>=4||this.jpegRequests.has(request.rid))return this.fail(new Error('jpeg_request_limit'));
+    const active={cancelled:false};this.jpegRequests.set(request.rid,active);let offset=0;
+    const write=async(kind,done,chunk)=>{
+      if(this.closed)return;
+      if(!Buffer.isBuffer(chunk)||chunk.length>JPEG_CHUNK||chunk.length>request.bytes-offset)throw new Error('jpeg_chunk_limit');
+      const header=JSON.stringify({v:1,id:++this.next,command:'jpeg_chunk',args:{rid:request.rid,site:request.site,url:request.url,
+        offset,kind,done,bodyBytes:chunk.length}})+'\n';
+      await new Promise((resolve,reject)=>this.child.stdin.write(Buffer.concat([Buffer.from(header),chunk]),error=>error?reject(error):resolve()));
+      offset+=chunk.length;
+    };
+    try {
+      let result;
+      try {result=await this.webpages.api.readJpeg(request,async chunk=>{
+        if(active.cancelled)throw new Error('cancelled');await write('ready',false,chunk);
+      });}catch{result={kind:active.cancelled?'cancelled':'protocol'};}
+      const kind=active.cancelled?'cancelled':API_KINDS.has(result?.kind)?result.kind:'protocol';
+      await write(kind,true,Buffer.alloc(0));
+    }catch{this.fail(new Error('jpeg_protocol'));}
+    finally{this.jpegRequests.delete(request.rid);}
+  }
+  stop() {
+    if (this.stopping) return this.stopping;
+    // 先终结调用方和旧请求计时器，再给Rust EOF清理宽限期。
+    this.closeRequests(new Error('worker_stopped'));
+    this.stopping = new Promise(resolve => {
+      if (this.child.exitCode !== null || this.child.signalCode !== null) { resolve(); return; }
+      const timer = setTimeout(() => { this.child.kill('SIGKILL'); }, 5000);
+      this.child.once('close', () => { clearTimeout(timer); resolve(); });
+      if (!this.child.stdin.destroyed) this.child.stdin.end();
+    });
+    return this.stopping;
+  }
+}
+function trusted(event, window) {
+  return !!window && !window.isDestroyed() && event.sender === window.webContents
+    && event.senderFrame === window.webContents.mainFrame
+    && event.senderFrame?.url === 'app://ui/index.html';
+}
+async function verifyIdentity(worker, expected) {
+  const valid = value => value && typeof value === 'object' && !Array.isArray(value)
+    && Object.keys(value).sort().join() === 'bytes,sha256,version'
+    && typeof value.version === 'string' && value.version.trim() && value.version.length <= 128
+    && typeof value.sha256 === 'string' && /^[a-f0-9]{64}$/.test(value.sha256)
+    && Number.isSafeInteger(value.bytes) && value.bytes > 0 && value.bytes <= 512 * 1024 * 1024;
+  if (!valid(expected)) throw new Error('desktop_worker_build_mismatch');
+  const identity = (await worker.request('get_running_build')).result;
+  if (!valid(identity) || identity.sha256 !== expected.sha256 || identity.version !== expected.version || identity.bytes !== expected.bytes)
+    throw new Error('desktop_worker_build_mismatch');
+  return identity;
+}
+module.exports = { Worker, Frames, COMMANDS, trusted, verifyIdentity };

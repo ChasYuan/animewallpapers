@@ -10,13 +10,14 @@ export function accountVoteAvailability(value: unknown, session: number, postId:
     || !('sessionGeneration' in value) || value.sessionGeneration !== session
     || !('postId' in value) || value.postId !== postId || !('availability' in value)) return null;
   const availability = value.availability;
-  if (availability !== 'ready' && availability !== 'contractPending' && availability !== 'controlledOnly' && availability !== 'outsideControlledScope'
+  if (availability !== 'ready' && availability !== 'readbackRequired' && availability !== 'contractPending' && availability !== 'controlledOnly' && availability !== 'outsideControlledScope'
     && availability !== 'anchorProtected' && availability !== 'scopeUnavailable') return null;
   return { sessionGeneration: session, postId, availability };
 }
 export function accountVoteAvailabilityLabel(value: AccountVoteAvailability | null): string {
   switch (value?.availability) {
     case 'ready': return text.viewerWriteReady;
+    case 'readbackRequired': return text.accountVoteUnresolved;
     case 'contractPending': return text.viewerWritePending;
     case 'controlledOnly': return text.viewerWriteControlled;
     case 'outsideControlledScope': return text.viewerWriteOutsideScope;
@@ -26,7 +27,7 @@ export function accountVoteAvailabilityLabel(value: AccountVoteAvailability | nu
 }
 export function accountVoteScope(value: unknown, selectedPostId: number | null = null): AccountVoteScope | null {
   if (typeof value !== 'object' || value === null || !('postId' in value) || !safe(value.postId)
-    || !('targets' in value) || !Array.isArray(value.targets) || !(['0,3', '0,1,2,3'].includes(value.targets.join(','))) || !value.targets.every(vote)
+    || !('targets' in value) || !Array.isArray(value.targets) || !(['0,3', '0,1,2', '0,1,2,3'].includes(value.targets.join(','))) || !value.targets.every(vote)
     || (selectedPostId !== null && (!safe(selectedPostId) || value.postId !== selectedPostId))) return null;
   return { postId: value.postId, targets: [...value.targets] };
 }

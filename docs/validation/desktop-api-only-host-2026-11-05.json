@@ -1,0 +1,107 @@
+{
+  "date": "2026-11-05",
+  "title": "普通Electron宿主退出业务DOM读取与随包提取脚本",
+  "status": "source_gui_reads_confirmed_packaged_gui_pending",
+  "scope": [
+    "普通Session API模式只允许有账号代次的固定本站清理，双站业务HTML／网页身份／恢复／标签／投稿者／DOM评分全部拒绝；请求在建窗、排队前终止。",
+    "底层navigate也拒绝API模式，防止内部误调用执行旧快照／控件脚本。",
+    "main不再加载DOM提取源文本；普通布局不再要求、打包不再携带webpage_snapshot.js。",
+    "保留验证窗口、固定隔离API／JPEG流、Session与权限策略、清理撤权／取消／超时；旧非API入口及其脚本／测试暂留仓库，不据本轮宣称整个Tauri或网页兼容已删除。"
+  ],
+  "checks": {
+    "frontendGroups": 13,
+    "toolGroups": 7,
+    "typeErrors": 0,
+    "typeWarnings": 0,
+    "actualDefaultWorkerDesktopJavaScript": {
+      "passed": 273,
+      "skipped": 0
+    },
+    "roleTests": {
+      "passed": 37,
+      "coverage": [
+        "双站各11类业务／畸形清理请求拒绝，不建窗／不排队",
+        "误调用底层导航拒绝",
+        "带正确代次的固定K清理成功且不导航",
+        "原固定API验证、显式resume、导航取消与同Session保留"
+      ]
+    },
+    "hostTests": "主进程双站拒绝业务HTML，只转交固定清理；模拟文件读取器拒绝任何DOM脚本加载。",
+    "layoutTests": "源码／随包最小完整布局不含DOM提取脚本仍通过；既有摘要／越界／符号链接／额外模块拒绝保留。",
+    "rustRegression": "未改Rust源码／协议；复用前轮832／872通过、各17忽略6项既有沙箱回环限制过滤的证据。默认Release／debug构建输出均未重新编译Rust业务，worker摘要一致。",
+    "newSourceRequests": 0,
+    "newRealWrites": 0,
+    "package": {
+      "filesVerified": 145,
+      "appManifestFiles": 24,
+      "layoutPassed": true,
+      "legacySnapshotPresent": false,
+      "runtime": "复用已锁定Electron43.8.6并经原打包器核对运行时摘要／本机动态库",
+      "gui": "pending"
+    },
+    "packagingPythonTests": 3,
+    "diffWhitespace": "passed"
+  },
+  "identity": {
+    "release": {
+      "workerSha256": "7a8f39988d9f2d9c215a1576ba6f1185a9a133c58edc07031f2febcf94da8b16",
+      "sourceLayoutFiles": 384
+    },
+    "debug": {
+      "workerSha256": "da12c687c8ff9b18e80dd3770d6fa547a7fa0535c173864559556cd6ec69c4cc",
+      "sourceLayoutFiles": 384
+    },
+    "desktop/main.cjs": "0b4c1df414ea1f976a0db6bc7d30cf2efb09f82d3438a58623f468a30eb19d33",
+    "desktop/webpages.cjs": "04c2f6d0a9d01058348fa15adf699dcc99dd3ab2160c6cf8e7097f6faa310843",
+    "desktop/layout.cjs": "0395ad96cf80d737fd0f9dc45cf54e762a074868b31162daa47dcf6df06d4cb2"
+  },
+  "delivery": {
+    "sourceLaunch": "bash scripts/run-electron-trial.sh",
+    "readOnlySmokeLaunch": "bash scripts/run-electron-trial.sh --konachan-read-only",
+    "sourceData": ".tools/electron-d1/",
+    "package": ".tools/desktop-packages/animewallpapers-api-only-host-2026-11-05-verified",
+    "packageScope": "为打包边界变更核对普通Release／实际随包产物；未替换旧候选，不要求用户迁移日常数据。",
+    "packageGui": "pending",
+    "legacySnapshotInApp": false
+  },
+  "limits": [
+    "源码新宿主K账号进入（登录或恢复）、搜索／翻页与详情评分刷新获用户确认；明确退出清理、其余故障及随包GUI仍待验，既有写回／钱包GUI反馈保留原宿主范围。",
+    "未删除旧非API worker、DOM解析器、旧Tauri与专属测试；其余恢复边界仍在TODO。",
+    "无新增迁移或业务数据修改，无提交／推送／合并／发布。"
+  ],
+  "sourceGui": {
+    "hostMainSha256Prefix": "0b4c1df4",
+    "workerSha256Prefix": "7a8f3998",
+    "launch": "bash scripts/run-electron-trial.sh --konachan-read-only",
+    "userFeedback": "上述读取均正常",
+    "confirmed": [
+      "K账号入口登录或恢复可用（反馈未单独区分两条路径）",
+      "K搜索与翻页",
+      "打开详情并刷新个人评分"
+    ],
+    "writeActionsRequested": false,
+    "localQueueAfter": {
+      "postId": 410399,
+      "operations": [
+        {
+          "operationId": 1,
+          "baseVote": 0,
+          "targetVote": 3,
+          "state": "confirmed"
+        },
+        {
+          "operationId": 2,
+          "baseVote": 3,
+          "targetVote": 0,
+          "state": "confirmed"
+        }
+      ],
+      "newSubmissions": 0,
+      "unresolvedForPost": 0
+    },
+    "limits": [
+      "不外推新宿主真实写入、明确退出清理或故障恢复GUI",
+      "不外推独立随包候选GUI"
+    ]
+  }
+}

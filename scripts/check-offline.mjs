@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
-const toolGroups = new Set(['test:performance', 'test:validation', 'test:workflow', 'test:konachan-host', 'test:appimage']);
+const toolGroups = new Set(['test:performance', 'test:validation', 'test:workflow', 'test:appimage', 'test:desktop', 'test:desktop-delivery']);
 
 // 测试组只维护在 package.json；新增 test:* 自动进入完整回归。
 export function planChecks(scripts, scope = 'all') {

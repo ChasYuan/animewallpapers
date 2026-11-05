@@ -11,10 +11,10 @@ from check_desktop import require_unlocked_desktop
 from measure_recovery_selection import launch
 
 APP='io.github.ChasYuan.animewallpaper'
-SOURCES=('scripts/measure_viewer_navigation_write.py','scripts/webview-viewer-navigation-write.js','src-tauri/src/lib.rs','src/lib/ImageViewer.svelte','src/lib/text.ts','src-tauri/fixtures/yandere-safe.json')
+SOURCES=('scripts/measure_viewer_navigation_write.py','scripts/webview-viewer-navigation-write.js','backend/src/lib.rs','src/lib/ImageViewer.svelte','src/lib/text.ts','backend/fixtures/yandere-safe.json')
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def audit(root,mode,red=False):
-    ids=[item['id'] for item in json.loads(Path('src-tauri/fixtures/yandere-safe.json').read_text())]
+    ids=[item['id'] for item in json.loads(Path('backend/fixtures/yandere-safe.json').read_text())]
     with closing(sqlite3.connect((root/'data'/APP/'wallpaper.sqlite3').as_uri()+'?mode=ro',uri=True)) as db:
         if db.execute('PRAGMA quick_check').fetchone()!=('ok',) or db.execute('PRAGMA foreign_key_check').fetchall():raise ValueError('navigation_database_invalid')
         expected=({ids[0]} if mode.endswith('success') else set()) if red else set(ids[:2] if mode.endswith('success') else ids[:1])

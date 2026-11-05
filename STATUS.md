@@ -1,37 +1,38 @@
 # 当前状态
 
-更新：2026-11-01。当前正式交付为 **1.0.3 Linux x86_64 本机个人 AppImage**；开发目标为 **1.0.4 Konachan**。本页只记录当前程序、交付及验证边界，任务顺序统一见[TODO](TODO.md)。
+1.0.4 已提交并发布到[现有私有仓库](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.4)。正式入口为`releases/1.0.4/animewallpapers-1.0.4-x86_64.AppImage`，本地附件与发布页一致。旧发行包、重复程序副本及缓存已清理，业务数据保留；完整身份与证据见[发行记录](docs/validation/appimage-1.0.4-2026-11-05.json)。
 
-## 正式1.0.3
 
-- 入口：`releases/1.0.3/animewallpapers-1.0.3-x86_64.AppImage`，普通Release，不启用smoke或受控写回特性。完整版本变化见[发行说明](docs/releases/appimage-1.0.3.md)，摘要、大小、ABI与材料身份见[manifest](docs/releases/manifest.json)。
-- 支持yande.re浏览、高清、下载、本地图库与可选账号；Konachan、其他平台与自动设置壁纸未在此正式包开放。
-- Ubuntu22.04隔离构建基线；Ubuntu可见窗口、免FUSE及KDE Wayland/FUSE、X11/免FUSE启动有既有证据。具体范围见[发行验证](docs/validation/appimage-1.0.3-2026-10-31.json)，不外推为所有桌面／发行版或完整实体交互通过。
-- 源码与发行记录按既有授权同步私有开发分支，不创建公开Release、标签或合并main；本页不代表本次未提交工作已同步。
+更新：2026-11-05。当前交付为 **1.0.4 Linux x86_64 双站 AppImage**，开发分支`codex/1.0.4`。源码已提交并同步私有仓库；按用户要求清理旧发行包、重复候选与可重建缓存，业务数据保留。
 
-## Konachan当前候选
+## 当前程序
 
-保留Tauri主界面和yande.re链路，Konachan由隔离Electron原生网页角色读取同一官网会话的有限DOM，Rust继续负责解析、图片、缓存和本地业务。暂不迁移统一Electron外壳；当前优先完成Konachan功能及正式交付，架构边界见[架构](docs/ARCHITECTURE.md)。
+- 已发布AppImage：124,029,432字节，SHA-256 `81fbe7897306a8bf1f5dab37d7077f7a8cb0de458932feb74a82bf6c2f335fa4`；随包worker **1bdbd1f0**，15,459,072字节，完整摘要见随包manifest。Ubuntu CI与本机构建分开登记。源码普通Release仍为 **f25043be**、debug为 **8d6fc87f**，各276项布局，版本统一1.0.4。
+- AppImage入口：`releases/1.0.4/animewallpapers-1.0.4-x86_64.AppImage`；包含锁定Electron43.8.6，无需全局Electron／Node。提取后146项文件校验、布局与实际worker身份通过。依赖见`native-requirements.txt`，不沿用旧AppImage的Ubuntu验证。本地交付已替换为实际发布附件；本机预检包仅留文本身份，不按版本号混用。
+- 源码入口仍为`bash scripts/run-electron-trial.sh`，debug加`--debug`。源码数据仍在`.tools/electron-d1/`；随包数据在`${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`。不自动导入正式1.0.3或源码试用数据。
+- 两种入口默认开放K普通评分审阅／确认；AppImage只读用`ANIMEWALLPAPER_K_API_WRITE=0 ./animewallpapers-1.0.4-x86_64.AppImage`，源码用`--konachan-read-only`。不扩大真实测试账号／动作授权，不自动提交或重放旧队列。
 
-| 内容 | 当前事实 |
+操作、数据与回退见[使用指南](docs/TRIAL.md#104-双站普通release2026-11-05)，完整证据见[本轮记录](docs/validation/desktop-api-runtime-retirement-2026-11-05.json)。
+
+## 实现与已有真实反馈
+
+| 范围 | 当前事实 |
 | --- | --- |
-| 日常试用 | **120d586b**冻结普通程序，入口`bash scripts/run-konachan-app-window-trial.sh`；程序版本号仍为1.0.3，不是正式1.0.4 AppImage |
-| 已确认交互 | 搜索、翻页、详情标签、取消后立即重试、停留后继续，验证窗口按需显示、通过后收起，正常加载初始隐藏 |
-| 稳定性基线 | dea579d6约5分钟完整应用采样，PSS约924–990MiB、单核CPU均值4.02%；用户接受其作为本轮基线，不再追加长期采样作为上线前置。测量时长与程序身份保持原证据范围 |
-| 实现清理 | 工作源码只保留现行Electron路线；旧WebKit／调试管道实现及专属依赖已移除；修正yande.re按ID重开解析分派 |
-| 搜索开发 | **0a188afa**普通Release，入口`bash scripts/run-konachan-calendar-trial.sh`；包含宽高／比例／分数／日期／投稿者筛选、排序及日／周／月／年评分排行。前端／工具18组、Rust默认767／全特性807项（各14忽略）、fmt、严格Clippy、普通Release通过。本轮真实读取首项日期查询因`challenge`暂停，未取得结果，新程序GUI尚未验收；未切换120d586b日常入口 |
-| 清理版验证 | 前端／工具17组，Rust默认761／全特性801项（各14忽略）、fmt、严格Clippy与普通Release构建通过；宿主／提取脚本字节与120d586b一致。**新构建未单独启动GUI，日常入口未切换** |
-| 日常入口尚未开放 | 补全、高级查询／排序／排行、高清与下载、账号读取及写回；120d586b只开放有限匿名网页浏览和预览链路。开发候选新增查询与排行仍待实机／源站验收 |
-| 交付限制 | 依赖本机Electron43；正式运行时分发与实际AppImage待完成，仅有本机Linux KDE／X11的相关成功反馈 |
+| 统一架构 | Electron＋原Svelte＋Rust业务／SQLite；旧Tauri注册／外壳、Rust非API网页协调／DOM解析和专属smoke入口已删除。Cargo默认／全特性均无Tauri／WebKit／GTK／dom_query；前端无Tauri API／CLI。Electron自身仍依赖系统GTK／GLib等桌面库 |
+| 双站浏览 | Y固定Rust API；K固定同Session受限隔离API，含列表、详情／重开、补全、标签类型与公开投稿者。普通业务不读HTML／DOM；验证窗口、按站Session及固定退出清理保留 |
+| 账号与写回 | 双站系统钱包重认证、稳定ID核对、退出撤权、共享镜像／持久队列保留。Y基本记住登录、指定单图1→2→3→0及K钱包正常重开／退出不恢复、普通GUI单图0→3→0已有各自旧候选反馈，不能标为本轮新产物GUI通过 |
+| 图片与本地能力 | 复用原图库、历史、书签主页、设置、图片／下载、导入导出、快照及恢复。此前Y下载／正常重开／系统打开／本地收藏导入导出，以及K有限JPEG／原图样本已有反馈；原范围保留 |
+| 数据兼容 | 本轮无新增数据库迁移。临时合成库在旧Electron worker **1a466aa1→1.0.4→1a466aa1→1.0.4**间保留收藏、两类历史、书签主页和设置；不是正式AppImage原地升级或任意降级保证 |
 
-当前用户验收见[初始隐藏记录](docs/validation/konachan-app-window-2026-11-01.json)，采样见[后台调度记录](docs/validation/konachan-background-scheduling-2026-11-01.json)，清理版身份与检查见[清理审查](docs/KONACHAN_CLEANUP_REVIEW.md)及[机器记录](docs/validation/konachan-cleanup-2026-11-01.json)。
+各候选真实反馈与契约的完整来源保留在[上一轮状态原文](docs/history/2026-11-05-retirement/STATUS.before-retirement.md.txt)、[K普通写回](docs/validation/konachan-product-vote-2026-11-05.json)、[K钱包](docs/validation/account-konachan-wallet-2026-11-05.json)、[高级查询](docs/validation/konachan-advanced-query-contract-2026-11-05.json)与[Y恢复](docs/validation/desktop-yandere-recovery-trial-2026-11-04.json)。旧身份不混用。
 
-日期／排行实现、错误分类与本地原生验证见[本轮记录](docs/validation/konachan-calendar-2026-11-01.json)；原搜索候选ced49767及其未验范围保留于[上一轮记录](docs/validation/konachan-search-2026-11-01.json)。
+## 实际验证与限制
 
-0591f45d、61db3d7f、dea579d6与120d586b成功程序及源码检查点保留；启动、数据与回退见[使用指南](docs/TRIAL.md#konachan-工作区候选)。旧WebKit／CDP实验只作追溯，不作为当前可选后端。历史过程原文见[整理前状态](docs/history/2026-11-01/STATUS.before-konachan-priorities.md.txt)，各次通过／失败不改写。
+- 完整离线19组通过，前端类型0错误／0警告；实际默认debug与普通Release各185项桌面JavaScript、7项Python通过，0跳过；受控实际worker合成2项通过。Rust默认779／全特性778项通过，各17忽略、6项既有回环端口沙箱过滤；fmt与严格Clippy通过。退役专属测试随旧实现删除，现行API／安全／资源／存储检查保留。
+- 新包146项校验和、锁定运行时／加密fuse、实际worker身份和无缺失动态库通过。一次布局约11.8ms、无GUI worker身份及停止约17.8ms，仅限该离线探测，不代表首屏／收藏或CPU／PSS。
+- 当前工具无法访问桌面会话；直接Electron运行时检查因沙箱`shutdown EPERM`终止，未禁用沙箱或重复请求。新产物普通GUI、实际renderer沙箱／进程树、真实钱包重启和CPU／PSS仍未新增证据，不能用旧反馈替代。
+- 发布CI完整检查通过：Rust默认785／全特性784，各17忽略、0过滤；fmt／严格Clippy、完整离线19组及普通Release实际worker185项JavaScript＋7项Python通过。9个发布附件大小／SHA均核对，本地已取回相同字节并复验146项payload、布局与实际worker。
+- 用户已将故障恢复专项后移至正式使用后的反馈，不作为本轮代码／出包前置。现有取消、撤权、未知结果先只读核验、文件事务与数据保护保留；未测项目不冒记通过，见[TODO](TODO.md)。
+- 许可证已按当前锁重建：Rust143条／npm73条；2条既有已安装缺独立原文、25条未安装包仅锁证据保留。rolldown通过项目缓存离线验签；Electron许可随包，应用／图标仅沿用本机私有使用范围。
 
-## 数据与限制
-
-正式数据沿用应用标识及XDG目录；Konachan试用目录独立，不自动导入正式数据。升级前正常退出并备份完整数据及外部下载；迁移020后回退1.0.2须恢复升级前备份并保留新增数据，见[恢复指南](docs/UPGRADE_RECOVERY.md)。
-
-自然故障随反馈定向修复；实际包、账号和新增能力按各自契约验收，不用匿名通行替代。旧版钱包、真实图片／实体输入、GNOME及其他发行版未验边界集中保留在[TODO](TODO.md#已知限制与后续反馈)，不因本轮接受5分钟采样而记为实测通过。图标素材继续限本机个人使用与私有仓库范围。
+本轮未操作真实账号、未新增源站请求／真实写入、未搬移业务数据。已按用户授权提交并同步源码，发布与清理结果见本页发行记录；没有合并main或改变仓库可见性。源码检查点及实际经过见[维护日志](docs/DEVELOPMENT_LOG.md)。

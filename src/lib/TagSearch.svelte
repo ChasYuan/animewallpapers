@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy, tick, untrack } from 'svelte';
   import { siteCapability } from './capabilities.svelte.ts';
-  import { invoke } from '@tauri-apps/api/core';
+  import { invoke } from './desktop';
   import type { ConnectionPreference, Mode, Site } from './contracts';
   import { candidateIndex, completionTarget, insertCompletion, CompletionController, type CompletionState, type CompletionTarget } from './completion';
   import { text } from './text';

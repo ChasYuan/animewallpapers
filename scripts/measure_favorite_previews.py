@@ -11,7 +11,7 @@ from check_desktop import require_unlocked_desktop
 from measure_recovery_selection import launch
 
 APP='io.github.ChasYuan.animewallpaper'
-SOURCES=('scripts/measure_favorite_previews.py','scripts/webview-favorite-previews.js','scripts/webview-favorite-previews-live.js','src-tauri/src/lib.rs','src-tauri/src/resources.rs','src-tauri/src/resources/favorites.rs','src-tauri/src/providers/lookup.rs','src-tauri/src/storage.rs','src-tauri/src/storage/favorites.rs','src-tauri/src/storage/ipc_integer.rs','src-tauri/src/core.rs','src-tauri/Cargo.lock','src/App.svelte','src/lib/LocalFavorites.svelte','src/lib/favorite-previews.ts','src/lib/Preview.svelte','src/lib/text.ts','src/app.css')
+SOURCES=('scripts/measure_favorite_previews.py','scripts/webview-favorite-previews.js','scripts/webview-favorite-previews-live.js','backend/src/lib.rs','backend/src/resources.rs','backend/src/resources/favorites.rs','backend/src/providers/lookup.rs','backend/src/storage.rs','backend/src/storage/favorites.rs','backend/src/storage/ipc_integer.rs','backend/src/core.rs','backend/Cargo.lock','src/App.svelte','src/lib/LocalFavorites.svelte','src/lib/favorite-previews.ts','src/lib/Preview.svelte','src/lib/text.ts','src/app.css')
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def audit(output,live=False):
     root=output/'data'/APP

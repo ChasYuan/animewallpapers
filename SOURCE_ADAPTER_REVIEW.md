@@ -1,6 +1,111 @@
 # 源站能力与契约审视
 
-## 当前采用的路径（2026-11-01 复审）
+当前1.0.4已固定双站API：Y走Rust，K走同Session受限隔离传输，列表／详情使用post.json v2；账号认证／收藏／个人评分及审阅确认已接。旧业务HTML／DOM与Tauri兼容已退役，有限真实契约不扩大；下方日期段落保留逐次证据，旧“未接／待替代”不覆盖[当前状态](STATUS.md)。本轮退役与离线／随包证据见[记录](docs/validation/desktop-api-runtime-retirement-2026-11-05.json)。
+
+## 当前K API读取契约（2026-11-04）
+
+用户明确允许同Session主frame的独立隔离世界执行固定API fetch，逐块限制正文（post为2MiB、tag／user为64KiB）；生产宿主已接K列表／分页、按ID详情／重开及标签补全，Rust保留原查询、解析与资源协调。实际Safe两页各2条不重叠、`ta*`补全8条及首项详情ID匹配，4次API／0次业务网页请求通过，见[生产读取记录](docs/validation/konachan-api-production-read-2026-11-04.json)。原Session.fetch仍受挑战，原生文件实验仅保留证据，生产不使用进程文件限制或正文临时文件。
+
+列表与详情使用`GET /post.json`的有界page／limit／tags，JSON数组进入既有RawPost与本站媒体URL校验；按ID读取要求权威返回匹配，分级在统一模型执行。标签使用`GET /tag.json?name=ta*&limit=8&order=count`，核对id／name／count／type、前缀、计数顺序与上限。当前字段／查询映射复用本站既有SearchSpec编码，有限Safe样本不代表高级查询或所有部署语义已穷举。单图完整标签类型映射、公开投稿者、API身份／收藏／评分及高清／原图等媒体变体仍须独立核验，普通GUI搜索、预览、翻页、补全、详情返回及历史同图重开已获用户确认；未替代的K兼容能力继续保留，不静默删除。
+
+未知长度／解压后正文仍逐块限额、重定向在fetch层拒绝；挑战／非JSON／身份／限流与空JSON数组分开，受限后暂停本站并等待显式恢复。用户在官网窗口处理验证，主界面只可打开固定验证目标或允许重试，不提供任意脚本／URL。该传输例外不允许DOM提取、Cookie导出或给官网安装业务桥接。
+
+高级查询源码核对：既有API列表接线复用宽高／比例／总分／日期／投稿者、排序、UTC日周月年排行及随机编码。本轮修复实时元数据的分级校验顺序：全部源站记录先核验筛选约束及顺序，再隐藏用户未选分级；Explicit或Unknown记录不能掩盖契约错误。实际worker的有界合成API回执已覆盖组合、分页、随机及隐藏项拒绝，未新增目标部署证据，见[查询校验记录](docs/validation/konachan-api-query-validation-2026-11-04.json)。
+
+2026-11-05目标部署追加：独立同Session普通worker已通过日／周／月／年排行（固定2026-10-01）、标签包含／排除＋宽高／比例／总分／日期组合、ID升序及随机七项非空Safe查询，每项最多2条；连同原四项基础读取共11次API，0业务网页请求／0正文落盘。仍不外推其他排序、投稿者组合、全部分级／分页及普通GUI，见[有限契约](docs/validation/konachan-advanced-query-contract-2026-11-05.json)。
+
+公开投稿者准备：2026-11-04读取官网[API帮助](https://konachan.com/help/api#users)，确认`/user.json`可按`name`搜索；文档并未列全JSON字段，也不能证明当前Session通行。检索工具单次目标JSON读取不可用，未继续重试。复用已有公开Profile解析及会话管道，新增仅宿主可调用的`probe_session_uploader`与可选读取诊断；仅K固定字面名称、limit=100、64KiB流上限，返回匹配布尔值，不发布资料或账号许可。普通资料入口尚未切换，部署字段与GUI保持待验。
+
+## K公开读取追加契约（2026-11-04）
+
+后续单次Safe `post.json?api_version=2&include_tags=1`由当前Electron同Session隔离流读取，返回posts／tags结构，1图／1标签且类型完整通过；仅此样本，不代表所有标签类型。普通列表、详情及历史重开源码现复用v2响应和原TagTypes／媒体解析，保持2MiB上限、不请求votes／pools、不逐标签读取或回退旧数组；普通GUI另验，见[v2元数据记录](docs/validation/konachan-api-typed-metadata-2026-11-04.json)。之前验证恢复及公开资料／投稿列表／返回已获用户确认，不冒用为v2实机结果。
+
+用户恢复协助后，同Session隔离API的公开投稿者精确匹配通过，普通`get_uploader_profile`已在API模式切换到固定`GET /user.json?name=字面名称&limit=100`，复用既有解析器与有界响应；失败不回退网页，也不授予账号身份。标签的字面`name`／limit=1实测返回其他名称，与[官方帮助](https://konachan.com/help/api#tags)的精确说明不一致。改为同路由固定limit=100、64KiB，Rust先校验所有候选，再接受唯一完全同名项；当前样本类型与补全一致。标签仍仅诊断，不逐标签自动请求。各次失败、修改与复验见[追加记录](docs/validation/konachan-public-read-contracts-2026-11-04.json)，不改写此前准备记录或旧候选证据。
+
+## K账号API调查停止点（2026-11-04）
+
+本轮用户恢复协助后，已把调查限定为有上游依据的认证API最小实验：独立临时Session中固定POST `/user/check.json`，只提交固定不存在账号与空密码。目标部署返回明确unknown-user，Rust严格核验success／response／exists／固定名称；1次API、0正文落盘、无应用账号许可，退出0但既有GLib断言保留。此为认证失败契约，不是只读Cookie身份接口，不能证明成功登录／重启恢复。后续仅准备本机隐藏输入的单次成功认证诊断，成功响应在隔离世界内剔除pass_hash／user_info，Rust复核稳定ID与精确名称；普通账号入口、账号许可、收藏和评分尚未启用。详见[账号契约记录](docs/validation/konachan-account-api-contract-2026-11-04.json)。用户随后明确同意本机测试账号，并完成一次同Session成功认证；脱敏结果identityVerified=true、applicationLogin=false、退出0，16KiB隔离流中的成功字段／稳定ID／精确名称／哈希格式先由隔离世界核验，Rust再校验规范身份；pass_hash／user_info不跨出，不保存登录。仅确认显式认证可绑定初始身份，不证明Cookie-only重新核验、持久恢复、收藏或评分。普通账号协调尚未接入，下述原停止点保留当时范围。
+
+后续定向补查上游[User::UserApiMethods](https://github.com/moebooru/moebooru/blob/master/app/models/user.rb)：`as_json`无条件仅序列化name／id，没有当前Session标志或仅本人可见的JSON分支，不能用公开用户精确匹配证明当前身份。此为新增模型序列化线索，不是K目标接口不存在的证明；未发账号请求、未读取Cookie／DOM、未扩大白名单，继续保留原停止点。
+
+本轮仅查官方帮助与Moebooru上游，不访问用户Session／profile、不请求账号API或写入。结论是尚无足够依据替换K账号网页路径；这不表示目标部署绝无可用身份接口。
+
+| 具体问题 | 已核查依据 | 决策与缺项 |
+| --- | --- | --- |
+| 当前Session是谁 | [K官方用户帮助](https://konachan.com/help/api#users)描述按id／name搜索；上游[UserController](https://raw.githubusercontent.com/moebooru/moebooru/master/app/controllers/user_controller.rb)的index返回公开列表，home无显式JSON身份分支，check需密码且成功设置会话并返回认证材料 | 公开资料不证明当前身份，check不是只读Cookie身份核验；缺少返回稳定ID、匿名／失效错误及当前Session绑定的目标契约 |
+| Cookie能否用于API | 上游[ApplicationController](https://raw.githubusercontent.com/moebooru/moebooru/master/app/controllers/application_controller.rb)可由session user_id解析当前用户，也支持独立凭据分支 | 仅说明上游机制；不证明K部署、具体端点权限或身份。不得导出Cookie或改为Y密码认证 |
+| 如何只读个人评分 | 上游[PostController](https://raw.githubusercontent.com/moebooru/moebooru/master/app/controllers/post_controller.rb)的vote在缺少score时读取当前用户分数；index的v2可选择include_votes | 可作为后续定向验证线索，未进入传输白名单。目标方法／路由、响应结构、匿名拒绝、身份绑定与未评分语义未验，不能把缺项当0 |
+| 收藏分页及评分耦合 | [K官方帮助](https://konachan.com/help/api#favorites)的favorite/list_users是某图收藏者列表，不能替代当前账号收藏分页；其旧Vote帮助只写正负投票，与上游0–3检查不同 | 缺目标收藏／评分字段、分页结束和半页失败、3星耦合、写方法／CSRF及权威读回，不据上游开放写入 |
+
+停止条件已满足：资料未给出足够的当前K身份依据，重复查同一帮助或添加模拟响应不会补足部署契约。仅在出现新的官方部署说明／可核对的目标API证据，或当前Session可进行最小只读验证时恢复；先确认稳定身份，再验证集合／评分，不预建猜测路由或第二套账号协调器。真实写回仍须针对账号、动作及恢复记录另行授权。
+
+## API迁移记录（2026-11-03起，保留各自范围）
+
+2026-11-04精确标签准备：官网[API帮助](https://konachan.com/help/api#tags)明确`name`为精确名称，列出0／1／3／4类型编号；既有[2026-10-31原生有界读取](docs/validation/konachan-bounded-reading-2026-10-31.json)曾验证唯一landscape，保留旧运行时原范围，不代表当前Electron隔离流已通过。复用同一标签解析器和Session API，受控`probe_session_tag`仅允许K的`GET /tag.json?name=字面名称&limit=1&order=count`，唯一精确匹配、64KiB上限，未知类型保留，不进入UI白名单。既有只读诊断显式`--tag-api`才比对首项补全与精确查询的类型；不为单图逐标签请求。当前Session部署验证仍待条件恢复，见[准备记录](docs/validation/konachan-exact-tag-api-preparation-2026-11-04.json)。
+
+同轮账号调查：官网旧API帮助只描述公开用户搜索与旧正负投票，不能证明当前Session稳定身份或0–3评分契约。Moebooru上游[UserController](https://raw.githubusercontent.com/moebooru/moebooru/master/app/controllers/user_controller.rb)的`check`验证用户名／密码，成功还会设置会话并返回认证材料，不能作为无副作用的Cookie身份读取；`home`未显式提供JSON身份响应。以上仅为文档／上游线索，不新增目标站账号请求或权限，不据此猜测身份／写回路由。
+
+双站业务统一回归API，移除HTML／DOM读取和网页控件写入；yande.re复用原API，Konachan由浏览器授权后同Session请求。已开始A1受限传输与真实worker只读探测，普通界面的yande.re匿名读取已接原API，Konachan和旧网页会话仍是下方过渡实现。用户在同一窗口完成验证并确认登录后，探测返回`sameSession:true / kind:challenge / elapsedMs:106 / identityVerified:false`；这证明当前实验的同Session API仍受限，不能宣称公开API或身份验收通过。已停止重复请求，没有新媒体证据。
+
+A2的yande.re匿名读取已在`desktop.rs`调用原列表、补全、公开用户和按ID API，强制`ConnectionPreference::Api`；旧`auto`／`webpage`偏好不再触发业务HTML回退。列表使用v2与标签类型；旧热门保留独立JSON周期，收藏缩略图按原许可加载单图元数据。热门、单图、公开资料现在也先检查挑战响应头。此为源码接线与离线证据，没有新增目标部署、媒体或GUI验收；账号API、钱包和K身份契约继续待验。
+
+A3／A4的yande.re内存账号接线：`connect_account_read`沿受限主frame与16KiB管道交给Rust `CheckInput`，拒绝K凭据、额外字段和记住请求。原`/user/check.json`与既有3星控制样本共同确认许可；登录过程先撤销旧许可，再复用不导航的本站状态清理。API会话按Rust所持许可进入原账号API协调器，失败不切网页；旧网页会话仅显式兼容，待API真实账号／普通GUI及恢复验收后删除。未评分与分页核验复用原契约；K未开放这些API入口。启动不再从旧Y浏览器记录恢复身份，不访问旧钱包条目；真实认证、写回及持久化仍未新增证据。
+
+2026-11-04收尾：Y列表／单图／标签的旧auto／webpage偏好均统一原API，错误直传；删除Y HTTP网页读取及热门DOM投影，普通Electron拒绝Y网页业务／身份／控件写回，仅允许带操作代次的不导航旧状态清理。共享解析／协调及K兼容仍有生产调用，保留至K API替代验收。此前固定查询、标签类型／投稿者、合法Sample／JPEG／原图及用户账号读写证据保留；本轮下载恢复探测首个列表20秒network后即停，未进入下载，不新增部署成功证据。Y系统钱包及正常关闭重开获用户确认并暂记完成，早期内存阶段的限制仅属于历史；新入口／回退与未验GUI见[收尾记录](docs/validation/desktop-yandere-daily-closeout-2026-11-04.json)。未改变API字段、写回权限或K挑战结论。
+
+### A1既有API实现盘点（2026-11-03历史）
+
+下表保留生产隔离API接线前的盘点，不作为当前能力表。K列表／详情／补全已接生产，投稿者和精确标签已受控准备；当前契约见本文开头，当前账号调查见上节。
+
+| 能力 | 可复用的yande.re源码契约 | Konachan当前状态 |
+| --- | --- | --- |
+| 列表／结构化搜索 | `providers/yandere.rs`生成`GET /post.json`；`typed_api_url`固定`api_version=2&include_tags=1`；解析`posts`与`tags`，复用分页、分级、日期／投稿者核验 | 只读探测固定`GET /post.json?page=1&limit=1`，期望旧RawPost数组并复核字段；真实请求收到挑战，未获JSON样本 |
+| 按ID／旧热门 | `lookup.rs`以`id:`查询复用v2列表；`popular.rs`独立JSON路由与旧热门周期语义 | 按ID查询可落入受限白名单，但尚未接业务；热门部署契约待验，不能按网页行为直接开放 |
+| 标签／投稿者 | `tags.rs`的`GET /tag.json`与现有标签类型模型；`uploader.rs`的`GET /user.json?name=…&limit=100`核对唯一稳定ID | 传输仅允许固定字面前缀标签路由，尚无新样本；公开用户查询不能证明当前登录身份 |
+| 账号身份 | `identity.rs`固定`POST /user/check.json`，凭据仅表单正文，身份由原IdentityChecks／AccountReader管理 | 尚无已核验的当前Session身份API；禁止以账号DOM或公开用户匹配代替 |
+| 收藏／个人评分读取 | `collection_check.rs`复用v2列表、`include_votes=1`、固定查询与正文认证；0分仍需独立未评分证明 | Cookie对应权限、个人评分映射、缺项与分页均未核验，不套用yande.re正文认证 |
+| 评分写回 | `collection_check/vote.rs`固定`POST /post/vote.json`，原账号绑定、审阅／持久队列及权威读回可复用 | 不开放写入白名单；CSRF、方法、评分与收藏耦合待验，当前没有写回测试授权 |
+
+上表是源码盘点，不是统一Electron的新部署验收。锁定[Electron43.8.6 fetch实现](https://raw.githubusercontent.com/electron/electron/v43.8.6/lib/browser/api/net-fetch.ts)明确传递Session和credentials，当前代码使用`include`；没有证据表明此次挑战来自选错Session或漏传此选项，也没有证据可确定源站拒绝原因。官方[Konachan用户API帮助](https://konachan.com/help/api#users)只描述按id／name搜索。原生探测与停止条件见[会话方案](docs/KONACHAN_SESSION_PLAN.md#a1源码入口与只读验证)。
+
+| 能力 | API迁移需核对 | 当前证据边界 |
+| --- | --- | --- |
+| 列表／详情／标签／搜索与排行 | JSON字段、分页／空页、分级、旧查询语义、随机及投稿者映射 | backend既有yande.re API可复用；旧DOM样本不证明新API |
+| 身份／收藏／评分 | 稳定ID、会话／认证方式、权限、分页、my_vote缺项、0／1／2／3与收藏耦合、写方法／CSRF／权威读回 | 不假定Cookie通行即有账号权限；K原控件写入证据不能当API授权 |
+| 图片 | API声明的预览／Sample／JPEG／原图、媒体域、变体、重定向与完整性 | 原Rust匿名资源链保留；K受限变体单独验证必要的Session媒体流 |
+| 错误与恢复 | 状态码、HTML挑战、限流、正文限额、取消、账号变化和未知写入 | 不解析错误HTML填业务数据、不静默回退、不因网络成功清空镜像 |
+
+官方[Electron Session.fetch](https://www.electronjs.org/docs/latest/api/session#sesfetchinput-init)与[net.fetch](https://www.electronjs.org/docs/latest/api/net#netfetchinput-init)确认网络栈与Session选择差异；[Konachan帮助](https://konachan.com/help/api)仅提供API线索，不保证当前部署认证／Cloudflare通行。本轮yande.re帮助页读取失败，既有API样本保留，后续需实际部署核对。具体方案见[会话方案](docs/KONACHAN_SESSION_PLAN.md)，验收只在[TODO](TODO.md)。
+
+## 现有网页实现与历史证据（待API替代）
+
+下文记录原代码与候选事实；其中不调用API、固定DOM与控件要求仅描述旧路线，不能作为新开发规范。
+
+2026-11-03评分提交迁移补充：统一入口复用旧K宿主已使用的固定星级控件，将校验提取到共用`browser_role`，两站按本站详情、四个连续0至3控件、当前基准及一次点击限制操作，Rust仍用原审阅／持久队列和前后身份核对，回执后重新加载详情确认。未评分仅接受严格0分控件与缺个人votes映射同时成立，不把任意缺项当0。新增双站0→3→2→1→0、丢回执／取消／重启与冲突证据均为合成网页／真实worker；**没有新增两站真实控件、未评分、账号写回或GUI证据**，既有K单图3→2→3也不外推为新框架完整验收。上游模板读取本轮失败，不以旧API、猜测或宽松解析补契约；结构不符拒绝。详见[评分提交记录](docs/validation/desktop-vote-submit-2026-11-03.json)，真实写回仍须专门账号及操作授权并恢复原值。
+
+2026-11-03兼容补齐：统一入口新增yande.re的`/post/popular_recent?period=1d`与`popular_by_day/week/month`网页读取，复用原热门40条、+09:00日历和分级／总分核验，不替换为UTC排行。两站公开投稿者资料使用`/user?name=…`，仅投影8列表格中每行首个资料链接与投稿查询链接，Rust核对同站安全整数ID及精确`user:<name>`；单页最多20行，未匹配不当账号不存在、不继续扫页或调API。上游[热门控制器](https://github.com/moebooru/moebooru/blob/master/app/controllers/post_controller.rb)、[热门模板](https://github.com/moebooru/moebooru/blob/master/app/views/post/popular_recent.html.erb)和[用户列表模板](https://github.com/moebooru/moebooru/blob/master/app/views/user/index.html.erb)仅支持实现线索；本次公开页面工具读取失败，浏览器工具被Work设置禁用，**没有新增目标部署证据**。本次运行内的身份重核沿用原账号主页契约与取消／隔离，不开放持久分区或写回。离线证据见[兼容与恢复记录](docs/validation/desktop-compatibility-2026-11-03.json)。
+
+2026-11-03收藏读取迁移补充：新入口两站共用`webpage_account`，固定账号主页复核稳定身份，`vote:3:<小写账号名> order:id_desc`列表及首尾详情评分交叉验证；原K解析保留兼容适配。续读、短页复核、Filtered镜像和取消沿用原协调器，无API／旧宿主回退。两站48→60条等新增证据来自合成DOM与真实worker，**不是新增目标部署／真实账号证据**；yande.re的`Post.register_resp`结构仅有[上游详情模板](https://raw.githubusercontent.com/moebooru/moebooru/master/app/views/post/show.html.erb)线索，不能替代部署验收。新后台身份请求只在固定主页带用途标记，不主动弹登录窗口；失效、身份变化及未验边界见[网页收藏记录](docs/validation/desktop-account-mirror-2026-11-03.json)。
+
+## 旧网页契约方向（2026-11-02，已被替代）
+
+原计划要求双站网页并退役yande.re API，现已由上方API目标替代。以下DOM／控件记录只作现有实现及历史证据；不改写为API验证。功能范围仍见[功能矩阵](docs/DEVELOPMENT_REVIEW.md#双站功能基线与迁移缺口)。
+
+## Electron统一入口的列表首片（2026-11-02）
+
+新入口在同一Electron中分别导航`yande.re/post`与`konachan.com/post`，复用原DOM投影／Provider解析，Rust不发站点业务API请求，不导出Cookie，也不自动启动旧独立K宿主作回退。标签／分级和分页复用SearchSpec与原分页核验；日期、投稿者、随机／排行、网页详情等未迁入条件明确拒绝。
+
+标签补全现已接固定本站`/tag?name=字面前缀*&limit=8&order=count`，共用列表窗口／队列、既有有界表格提取与Rust前缀解析。工具浏览器本轮核验yande.re的8项公开候选，首项tattoo计数25357，保存最小表格投影并经实际私有管道回放；Konachan读取本轮超时，保留此前候选的标签读取证据，不外推为统一入口已实测。两站补全应用GUI仍待验，见[补全迁移记录](docs/validation/desktop-tags-2026-11-02.json)。
+
+只读工具浏览器本批取得yande.re Safe、limit=1前两页（1271964、1271871）及Konachan Safe单页（410208）。实际DOM仍为`#post-list-posts`图片ID、独立`Post.register`／`Post.register_tags`纯JSON和`#paginator a.next_page`；yande.re通过实际下一页控件跳转，两站下一页均保留limit／rating查询。裁剪投影保留公开元数据与预览声明、匿名化投稿者，去掉账号／创建者／来源及不必要媒体字段，见[样本说明](backend/fixtures/README.md)与[验证记录](docs/validation/desktop-webpages-2026-11-02.json)。
+
+这些事实只证明目标部署的有限DOM与其生产解析器回放，不证明统一Electron会话的实际GUI、图片正文、登录或账号写回；新应用原生运行仍受工具沙箱限制，不能沿用旧K窗口或IAB读取为其验收。两站持久会话仍未启用。
+
+2026-11-03实现补充：统一会话的列表与独立详情已保留双站经原URL／元数据校验的Sample、JPEG、原图声明，并接入原高清资源许可、预算、缓存、解码及原图MD5校验；旧yande.re HTTP网页兼容入口仍不签发高清许可。Electron以64KiB有界二进制流展示，下载动作单独关闭。双站合成详情／媒体和实际业务管道只证明实现与故障边界，尚无本轮目标部署媒体或普通GUI新增证据；Konachan已知JPEG挑战不因此解决，见[高清迁移记录](docs/validation/desktop-viewer-2026-11-03.json)。
+
+同日搜索迁移补充：新会话入口已用原结构化编码接通双站日期范围、投稿者列表及日／周／月／年UTC上传时段评分排行；所有原始记录的日期、排行分数与投稿者在分级过滤前核验，下一页严格保留同站原查询。旧HTTP网页能力边界不变，随机及旧热门语义仍拒绝，无业务API回退。闰日／边界／隐藏项／两页及取消故障均为合成回放，未增加新部署或GUI证据，见[日历搜索记录](docs/validation/desktop-calendar-2026-11-03.json)。
+
+## 当前采用的路径（2026-11-02 增量）
 
 本节覆盖下方历史候选的现行状态描述，保留旧证据原貌。在线官方资料核查、方案比较及适用限制集中见[会话方案](docs/history/2026-11-01/KONACHAN_SESSION_PLAN.before-cleanup.md#路线复审2026-11-01)；新增搜索实现与目标部署读取边界以[状态](STATUS.md)及对应验证记录为准。
 
@@ -10,13 +115,15 @@
 | 详情与历史重开 | 既有 Post／资源链路 | 复用 Post 与固定 ID 网页查询；120d586b详情点标签已获用户确认正常 |
 | 预览与缓存 | Rust HTTP／Resources | 匿名 Rust 预览链路，不携带浏览器 Cookie；保留已有历史与缓存 |
 | 高级查询／排行 | 以既有逐项证据为准 | 开发候选接通尺寸／比例／分数／日期／投稿者和时段评分排行，真实网页仍待验；日常120d586b未改变 |
-| 补全／随机／高清 | 以既有逐项证据为准 | 未开放，不从 Moebooru 或另一站推定 |
-| 账号／收藏／评分 | 既有身份、持久队列和恢复边界 | 未开放，访问通行不授予账号许可 |
+| 补全／随机／高清 | 以既有逐项证据为准 | 工作源码接通；官网随机24项、标签6项／空结果、Sample正文与文件提交已验。JPEG请求遭挑战，超预算原图拒绝，GUI仍待试用 |
+| 账号／收藏／评分 | 既有身份、持久队列和恢复边界 | 官网手动登录，账号页稳定ID；收藏查询小写账号名，详情显式votes；授权单图3→2→3与恢复读回通过，普通GUI队列仍待验 |
 | 平台与交付 | Linux AppImage，具体范围见 STATUS | 普通 Linux 候选，仅本机 KDE／X11 有成功反馈；实际 AppImage 及其他平台待验 |
 
 Konachan 不执行 API 与网页自动互切；正常空页、挑战、结构变化、网络错误分别处理。网页主页面网络不受 DOM 快照 2 MiB 上限保护。历史官方API帮助读取仅是文档证据，不是本机 API 恢复可用的证据。
 
-日期和投稿者候选采用本站[搜索帮助](https://konachan.com/help/cheatsheet)中`date:`、`user:`及`order:score`语法。时段排行使用现有UTC日历范围与分数降序，按结构化`created_at`检查半开区间，缺日期、越界和错序拒绝；这是实现约束，尚非目标部署时区或完整结果的实测结论。投稿者仅作投稿列表筛选，未开放本站公开账号资料、登录或身份能力；不能调用yande.re资料API替代。
+日期和投稿者候选采用本站[搜索帮助](https://konachan.com/help/cheatsheet)中`date:`、`user:`及`order:score`语法。时段排行使用现有UTC日历范围与分数降序，按结构化`created_at`检查半开区间，缺日期、越界和错序拒绝；这是实现约束，尚非目标部署时区或完整结果的实测结论。投稿者仅作投稿列表筛选，未开放本站公开账号资料；登录身份另由账号主页证明；不能调用yande.re资料API替代。
+
+2026-11-02账号增量：收藏使用`vote:3:<小写账号名> order:id_desc`；列表无个人评分映射时，读取前后确认稳定账号ID，并核对首尾图片详情。详情只解码`Post.register_resp`纯JSON，允许本站附带的集合字段，不执行提取脚本。评分通过同一官网页面的固定0–3星控件，由官网自身脚本提交；动作绑定图片、账号与会话代次，点击一次后等控件回执，再重新导航权威读回。超时不推断成功、不盲目重发；受控3→2→3通过不等于所有评分及GUI路径均有真实证据。见[本轮记录](docs/validation/konachan-features-account-2026-11-02.json)。
 
 ## 2026-11-01 无调试模式原生宿主（当前）
 
@@ -175,7 +282,7 @@ HTML仅解析校验过的DOM／独立JSON；挑战／登录／布局变化／解
 
 - 目标官方线索：[yande.re API](https://yande.re/help/api)、[v2 wiki](https://yande.re/wiki/show?title=api_v2)、[搜索帮助](https://yande.re/help/cheatsheet)、[Konachan API](https://konachan.com/help/api)、[搜索帮助](https://konachan.com/help/cheatsheet)。既有网页工具失败与本机HTTPS成功分别记录，官方描述不替代部署样本。
 - Moebooru固定研究提交为9b008e51df05449e5fbacc003b5a48c353f2d02e，模型／前端／模板／ISC已核对；早期控制器／路由读取master，未宣称同次固定版本核验。后续固定／master旁证各见 dated 报告与[整理前全文](docs/history/2026-10-12/SOURCE_ADAPTER_REVIEW.md.txt)。
-- 上游是字段／路由线索，不代表两站部署版本。直接复制代码／素材须保留具体来源许可；当前favicon与固定版本字节一致，见[图标说明](src-tauri/icons/README.md)。
+- 上游是字段／路由线索，不代表两站部署版本。直接复制代码／素材须保留具体来源许可；当前favicon与固定版本字节一致，见[图标说明](backend/icons/README.md)。
 - 热门轮次只有匿名热门读取／有限可见WebView自动事件；账号镜像轮次仅匿名文档／上游复核与离线业务验证。均无真实认证、账号秘密或源站写入；旧报告的缺项不自动成为当前实现状态。
 
 2026-10-13 21:05接续：性能专用匿名读取补验从既有yande.re Safe API／24条页取得13页样本，去重并固定300个条目交给同一当前网格；120秒及30分钟完整解码观察、60个长程检查点及专属库检查通过（资源PSS仍+63.1MiB，未冻结预算），见[记录](docs/validation/live-grid-2026-10-13.json)。前两次60秒294/299覆盖不足均未通过。该实验不改变生产分页契约，不证明集合完整性或账号身份，未读Cookie／浏览器凭据，未做评分／收藏写回；账号权威单图3／低分／零分／缺项／失效前置仍缺。
@@ -228,3 +335,13 @@ HTML仅解析校验过的DOM／独立JSON；挑战／登录／布局变化／解
 匿名只读实测 `GET /user.json?name=fireattack` 返回部分匹配名称，必须在有界响应中选择名称完全一致且 ID 有效的唯一记录；`id=7576` 查询仅返回同一名称与 ID。`GET /user/show/7576` 返回 302 到站内登录页，未跟随，也不视为公开空资料。产品仅展示公开接口实际返回的名称、ID，并说明完整资料需源站登录。
 
 `GET /post.json?tags=user%3Afireattack&limit=1&api_version=2&include_tags=1` 返回 `posts` 与分类 `tags`，投稿 author 与指定名称一致。`SearchSpec.uploader` 为独立字段，名称不允许空白、控制符、元标签或通配符；Rust 固定站点与参数编码，API 路径核对返回投稿者，不将其作为画师。继续使用现有有界分页、分级和匿名 CDN 资源通道；未开放投稿者网页回退，不探测真实收藏／评分写入。
+
+### K JPEG会话媒体追加（2026-11-04）
+
+单次Safe #410399在同授权Session的受限隔离世界读取2,354,483字节，并通过Rust完整JPEG解码3840×2160；仅此样本，不外推身份或写回。媒体扩展已有用户针对性授权，固定`konachan.com/jpeg/`、8MiB／声明大小双上限、64KiB二进制分块，不读DOM／Cookie、不自动换路。普通查看／下载沿Resources／Downloads接线及分层验收见[记录](docs/validation/konachan-jpeg-session-stream-2026-11-04.json)。
+
+### K只读账号命名GET方案（2026-11-05）
+
+本轮普通登录、收藏镜像和个人评分源码沿既有账号协调器接入。`post/vote` GET方法与上游路由不符，改为无score POST后，目标API登录及官网原生登录（普通／XHR头）仍受限；不推测CSRF或Cookie根因，不继续该读取路线。官网[Cheatsheet](https://konachan.com/help/cheatsheet)明确`vote:3:bob`为Bob收藏；上游[SQL查询](https://raw.githubusercontent.com/moebooru/moebooru/master/app/models/post/sql_methods.rb)把vote／vote_negated固定到用户名解析出的远端账号ID。
+
+当前显式选定命名GET读取：初始账号身份只由成功账号密码API证明，随后只保留当前运行的应用只读账号绑定。GET数据按已认证名称读取，每批前后复核名称仍属原ID；公开匹配仅维护绑定，不授予认证，不证明Cookie主体或写权限。个人分数由指定图片的1／2／3与未评分四个互斥查询唯一命中及复读确认；无命中、多命中、隐藏或网络失败均不推断0。收藏按官网定义的3星结果走原镜像／分页，省略Cookie当前账号的votes字段。用户已确认普通GUI登录、收藏与个人评分读取正常；退出后验证恢复入口已补、用户已确认重新连接正常、原收藏仍在。证据、权威边界及失败均见[读取记录](docs/validation/konachan-main-account-read-2026-11-04.json)。
