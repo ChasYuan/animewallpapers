@@ -3,7 +3,7 @@
 本页由 `scripts/build_validation_index.py` 从 `docs/validation/` 的文件名与元数据生成，**不要手工编辑**。
 按领域分组、日期倒序；每条证据的具体结论、方法与限制在文件内。带日期的时间线原文（含旧维护规则）见 [CHRONOLOGY](CHRONOLOGY.md)。
 
-共 372 份证据：下载与目录 31, 其他 59, 工程、构建与交付 92, 恢复与启动 30, 本地数据 19, 查看、预览与界面 57, 查询、搜索与标签 48, 稳定与性能 23, 账号与同步 13。
+共 375 份证据：下载与目录 31, 其他 60, 工程、构建与交付 92, 恢复与启动 30, 本地数据 20, 查看、预览与界面 58, 查询、搜索与标签 48, 稳定与性能 23, 账号与同步 13。
 
 证据边界：离线／模拟、真实源站、可见桌面与跨平台分别成立；旧报告的“待做”不代表当前状态，当前任务见 [TODO](../../TODO.md)。
 
@@ -65,6 +65,7 @@
 
 | 日期 | 证据 | 类型 |
 | --- | --- | --- |
+| 2026-11-06 | [storage-display-discovery-cache-1.0.6-2026-11-06.json](storage-display-discovery-cache-1.0.6-2026-11-06.json) | 结构化证据 |
 | 2026-11-05 | [storage-retention-2026-11-05.json](storage-retention-2026-11-05.json) | 结构化证据 |
 | 2026-10-21 | [favorite-import-readback-2026-10-21.json](favorite-import-readback-2026-10-21.json) | 结构化证据 |
 | 2026-10-19 | [saved-post-lifecycle-2026-10-19.json](saved-post-lifecycle-2026-10-19.json) | 结构化证据 |
@@ -205,6 +206,7 @@
 
 | 日期 | 证据 | 类型 |
 | --- | --- | --- |
+| 2026-11-06 | [viewer-lifecycle-1.0.6-2026-11-06.json](viewer-lifecycle-1.0.6-2026-11-06.json) | 结构化证据 |
 | 2026-11-05 | [ui-feedback-1.0.5-2026-11-05.json](ui-feedback-1.0.5-2026-11-05.json) | 结构化证据 |
 | 2026-10-31 | [viewer-tag-tiles-2026-10-31.json](viewer-tag-tiles-2026-10-31.json) | 结构化证据 |
 | 2026-10-31 | [viewer-detail-refinement-2026-10-31.json](viewer-detail-refinement-2026-10-31.json) | 结构化证据 |
@@ -364,6 +366,7 @@
 
 | 日期 | 证据 | 类型 |
 | --- | --- | --- |
+| 2026-11-06 | [saved-tags-page-1.0.6-2026-11-06.json](saved-tags-page-1.0.6-2026-11-06.json) | 结构化证据 |
 | 2026-11-05 | [retired-tools-cleanup-2026-11-05.json](retired-tools-cleanup-2026-11-05.json) | 结构化证据 |
 | 2026-11-05 | [konachan-vote-scores-preparation-2026-11-05.json](konachan-vote-scores-preparation-2026-11-05.json) | 结构化证据 |
 | 2026-11-05 | [konachan-vote-scope-fix-2026-11-05.json](konachan-vote-scope-fix-2026-11-05.json) | 结构化证据 |

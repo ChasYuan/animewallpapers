@@ -76,7 +76,7 @@
       }
     }
   }
-  async function rate(target: 0 | 1 | 2 | 3) {
+  export async function rate(target: 0 | 1 | 2 | 3) {
     if (!canWrite || !writeSession || busy || accountBusy || disabled || reviewWrite) return;
     if (result?.observation.score === target) return;
     const session = writeSession, availability = writeAvailability, current = ++revision;

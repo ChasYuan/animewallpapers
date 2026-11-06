@@ -8,6 +8,7 @@ pub(super) struct History {
     next: u64,
     items: VecDeque<(u64, Vec<Item>)>,
 }
+#[derive(Clone)]
 struct Item {
     post: Post,
     entry: Arc<Entry>,
@@ -65,7 +66,12 @@ impl Resources {
         }
         Ok(id)
     }
-    pub fn restore_navigation(&self, id: u64, generation: u64) -> Result<Vec<Post>, AppError> {
+    pub fn restore_navigation(
+        &self,
+        id: u64,
+        generation: u64,
+        preserve: bool,
+    ) -> Result<Vec<Post>, AppError> {
         let mut history = self.navigation.lock().expect("浏览历史锁");
         let position = history
             .items
@@ -74,10 +80,15 @@ impl Resources {
             .ok_or_else(|| AppError::new("navigation_expired", "浏览记录已释放，请重新打开查询"))?;
         // begin失败时保留历史；成功后原有租约全部撤销。
         self.begin(generation)?;
-        let (_, items) = history
-            .items
-            .remove(position)
-            .ok_or_else(AppError::cancelled)?;
+        let items = if preserve {
+            history.items[position].1.clone()
+        } else {
+            history
+                .items
+                .remove(position)
+                .ok_or_else(AppError::cancelled)?
+                .1
+        };
         let mut entries = self.entries.lock().expect("资源表锁");
         let mut posts = self.posts.lock().expect("图片元数据锁");
         let mut samples = self.samples.lock().expect("高清预览元数据锁");
@@ -162,8 +173,8 @@ mod tests {
             .unwrap();
         resources.begin(2).unwrap();
         assert!(resources.read(&lease).await.is_err());
-        assert!(resources.restore_navigation(id, 2).is_err());
-        let restored = resources.restore_navigation(id, 3).unwrap();
+        assert!(resources.restore_navigation(id, 2, false).is_err());
+        let restored = resources.restore_navigation(id, 3, false).unwrap();
         assert_eq!(restored[0].post_id, original.post_id);
         assert_eq!(restored[0].tag_types, original.tag_types);
         assert_ne!(restored[0].preview_token, original.preview_token);
@@ -172,7 +183,7 @@ mod tests {
             .acquire_preview(&restored[0].preview_token)
             .unwrap();
         assert!(resources.read(&new_lease).await.is_ok());
-        assert!(resources.restore_navigation(id, 4).is_err());
+        assert!(resources.restore_navigation(id, 4, false).is_err());
     }
     #[test]
     fn history_is_bounded_and_rejects_unknown_tokens() {
@@ -202,7 +213,24 @@ mod tests {
                 .checkpoint_navigation(vec![post.preview_token.clone()], &[first; 21])
                 .is_err()
         );
-        assert!(resources.restore_navigation(first, 2).is_ok());
+        assert!(resources.restore_navigation(first, 2, false).is_ok());
         assert!(resources.current(2));
+    }
+
+    #[tokio::test]
+    async fn preserved_public_snapshot_reissues_leases_without_growing_history() {
+        let resources = Resources::new().unwrap();
+        let original = register(&resources, 1);
+        let id = resources
+            .checkpoint_navigation(vec![original.preview_token.clone()], &[])
+            .unwrap();
+        let first = resources.restore_navigation(id, 2, true).unwrap();
+        let lease = resources.acquire_preview(&first[0].preview_token).unwrap();
+        let second = resources.restore_navigation(id, 3, true).unwrap();
+        assert!(resources.read(&lease).await.is_err());
+        assert_ne!(first[0].preview_token, second[0].preview_token);
+        assert_eq!(resources.navigation.lock().unwrap().items.len(), 1);
+        assert!(resources.restore_navigation(id, 4, false).is_ok());
+        assert!(resources.restore_navigation(id, 5, true).is_err());
     }
 }

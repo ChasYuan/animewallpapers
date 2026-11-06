@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-06",
+  "version": "1.0.6",
+  "kind": "saved-tags-page",
+  "scope": "前端收藏标签独立页、现有收藏管理与浏览快照导航；不修改数据库、Rust业务或源站接口。",
+  "changes": [
+    "热门／最新旁增加收藏标签独立页，普通浏览移除常驻收藏栏",
+    "复用详情页标签块样式与类别名称，未知类别不推断",
+    "工具栏单标签直接添加，多标签弹出选择",
+    "保留原管理、跨站同名合并、主页与旧组合书签",
+    "前进／后退恢复标签页及列表位置；进入时卸载网格，快照／恢复失败可重试"
+  ],
+  "validation": {
+    "frontend_offline": {"command": "npm run check:offline -- frontend", "groups_passed": 13, "type_errors": 0, "type_warnings": 0},
+    "navigation": {"command": "node scripts/viewer-navigation.test.mjs", "passed": 18, "new_tests": 4},
+    "new_navigation_cases": ["浏览与标签页往返恢复位置", "标签页搜索后返回与前进恢复结果", "快照／恢复失败保留页面和栈并可重试", "空列表可进入、重复进入不增历史、隐藏网格不请求"],
+    "debug_build": {"command": "npm run build:desktop:debug", "passed": true, "verified_files": 264, "worker_sha256": "9c88a2522db60d0acfb27cb83cddbf978e8378c75acd1cec08bd714756f5c704", "frontend_sha256": "d6f364401c02720def33798027807076b418fd830cd2ba2ed4194299d3d6bbda"},
+    "diff_check": true,
+    "gui": {"performed": false, "blocker": "CUA返回Local browser use is disabled in Work settings；未绕过设置，预览服务已停止。"}
+  },
+  "logic_review": {
+    "fixes": ["收藏页切站重置旧投稿者、隐藏筛选及传输选择", "跨站旧书签返回收藏页恢复所选站点", "异步验证、账号窗口关闭及清缓存不自动离开收藏页", "成功空结果本地导航与恢复后的结果计数", "失败查询清除旧成功快照", "收藏页搜索错误提示可见"],
+    "red_green": "新增前4项回归在修复前均失败，修复后全部通过；另增清缓存和失败查询回归。",
+    "frontend_offline_groups_passed": 13,
+    "type_errors": 0,
+    "type_warnings": 0,
+    "navigation_passed": 24,
+    "added_tests": 6,
+    "debug_rebuilt": true,
+    "verified_files": 264,
+    "frontend_sha256": "28b6fdc6047fc8721c1f25c3a5a19eecf00edb4ae86743e632d95b65a76b528c",
+    "worker_sha256": "9c88a2522db60d0acfb27cb83cddbf978e8378c75acd1cec08bd714756f5c704",
+    "gui_performed": false
+  },
+  "trial": {"command": "bash scripts/run-electron-trial.sh --debug", "data": ".tools/electron-d1/", "database_migration": false},
+  "limits": ["普通Electron、窄窗口／高DPI及深浅主题可视交互待验", "未运行真实账号或源站操作", "本轮仅生成debug，先前普通Release及已发布1.0.5不包含新增标签页", "无提交、推送或发布"]
+}

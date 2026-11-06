@@ -50,6 +50,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/019-download-preference.sql"),
     include_str!("../migrations/020-image-cache.sql"),
     include_str!("../migrations/021-konachan-downloads.sql"),
+    include_str!("../migrations/022-glass-preference.sql"),
 ];
 
 fn storage_error(_: rusqlite::Error) -> AppError {
@@ -110,8 +111,13 @@ pub enum Density {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DisplayPreferences {
     pub show_info: bool,
+    #[serde(default = "default_glass")]
+    pub glass: bool,
     pub theme: Theme,
     pub density: Density,
+}
+fn default_glass() -> bool {
+    true
 }
 
 #[derive(Debug, Serialize)]
@@ -220,12 +226,20 @@ impl Database {
                 "图片缓存设置无效，原设置已保留",
             ));
         }
-        let (name, show_info, theme, density): (String, bool, String, String) = self
+        let (name, show_info, theme, density, glass): (String, bool, String, String, bool) = self
             .connection
             .query_row(
-                "SELECT rating, show_info, theme, density FROM settings WHERE singleton=1",
+                "SELECT rating, show_info, theme, density, glass FROM settings WHERE singleton=1",
                 [],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+                |row| {
+                    Ok((
+                        row.get(0)?,
+                        row.get(1)?,
+                        row.get(2)?,
+                        row.get(3)?,
+                        row.get(4)?,
+                    ))
+                },
             )
             .map_err(storage_error)?;
         let rating = match name.as_str() {
@@ -304,6 +318,7 @@ impl Database {
             home_search,
             display: DisplayPreferences {
                 show_info,
+                glass,
                 theme,
                 density,
             },
@@ -405,8 +420,8 @@ impl Database {
         let tx = self.connection.transaction().map_err(storage_error)?;
         if tx
             .execute(
-                "UPDATE settings SET show_info=?1, theme=?2, density=?3 WHERE singleton=1",
-                params![display.show_info, theme, density],
+                "UPDATE settings SET show_info=?1, theme=?2, density=?3, glass=?4 WHERE singleton=1",
+                params![display.show_info, theme, density, display.glass],
             )
             .map_err(storage_error)?
             != 1
@@ -1316,6 +1331,7 @@ mod tests {
             database.settings().unwrap().display,
             DisplayPreferences {
                 show_info: true,
+                glass: true,
                 theme: Theme::System,
                 density: Density::Standard
             }
@@ -1326,6 +1342,7 @@ mod tests {
                 for show_info in [false, true] {
                     let display = DisplayPreferences {
                         show_info,
+                        glass: !show_info,
                         theme,
                         density,
                     };
@@ -1385,6 +1402,7 @@ mod tests {
             r#"{"showInfo":true,"theme":"system","density":"unknown"}"#,
             r#"{"showInfo":1,"theme":"system","density":"standard"}"#,
             r#"{"showInfo":true,"theme":"system","density":"standard","path":"other"}"#,
+            r#"{"showInfo":true,"glass":1,"theme":"system","density":"standard"}"#,
         ] {
             assert!(serde_json::from_str::<DisplayPreferences>(invalid).is_err());
         }
@@ -1394,10 +1412,35 @@ mod tests {
             "UPDATE settings SET theme='other'",
             "UPDATE settings SET density='other'",
             "UPDATE settings SET show_info=2",
+            "UPDATE settings SET glass=2",
         ] {
             assert!(database.connection.execute(sql, []).is_err());
         }
         assert_eq!(database.settings().unwrap().display.theme, Theme::System);
+    }
+
+    #[test]
+    fn glass_migration_preserves_existing_display_and_old_requests_default_enabled() {
+        let mut connection = Connection::open_in_memory().unwrap();
+        migrate(&mut connection, &MIGRATIONS[..21]).unwrap();
+        connection
+            .execute_batch(
+                "UPDATE settings SET rating='safe',theme='dark',density='compact',show_info=0",
+            )
+            .unwrap();
+        migrate(&mut connection, MIGRATIONS).unwrap();
+        migrate(&mut connection, MIGRATIONS).unwrap();
+        let database = Database { connection };
+        let settings = database.settings().unwrap();
+        assert!(settings.display.glass);
+        assert!(!settings.display.show_info);
+        assert_eq!(settings.rating, Rating::Safe);
+        assert_eq!(settings.display.theme, Theme::Dark);
+        assert_eq!(settings.display.density, Density::Compact);
+        let legacy: DisplayPreferences =
+            serde_json::from_str(r#"{"showInfo":true,"theme":"system","density":"standard"}"#)
+                .unwrap();
+        assert!(legacy.glass);
     }
 
     #[test]

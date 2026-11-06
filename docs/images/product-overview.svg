@@ -11,7 +11,7 @@
     <circle cx="1330" cy="65" r="240" fill="#fff" opacity=".27"/>
     <circle cx="720" cy="640" r="230" fill="#fff" opacity=".24"/>
     <rect x="72" y="66" width="246" height="38" rx="19" fill="#fff"/>
-    <text x="195" y="92" font-size="17" font-weight="600" text-anchor="middle" fill="#416887">LINUX · DESKTOP · 1.0.5</text>
+    <text x="195" y="92" font-size="17" font-weight="600" text-anchor="middle" fill="#416887">LINUX · DESKTOP · 1.0.6</text>
     <text x="72" y="171" font-size="46" font-weight="700" fill="#203e5b">animewallpapers</text>
     <text x="72" y="252" font-size="48" font-weight="700" fill="#203e5b">发现喜欢的画面</text>
     <text x="72" y="320" font-size="48" font-weight="700" fill="#203e5b">留在自己的图库</text>

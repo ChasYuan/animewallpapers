@@ -1,0 +1,22 @@
+<script lang="ts">
+  let { name, size = 20 }: { name: 'back' | 'forward' | 'search' | 'help' | 'settings' | 'account' | 'download' | 'refresh' | 'filter' | 'library' | 'popular' | 'latest' | 'bookmark' | 'close'; size?: number } = $props();
+  // 本地绘制的统一线性图标，不依赖远程字体或外部资源。
+  const paths = {
+    back: 'M19 12H5m7-7-7 7 7 7',
+    forward: 'M5 12h14m-7-7 7 7-7 7',
+    search: 'm16 16 5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
+    help: 'M9 8a3 3 0 0 1 6 0c0 2-3 2-3 5m0 3v.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
+    settings: 'm9 3-.6 2.2-2 .8-2-.6-2 3.4 1.5 1.6v2.3L2.4 14l2 3.4 2-.6 2 .9L9 20h4l.6-2.3 2-.9 2 .6 2-3.4-1.5-1.3v-2.3L19.6 9l-2-3.4-2 .6-2-.8L13 3Zm5 8.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+    account: 'M4 21v-2a8 8 0 0 1 16 0v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+    download: 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+    refresh: 'M20 8a9 9 0 1 0 1 7M20 3v5h-5',
+    filter: 'M4 7h16M4 17h16M8 4v6m8 4v6',
+    library: 'M4 4v16m5-16v16m5-16v16m3-15 4 14',
+    popular: 'm3 17 6-6 4 4 8-10m-6 0h6v6',
+    latest: 'm12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z',
+    bookmark: 'M6 3h12v18l-6-4-6 4Z',
+    close: 'm6 6 12 12M6 18 18 6',
+  };
+</script>
+
+<svg class="ui-icon" aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d={paths[name]} /></svg>

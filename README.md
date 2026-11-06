@@ -4,11 +4,11 @@
 
 把 **Yande.re** 和 **Konachan** 放进同一个桌面应用：用标签寻找作品，按时段发现热门，打开高清细看，再把喜欢的图片收进自己的图库。
 
-[获取 1.0.5](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.5) · [开始使用](#下载安装) · [使用指南](docs/TRIAL.md) · [版本变化](docs/releases/appimage-1.0.5.md)
+[获取 1.0.6](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.6) · [开始使用](#下载安装) · [使用指南](docs/TRIAL.md) · [版本变化](docs/releases/appimage-1.0.6.md)
 
 ![animewallpapers 产品概览：双站浏览、标签发现、高清查看和本地图库](docs/images/product-overview.svg)
 
-*产品功能示意，非应用截图。当前版本：1.0.5 · Linux x86_64 · AppImage。*
+*产品功能示意，非应用截图。当前版本：1.0.6 · Linux x86_64 · AppImage。*
 
 ## 从发现一张图，到拥有自己的图库
 
@@ -24,7 +24,7 @@
 
 ### 常用标签，随手再打开
 
-把常搜的标签放进收藏栏，下次点击就能在当前站点搜索。普通标签跨站通用，按已知类别配色；支持原地编辑、排序与批量删除。也可以设置默认主页，让每次打开都有熟悉的起点。
+将常搜的标签集中在与热门、最新并列的「收藏标签」页，正常浏览图片时不再显示收藏栏。标签沿用详情页的彩色块与类别展示，点击即可在当前站点搜索；支持编辑、排序、批量删除和设置默认主页。
 
 ### 喜欢的图片，值得仔细看
 
@@ -52,35 +52,37 @@
 
 浅蓝界面，支持跟随系统、浅色和深色主题；网格密度可调，窗口大小与最大化状态在正常关闭后记住。标签栏与热门日期适配窄窗口，减少来回打开面板的操作。
 
-## 1.0.5 有什么变化
+1.0.6已升级Material风格的圆角组件、统一图标与局部磨砂浮层；图片区域保持清晰，透明开关重启后保持上次选择。热门／最新可复用5分钟内已加载的列表，刷新可强制更新。升级备份、试用入口和实测边界见[使用指南](docs/TRIAL.md#106-material界面源码试用2026-11-06)。
 
-- **浏览更顺手**：紧凑的彩色标签收藏栏，原地编辑与批量管理；窄窗口下热门日期自动换行。
-- **操作更直接**：设置按功能分组，默认下载画质、目录和账号入口更集中；详情页直接点星级评分。
-- **保存更完整**：支持较大图片，专用 JPEG 上限 20MiB、JPEG／PNG 原文件上限 100MiB；下载保留完整文件名。
-- **日常维护更省心**：缓存、历史和旧成功记录按策略自动整理，保留已下载文件、收藏以及失败／待处理任务。
+## 1.0.6 有什么变化
 
-高清查看另有尺寸和解码限制，不代表所有 100MiB 图片都能打开。完整变化与边界见 [1.0.5 发行说明](docs/releases/appimage-1.0.5.md)。
+- **界面更统一**：Material风格、可记忆的局部磨砂开关，以及整合搜索与常用操作的紧凑标题栏。
+- **浏览更省资源**：热门／最新在5分钟内复用已加载列表，刷新强制更新；收藏标签移到独立页。
+- **看图更连贯**：相邻页预加载与连续切图、默认高清修复、A／D切图与S三星快捷操作。
+- **桌面更协调**：主题站点菜单、应用任务栏图标与精简的Konachan验证提示。
+
+完整变化、升级备份和验证边界见 [1.0.6发行说明](docs/releases/appimage-1.0.6.md)。
 
 ## 下载安装
 
 面向 **Linux x86_64**，当前主要使用环境为 **CachyOS／KDE**。AppImage 自带桌面运行时，无需安装 Node.js 或 Rust。
 
-1. 打开 [v1.0.5 发布页](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.5)，下载 AppImage 与校验文件。当前仓库和 Release 为私有，需要相应访问权限。
+1. 打开 [v1.0.6 发布页](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.6)，下载 AppImage 与校验文件。当前仓库和 Release 为私有，需要相应访问权限。
 2. 将下载的附件放在同一目录，校验已下载文件后赋予 AppImage 执行权限并启动：
 
 ```bash
 sha256sum --ignore-missing -c SHA256SUMS
-chmod +x animewallpapers-1.0.5-x86_64.AppImage
-./animewallpapers-1.0.5-x86_64.AppImage
+chmod +x animewallpapers-1.0.6-x86_64.AppImage
+./animewallpapers-1.0.6-x86_64.AppImage
 ```
 
-本仓库已取回的附件位于 `releases/1.0.5/`。无 FUSE 时可使用：
+本仓库已取回的附件位于 `releases/1.0.6/`。无 FUSE 时可使用：
 
 ```bash
-./animewallpapers-1.0.5-x86_64.AppImage --appimage-extract-and-run
+./animewallpapers-1.0.6-x86_64.AppImage --appimage-extract-and-run
 ```
 
-首次打开后，选择站点，按需调整分级，再输入标签搜索；准备保存图片时选择下载目录即可。详细操作见[使用指南](docs/TRIAL.md#105-appimage2026-11-05)。
+首次打开后，选择站点，按需调整分级，再输入标签搜索；准备保存图片时选择下载目录即可。详细操作见[使用指南](docs/TRIAL.md#106-appimage2026-11-06)。
 
 记住登录需要可用的 Secret Service 与 `/usr/bin/secret-tool`；其他系统库要求见发布附件 `native-requirements.txt`。当前不提供 Windows／macOS 版本，也不包含自动设置桌面壁纸功能。
 
@@ -91,13 +93,13 @@ chmod +x animewallpapers-1.0.5-x86_64.AppImage
 - **操作分开**：清缓存不删除收藏和下载文件；清理成功下载记录只移除记录，文件仍在原目录。退出一个站点不会清除另一站账号或本地图库。
 - **按需联网**：浏览和下载会连接对应源站；个人评分会修改源站状态。写回结果不明时先核验，不盲目重复提交。
 
-1.0.4／1.0.5 AppImage 共用以下数据目录，源码试用数据不会自动导入：
+1.0.4／1.0.5／1.0.6 AppImage 共用以下数据目录，源码试用数据不会自动导入：
 
 ```text
 ${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/
 ```
 
-升级或回退前正常退出应用，备份完整业务目录及外部下载文件。1.0.4 附件保留用于回退；数据兼容范围与操作见[升级恢复指南](docs/UPGRADE_RECOVERY.md)，数据处理细节见[隐私说明](docs/PRIVACY.md)。
+升级或回退前正常退出应用，备份完整业务目录及外部下载文件。1.0.5 附件保留用于回退；1.0.6升级数据库到22，回退须恢复升级前备份；数据兼容范围与操作见[升级恢复指南](docs/UPGRADE_RECOVERY.md)，数据处理细节见[隐私说明](docs/PRIVACY.md)。
 
 ## 开发
 
@@ -117,10 +119,10 @@ bash scripts/run-electron-trial.sh --debug
 | [当前状态](STATUS.md) · [待办](TODO.md) | 交付身份、实际验证范围与后续反馈 |
 | [版本路标](ROADMAP.md) · [变更记录](CHANGELOG.md) | 产品方向与版本历史 |
 
-1.0.5 已完成离线回归与随包检查；本版普通 GUI、真实钱包重启及资源表现仍有待补充的实测，旧候选反馈仅适用于原范围。具体限制以[当前状态](STATUS.md)为准。
+1.0.6 已完成离线回归与随包检查；本版普通 GUI、真实钱包重启及资源表现仍有待补充的实测，旧候选反馈仅适用于原范围。具体限制以[当前状态](STATUS.md)为准。
 
 ## 许可与图片权利
 
-应用自有代码目前**保留版权，未授予公开复制、修改或再分发许可**，见[应用许可](docs/APPLICATION_LICENSE.md)。第三方组件与图标适用各自许可证，见[第三方声明](docs/THIRD_PARTY_NOTICES.md)；随包材料位置见[发行说明](docs/releases/appimage-1.0.5.md)。
+应用自有代码目前**保留版权，未授予公开复制、修改或再分发许可**，见[应用许可](docs/APPLICATION_LICENSE.md)。第三方组件与图标适用各自许可证，见[第三方声明](docs/THIRD_PARTY_NOTICES.md)；随包材料位置见[发行说明](docs/releases/appimage-1.0.6.md)。
 
 图片权利属于各自权利人，请遵守源站条款及作品授权。

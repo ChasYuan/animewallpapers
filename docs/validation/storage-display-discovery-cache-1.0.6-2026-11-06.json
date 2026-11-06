@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-06",
+  "version": "1.0.6",
+  "kind": "display-preferences-and-discovery-cache",
+  "title": "透明设置持久化与发现列表复用",
+  "scope": "源码Svelte／Rust／SQLite与实际debug worker离线管道；无真实站点、账号写入或普通GUI。",
+  "behavior": {
+    "database_schema": 22,
+    "glass_persistent": true,
+    "discovery_ttl_ms": 300000,
+    "max_discovery_entries": 4,
+    "scope": "公开、无额外筛选的热门与最新；本次运行内复用",
+    "empty_failed_random_filtered_excluded": true,
+    "forced_refresh_invalidates_site": true,
+    "account_and_verification_epochs": true,
+    "new_resource_leases": true,
+    "preserve_navigation_optional_default": false,
+    "backend_snapshot_limit_unchanged": 24,
+    "keep_id_limit_unchanged": 20,
+    "image_cache": "沿用URL内存／磁盘缓存；不固定持有解码图片"
+  },
+  "checks": {
+    "offline_groups": 18,
+    "frontend_groups": 13,
+    "tool_groups": 5,
+    "type_errors": 0,
+    "type_warnings": 0,
+    "navigation_cases": 30,
+    "desktop_js": 197,
+    "desktop_python": 7,
+    "desktop_skipped": 0,
+    "rust_default_passed": 791,
+    "rust_all_features_passed": 790,
+    "rust_ignored_each": 17,
+    "rust_filtered_each": 6,
+    "fmt": true,
+    "strict_clippy_all_targets_all_features": true,
+    "first_rust_attempt": "6项account_api_tests的TcpListener回环绑定在沙箱中报EPERM；确认模块仅这6项，后续按既有边界过滤该模块，其余默认／全特性完整通过"
+  },
+  "covered": [
+    "透明false经实际worker关闭重开仍为false",
+    "旧schema21迁移22保留分级／主题／密度／showInfo，默认玻璃开启；重复迁移幂等",
+    "旧显示请求默认glass=true，非法glass拒绝，丢回执核对包含glass",
+    "热门／最新往返仅一次新列表调用，恢复滚动和新token，保留热门周期，保存当前查询",
+    "缓存五分钟过期、最多四项、保留预算优先历史、空／失败／随机／筛选不缓存",
+    "手动刷新、快照失效、账号代次清理回落新列表；追加页不续期",
+    "恢复等待中改变分级拒绝旧回执并按新分级请求",
+    "Rust保留快照时重复恢复仍撤销旧租约，不增加历史数量，默认消费语义保留",
+    "导航恢复期间拒绝并发清缓存，避免清空后跳过恢复",
+    "相同在途发现请求不重复启动，仍可切回缓存页，旧网络回执不覆盖当前列表",
+    "真实Svelte导航代理可缓存，嵌套日期／位置／分页ID独立复制，不触发DataCloneError"
+  ],
+  "builds": {
+    "release": {
+      "files": 268,
+      "worker_sha256": "96e8874c71dee9375efb9267d0d4d2ca70e01f81871199b1b9eaf9377baff9bc",
+      "worker_bytes": 15742568,
+      "frontend": {
+        ".tools/electron-ui/assets/index-DRBMNP6R.js": "a4e28ae5941e1f085cebc854b637163ae172a3f64378b568ca72d3b399bc603a",
+        ".tools/electron-ui/assets/index-JJ-Gw6sK.css": "f83c11b5ee6bb42348cb1078203b7a0600350fedd1faa117731f04688c9cd353"
+      }
+    },
+    "debug": {
+      "files": 268,
+      "worker_sha256": "23723c7c85ce98a7bffda707808512d2c87a34396cb993e836e1cdb4adfea7d1",
+      "worker_bytes": 169164032,
+      "frontend": {
+        ".tools/electron-debug-ui/assets/index-DRBMNP6R.js": "a4e28ae5941e1f085cebc854b637163ae172a3f64378b568ca72d3b399bc603a",
+        ".tools/electron-debug-ui/assets/index-JJ-Gw6sK.css": "f83c11b5ee6bb42348cb1078203b7a0600350fedd1faa117731f04688c9cd353"
+      }
+    }
+  },
+  "limits": [
+    "Work本地浏览器禁用、无桌面访问；GUI与实际请求数量／CPU／PSS未验",
+    "未更改现有内存浏览器Session／系统钱包或访问真实账号",
+    "旧schema21源码worker不能直接读取升级后的22；升级前正常退出并备份源码数据；已发布AppImage独立数据不受本次构建影响",
+    "本轮不发布或覆盖AppImage"
+  ]
+}

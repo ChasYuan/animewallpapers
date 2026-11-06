@@ -566,10 +566,10 @@
   .account-thumbnail-failure { color: var(--error); font-size: 12px; padding: 4px; }
   .account-pagination { position: sticky; bottom: 0; background: var(--surface); padding: 12px 0; gap: 8px; z-index: 1; }
   .account-pagination > span { margin-right: auto; }
-  .account-thumbnail { display: inline-flex; align-items: center; justify-content: center; width: 104px; height: 88px; overflow: hidden; border-radius: 4px; background: var(--border); }
+  .account-thumbnail { display: inline-flex; align-items: center; justify-content: center; width: 104px; height: 88px; overflow: hidden; border-radius: var(--radius); background: var(--card); }
   .account-thumbnail :global(img) { width: 100%; height: 100%; object-fit: contain; }
   .account-thumbnail-controls { margin: 10px 0; }
-  .account-samples { border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; margin: 12px 0; }
+  .account-samples { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; margin: 12px 0; background: var(--surface); }
   .account-samples summary { cursor: pointer; font-size: 13px; }
   @media (max-width: 480px) {
     .account-mirror-list li { column-gap: 8px; }

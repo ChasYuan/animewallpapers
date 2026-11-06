@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { onMount, untrack } from 'svelte';
   import { invoke, supportsDesktopAction } from './desktop';
   import Preview from './Preview.svelte';
@@ -9,13 +10,24 @@
   import { siteCapability } from './capabilities.svelte.ts';
   import { submitDownload } from './download-actions';
   import { text } from './text';
+  import { tagKindLabel as tagLabel } from './tag-style';
   import { imageTagQuery } from './search';
   import { revealPanelPage } from './panel-page';
   import { downloadSubmissionError } from './download-state';
   import { canViewImage, canViewSample, imageViewIssue, clampView, fittedSize, fitView, MAX_ZOOM, panBy, wheelZoom, zoomAt, type Size } from './viewer';
 
-  let { posts, initialIndex, onclose, onsearch, canSearch, connection = null, fallbackReason = null, onaccountchange, onuploader, onindexchange }: { posts: Post[]; initialIndex: number; onclose: () => void; onsearch: (tag: string) => void; canSearch: boolean; connection?: ConnectionPath | null; fallbackReason?: string | null; onaccountchange?: () => void; onuploader?: (site: Site, name: string) => void; onindexchange?: (index: number) => void } = $props();
+  let { posts, initialIndex, onclose, onsearch, canSearch, connection = null, fallbackReason = null, onaccountchange, onuploader, onindexchange, onboundary, hasNextPage = false, hasPreviousPage = false }: { posts: Post[]; initialIndex: number; onclose: () => void; onsearch: (tag: string) => void; canSearch: boolean; connection?: ConnectionPath | null; fallbackReason?: string | null; onaccountchange?: () => void; onuploader?: (site: Site, name: string) => void; onindexchange?: (index: number) => void; onboundary?: (delta: number) => Promise<number | null>; hasNextPage?: boolean; hasPreviousPage?: boolean } = $props();
   let index = $state(untrack(() => initialIndex));
+  let pendingIndex = $state<number | null>(null);
+  let selectedToken = untrack(() => posts[initialIndex].previewToken);
+  let boundaryBusy = $state(false), boundaryError = $state('');
+  let accountScore = $state<ViewerAccountScore>();
+  // 先按图片许可校正窗口索引，再更新当前图片的画质状态。
+  $effect.pre(() => {
+    const current = untrack(() => selectedToken);
+    const next = posts.findIndex(item => item.previewToken === current);
+    if (next >= 0) untrack(() => remapIndex(next));
+  });
   let dialog: HTMLDialogElement;
   let surface: HTMLDivElement;
   let viewport = $state<Size>({ width: 0, height: 0 });
@@ -26,7 +38,11 @@
   const fitted = $derived(fittedSize(imageSize, viewport));
   const ready = $derived(fitted.width > 0 && fitted.height > 0);
   const post = $derived(posts[index]);
-  let requestedVariant = $state<ViewerVariant | null>(null);
+  function defaultVariant(selected: Post, path: ConnectionPath | null): ViewerVariant | null {
+    return path !== null && path !== 'offline' && supportsDesktopAction('acquire_viewer_sample') && canViewSample(selected.imageVariants) ? 'sample' : null;
+  }
+  let requestedVariant = $state<ViewerVariant | null>(untrack(() => defaultVariant(post, connection)));
+  let imageIdentity = untrack(() => ({token: post.previewToken, connection}));
   let highReady = $state(false);
   let highError = $state('');
   let previewSize = $state<Size>({width:0,height:0});
@@ -70,7 +86,15 @@
     return issue === null ? text.variantViewReady : ({missing:text.variantMissing,metadata:text.variantMetadata,format:text.variantUnsupported,budget:text.variantViewBudget,unavailable:text.variantUnavailable})[issue];
   }
   function requestImage(kind: ViewerVariant) { highReady = false; highError = ''; requestedVariant = kind; imageSize = previewSize; reset(); }
-  $effect.pre(() => { void post.previewToken; requestedVariant = connection !== null && connection !== 'offline' && supportsDesktopAction('acquire_viewer_sample') && canViewSample(post.imageVariants) ? 'sample' : null; highReady = false; highError = ''; previewSize = {width:0,height:0}; previewPhase = 'idle'; previewOrigin = null; });
+  $effect.pre(() => {
+    const token = post.previewToken, path = connection;
+    untrack(() => {
+      if (imageIdentity.token === token && imageIdentity.connection === path) return;
+      imageIdentity = {token, connection: path};
+      requestedVariant = defaultVariant(post, path);
+      highReady = false; highError = ''; previewSize = {width:0,height:0}; previewPhase = 'idle'; previewOrigin = null;
+    });
+  });
   let linkBusy = $state(false);
   let saveBusy = $state(false);
   let saveMessage = $state('');
@@ -143,11 +167,10 @@
   let viewBusy = $state(false);
   let closeRequested = $state(false);
   let pendingWrites = $state(0);
-  let pendingIndex = $state<number | null>(null);
   let closeError = $state('');
   let pendingTag = $state<string | null>(null);
   let pendingUploader: {site: Site; name: string} | null = null;
-  $effect(() => { onindexchange?.(index); });
+  $effect(() => { const current = index; untrack(() => onindexchange?.(current)); });
   function writeFailed() {
     pendingIndex = null;
     if (closeRequested) { closeRequested = false; pendingTag = null; pendingUploader = null; closeError = text.closeWriteFailed; }
@@ -160,9 +183,6 @@
     pendingUploader = uploader === null ? null : {site:post.site,name:uploader};
     if (pendingWrites > 0) closeRequested = true;
     else dialog.close();
-  }
-  function tagLabel(kind: string | undefined) {
-    return kind === 'general' ? text.tagGeneral : kind === 'artist' ? text.tagArtist : kind === 'copyright' ? text.tagCopyright : kind === 'character' ? text.tagCharacter : kind === 'circle' ? text.tagCircle : kind === 'faults' ? text.tagFaults : kind === 'style' ? text.tagStyle : text.tagTypeUnknown;
   }
   function fileSize(bytes: number | null | undefined) {
     if (bytes == null) return text.variantUnknown;
@@ -189,7 +209,7 @@
     if (!closeRequested && pendingWrites === 0 && pendingIndex !== null) {
       const next = pendingIndex;
       pendingIndex = null;
-      untrack(() => showIndex(next));
+      untrack(() => { void navigateIndex(next); });
     }
   });
   $effect(() => {
@@ -249,15 +269,35 @@
   }
   function reset() { stopDrag(); view = fitView(); }
   function zoom(value: number) { stopDrag(); view = zoomAt(view, value, { x: 0, y: 0 }, fitted, viewport); }
+  function remapIndex(next: number) {
+    if (pendingIndex !== null) pendingIndex += next - index;
+    index = next;
+  }
   function showIndex(next: number) {
     if (next === index) return;
-    reset(); imageSize = { width: 0, height: 0 }; index = next;
+    reset(); imageSize = { width: 0, height: 0 }; selectedToken = posts[next].previewToken; index = next;
+  }
+  async function navigateIndex(next: number) {
+    boundaryError = '';
+    if (next >= 0 && next < posts.length) { showIndex(next); return; }
+    const delta = next < 0 ? -1 : 1;
+    if (!onboundary || !(delta < 0 ? hasPreviousPage : hasNextPage)) return;
+    boundaryBusy = true;
+    try {
+      const target = await onboundary(delta);
+      if (!previewClosed && !closeRequested) {
+        if (target !== null) showIndex(target);
+        else boundaryError = text.viewerNoNewImages;
+      }
+    } catch (cause) {
+      if (!previewClosed && !closeRequested) boundaryError = cause instanceof Error ? cause.message : String(cause);
+    } finally { boundaryBusy = false; }
   }
   function move(delta: number) {
-    if (closeRequested) return;
-    const next = Math.max(0, Math.min(posts.length - 1, (pendingIndex ?? index) + delta));
+    if (closeRequested || boundaryBusy) return;
+    const next = Math.max(hasPreviousPage ? -1 : 0, Math.min(posts.length - (hasNextPage ? 0 : 1), (pendingIndex ?? index) + delta));
     if (pendingWrites > 0) pendingIndex = next === index ? null : next;
-    else showIndex(next);
+    else void navigateIndex(next);
   }
   function navigate(event: KeyboardEvent) {
     if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
@@ -275,8 +315,11 @@
       event.preventDefault(); stopDrag();
       view = panBy(view, { x: event.key === 'ArrowLeft' ? 40 : event.key === 'ArrowRight' ? -40 : 0,
         y: event.key === 'ArrowUp' ? 40 : event.key === 'ArrowDown' ? -40 : 0 }, fitted, viewport);
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      event.preventDefault(); move(event.key === 'ArrowLeft' ? -1 : 1);
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || ['a', 'd'].includes(event.key.toLowerCase())) {
+      event.preventDefault(); move(event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a' ? -1 : 1);
+    } else if (event.key.toLowerCase() === 's' && !event.shiftKey) {
+      event.preventDefault();
+      if (!event.repeat && !closeRequested && !boundaryBusy) void accountScore?.rate(3);
     } else if (event.key === '+' || event.key === '=' || event.key === '-') {
       event.preventDefault(); zoom(view.zoom * (event.key === '-' ? 1 / 1.25 : 1.25));
     } else if (event.key === '0') {
@@ -338,7 +381,7 @@
     <div class="metadata-chip size"><strong>{post.width} × {post.height}</strong><small>{text.size}</small></div>
     <div class="metadata-chip rating"><strong>{text[post.contentRating]}</strong><small>{text.contentRating}</small></div>
     <div class="metadata-chip score"><strong>{post.aggregateScore}</strong><small>{text.score}</small></div>
-    <button class="circle-button viewer-close" data-action="close-viewer" aria-label={text.back} title={text.back} onclick={() => requestClose()}>←</button>
+    <button class="circle-button viewer-close" data-action="close-viewer" aria-label={text.back} title={text.back} onclick={() => requestClose()}><Icon name="back" /></button>
   </div>
   <div class="viewer-stage" data-viewer-quality={highReady ? requestedVariant : 'preview'}>
     <div bind:this={surface} class="viewer-surface" class:zoomed={view.zoom > 1} class:dragging
@@ -359,8 +402,8 @@
         {/key}
       </div>
     </div>
-    <button class="circle-button image-previous" aria-label={text.previousImage} disabled={closeRequested || (pendingIndex ?? index) === 0} onclick={() => move(-1)}>‹</button>
-    <button class="circle-button image-next" aria-label={text.nextImage} disabled={closeRequested || (pendingIndex ?? index) === posts.length - 1} onclick={() => move(1)}>›</button>
+    <button class="circle-button image-previous" aria-label={text.previousImage} disabled={closeRequested || boundaryBusy || (pendingIndex ?? index) <= 0 && !hasPreviousPage} onclick={() => move(-1)}><Icon name="back" /></button>
+    <button class="circle-button image-next" aria-label={text.nextImage} disabled={closeRequested || boundaryBusy || (pendingIndex ?? index) >= posts.length - 1 && !hasNextPage} onclick={() => move(1)}><Icon name="forward" /></button>
   </div>
   <section class="viewer-details" aria-label={text.imageDetails}>
   <div class="viewer-controls" aria-label={text.viewControls}>
@@ -373,7 +416,9 @@
     <span title={text.relativeFit}>{Math.round(view.zoom * 100)}%</span>
   </div>
   {#if highError}<p class="notice" role="status" data-sample-error>{highError}</p>{/if}
-  {#key `${post.site}:${post.postId}`}<ViewerAccountScore site={post.site} postId={post.postId} disabled={closeRequested} {onaccountchange} />{/key}
+  {#if boundaryBusy}<p role="status">{text.viewerLoadingPage}</p>{/if}
+  {#if boundaryError}<p class="error" role="alert">{boundaryError}</p>{/if}
+  {#key `${post.site}:${post.postId}`}<ViewerAccountScore bind:this={accountScore} site={post.site} postId={post.postId} disabled={closeRequested || boundaryBusy} {onaccountchange} />{/key}
   {#if artists.length}<p class="viewer-artists notice" data-artist-tags>{text.artistTags} · {artists.map(tag => tag.replaceAll('_', ' ')).join('、')}</p>{/if}
   <div class="viewer-links" aria-label={text.webLinks}>
     <button data-action="open-post-link" disabled={linkBusy || closeRequested || !supportsDesktopAction('open_post_link') || connection === null || connection === 'offline'} onclick={() => openLink('post')}>{text.postLink}</button>

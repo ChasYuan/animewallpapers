@@ -1,6 +1,6 @@
 {
   "name": "anime-wallpaper",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "private": true,
   "type": "module",
   "packageManager": "npm@12.2.0",
@@ -27,7 +27,7 @@
     "test:saved-search": "node scripts/saved-search.test.ts",
     "test:pagination": "node scripts/pagination.test.ts && node scripts/panel-page.test.mjs && node scripts/list-focus.test.mjs",
     "test:preview": "node scripts/preview.test.ts",
-    "test:viewer": "node scripts/local-integer.test.ts && node scripts/history-page.test.mjs && node scripts/favorite-previews.test.ts && node scripts/viewer.test.ts && node scripts/favorite-import.test.ts && node scripts/viewer-account.test.ts",
+    "test:viewer": "node scripts/local-integer.test.ts && node scripts/history-page.test.mjs && node scripts/favorite-previews.test.ts && node scripts/viewer.test.ts && node scripts/viewer-navigation.test.mjs && node scripts/viewer-lifecycle.test.mjs && node scripts/favorite-import.test.ts && node scripts/viewer-account.test.ts",
     "test:validation": "python3 scripts/desktop_state_test.py && python3 scripts/license_texts_test.py && python3 scripts/dependency_advisories_test.py && node scripts/npm_provenance.test.mjs && node scripts/release-info.test.mjs && node scripts/build-identity.test.ts && node scripts/frontend-bundle.test.mjs",
     "env:baseline": "python3 scripts/collect_environment.py",
     "dev": "vite --host 127.0.0.1",

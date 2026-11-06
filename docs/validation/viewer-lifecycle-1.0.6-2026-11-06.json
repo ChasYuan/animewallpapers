@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-06",
+  "version": "1.0.6",
+  "kind": "viewer-lifecycle-regression",
+  "scope": "Linux源码UI；编译后真实Svelte信号脚本与CUA浏览器中的完整App／ImageViewer。源站、账号、图片及下载全部合成，不代表Electron图片协议和真实源站实测。",
+  "reported_issue": "用户补充：Yande.re首次点击打开详情后仍显示预览，高清按钮可点击；左右切图后可以显示高清。该反馈对应原问题，尚未确认最新重建版本是否仍复现。",
+  "changes": [
+    "默认高清在初始化时确定；后续仅图片许可或读取路径变化时重置画质",
+    "同图补页或元数据更新保留手选原图、已完成或失败状态，不自动循环重试",
+    "窗口索引校正在图片画质处理前执行，待切图状态先初始化",
+    "关闭详情时，从原生返回的旧触发卡片恢复到详情当前图，保留主动移焦保护"
+  ],
+  "red_green": {
+    "compiled_svelte_before": "首次打开测试通过；同图刷新覆盖手选原图、失败后自动重试两项失败",
+    "compiled_svelte_after": "4项通过",
+    "navigation": "14项通过；含真实Svelte预渲染及网格返回焦点",
+    "offline": "完整18组通过，类型0错误／0警告；随后新增迟到回调单项通过"
+  },
+  "browser_synthetic": {
+    "full_app": true,
+    "first_open_sample": true,
+    "ad_and_arrow_navigation_sample": true,
+    "zoom_1_25_and_reset": true,
+    "s_vote_3": true,
+    "local_favorite": true,
+    "ctrl_s_save_original": true,
+    "manual_original": true,
+    "boundary_prefetch_page_2_requests": 1,
+    "cross_page_current_post": 20,
+    "main_visible_page": 2,
+    "close_focus_post": 20,
+    "uncaught_errors": []
+  },
+  "builds": {
+    "debug": {
+      "version": "1.0.6",
+      "files": 264,
+      "frontend": {
+        ".tools/electron-debug-ui/assets/index-PccuGWZz.js": "528ccd5f16699d8b77489b10b3d23276362ca6aae096b497e0d3800f4e4b655c"
+      }
+    },
+    "release": {
+      "version": "1.0.6",
+      "files": 264,
+      "frontend": {
+        ".tools/electron-ui/assets/index-PccuGWZz.js": "528ccd5f16699d8b77489b10b3d23276362ca6aae096b497e0d3800f4e4b655c"
+      }
+    }
+  },
+  "limits": [
+    "用户报告的真实源站首次高清现象仍待同版本普通Electron确认",
+    "未修改Electron通道或Rust资源限制；满载通道仅为审查线索，未认定为本次根因",
+    "未连接真实账号、未写入源站或修改业务数据",
+    "不覆盖其他格式、真实传输故障及所有原有功能组合"
+  ],
+  "reported_observation": {
+    "site": "yandere",
+    "sample_button": "enabled",
+    "displayed_quality": "preview",
+    "latest_rebuilt_version_retested": false,
+    "interpretation": "未处于请求中的禁用状态；可能尚未选择高清，也可能首次请求失败后回退，现有反馈不足以判定具体分支。"
+  }
+}

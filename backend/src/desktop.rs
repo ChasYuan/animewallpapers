@@ -306,7 +306,12 @@ enum Command {
     #[serde(rename = "checkpoint_navigation")]
     Checkpoint { tokens: Vec<String>, keep: Vec<u64> },
     #[serde(rename = "restore_navigation")]
-    Restore { id: u64, generation: u64 },
+    Restore {
+        id: u64,
+        generation: u64,
+        #[serde(default)]
+        preserve: bool,
+    },
     #[serde(rename = "cancel_requests")]
     CancelAll,
     #[serde(rename = "is_local_favorite")]
@@ -1288,11 +1293,17 @@ impl Worker {
             Command::Checkpoint { tokens, keep } => {
                 dto(self.resources.checkpoint_navigation(tokens, &keep)?)?
             }
-            Command::Restore { id, generation } => {
+            Command::Restore {
+                id,
+                generation,
+                preserve,
+            } => {
                 if !(1..=9_007_199_254_740_991).contains(&generation) {
                     return Err(AppError::cancelled());
                 }
-                dto(self.resources.restore_navigation(id, generation)?)?
+                dto(self
+                    .resources
+                    .restore_navigation(id, generation, preserve)?)?
             }
             Command::CancelAll => {
                 self.resources.cancel();

@@ -5,6 +5,7 @@
   import type { ConnectionPreference, Mode, Site } from './contracts';
   import { candidateIndex, completionTarget, insertCompletion, CompletionController, type CompletionState, type CompletionTarget } from './completion';
   import { text } from './text';
+  import Icon from './Icon.svelte';
   import { tagKind } from './tag-style';
   let { value = $bindable(''), site, mode, connection, disabled, onsearch, ontypes = () => {} }: {
     value: string; site: Site; mode: Mode; connection: ConnectionPreference; disabled: boolean; onsearch: (event: SubmitEvent) => void; ontypes?: (types: Record<string, string>) => void;
@@ -32,7 +33,9 @@
     const measure = () => {
       if (element !== popup || !element.isConnected) return;
       // 候选框必须留在窗口内，短窗口／缩放时按实际剩余高度滚动。
-      element.style.maxHeight = `${Math.max(0, Math.min(420, window.innerHeight - element.getBoundingClientRect().top - 8))}px`;
+      const bounds = element.getBoundingClientRect();
+      element.style.maxHeight = `${Math.max(0, Math.min(420, window.innerHeight - bounds.top - 8))}px`;
+      element.style.maxWidth = `${Math.max(0, window.innerWidth - bounds.left - 8)}px`;
       revealCandidate(active, completion.items[active]?.name);
     };
     const observer = new ResizeObserver(measure);
@@ -104,7 +107,7 @@
       oncompositionstart={() => { composing = true; controller.clear(); }}
       oncompositionend={() => { composing = false; position(); focused = document.activeElement === input; }}
       oninput={() => { focused = true; position(); }} onclick={() => { focused = true; position(); }} onkeyup={keyup} onkeydown={keydown} />
-    <button type="submit" aria-label={text.search} {disabled}>⌕</button>
+    <button type="submit" aria-label={text.search} {disabled}><Icon name="search" /></button>
   </form>
   {#if completion.items.length || completion.busy || completion.failed || completion.connection}
     <div bind:this={popup} class="tag-popup" data-tag-completion data-tag-connection={completion.connection ?? undefined}>
@@ -123,12 +126,12 @@
 </div>
 
 <style>
-  .tag-search { position: relative; min-width: 180px; }
-  .tag-popup { position: absolute; z-index: 20; top: 100%; left: 0; width: min(360px, 85vw); max-height: 420px; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 4px 12px #0002; }
+  .tag-search { position: relative; min-width: 180px; flex: 1 1 240px; max-width: 480px; }
+  .tag-popup { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; width: min(400px, 85vw); max-height: 420px; overflow-y: auto; padding: 6px; background: var(--glass-surface); backdrop-filter: var(--glass-filter); border: 1px solid var(--glass-edge); border-radius: var(--radius-lg); box-shadow: var(--panel-shadow); }
   .tag-popup p { margin: 8px 12px; font-size: 12px; color: var(--muted); }
-  [role="option"] { width: 100%; display: flex; flex-direction: column; align-items: flex-start; padding: 8px 12px; border: 0; border-radius: 0; text-align: left; overflow-wrap: anywhere; }
-  [role="option"].tag-colored { border-left: 4px solid var(--tile-color); color: var(--tile-color); }
-  [role="option"][aria-selected="true"], [role="option"]:hover { background: var(--border); }
+  [role="option"] { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 12px; border: 0; border-radius: var(--radius); text-align: left; overflow-wrap: anywhere; background: transparent; }
+  [role="option"].tag-colored { border-left: 3px solid var(--tile-color); color: var(--ink); }
+  [role="option"][aria-selected="true"], [role="option"]:hover { background: var(--selected); }
   small { color: var(--muted); }
-  @media (max-width: 700px) { .tag-search { flex: 1 1 100%; min-width: 0; } }
+  @media (max-width: 700px) { .tag-search { flex: 1 1 180px; min-width: 0; max-width: none; } }
 </style>

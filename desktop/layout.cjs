@@ -62,6 +62,10 @@ function loadLayout(root, profile = 'release') {
   for (const name of readdirSync(join(root, ui, 'assets'))) {
     if (!Object.hasOwn(manifest.files, `${ui}/assets/${name}`)) throw new Error('desktop_build_extra_asset');
   }
-  return { packaged, manifest, worker: join(root, worker), workerSha: manifest.files[worker], workerBytes: lstatSync(join(root, worker)).size, ui: join(root, ui) };
+  // 窗口与界面共用同一份已核验品牌图，不依赖源码路径或系统Electron图标。
+  const icons = Object.keys(manifest.files).filter(name => name.startsWith(`${ui}/assets/`)
+    && /^brand-tile-[\w-]+\.png$/.test(name.slice(`${ui}/assets/`.length)));
+  if (icons.length !== 1) throw new Error('desktop_build_icon');
+  return { packaged, manifest, worker: join(root, worker), workerSha: manifest.files[worker], workerBytes: lstatSync(join(root, worker)).size, ui: join(root, ui), icon: join(root, icons[0]) };
 }
 module.exports = { loadLayout, digestFile, MAX_BUILD_FILE_BYTES };
