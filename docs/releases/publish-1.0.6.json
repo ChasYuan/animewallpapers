@@ -3,5 +3,7 @@
   "tag": "v1.0.6",
   "publish": true,
   "visibility": "existing-private-repository",
-  "authorization": "2026-11-06 user explicitly requested 1.0.6 AppImage, commit and push to main, and publish GitHub Release."
+  "authorization": "2026-11-06 user explicitly requested 1.0.6 AppImage, commit and push to main, and publish GitHub Release.",
+  "attempt": 2,
+  "reason": "Pin official appimagetool 1.9.1 after continuous asset changed; keep existing runtime and checksum enforcement."
 }
