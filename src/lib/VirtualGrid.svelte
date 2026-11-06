@@ -72,9 +72,9 @@
     (target ?? viewport).focus({ preventScroll: true });
   }
 
-  export async function restorePostFocus(post: Post) {
-    // 原生已恢复到卡片时保留原锚点；只补页面空白或列表容器，不覆盖主动移焦。
-    if (disposed || !viewport || (document.activeElement !== document.body && document.activeElement !== viewport)) return;
+  export async function restorePostFocus(post: Post, origin: Element | null = null) {
+    // 原生返回旧触发卡片时跟随详情当前图；其他主动移焦仍保持不抢焦点。
+    if (disposed || !viewport || (document.activeElement !== document.body && document.activeElement !== viewport && document.activeElement !== origin)) return;
     const index = posts.indexOf(post);
     if (index >= 0) {
       const target = viewport.querySelector<HTMLButtonElement>(`[data-grid-index="${index}"]`);

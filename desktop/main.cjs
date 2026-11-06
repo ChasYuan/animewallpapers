@@ -1,4 +1,4 @@
-const { app, BrowserWindow, protocol, session, ipcMain, Menu, net, dialog, safeStorage, screen } = require('electron');
+const { app, BrowserWindow, protocol, session, ipcMain, Menu, net, dialog, safeStorage, screen, nativeTheme } = require('electron');
 const { resolve, join, extname } = require('node:path');
 const { readdirSync } = require('node:fs');
 const { pathToFileURL } = require('node:url');
@@ -15,6 +15,8 @@ const { prepareProfile } = require('./profile.cjs');
 const { inspectCookieEncryption } = require('./runtime-security.cjs');
 const { SessionProfiles } = require('./session-profiles.cjs');
 const { prepareWindowState } = require('./window-state.cjs');
+const { overlayStyle, attachTitlebar } = require('./titlebar.cjs');
+const customTitlebar = process.platform === 'linux' && process.env.ANIMEWALLPAPER_SYSTEM_TITLEBAR !== '1';
 
 if (['no-sandbox', 'remote-debugging-port', 'remote-debugging-pipe', 'inspect', 'inspect-brk', 'enable-automation']
   .some(flag => app.commandLine.hasSwitch(flag))) throw new Error('unsafe_runtime_switches');
@@ -27,6 +29,9 @@ protocol.registerSchemesAsPrivileged([
 const root = resolve(__dirname, '..');
 const layoutStarted = Date.now();
 const layout = loadLayout(root, process.env.ANIMEWALLPAPER_DESKTOP_PROFILE ?? 'release');
+app.setName('animewallpapers');
+// 与现有AppImage桌面文件同名，供Wayland app_id及X11 WM_CLASS匹配品牌图标。
+if (process.platform === 'linux') app.setDesktopName('animewallpapers.desktop');
 if (process.env.ANIMEWALLPAPER_DESKTOP_TIMINGS === '1') console.info('desktop_startup_timing', JSON.stringify({phase:'layout', milliseconds:Date.now()-layoutStarted}));
 // 随包候选仍使用独立试用身份，不直接打开原正式程序的数据库。
 const trial = layout.packaged
@@ -143,11 +148,14 @@ else app.whenReady().then(async () => {
   });
   const windowState = prepareWindowState({ screen, profile: profileDirectory,
     wayland: process.env.XDG_SESSION_TYPE === 'wayland' || !!process.env.WAYLAND_DISPLAY });
-  window = new BrowserWindow({ ...windowState.options, title: recoveryProfile
+  window = new BrowserWindow({ ...windowState.options, icon: layout.icon, title: recoveryProfile
     ? `animewallpapers ${layout.manifest.version} · 恢复副本 ${recoveryProfile.id}` : `animewallpapers ${layout.manifest.version}`,
+    ...(customTitlebar ? { titleBarStyle: 'hidden', titleBarOverlay: overlayStyle('system', nativeTheme.shouldUseDarkColors) } : {}),
     webPreferences: { session: local, preload: join(__dirname, 'preload.cjs'), nodeIntegration: false,
       contextIsolation: true, sandbox: true, webSecurity: true, webviewTag: false,
-      additionalArguments: recoveryProfile ? ['--animewallpaper-recovery-window'] : [] } });
+      additionalArguments: [...(recoveryProfile ? ['--animewallpaper-recovery-window'] : []),
+        ...(customTitlebar ? ['--animewallpaper-custom-titlebar'] : [])] } });
+  const setWindowTheme = customTitlebar ? attachTitlebar(window, nativeTheme) : null;
   windowState.attach(window);
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', event => event.preventDefault());
@@ -162,11 +170,12 @@ else app.whenReady().then(async () => {
     runtimeArgs: app.commandLine.hasSwitch('disable-setuid-sandbox') ? ['--disable-setuid-sandbox'] : [],
     current: () => !stopping && !window.isDestroyed() });
   ipcMain.handle('desktop:invoke', async (event, command, args) => {
-    if (!trusted(event, window) || !(COMMANDS.has(command) || ['prepare_site_api', 'get_webpage_account_recovery', 'get_webpage_session_security', 'close_webpage_window', 'launch_recovery_profile', 'choose_download_directory', 'choose_favorite_export_directory', 'preview_favorite_import', 'import_local_favorites'].includes(command))) return { error: { code: 'access_denied', message: '桌面请求被拒绝' } };
+    if (!trusted(event, window) || !(COMMANDS.has(command) || ['set_window_theme', 'prepare_site_api', 'get_webpage_account_recovery', 'get_webpage_session_security', 'close_webpage_window', 'launch_recovery_profile', 'choose_download_directory', 'choose_favorite_export_directory', 'preview_favorite_import', 'import_local_favorites'].includes(command))) return { error: { code: 'access_denied', message: '桌面请求被拒绝' } };
     if (recoveryProfile && command === 'launch_recovery_profile') return { error: {
       code: 'recovery_profile_platform', message: '请从原窗口打开其他恢复副本。' } };
     try {
-
+      if (command === 'set_window_theme') return setWindowTheme ? { result: setWindowTheme(args) }
+        : { error: { code: 'migration_pending', message: '当前使用系统标题栏' } };
       if (command === 'get_webpage_account_recovery') return { result: accounts.status(args) };
       if (command === 'get_webpage_session_security') {
         if (args !== undefined && (args === null || typeof args !== 'object' || Array.isArray(args) || Object.keys(args).length))

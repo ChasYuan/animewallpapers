@@ -39,24 +39,29 @@ test('错误或畸形成功回执也必须核对，不接受其他分级为当�
 });
 
 test('显示设置必须逐项匹配且接受明确false，拒绝缺失／非法枚举', () => {
-  const display = {showInfo:false,theme:'dark' as const,density:'compact' as const};
+  const display = {glass:false,showInfo:false,theme:'dark' as const,density:'compact' as const};
   assert.deepEqual(savedDisplay({display}),display);
-  for (const change of [{showInfo:undefined},{showInfo:0},{theme:'auto'},{density:'large'}]) assert.equal(savedDisplay({display:{...display,...change}}),null);
-  for (const change of [{showInfo:true},{theme:'light' as const},{density:'standard' as const}]) assert.equal(sameDisplay(display,{...display,...change}),false);
+  for (const change of [{glass:undefined},{glass:0},{showInfo:undefined},{showInfo:0},{theme:'auto'},{density:'large'}]) assert.equal(savedDisplay({display:{...display,...change}}),null);
+  for (const change of [{glass:true},{showInfo:true},{theme:'light' as const},{density:'standard' as const}]) assert.equal(sameDisplay(display,{...display,...change}),false);
   for (const value of [null,undefined,{}, {display:null}]) assert.equal(savedDisplay(value),null);
+});
+test('旧显示回执缺少玻璃字段时按开启兼容，但不能冒认关闭选择已保存',()=>{
+  const old={showInfo:true,theme:'system' as const,density:'standard' as const};
+  assert.deepEqual(savedDisplay({display:old}),{...old,glass:true});
+  assert.equal(sameDisplay({...old,glass:false},savedDisplay({display:old})!),false);
 });
 
 test('显示保存未知只核对相关字段，不用旧保存值覆盖当前选择', async () => {
-  const requested = {showInfo:false,theme:'dark' as const,density:'compact' as const};
-  const old = {showInfo:true,theme:'light',density:'standard'};
+  const requested = {glass:false,showInfo:false,theme:'dark' as const,density:'compact' as const};
+  const old = {glass:true,showInfo:true,theme:'light',density:'standard'};
   const result=await confirmPreference(requested,async()=>{throw 'lost';},async()=>({rating:'explicit',display:old}),savedDisplay,sameDisplay);
-  assert.equal(result,'different');assert.deepEqual(requested,{showInfo:false,theme:'dark',density:'compact'});
+  assert.equal(result,'different');assert.deepEqual(requested,{glass:false,showInfo:false,theme:'dark',density:'compact'});
 });
 
 test('等待读回期间不触发第二次写入，独立的分级与显示确认互不污染', async () => {
   const held=Promise.withResolvers<unknown>();let writes=0;
   const rating=confirmPreference('safe',async()=>{writes++;throw 'lost';},()=>held.promise,savedRating,(a,b)=>a===b);
-  const display={theme:'dark' as const,density:'compact' as const,showInfo:true};
+  const display={theme:'dark' as const,density:'compact' as const,glass:true,showInfo:true};
   assert.equal(await confirmPreference(display,async()=>({display}),async()=>assert.fail('无需读取'),savedDisplay,sameDisplay),'saved');
   held.resolve({rating:'all',display});assert.equal(await rating,'different');assert.equal(writes,1);
 });

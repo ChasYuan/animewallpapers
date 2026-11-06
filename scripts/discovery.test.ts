@@ -4,6 +4,69 @@ import assert from 'node:assert/strict';
 import { calendarDate, popularDiscovery, rankedDiscovery, discoveryLabel, dateInput, siteToday, rankingToday, legacyRankingAlternative } from '../src/lib/discovery.ts';
 import { restoredSearch, startupSearch } from '../src/lib/saved-search.ts';
 import type { Discovery, SearchSpec } from '../src/lib/contracts.ts';
+import { DiscoveryCache, DISCOVERY_CACHE_MS, discoveryCacheKey } from '../src/lib/discovery-cache.ts';
+import type { BrowsingState } from '../src/lib/navigation.ts';
+import { proxy } from 'svelte/internal/client';
+
+function cachedDiscovery(site: 'yandere' | 'konachan' = 'yandere', id = 1): BrowsingState {
+  return {id, spec:{site,rating:'all',page:1,limit:24,sort:'latest',direction:'desc',discovery:{kind:'latest'}},
+    fetchedAt:1000,cacheEpoch:0,mode:'live',connection:'auto',path:'api',fallback:null,
+    windows:[{page:1,ids:[42]}],canNext:true,visiblePage:1,position:{scrollTop:100,activeIndex:0},selectedIndex:null};
+}
+test('发现缓存保持首次读取时间，五分钟到期，读取和复制不延长寿命',()=>{
+  let now=1000;const cache=new DiscoveryCache(()=>now), view=cachedDiscovery();
+  cache.remember(view);view.position.scrollTop=999;
+  now+=DISCOVERY_CACHE_MS-1;
+  const value=cache.get(view.spec,'live','auto');assert.equal(value?.position.scrollTop,100);
+  assert.equal(value?.fetchedAt,1000);
+  now++;assert.equal(cache.get(view.spec,'live','auto'),null);
+});
+test('真实Svelte导航代理可写入缓存，返回的嵌套位置和日期不与导航栈共享',()=>{
+  const cache=new DiscoveryCache(()=>1000),view=proxy(cachedDiscovery());
+  view.spec.sort='score';view.spec.discovery=rankedDiscovery('week','2026-11-06');
+  cache.remember(view);
+  const copy=cache.get(view.spec,'live','auto');assert.ok(copy);
+  copy.position.scrollTop=500;copy.windows[0].ids[0]=99;
+  if(copy.spec.discovery?.kind==='rankedPeriod')copy.spec.discovery.date.day=1;
+  assert.equal(view.position.scrollTop,100);assert.equal(view.windows[0].ids[0],42);
+  assert.equal(cache.get(view.spec,'live','auto')?.position.scrollTop,100);
+});
+test('发现缓存按站点、分级、传输与热门时段隔离，随机／附加筛选不缓存',()=>{
+  const cache=new DiscoveryCache(()=>1000),view=cachedDiscovery();cache.remember(view);
+  for(const spec of [{...view.spec,site:'konachan' as const},{...view.spec,rating:'safe' as const}])
+    assert.equal(cache.get(spec,'live','auto'),null);
+  assert.equal(cache.get(view.spec,'live','api'),null);
+  for(const change of [{tags:['tag']},{excludedTags:['tag']},{uploader:'user'},{sort:'random' as const},
+    {discovery:{kind:'random' as const}},{width:{min:100}},{dateRange:{min:'2026-11-06'}},{limit:48}])
+    assert.equal(discoveryCacheKey({...view.spec,...change},'live','auto'),null);
+  const ranked={...view.spec,sort:'score' as const,discovery:rankedDiscovery('day','2026-11-06')};
+  cache.remember({...view,id:2,spec:ranked});
+  assert.equal(cache.get({...ranked,discovery:rankedDiscovery('week','2026-11-06')},'live','auto'),null);
+  assert.equal(cache.get({...ranked,page:5},'live','auto')?.id,2);
+});
+test('账号变化／刷新撤销缓存代次，旧导航快照不能重新进入缓存，另一站可独立保留',()=>{
+  const cache=new DiscoveryCache(()=>1000),y=cachedDiscovery(),k=cachedDiscovery('konachan',2);
+  cache.remember(y);cache.remember(k);cache.clear('yandere');cache.remember(y);
+  assert.equal(cache.get(y.spec,'live','auto'),null);assert.equal(cache.matches(y,y.spec,'live','auto'),false);
+  assert.equal(cache.get(k.spec,'live','auto')?.id,2);
+  cache.remember({...y,cacheEpoch:cache.epoch('yandere')});assert.equal(cache.get(y.spec,'live','auto')?.id,1);
+  cache.clear();assert.equal(cache.get(k.spec,'live','auto'),null);
+});
+test('发现缓存最多四项且保留ID不突破既有20项预算，优先导航历史',()=>{
+  const cache=new DiscoveryCache(()=>1000),view=cachedDiscovery();
+  const views=Array.from({length:5},(_,i)=>({...view,id:i+1,spec:{...view.spec,sort:'score' as const,discovery:rankedDiscovery('day',`2026-11-0${i+1}`)}}));
+  for(const value of views)cache.remember(value);
+  assert.equal(cache.get(views[0].spec,'live','auto'),null);
+  const ids=Array.from({length:20},(_,i)=>i+10);
+  assert.deepEqual(cache.keepIds(ids),ids);
+  assert.equal(cache.get(views[4].spec,'live','auto'),null);
+});
+test('空结果、离线回退和无资源快照不复用，不伪造尚未登记的新资源代次',()=>{
+  for(const changes of [{id:undefined},{windows:[{page:1,ids:[]}]},{path:'offline' as const},{fallback:'failed'}]) {
+    const cache=new DiscoveryCache(()=>1000),view={...cachedDiscovery(),...changes};cache.remember(view);
+    assert.equal(cache.get(view.spec,'live','auto'),null);
+  }
+});
 
 test('旧热门明确另开UTC排行，原日期／分级／书签对象保持不变，近期不伪装成等价24小时窗口',()=>{
   for(const period of ['recent','day','week','month'] as const) {

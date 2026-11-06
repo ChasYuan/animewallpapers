@@ -19,13 +19,14 @@ export function savedDisplay(value: unknown): DisplayPreferences | null {
   const display = value.display;
   if (typeof display !== 'object' || display === null || !('theme' in display) || !('density' in display)
     || !('showInfo' in display) || typeof display.showInfo !== 'boolean'
+    || 'glass' in display && typeof display.glass !== 'boolean'
     || display.theme !== 'system' && display.theme !== 'light' && display.theme !== 'dark'
     || display.density !== 'compact' && display.density !== 'standard' && display.density !== 'spacious') return null;
-  return { theme: display.theme, density: display.density, showInfo: display.showInfo };
+  return { theme: display.theme, density: display.density, showInfo: display.showInfo, glass: 'glass' in display ? display.glass === true : true };
 }
 
 export function sameDisplay(left: DisplayPreferences, right: DisplayPreferences): boolean {
-  return left.theme === right.theme && left.density === right.density && left.showInfo === right.showInfo;
+  return left.theme === right.theme && left.density === right.density && left.showInfo === right.showInfo && left.glass === right.glass;
 }
 
 /** 保存只发送一次；回执失败或不符时只读核对，不用持久值回滚当前即时选择。 */

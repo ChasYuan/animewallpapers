@@ -164,7 +164,7 @@
 </details>
 
 <style>
-  .account-vote { border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; margin: 12px 0; }
+  .account-vote { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; margin: 12px 0; background: var(--surface); }
   summary { cursor: pointer; font-size: 13px; }
   form, label { display: flex; flex-direction: column; gap: 6px; }
   form { margin: 12px 0; }

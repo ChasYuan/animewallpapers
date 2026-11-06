@@ -2,7 +2,7 @@ export type Site = 'yandere' | 'konachan';
 export type Rating = 'all' | 'safe' | 'questionable' | 'explicit';
 export type Theme = 'system' | 'light' | 'dark';
 export type Density = 'compact' | 'standard' | 'spacious';
-export interface DisplayPreferences { showInfo: boolean; theme: Theme; density: Density }
+export interface DisplayPreferences { showInfo: boolean; glass: boolean; theme: Theme; density: Density }
 export interface Settings { rating: Rating; display: DisplayPreferences; cacheLimitGib: number; lastSearch: SearchSpec | null; homeSearch: SearchSpec | null }
 export interface SavedSearch { id: LocalInteger; name: string; spec: SearchSpec; isHome: boolean }
 export interface SearchHistory { id: LocalInteger; spec: SearchSpec }

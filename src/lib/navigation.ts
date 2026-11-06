@@ -2,6 +2,8 @@ import type { ConnectionPath, ConnectionPreference, Mode, Post, SearchSpec, Site
 
 export interface GridPosition {scrollTop: number; activeIndex: number; containerScrollTop?: number}
 export interface BrowsingState {
+  fetchedAt?: number;
+  cacheEpoch?: number;
   id?: number; spec: SearchSpec; mode: Mode; connection: ConnectionPreference;
   path: ConnectionPath | null; fallback: string | null; windows: {page: number; ids: number[]}[];
   canNext: boolean; visiblePage: number; position: GridPosition; selectedIndex: number | null;

@@ -19,7 +19,7 @@ function fixture(t, packaged = false) {
   const worker = packaged ? 'worker/desktop-worker' : '.tools/target/debug/desktop-worker';
   const ui = packaged ? 'ui' : '.tools/electron-debug-ui';
   const files = {};
-  for (const name of [worker,`${ui}/index.html`,`${ui}/assets/index.js`,'desktop/main.cjs','desktop/preload.cjs',
+  for (const name of [worker,`${ui}/index.html`,`${ui}/assets/index.js`,`${ui}/assets/brand-tile-fixture.png`,'desktop/main.cjs','desktop/preload.cjs',
     'backend/src/site_access/browser_role.cjs']) {
     const path=join(root,name);mkdirSync(join(path,'..'),{recursive:true});writeFileSync(path,name);
     files[name]=createHash('sha256').update(name).digest('hex');
@@ -41,6 +41,25 @@ test('开发入口只接受完整同版构建，源文件／worker／界面变�
     writeFileSync(path,'changed');assert.throws(()=>loadLayout(f.root,'debug'),/desktop_build_changed/);writeFileSync(path,original);
   }
   delete f.manifest.files[f.worker];f.save();assert.throws(()=>loadLayout(f.root,'debug'),/desktop_build_incomplete/);
+});
+test('窗口品牌图来自已核验构建，开发与随包路径都不依赖源码位置', t => {
+  for (const packaged of [false, true]) {
+    const f = fixture(t, packaged);
+    const profile = packaged ? 'release' : 'debug';
+    const icon = `${f.ui}/assets/brand-tile-fixture.png`;
+    assert.equal(loadLayout(f.root, profile).icon, join(f.root, icon));
+    const body = readFileSync(join(f.root, icon));
+    writeFileSync(join(f.root, icon), 'changed');
+    assert.throws(() => loadLayout(f.root, profile), /desktop_build_changed/);
+    writeFileSync(join(f.root, icon), body);
+    const duplicate = `${f.ui}/assets/brand-tile-duplicate.png`;
+    writeFileSync(join(f.root, duplicate), body);
+    f.manifest.files[duplicate] = createHash('sha256').update(body).digest('hex'); f.save();
+    assert.throws(() => loadLayout(f.root, profile), /desktop_build_icon/);
+    delete f.manifest.files[duplicate]; rmSync(join(f.root, duplicate));
+    delete f.manifest.files[icon]; rmSync(join(f.root, icon)); f.save();
+    assert.throws(() => loadLayout(f.root, profile), /desktop_build_icon/);
+  }
 });
 test('宿主目录漏列或残留模块拒绝启动', t => {
   const f = fixture(t);

@@ -8,6 +8,7 @@
   import SearchHistory from './lib/SearchHistory.svelte';
   import ViewHistory from './lib/ViewHistory.svelte';
   import TagSearch from './lib/TagSearch.svelte';
+  import Icon from './lib/Icon.svelte';
   import AccountLogin from './lib/AccountLogin.svelte';
   import KonachanAccess from './lib/KonachanAccess.svelte';
   import Downloads from './lib/Downloads.svelte';
@@ -20,9 +21,12 @@
   import { siteProfiles } from './lib/site-profiles';
   import type { ConnectionPath, ConnectionPreference, DisplayPreferences, Mode, Page, Post, Rating, SavedSearch, SavedSearchAction, SearchSpec, Settings, Site } from './lib/contracts';
   import { text } from './lib/text';
+  import { tagKindLabel } from './lib/tag-style';
   import { runningBuild, type RunningBuild } from './lib/build-identity';
   import { confirmPreference, savedRating, savedDisplay, sameDisplay, savedCacheLimit, persistentCacheStatus } from './lib/settings-persistence';
   const appInfo = __APP_INFO__;
+  const customTitlebar = supportsDesktopAction('set_window_theme');
+  let windowTitle = $state(appInfo.name);
   import { formatTagSearch, imageTagQuery, type TagQuery } from './lib/search';
   import { parseSearchSyntax } from './lib/search-syntax';
   import { MAX_PAGE, Pagination, mergePageWindow, pageAtPosition, pageLinks, parsePageInput } from './lib/pagination';
@@ -67,7 +71,7 @@
   let activeConnection = $state<ConnectionPath | null>(null);
   let fallbackReason = $state<string | null>(null);
   let canNext = $state(false);
-  let forwardAvailable = false;
+  let forwardAvailable = $state(false);
   let received = $state(0);
   let duplicates = $state(0);
   let page = $state(1);
@@ -95,24 +99,54 @@
   let cachePersistent = $state<boolean | null>(null), cacheStatusBusy = $state(false);
   let cacheStatusRevision = 0;
   let cacheLimit = $state<number | undefined>(5), savingCacheLimit = $state(false), cacheLimitError = $state(''), cacheLimitNotice = $state('');
-  let display = $state<DisplayPreferences>({ showInfo: true, theme: 'system', density: 'standard' });
+  let display = $state<DisplayPreferences>({ showInfo: true, glass: true, theme: 'system', density: 'standard' });
   let savingDisplay = $state(false);
   let displayError = $state('');
   let displayNotice = $state('');
   let selectedIndex = $state<number | null>(null);
-  let grid = $state<{ restorePostFocus: (post: Post) => Promise<void>; scrollToPost: (post: Post) => Promise<void>; position: () => {scrollTop: number; activeIndex: number; containerScrollTop?: number}; restorePosition: (position: {scrollTop: number; activeIndex: number; containerScrollTop?: number}) => Promise<void> }>();
+  let viewerOrigin: Element | null = null;
+  let grid = $state<{ restorePostFocus: (post: Post, origin?: Element | null) => Promise<void>; scrollToPost: (post: Post) => Promise<void>; position: () => {scrollTop: number; activeIndex: number; containerScrollTop?: number}; restorePosition: (position: {scrollTop: number; activeIndex: number; containerScrollTop?: number}) => Promise<void> }>();
   import { restorePageWindows, type BrowsingState } from './lib/navigation';
-  let backStack = $state<BrowsingState[]>([]), forwardStack = $state<BrowsingState[]>([]);
+  import { DiscoveryCache, discoveryCacheKey } from './lib/discovery-cache';
+  const discoveryCache = new DiscoveryCache();
+  type NavigationEntry = BrowsingState | { surface: 'bookmarks'; id?: undefined; site: Site; scrollTop: number };
+  let backStack = $state<NavigationEntry[]>([]), forwardStack = $state<NavigationEntry[]>([]);
+  let bookmarksOpen = $state(false);
+  let bookmarkSite: Site = 'yandere';
   let loadedView: BrowsingState | null = null;
   let navigationBusy = $state(false), navigationError = $state('');
   let uploader = $state<string | null>(null);
   let uploaderProfile = $state<{id: number; name: string} | null>(null), uploaderError = $state('');
   let loginNotice = $state('');
-  async function checkpoint(): Promise<BrowsingState | null> {
-    if (!loadedView || !posts.length) return null;
+  async function checkpoint(): Promise<NavigationEntry | null> {
+    if (bookmarksOpen) return { surface: 'bookmarks', site: bookmarkSite, scrollTop: bookmarkPanel?.parentElement?.scrollTop ?? 0 };
+    if (!loadedView) return null;
     const saved = { ...loadedView, position: grid?.position() ?? loadedView.position, visiblePage, selectedIndex: loadedView.selectedIndex };
-    saved.id = await invoke<number>('checkpoint_navigation', { tokens: posts.map(post => post.previewToken), keep: [...backStack, ...forwardStack].flatMap(item => item.id ? [item.id] : []) });
+    // 成功的空结果只需本地查询状态，不向资源层提交空token快照。
+    if (!posts.length) {
+      if (!error && !loading) discoveryCache.remember(saved);
+      return saved;
+    }
+    saved.id = await invoke<number>('checkpoint_navigation', { tokens: posts.map(post => post.previewToken), keep: discoveryCache.keepIds([...backStack, ...forwardStack].flatMap(item => item.id ? [item.id] : [])) });
+    if (!error && !loading) discoveryCache.remember(saved);
     return saved;
+  }
+  async function openBookmarks() {
+    if (bookmarksOpen || loading || navigationBusy || clearingPreviews || !settingsReady) return;
+    navigationBusy = true; navigationError = '';
+    try {
+      const outgoing = await checkpoint();
+      if (disposed) return;
+      if (outgoing) backStack = [...backStack, outgoing].slice(-10);
+      forwardStack = [];
+      filterPanel?.hidePopover(); libraryPanel?.hidePopover();
+      bookmarkSite = site;
+      bookmarksOpen = true;
+      await tick();
+      bookmarkPanel?.focus();
+      if (bookmarkPanel?.parentElement) bookmarkPanel.parentElement.scrollTop = 0;
+    } catch { navigationError = text.navigationCheckpointFailed; }
+    finally { navigationBusy = false; }
   }
   function applyBrowsingSpec(spec: SearchSpec) {
     site = spec.site; uploader = spec.uploader ?? null; queryLimit = spec.limit; sort = spec.sort ?? 'latest'; direction = spec.direction ?? 'desc';
@@ -123,28 +157,83 @@
   }
   async function navigateHistory(direction: 'back' | 'forward') {
     const stack = direction === 'back' ? backStack : forwardStack, target = stack.at(-1);
-    if (!target?.id || loading || navigationBusy || clearingPreviews) return;
+    if (!target || loading || navigationBusy || clearingPreviews) return;
     navigationBusy = true; navigationError = '';
     const current = ++generation;
     try {
       const outgoing = await checkpoint();
-      const restored = await invoke<Post[]>('restore_navigation', {id: target.id, generation: current});
+      if ('surface' in target) {
+        if (disposed || current !== generation) return;
+        if (direction === 'back') { backStack = backStack.slice(0, -1); if (outgoing) forwardStack = [...forwardStack, outgoing].slice(-10); }
+        else { forwardStack = forwardStack.slice(0, -1); if (outgoing) backStack = [...backStack, outgoing].slice(-10); }
+        site = bookmarkSite = target.site;
+        bookmarksOpen = true;
+        await tick();
+        bookmarkPanel?.focus();
+        if (bookmarkPanel?.parentElement) bookmarkPanel.parentElement.scrollTop = target.scrollTop;
+        return;
+      }
+      const restored = target.id ? await invoke<Post[]>('restore_navigation', {id: target.id, generation: current}) : [];
       if (disposed || current !== generation) return;
       const windows = restorePageWindows(target.windows, restored, target.spec.site);
       if (direction === 'back') { backStack = backStack.slice(0, -1); if (outgoing) forwardStack = [...forwardStack, outgoing].slice(-10); }
       else { forwardStack = forwardStack.slice(0, -1); if (outgoing) backStack = [...backStack, outgoing].slice(-10); }
-      applyBrowsingSpec(target.spec); mode = target.mode; connection = target.connection;
-      activeConnection = target.path; fallbackReason = target.fallback; posts = restored;
-      pageWindow = windows;
-      page = pageWindow.at(-1)?.page ?? 1; visiblePage = target.visiblePage; canNext = target.canNext; forwardAvailable = canNext;
-      resourceGeneration = current; error = ''; loading = false; pendingList = 0; appendFailed = false; listStopped = false;
-      pagination.reset(); ++gridRevision; selectedIndex = null;
-      loadedView = {...target, id: undefined};
-      await grid?.restorePosition(target.position);
-      selectedIndex = target.selectedIndex;
-      void saveRating(); void readUploader();
+      await adoptBrowsingState(target, restored, windows, current);
     } catch (cause) { navigationError = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : String(cause); }
     finally { navigationBusy = false; }
+  }
+  async function adoptBrowsingState(target: BrowsingState, restored: Post[], windows: {page: number; posts: Post[]}[], current: number) {
+    bookmarksOpen = false;
+    applyBrowsingSpec(target.spec); mode = target.mode; connection = target.connection;
+    activeConnection = target.path; fallbackReason = target.fallback; posts = restored;
+    pageWindow = windows;
+    page = pageWindow.at(-1)?.page ?? 1; visiblePage = target.visiblePage; canNext = target.canNext; forwardAvailable = canNext;
+    resourceGeneration = current; error = ''; loading = false; pendingList = 0; appendFailed = false; listStopped = false;
+    received = restored.length; duplicates = 0; prependFailed = false;
+    pagination.reset(); ++gridRevision; selectedIndex = null;
+    loadedView = {...target, id: undefined};
+    await tick();
+    await grid?.restorePosition(target.position);
+    selectedIndex = target.selectedIndex;
+    void saveRating(); void readUploader();
+  }
+  async function restoreDiscoveryView(): Promise<boolean> {
+    const spec = currentSearch();
+    if (!bookmarksOpen && !error && loadedView && discoveryCache.matches(loadedView, spec, mode, connection)) return true;
+    const target = discoveryCache.get(spec, mode, connection);
+    if (!target) return false;
+    navigationBusy = true; navigationError = '';
+    const current = ++generation;
+    try {
+      const outgoing = await checkpoint();
+      if (disposed || current !== generation) return true;
+      if (!discoveryCache.matches(target, currentSearch(), mode, connection)) return false;
+      const restored = target.id ? await invoke<Post[]>('restore_navigation', {id: target.id, generation: current, preserve: true}) : [];
+      if (disposed || current !== generation) return true;
+      if (!discoveryCache.matches(target, currentSearch(), mode, connection)) return false;
+      const windows = restorePageWindows(target.windows, restored, target.spec.site);
+      if (outgoing) backStack = [...backStack, outgoing].slice(-10);
+      forwardStack = [];
+      const rememberedPeriod = popularPeriod, rememberedDate = popularDate;
+      await adoptBrowsingState({...target, selectedIndex: null}, restored, windows, current);
+      if (target.spec.discovery?.kind === 'latest') { popularPeriod = rememberedPeriod; popularDate = rememberedDate; }
+      if (disposed || current !== generation) return true;
+      if (!discoveryCache.matches(target, currentSearch(), mode, connection)) return false;
+      if (settingsRestored) {
+        querySaveError = '';
+        try { await invoke('save_search', {spec: target.spec, generation: current}); }
+        catch { if (!disposed && current === generation) querySaveError = text.querySaveFailed; }
+      }
+      return true;
+    } catch {
+      discoveryCache.delete(spec, mode, connection);
+      return false;
+    } finally { navigationBusy = false; }
+  }
+  function refreshList() {
+    discoveryCache.clear(site);
+    if (loadedView) loadedView.fetchedAt = undefined;
+    void load(false, document.activeElement);
   }
   function navigationKey(event: KeyboardEvent) {
     if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && ['ArrowLeft', 'ArrowRight'].includes(event.key) && !document.querySelector('dialog[open]')) {
@@ -167,11 +256,13 @@
   }
   async function finishGridViewer() {
     const post = selectedIndex === null ? null : posts[selectedIndex];
+    const origin = viewerOrigin;
+    viewerOrigin = null;
     const current = generation;
     selectedIndex = null;
     if (loadedView) loadedView.selectedIndex = null;
     await tick();
-    if (!disposed && current === generation && post) await grid?.restorePostFocus(post);
+    if (!disposed && current === generation && post) await grid?.restorePostFocus(post, origin);
   }
   let favoritesOpen = $state(false);
   let historyOpen = $state(false);
@@ -252,8 +343,9 @@
     popularPeriod = discovery.kind === 'calendar' || discovery.kind === 'rankedPeriod' ? discovery.period : discovery.kind === 'recent' ? 'recent' : 'day';
     popularDate = dateInput(discovery);
   }
-  function openDiscovery(next: 'latest' | 'popular') {
-    if (!settingsReady || clearingPreviews) return;
+  async function openDiscovery(next: 'latest' | 'popular') {
+    if (!settingsReady || clearingPreviews || navigationBusy) return;
+    const pendingKey = loading ? discoveryCacheKey(currentSearch(), mode, connection) : null;
     uploader = null; uploaderProfile = null;
     if (next === 'popular') {
       try {
@@ -268,7 +360,8 @@
     restoreScoreRange(null); restoreDimensions({}); restoreAspect(null); restoreDates(null);
     sort = next === 'latest' ? 'latest' : 'score'; direction = 'desc';
     if (next === 'popular') mode = 'live';
-    void load(true);
+    if (pendingKey && pendingKey === discoveryCacheKey(currentSearch(), mode, connection)) return;
+    if (!await restoreDiscoveryView()) void load(true);
   }
   function changePopular() {
     try { discovery = rankedDiscovery(popularPeriod === 'recent' ? 'day' : popularPeriod, popularDate); }
@@ -290,6 +383,8 @@
   let directSaveFeedback = $state(false);
   let bookmarkFeedbackTimer: ReturnType<typeof setTimeout> | undefined;
   let bookmarkPanel = $state<HTMLElement>();
+  let bookmarkButton = $state<HTMLButtonElement>();
+  let bookmarkPopup = $state<HTMLDivElement>();
   let bookmarkManaging = $state(false);
   let editingBookmark = $state<LocalInteger | null>(null);
   let selectedBookmarks = $state<string[]>([]);
@@ -370,16 +465,20 @@
   }
   let generation = Date.now() * 1000;
   const pagination = new Pagination();
+  let viewerPageRequest: Promise<void> | null = null;
+  const viewerPrefetchAttempts = new Set<string>();
   const ratingOptions: Rating[] = ['all', 'safe', 'questionable', 'explicit'];
 
-  async function load(reset = false, focusOrigin?: Element | null, append = false, prepend = false) {
+  async function load(reset = false, focusOrigin?: Element | null, append = false, prepend = false, keepViewer = false) {
     if (navigationBusy) return;
     const navigationRequest = ++generation;
-    if (!append && loadedView && posts.length && isDesktop()) {
+    if (!append && (bookmarksOpen || loadedView) && isDesktop()) {
       try { const previous = await checkpoint(); if (navigationRequest !== generation) return; if (previous) { backStack = [...backStack, previous].slice(-10); forwardStack = []; } }
       catch { if (navigationRequest !== generation) return; navigationError = '未能保存上一浏览状态'; }
     }
-    selectedIndex = null;
+    bookmarksOpen = false;
+    if (!keepViewer) selectedIndex = null;
+    if (!append) viewerPrefetchAttempts.clear();
     if (reset) { page = 1; activeConnection = null; pagination.reset(); }
     // 同一查询后续页固定首个成功路径，自动切换时从第一页重新读取。
     const selectedConnection = (append || page > 1) && connection === 'auto' && activeConnection !== null && activeConnection !== 'offline'
@@ -387,7 +486,7 @@
     const current = ++generation;
     pagination.begin({ generation: current, page, site, mode, finite: legacyPopular,
       path: mode === 'offline' ? 'offline' : selectedConnection === 'auto' ? null : selectedConnection });
-    if (!append) { posts = []; pageWindow = []; ++gridRevision; visiblePage = page; resourceGeneration = current; forwardAvailable = false; }
+    if (!append) { posts = []; pageWindow = []; loadedView = null; ++gridRevision; visiblePage = page; resourceGeneration = current; forwardAvailable = false; }
     appendFailed = false;
     canNext = false; received = 0; duplicates = 0;
     fallbackReason = null;
@@ -397,6 +496,7 @@
     if (focusOrigin !== undefined) void revealListPending(focusOrigin, () => !disposed && current === generation && loading);
     try {
       const spec: SearchSpec = { site, uploader, rating, page, limit: queryLimit, dateRange, sort, direction, discovery: copyDiscovery(discovery), aggregateScore: scoreRange, width: widthRange, height: heightRange, aspectRatio: aspectRange, ...query };
+      const cacheEpoch = append ? loadedView?.cacheEpoch : discoveryCache.epoch(spec.site);
       const result = await invoke<Page>('list_posts', {
         spec, mode, generation: resourceGeneration, connection: selectedConnection,
         retainTokens: append ? posts.map(post => post.previewToken) : null,
@@ -406,9 +506,19 @@
         const accepted = pagination.accept(current, result);
         if (!accepted) return;
         const previousLastPage = pageWindow.at(-1)?.page ?? 0;
-        pageWindow = mergePageWindow(append ? pageWindow : [], { page, posts: accepted.posts }, prepend);
+        // 预加载期间允许继续切图，提交时以此刻正在查看的图片为准。
+        const viewing = keepViewer && selectedIndex !== null ? posts[selectedIndex] : null;
+        // 连续重复／空页只保留最新边界，避免挤掉详情仍在查看的图片页。
+        const retained = keepViewer ? pageWindow.filter(item => item.posts.length > 0) : pageWindow;
+        const merged = mergePageWindow(append ? retained : [], { page, posts: accepted.posts }, prepend);
+        if (viewing && !merged.some(item => item.posts.some(post => post.previewToken === viewing.previewToken))) {
+          page = previousLastPage; canNext = forwardAvailable;
+          return;
+        }
+        pageWindow = merged;
         page = pageWindow[pageWindow.length - 1].page;
         posts = pageWindow.flatMap(item => item.posts);
+        if (viewing && selectedIndex !== null) selectedIndex = posts.findIndex(post => post.site === viewing.site && post.postId === viewing.postId);
         rememberTagTypes(Object.assign({}, ...posts.map(post => post.tagTypes))); received = accepted.received;
         duplicates = accepted.duplicates;
         if (!prepend) forwardAvailable = accepted.canNext;
@@ -416,7 +526,8 @@
         canNext = forwardAvailable;
         activeConnection = result.connection;
         fallbackReason = result.fallbackReason;
-        loadedView = { spec: JSON.parse(JSON.stringify(spec)), mode, connection, path: activeConnection, fallback: fallbackReason, windows: pageWindow.map(item => ({page: item.page, ids: item.posts.map(post => post.postId)})), canNext, visiblePage, position: {scrollTop: 0, activeIndex: 0}, selectedIndex: null };
+        const fetchedAt = append ? loadedView?.fetchedAt : Date.now();
+        loadedView = { fetchedAt, cacheEpoch, spec: JSON.parse(JSON.stringify(spec)), mode, connection, path: activeConnection, fallback: fallbackReason, windows: pageWindow.map(item => ({page: item.page, ids: item.posts.map(post => post.postId)})), canNext, visiblePage, position: {scrollTop: 0, activeIndex: 0}, selectedIndex: keepViewer ? selectedIndex : null };
         // 仅保存被当前代次接受的成功查询，失败及未提交草稿不覆盖旧记录。
         if (settingsRestored) {
           querySaveError = '';
@@ -427,7 +538,7 @@
     } catch (cause) {
       if (current === generation) {
         if (typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === 'restart_query') {
-          await load(true, focusOrigin); return;
+          if (!keepViewer) { await load(true, focusOrigin); return; }
         }
         appendFailed = append; prependFailed = prepend;
         error = cause instanceof Error && cause.message === 'pagination_contract' ? text.paginationContract
@@ -462,12 +573,12 @@
     await load(false, document.activeElement);
   }
   async function loadNext() {
-    if (loading || clearingPreviews || !settingsReady || selectedIndex !== null || !canNext || error || page >= MAX_PAGE) return;
+    if (bookmarksOpen || navigationBusy || loading || clearingPreviews || !settingsReady || selectedIndex !== null || !canNext || error || page >= MAX_PAGE) return;
     ++page;
     await load(false, undefined, true);
   }
   async function loadPrevious() {
-    if (loading || clearingPreviews || !settingsReady || selectedIndex !== null || error || (pageWindow[0]?.page ?? 1) <= 1) return;
+    if (bookmarksOpen || navigationBusy || loading || clearingPreviews || !settingsReady || selectedIndex !== null || error || (pageWindow[0]?.page ?? 1) <= 1) return;
     page = pageWindow[0].page - 1;
     await load(false, undefined, true, true);
   }
@@ -475,7 +586,61 @@
     if (!loading && appendFailed) void load(false, undefined, true, prependFailed);
   }
   function gridPosition(index: number, end?: number, atEnd = false) {
+    if (selectedIndex !== null) return;
     visiblePage = pageAtPosition(pageWindow, index, end, atEnd) ?? page;
+  }
+  async function syncViewerIndex(index: number) {
+    selectedIndex = index;
+    const post = posts[index];
+    if (!post) return;
+    visiblePage = pageAtPosition(pageWindow, index) ?? visiblePage;
+    if (loadedView) { loadedView.selectedIndex = index; loadedView.visiblePage = visiblePage; }
+    await tick();
+    if (posts[selectedIndex ?? -1] === post) {
+      await grid?.scrollToPost(post);
+      void prefetchViewerPages(post);
+    }
+  }
+  async function loadViewerPage(delta: number): Promise<void> {
+    if (viewerPageRequest) return viewerPageRequest;
+    if (loading || clearingPreviews || navigationBusy || selectedIndex === null) return;
+    const before = pageWindow[0]?.page ?? 1;
+    if (delta > 0 && (!forwardAvailable || (pageWindow.at(-1)?.page ?? page) >= MAX_PAGE) || delta < 0 && before <= 1) return;
+    // 复用同查询、同资源代次与五页窗口；失败重试仍请求同一页。
+    page = delta < 0 ? before - 1 : (pageWindow.at(-1)?.page ?? page) + 1;
+    const request = load(false, undefined, true, delta < 0, true).then(() => {
+      if (error) throw new Error(error);
+    });
+    viewerPageRequest = request;
+    try { await request; }
+    finally { if (viewerPageRequest === request) viewerPageRequest = null; }
+  }
+  async function prefetchViewerPages(selected: Post) {
+    for (const delta of [1, -1]) {
+      if (disposed || viewerPageRequest || loading || posts[selectedIndex ?? -1]?.previewToken !== selected.previewToken) return;
+      const currentPage = pageWindow.find(item => item.posts.some(post => post.previewToken === selected.previewToken));
+      if (!currentPage || (delta > 0 ? currentPage.posts.at(-1) : currentPage.posts[0])?.previewToken !== selected.previewToken) continue;
+      const target = currentPage.page + delta;
+      if (target < 1 || target > MAX_PAGE || delta > 0 && !forwardAvailable || pageWindow.some(item => item.page === target)) continue;
+      const key = `${resourceGeneration}:${target}`;
+      if (viewerPrefetchAttempts.has(key)) continue;
+      viewerPrefetchAttempts.add(key);
+      try { await loadViewerPage(delta); }
+      catch { return; } // 失败保留当前图，由明确切页动作重试，不自动循环请求。
+    }
+  }
+  async function viewerBoundary(delta: number): Promise<number | null> {
+    if (selectedIndex === null) return null;
+    const selected = posts[selectedIndex];
+    if (viewerPageRequest) await viewerPageRequest.catch(() => {});
+    if (disposed || selectedIndex === null) return null;
+    let current = posts.findIndex(post => post.previewToken === selected.previewToken);
+    if (current >= 0 && posts[current + delta]) return current + delta;
+    await loadViewerPage(delta);
+    if (disposed || selectedIndex === null) return null;
+    current = posts.findIndex(post => post.site === selected.site && post.postId === selected.postId);
+    const next = current + delta;
+    return current >= 0 && next >= 0 && next < posts.length ? next : null;
   }
   async function stopList() {
     if (!pendingList) return;
@@ -494,7 +659,7 @@
         const settings = await invoke<Settings>('get_settings');
         if (disposed) return;
         rating = settings.rating;
-        display = settings.display;
+        display = {...settings.display, glass: settings.display.glass ?? true};
         cacheLimit = settings.cacheLimitGib;
         settingsRestored = true;
         const initialSearch = startupSearch(settings);
@@ -562,6 +727,7 @@
   async function resumeVerifiedSite() {
     if (disposed || site !== 'konachan' || !settingsReady || accountReadOpen || verificationRefreshing) return;
     verificationRefreshing = true;
+    discoveryCache.clear('konachan');
     const generation = nextIdentityCheck();
     try {
       // 新的验证文档会撤销旧隔离世界绑定；记住的账号重新认证并核对稳定ID。
@@ -578,18 +744,20 @@
     } catch { /* 钱包状态不可读仍可恢复公开浏览，账号保留显式登录入口。 */ }
     finally {
       verificationRefreshing = false;
-      if (!disposed && site === 'konachan' && !accountReadOpen) void load(true);
+      if (!disposed && site === 'konachan' && !accountReadOpen && !bookmarksOpen) void load(true);
     }
   }
   async function clearPreviews() {
-    if (!isDesktop() || clearingPreviews) return;
+    if (!isDesktop() || clearingPreviews || navigationBusy) return;
     clearingPreviews = true;
+    discoveryCache.clear();
     cacheError = '';
     ++generation;
     posts = [];
+    loadedView = null;
     try { await invoke('clear_preview_cache'); }
     catch { if (!disposed) cacheError = text.clearPreviewsFailed; }
-    finally { if (!disposed) { clearingPreviews = false; void readCacheStatus(); await load(true); } }
+    finally { if (!disposed) { clearingPreviews = false; void readCacheStatus(); if (!bookmarksOpen) await load(true); } }
   }
   async function saveCacheLimit(event: SubmitEvent) {
     event.preventDefault();
@@ -644,6 +812,7 @@
     void load(true);
   }
   function siteChanged() {
+    if (bookmarksOpen) bookmarkSite = site;
     uploader = null; uploaderProfile = null;
     if ((connection === 'api' && !siteCapability(site).api)
       || (connection === 'webpage' && !siteCapability(site).webpage)) connection = 'auto';
@@ -653,7 +822,7 @@
     restoreDimensions({}); restoreAspect(null); restoreDates(null);
     // 换站点回到其最新列表；不把 yande.re 的已验证搜索能力套给其他站。
     searchInput = ''; query = { tags: [], excludedTags: [] }; searchError = ''; direction = 'desc'; sort = 'latest';
-    void load(true);
+    if (!bookmarksOpen) void load(true);
   }
   function applyImageTag(selectedSite: Site, tag: string) {
     if (clearingPreviews || !settingsReady) return;
@@ -719,6 +888,7 @@
     if (!bookmarkTag || tagAlreadySaved || !query.tags.includes(bookmarkTag)) return;
     const spec = tagBookmarkSpec(site, bookmarkTag);
     const name = tagBookmarkName(site, bookmarkTag);
+    bookmarkPopup?.hidePopover();
     clearTimeout(bookmarkFeedbackTimer);
     directSaveFeedback = true;
     await changeSaved({ kind: 'create', name, spec });
@@ -791,7 +961,16 @@
     const alternative = legacyRankingAlternative(currentSearch());
     if (alternative) applySearch(alternative);
   }
-  $effect(() => { document.documentElement.dataset.theme = display.theme; });
+  $effect(() => {
+    const theme = display.theme;
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.titlebar = customTitlebar ? 'custom' : 'system';
+    if (customTitlebar) void invoke<{title: string}>('set_window_theme', {theme})
+      .then(result => { if (!disposed && typeof result?.title === 'string') windowTitle = result.title; })
+      .catch(() => { /* 原生按钮保持可用；外观失败不阻断业务或关闭窗口。 */ });
+  });
+  $effect(() => { if (accountReadOpen) discoveryCache.clear(); });
+  $effect(() => { document.documentElement.dataset.glass = display.glass ? 'on' : 'off'; });
   onMount(() => {
     void initialize();
     return onSiteApiReady(() => { void resumeVerifiedSite(); });
@@ -800,6 +979,28 @@
 </script>
 
 <svelte:window onkeydown={navigationKey} onpointerdown={dismissLibrary} onresize={() => { positionFilters(); positionLibrary(); }} />
+
+{#snippet browsingTools()}
+  <div class="header-tools">
+    <nav class="browse-navigation" aria-label="浏览导航"><button data-action="navigate-back" title="Alt+←" disabled={!backStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('back')} aria-label={text.back}><Icon name="back" /></button><button data-action="navigate-forward" title="Alt+→" disabled={!forwardStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('forward')} aria-label={text.forward}><Icon name="forward" /></button></nav>
+    <TagSearch ontypes={rememberTagTypes} bind:this={tagSearch} bind:value={searchInput} {site} {mode} {connection} disabled={!settingsReady || navigationBusy || clearingPreviews || !siteCapability(site).browsing || !isDesktop()} onsearch={search} />
+    <div class="header-actions">
+    <button class="circle-button" aria-label={text.help} onclick={openHelp} title={text.help}><Icon name="help" /></button>
+    <button class="circle-button" data-action="settings" aria-label={text.settings} title={text.settings} onclick={openSettings}><Icon name="settings" /></button>
+    <button class="circle-button account-button" aria-label={text.accountMenu} title={text.accountMenu} data-action="account-collections" disabled={!isDesktop()} onclick={() => { accountReadOpen = true; }}><Icon name="account" /></button>
+    <button class="circle-button" aria-label={text.downloads} title={supportsDesktopAction('get_download_tasks') ? text.downloads : text.desktopActionPending} data-action="downloads" disabled={!isDesktop() || !supportsDesktopAction('get_download_tasks')} onclick={() => { downloadsOpen = true; }}><Icon name="download" /></button>
+    </div>
+  </div>
+{/snippet}
+
+{#if customTitlebar}
+  <header class="app-titlebar">
+    <div class="app-titlebar-content">
+      <div class="titlebar-brand" title={windowTitle}><img src={brandTile} alt="" draggable="false" /><span>{windowTitle}</span></div>
+      {#if !initializationError && !startupRecovery}{@render browsingTools()}{/if}
+    </div>
+  </header>
+{/if}
 
 {#if initializationError}
   <main class="startup-recovery" data-status="initialization-error">
@@ -815,32 +1016,33 @@
   </main>
   {#if snapshotsOpen}<DatabaseSnapshots recoveryOnly onclose={()=>{snapshotsOpen=false;}} />{/if}
 {:else}
+{#if !customTitlebar}
 <header class="app-header">
   <div class="brand"><img src={brandTile} alt="" class="brand-icon" /><h1>animewallpapers</h1></div>
-  <div class="header-tools">
-    <nav class="browse-navigation" aria-label="浏览导航"><button data-action="navigate-back" title="Alt+←" disabled={!backStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('back')}>← {text.back}</button><button data-action="navigate-forward" title="Alt+→" disabled={!forwardStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('forward')}>{text.forward} →</button></nav>
-    <TagSearch ontypes={rememberTagTypes} bind:this={tagSearch} bind:value={searchInput} {site} {mode} {connection} disabled={!settingsReady || clearingPreviews || !siteCapability(site).browsing || !isDesktop()} onsearch={search} />
-    <button class="circle-button" aria-label={text.help} onclick={openHelp}>?</button>
-    <button class="circle-button" data-action="settings" aria-label={text.settings} title={text.settings} onclick={openSettings}>⚙</button>
-    <button class="circle-button account-button" aria-label={text.accountMenu} title={text.accountMenu} data-action="account-collections" disabled={!isDesktop()} onclick={() => { accountReadOpen = true; }}><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></button>
-    <button class="circle-button" aria-label={text.downloads} title={supportsDesktopAction('get_download_tasks') ? text.downloads : text.desktopActionPending} data-action="downloads" disabled={!isDesktop() || !supportsDesktopAction('get_download_tasks')} onclick={() => { downloadsOpen = true; }}>↓</button>
-  </div>
+  {@render browsingTools()}
 </header>
+{/if}
 <main>
   <section class="browse-heading" aria-label="发现入口">
     <div class="home-entries">
-    <label>{text.site}<select data-setting="site" bind:value={site} disabled={!settingsReady || clearingPreviews} onchange={siteChanged}><option value="yandere">Yande.re</option><option value="konachan" disabled={!siteCapability('konachan').browsing}>{siteCapability('konachan').browsing ? 'Konachan' : 'Konachan · 暂不可用'}</option></select></label>
+    <label>{text.site}<select data-setting="site" bind:value={site} disabled={!settingsReady || navigationBusy || clearingPreviews} onchange={siteChanged}><option value="yandere">Yande.re</option><option value="konachan" disabled={!siteCapability('konachan').browsing}>{siteCapability('konachan').browsing ? 'Konachan' : 'Konachan · 暂不可用'}</option></select></label>
 
 
       {#if siteCapability(site).browsing}
-        <button class="home-entry" class:active={popular} aria-pressed={popular} data-action="popular" disabled={!siteCapability(site).query.ranking || !isDesktop() || !settingsReady || clearingPreviews} onclick={() => openDiscovery('popular')}>{text.popular}</button>
-        <button class="home-entry" class:active={!popular} aria-pressed={!popular} data-action="latest" disabled={!settingsReady || clearingPreviews} onclick={() => openDiscovery('latest')}>{text.newest}</button>
+        <button class="home-entry" class:active={!bookmarksOpen && popular} aria-pressed={!bookmarksOpen && popular} data-action="popular" disabled={!siteCapability(site).query.ranking || !isDesktop() || !settingsReady || clearingPreviews || navigationBusy} onclick={() => openDiscovery('popular')}><Icon name="popular" size={18} />{text.popular}</button>
+        <button class="home-entry" class:active={!bookmarksOpen && !popular} aria-pressed={!bookmarksOpen && !popular} data-action="latest" disabled={!settingsReady || clearingPreviews || navigationBusy} onclick={() => openDiscovery('latest')}><Icon name="latest" size={18} />{text.newest}</button>
       {:else}
         {#each profile.entries as entry}<span title={text.discoveryPending}><button class="home-entry" disabled>{entry}<small>{text.pending}</small></button></span>{/each}
       {/if}
+      <button class="home-entry" class:active={bookmarksOpen} aria-pressed={bookmarksOpen} data-action="saved-tags" disabled={!isDesktop() || !settingsReady || loading || navigationBusy || clearingPreviews} onclick={openBookmarks}><Icon name="bookmark" size={18} />{text.savedSearches}</button>
     </div>
     <div class="browse-actions">
-    <button data-action="refresh-list" title={activeConnection && fallbackReason ? `${text.activeConnection}：${text[activeConnection]} · ${text.fallback}` : text.refresh} onclick={() => load(false, document.activeElement)} disabled={loading || !settingsReady || clearingPreviews}>{loading ? text.loading : sort === 'random' ? text.randomBatch : text.refresh}</button>
+    {#if !bookmarksOpen}
+    {#if query.tags.length}
+      <button bind:this={bookmarkButton} data-action={query.tags.length === 1 ? 'create-saved' : 'choose-bookmark'} popovertarget={query.tags.length > 1 ? 'bookmark-popup' : undefined} title={searchDraftChanged ? text.bookmarkApplyFirst : text.bookmarkSaveHint} disabled={!isDesktop() || !settingsReady || !savedSearchesConfirmed || savedSearchesBusy || loading || navigationBusy || clearingPreviews || searchDraftChanged || !!error || savedSearches.length >= 20 || query.tags.length === 1 && tagAlreadySaved} onclick={() => { if (query.tags.length === 1) void saveCurrentBookmark(); }}>☆ {query.tags.length === 1 && tagAlreadySaved ? text.tagBookmarked : text.saveCurrentSearch}</button>
+    {/if}
+    {#if directSaveFeedback && savedNotice && !savedWriteError}<span class="bookmark-feedback" role="status">{text.bookmarkSaved}</span>{/if}
+    <button data-action="refresh-list" title={activeConnection && fallbackReason ? `${text.activeConnection}：${text[activeConnection]} · ${text.fallback}` : text.refresh} onclick={refreshList} disabled={loading || !settingsReady || clearingPreviews || navigationBusy}><Icon name="refresh" size={18} />{loading ? text.loading : sort === 'random' ? text.randomBatch : text.refresh}</button>
     {#if pendingList}<button data-action="stop-list" onclick={stopList}>{text.stopList}</button>{/if}
     <div class="browse-refinements">
     <label>{text.contentRating}<select data-setting="rating" bind:value={rating} disabled={!settingsReady || savingRating || clearingPreviews} onchange={ratingChanged}>{#each ratingOptions as value}<option value={value}>{text[value]}</option>{/each}</select></label>
@@ -849,15 +1051,16 @@
         {#if discovery.kind === 'recent'}<option value="recent" disabled>{text.popularRecent}</option>{/if}<option value="day">{text.popularDay}</option><option value="week">{text.popularWeek}</option><option value="month">{text.popularMonth}</option><option value="year">{text.popularYear}</option>
       </select></label>
     {/if}
-    <button bind:this={filterButton} popovertarget="browse-filters" data-action="open-filters">{text.advancedFilters}{appliedFilters.length ? ` · ${appliedFilters.length}` : ''}{searchDraftChanged ? ' *' : ''}</button>
+    <button bind:this={filterButton} popovertarget="browse-filters" data-action="open-filters"><Icon name="filter" size={18} />{text.advancedFilters}{appliedFilters.length ? ` · ${appliedFilters.length}` : ''}{searchDraftChanged ? ' *' : ''}</button>
     </div>
-    <button bind:this={libraryButton} popovertarget="library-popup" data-action="library-menu">{text.localLibrary}</button>
+    {/if}
+    <button bind:this={libraryButton} popovertarget="library-popup" data-action="library-menu"><Icon name="library" size={18} />{text.localLibrary}</button>
     </div>
   </section>
-  {#if directSaveFeedback && savedWriteError}<p class="error" role="alert">{savedWriteError} {text.savedWriteUnconfirmed}</p>{/if}
-  {#if visibleBookmarks.length || query.tags.length || bookmarkManaging || savedSearchesError || savedWriteError}
-  <section bind:this={bookmarkPanel} class="tag-bookmark-bar" class:managing={bookmarkManaging} aria-label={text.savedSearches}>
-    {#if query.tags.length}
+  {#if navigationError}<p class="error" role="alert">{navigationError}</p>{/if}
+  {#if searchError}<p role="alert" class="error">{searchError}</p>{/if}
+  {#if !bookmarksOpen && directSaveFeedback && savedWriteError}<p class="error" role="alert">{savedWriteError} {text.savedWriteUnconfirmed}</p><button onclick={readSavedSearches} disabled={savedSearchesBusy}>{text.refresh}</button>{/if}
+  <div bind:this={bookmarkPopup} id="bookmark-popup" popover="auto" class="bookmark-popup" aria-label={text.saveCurrentSearch} onbeforetoggle={() => positionPopup(bookmarkButton, bookmarkPopup, 360)}>
     <div class="bookmark-control">
     <label class="bookmark-tag-choice">{text.tagToBookmark}<select data-setting="bookmark-tag" value={bookmarkTag} disabled={!query.tags.length || searchDraftChanged || savedSearchesBusy} onchange={event => { bookmarkTagDraft = event.currentTarget.value; }}>
       {#if !query.tags.length}<option value="">{text.bookmarkNoTag}</option>{/if}
@@ -865,23 +1068,26 @@
     </select></label>
     <span title={searchDraftChanged ? text.bookmarkApplyFirst : text.bookmarkSaveHint}><button class="bookmark-save" data-action="create-saved" disabled={!isDesktop() || !settingsReady || !savedSearchesConfirmed || savedSearchesBusy || loading || clearingPreviews || searchDraftChanged || !!error || savedSearches.length >= 20 || !bookmarkTag || tagAlreadySaved} onclick={saveCurrentBookmark}>☆ {tagAlreadySaved ? text.tagBookmarked : text.saveCurrentSearch}</button></span>
     </div>
-    {/if}
-    {#if directSaveFeedback && savedNotice && !savedWriteError}<span class="bookmark-feedback" role="status">{text.bookmarkSaved}</span>{/if}
-    {#if visibleBookmarks.length || bookmarkManaging || savedSearchesError || savedWriteError}
+  </div>
+  {#if bookmarksOpen}
+  <section bind:this={bookmarkPanel} class="saved-tags-page" class:managing={bookmarkManaging} aria-label={text.savedSearches} tabindex="-1" data-status="saved-tags-page">
+    <div class="panel-heading"><h2>{text.savedSearches}</h2>
     <button data-action="manage-saved" aria-pressed={bookmarkManaging} disabled={!isDesktop() || savedSearchesBusy} onclick={() => { bookmarkManaging = !bookmarkManaging; editingBookmark = null; selectedBookmarks = []; }}>{bookmarkManaging ? text.finishBookmarkManagement : text.manageSavedSearches}</button>
-    {/if}
+    <button data-action="reload-saved" disabled={savedSearchesBusy} onclick={readSavedSearches}>{text.refresh}</button></div>
+    <p class="notice">{text.savedTagsHint}</p>
+    {#if !visibleBookmarks.length && savedSearchesConfirmed && !savedSearchesBusy}<p data-status="saved-tags-empty">{text.savedTagsEmpty}</p>{/if}
     {#if bookmarkManaging}<div class="bookmark-batch">
       <label><input type="checkbox" data-action="select-all-bookmarks" checked={visibleBookmarks.length > 0 && selectedBookmarks.length === visibleBookmarks.length} disabled={!savedSearchesConfirmed || savedSearchesBusy || !visibleBookmarks.length} onchange={event => { selectedBookmarks = event.currentTarget.checked ? visibleBookmarks.map(entry => String(entry.item.id)) : []; }} />{text.selectAllBookmarks}</label>
       <button data-action="delete-selected-bookmarks" disabled={!savedSearchesConfirmed || savedSearchesBusy || !selectedBookmarkIds.length} onclick={() => changeSaved({kind:'deleteMany',ids:selectedBookmarkIds})}>{text.deleteSelectedBookmarks} · {selectedBookmarks.length}</button>
-      <button data-action="reload-saved" disabled={savedSearchesBusy} onclick={readSavedSearches}>{text.refresh}</button>
     </div>{/if}
     <div class="saved-shortcuts" role="group" aria-label={text.savedSearches}>
       {#each visibleBookmarks as entry, index (entry.item.id)}
         {@const item = entry.item}
+        {@const kind = isTagBookmark(item.spec) ? knownTagTypes[item.spec.tags?.[0] ?? ''] ?? 'unknown' : 'unknown'}
         <div class="saved-tag-card" class:managing={bookmarkManaging} class:selected={selectedBookmarks.includes(String(item.id))} data-saved-id={item.id} tabindex="-1">
           {#if bookmarkManaging}<input class="bookmark-select" type="checkbox" aria-label={`${text.selectBookmark}：${entry.label}`} checked={selectedBookmarks.includes(String(item.id))} disabled={!savedSearchesConfirmed || savedSearchesBusy} onchange={() => toggleBookmark(item.id)} />{/if}
-          <button class="saved-tag tag-colored" data-tag-type={isTagBookmark(item.spec) ? knownTagTypes[item.spec.tags?.[0] ?? ''] ?? 'unknown' : 'unknown'} data-action="apply-saved" data-saved-search={item.id} title={isTagBookmark(item.spec) ? item.spec.tags?.[0] : item.name} disabled={!savedSearchesConfirmed || !settingsReady || clearingPreviews || savedSearchesBusy} onclick={() => bookmarkManaging ? toggleBookmark(item.id) : applySaved(item)}>
-            <span>{entry.isHome ? '⌂ ' : ''}{entry.label}</span>{#if !isTagBookmark(item.spec)}<small>{text.legacyBookmark} · {siteProfiles[item.spec.site].name}</small>{/if}
+          <button class="saved-tag viewer-tag-tile tag-colored" data-tag-type={kind} data-action="apply-saved" data-saved-search={item.id} title={isTagBookmark(item.spec) ? item.spec.tags?.[0] : item.name} disabled={!savedSearchesConfirmed || !settingsReady || clearingPreviews || savedSearchesBusy || navigationBusy} onclick={() => bookmarkManaging ? toggleBookmark(item.id) : applySaved(item)}>
+            <span class="viewer-tag-name">{entry.isHome ? '⌂ ' : ''}{entry.label.replaceAll('_', ' ')}</span><span class="viewer-tag-kind">{isTagBookmark(item.spec) ? tagKindLabel(kind) : `${text.legacyBookmark} · ${siteProfiles[item.spec.site].name}`}</span>
           </button>
           {#if bookmarkManaging}<div class="bookmark-icons">
             <button data-action="edit-saved" aria-label={`${text.editBookmark}：${entry.label}`} title={text.editBookmark} disabled={savedSearchesBusy} onclick={() => editBookmark(item)}>✎</button>
@@ -956,6 +1162,7 @@
     </section>
   {/if}
   </div>
+  {#if !bookmarksOpen}
   {#if popular}
 
     {#if isElectron() && legacyPopular}
@@ -982,20 +1189,22 @@
     </div>
   {/if}
   {#if appendFailed}<button data-action="retry-next-page" disabled={loading} onclick={retryAppend}>{text.retryReopen}</button>{/if}
-  {#if error}<p role="alert" class="error" data-status="list-error" tabindex="-1">{error}</p>{/if}
-  {#if error && site === 'konachan' && isElectron() && supportsDesktopAction('prepare_site_api')}
-    <KonachanAccess titleId="konachan-list-access-title" onready={() => { void resumeVerifiedSite(); }} />
+  {#if error}
+    <div class="list-error-row">
+      <p role="alert" class="error" data-status="list-error" tabindex="-1">{error}</p>
+      {#if site === 'konachan' && isElectron() && supportsDesktopAction('prepare_site_api')}
+        <KonachanAccess compact disabled={loading || clearingPreviews || navigationBusy} onready={() => { void resumeVerifiedSite(); }} />
+      {/if}
+    </div>
   {/if}
-  {#if searchError}<p role="alert" class="error">{searchError}</p>{/if}
   {#if querySaveError}<p role="alert" class="error">{querySaveError}</p>{/if}
   {#if settingsError}<p role="alert" class="error" data-status="rating-save-error">{settingsError}</p><button data-action="retry-save-rating" disabled={savingRating} onclick={() => { void saveRating(); }}>{text.settingsRetrySave}</button>{/if}
   {#if settingsNotice}<p role="status" class="notice" data-status="rating-save-readback">{settingsNotice}</p>{/if}
   {#if cacheError}<p role="alert" class="error">{cacheError}</p>{/if}
   {#if listStopped}<p class="notice" role="status" data-status="list-stopped" tabindex="-1">{text.listStopped}</p>{/if}
   {#if loginNotice}<p class="notice" role="status">{loginNotice}</p>{/if}
-  {#if navigationError}<p class="error" role="alert">{navigationError}</p>{/if}
   {#if uploader}<section class="uploader-profile" aria-label={text.uploaderProfile}><h2 title={text.uploaderProfileLimited}>{uploader}</h2><p>{text.uploader}{uploaderProfile ? ` · ID ${uploaderProfile.id}` : ''}</p>{#if isElectron()}<p class="notice">{text.uploaderWebpagePending}</p>{/if}{#if uploaderError}<p class="error" role="alert">{uploaderError}</p><button onclick={readUploader}>{text.retry}</button>{/if}<h3>{text.uploaderPosts}</h3></section>{/if}
-  <VirtualGrid bind:this={grid} {posts} {loading} resetKey={gridRevision} onnearend={loadNext} onnearstart={loadPrevious} onposition={gridPosition} showInfo={display.showInfo} density={display.density} onselect={(post) => { selectedIndex = posts.indexOf(post); }} onpreviewready={gridPreviewReady} />
+  <VirtualGrid bind:this={grid} {posts} {loading} resetKey={gridRevision} onnearend={loadNext} onnearstart={loadPrevious} onposition={gridPosition} showInfo={display.showInfo} density={display.density} onselect={(post) => { viewerOrigin = document.activeElement; selectedIndex = posts.indexOf(post); }} onpreviewready={gridPreviewReady} />
   {#if !loading && !error && duplicates > 0}<p class="notice" role="status" data-status="duplicates" tabindex="-1">{text.duplicates}：{duplicates} {text.count}{posts.length === 0 ? ` · ${text.duplicatePage}${canNext ? text.duplicateNext : ''}` : ''}</p>{/if}
   {#if !loading && !error && !listStopped && received === 0}<p data-status="empty-list" tabindex="-1">{sort === 'random' ? text.randomEmpty : text.empty}</p>{/if}
   {#if legacyPopular && !loading && !error && !listStopped}<p class="notice" data-status="popular-end">{text.popularEnd}</p>{/if}
@@ -1015,15 +1224,18 @@
       {#if pageJumpError}<span id="page-jump-error" class="error" role="alert">{pageJumpError}</span>{/if}
     </nav>
   </footer>
+  {/if}
 </main>
 
 <dialog bind:this={settingsDialog} class="settings-panel" aria-labelledby="settings-title">
-  <div class="panel-heading"><h2 id="settings-title">{text.settings}</h2><button class="circle-button" aria-label={text.close} onclick={() => settingsDialog?.close()}>×</button></div>
+  <div class="panel-heading"><h2 id="settings-title">{text.settings}</h2><button class="circle-button" aria-label={text.close} onclick={() => settingsDialog?.close()}><Icon name="close" /></button></div>
   <div class="settings-body"><section class="settings-card">
   <h3 title={text.settingsHint}>{text.displaySettings}</h3>
   <label class="checkbox-label" title={text.displayPreference}><input data-setting="show-info" type="checkbox" bind:checked={display.showInfo} disabled={!settingsReady || savingDisplay || !isDesktop()} onchange={displayChanged} />{text.showInfo}</label>
   <label>{text.theme}<select data-setting="theme" bind:value={display.theme} disabled={!settingsReady || savingDisplay || !isDesktop()} onchange={displayChanged}><option value="system">{text.systemTheme}</option><option value="light">{text.lightTheme}</option><option value="dark">{text.darkTheme}</option></select></label>
   <label>{text.density}<select data-setting="density" bind:value={display.density} disabled={!settingsReady || savingDisplay || !isDesktop()} onchange={displayChanged}><option value="compact">{text.compact}</option><option value="standard">{text.standard}</option><option value="spacious">{text.spacious}</option></select></label>
+  <label class="checkbox-label"><input data-setting="glass" type="checkbox" bind:checked={display.glass} disabled={!settingsReady || savingDisplay || !isDesktop()} onchange={displayChanged} />{text.glassEffects}</label>
+  <p class="notice">{text.glassEffectsHint}</p>
   {#if displayError}<p role="alert" class="error" data-status="display-save-error">{displayError}</p><button data-action="retry-save-display" disabled={savingDisplay} onclick={() => { void displayChanged(); }}>{text.settingsRetrySave}</button>{/if}
   {#if displayNotice}<p role="status" class="notice" data-status="display-save-readback">{displayNotice}</p>{/if}
   </section><section class="settings-card">
@@ -1041,7 +1253,7 @@
   {/if}
   {#if cacheLimitError}<p class="error" role="alert">{cacheLimitError}</p>{/if}
   {#if cacheLimitNotice}<p class="notice" role="status">{cacheLimitNotice}</p>{/if}
-  <button title={text.themeHint} data-action="clear-previews" onclick={clearPreviews} disabled={loading || !settingsReady || clearingPreviews || savingCacheLimit || !isDesktop()}>{clearingPreviews ? text.clearingPreviews : text.clearPreviews}</button>
+  <button title={text.themeHint} data-action="clear-previews" onclick={clearPreviews} disabled={loading || navigationBusy || !settingsReady || clearingPreviews || savingCacheLimit || !isDesktop()}>{clearingPreviews ? text.clearingPreviews : text.clearPreviews}</button>
   {#if cacheError}<p class="error">{cacheError}</p>{/if}
   </section>
   <section class="settings-card">
@@ -1060,7 +1272,7 @@
   </section></div>
 </dialog>
 <dialog bind:this={helpDialog} class="help-panel" aria-labelledby="help-title">
-  <div class="panel-heading"><h2 id="help-title">{text.help}</h2><button class="circle-button" aria-label={text.close} onclick={() => helpDialog?.close()}>×</button></div>
+  <div class="panel-heading"><h2 id="help-title">{text.help}</h2><button class="circle-button" aria-label={text.close} onclick={() => helpDialog?.close()}><Icon name="close" /></button></div>
   <p class="about-version" data-app-version={appInfo.version}><strong>{appInfo.name}</strong> · {appInfo.version}</p>
   <h3>{text.helpSearchTitle}</h3><p>{text.helpSearchBody}</p>
   <h3>{text.helpTagsTitle}</h3><p>{text.helpTagsBody}</p>
@@ -1084,8 +1296,8 @@
   {/if}
 
 </dialog>
-{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={siteCapability(site).query.maxTags > 0} onsearch={(tag) => applyImageTag(site, tag)} onuploader={openUploader} onindexchange={(index) => { if (loadedView) loadedView.selectedIndex = index; }} onclose={finishGridViewer} />{/if}
-{#if accountReadOpen}<AccountLogin initialSite={accountLoginSite ?? site} onclose={() => { const closedSite = accountLoginSite ?? site; accountLoginSite = null; accountReadOpen = false; if (site === 'konachan' && error) void load(true); void accountSession.notice(closedSite).then(value => { if (!disposed && site === closedSite) loginNotice = value; }).catch(() => {}); }} />{/if}
+{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={siteCapability(site).query.maxTags > 0} onsearch={(tag) => applyImageTag(site, tag)} onuploader={openUploader} onindexchange={syncViewerIndex} onboundary={viewerBoundary} hasNextPage={forwardAvailable && (pageWindow.at(-1)?.page ?? page) < MAX_PAGE} hasPreviousPage={(pageWindow[0]?.page ?? 1) > 1} onclose={finishGridViewer} />{/if}
+{#if accountReadOpen}<AccountLogin initialSite={accountLoginSite ?? site} onclose={() => { const closedSite = accountLoginSite ?? site; accountLoginSite = null; accountReadOpen = false; if (site === 'konachan' && error && !bookmarksOpen) void load(true); void accountSession.notice(closedSite).then(value => { if (!disposed && site === closedSite) loginNotice = value; }).catch(() => {}); }} />{/if}
 {#if downloadsOpen}<Downloads {mode} {connection} onclose={() => { downloadsOpen = false; }} />{/if}
 {#if snapshotsOpen}<DatabaseSnapshots onclose={()=>{snapshotsOpen=false;}} />{/if}
 {#if favoritesOpen}<LocalFavorites initialSite={site} {rating} {mode} {connection} onsearch={applyImageTag} onuploader={openUploader} onclose={() => { favoritesOpen = false; }} />{/if}

@@ -1142,11 +1142,24 @@ test('preload 不暴露通用 IPC、文件或内部图片流命令', async () =>
   assert.equal(exposed.supports('probe_session_api'), false);
   assert.equal(exposed.supports('read_preview'), false);
   assert.equal(exposed.supports('get_download_tasks'), true);
+  assert.equal(exposed.supports('set_window_theme'), false);
   for (const command of require('../desktop/worker.cjs').COMMANDS) assert.equal(exposed.supports(command), true, command);
   assert.equal(await exposed.invoke('get_settings'), 42);
   for (const command of ['open_preview', 'read_preview', 'exec', 'open_file', 'login_account', 'webpage_result', 'prepare_download_directory', 'complete_download_directory',
     'prepare_favorite_export_directory','complete_favorite_export_directory','begin_favorite_import','append_favorite_import','review_favorite_import','commit_favorite_import','cancel_favorite_import']) await assert.rejects(exposed.invoke(command));
   assert.equal(called.length, 1);
+});
+test('仅主窗口的明确启动标记启用标题栏主题桥接，系统标题栏保持原接口', () => {
+  for (const argv of [[], ['--animewallpaper-custom-titlebar'], ['--animewallpaper-recovery-window','--animewallpaper-custom-titlebar']]) {
+    let exposed;
+    vm.runInNewContext(readFileSync(resolve(__dirname,'../desktop/preload.cjs'),'utf8'), {
+      process:{argv},
+      require:()=>({contextBridge:{exposeInMainWorld:(_name,value)=>{exposed=value;}},ipcRenderer:{}}),
+    });
+    assert.equal(exposed.supports('set_window_theme'),argv.includes('--animewallpaper-custom-titlebar'));
+    assert.equal(exposed.supports('window_close'),false);
+    assert.equal(exposed.supports('launch_recovery_profile'),!argv.includes('--animewallpaper-recovery-window'));
+  }
 });
 test('下载目录来自原生选择，取消不提交；已确认目录直接保存，拒绝渲染器路径', async()=>{
   const { DownloadActions }=require('../desktop/downloads.cjs');
@@ -1299,7 +1312,7 @@ test('导入正在上传时拒绝并发，frame失效只取消临时内容、不
   active=false;release();await assert.rejects(pending,{code:'cancelled'});
   assert.deepEqual(calls,['begin_favorite_import','append_favorite_import','cancel_favorite_import']);
 });
-async function host(flags = [], { recoveryProfile = null, settingsFailure = false, workerMismatch = false, lifecycleFailure = false, profileFailure = false, profileChanged = false, cookieEncryption = 'unknown', webpageReader = null } = {}) {
+async function host(flags = [], { recoveryProfile = null, settingsFailure = false, workerMismatch = false, lifecycleFailure = false, profileFailure = false, profileChanged = false, cookieEncryption = 'unknown', webpageReader = null, systemTitlebar = false } = {}) {
   const routes = new Map(), handlers = new Map(), events = new Map(), calls = [];
   let instance, mainWindow, next = 0;
   class FakeWorker extends EventEmitter {
@@ -1326,19 +1339,24 @@ async function host(flags = [], { recoveryProfile = null, settingsFailure = fals
         setWindowOpenHandler: fn => handlers.set('popup', fn), on: (event, fn) => handlers.set(event, fn) };
     }
     isDestroyed() { return false; }
+    getTitle() { return handlers.get('options').title; }
+    setTitleBarOverlay(options) { handlers.set('overlay', options); }
     async loadURL(url) { assert.equal(url, 'app://ui/index.html'); }
   }
-  const electron = { app: { commandLine: {hasSwitch:flag=>flags.includes(flag)}, enableSandbox:()=>calls.push({command:'enableSandbox'}), setPath() {}, requestSingleInstanceLock: () => true,
-    whenReady: () => Promise.resolve(), on: (event, fn) => events.set(event, fn), quit: () => calls.push({ command: 'quit' }) },
+  const electron = { app: { commandLine: {hasSwitch:flag=>flags.includes(flag)}, enableSandbox:()=>calls.push({command:'enableSandbox'}), setName:name=>calls.push({command:'setName',name}), setDesktopName:name=>calls.push({command:'setDesktopName',name}), setPath() {}, requestSingleInstanceLock: () => true,
+    whenReady: () => { calls.push({command:'whenReady'}); return Promise.resolve(); }, on: (event, fn) => events.set(event, fn), quit: () => calls.push({ command: 'quit' }) },
     protocol: { registerSchemesAsPrivileged() {} }, session: { fromPartition: () => local },
     ipcMain: { handle: (channel, fn) => handlers.set(channel, fn), removeHandler: channel => handlers.delete(channel) },
     BrowserWindow: Window, Menu: { setApplicationMenu() {} }, safeStorage:{getSelectedStorageBackend:()=> 'kwallet6'},
+    nativeTheme: Object.assign(new EventEmitter(), {shouldUseDarkColors:false}),
     net: { fetch: async url => { calls.push({ command: 'file', url }); return new Response('asset'); } } };
   const fakeProcess = new EventEmitter();
   Object.assign(fakeProcess,{env:recoveryProfile?{ANIMEWALLPAPER_ELECTRON_RECOVERY:JSON.stringify(recoveryProfile)}:{},
-    execPath:process.execPath,connected:true,send:(value,done)=>{calls.push({command:'ready',value});done?.();}});
+    execPath:process.execPath,platform:process.platform,connected:true,send:(value,done)=>{calls.push({command:'ready',value});done?.();}});
+  if (systemTitlebar) fakeProcess.env.ANIMEWALLPAPER_SYSTEM_TITLEBAR = '1';
   vm.runInNewContext(readFileSync(resolve(__dirname, '../desktop/main.cjs'), 'utf8'), {
     require: name => name === 'electron' ? electron : name === './worker.cjs' ? { Worker: FakeWorker, trusted, COMMANDS: require('../desktop/worker.cjs').COMMANDS, verifyIdentity: require('../desktop/worker.cjs').verifyIdentity }
+      : name === './titlebar.cjs' ? require('../desktop/titlebar.cjs')
       : name === './window-state.cjs' ? {prepareWindowState:()=>({options:{width:1358,height:764},attach(){}})}
       : name === './downloads.cjs' ? require('../desktop/downloads.cjs')
       : name === './favorites.cjs' ? require('../desktop/favorites.cjs')
@@ -1363,7 +1381,7 @@ async function host(flags = [], { recoveryProfile = null, settingsFailure = fals
         if(lifecycleFailure)throw new Error('unsafe_session_state_directory');
         return {blocked:()=>false,expected:()=>undefined,revoke:async()=>{},cleaned:async()=>{}};
       }}}
-      : name === './layout.cjs' ? {loadLayout:root=>({packaged:false,manifest:{version:'1.0.3'},workerSha:'a'.repeat(64),workerBytes:1000,worker:join(root,'.tools/target/release/desktop-worker'),ui:join(root,'.tools/electron-ui')})}
+      : name === './layout.cjs' ? {loadLayout:root=>({packaged:false,manifest:{version:'1.0.3'},workerSha:'a'.repeat(64),workerBytes:1000,worker:join(root,'.tools/target/release/desktop-worker'),ui:join(root,'.tools/electron-ui'),icon:join(root,'.tools/electron-ui/assets/brand-tile-fixture.png')})}
       : name === './webpages.cjs' ? {validClearRequest:require('../desktop/webpages.cjs').validClearRequest,WebpageRoles: class extends require('../desktop/webpages.cjs').WebpageRoles {
         read(request) { return webpageReader ? webpageReader(request) : super.read(request); }
       }}
@@ -1374,6 +1392,39 @@ async function host(flags = [], { recoveryProfile = null, settingsFailure = fals
   await new Promise(resolve => setImmediate(resolve));
   return { routes, handlers, calls, events, worker: instance, window: mainWindow, process:fakeProcess };
 }
+test('一体化标题栏只接受可信主frame的主题枚举，原生按钮与系统标题栏回退均保留', async () => {
+  const state = await host();
+  const invoke = state.handlers.get('desktop:invoke');
+  const event = {sender:state.window.webContents,senderFrame:state.window.webContents.mainFrame};
+  assert.equal(state.handlers.get('options').titleBarStyle, 'hidden');
+  assert.equal(state.handlers.get('options').titleBarOverlay.height, 48);
+  assert.ok(Array.from(state.handlers.get('options').webPreferences.additionalArguments).includes('--animewallpaper-custom-titlebar'));
+  assert.equal((await invoke(event,'set_window_theme',{theme:'dark'})).result.title, state.handlers.get('options').title);
+  assert.equal(state.handlers.get('overlay').symbolColor, '#e1eaf5');
+  assert.equal((await invoke({sender:{},senderFrame:{}},'set_window_theme',{theme:'light'})).error.code, 'access_denied');
+  for (const args of [null,{},[],{theme:'other'},{theme:'dark',color:'red'},{theme:'light',action:'close'}])
+    assert.equal((await invoke(event,'set_window_theme',args)).error.code,'invalid_input');
+  assert.equal(state.calls.some(call=>call.command==='set_window_theme'),false);
+  const fallback = await host([], {systemTitlebar:true});
+  assert.equal(fallback.handlers.get('options').titleBarStyle, undefined);
+  assert.equal(fallback.handlers.get('options').titleBarOverlay, undefined);
+  assert.equal(Array.from(fallback.handlers.get('options').webPreferences.additionalArguments).includes('--animewallpaper-custom-titlebar'),false);
+  const recovered = await host([], {recoveryProfile:{id:'recovered-1-2'}});
+  const response = await recovered.handlers.get('desktop:invoke')({sender:recovered.window.webContents,senderFrame:recovered.window.webContents.mainFrame},'set_window_theme',{theme:'light'});
+  assert.match(response.result.title,/恢复副本 recovered-1-2$/);
+});
+test('标题栏跟随系统色彩时更新，显式主题不被系统切换覆盖，关闭后移除监听', () => {
+  const {overlayStyle,attachTitlebar}=require('../desktop/titlebar.cjs');
+  const nativeTheme=Object.assign(new EventEmitter(),{shouldUseDarkColors:false});
+  const window=Object.assign(new EventEmitter(),{isDestroyed:()=>false,getTitle:()=> 'title',setTitleBarOverlay:options=>{window.overlay=options;}});
+  const setTheme=attachTitlebar(window,nativeTheme);
+  setTheme({theme:'system'});assert.equal(window.overlay.symbolColor,'#203345');
+  nativeTheme.shouldUseDarkColors=true;nativeTheme.emit('updated');assert.equal(window.overlay.symbolColor,'#e1eaf5');
+  setTheme({theme:'light'});nativeTheme.emit('updated');assert.equal(window.overlay.symbolColor,'#203345');
+  assert.equal(window.overlay.color,'#00000000');
+  assert.equal(overlayStyle('dark',false).height,48);
+  window.emit('closed');assert.equal(nativeTheme.listenerCount('updated'),0);
+});
 test('普通IPC的钱包恢复经账号代次协调，重复或附带身份的请求在worker前拒绝',async()=>{
   const state=await host();
   const invoke=state.handlers.get('desktop:invoke');
@@ -1399,7 +1450,8 @@ test('恢复宿主先核对业务启动才显示同一界面和确认就绪，�
   assert.equal(state.calls.find(c=>c.command==='workerOptions').options.recoveryProfile.id,profile.id);
   assert.equal(state.handlers.get('options').title,`animewallpapers 1.0.3 · 恢复副本 ${profile.id}`);
   assert.equal(state.handlers.get('options').webPreferences.sandbox,true);
-  assert.deepEqual(Array.from(state.handlers.get('options').webPreferences.additionalArguments),['--animewallpaper-recovery-window']);
+  assert.deepEqual(Array.from(state.handlers.get('options').webPreferences.additionalArguments),
+    ['--animewallpaper-recovery-window', ...(process.platform === 'linux' ? ['--animewallpaper-custom-titlebar'] : [])]);
   const ready=state.calls.find(c=>c.command==='ready');assert.equal(ready.value.id,profile.id);
   const event={sender:state.window.webContents,senderFrame:state.window.webContents.mainFrame};
   assert.equal((await state.handlers.get('desktop:invoke')(event,'launch_recovery_profile',{expected:profile})).error.code,'recovery_profile_platform');
@@ -1486,6 +1538,12 @@ test('普通宿主拒绝双站业务HTML、网页身份及控件写入，仅转�
 test('Electron 资源协议按需拉取、限制并发、传播取消且拒绝任意路径', async () => {
   const { routes, handlers, calls, worker } = await host();
   assert.ok(calls.some(c=>c.command==='enableSandbox'));
+  assert.equal(calls.find(c=>c.command==='setName').name,'animewallpapers');
+  if (process.platform === 'linux') {
+    assert.equal(calls.find(c=>c.command==='setDesktopName').name,'animewallpapers.desktop');
+    assert.ok(calls.findIndex(c=>c.command==='setDesktopName') < calls.findIndex(c=>c.command==='whenReady'));
+  }
+  assert.match(handlers.get('options').icon,/electron-ui\/assets\/brand-tile-fixture\.png$/);
   for (const flag of ['no-sandbox','remote-debugging-port','remote-debugging-pipe','inspect']) await assert.rejects(host([flag]), /unsafe_runtime_switches/);
   assert.equal(handlers.get('options').webPreferences.sandbox, true);
   assert.equal(handlers.get('options').webPreferences.contextIsolation, true);
@@ -1778,7 +1836,7 @@ test('原主界面的启动参数、设置／书签／收藏／历史与返回�
   const bookmarks = await call('change_saved_search', {action:{kind:'create',name:'原界面书签',spec}});
   await call('change_saved_search', {action:{kind:'setHome',id:bookmarks[0].id}});
   assert.equal((await call('get_saved_searches'))[0].isHome, true);
-  await call('save_display', {display:{showInfo:false,theme:'dark',density:'compact'}});
+  await call('save_display', {display:{showInfo:false,glass:false,theme:'dark',density:'compact'}});
   assert.equal((await call('get_settings')).display.theme, 'dark');
   const history = await call('checkpoint_navigation', {tokens:page.posts.map(p=>p.previewToken),keep:[]});
   assert.equal(await call('add_local_favorite', {token:post.previewToken}), true);
@@ -1798,7 +1856,9 @@ test('原主界面的启动参数、设置／书签／收藏／历史与返回�
   assert.equal((await call('get_favorite_export_directory')).canChoose, true);
   assert.equal((await call('export_local_favorites')).count, 1);
   await call('list_posts', {spec,mode:'offline',generation:4});
-  const restored = await call('restore_navigation', {id:history,generation:5});
+  const cached = await call('restore_navigation', {id:history,generation:5,preserve:true});
+  const restored = await call('restore_navigation', {id:history,generation:6});
+  assert.notEqual(cached[0].previewToken,restored[0].previewToken);
   assert.equal(restored[0].postId, post.postId);
   assert.notEqual(restored[0].previewToken, post.previewToken);
   await assert.rejects(call('add_local_favorite', {token:post.previewToken}), {code:'resource_denied'});
@@ -1806,6 +1866,7 @@ test('原主界面的启动参数、设置／书签／收藏／历史与返回�
   const restarted = await start(t, root);
   const settings = (await restarted.request('get_settings')).result;
   assert.equal(settings.display.theme,'dark');
+  assert.equal(settings.display.glass,false);
   assert.equal(settings.homeSearch.site,'yandere');
   assert.equal((await restarted.request('get_local_favorites',{query})).result.items.length,1);
   await restarted.stop();

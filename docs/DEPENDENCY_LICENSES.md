@@ -1,12 +1,12 @@
 # 依赖许可证声明清单
 
-证据日期：2026-11-05。原始结构化记录见 [dependency-licenses.json](dependency-licenses.json)。
+证据日期：2026-11-06。原始结构化记录见 [dependency-licenses.json](dependency-licenses.json)。
 
 Rust范围为Linux x86_64、全部特性的已解析依赖闭包（含构建／测试依赖）；npm列出锁文件全部条目，区分已安装包清单与仅锁文件声明。按原文记录，未替项目选择双重许可，不表示所有依赖都会进入运行产物。
 
 不包含系统WebKitGTK／GTK／驱动、其他目标Rust增量、完整许可全文与声明、发行许可选择或法律审视。应用Cargo清单当前未声明许可证；图标ISC只覆盖图标。完整发行审视仍待完成。
 
-复现：先运行README中的离线元数据命令，再执行 `python3 scripts/collect_licenses.py --cargo-metadata .tools/runtime/license-metadata-1.0.5.json`；输入锁摘要和包清单摘要保留。
+复现：先运行README中的离线元数据命令，再执行 `python3 scripts/collect_licenses.py --cargo-metadata .tools/runtime/appimage-1.0.6-license-metadata.json`；输入锁摘要和包清单摘要保留。
 
 ## Rust（143条）
 

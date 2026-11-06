@@ -1,0 +1,7 @@
+{
+  "version": "1.0.6",
+  "tag": "v1.0.6",
+  "publish": true,
+  "visibility": "existing-private-repository",
+  "authorization": "2026-11-06 user explicitly requested 1.0.6 AppImage, commit and push to main, and publish GitHub Release."
+}

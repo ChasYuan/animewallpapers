@@ -1,5 +1,6 @@
 const { contextBridge, ipcRenderer } = require('electron');
 const commands = new Set([
+  'set_window_theme',
   'has_saved_account_login', 'restore_account_login',
   'get_account_vote_scope', 'get_account_vote_availability', 'review_account_vote', 'confirm_account_vote', 'cancel_account_vote_review',
   'open_post_link', 'close_webpage_window', 'prepare_site_api', 'get_webpage_session_security', 'get_webpage_account_recovery',
@@ -31,6 +32,7 @@ const commands = new Set([
   'remember_download_directory', 'review_download_history', 'clear_download_history', 'cancel_download_history_review',
 ]);
 // 独立副本不递归启动其他副本；其他恢复材料仍由原界面管理。
+if (typeof process === 'undefined' || !process.argv.includes('--animewallpaper-custom-titlebar')) commands.delete('set_window_theme');
 if (typeof process !== 'undefined' && process.argv.includes('--animewallpaper-recovery-window')) commands.delete('launch_recovery_profile');
 contextBridge.exposeInMainWorld('animeDesktop', Object.freeze({
   version: 1,
