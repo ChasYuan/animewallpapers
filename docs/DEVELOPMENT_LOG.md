@@ -1435,3 +1435,9 @@ debug入口仍为`bash scripts/run-electron-trial.sh --debug`，数据身份不�
 ### 发行工具下载修正
 
 首次发行CI 42241259519的完整测试与普通worker通过，但下载appimagetool时锁摘要拒绝上游替换后的continuous附件，尚未创建Release。核对官方发行元数据后改用固定1.9.1（官方SHA256 ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0），新增1.0.6工具锁与独立缓存，runtime仍fedfad51／617aa773，旧工具锁与缓存保留。未放宽校验或修改应用源码。打包相关测试通过；新工具本地提取、150项payload、布局及实际worker通过，先行产物SHA256 11f25f1dfcc080ac84946bb64cf1c36f08124f9661e7b0f12bf7875e2fda1bd3。主线CI 42241259614全成功：Rust默认797／全特性796，各17忽略、0过滤。准备第二次发行CI，正式身份随后记录。
+
+## 1.0.6正式发行完成（2026-11-06）
+
+已按用户要求推送main并发布私有v1.0.6，tag指向68984cfd，等价源码树8d5ed22e。最终CI 42244971704／42244971399均成功，Rust默认797／全特性796，各17忽略、0过滤，离线18组、类型0错误／0警告、fmt／严格Clippy／实际worker集成通过。第二次CI遇既有缓存用例只访问资源、不等待Storage启动便删除临时目录的竞态；补等待settings回执，连续20次本地用例、fmt／Clippy和普通构建通过，最终完整CI验证通过，生产worker行为未变。
+
+9项正式附件已从CI归档取回并与Release逐项核对大小和SHA256，AppImage为124090872字节、89a7d34d8a79ebf2b05a324f8774a506a112b3563a47f07d02ad6200e19e258b；150项payload、268项构建清单所有非.tools源码输入、布局和实际worker身份再次通过。先行本机产物移到.tools保留，正式目录仅放CI附件；1.0.5附件、业务目录及桌面安装入口未改。普通GUI、钱包重启与CPU/PSS仍未新增实测。结构化身份与失败／修正经过见appimage-1.0.6-2026-11-06.json。

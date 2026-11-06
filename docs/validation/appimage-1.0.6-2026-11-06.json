@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-06",
+  "version": "1.0.6",
+  "kind": "electron-appimage-private-release",
+  "release": {
+    "id": 436694726,
+    "url": "https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.6",
+    "draft": false,
+    "target": "68984cfda736efe0d140fd44c7e4b011cd8eca40",
+    "assets": [
+      {
+        "id": 717663592,
+        "name": "animewallpapers-1.0.6-x86_64.AppImage",
+        "size": 124090872,
+        "digest": "sha256:89a7d34d8a79ebf2b05a324f8774a506a112b3563a47f07d02ad6200e19e258b"
+      },
+      {
+        "id": 717663590,
+        "name": "appimage-runtime-sources-1.0.6.tar.gz",
+        "size": 10877440,
+        "digest": "sha256:b828c3b393f43c98fb6e361e4aa70b1a44c4ba5b57b84e5358e0325d8802cbf9"
+      },
+      {
+        "id": 717663552,
+        "name": "APPLICATION_LICENSE.md",
+        "size": 1604,
+        "digest": "sha256:adf8e020c3c95994333d917488fa9a2328343f2a47feec3bad10a41f50bb69e8"
+      },
+      {
+        "id": 717663587,
+        "name": "manifest.json",
+        "size": 30033,
+        "digest": "sha256:856160af367fce329fed696aba15686bf2cd7d274077c69ba14ac0d3422df9e8"
+      },
+      {
+        "id": 717663598,
+        "name": "native-requirements.txt",
+        "size": 8178,
+        "digest": "sha256:d849f5f48b0f7bcd02162da52408ae5bb838b2e22f77148506fcc596438cd0ad"
+      },
+      {
+        "id": 717663547,
+        "name": "PRIVACY.md",
+        "size": 15581,
+        "digest": "sha256:490ceac886444a81b2cf2faa7e05866dbec0212e6299d4b8658b9a8896d2678d"
+      },
+      {
+        "id": 717663551,
+        "name": "README.md",
+        "size": 3636,
+        "digest": "sha256:b9f1592b5d9bce6be79e42913bbe397df1fbcd29270fbb24fd0d5a559898a0d6"
+      },
+      {
+        "id": 717663550,
+        "name": "SHA256SUMS",
+        "size": 706,
+        "digest": "sha256:bc1850237eba71afc0bffa574dcc1afed49397944414a7f94930ad821b757175"
+      },
+      {
+        "id": 717663546,
+        "name": "UPGRADE_RECOVERY.md",
+        "size": 2260,
+        "digest": "sha256:79d7cc077ceaadbe5e4dea291858d1116b76994da14922691a7b92b3b3685369"
+      }
+    ],
+    "artifactId": 13518746474,
+    "artifactZipSha": "0dda76125fffa25d3106aaa41b2c524e6c12834de1647c63273da1530823f464"
+  },
+  "source": {
+    "commit": "68984cfda736efe0d140fd44c7e4b011cd8eca40",
+    "tree": "8d5ed22e6486bb265863bbc42d942c425e928d6a",
+    "local_equivalent_commit": "45b9736",
+    "published_source_worktree_dirty": true,
+    "note": "CI收集许可时重写生成材料；已逐项核对发行清单中的所有非.tools源码输入与本地提交一致。"
+  },
+  "image": {
+    "file": "animewallpapers-1.0.6-x86_64.AppImage",
+    "sha256": "89a7d34d8a79ebf2b05a324f8774a506a112b3563a47f07d02ad6200e19e258b",
+    "bytes": 124090872
+  },
+  "worker": {
+    "sha256": "b42b48267e431a7c4f3a36de932cd7a45ad7cc8b1a969832b86dfcc73a392cc9",
+    "bytes": 15572160
+  },
+  "build_inputs": 268,
+  "payload_checksums": 150,
+  "ci": {
+    "checks": {
+      "run": 42244971704,
+      "result": "success"
+    },
+    "release": {
+      "run": 42244971399,
+      "result": "success"
+    },
+    "offline_groups": 18,
+    "svelte_errors": 0,
+    "svelte_warnings": 0,
+    "rust_default_pass": 797,
+    "rust_all_features_pass": 796,
+    "rust_ignored_each": 17,
+    "rust_filtered_each": 0,
+    "fmt": true,
+    "strict_clippy": true,
+    "actual_worker_javascript_tests": 197,
+    "actual_worker_python_tests": 7,
+    "controlled_synthetic_worker_tests": 2
+  },
+  "local_verification": {
+    "release_assets_size_and_sha256": 9,
+    "artifact_zip_sha256": "0dda76125fffa25d3106aaa41b2c524e6c12834de1647c63273da1530823f464",
+    "sha256sums": true,
+    "extracted_payload_files": 150,
+    "layout": true,
+    "actual_worker_identity": true,
+    "source_inputs": true
+  },
+  "recovery": {
+    "schema_before": 21,
+    "schema_after": 22,
+    "backup_required_before_first_launch": true,
+    "rollback": "关闭新版、另存当前数据，恢复升级前完整备份后运行1.0.5；旧worker不能直接读schema22。",
+    "prior_release_preserved": "v1.0.5",
+    "business_data_modified_by_delivery": false
+  },
+  "attempts": [
+    {
+      "run": 42241259519,
+      "result": "failed",
+      "reason": "上游continuous工具附件被替换；摘要校验阻止使用。改锁官方固定1.9.1，不放宽校验。"
+    },
+    {
+      "run": 42243473384,
+      "result": "failed",
+      "reason": "缓存测试临时目录删除与后台存储初始化竞争。用例等待settings回执后继续，连续20次通过；仅测试改动。"
+    },
+    {
+      "run": 42244971399,
+      "result": "success"
+    }
+  ],
+  "limits": [
+    "普通GUI、KDE原生标题栏／菜单／图标、真实钱包重启与CPU/PSS未新增实测。",
+    "完整CI与提取身份核验不代替真实源站、实际renderer沙箱和普通GUI验收。",
+    "未修改现有仓库私有可见性，未覆盖旧Release或业务数据。"
+  ]
+}
