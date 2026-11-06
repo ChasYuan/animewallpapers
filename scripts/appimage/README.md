@@ -8,6 +8,6 @@
 
 `electron-runtime.json` 锁定官方 Electron43.8.6 档案，`electron_runtime.py` 核对完整文件集、摘要与模式并设置加密 Cookie fuse。`electron-launch` 仅禁用不可随 AppImage 提供的 setuid helper，保留 Chromium 用户命名空间和 renderer 沙箱，不使用 `--no-sandbox`。
 
-`toolchain-1.0.4.json` 锁定 appimagetool、type2-runtime 与对应源码摘要；不复制宿主共享库进包。许可材料由 `package_materials.py` 有界读取，当前无 MPL／本地补丁依赖；新增此类依赖须提供匹配源码，不复用旧 Tauri 材料。
+`toolchain-1.0.6.json` 锁定固定版本appimagetool 1.9.1（不使用可变continuous工具地址）、type2-runtime 与对应源码摘要；不复制宿主共享库进包。许可材料由 `package_materials.py` 有界读取，当前无 MPL／本地补丁依赖；新增此类依赖须提供匹配源码，不复用旧 Tauri 材料。
 
 当前发布身份和实机限制见 [STATUS](../../STATUS.md)，命令及检查见[开发指南](../../docs/DEVELOPMENT.md)。1.0.5已发布，1.0.4附件仍保留；已发布附件保持冻结；旧构建方法通过 Git 历史追溯。

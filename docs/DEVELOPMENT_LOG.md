@@ -1431,3 +1431,7 @@ debug入口仍为`bash scripts/run-electron-trial.sh --debug`，数据身份不�
 用户明确要求AppImage、提交推送主线和Release。新增仅main与发布请求文件触发的1.0.6发行流程，复用已固定SHA的Actions、完整离线与Rust回归、普通worker和附件服务端摘要核验；草稿上传核对后发布，拒绝覆盖旧tag／Release。源站及宿主账号数据未触碰。
 
 本地完整离线18组重新通过（实际普通Release worker），依赖来源证明使用既有TUF信任缓存重新密码学校验并绑定1.0.6锁文件，许可材料重新生成。首次打包因旧许可锁摘要被拒，修正材料后通过。先行本地AppImage为124185080字节、SHA256 a3056810aa2725e972f092f02e387ada77f4f0b488f37165e82523719abc0268，150项payload、提取／布局／实际worker核验通过；正式附件以发行CI和后续记录为准。schema21→22升级及备份回退说明已补齐；新普通GUI与CPU／PSS仍未验。
+
+### 发行工具下载修正
+
+首次发行CI 42241259519的完整测试与普通worker通过，但下载appimagetool时锁摘要拒绝上游替换后的continuous附件，尚未创建Release。核对官方发行元数据后改用固定1.9.1（官方SHA256 ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0），新增1.0.6工具锁与独立缓存，runtime仍fedfad51／617aa773，旧工具锁与缓存保留。未放宽校验或修改应用源码。打包相关测试通过；新工具本地提取、150项payload、布局及实际worker通过，先行产物SHA256 11f25f1dfcc080ac84946bb64cf1c36f08124f9661e7b0f12bf7875e2fda1bd3。主线CI 42241259614全成功：Rust默认797／全特性796，各17忽略、0过滤。准备第二次发行CI，正式身份随后记录。
