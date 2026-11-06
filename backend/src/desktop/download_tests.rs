@@ -601,6 +601,8 @@ async fn both_site_cache_reopen_and_clear_use_original_resource_pipeline_without
     fs::create_dir(&root).unwrap();
     let mut worker = worker(&root);
     let directory = root.join("preview-cache");
+    // 本用例只访问资源层，先等待存储初始化，避免后台迁移与最后的目录删除竞争。
+    worker.storage.settings().await.unwrap();
     worker
         .resources
         .enable_disk_cache(directory.clone(), 1)
