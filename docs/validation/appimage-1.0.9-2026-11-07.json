@@ -1,0 +1,83 @@
+{
+  "version": "1.0.9",
+  "date": "2026-11-07",
+  "release": "https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.9",
+  "source": {
+    "remote": "9f528fdc05404f2f50a8cfa40e1b327b6d258b72",
+    "local": "6dfdecc",
+    "tree": "988d09f2449b7e08c8774fed4121b927ace1f1df",
+    "pull_request": 10
+  },
+  "runs": {
+    "pull_request": 42373506056,
+    "main": 42374236975,
+    "publish": 42374237099
+  },
+  "asset_count": 9,
+  "assets": [
+    {
+      "name": "animewallpapers-1.0.9-x86_64.AppImage",
+      "size": 124078584,
+      "digest": "sha256:5428288128cc63293d9af363450681f6dba834974543f1712b993ed330b0c446"
+    },
+    {
+      "name": "appimage-runtime-sources-1.0.9.tar.gz",
+      "size": 10877435,
+      "digest": "sha256:b8070d53a77675cd83f5874d50f9e4961559d2dfe0252804e0ebb5398b9735a7"
+    },
+    {
+      "name": "APPLICATION_LICENSE.md",
+      "size": 1604,
+      "digest": "sha256:adf8e020c3c95994333d917488fa9a2328343f2a47feec3bad10a41f50bb69e8"
+    },
+    {
+      "name": "manifest.json",
+      "size": 29926,
+      "digest": "sha256:c3684d759e6b727ac20024f1bccb28a221f4ba08ad4a3d31ba87f529aefb9105"
+    },
+    {
+      "name": "native-requirements.txt",
+      "size": 8178,
+      "digest": "sha256:cbf73ae62349d59fbf3535c5782e56b1be0da4868476af486d338a7af2d6dc81"
+    },
+    {
+      "name": "PRIVACY.md",
+      "size": 15581,
+      "digest": "sha256:490ceac886444a81b2cf2faa7e05866dbec0212e6299d4b8658b9a8896d2678d"
+    },
+    {
+      "name": "README.md",
+      "size": 1621,
+      "digest": "sha256:03b89ed05bfa3cfda673509593f1273bb29e0041b586ea215233b5d691ec44b5"
+    },
+    {
+      "name": "SHA256SUMS",
+      "size": 706,
+      "digest": "sha256:2443bbc7db55c91bbcd4d5eef01681c1f8279292112adfe861a31896906cc7de"
+    },
+    {
+      "name": "UPGRADE_RECOVERY.md",
+      "size": 3897,
+      "digest": "sha256:ee0af8edce1c1be4532233dade8965354ba2b2207a0f5644408d4d613d77e123"
+    }
+  ],
+  "artifact_zip_sha256": "c488801f6b5793bbe413aac84b31c4178940ce1200f8af66a762f6dc2f3dc21f",
+  "packaged_worker": {
+    "sha256": "4809b71ccce64013e58008e3f4a8f43b007ac194591fb3c86bdb17887eb0d170",
+    "bytes": 15634656
+  },
+  "local_verification": {
+    "payload_files": 153,
+    "build_inputs": 267,
+    "source_inputs_match": true,
+    "layout": true,
+    "actual_worker_identity": true
+  },
+  "build_manifest": {
+    "source_worktree_dirty": true,
+    "regenerated_license_materials_verified": true
+  },
+  "ordinary_gui": false,
+  "real_account": false,
+  "performance": false
+}

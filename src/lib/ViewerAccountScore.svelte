@@ -3,11 +3,12 @@
   import { accountSession } from './account-api';
   import { siteCapability } from './capabilities.svelte.ts';
   import { invoke, supportsDesktopAction } from './desktop';
-  import type { LocalInteger, Site, AccountVerification, AccountVoteAvailability } from './contracts';
+  import type { LocalInteger, Site, AccountVerification, AccountVoteAvailability, SyncHistoryPage } from './contracts';
   import { nextIdentityCheck, identityError } from './account-check';
   import { accountSampleObservation } from './account-samples';
   import { accountVoteAvailability, accountVoteAvailabilityLabel, accountVoteReview, accountVoteReceipt, accountVoteError, accountVoteConfirmationError } from './account-vote';
-  import { sameViewerAccount, viewerAccountStatus, type ViewerAccountSession } from './viewer-account';
+  import { sameViewerAccount, viewerAccountStatus, viewerVoteInspection, viewerVoteRecovery, type ViewerAccountSession, type ViewerVote } from './viewer-account';
+  import Icon from './Icon.svelte';
   import AccountVote from './AccountVote.svelte';
   import SyncHistory from './SyncHistory.svelte';
   import { text } from './text';
@@ -21,6 +22,7 @@
   let writeSession = $state<ViewerAccountSession | null>(null), writeBusy = $state(false), historyBusy = $state(false);
   let historyOpen = $state(false), historyRevision = $state(0);
   let writeOpen = $state(false);
+  const stars = [1, 2, 3] as const;
   let hoverVote = $state<number | null>(null);
   let historyOperation = $state<LocalInteger | null>(null), historyPost = $state<number | null>(null);
   const accountBusy = $derived(writeBusy || historyBusy);
@@ -28,32 +30,74 @@
   const reviewWrite = $derived(controlledWrite);
   const canWrite = $derived(siteCapability(site).accountWrite && writeSession !== null && (writeAvailability?.availability === 'ready' || controlledWrite && writeAvailability?.availability === 'controlledOnly'));
   const canReview = $derived(writeSession !== null && supportsDesktopAction('review_account_vote') && !supportsDesktopAction('confirm_account_vote'));
-  let feedback = $state<HTMLElement>();
+  const statusDetail = $derived(error || notice || (!siteCapability(site).accountRead ? text.accountSiteUnavailable : (
+    result?.observation.score === null ? (result.observation.outcome === 'postUnavailable' ? text.viewerScorePostUnavailable : text.viewerScoreNoVote)
+      : writeSession && !canWrite && !canReview ? availabilityMessage() : ''
+  )));
+  const syncLabel = $derived(busy ? (submitting ? text.accountVoteStopWaiting : text.stopList) : text.viewerScoreSync);
+  const syncHint = $derived(busy ? (submitting ? text.accountVoteSubmitting : text.viewerScoreSyncing)
+    : statusDetail || (controlledWrite || canReview ? text.viewerScoreRead : text.viewerScoreSyncHint));
   let scoreSection: HTMLElement;
   let revision = 0, pendingGeneration = 0, disposed = false;
 
-  async function focusFeedback(origin: Element | null, current: number) {
-    await tick();
-    if (disposed || current !== revision || !feedback?.isConnected) return;
-    if (document.activeElement !== origin && document.activeElement !== document.body) return;
-    feedback.focus({ preventScroll: true });
-    feedback.scrollIntoView({ block: 'nearest' });
+  function availabilityMessage() {
+    return writeAvailability?.availability === 'readbackRequired'
+      ? text.viewerScoreSyncUnresolved
+      : accountVoteAvailabilityLabel(writeAvailability);
   }
-  onMount(() => { void read(false); });
-  async function read(focus = true) {
+
+  function voteError(cause: unknown, sending: boolean) {
+    const message = sending ? accountVoteConfirmationError(cause) : accountVoteError(cause);
+    if (message === text.accountVoteUnresolved || message === text.accountVoteConfirmationUnknown || message === text.syncBaseChanged) {
+      return text.viewerScoreSyncUnresolved;
+    }
+    return message;
+  }
+
+  onMount(() => { void read(); });
+  async function read(sync = false) {
     if (busy || accountBusy || disabled || !siteCapability(site).accountRead) return;
-    const current = ++revision, origin = document.activeElement;
-    busy = true; stopping = false; submitting = false; error = ''; notice = ''; result = null; writeAvailability = null; writeSession = null; historyOpen = false; writeOpen = false;
+    const current = ++revision, previous = writeSession;
+    const mayRetry = sync && !reviewWrite && !canReview && import.meta.env.VITE_ACCOUNT_WRITE !== '1'
+      && siteCapability(site).accountWrite && supportsDesktopAction('confirm_account_vote')
+      && supportsDesktopAction('get_account_sync_history') && supportsDesktopAction('inspect_account_sync');
+    busy = true; stopping = false; submitting = false; error = ''; notice = ''; writeAvailability = null; writeSession = null; historyOpen = false; writeOpen = false;
     try {
       const status = viewerAccountStatus(await accountSession.status(site), site);
       if (disposed || current !== revision) return;
-      if (!status) { error = text.viewerScoreUnavailable; return; }
-      if (status.kind !== 'connected') { notice = status.kind === 'busy' ? text.accountBusy : text.viewerScoreLogin; return; }
-      const session = status.session, generation = nextIdentityCheck();
-      pendingGeneration = generation;
-      const value = await invoke<unknown>('probe_account_post', { query: { site, sessionGeneration: session.generation, postId }, generation });
-      if (disposed || current !== revision) return;
-      const observation = accountSampleObservation(value, session.generation, postId);
+      if (!status) { result = null; error = text.viewerScoreUnavailable; return; }
+      if (status.kind !== 'connected') { result = null; notice = status.kind === 'busy' ? text.accountBusy : text.viewerScoreLogin; return; }
+      const session = status.session;
+      let observation: AccountVerification | null = null;
+      let retry: { target: ViewerVote; base: ViewerVote } | null = null;
+      if (mayRetry && (!previous || sameViewerAccount(previous, session))) {
+        const pending = await pendingVote(session);
+        if (disposed || current !== revision) return;
+        if (pending === undefined) notice = text.viewerScoreSyncUnresolved;
+        if (pending) {
+          const generation = nextIdentityCheck();
+          pendingGeneration = generation;
+          const inspected = await invoke<unknown>('inspect_account_sync', {
+            query: { site, sessionGeneration: session.generation, operationId: pending.operationId }, generation,
+          });
+          if (disposed || current !== revision) return;
+          onaccountchange?.();
+          const inspectedVote = viewerVoteInspection(inspected, session.generation, pending);
+          ({ observation, retry } = inspectedVote);
+          if (inspectedVote.outcome === 'conflict') {
+            notice = text.viewerScoreSyncConflict;
+          } else if (!retry && inspectedVote.outcome !== 'confirmed') {
+            notice = text.viewerScoreSyncUnresolved;
+          }
+        }
+      }
+      if (!observation) {
+        const generation = nextIdentityCheck();
+        pendingGeneration = generation;
+        const value = await invoke<unknown>('probe_account_post', { query: { site, sessionGeneration: session.generation, postId }, generation });
+        if (disposed || current !== revision) return;
+        observation = accountSampleObservation(value, session.generation, postId);
+      }
       let availability: AccountVoteAvailability | null = null;
       try {
         if (supportsDesktopAction('get_account_vote_availability')) availability = accountVoteAvailability(await invoke<unknown>('get_account_vote_availability', {
@@ -64,80 +108,110 @@
       const after = viewerAccountStatus(await accountSession.status(site), site);
       if (disposed || current !== revision) return;
       if (!observation || !after || after.kind !== 'connected' || !sameViewerAccount(session, after.session)) {
-        error = text.viewerScoreChanged; return;
+        result = null; error = text.viewerScoreChanged; return;
       }
       result = observation; writeAvailability = availability; writeSession = session;
-    } catch (cause) { if (!disposed && current === revision) error = identityError(cause); }
-    finally {
-      if (!disposed && current === revision) {
-        pendingGeneration = 0; busy = false;
-        if (focus) await focusFeedback(origin, current);
+      if (retry && !disabled) {
+        if (availability?.availability === 'ready' && observation.observation.score === retry.base) {
+          await submitVote(retry.target, session, current, retry.base);
+        } else {
+          notice = text.viewerScoreSyncUnresolved;
+        }
       }
+    } catch (cause) {
+      if (!disposed && current === revision) {
+        result = null;
+        error = identityError(cause);
+      }
+    } finally {
+      if (!disposed && current === revision) { pendingGeneration = 0; busy = false; submitting = false; }
     }
   }
-  export async function rate(target: 0 | 1 | 2 | 3) {
-    if (!canWrite || !writeSession || busy || accountBusy || disabled || reviewWrite) return;
-    if (result?.observation.score === target) return;
-    const session = writeSession, availability = writeAvailability, current = ++revision;
-    const reviewGeneration = nextIdentityCheck();
+
+  async function pendingVote(session: ViewerAccountSession) {
+    try {
+      const history = await invoke<SyncHistoryPage>('get_account_sync_history', {
+        query: { site, sessionGeneration: session.generation, after: null, confirmedOnly: false, unresolvedOnly: true, postId },
+      });
+      return viewerVoteRecovery(history, session.generation, postId);
+    } catch {
+      // 无法识别唯一活动记录时仍可只读刷新。
+      return undefined;
+    }
+  }
+
+  export async function rate(target: ViewerVote) {
+    if (!canWrite || !writeSession || busy || accountBusy || disabled || reviewWrite || result?.observation.score === target) return;
+    const current = ++revision;
+    busy = true; stopping = false; submitting = false; error = ''; notice = '';
+    try {
+      await submitVote(target, writeSession, current);
+    } finally {
+      if (!disposed && current === revision) { pendingGeneration = 0; busy = false; submitting = false; }
+    }
+  }
+
+  async function submitVote(target: ViewerVote, session: ViewerAccountSession, current: number, expectedBase?: ViewerVote) {
+    const availability = writeAvailability, reviewGeneration = nextIdentityCheck();
     let reviewId = 0, sending = false;
-    busy = true; stopping = false; submitting = false; error = ''; notice = ''; pendingGeneration = reviewGeneration;
+    pendingGeneration = reviewGeneration;
     try {
       const value = await invoke<unknown>('review_account_vote', {
         query: { site, sessionGeneration: session.generation, postId, targetVote: target }, generation: reviewGeneration,
       });
       if (disposed || current !== revision) return;
       const review = accountVoteReview(value, session.generation, reviewGeneration, postId, target);
-      if (!review) { error = text.accountVoteReceiptInvalid; return; }
+      if (!review) { error = text.viewerScoreSyncUnresolved; return; }
       reviewId = review.reviewId;
+      if (disabled) return;
+      if (expectedBase !== undefined && review.baseVote !== expectedBase) {
+        result = null; error = text.viewerScoreSyncConflict; return;
+      }
       pendingGeneration = nextIdentityCheck(); sending = true; submitting = true;
-      // 确认一旦开始就可能已持久化／发送；未知回执期间只开放只读恢复。
-      writeAvailability = {sessionGeneration: session.generation, postId, availability: 'readbackRequired'};
-      // 确认阶段可能已入队；即使回执丢失或随后关闭，账号页也须重读本地记录。
+      writeAvailability = { sessionGeneration: session.generation, postId, availability: 'readbackRequired' };
+      // 可能已经入队；即使回执丢失，账号页也须重读本地记录。
       onaccountchange?.();
       const valueReceipt = await invoke<unknown>('confirm_account_vote', {
         query: { site, sessionGeneration: session.generation, reviewId, confirmedPostId: postId }, generation: pendingGeneration,
       });
       if (disposed || current !== revision) return;
       const receipt = accountVoteReceipt(valueReceipt, session.generation, postId);
-      if (!receipt) { result = null; error = text.accountVoteConfirmationUnknown; return; }
-      historyOperation = receipt.operationId; historyPost = postId;
-      if (receipt.outcome !== 'confirmed') {
-        result = null; notice = text.accountVoteUnresolved;
-      } else {
-        // confirmed 已包含持久化及源站读回；这里只复核会话，避免再次整套网络核验。
-        const after = viewerAccountStatus(await accountSession.status(site), site);
-        if (disposed || current !== revision) return;
-        if (!after || after.kind !== 'connected' || !sameViewerAccount(session, after.session)) {
-          result = null; writeSession = null; writeAvailability = null; notice = ''; error = text.viewerScoreChanged; return;
-        }
-        result = { sessionGeneration: session.generation, postId, observation: {
-          score: target, outcome: target === 3 ? 'highestScoreConfirmed' : target === 0 ? 'unvotedConfirmed' : 'lowerScoreObserved',
-        } };
-        writeAvailability = availability;
-
+      if (receipt?.outcome !== 'confirmed') {
+        result = null; notice = receipt?.outcome === 'conflict' ? text.viewerScoreSyncConflict : text.viewerScoreSyncUnresolved;
+        return;
       }
+      // confirmed 已包含持久化及源站读回。
+      const after = viewerAccountStatus(await accountSession.status(site), site);
+      if (disposed || current !== revision) return;
+      if (!after || after.kind !== 'connected' || !sameViewerAccount(session, after.session)) {
+        result = null; writeSession = null; writeAvailability = null; error = text.viewerScoreChanged; return;
+      }
+      result = { sessionGeneration: session.generation, postId, observation: {
+        score: target, outcome: target === 3 ? 'highestScoreConfirmed' : target === 0 ? 'unvotedConfirmed' : 'lowerScoreObserved',
+      } };
+      writeAvailability = availability;
     } catch (cause) {
       if (!disposed && current === revision) {
         if (sending) result = null;
-        error = sending ? accountVoteConfirmationError(cause) : accountVoteError(cause);
+        error = voteError(cause, sending);
       }
     } finally {
       if (reviewId) void invoke('cancel_account_vote_review', { query: { site, sessionGeneration: session.generation, reviewId } }).catch(() => {});
-      if (!disposed && current === revision) { pendingGeneration = 0; busy = false; submitting = false; }
     }
   }
+
   async function cancel() {
     if (!busy || stopping) return;
     stopping = true;
-    const generation = pendingGeneration, current = ++revision, origin = document.activeElement;
-    pendingGeneration = 0; result = null; error = ''; notice = submitting ? text.accountVoteUnresolved : text.viewerScoreStopped;
+    const generation = pendingGeneration, current = ++revision;
+    pendingGeneration = 0; result = null; error = ''; notice = submitting ? text.viewerScoreSyncUnresolved : text.viewerScoreStopped;
     if (generation) {
       try { await accountSession.cancel(site, generation); }
       catch { if (!disposed && current === revision) error = text.viewerScoreCancelUnknown; }
     }
-    if (!disposed && current === revision) { busy = false; await focusFeedback(origin, current); }
+    if (!disposed && current === revision) { busy = false; submitting = false; }
   }
+
   async function refreshWriteSession() {
     const session = writeSession, current = revision;
     if (!session) return;
@@ -179,7 +253,7 @@
     historyOpen = false;
     await tick();
     if (disposed || current !== revision || historyOpen || (document.activeElement !== origin && document.activeElement !== document.body)) return;
-    scoreSection.querySelector<HTMLButtonElement>('[data-action="open-vote-sync-history"], [data-action="open-viewer-sync-history"]')?.focus();
+    scoreSection.querySelector<HTMLButtonElement>('[data-action="open-vote-sync-history"]')?.focus();
   }
   onDestroy(() => {
     disposed = true; ++revision;
@@ -188,39 +262,28 @@
 </script>
 
 <section bind:this={scoreSection} class="viewer-account-score" data-viewer-account-score>
-  <div class="star-rating" role="group" aria-label={text.accountMyVote} aria-busy={busy}>
-    <strong>{controlledWrite ? text.viewerScoreWriteTitle : text.viewerScoreProductTitle}</strong>
-    <div class="stars" title={text.starHint}>
-      {#each [1, 2, 3] as star}
+  <div class="star-rating" role="group" aria-label={text.accountMyVote}>
+    <div class="stars" title={statusDetail || text.starHint}>
+      {#each stars as star}
         <button class:filled={((busy ? null : hoverVote) ?? result?.observation.score ?? 0) >= star} aria-label={`${star} ${text.starUnit}${star === 3 ? text.starFavorite : ''}`} aria-pressed={(result?.observation.score ?? 0) >= star}
           onpointerenter={() => { hoverVote = star; }} onpointerleave={() => { hoverVote = null; }} onfocus={() => { hoverVote = star; }} onblur={() => { hoverVote = null; }}
-          disabled={!canWrite || busy || accountBusy || disabled || reviewWrite} onclick={() => { hoverVote = null; void rate(star === 1 ? 1 : star === 2 ? 2 : 3); }}>★</button>
+          disabled={!canWrite || busy || accountBusy || disabled || reviewWrite} onclick={() => { hoverVote = null; void rate(star); }}><Icon name="star" size={18} /></button>
       {/each}
     </div>
-    <button class="rating-refresh" data-action={busy ? 'cancel-viewer-account-score' : 'read-viewer-account-score'}
-      aria-label={busy ? text.stopList : text.viewerScoreRead} title={busy ? text.stopList : text.viewerScoreRead}
-      disabled={busy ? stopping : accountBusy || disabled || !siteCapability(site).accountRead} onclick={() => busy ? cancel() : read()}>{busy ? '■' : '↻'}</button>
-    <button class="clear-rating" disabled={!canWrite || busy || accountBusy || disabled || reviewWrite} onclick={() => rate(0)}>{text.starClear}</button>
-  </div>
-
-  {#if !siteCapability(site).accountRead}<p class="notice">{text.accountSiteUnavailable}</p>{/if}
-  {#if error || notice || result?.observation.score === null}
-    <div bind:this={feedback} tabindex="-1" class="score-feedback" data-status="viewer-account-feedback">
-      {#if error}<p class="error" role="alert" data-status="viewer-account-error">{error}</p>{/if}
-      {#if notice}<p role="status" data-status="viewer-account-notice">{notice}</p>{/if}
-      {#if result?.observation.score === null}<p class="notice" data-status="viewer-account-observation">{result.observation.outcome === 'noVoteEvidence' ? text.viewerScoreNoVote : result.observation.outcome === 'postUnavailable' ? text.viewerScorePostUnavailable : text.viewerScoreObserved}</p>{/if}
+    <div class="score-actions">
+      <button class="rating-sync" data-action={busy ? 'cancel-viewer-account-score' : 'read-viewer-account-score'}
+        aria-label={syncLabel} aria-describedby="viewer-score-status" title={syncHint}
+        disabled={busy ? stopping : accountBusy || disabled || !siteCapability(site).accountRead} onclick={() => busy ? cancel() : read(true)}>
+        {#if busy}<span class="sync-progress" aria-hidden="true"></span>{:else}<Icon name="refresh" size={18} />{/if}
+      </button>
+      <button class="rating-clear" aria-label={text.viewerScoreClear} title={text.viewerScoreClear}
+        disabled={!canWrite || busy || accountBusy || disabled || reviewWrite || result?.observation.score === 0} onclick={() => rate(0)}><Icon name="close" size={18} /></button>
     </div>
-  {/if}
-  {#if !busy && writeSession && supportsDesktopAction('get_account_vote_availability') && writeAvailability?.availability !== 'ready'}<p class="notice" data-status="viewer-account-write-availability">{accountVoteAvailabilityLabel(writeAvailability)}</p>{/if}
+    <span id="viewer-score-status" class="visually-hidden" role="status">{busy || statusDetail ? syncHint : ''}</span>
+  </div>
   {#if ((reviewWrite && canWrite) || canReview) && writeSession}
     <button data-action="open-viewer-vote-review" disabled={busy || accountBusy || disabled} onclick={openWriteReview}>{text.viewerScoreOpenReview}</button>
     <p class="notice">{text.viewerScoreReviewStep}</p>
-  {/if}
-  {#if writeSession && !supportsDesktopAction('get_account_vote_availability')}
-    <p class="notice">{text.desktopAccountMirrorScope}</p>
-  {/if}
-  {#if writeSession && supportsDesktopAction('get_account_sync_history')}
-    <button data-action="open-viewer-sync-history" disabled={busy || accountBusy || disabled} onclick={() => openWriteHistory(null, postId)}>{text.viewerScoreHistory}</button>
   {/if}
   {#if ((reviewWrite && canWrite) || canReview) && writeSession}
     <div data-viewer-account-write>
@@ -241,13 +304,24 @@
 </section>
 
 <style>
-  .viewer-account-score { padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 12px; }
-  .star-rating { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-  .stars { display: inline-flex; }
-  .stars button, .rating-refresh { box-sizing: border-box; width: 28px; height: 30px; padding: 0; }
-  .stars button { font-size: 22px; line-height: 1; border: 0; background: transparent; color: var(--muted); }
-  .stars button.filled { color: #c88416; }
-  .rating-refresh, .clear-rating { font-size: inherit; }
-  p { margin: 8px 0; overflow-wrap: anywhere; }
-  .score-feedback:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .viewer-account-score { padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .star-rating { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .stars, .score-actions { display: inline-flex; align-items: center; }
+  .stars { border-radius: 999px; background: color-mix(in srgb, var(--muted) 9%, transparent); padding-inline: 3px; }
+  .score-actions { gap: 4px; }
+  .stars button, .score-actions button {
+    display: grid; place-items: center; width: 34px; height: 34px; min-height: 0; padding: 0;
+    border: 0; border-radius: 50%; color: var(--muted); background: transparent;
+  }
+  .stars button.filled { color: var(--accent); }
+  .stars button.filled :global(svg) { fill: currentColor; }
+  .score-actions .rating-sync { color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
+  .stars button:hover:not(:disabled), .score-actions button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 14%, transparent); }
+  .sync-progress { position: relative; width: 6px; height: 6px; border-radius: 1px; background: currentColor; }
+  .sync-progress::before {
+    content: ''; position: absolute; inset: -6px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%;
+    animation: rating-progress 900ms linear infinite;
+  }
+  @keyframes rating-progress { to { transform: rotate(1turn); } }
+  @media (prefers-reduced-motion: reduce) { .sync-progress::before { animation: none; } }
 </style>
