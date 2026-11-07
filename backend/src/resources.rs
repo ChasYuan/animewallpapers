@@ -58,6 +58,8 @@ impl Entry {
 }
 struct Lease {
     entry: Arc<Entry>,
+    // 高清使用独立读取条目，续页仍按签发它的原图片条目保留租约。
+    parent_entry: Option<Arc<Entry>>,
     active: watch::Sender<bool>,
     priority: Arc<Mutex<PreviewPriority>>,
     priority_revision: Mutex<u64>,
@@ -362,9 +364,10 @@ impl Resources {
             .expect("预览租约锁")
             .entries
             .retain(|_, lease| {
+                let registered_entry = lease.parent_entry.as_ref().unwrap_or(&lease.entry);
                 let retained = entries
                     .values()
-                    .any(|entry| Arc::ptr_eq(entry, &lease.entry));
+                    .any(|entry| Arc::ptr_eq(entry, registered_entry));
                 if !retained {
                     lease.active.send_replace(false);
                 }
@@ -658,6 +661,7 @@ impl Resources {
             resource.clone(),
             Arc::new(Lease {
                 entry,
+                parent_entry: None,
                 active,
                 priority: Arc::new(Mutex::new(priority)),
                 priority_revision: Mutex::new(0),

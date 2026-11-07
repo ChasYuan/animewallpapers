@@ -153,7 +153,7 @@
     rating = spec.rating; restoreDiscovery(spec.discovery);
     query = {tags: spec.tags ?? [], excludedTags: spec.excludedTags ?? []};
     restoreScoreRange(spec.aggregateScore); restoreDimensions(spec); restoreAspect(spec.aspectRatio); restoreDates(spec.dateRange);
-    searchInput = formatSearchSyntax(currentSearch()); searchError = '';
+    searchDraft = null; searchError = '';
   }
   async function navigateHistory(direction: 'back' | 'forward') {
     const stack = direction === 'back' ? backStack : forwardStack, target = stack.at(-1);
@@ -250,9 +250,8 @@
     if (loading || clearingPreviews || navigationBusy || !siteCapability(selectedSite).uploader) return;
     site = selectedSite;
     selectedIndex = null; favoritesOpen = false; viewHistoryOpen = false; accountReadOpen = false;
-    uploader = name; connection = 'auto'; mode = 'live'; query = {tags: [], excludedTags: []}; searchInput = ''; restoreDiscovery(); sort = 'latest'; direction = 'desc'; queryLimit = 24;
+    uploader = name; connection = 'auto'; mode = 'live'; query = {tags: [], excludedTags: []}; searchDraft = null; restoreDiscovery(); sort = 'latest'; direction = 'desc'; queryLimit = 24;
     restoreScoreRange(null); restoreDimensions({}); restoreAspect(null); restoreDates(null);
-    searchInput = formatSearchSyntax(currentSearch());
     void readUploader(); void load(true);
   }
   async function finishGridViewer() {
@@ -268,7 +267,9 @@
   let favoritesOpen = $state(false);
   let historyOpen = $state(false);
   let viewHistoryOpen = $state(false);
-  let searchInput = $state('');
+  let searchDraft = $state<string | null>(null);
+  const appliedSearchInput = $derived(formatSearchSyntax(currentSearch()));
+  const searchInput = $derived(searchDraft ?? appliedSearchInput);
   let query = $state<TagQuery>({ tags: [], excludedTags: [] });
   type FilterKind = 'width' | 'height' | 'aspect' | 'date' | 'score';
   let filters = $state<FilterKind[]>([]);
@@ -358,7 +359,7 @@
       catch { searchError = text.popularDateInvalid; return; }
     } else discovery = { kind: 'latest' };
     queryLimit = 24;
-    query = { tags: [], excludedTags: [] }; searchInput = ''; searchError = '';
+    query = { tags: [], excludedTags: [] }; searchDraft = null; searchError = '';
     restoreScoreRange(null); restoreDimensions({}); restoreAspect(null); restoreDates(null);
     sort = next === 'latest' ? 'latest' : 'score'; direction = 'desc';
     if (next === 'popular') mode = 'live';
@@ -369,7 +370,7 @@
     try { discovery = rankedDiscovery(popularPeriod === 'recent' ? 'day' : popularPeriod, popularDate); }
     catch { searchError = text.popularDateInvalid; return; }
     sort = 'score'; direction = 'desc'; queryLimit = 24;
-    searchError = ''; void load(true);
+    searchDraft = null; searchError = ''; void load(true);
   }
   let searchError = $state('');
   let querySaveError = $state('');
@@ -436,7 +437,7 @@
     dimensionsLabel({ width: widthRange, height: heightRange }), aspectRangeLabel(aspectRange),
     dateRange ? `${formatDate(dateRange.min) || "…"}～${formatDate(dateRange.max) || "…"}` : "",
   ].filter(Boolean));
-  const searchDraftChanged = $derived(searchInput !== formatSearchSyntax(currentSearch())
+  const searchDraftChanged = $derived(searchInput !== appliedSearchInput
     || scoreMin !== String(scoreRange?.min ?? '') || scoreMax !== String(scoreRange?.max ?? '')
     || widthMin !== String(widthRange?.min ?? '') || widthMax !== String(widthRange?.max ?? '')
     || heightMin !== String(heightRange?.min ?? '') || heightMax !== String(heightRange?.max ?? '')
@@ -444,15 +445,14 @@
     || aspectMin !== String(aspectRange?.min ?? '') || aspectMax !== String(aspectRange?.max ?? ''));
   async function restoreSearchDraft() {
     restoreScoreRange(scoreRange); restoreDimensions({ width: widthRange, height: heightRange }); restoreAspect(aspectRange); restoreDates(dateRange);
-    searchInput = formatSearchSyntax(currentSearch()); searchError = '';
+    searchDraft = null; searchError = '';
     await tick(); tagSearch?.focusInput();
   }
   async function clearSearchFilters() {
     if (!settingsReady || clearingPreviews || popular || !siteCapability(site).browsing) return;
     query = { tags: [], excludedTags: [] };
-    searchInput = ''; searchError = '';
+    searchDraft = null; searchError = '';
     restoreScoreRange(null); restoreDimensions({}); restoreAspect(null); restoreDates(null);
-    searchInput = formatSearchSyntax(currentSearch());
     void load(true);
     await tick(); tagSearch?.focusInput();
   }
@@ -497,7 +497,7 @@
     loading = true; pendingList = current;
     if (focusOrigin !== undefined) void revealListPending(focusOrigin, () => !disposed && current === generation && loading);
     try {
-      const spec: SearchSpec = { site, uploader, rating, page, limit: queryLimit, dateRange, sort, direction, discovery: copyDiscovery(discovery), aggregateScore: scoreRange, width: widthRange, height: heightRange, aspectRatio: aspectRange, ...query };
+      const spec: SearchSpec = { ...currentSearch(), page };
       const cacheEpoch = append ? loadedView?.cacheEpoch : discoveryCache.epoch(spec.site);
       const result = await invoke<Page>('list_posts', {
         spec, mode, generation: resourceGeneration, connection: selectedConnection,
@@ -675,7 +675,7 @@
           restoreScoreRange(initialSearch.aggregateScore);
           restoreDimensions(initialSearch);
           restoreAspect(initialSearch.aspectRatio);
-          searchInput = formatSearchSyntax(currentSearch());
+          searchDraft = null;
         }
       } catch(cause) {
         if (!disposed) {startupReason=startupRecoveryError(cause);startupRecovery = true;}
@@ -695,6 +695,7 @@
   }
   async function ratingChanged() {
     // 过滤立即生效；保存与只读核对不改变当前选择或再次发起搜索。
+    searchDraft = null; searchError = '';
     void load(true);
     await saveRating();
   }
@@ -793,6 +794,7 @@
   }
   function search(event?: SubmitEvent) {
     event?.preventDefault();
+    if (navigationBusy || clearingPreviews || !settingsReady) return;
     try {
       const syntax = parseSearchSyntax(searchInput, siteCapability(site).query.maxTags);
       const filterSubmission = event?.currentTarget instanceof HTMLFormElement && event.currentTarget.classList.contains('score-filter');
@@ -801,8 +803,13 @@
       const nextWidth = filterSubmission ? parseDimensionRange(widthMin, widthMax) : syntax.width ?? null, nextHeight = filterSubmission ? parseDimensionRange(heightMin, heightMax) : syntax.height ?? null;
       const nextDates = filterSubmission ? parseDateRange(dateMin, dateMax) : syntax.dateRange ?? null;
       const nextAspect = filterSubmission ? parseAspectRange(aspectMin, aspectMax) : syntax.aspectRatio ?? null;
-      if (popular || !filterSubmission) { restoreDiscovery(); queryLimit = 24; sort = 'latest'; direction = 'desc'; }
-      if (!filterSubmission) { sort = syntax.sort ?? 'latest'; direction = syntax.direction ?? 'desc'; queryLimit = syntax.limit ?? 24; uploader = syntax.uploader ?? null; uploaderProfile = null; void readUploader(); }
+      if (filterSubmission && popular) { restoreDiscovery(); queryLimit = 24; sort = 'latest'; direction = 'desc'; }
+      if (!filterSubmission) {
+        restoreDiscovery(syntax.discovery);
+        sort = syntax.sort ?? 'latest'; direction = syntax.direction ?? 'desc'; queryLimit = syntax.limit ?? 24;
+        if (syntax.discovery) mode = 'live';
+        uploader = syntax.uploader ?? null; uploaderProfile = null; void readUploader();
+      }
       if (syntax.rating && syntax.rating !== rating) { rating = syntax.rating; void saveRating(); }
       query = nextQuery; restoreDates(nextDates); restoreAspect(nextAspect); restoreScoreRange(nextRange); restoreDimensions({ width: nextWidth, height: nextHeight });
     }
@@ -811,7 +818,7 @@
       return;
     }
     searchError = '';
-    searchInput = formatSearchSyntax(currentSearch());
+    searchDraft = null;
     void load(true);
   }
   function siteChanged() {
@@ -824,11 +831,11 @@
     restoreScoreRange(null);
     restoreDimensions({}); restoreAspect(null); restoreDates(null);
     // 换站点回到其最新列表；不把 yande.re 的已验证搜索能力套给其他站。
-    searchInput = ''; query = { tags: [], excludedTags: [] }; searchError = ''; direction = 'desc'; sort = 'latest';
+    searchDraft = null; query = { tags: [], excludedTags: [] }; searchError = ''; direction = 'desc'; sort = 'latest';
     if (!bookmarksOpen) void load(true);
   }
   function applyImageTag(selectedSite: Site, tag: string) {
-    if (clearingPreviews || !settingsReady) return;
+    if (navigationBusy || clearingPreviews || !settingsReady) return;
     let selectedQuery: TagQuery;
     try { selectedQuery = imageTagQuery(selectedSite, tag); }
     catch { searchError = text.searchInvalid; return; }
@@ -839,12 +846,12 @@
     if (popular) { restoreDiscovery(); queryLimit = 24; sort = 'latest'; direction = 'desc'; }
     site = selectedSite; query = selectedQuery; searchError = '';
     restoreScoreRange(scoreRange);
-    restoreDimensions({ width: widthRange, height: heightRange }); restoreAspect(aspectRange);
-    searchInput = formatSearchSyntax(currentSearch());
+    restoreDimensions({ width: widthRange, height: heightRange }); restoreAspect(aspectRange); restoreDates(dateRange);
+    searchDraft = null;
     void load(true, origin);
   }
   function currentSearch(): SearchSpec { return { site, uploader, rating, page: 1, limit: queryLimit, dateRange, sort, direction, discovery: copyDiscovery(discovery), aggregateScore: scoreRange ? { ...scoreRange } : null, width: widthRange ? { ...widthRange } : null, height: heightRange ? { ...heightRange } : null, aspectRatio: aspectRange ? { ...aspectRange } : null, tags: [...query.tags], excludedTags: [...query.excludedTags] }; }
-  function sortChanged() { if (sort === 'ratio' || sort === 'random') direction = 'desc'; searchInput = formatSearchSyntax(currentSearch()); void load(true); }
+  function sortChanged() { if (sort === 'ratio' || sort === 'random') direction = 'desc'; searchDraft = null; void load(true); }
   function acceptSaved(searches: SavedSearch[], renamedId?: LocalInteger) {
     savedDrafts = savedNameDrafts(savedSearches, savedDrafts, searches, renamedId);
     savedSearches = searches;
@@ -954,7 +961,7 @@
     query = { tags: spec.tags ?? [], excludedTags: spec.excludedTags ?? [] };
     restoreScoreRange(spec.aggregateScore);
     restoreDimensions(spec); restoreAspect(spec.aspectRatio); restoreDates(spec.dateRange);
-    searchInput = formatSearchSyntax(currentSearch()); searchError = '';
+    searchDraft = null; searchError = '';
     historyOpen = false;
     void load(true, origin);
   }
@@ -987,7 +994,7 @@
     <nav class="browse-navigation" aria-label="浏览导航"><button data-action="navigate-back" title="Alt+←" disabled={!backStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('back')} aria-label={text.back}><Icon name="back" /></button><button data-action="navigate-forward" title="Alt+→" disabled={!forwardStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('forward')} aria-label={text.forward}><Icon name="forward" /></button>
       <button data-action="refresh-list" aria-label={loading ? text.loading : sort === 'random' ? text.randomBatch : text.refresh} title={activeConnection && fallbackReason ? `${text.activeConnection}：${text[activeConnection]} · ${text.fallback}` : loading ? text.loading : sort === 'random' ? text.randomBatch : text.refresh} onclick={refreshList} disabled={bookmarksOpen || loading || !settingsReady || clearingPreviews || navigationBusy}><Icon name="refresh" /></button>
     </nav>
-    <TagSearch ontypes={rememberTagTypes} bind:this={tagSearch} bind:value={searchInput} {site} {mode} {connection} disabled={!settingsReady || navigationBusy || clearingPreviews || !siteCapability(site).browsing || !isDesktop()} onsearch={search} />
+    <TagSearch ontypes={rememberTagTypes} bind:this={tagSearch} bind:value={() => searchInput, value => searchDraft = value} {site} {mode} {connection} disabled={!settingsReady || navigationBusy || clearingPreviews || !siteCapability(site).browsing || !isDesktop()} onsearch={search} />
     <div class="header-actions">
     <button class="circle-button" aria-label={text.help} onclick={openHelp} title={text.help}><Icon name="help" /></button>
     <button class="circle-button" data-action="settings" aria-label={text.settings} title={text.settings} onclick={openSettings}><Icon name="settings" /></button>
@@ -1118,7 +1125,7 @@
 
     {#if !popular}
     <label>{text.sortBy}<select data-setting="sort" bind:value={sort} disabled={!settingsReady || clearingPreviews || popular || !siteCapability(site).browsing} onchange={sortChanged}><option value="latest">{text.postOrder}</option><option value="score" disabled={!siteCapability(site).query.score}>{text.score}</option><option value="area" disabled={!siteCapability(site).query.geometry}>{text.pixelArea}</option><option value="ratio" disabled={!siteCapability(site).query.geometry}>{text.aspectRatioOrder}</option><option value="random" disabled={!siteCapability(site).query.random}>{text.random}</option></select></label>
-    {#if sort !== 'random'}<label>{text.sortDirection}<select data-setting="direction" bind:value={direction} disabled={!settingsReady || clearingPreviews || popular || !siteCapability(site).browsing} onchange={() => { searchInput = formatSearchSyntax(currentSearch()); void load(true); }}><option value="desc">{orderLabel({sort, direction:'desc'})}</option><option value="asc" disabled={!siteCapability(site).query.ascending || (sort === 'ratio' && !siteCapability(site).query.ratioAscending)}>{orderLabel({sort, direction:'asc'})}</option></select></label>{/if}
+    {#if sort !== 'random'}<label>{text.sortDirection}<select data-setting="direction" bind:value={direction} disabled={!settingsReady || clearingPreviews || popular || !siteCapability(site).browsing} onchange={() => { searchDraft = null; void load(true); }}><option value="desc">{orderLabel({sort, direction:'desc'})}</option><option value="asc" disabled={!siteCapability(site).query.ascending || (sort === 'ratio' && !siteCapability(site).query.ratioAscending)}>{orderLabel({sort, direction:'asc'})}</option></select></label>{/if}
     {/if}
     </div>
 
@@ -1287,7 +1294,7 @@
   {/if}
 
 </dialog>
-{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={siteCapability(site).query.maxTags > 0} onsearch={(tag) => applyImageTag(site, tag)} onuploader={openUploader} onindexchange={syncViewerIndex} onboundary={viewerBoundary} hasNextPage={forwardAvailable && (pageWindow.at(-1)?.page ?? page) < MAX_PAGE} hasPreviousPage={(pageWindow[0]?.page ?? 1) > 1} onclose={finishGridViewer} />{/if}
+{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} {pageWindow} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={siteCapability(site).query.maxTags > 0} onsearch={(tag) => applyImageTag(site, tag)} onuploader={openUploader} onindexchange={syncViewerIndex} onboundary={viewerBoundary} hasNextPage={forwardAvailable && (pageWindow.at(-1)?.page ?? page) < MAX_PAGE} hasPreviousPage={(pageWindow[0]?.page ?? 1) > 1} onclose={finishGridViewer} />{/if}
 {#if accountReadOpen}<AccountLogin initialSite={accountLoginSite ?? site} onclose={() => { const closedSite = accountLoginSite ?? site; accountLoginSite = null; accountReadOpen = false; if (site === 'konachan' && error && !bookmarksOpen) void load(true); void accountSession.notice(closedSite).then(value => { if (!disposed && site === closedSite) loginNotice = value; }).catch(() => {}); }} />{/if}
 {#if downloadsOpen}<Downloads {mode} {connection} onclose={() => { downloadsOpen = false; }} />{/if}
 {#if snapshotsOpen}<DatabaseSnapshots onclose={()=>{snapshotsOpen=false;}} />{/if}

@@ -221,6 +221,7 @@ impl Resources {
                     },
                     read_lock: AsyncMutex::new(()),
                 }),
+                parent_entry: Some(Arc::clone(parent)),
                 active,
                 priority: Arc::new(Mutex::new(PreviewPriority::Visible)),
                 priority_revision: Mutex::new(0),
@@ -398,7 +399,7 @@ mod tests {
         );
     }
 
-    fn fixture() -> (Resources, String, Vec<u8>) {
+    fn sample_fixture() -> (providers::ParsedPost, Vec<u8>) {
         let mut cursor = std::io::Cursor::new(Vec::new());
         image::DynamicImage::ImageRgb8(image::RgbImage::new(32, 24))
             .write_to(&mut cursor, image::ImageFormat::Jpeg)
@@ -424,12 +425,65 @@ mod tests {
             crate::core::Rating::All,
         )
         .unwrap();
+        (parsed, body)
+    }
+
+    fn fixture() -> (Resources, String, Vec<u8>) {
+        let (parsed, body) = sample_fixture();
         let r = Resources::new().unwrap();
         r.begin(1).unwrap();
         let post = r
             .register_lookup(1, *r.lookup.borrow(), parsed, false)
             .unwrap();
         (r, post.preview_token, body)
+    }
+
+    #[tokio::test]
+    async fn list_continuation_preserves_viewer_read_until_its_post_is_evicted() {
+        use crate::core::{ConnectionPath, Mode, Rating, SearchSpec, Site};
+
+        let (parsed, body) = sample_fixture();
+        let r = Resources::new().unwrap();
+        r.begin(1).unwrap();
+        let spec = SearchSpec::new(Site::Yandere, Rating::All, 1, 24);
+        let page = r
+            .register_list(
+                &spec,
+                1,
+                Mode::Live,
+                providers::ProviderPage {
+                    posts: vec![parsed],
+                    connection: ConnectionPath::Api,
+                    fallback_reason: None,
+                    has_next: Some(true),
+                },
+            )
+            .unwrap();
+        let token = &page.posts[0].preview_token;
+        let resource = r.acquire_viewer_sample(token).unwrap();
+
+        // 页尾预取在详情高清读取期间续用同一列表代次。
+        let expected = body.clone();
+        let retained = std::slice::from_ref(token);
+        let (actual, _) = r
+            .read_with_fetch(
+                &resource,
+                |_| async { Err(AppError::contract()) },
+                |_| async {
+                    r.continue_list(1, retained).unwrap();
+                    Ok(body)
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(actual, expected);
+        assert!(r.lease_active(&resource));
+        assert_eq!(r.acquire_viewer_sample(token).unwrap_err().code, "busy");
+
+        r.continue_list(1, &[]).unwrap();
+        assert!(!r.lease_active(&resource));
+        assert!(r.read(&resource).await.is_err());
+        assert!(r.acquire_viewer_sample(token).is_err());
     }
     fn with_variant(
         kind: ViewerVariant,

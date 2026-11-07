@@ -1,5 +1,11 @@
 # 当前状态
 
+## 1.0.8 本地源码试用（2026-11-07）
+
+Linux x86_64 普通 Release 已构建，包含详情页内计数、下载区整理、搜索框同步，以及页末预取时的高清加载修复。构建清单 268 项通过桌面启动布局校验，实际 worker 版本为 1.0.8，摘要 **fee752bf**，15,742,568 字节。使用本机 Electron 43，数据库仍为 schema 22。启动、数据位置和回退见[试用指南](docs/TRIAL.md#108-本地源码试用2026-11-07)。
+
+完整离线检查 18 组通过，含实际 Release worker 的桌面管道。Rust fmt、严格 Clippy 和资源定向测试通过，资源组 121 项通过、1 项既有忽略。普通 Electron 界面和真实站点交互待试用。源码快照位于 `.tools/snapshots/2026-11-07-1.0.8-local-trial/`。
+
 ## 1.0.7 当前发行（2026-11-07）
 
 **1.0.7 Linux x86_64 AppImage已提交主线并发布[v1.0.7](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.7)**。发行源码`83733073`、树`6152ca41`，与本地提交`49d0f9b`等价。本地`releases/1.0.7/`已取回9项正式附件并逐项核对大小和SHA256；AppImage为124,086,776字节，SHA256 **3fd6434491dc0690f38add560e65641052cbdf3f159355e664d8e6e4f80286ff**，随包worker **b54b99e7**（15,562,640字节）。完整身份与验证见[发行记录](docs/validation/appimage-1.0.7-2026-11-07.json)。

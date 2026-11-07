@@ -1,6 +1,6 @@
 import type { QueryRange, SearchSpec } from './contracts';
 import { parseTagSearch, isQueryField, formatTagSearch } from './search.ts';
-import { parseDateRange, formatDate } from './discovery.ts';
+import { parseDateRange, formatDate, dateInput, popularDiscovery, rankedDiscovery } from './discovery.ts';
 import { parseScoreRange } from './score-range.ts';
 import { parseDimensionRange } from './dimensions.ts';
 import { parseAspectRange } from './aspect-range.ts';
@@ -14,6 +14,21 @@ export function parseSearchSyntax(input: string, maxTags = 2): Partial<SearchSpe
     if (!value || extra !== undefined || seen.has(key)) throw new Error('invalid');
     seen.add(key);
     if (key === 'order') {
+      if (value === 'popular_recent') {
+        fields.discovery = popularDiscovery('recent', '');
+        [fields.sort, fields.direction] = ['latest', 'desc'];
+        continue;
+      }
+      const ranking = /^popular_(?:(legacy)_)?([^@]+)@(.+)$/.exec(value);
+      if (ranking) {
+        const [, legacy, period, date] = ranking;
+        if (period === 'day' || period === 'week' || period === 'month') {
+          fields.discovery = legacy ? popularDiscovery(period, date) : rankedDiscovery(period, date);
+        } else if (!legacy && period === 'year') fields.discovery = rankedDiscovery(period, date);
+        else throw new Error('invalid');
+        [fields.sort, fields.direction] = [legacy ? 'latest' : 'score', 'desc'];
+        continue;
+      }
       const orders: Record<string, [NonNullable<SearchSpec['sort']>, 'asc' | 'desc']> = {
         random: ['random', 'desc'], score: ['score', 'desc'], score_asc: ['score', 'asc'], id: ['latest', 'asc'], id_desc: ['latest', 'desc'],
         mpixels: ['area', 'desc'], mpixels_asc: ['area', 'asc'], landscape: ['ratio', 'desc'], landscape_asc: ['ratio', 'asc'],
@@ -44,6 +59,7 @@ export function parseSearchSyntax(input: string, maxTags = 2): Partial<SearchSpe
       else fields.height = range;
     } else throw new Error('invalid');
   }
+  if (fields.discovery && fields.dateRange) throw new Error('discovery_date');
   return { ...fields, ...parseTagSearch(tags.join(' '), maxTags) };
 }
 
@@ -58,14 +74,18 @@ export function formatSearchSyntax(spec: SearchSpec): string {
   }
   if (spec.dateRange) parts.push(`date:${formatDate(spec.dateRange.min)}..${formatDate(spec.dateRange.max)}`);
   if (spec.uploader) parts.push(`user:${spec.uploader}`);
+  if (spec.rating !== 'all') parts.push(`rating:${spec.rating}`);
   if (spec.limit !== 24) parts.push(`limit:${spec.limit}`);
+  const discovery = spec.discovery;
   const ascending = spec.direction === 'asc';
-  const order = spec.sort === 'score' ? ascending ? 'score_asc' : 'score'
+  const order = discovery?.kind === 'recent' ? 'popular_recent'
+    : discovery?.kind === 'calendar' ? `popular_legacy_${discovery.period}@${dateInput(discovery)}`
+    : discovery?.kind === 'rankedPeriod' ? `popular_${discovery.period}@${dateInput(discovery)}`
+    : spec.sort === 'score' ? ascending ? 'score_asc' : 'score'
     : spec.sort === 'area' ? ascending ? 'mpixels_asc' : 'mpixels'
-    : spec.sort === 'ratio' ? ascending ? 'landscape_asc' : 'landscape' : spec.sort === 'random' || spec.discovery?.kind === 'random' ? 'random'
+    : spec.sort === 'ratio' ? ascending ? 'landscape_asc' : 'landscape' : spec.sort === 'random' || discovery?.kind === 'random' ? 'random'
     : ascending ? 'id' : null;
-  // 默认热门仍由日期控件表达；不把它变成搜索框的自选排序。
-  if (order && (!spec.discovery || spec.discovery.kind === 'latest' || spec.discovery.kind === 'random')) parts.push(`order:${order}`);
+  if (order) parts.push(`order:${order}`);
   return parts.filter(Boolean).join(' ');
 }
 

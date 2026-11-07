@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { compile } from 'svelte/compiler';
 import * as runtime from 'svelte/internal/client';
 import * as viewer from '../src/lib/viewer.ts';
+import { text } from '../src/lib/text.ts';
 
 // 编译实际组件脚本，保留Svelte信号与effect时序；此处不模拟原生图片协议或GUI。
 const compiled=compile(readFileSync(new URL('../src/lib/ImageViewer.svelte',import.meta.url),'utf8'),{
@@ -17,17 +18,18 @@ const initialize=new Function('$','$$props','scope',`with(scope) {${compiled.sli
   return {showIndex,requestImage,previewReady,requestClose,
     get variant(){return $.get(requestedVariant)},get ready(){return $.get(highReady)},
     get token(){return $.get(post).previewToken},get size(){return $.get(imageSize)},
+    get positionLabel(){return $.get(positionLabel)},
     complete(size){ if(size) $.set(imageSize,size); $.set(highReady,true); },
     fail(){ $.set(requestedVariant,null); $.set(highReady,false); $.set(highError,'failed'); },
   };
 }`);
 const image={kind:'sample',format:'jpeg',width:1600,height:900,sizeBytes:1000,downloadAvailable:true};
 const post=id=>({site:'yandere',postId:id,previewToken:`token-${id}`,imageVariants:[image],tags:[],tagTypes:{}});
-function fixture(connection='api') {
-  const source=runtime.state({posts:[post(1),post(2)],initialIndex:0,connection});
-  const props={get posts(){return runtime.get(source).posts},get initialIndex(){return runtime.get(source).initialIndex},get connection(){return runtime.get(source).connection}};
+function fixture(connection='api', initial={}) {
+  const source=runtime.state({posts:[post(1),post(2)],initialIndex:0,connection,...initial});
+  const props={get posts(){return runtime.get(source).posts},get pageWindow(){return runtime.get(source).pageWindow},get initialIndex(){return runtime.get(source).initialIndex},get connection(){return runtime.get(source).connection}};
   const calls=[];
-  const scope={...viewer,untrack:runtime.untrack,onMount:()=>{},supportsDesktopAction:()=>true,text:{},
+  const scope={...viewer,untrack:runtime.untrack,onMount:()=>{},supportsDesktopAction:()=>true,text,
     invoke:async(command,args)=>{calls.push({command,args});return command==='is_local_favorite'?false:null;}};
   let api;
   const destroy=runtime.effect_root(()=>{api=initialize(runtime,props,scope);});
@@ -35,10 +37,35 @@ function fixture(connection='api') {
   return {api,calls,destroy,update(change){runtime.set(source,{...runtime.get(source),...change});runtime.flush();}};
 }
 
+test('页内计数在相邻页加载与移出窗口时保持稳定，跨页后按实际图片数显示',()=>{
+  const previous={page:11,posts:[post(1)]};
+  const current={page:12,posts:[post(2),post(3)]};
+  const empty={page:13,posts:[]};
+  const following={page:14,posts:[post(4)]};
+  const pages=[previous,current];
+  const h=fixture('api',{posts:pages.flatMap(page=>page.posts),pageWindow:pages,initialIndex:2});
+  function updatePages(pageWindow) {
+    h.update({posts:pageWindow.flatMap(page=>page.posts),pageWindow});
+  }
+  try {
+    assert.equal(h.api.positionLabel,'第 12 页 · 2 / 2');
+    updatePages([previous,current,empty,following]);
+    assert.equal(h.api.positionLabel,'第 12 页 · 2 / 2');
+    updatePages([current,empty,following]);
+    assert.equal(h.api.token,'token-3');
+    assert.equal(h.api.positionLabel,'第 12 页 · 2 / 2');
+    h.api.showIndex(2);runtime.flush();
+    assert.equal(h.api.positionLabel,'第 14 页 · 1 / 1');
+    updatePages([previous,current,empty,following]);
+    assert.equal(h.api.positionLabel,'第 14 页 · 1 / 1');
+  } finally {h.destroy();}
+});
+
 test('首次打开即选择高清，左右切图沿用同一默认画质和状态重置',()=>{
   const h=fixture();
   try {
     assert.equal(h.api.variant,'sample');assert.equal(h.api.token,'token-1');
+    assert.equal(h.api.positionLabel,'1 / 2');
     h.api.complete();h.api.showIndex(1);runtime.flush();
     assert.equal(h.api.variant,'sample');assert.equal(h.api.token,'token-2');assert.equal(h.api.ready,false);
     h.api.showIndex(0);runtime.flush();assert.equal(h.api.variant,'sample');
