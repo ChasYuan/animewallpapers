@@ -1,0 +1,8 @@
+{
+  "version": "1.0.7",
+  "tag": "v1.0.7",
+  "publish": true,
+  "visibility": "existing-private-repository",
+  "authorization": "2026-11-07 user explicitly requested full 1.0.7 regression, commit and push, AppImage packaging and GitHub Release publication.",
+  "attempt": 1
+}

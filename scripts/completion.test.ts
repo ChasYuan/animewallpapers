@@ -80,3 +80,11 @@ test('回退路径包含空结果，切换／迟到响应不能污染路径提�
   h.requests[1].resolve({items:rows,connection:'webpage',fallbackReason:'access_restricted'});await Promise.resolve();
   assert.equal(h.states.at(-1)?.connection,'api');assert.equal(h.states.at(-1)?.fallbackReason,null);h.controller.dispose();
 });
+
+
+test('回显元条件后仍可补全普通标签，候选替换保留评分与排序',()=>{
+  const input='score:>=31 order:score ta',target=completionTarget(input,input.length)!;
+  assert.equal(target.prefix,'ta');assert.equal(insertCompletion(input,target,'tattoo').value,'score:>=31 order:score tattoo');
+  assert.equal(completionTarget('sky score:>=31',14),null);
+  assert.equal(completionTarget('a'.repeat(1025),1025),null);
+});

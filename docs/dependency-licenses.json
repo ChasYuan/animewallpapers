@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_on": "2026-11-06",
+  "generated_on": "2026-11-07",
   "scope": {
     "cargo": "x86_64-unknown-linux-gnu all-features resolved dependency closure including build/test dependencies",
     "npm": "all lock entries; installed manifests and uninstalled optional packages distinguished",
@@ -12,10 +12,10 @@
     ]
   },
   "inputs": {
-    "cargo_lock_sha256": "1da33402d5ab96f335dd04647b7e79152763553893778b78a030f872d49954fc",
-    "package_lock_sha256": "ac32671c23b6b31098f28b81a8df83794b93434d1f5c8c7ccaebd0ae41535966",
-    "cargo_metadata_sha256": "0bd01327426da5832b5b6e0d9a474e8825f71c00317c88f02ce15600c2044233",
-    "cargo_metadata_filename": "appimage-1.0.6-license-metadata.json"
+    "cargo_lock_sha256": "492ca5dbc4054d316fc6a1b3f9f51dbb444d1f6f39815344fda83834fac2f9c3",
+    "package_lock_sha256": "fea00bf34c278d8adf7ecca59026dba67ada5049273822ff0bddc99f487ff1c0",
+    "cargo_metadata_sha256": "15a6aebf198cade1debe04991f9815d9fccde6707ebd570505a5ed322a01e1bd",
+    "cargo_metadata_filename": "license-metadata.json"
   },
   "application_declared_license": null,
   "cargo": [

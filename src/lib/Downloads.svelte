@@ -5,10 +5,11 @@
   import type { LocalInteger, DownloadTask, DownloadRecovery, DownloadActivity, DownloadHistoryReview, DownloadPreference, Mode, ConnectionPreference, ReopenedPost } from './contracts';
   import { downloadPreferenceLabel, validDownloadPreference, validDirectoryPreferences } from './download-preference';
   import { text } from './text';
+  import Icon from './Icon.svelte';
   import { retryWithSavedPost } from './retry-post';
   import { nextSavedPostRequest } from './saved-post-request';
   import { revealPanelPage } from './panel-page';
-  import { activityFor, activityDescription, canOpenDownload, canRetryDownload, retryVerification, validDownloadPage, downloadError, downloadStatus, recoverySummary, downloadFailureHint, validDownloadHistoryReview, downloadHistoryError, downloadTaskBefore, downloadFileName, sameDownloadTaskId } from './download-state';
+  import { activityFor, activityDescription, downloadPhaseLabel, formatDownloadBytes, canOpenDownload, canRetryDownload, retryVerification, validDownloadPage, downloadError, downloadStatus, recoverySummary, downloadFailureHint, validDownloadHistoryReview, downloadHistoryError, downloadTaskBefore, downloadFileName, sameDownloadTaskId } from './download-state';
   let { onclose, mode, connection, initialTask = null }: { onclose: () => void; mode: Mode; connection: ConnectionPreference; initialTask?: DownloadTask | null } = $props();
   const target = untrack(() => initialTask);
   let initialLanding = target !== null;
@@ -97,6 +98,7 @@
   }
   let error = $state('');
   let notice = $state('');
+  let settingsOpen = $state(false);
   let busy = $state(false);
   let listLoading = $state(false);
   let activityKnown = $state(false);
@@ -105,6 +107,8 @@
   // 读取失败时保留旧行供查看，但不能依据未确认的状态再次操作任务。
   const taskActionsBlocked = $derived(blocked || !listReady || !!listError || !activityKnown);
   let recovery = $state<DownloadRecovery | null>(null);
+  const recoveryNotice = $derived(recoverySummary(recovery));
+  const showRecoveryNotice = $derived(recoveryNotice === text.downloadRecoveryUnavailable || recovery?.running === true || recovery?.incomplete === true);
   let activity = $state<DownloadActivity[]>([]);
   let closed = false;
   let revision = 0, historyRevision = 0;
@@ -114,6 +118,7 @@
   async function revealSettings(origin:Element|null,current:()=>boolean) {
     const selector=error?'[data-status="download-operation-error"]':directoryError?'[data-status="download-directory-error"]'
       :notice?'[data-status="download-opened"]':'[data-status="download-directory"]';
+    if (selector === '[data-status="download-directory"]') settingsOpen = true;
     await revealPanelPage(dialog,selector,'button',origin,()=>!closed&&!busy&&current());
   }
   function invalidateListRead() {
@@ -142,9 +147,9 @@
         try {
           if (initialLanding) {
             initialLanding = false;
-            await revealPanelPage(dialog, listError ? '[data-status="download-list-error"]' : targetFound ? `[data-download-id="${target?.taskId}"]` : '[data-status="download-target-missing"]', '[data-action="verify-download"]', origin, () => !closed && current === revision && !busy);
+            await revealPanelPage(dialog, listError ? '[data-status="download-list-error"]' : targetFound ? `[data-download-id="${target?.taskId}"]` : '[data-status="download-target-missing"]', '[data-download-primary]:not(:disabled)', origin, () => !closed && current === revision && !busy);
           }
-          if (revealFirst) await revealPanelPage(dialog, '[data-status="download-list-error"], [data-status="download-list-empty"], [data-download-id]', '[data-action="verify-download"]', origin, () => !closed && current === revision && !busy && historyReview === null);
+          if (revealFirst) await revealPanelPage(dialog, '[data-status="download-list-error"], [data-status="download-list-empty"], [data-download-id]', '[data-download-primary]:not(:disabled)', origin, () => !closed && current === revision && !busy && historyReview === null);
         } finally {
           // 明确落点完成后再开放轮询；否则同页后台读会在布局帧间隙换代，取消用户翻页的焦点恢复。
           if (current === revision) listLoading = false;
@@ -304,8 +309,9 @@
   });
 </script>
 <dialog bind:this={dialog} class="download-panel" aria-labelledby="downloads-title" onclose={onclose}>
-  <div class="panel-heading"><h2 id="downloads-title">{text.downloads}</h2><button data-action="close-downloads" aria-label={text.close} onclick={() => dialog.close()}>×</button></div>
-  <details class="download-settings"><summary>{text.downloadSettings}</summary>
+  <div class="panel-heading"><div class="download-title"><h2 id="downloads-title">{text.downloads}</h2>{#if listReady}<span class="notice">{text.downloadCurrentPage} · {items.length}</span>{/if}</div><div class="heading-actions"><button class="circle-button" data-action="refresh-downloads" aria-label={text.refresh} title={text.refresh} disabled={blocked || listLoading} onclick={() => { error = ''; void load(); }}><Icon name="refresh" size={18} /></button><button class="circle-button" data-action="close-downloads" aria-label={text.close} onclick={() => dialog.close()}><Icon name="close" size={18} /></button></div></div>
+  <div class="download-toolbar">
+  <details bind:open={settingsOpen} class="download-settings"><summary><span>{text.downloadSettings}</span><span class="settings-preview" title={directoryKnown ? directory : text.downloadDirectoryUnknown}>{preference ? downloadPreferenceLabel(preference) : text.downloadPreferenceLoading} · {directoryKnown ? external ? downloadFileName(directory) : text.downloadAppDirectory : text.downloadDirectoryUnknown}</span></summary><div class="download-settings-body">
   <label>{text.downloadPreference}
     <select data-setting="download-preference" value={preference ?? 'preview'} disabled={blocked || preference === null} onchange={event => { void changePreference(event.currentTarget.value); }}>
       {#each ['preview','sample','jpeg','original'] as value}
@@ -314,15 +320,19 @@
     </select>
   </label>
   {#if preference === null}<button data-action="reload-download-preference" disabled={blocked} onclick={() => { void loadPreference(); }}>{text.downloadPreferenceReload}</button>{/if}
-  {#if !activityKnown}<p role="status">{text.downloadActivityUnknown}</p>{/if}
-  <p class="notice" role="status" data-status="download-recovery">{recoverySummary(recovery)}</p>
+  {#if !showRecoveryNotice}<p class="notice" data-status="download-recovery">{recoveryNotice}</p>{/if}
   <p class="directory" tabindex="-1" data-status="download-directory">{text.downloadDirectory}：{directoryKnown ? directory : text.downloadDirectoryUnknown}</p>
   <button data-action="choose-download-directory" disabled={blocked} onclick={() => { void changeDirectory(); }}>{text.downloadChooseDirectory}</button>
   <button data-action="default-download-directory" disabled={blocked} onclick={() => { void changeDirectory(true); }}>{text.downloadDefaultDirectory}</button>
   <button data-action="remember-download-directory" aria-pressed={directoryKnown ? remembered : undefined} disabled={blocked || !directoryKnown || !external} onclick={() => { void rememberDirectory(); }}>{directoryKnown && remembered ? text.downloadForgetDirectory : text.downloadRememberDirectory}</button>
   <button data-action="open-download-directory" title={supportsDesktopAction('open_download_directory') ? text.downloadOpenDirectory : text.desktopActionPending} disabled={blocked || !directoryKnown || !supportsDesktopAction('open_download_directory')} onclick={() => { void openDirectory(); }}>{text.downloadOpenDirectory}</button>
   {#if !directoryKnown}<button data-action="reload-download-directory" disabled={blocked} onclick={() => { void reloadDirectory(); }}>{text.downloadDirectoryReload}</button>{/if}
-  </details>
+  <details class="download-notes"><summary>{text.downloadNotes}</summary><p class="notice">{text.downloadProgressHint}</p><p class="notice">{text.downloadHistoryHint}</p></details>
+  </div></details>
+  {#if historyReview === null}<button class="history-cleanup" data-action="review-download-history" disabled={taskActionsBlocked || activity.length > 0} onclick={() => { void reviewHistory(); }}>{text.downloadHistoryReview}</button>{/if}
+  </div>
+  {#if !activityKnown}<p class="notice" role="status" data-status="download-activity-unknown">{text.downloadActivityUnknown}</p>{/if}
+  {#if showRecoveryNotice}<p class="notice" role="status" data-status="download-recovery">{recoveryNotice}</p>{/if}
   {#if busy}<p role="status" data-status="download-operation-pending">{text.downloadWorking}</p>{/if}
   {#if directoryError}<p role="alert" tabindex="-1" class="error" data-status="download-directory-error">{directoryError}</p>{/if}
   {#if error}<p role="alert" tabindex="-1" class="error" data-status="download-operation-error">{error}</p>{/if}
@@ -336,38 +346,102 @@
       <ol>{#each historyReview.items as task (task.taskId)}<li data-history-review-id={task.taskId}><strong>{task.site} #{task.postId} · {task.variant} · {task.format.toUpperCase()}</strong><p class="directory">{task.destination}</p></li>{/each}</ol>
       <div class="actions"><button data-action="confirm-clear-download-history" disabled={busy} onclick={() => { void clearHistory(); }}>{text.downloadHistoryClear}</button><button data-action="cancel-clear-download-history" disabled={busy} onclick={() => { void cancelHistory(); }}>{text.downloadHistoryCancel}</button></div>
     </section>
-  {:else}<button data-action="review-download-history" disabled={taskActionsBlocked || activity.length > 0} onclick={() => { void reviewHistory(); }}>{text.downloadHistoryReview}</button>{/if}
+  {/if}
   {#if !listReady && !listError}<p role="status" data-status="download-list-loading">{text.loading}</p>{/if}
   {#if listReady && !listError && items.length === 0}<p tabindex="-1" data-status="download-list-empty">{text.downloadEmpty}</p>{/if}
   {#if targetOnPage && listReady && !listError && !targetFound}<p role="status" tabindex="-1" data-status="download-target-missing">{text.downloadTargetMissing} #{target?.taskId}</p>{/if}
   <ol class="download-task-list" aria-busy={busy || listLoading}>{#each items as task (task.taskId)}
     {@const progress = activityFor(task, activity)}
-    <li data-download-id={task.taskId} data-download-target={targetFound && target !== null && sameDownloadTaskId(task.taskId,target.taskId) ? true : undefined}>
-    <div class="download-heading"><span class="notice" data-download-task-label>{text.downloadTask} #{task.taskId}</span>
-    <strong>{task.site} #{task.postId} · {task.variant==='original'?`${text.variantOriginal} · ${task.format.toUpperCase()}`:task.variant==='jpeg'?text.variantJpeg:task.variant==='sample'?text.variantSample:text.variantPreview}</strong><span data-download-state={task.state}>{downloadStatus(task)}</span></div>
-    <p class="download-filename" data-download-filename>{downloadFileName(task.destination)}</p>
-    <details data-download-location><summary>{text.downloadLocation}</summary><p class="directory">{task.destination}</p></details>
-    {#if progress}<p class="notice" data-download-phase={progress.phase}>{activityDescription(progress)}</p>{/if}
-    {#if task.errorCode}<p class="notice" data-download-error={task.errorCode}>{downloadFailureHint(task)}</p>{/if}
-    <div class="download-task-actions"><button data-action="verify-download" disabled={taskActionsBlocked} onclick={() => act(task, 'verify')}>{text.downloadVerify}</button>
-    {#if canRetryDownload(task)}<button data-action="retry-download" disabled={taskActionsBlocked || mode === 'offline'} onclick={() => { void retry(task); }}>{text.downloadRetry}</button>{/if}
-    <button data-action="open-download-file" title={supportsDesktopAction('open_download_file') ? text.downloadOpenFile : text.desktopActionPending} disabled={taskActionsBlocked || !canOpenDownload(task) || !supportsDesktopAction('open_download_file')} onclick={() => act(task, 'open')}>{text.downloadOpenFile}</button>
-    {#if task.state === 'transferring'}<button data-action="cancel-download" disabled={taskActionsBlocked} onclick={() => act(task, 'cancel')}>{text.downloadCancel}</button>{/if}</div>
+    <li tabindex="-1" data-download-id={task.taskId} data-download-target={targetFound && target !== null && sameDownloadTaskId(task.taskId,target.taskId) ? true : undefined}>
+      <div class="download-task-main">
+        <div class="download-row-heading">
+        <p class="download-filename" data-download-filename title={downloadFileName(task.destination)}>{downloadFileName(task.destination)}</p>
+        <span class="download-state" data-download-state={task.state} data-needs-verification={task.needsVerification} title={downloadStatus(task)}>{progress?.cancelRequested ? text.downloadCancellingShort : progress ? downloadPhaseLabel(progress) : task.needsVerification ? text.downloadNeedsVerification : downloadStatus(task)}</span>
+        </div>
+        <div class="download-meta"><span>{task.site === 'yandere' ? 'Yande.re' : 'Konachan'} #{task.postId}</span><span>{downloadPreferenceLabel(task.variant)} · {task.format.toUpperCase()}</span>{#if task.expectedBytes > 0 && !progress}<span>{formatDownloadBytes(task.expectedBytes)}</span>{/if}{#if task.width && task.height}<span>{task.width} × {task.height}</span>{/if}
+      <details class="download-details" data-download-location><summary>{text.downloadDetails}</summary>
+        <p class="notice" data-download-task-label>{text.downloadTask} #{task.taskId}</p><p class="directory">{task.destination}</p>
+        {#if task.state === 'transferring' || canOpenDownload(task) || canRetryDownload(task)}<button data-action="verify-download" disabled={taskActionsBlocked} onclick={() => act(task, 'verify')}>{text.downloadVerify}</button>{/if}
+      </details>
+        </div>
+        {#if progress}
+          <div class="download-progress" data-download-phase={progress.phase}>
+            <span class="progress-bytes">{formatDownloadBytes(progress.phase === 'writing' ? progress.writtenBytes : progress.receivedBytes)}{progress.totalBytes !== null ? ` / ${formatDownloadBytes(progress.totalBytes)}` : ''}</span>
+            {#if progress.totalBytes !== null}<progress aria-label={activityDescription(progress)} max={progress.totalBytes} value={progress.phase === 'writing' ? progress.writtenBytes : progress.receivedBytes}></progress>{:else}<progress aria-label={activityDescription(progress)}></progress>{/if}
+          </div>
+        {/if}
+      </div>
+      <div class="download-task-side">
+        <div class="download-task-actions">
+          {#if task.state === 'transferring'}<button data-download-primary data-action="cancel-download" disabled={taskActionsBlocked} onclick={() => act(task, 'cancel')}>{text.downloadCancelShort}</button>
+          {:else if canOpenDownload(task)}<button data-download-primary data-action="open-download-file" title={supportsDesktopAction('open_download_file') ? text.downloadOpenFile : text.desktopActionPending} disabled={taskActionsBlocked || !supportsDesktopAction('open_download_file')} onclick={() => act(task, 'open')}>{text.downloadOpenShort}</button>
+          {:else if canRetryDownload(task)}<button data-download-primary data-action="retry-download" title={text.downloadRetry} disabled={taskActionsBlocked || mode === 'offline'} onclick={() => { void retry(task); }}>{text.downloadRetryShort}</button>
+          {:else}<button data-download-primary data-action="verify-download" disabled={taskActionsBlocked} onclick={() => act(task, 'verify')}>{text.downloadVerifyShort}</button>{/if}
+        </div>
+      </div>
+      {#if task.errorCode}<p class="download-error-hint notice" data-download-error={task.errorCode}>{downloadFailureHint(task)}</p>{/if}
+
   </li>{/each}</ol>
-  <div class="actions"><button data-action="download-first-page" disabled={blocked || before === null} onclick={() => changePage(null)}>{text.downloadFirstPage}</button><button data-action="download-previous-page" disabled={blocked || cursors.length < 2} onclick={previousPage}>{text.previous}</button><button data-action="download-next-page" disabled={blocked || next === null || cursors.length >= 1000} onclick={() => changePage(next)}>{text.next}</button><button data-action="refresh-downloads" disabled={blocked || listLoading} onclick={() => { error = ''; void load(); }}>{text.refresh}</button></div>
+  <nav class="download-pagination" aria-label={text.downloads}><span class="notice">{text.downloadPageNumber} {cursors.length}</span><div class="actions"><button data-action="download-first-page" disabled={blocked || before === null} onclick={() => changePage(null)}>{text.downloadFirstPage}</button><button data-action="download-previous-page" disabled={blocked || cursors.length < 2} onclick={previousPage}>{text.previous}</button><button data-action="download-next-page" disabled={blocked || next === null || cursors.length >= 1000} onclick={() => changePage(next)}>{text.next}</button></div></nav>
 </dialog>
 <style>
-  .download-panel { width: min(760px, calc(100vw - 32px)); max-height: 85vh; overflow: auto; }
-  .panel-heading, .actions { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
-  .download-task-list { padding:0; list-style:none; } .download-task-list > li { margin:12px 0; padding:12px; border:1px solid var(--border); border-radius:var(--radius); }
-  .history-review ol { padding-left:24px; } .history-review li { margin:16px 0; }
-  .download-heading, .download-task-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-  .download-heading strong { overflow-wrap:anywhere; }
-  .download-heading [data-download-state] { font-weight:600; }
-  .download-filename { overflow-wrap:anywhere; white-space:pre-wrap; font-weight:600; margin:6px 0; }
-  details { margin:6px 0; font-size:0.85rem; }
-  li[data-download-target] { outline: 2px solid var(--accent); outline-offset: 5px; border-radius: var(--radius); }
-  .directory { overflow-wrap:anywhere; white-space:pre-wrap; font-size:0.85rem; } .notice { color:var(--muted); } .error { color:var(--error); }
-  .history-review { border: 1px solid var(--border); padding: 12px; margin: 12px 0; }
-  .history-review .actions { flex-wrap: wrap; justify-content: flex-start; }
+  .download-panel { width: min(820px, calc(100vw - 32px)); max-height: 85dvh; overflow: auto; padding: 20px; }
+  .panel-heading, .download-title, .heading-actions, .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .panel-heading { justify-content: space-between; margin-bottom: 12px; }
+  .download-title h2 { font-size: 20px; }
+  .heading-actions { flex-wrap: nowrap; }
+  .download-panel button { min-height: 30px; padding: 4px 10px; font-size: 12px; }
+  .heading-actions .circle-button { width: 30px; height: 30px; padding: 0; }
+  .download-toolbar { display: flex; align-items: flex-start; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .download-settings { flex: 1; min-width: 0; padding: 0; margin: 0; border: 0; }
+  .download-settings > summary { display: list-item; padding: 5px 8px; font-size: 12px; color: var(--ink); cursor: pointer; }
+  .settings-preview { display: inline-block; max-width: 260px; margin-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; color: var(--muted); }
+  .download-settings[open] > summary { margin-bottom: 8px; }
+  .download-settings-body { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 12px; background: var(--hover); border-radius: var(--radius); }
+  .download-settings-body label { flex: 1 1 180px; }
+  .download-settings-body select { width: 100%; }
+  .download-settings-body p { flex-basis: 100%; margin: 0; }
+  .download-notes { flex-basis: 100%; font-size: 12px; }
+  .download-notes summary { cursor: pointer; color: var(--muted); }
+  .download-notes p { margin-top: 8px; }
+  .history-cleanup { flex-shrink: 0; }
+  .download-task-list { padding: 0; margin: 0; list-style: none; }
+  .download-task-list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 0 10px; margin: 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; }
+  .download-task-main { min-width: 0; }
+  .download-row-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .download-filename { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; margin: 0; }
+  .download-meta { display: flex; gap: 2px 10px; flex-wrap: wrap; margin: 0; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .download-meta span { white-space: nowrap; }
+  .download-task-side { align-self: center; }
+  .download-state { flex-shrink: 0; max-width: 152px; padding: 2px 8px; border-radius: 999px; background: var(--hover); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .download-state[data-download-state="completed"][data-needs-verification="false"] { color: light-dark(#246244, #9bdab9); background: light-dark(#e5f2e9, #203b32); }
+  .download-state[data-download-state="transferring"] { color: var(--accent); background: var(--selected); }
+  .download-state[data-needs-verification="true"], .download-state[data-download-state="failed"] { color: var(--error); background: var(--error-bg); }
+  .download-task-actions { display: flex; gap: 6px; }
+  .download-task-actions button { background: var(--selected); border-color: transparent; color: var(--accent); }
+  .download-progress { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 11px; color: var(--muted); }
+  .progress-bytes { order: 1; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .download-progress progress { flex: 1; min-width: 36px; width: 0; height: 4px; }
+  .download-error-hint { grid-column: 1 / -1; margin: 2px 0; font-size: 12px; }
+  .download-details { min-width: 0; margin: 0; font-size: 11px; }
+  .download-details[open] { flex-basis: 100%; margin-top: 6px; }
+  .download-details summary { cursor: pointer; width: fit-content; color: var(--muted); }
+  .download-details p { margin: 6px 0; }
+  .directory { overflow-wrap: anywhere; white-space: pre-wrap; font-size: 12px; }
+  li[data-download-target] { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--radius); }
+  .download-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
+  .history-review { padding: 12px; margin: 12px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--hover); }
+  .history-review h3 { font-size: 14px; margin: 0 0 8px; }
+  .history-review p { margin: 6px 0; font-size: 12px; }
+  .history-review ol { padding-left: 24px; max-height: 220px; overflow: auto; }
+  .history-review li { margin: 8px 0; font-size: 12px; }
+  @media (max-width: 480px) {
+    .download-panel { padding: 14px; }
+    .download-toolbar { flex-wrap: wrap; }
+    .download-settings { flex-basis: 100%; }
+    .settings-preview { max-width: 170px; }
+    .download-task-list > li { gap: 4px 8px; }
+    .download-meta { gap: 2px 6px; }
+    .download-state { max-width: 112px; }
+  }
 </style>

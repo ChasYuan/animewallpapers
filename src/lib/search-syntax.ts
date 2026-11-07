@@ -1,5 +1,6 @@
 import type { QueryRange, SearchSpec } from './contracts';
-import { parseTagSearch, isQueryField } from './search.ts';
+import { parseTagSearch, isQueryField, formatTagSearch } from './search.ts';
+import { parseDateRange, formatDate } from './discovery.ts';
 import { parseScoreRange } from './score-range.ts';
 import { parseDimensionRange } from './dimensions.ts';
 import { parseAspectRange } from './aspect-range.ts';
@@ -15,7 +16,7 @@ export function parseSearchSyntax(input: string, maxTags = 2): Partial<SearchSpe
     if (key === 'order') {
       const orders: Record<string, [NonNullable<SearchSpec['sort']>, 'asc' | 'desc']> = {
         random: ['random', 'desc'], score: ['score', 'desc'], score_asc: ['score', 'asc'], id: ['latest', 'asc'], id_desc: ['latest', 'desc'],
-        mpixels: ['area', 'desc'], mpixels_asc: ['area', 'asc'], landscape: ['ratio', 'desc'],
+        mpixels: ['area', 'desc'], mpixels_asc: ['area', 'asc'], landscape: ['ratio', 'desc'], landscape_asc: ['ratio', 'asc'],
       };
       const order = orders[value];
       if (!order) throw new Error('invalid');
@@ -24,6 +25,16 @@ export function parseSearchSyntax(input: string, maxTags = 2): Partial<SearchSpe
       const ratings = { s: 'safe', safe: 'safe', q: 'questionable', questionable: 'questionable', e: 'explicit', explicit: 'explicit', all: 'all' } as const;
       if (!Object.hasOwn(ratings, value)) throw new Error('invalid');
       fields.rating = ratings[value as keyof typeof ratings];
+    } else if (key === 'date') {
+      const bounds = value.split('..');
+      if (bounds.length > 2 || !bounds[0] && !bounds[1]) throw new Error('discovery_date');
+      fields.dateRange = parseDateRange(bounds[0], bounds.length === 1 ? bounds[0] : bounds[1]);
+    } else if (key === 'user') {
+      if (new TextEncoder().encode(value).length > 128 || /^[-~]/.test(value) || /[\s\x00-\x1f\x7f:*~"\\]/u.test(value)) throw new Error('invalid');
+      fields.uploader = value;
+    } else if (key === 'limit') {
+      if (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > 48) throw new Error('query_limit');
+      fields.limit = Number(value);
     } else if (['score', 'width', 'height', 'ratio'].includes(key)) {
       const parser = key === 'score' ? parseScoreRange : key === 'ratio' ? parseAspectRange : parseDimensionRange;
       const range = parseRange(value, parser, key === 'ratio' ? 0.001 : 1);
@@ -34,6 +45,28 @@ export function parseSearchSyntax(input: string, maxTags = 2): Partial<SearchSpe
     } else throw new Error('invalid');
   }
   return { ...fields, ...parseTagSearch(tags.join(' '), maxTags) };
+}
+
+/** 输入框回显已应用条件；使用同一解析器可往返的规范表达式。 */
+export function formatSearchSyntax(spec: SearchSpec): string {
+  const parts = [formatTagSearch({tags: spec.tags ?? [], excludedTags: spec.excludedTags ?? []})];
+  for (const [key, range] of [['score', spec.aggregateScore], ['width', spec.width], ['height', spec.height], ['ratio', spec.aspectRatio]] as const) {
+    if (!range || range.min == null && range.max == null) continue;
+    const value = range.min != null && range.min === range.max ? String(range.min)
+      : range.min == null ? `<=${range.max}` : range.max == null ? `>=${range.min}` : `${range.min}..${range.max}`;
+    parts.push(`${key}:${value}`);
+  }
+  if (spec.dateRange) parts.push(`date:${formatDate(spec.dateRange.min)}..${formatDate(spec.dateRange.max)}`);
+  if (spec.uploader) parts.push(`user:${spec.uploader}`);
+  if (spec.limit !== 24) parts.push(`limit:${spec.limit}`);
+  const ascending = spec.direction === 'asc';
+  const order = spec.sort === 'score' ? ascending ? 'score_asc' : 'score'
+    : spec.sort === 'area' ? ascending ? 'mpixels_asc' : 'mpixels'
+    : spec.sort === 'ratio' ? ascending ? 'landscape_asc' : 'landscape' : spec.sort === 'random' || spec.discovery?.kind === 'random' ? 'random'
+    : ascending ? 'id' : null;
+  // 默认热门仍由日期控件表达；不把它变成搜索框的自选排序。
+  if (order && (!spec.discovery || spec.discovery.kind === 'latest' || spec.discovery.kind === 'random')) parts.push(`order:${order}`);
+  return parts.filter(Boolean).join(' ');
 }
 
 function parseRange(value: string, parser: (a: string, b: string) => QueryRange | null, step: number): QueryRange | null {

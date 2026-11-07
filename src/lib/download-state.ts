@@ -19,6 +19,12 @@ export function downloadTaskBefore(taskId: LocalInteger | null): LocalInteger | 
 export function downloadFileName(destination: string): string {
   return destination.slice(destination.lastIndexOf('/') + 1) || destination;
 }
+export function formatDownloadBytes(bytes: number): string {
+  if (!Number.isSafeInteger(bytes) || bytes < 0) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  const divisor = bytes < 1024 * 1024 ? 1024 : 1024 * 1024;
+  return `${Number((bytes / divisor).toFixed(1))} ${divisor === 1024 ? 'KiB' : 'MiB'}`;
+}
 function validDownloadTask(value:unknown):value is DownloadTask {
   return record(value)&&isLocalId(value.taskId)&&positiveInteger(value.postId)&&isLocalInteger(value.revision)&&BigInt(value.revision)>=0n
     && (value.site==='yandere'||value.site==='konachan')&&typeof value.destination==='string'&&!!value.destination&&!value.destination.includes('\0')
@@ -110,15 +116,18 @@ export function activityFor(task: DownloadTask, activity: DownloadActivity[]): D
     || item.writtenBytes > item.receivedBytes) return null;
   return item;
 }
-export function activityDescription(item: DownloadActivity): string {
+export function downloadPhaseLabel(item: DownloadActivity): string {
   if (item.cancelRequested) return text.downloadCancelling;
+  return {waiting:text.downloadWaiting,reading:text.downloadReading,validating:text.downloadValidating,writing:text.downloadWriting,committing:text.downloadCommitting}[item.phase];
+}
+export function activityDescription(item: DownloadActivity): string {
+  const label = downloadPhaseLabel(item);
+  if (item.cancelRequested) return label;
   const bytes = item.totalBytes === null ? `${item.receivedBytes} B` : `${item.receivedBytes} / ${item.totalBytes} B`;
   switch (item.phase) {
-    case 'waiting': return text.downloadWaiting;
-    case 'reading': return `${text.downloadReading} · ${bytes}`;
-    case 'validating': return `${text.downloadValidating} · ${bytes}`;
-    case 'writing': return `${text.downloadWriting} · ${item.writtenBytes} / ${item.totalBytes ?? item.receivedBytes} B`;
-    case 'committing': return text.downloadCommitting;
+    case 'waiting': case 'validating': case 'committing': return label;
+    case 'reading': return `${label} · ${bytes}`;
+    case 'writing': return `${label} · ${item.writtenBytes} / ${item.totalBytes ?? item.receivedBytes} B`;
   }
 }
 export function recoverySummary(status: DownloadRecovery | null): string {
@@ -133,6 +142,8 @@ export function downloadStatus(task: DownloadTask): string {
   if (task.state === 'completed') return text.downloadCompleted;
   if (task.errorCode === 'file_missing') return text.downloadAbsent;
   if (task.errorCode === 'cancelled') return text.downloadCancelled;
+  if (task.state === 'pending') return text.downloadPending;
+  if (task.state === 'failed') return text.downloadFailed;
   if (task.errorCode && task.errorCode !== 'interrupted') return text.downloadFailed;
   return text.downloadPaused;
 }

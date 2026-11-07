@@ -28,14 +28,14 @@
   const customTitlebar = supportsDesktopAction('set_window_theme');
   let windowTitle = $state(appInfo.name);
   import { formatTagSearch, imageTagQuery, type TagQuery } from './lib/search';
-  import { parseSearchSyntax } from './lib/search-syntax';
+  import { formatSearchSyntax, parseSearchSyntax } from './lib/search-syntax';
   import { MAX_PAGE, Pagination, mergePageWindow, pageAtPosition, pageLinks, parsePageInput } from './lib/pagination';
-  import { restoredSearch, startupSearch, savedNameDrafts, savedActionFocus, validateSavedSearches, tagBookmarkSpec, tagBookmarkName, isTagBookmark, bookmarkEntries, appliedBookmark, bookmarkOrder } from './lib/saved-search';
+  import { restoredSearch, startupSearch, savedNameDrafts, savedActionFocus, validateSavedSearches, searchBookmarkSpec, searchBookmarkName, searchBookmarkKey, tagBookmarkName, isTagBookmark, bookmarkEntries, appliedBookmark, bookmarkOrder } from './lib/saved-search';
   import type { LocalInteger } from './lib/contracts';
   import { revealPanelPage } from './lib/panel-page';
   import { revealListResult, revealListPending } from './lib/list-focus';
   import { guardFormComposition } from './lib/form-composition';
-  import { orderLabel } from './lib/query-order';
+  import { browseMode, orderLabel } from './lib/query-order';
   import { parseScoreRange, scoreRangeLabel } from './lib/score-range';
   import { parseDimensionRange, dimensionsLabel } from './lib/dimensions';
   import { parseAspectRange, aspectRangeLabel } from './lib/aspect-range';
@@ -153,7 +153,7 @@
     rating = spec.rating; restoreDiscovery(spec.discovery);
     query = {tags: spec.tags ?? [], excludedTags: spec.excludedTags ?? []};
     restoreScoreRange(spec.aggregateScore); restoreDimensions(spec); restoreAspect(spec.aspectRatio); restoreDates(spec.dateRange);
-    searchInput = formatTagSearch(query); searchError = '';
+    searchInput = formatSearchSyntax(currentSearch()); searchError = '';
   }
   async function navigateHistory(direction: 'back' | 'forward') {
     const stack = direction === 'back' ? backStack : forwardStack, target = stack.at(-1);
@@ -252,6 +252,7 @@
     selectedIndex = null; favoritesOpen = false; viewHistoryOpen = false; accountReadOpen = false;
     uploader = name; connection = 'auto'; mode = 'live'; query = {tags: [], excludedTags: []}; searchInput = ''; restoreDiscovery(); sort = 'latest'; direction = 'desc'; queryLimit = 24;
     restoreScoreRange(null); restoreDimensions({}); restoreAspect(null); restoreDates(null);
+    searchInput = formatSearchSyntax(currentSearch());
     void readUploader(); void load(true);
   }
   async function finishGridViewer() {
@@ -334,6 +335,7 @@
   let discovery = $state<Discovery>(rankedDiscovery('day', rankingToday()));
   const legacyPopular = $derived(discovery.kind === 'recent' || discovery.kind === 'calendar');
   const popular = $derived(legacyPopular || discovery.kind === 'rankedPeriod');
+  const browsingMode = $derived(browseMode(currentSearch()));
   let popularPeriod = $state<PopularPeriod>('day');
   let popularDate = $state(rankingToday());
   const periods = $derived(periodTabs(popularPeriod === 'recent' ? 'day' : popularPeriod, periodOffset));
@@ -383,8 +385,6 @@
   let directSaveFeedback = $state(false);
   let bookmarkFeedbackTimer: ReturnType<typeof setTimeout> | undefined;
   let bookmarkPanel = $state<HTMLElement>();
-  let bookmarkButton = $state<HTMLButtonElement>();
-  let bookmarkPopup = $state<HTMLDivElement>();
   let bookmarkManaging = $state(false);
   let editingBookmark = $state<LocalInteger | null>(null);
   let selectedBookmarks = $state<string[]>([]);
@@ -403,9 +403,10 @@
     if (savedDrafts[item.id] === item.name) savedDrafts[item.id] = tagBookmarkName(item.spec.site, visibleBookmarks.find(entry => entry.item.id === item.id)?.label ?? item.name);
     void tick().then(() => bookmarkPanel?.querySelector<HTMLInputElement>('[data-setting="saved-rename-name"]')?.focus());
   }
-  let bookmarkTagDraft = $state('');
-  const bookmarkTag = $derived(query.tags.includes(bookmarkTagDraft) ? bookmarkTagDraft : query.tags[0] ?? '');
-  const tagAlreadySaved = $derived(savedSearches.some(item => isTagBookmark(item.spec) && item.spec.tags?.[0] === bookmarkTag));
+  const bookmarkSpec = $derived(searchBookmarkSpec(currentSearch()));
+  const bookmarkAlreadySaved = $derived(savedSearches.some(item => isTagBookmark(bookmarkSpec)
+    ? isTagBookmark(item.spec) && item.spec.tags?.[0] === bookmarkSpec.tags?.[0]
+    : searchBookmarkKey(item.spec) === searchBookmarkKey(bookmarkSpec)));
   let savedDrafts = $state<Record<string, string>>({});
   const savedDirtyCount = $derived(savedSearches.filter(item => savedDrafts[item.id] !== item.name).length);
   let settingsRevision = $state(0);
@@ -435,15 +436,15 @@
     dimensionsLabel({ width: widthRange, height: heightRange }), aspectRangeLabel(aspectRange),
     dateRange ? `${formatDate(dateRange.min) || "…"}～${formatDate(dateRange.max) || "…"}` : "",
   ].filter(Boolean));
-  const searchDraftChanged = $derived(searchInput !== formatTagSearch(query)
+  const searchDraftChanged = $derived(searchInput !== formatSearchSyntax(currentSearch())
     || scoreMin !== String(scoreRange?.min ?? '') || scoreMax !== String(scoreRange?.max ?? '')
     || widthMin !== String(widthRange?.min ?? '') || widthMax !== String(widthRange?.max ?? '')
     || heightMin !== String(heightRange?.min ?? '') || heightMax !== String(heightRange?.max ?? '')
     || dateMin !== formatDate(dateRange?.min) || dateMax !== formatDate(dateRange?.max)
     || aspectMin !== String(aspectRange?.min ?? '') || aspectMax !== String(aspectRange?.max ?? ''));
   async function restoreSearchDraft() {
-    searchInput = formatTagSearch(query); searchError = '';
     restoreScoreRange(scoreRange); restoreDimensions({ width: widthRange, height: heightRange }); restoreAspect(aspectRange); restoreDates(dateRange);
+    searchInput = formatSearchSyntax(currentSearch()); searchError = '';
     await tick(); tagSearch?.focusInput();
   }
   async function clearSearchFilters() {
@@ -451,6 +452,7 @@
     query = { tags: [], excludedTags: [] };
     searchInput = ''; searchError = '';
     restoreScoreRange(null); restoreDimensions({}); restoreAspect(null); restoreDates(null);
+    searchInput = formatSearchSyntax(currentSearch());
     void load(true);
     await tick(); tagSearch?.focusInput();
   }
@@ -673,7 +675,7 @@
           restoreScoreRange(initialSearch.aggregateScore);
           restoreDimensions(initialSearch);
           restoreAspect(initialSearch.aspectRatio);
-          searchInput = formatTagSearch(query);
+          searchInput = formatSearchSyntax(currentSearch());
         }
       } catch(cause) {
         if (!disposed) {startupReason=startupRecoveryError(cause);startupRecovery = true;}
@@ -793,22 +795,23 @@
     event?.preventDefault();
     try {
       const syntax = parseSearchSyntax(searchInput, siteCapability(site).query.maxTags);
+      const filterSubmission = event?.currentTarget instanceof HTMLFormElement && event.currentTarget.classList.contains('score-filter');
       const nextQuery = { tags: syntax.tags, excludedTags: syntax.excludedTags };
-      const nextRange = syntax.aggregateScore ?? parseScoreRange(scoreMin, scoreMax);
-      const nextWidth = syntax.width ?? parseDimensionRange(widthMin, widthMax), nextHeight = syntax.height ?? parseDimensionRange(heightMin, heightMax);
-      const nextDates = parseDateRange(dateMin, dateMax);
-      const nextAspect = syntax.aspectRatio ?? parseAspectRange(aspectMin, aspectMax);
-      if (popular) { restoreDiscovery(); queryLimit = 24; sort = 'latest'; direction = 'desc'; }
-      if (syntax.sort) { sort = syntax.sort; direction = syntax.direction ?? 'desc'; }
+      const nextRange = filterSubmission ? parseScoreRange(scoreMin, scoreMax) : syntax.aggregateScore ?? null;
+      const nextWidth = filterSubmission ? parseDimensionRange(widthMin, widthMax) : syntax.width ?? null, nextHeight = filterSubmission ? parseDimensionRange(heightMin, heightMax) : syntax.height ?? null;
+      const nextDates = filterSubmission ? parseDateRange(dateMin, dateMax) : syntax.dateRange ?? null;
+      const nextAspect = filterSubmission ? parseAspectRange(aspectMin, aspectMax) : syntax.aspectRatio ?? null;
+      if (popular || !filterSubmission) { restoreDiscovery(); queryLimit = 24; sort = 'latest'; direction = 'desc'; }
+      if (!filterSubmission) { sort = syntax.sort ?? 'latest'; direction = syntax.direction ?? 'desc'; queryLimit = syntax.limit ?? 24; uploader = syntax.uploader ?? null; uploaderProfile = null; void readUploader(); }
       if (syntax.rating && syntax.rating !== rating) { rating = syntax.rating; void saveRating(); }
       query = nextQuery; restoreDates(nextDates); restoreAspect(nextAspect); restoreScoreRange(nextRange); restoreDimensions({ width: nextWidth, height: nextHeight });
     }
     catch (cause) {
-      searchError = cause instanceof Error && cause.message === 'discovery_date' ? text.popularDateInvalid : cause instanceof Error && cause.message === 'aspect_range' ? text.aspectInvalid : cause instanceof Error && cause.message === 'dimension_range' ? text.dimensionInvalid : cause instanceof Error && cause.message === 'score_range' ? text.scoreRangeInvalid : cause instanceof Error && cause.message === 'limit' ? text.searchLimit : text.searchInvalid;
+      searchError = cause instanceof Error && cause.message === 'discovery_date' ? text.popularDateInvalid : cause instanceof Error && cause.message === 'aspect_range' ? text.aspectInvalid : cause instanceof Error && cause.message === 'dimension_range' ? text.dimensionInvalid : cause instanceof Error && cause.message === 'score_range' ? text.scoreRangeInvalid : cause instanceof Error && cause.message === 'query_limit' ? text.searchPageLimit : cause instanceof Error && cause.message === 'limit' ? text.searchLimit : text.searchInvalid;
       return;
     }
     searchError = '';
-    searchInput = formatTagSearch(query);
+    searchInput = formatSearchSyntax(currentSearch());
     void load(true);
   }
   function siteChanged() {
@@ -837,11 +840,11 @@
     site = selectedSite; query = selectedQuery; searchError = '';
     restoreScoreRange(scoreRange);
     restoreDimensions({ width: widthRange, height: heightRange }); restoreAspect(aspectRange);
-    searchInput = formatTagSearch(query);
+    searchInput = formatSearchSyntax(currentSearch());
     void load(true, origin);
   }
   function currentSearch(): SearchSpec { return { site, uploader, rating, page: 1, limit: queryLimit, dateRange, sort, direction, discovery: copyDiscovery(discovery), aggregateScore: scoreRange ? { ...scoreRange } : null, width: widthRange ? { ...widthRange } : null, height: heightRange ? { ...heightRange } : null, aspectRatio: aspectRange ? { ...aspectRange } : null, tags: [...query.tags], excludedTags: [...query.excludedTags] }; }
-  function sortChanged() { if (sort === 'ratio' || sort === 'random') direction = 'desc'; void load(true); }
+  function sortChanged() { if (sort === 'ratio' || sort === 'random') direction = 'desc'; searchInput = formatSearchSyntax(currentSearch()); void load(true); }
   function acceptSaved(searches: SavedSearch[], renamedId?: LocalInteger) {
     savedDrafts = savedNameDrafts(savedSearches, savedDrafts, searches, renamedId);
     savedSearches = searches;
@@ -885,10 +888,9 @@
   }
   async function saveCurrentBookmark() {
     if (loading || clearingPreviews || !settingsReady || searchDraftChanged || !savedSearchesConfirmed || savedSearchesBusy || savedSearches.length >= 20 || error) return;
-    if (!bookmarkTag || tagAlreadySaved || !query.tags.includes(bookmarkTag)) return;
-    const spec = tagBookmarkSpec(site, bookmarkTag);
-    const name = tagBookmarkName(site, bookmarkTag);
-    bookmarkPopup?.hidePopover();
+    if (navigationBusy || bookmarkAlreadySaved) return;
+    const spec = searchBookmarkSpec(currentSearch());
+    const name = isTagBookmark(spec) ? tagBookmarkName(site, spec.tags![0]) : searchBookmarkName(spec);
     clearTimeout(bookmarkFeedbackTimer);
     directSaveFeedback = true;
     await changeSaved({ kind: 'create', name, spec });
@@ -952,7 +954,7 @@
     query = { tags: spec.tags ?? [], excludedTags: spec.excludedTags ?? [] };
     restoreScoreRange(spec.aggregateScore);
     restoreDimensions(spec); restoreAspect(spec.aspectRatio); restoreDates(spec.dateRange);
-    searchInput = formatTagSearch(query); searchError = '';
+    searchInput = formatSearchSyntax(currentSearch()); searchError = '';
     historyOpen = false;
     void load(true, origin);
   }
@@ -982,7 +984,9 @@
 
 {#snippet browsingTools()}
   <div class="header-tools">
-    <nav class="browse-navigation" aria-label="浏览导航"><button data-action="navigate-back" title="Alt+←" disabled={!backStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('back')} aria-label={text.back}><Icon name="back" /></button><button data-action="navigate-forward" title="Alt+→" disabled={!forwardStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('forward')} aria-label={text.forward}><Icon name="forward" /></button></nav>
+    <nav class="browse-navigation" aria-label="浏览导航"><button data-action="navigate-back" title="Alt+←" disabled={!backStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('back')} aria-label={text.back}><Icon name="back" /></button><button data-action="navigate-forward" title="Alt+→" disabled={!forwardStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('forward')} aria-label={text.forward}><Icon name="forward" /></button>
+      <button data-action="refresh-list" aria-label={loading ? text.loading : sort === 'random' ? text.randomBatch : text.refresh} title={activeConnection && fallbackReason ? `${text.activeConnection}：${text[activeConnection]} · ${text.fallback}` : loading ? text.loading : sort === 'random' ? text.randomBatch : text.refresh} onclick={refreshList} disabled={bookmarksOpen || loading || !settingsReady || clearingPreviews || navigationBusy}><Icon name="refresh" /></button>
+    </nav>
     <TagSearch ontypes={rememberTagTypes} bind:this={tagSearch} bind:value={searchInput} {site} {mode} {connection} disabled={!settingsReady || navigationBusy || clearingPreviews || !siteCapability(site).browsing || !isDesktop()} onsearch={search} />
     <div class="header-actions">
     <button class="circle-button" aria-label={text.help} onclick={openHelp} title={text.help}><Icon name="help" /></button>
@@ -1029,8 +1033,8 @@
 
 
       {#if siteCapability(site).browsing}
-        <button class="home-entry" class:active={!bookmarksOpen && popular} aria-pressed={!bookmarksOpen && popular} data-action="popular" disabled={!siteCapability(site).query.ranking || !isDesktop() || !settingsReady || clearingPreviews || navigationBusy} onclick={() => openDiscovery('popular')}><Icon name="popular" size={18} />{text.popular}</button>
-        <button class="home-entry" class:active={!bookmarksOpen && !popular} aria-pressed={!bookmarksOpen && !popular} data-action="latest" disabled={!settingsReady || clearingPreviews || navigationBusy} onclick={() => openDiscovery('latest')}><Icon name="latest" size={18} />{text.newest}</button>
+        <button class="home-entry" class:active={!bookmarksOpen && browsingMode === 'popular'} aria-pressed={!bookmarksOpen && browsingMode === 'popular'} data-action="popular" disabled={!siteCapability(site).query.ranking || !isDesktop() || !settingsReady || clearingPreviews || navigationBusy} onclick={() => openDiscovery('popular')}><Icon name="popular" size={18} />{text.popular}</button>
+        <button class="home-entry" class:active={!bookmarksOpen && browsingMode === 'latest'} aria-pressed={!bookmarksOpen && browsingMode === 'latest'} data-action="latest" disabled={!settingsReady || clearingPreviews || navigationBusy} onclick={() => openDiscovery('latest')}><Icon name="latest" size={18} />{text.newest}</button>
       {:else}
         {#each profile.entries as entry}<span title={text.discoveryPending}><button class="home-entry" disabled>{entry}<small>{text.pending}</small></button></span>{/each}
       {/if}
@@ -1038,11 +1042,8 @@
     </div>
     <div class="browse-actions">
     {#if !bookmarksOpen}
-    {#if query.tags.length}
-      <button bind:this={bookmarkButton} data-action={query.tags.length === 1 ? 'create-saved' : 'choose-bookmark'} popovertarget={query.tags.length > 1 ? 'bookmark-popup' : undefined} title={searchDraftChanged ? text.bookmarkApplyFirst : text.bookmarkSaveHint} disabled={!isDesktop() || !settingsReady || !savedSearchesConfirmed || savedSearchesBusy || loading || navigationBusy || clearingPreviews || searchDraftChanged || !!error || savedSearches.length >= 20 || query.tags.length === 1 && tagAlreadySaved} onclick={() => { if (query.tags.length === 1) void saveCurrentBookmark(); }}>☆ {query.tags.length === 1 && tagAlreadySaved ? text.tagBookmarked : text.saveCurrentSearch}</button>
-    {/if}
+    <button data-action="create-saved" title={searchDraftChanged ? text.bookmarkApplyFirst : text.bookmarkSaveHint} disabled={!isDesktop() || !settingsReady || !savedSearchesConfirmed || savedSearchesBusy || loading || navigationBusy || clearingPreviews || searchDraftChanged || !!error || savedSearches.length >= 20 || bookmarkAlreadySaved} onclick={saveCurrentBookmark}>☆ {bookmarkAlreadySaved ? text.tagBookmarked : text.saveCurrentSearch}</button>
     {#if directSaveFeedback && savedNotice && !savedWriteError}<span class="bookmark-feedback" role="status">{text.bookmarkSaved}</span>{/if}
-    <button data-action="refresh-list" title={activeConnection && fallbackReason ? `${text.activeConnection}：${text[activeConnection]} · ${text.fallback}` : text.refresh} onclick={refreshList} disabled={loading || !settingsReady || clearingPreviews || navigationBusy}><Icon name="refresh" size={18} />{loading ? text.loading : sort === 'random' ? text.randomBatch : text.refresh}</button>
     {#if pendingList}<button data-action="stop-list" onclick={stopList}>{text.stopList}</button>{/if}
     <div class="browse-refinements">
     <label>{text.contentRating}<select data-setting="rating" bind:value={rating} disabled={!settingsReady || savingRating || clearingPreviews} onchange={ratingChanged}>{#each ratingOptions as value}<option value={value}>{text[value]}</option>{/each}</select></label>
@@ -1060,15 +1061,6 @@
   {#if navigationError}<p class="error" role="alert">{navigationError}</p>{/if}
   {#if searchError}<p role="alert" class="error">{searchError}</p>{/if}
   {#if !bookmarksOpen && directSaveFeedback && savedWriteError}<p class="error" role="alert">{savedWriteError} {text.savedWriteUnconfirmed}</p><button onclick={readSavedSearches} disabled={savedSearchesBusy}>{text.refresh}</button>{/if}
-  <div bind:this={bookmarkPopup} id="bookmark-popup" popover="auto" class="bookmark-popup" aria-label={text.saveCurrentSearch} onbeforetoggle={() => positionPopup(bookmarkButton, bookmarkPopup, 360)}>
-    <div class="bookmark-control">
-    <label class="bookmark-tag-choice">{text.tagToBookmark}<select data-setting="bookmark-tag" value={bookmarkTag} disabled={!query.tags.length || searchDraftChanged || savedSearchesBusy} onchange={event => { bookmarkTagDraft = event.currentTarget.value; }}>
-      {#if !query.tags.length}<option value="">{text.bookmarkNoTag}</option>{/if}
-      {#each query.tags as tag}<option value={tag}>{tag}</option>{/each}
-    </select></label>
-    <span title={searchDraftChanged ? text.bookmarkApplyFirst : text.bookmarkSaveHint}><button class="bookmark-save" data-action="create-saved" disabled={!isDesktop() || !settingsReady || !savedSearchesConfirmed || savedSearchesBusy || loading || clearingPreviews || searchDraftChanged || !!error || savedSearches.length >= 20 || !bookmarkTag || tagAlreadySaved} onclick={saveCurrentBookmark}>☆ {tagAlreadySaved ? text.tagBookmarked : text.saveCurrentSearch}</button></span>
-    </div>
-  </div>
   {#if bookmarksOpen}
   <section bind:this={bookmarkPanel} class="saved-tags-page" class:managing={bookmarkManaging} aria-label={text.savedSearches} tabindex="-1" data-status="saved-tags-page">
     <div class="panel-heading"><h2>{text.savedSearches}</h2>
@@ -1126,7 +1118,7 @@
 
     {#if !popular}
     <label>{text.sortBy}<select data-setting="sort" bind:value={sort} disabled={!settingsReady || clearingPreviews || popular || !siteCapability(site).browsing} onchange={sortChanged}><option value="latest">{text.postOrder}</option><option value="score" disabled={!siteCapability(site).query.score}>{text.score}</option><option value="area" disabled={!siteCapability(site).query.geometry}>{text.pixelArea}</option><option value="ratio" disabled={!siteCapability(site).query.geometry}>{text.aspectRatioOrder}</option><option value="random" disabled={!siteCapability(site).query.random}>{text.random}</option></select></label>
-    {#if sort !== 'random'}<label>{text.sortDirection}<select data-setting="direction" bind:value={direction} disabled={!settingsReady || clearingPreviews || popular || !siteCapability(site).browsing} onchange={() => load(true)}><option value="desc">{orderLabel({sort, direction:'desc'})}</option><option value="asc" disabled={!siteCapability(site).query.ascending || (sort === 'ratio' && !siteCapability(site).query.ratioAscending)}>{orderLabel({sort, direction:'asc'})}</option></select></label>{/if}
+    {#if sort !== 'random'}<label>{text.sortDirection}<select data-setting="direction" bind:value={direction} disabled={!settingsReady || clearingPreviews || popular || !siteCapability(site).browsing} onchange={() => { searchInput = formatSearchSyntax(currentSearch()); void load(true); }}><option value="desc">{orderLabel({sort, direction:'desc'})}</option><option value="asc" disabled={!siteCapability(site).query.ascending || (sort === 'ratio' && !siteCapability(site).query.ratioAscending)}>{orderLabel({sort, direction:'asc'})}</option></select></label>{/if}
     {/if}
     </div>
 
@@ -1140,7 +1132,7 @@
 {#if filters.includes("height")}<fieldset class="filter-condition"><legend>{filterLabels.height}</legend>    <label>{text.heightMinimum}<input data-setting="height-min" inputmode="numeric" maxlength="6" bind:value={heightMin} placeholder={text.unlimited} disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
     <label>{text.heightMaximum}<input data-setting="height-max" inputmode="numeric" maxlength="6" bind:value={heightMax} placeholder={text.unlimited} disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
 <button type="button" onclick={() => removeFilter("height")} aria-label={`${text.removeFilter}：${filterLabels.height}`}>{text.removeFilter}</button></fieldset>{/if}
-{#if filters.includes("aspect")}<fieldset class="filter-condition"><legend>{filterLabels.aspect}</legend>    <label>{text.orientation}<select data-setting="orientation" value={aspectMin === '1.001' && !aspectMax ? 'landscape' : aspectMax === '0.999' && !aspectMin ? 'portrait' : aspectMin === '1' && aspectMax === '1' ? 'square' : 'all'} onchange={event => selectShape(event.currentTarget.value)}><option value="all">{text.allShapes}</option><option value="landscape">{text.landscape}</option><option value="portrait">{text.portrait}</option><option value="square">{text.square}</option></select></label>
+{#if filters.includes("aspect")}<fieldset class="filter-condition aspect-condition"><legend>{filterLabels.aspect}</legend>    <label>{text.orientation}<select data-setting="orientation" value={aspectMin === '1.001' && !aspectMax ? 'landscape' : aspectMax === '0.999' && !aspectMin ? 'portrait' : aspectMin === '1' && aspectMax === '1' ? 'square' : 'all'} onchange={event => selectShape(event.currentTarget.value)}><option value="all">{text.allShapes}</option><option value="landscape">{text.landscape}</option><option value="portrait">{text.portrait}</option><option value="square">{text.square}</option></select></label>
     <label>{text.aspectMinimum}<input data-setting="aspect-min" inputmode="decimal" maxlength="7" bind:value={aspectMin} placeholder={text.unlimited} /></label>
     <label>{text.aspectMaximum}<input data-setting="aspect-max" inputmode="decimal" maxlength="7" bind:value={aspectMax} placeholder={text.unlimited} /></label>
 <button type="button" onclick={() => removeFilter("aspect")} aria-label={`${text.removeFilter}：${filterLabels.aspect}`}>{text.removeFilter}</button></fieldset>{/if}
@@ -1153,7 +1145,6 @@
   </section>
   {#if appliedFilters.length || searchDraftChanged || searchError}
     <section class="search-summary" aria-label={text.searchSummary} data-status="search-summary">
-      {#if appliedFilters.length}<p data-status="applied-filters"><strong>{text.appliedFilters}</strong>：{appliedFilters.join(' · ')}</p>{/if}
       {#if searchDraftChanged}<p class="notice" role="status" data-status="search-draft">{text.searchDraftHint}</p>{/if}
       <div class="actions">
         <button data-action="restore-search-draft" disabled={!searchDraftChanged && !searchError || !settingsReady || clearingPreviews} onclick={restoreSearchDraft}>{text.restoreSearchDraft}</button>
@@ -1172,10 +1163,10 @@
       <button data-action="open-legacy-ranking-alternative" disabled={loading || navigationBusy || clearingPreviews || !settingsReady} onclick={openLegacyAlternative}>{text.legacyQueryAlternative}</button>
     </section>
     {:else}
-    <nav class="period-tabs" aria-label={text.popularPeriod}>
+    <nav class="period-tabs" data-period={popularPeriod === 'recent' ? 'day' : popularPeriod} aria-label={text.popularPeriod}>
       <button disabled={periodOffset === 0 || clearingPreviews} onclick={() => { periodOffset = Math.max(0, periodOffset - 8); }}>{text.newerPeriods}</button>
       {#each periods as period}
-        <button class:active={periodTabs(popularPeriod === 'recent' ? 'day' : popularPeriod, 0, popularDate)[0]?.value === period.value} aria-pressed={periodTabs(popularPeriod === 'recent' ? 'day' : popularPeriod, 0, popularDate)[0]?.value === period.value} disabled={clearingPreviews} onclick={() => selectPeriod(period.value)}>{period.label}</button>
+        <button class="period-tab" class:active={periodTabs(popularPeriod === 'recent' ? 'day' : popularPeriod, 0, popularDate)[0]?.value === period.value} aria-pressed={periodTabs(popularPeriod === 'recent' ? 'day' : popularPeriod, 0, popularDate)[0]?.value === period.value} disabled={clearingPreviews} onclick={() => selectPeriod(period.value)}>{period.label}</button>
       {/each}
       <button disabled={periods.length < 8 || periods.at(-1)?.value === '1970-01-01' || clearingPreviews} onclick={() => { periodOffset += 8; }}>{text.olderPeriods}</button>
     </nav>

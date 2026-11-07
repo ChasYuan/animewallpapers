@@ -101,7 +101,7 @@
 
 <div class="tag-search">
   <form class="search-placeholder" onsubmit={(event) => { event.preventDefault(); if (composing) return; focused = false; controller.clear(); onsearch(event); }}>
-    <input bind:this={input} data-setting="search" aria-label={text.search} bind:value placeholder={text.searchPlaceholder} maxlength="520" {disabled}
+    <input bind:this={input} data-setting="search" aria-label={text.search} title={value || text.searchPlaceholder} bind:value placeholder={text.searchPlaceholder} maxlength="1024" {disabled}
       role="combobox" aria-autocomplete="list" aria-expanded={completion.items.length > 0} aria-controls="tag-options" aria-activedescendant={active >= 0 ? `tag-option-${active}` : undefined}
       onfocus={() => { focused = true; position(); }} onblur={() => { composing = false; focused = false; controller.clear(); }}
       oncompositionstart={() => { composing = true; controller.clear(); }}
