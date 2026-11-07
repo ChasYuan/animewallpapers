@@ -1,3 +1,7 @@
+# 1.0.8 AppImage（2026-11-07）
+
+在仓库根目录运行 `./releases/1.0.8/animewallpapers-1.0.8-x86_64.AppImage`。无 FUSE 时加 `--appimage-extract-and-run`。随包数据目录、数据库兼容与回退见[发行说明](releases/appimage-1.0.8.md)。
+
 # 1.0.8 本地源码试用（2026-11-07）
 
 先正常退出其他版本。在仓库根目录启动普通 Release，使用本机已有的 Electron 43。

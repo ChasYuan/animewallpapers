@@ -1,0 +1,82 @@
+{
+  "version": "1.0.8",
+  "date": "2026-11-07",
+  "release": "https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.8",
+  "source": {
+    "remote": "0c65e87844c748008373ecf8a0e687af99502923",
+    "local": "3abab8aa620130e5a007310249a4e1c2e3f075f7",
+    "tree": "24976635b260d85887912a6d86f0883ee389cbb4"
+  },
+  "runs": {
+    "main": 42352036988,
+    "publish": 42352036997,
+    "first_attempt": 42351919851,
+    "first_attempt_failure": "Native npm provenance was bound to the 1.0.7 lockfile. Signature verification was repeated for the 1.0.8 lockfile."
+  },
+  "asset_count": 9,
+  "assets": [
+    {
+      "name": "animewallpapers-1.0.8-x86_64.AppImage",
+      "size": 124094968,
+      "digest": "sha256:6bae10345164760e923841fc60b17e7c09f5e8da0bc176e0c5342e9c73fe6c00"
+    },
+    {
+      "name": "appimage-runtime-sources-1.0.8.tar.gz",
+      "size": 10877438,
+      "digest": "sha256:5a719f5e2f502f27320aebeda27942bc62bcd352c2d69f3bf344af8d2309b545"
+    },
+    {
+      "name": "APPLICATION_LICENSE.md",
+      "size": 1604,
+      "digest": "sha256:adf8e020c3c95994333d917488fa9a2328343f2a47feec3bad10a41f50bb69e8"
+    },
+    {
+      "name": "manifest.json",
+      "size": 30033,
+      "digest": "sha256:f321db2ebc38fa71f6d55d24a4a672fc19004ff08928d8e434e8ea873b43d616"
+    },
+    {
+      "name": "native-requirements.txt",
+      "size": 8178,
+      "digest": "sha256:88d467e6ca228ce26983080747215eeea57c4e471d6233894614ae0a4cdbba9b"
+    },
+    {
+      "name": "PRIVACY.md",
+      "size": 15581,
+      "digest": "sha256:490ceac886444a81b2cf2faa7e05866dbec0212e6299d4b8658b9a8896d2678d"
+    },
+    {
+      "name": "README.md",
+      "size": 1526,
+      "digest": "sha256:5a7315caa3b89dacb21010ed097d4ad2516e77ef7dc3c7510eccad7045933a4e"
+    },
+    {
+      "name": "SHA256SUMS",
+      "size": 706,
+      "digest": "sha256:5f32d44257b6906aa91b25ac6e1f4e383e505fc2f5138c268ee83dafd06fea2d"
+    },
+    {
+      "name": "UPGRADE_RECOVERY.md",
+      "size": 2260,
+      "digest": "sha256:79d7cc077ceaadbe5e4dea291858d1116b76994da14922691a7b92b3b3685369"
+    }
+  ],
+  "artifact_zip_sha256": "4f9b825362b4f8190ad1cd3d3e4888e3b4d0456d819a5713a9d3285231ee7aff",
+  "packaged_worker": {
+    "version": "1.0.8",
+    "bytes": 15571672,
+    "sha256": "121c0aca64a6efc55cd91258eaab752ce978ecd348305cf6312dfbea983a3fc6"
+  },
+  "verification": {
+    "offline_groups": 18,
+    "rust_default_passed": 798,
+    "rust_all_features_passed": 797,
+    "rust_ignored_each": 17,
+    "local_attachment_checksums": true,
+    "local_payload_checksums": 152,
+    "local_source_inputs_match": true,
+    "local_packaged_worker_identity": true,
+    "ordinary_gui": false,
+    "live_sites": false
+  }
+}
