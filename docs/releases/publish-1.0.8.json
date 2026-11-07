@@ -3,5 +3,7 @@
   "tag": "v1.0.8",
   "publish": true,
   "visibility": "existing-private-repository",
-  "authorization": "2026-11-07 user requested commit, push, AppImage packaging and GitHub Release publication for 1.0.8."
+  "authorization": "2026-11-07 user requested commit, push, AppImage packaging and GitHub Release publication for 1.0.8.",
+  "attempt": 2,
+  "reason": "Use refreshed native npm provenance bound to the 1.0.8 lockfile."
 }
