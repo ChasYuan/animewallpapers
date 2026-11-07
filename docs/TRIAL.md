@@ -1,3 +1,7 @@
+# 1.0.10 本地 AppImage（2026-11-08）
+
+退出旧窗口后，在仓库根目录运行 `./releases/1.0.10/animewallpapers-1.0.10-x86_64.AppImage`。无 FUSE 时追加 `--appimage-extract-and-run`。数据位置及回退见[打包说明](releases/appimage-1.0.10.md)。
+
 # 1.0.10 本地源码试用（2026-11-08）
 
 正常退出已打开的版本后，在仓库根目录启动普通 Release，使用本机 Electron 43。
