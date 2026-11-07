@@ -2,8 +2,8 @@
   import { onMount, untrack } from 'svelte';
   import { invoke, supportsDesktopAction } from './desktop';
   import { mutationCount } from './mutation-receipt';
-  import type { LocalInteger, DownloadTask, DownloadRecovery, DownloadActivity, DownloadHistoryReview, DownloadPreference, Mode, ConnectionPreference, ReopenedPost } from './contracts';
-  import { downloadPreferenceLabel, validDownloadPreference, validDirectoryPreferences } from './download-preference';
+  import type { LocalInteger, DownloadTask, DownloadRecovery, DownloadActivity, DownloadHistoryReview, Mode, ConnectionPreference, ReopenedPost } from './contracts';
+  import { downloadPreferenceLabel, validDirectoryPreferences } from './download-preference';
   import { text } from './text';
   import Icon from './Icon.svelte';
   import { retryWithSavedPost } from './retry-post';
@@ -23,32 +23,6 @@
   let listBefore: LocalInteger | null = null;
   const targetOnPage = $derived(target !== null && before === downloadTaskBefore(target.taskId));
   const targetFound = $derived(targetOnPage && items.some(task => target !== null && sameDownloadTaskId(task.taskId,target.taskId) && task.site === target.site && task.postId === target.postId && task.variant === target.variant));
-  let preference = $state<DownloadPreference | null>(null);
-  let preferenceRevision = 0;
-  async function loadPreference() {
-    const current = ++preferenceRevision;
-    try {
-      const value = await invoke<unknown>('get_download_preference');
-      if (!validDownloadPreference(value)) throw new Error('invalid_download_preference');
-      if (!closed && current === preferenceRevision) {
-        preference = value;
-        if (error === text.downloadPreferenceReadFailed) error = '';
-      }
-    } catch { if (!closed && current === preferenceRevision) { preference = null; error = text.downloadPreferenceReadFailed; } }
-  }
-  async function changePreference(value: string) {
-    if (blocked || closed || !validDownloadPreference(value)) return;
-    let current = ++preferenceRevision;
-    const origin=document.activeElement;
-    busy = true; error = ''; notice = '';
-    try {
-      const saved = await invoke<unknown>('save_download_preference', {variant:value});
-      if (saved !== value) throw new Error('invalid_download_preference');
-      if (!closed && current === preferenceRevision) { preference = value; notice = text.downloadPreferenceSaved; }
-    } catch {
-      if (!closed && current === preferenceRevision) { preference = null; error = text.downloadPreferenceSaveFailed; await loadPreference(); ++current; }
-    } finally { busy = false; await revealSettings(origin,()=>current===preferenceRevision); }
-  }
   let remembered = $state(false);
   let external = $state(false);
   let directoryKnown = $state(false), directoryError = $state('');
@@ -301,25 +275,17 @@
     }
   }
   onMount(() => {
-    dialog.showModal(); void load(); void loadPreference();
+    dialog.showModal(); void load();
     const current = ++directoryRevision;
     void readDirectory(current);
     const timer = setInterval(() => { void load(); }, 1000);
-    return () => { closed = true; ++revision; ++directoryRevision; ++preferenceRevision; clearInterval(timer); if (lookupPending && lookupGeneration) void invoke('cancel_saved_post', {generation:lookupGeneration}).catch(() => {}); if (historyReview?.reviewId != null) void invoke('cancel_download_history_review', { reviewId: historyReview.reviewId }).catch(() => {}); };
+    return () => { closed = true; ++revision; ++directoryRevision; clearInterval(timer); if (lookupPending && lookupGeneration) void invoke('cancel_saved_post', {generation:lookupGeneration}).catch(() => {}); if (historyReview?.reviewId != null) void invoke('cancel_download_history_review', { reviewId: historyReview.reviewId }).catch(() => {}); };
   });
 </script>
 <dialog bind:this={dialog} class="download-panel" aria-labelledby="downloads-title" onclose={onclose}>
   <div class="panel-heading"><div class="download-title"><h2 id="downloads-title">{text.downloads}</h2>{#if listReady}<span class="notice">{text.downloadCurrentPage} · {items.length}</span>{/if}</div><div class="heading-actions"><button class="circle-button" data-action="refresh-downloads" aria-label={text.refresh} title={text.refresh} disabled={blocked || listLoading} onclick={() => { error = ''; void load(); }}><Icon name="refresh" size={18} /></button><button class="circle-button" data-action="close-downloads" aria-label={text.close} onclick={() => dialog.close()}><Icon name="close" size={18} /></button></div></div>
   <div class="download-toolbar">
-  <details bind:open={settingsOpen} class="download-settings"><summary><span>{text.downloadSettings}</span><span class="settings-preview" title={directoryKnown ? directory : text.downloadDirectoryUnknown}>{preference ? downloadPreferenceLabel(preference) : text.downloadPreferenceLoading} · {directoryKnown ? external ? downloadFileName(directory) : text.downloadAppDirectory : text.downloadDirectoryUnknown}</span></summary><div class="download-settings-body">
-  <label>{text.downloadPreference}
-    <select data-setting="download-preference" value={preference ?? 'preview'} disabled={blocked || preference === null} onchange={event => { void changePreference(event.currentTarget.value); }}>
-      {#each ['preview','sample','jpeg','original'] as value}
-        {#if validDownloadPreference(value)}<option value={value}>{downloadPreferenceLabel(value)}</option>{/if}
-      {/each}
-    </select>
-  </label>
-  {#if preference === null}<button data-action="reload-download-preference" disabled={blocked} onclick={() => { void loadPreference(); }}>{text.downloadPreferenceReload}</button>{/if}
+  <details bind:open={settingsOpen} class="download-settings"><summary><span>{text.downloadSettings}</span><span class="settings-preview" title={directoryKnown ? directory : text.downloadDirectoryUnknown}>{directoryKnown ? external ? downloadFileName(directory) : text.downloadAppDirectory : text.downloadDirectoryUnknown}</span></summary><div class="download-settings-body">
   {#if !showRecoveryNotice}<p class="notice" data-status="download-recovery">{recoveryNotice}</p>{/if}
   <p class="directory" tabindex="-1" data-status="download-directory">{text.downloadDirectory}：{directoryKnown ? directory : text.downloadDirectoryUnknown}</p>
   <button data-action="choose-download-directory" disabled={blocked} onclick={() => { void changeDirectory(); }}>{text.downloadChooseDirectory}</button>
@@ -398,8 +364,6 @@
   .settings-preview { display: inline-block; max-width: 260px; margin-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; color: var(--muted); }
   .download-settings[open] > summary { margin-bottom: 8px; }
   .download-settings-body { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 12px; background: var(--hover); border-radius: var(--radius); }
-  .download-settings-body label { flex: 1 1 180px; }
-  .download-settings-body select { width: 100%; }
   .download-settings-body p { flex-basis: 100%; margin: 0; }
   .download-notes { flex-basis: 100%; font-size: 12px; }
   .download-notes summary { cursor: pointer; color: var(--muted); }

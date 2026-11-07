@@ -40,10 +40,20 @@ test('窗口尺寸关闭后原子保存，重开恢复；最大化不覆盖普�
     const record = join(directory,'window-state.json');
     const saved = JSON.parse(await fs.readFile(record,'utf8')); saved.displayId=99;
     await fs.writeFile(record,JSON.stringify(saved)); assert.equal(open().options.x,2440);
+    const extension = { sidebar: { width: 360 } };
+    await fs.writeFile(record, JSON.stringify({ ...saved, width: 1200, ...extension }));
+    window.emit('close');
+    assert.deepEqual(JSON.parse(await fs.readFile(record, 'utf8')), { ...saved, width: 880, displayId: 2, ...extension });
+    for (const protectedRecord of [JSON.stringify({ v: 2, width: 1200, ...extension }), 'x'.repeat(4097)]) {
+      await fs.writeFile(record, protectedRecord);
+      assert.equal(open().options.width, 1358);
+      window.emit('close');
+      assert.equal(await fs.readFile(record, 'utf8'), protectedRecord);
+    }
     for (const data of ['{', JSON.stringify({...saved,width:-1}), JSON.stringify({...saved,height:1e9})]) {
       await fs.writeFile(record,data); assert.equal(open().options.width,1358);
     }
-    assert.equal((await fs.readdir(directory)).includes('window-state.json.tmp'),false);
+    assert.deepEqual(await fs.readdir(directory), ['window-state.json']);
     window.emit('closed');
   } finally { await fs.rm(directory,{recursive:true,force:true}); }
 });

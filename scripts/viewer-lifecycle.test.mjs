@@ -15,7 +15,8 @@ const end=compiled.indexOf('\n\tvar fragment =',start);
 assert.ok(start>=0 && end>start);
 const initialize=new Function('$','$$props','scope',`with(scope) {${compiled.slice(start,end)}
   $.pop();
-  return {showIndex,requestImage,previewReady,requestClose,
+  return {showIndex,requestImage,previewReady,requestClose,finishPrefetch,
+    get prefetch(){return $.get(nextPrefetch)},
     get variant(){return $.get(requestedVariant)},get ready(){return $.get(highReady)},
     get token(){return $.get(post).previewToken},get size(){return $.get(imageSize)},
     get positionLabel(){return $.get(positionLabel)},
@@ -27,7 +28,7 @@ const image={kind:'sample',format:'jpeg',width:1600,height:900,sizeBytes:1000,do
 const post=id=>({site:'yandere',postId:id,previewToken:`token-${id}`,imageVariants:[image],tags:[],tagTypes:{}});
 function fixture(connection='api', initial={}) {
   const source=runtime.state({posts:[post(1),post(2)],initialIndex:0,connection,...initial});
-  const props={get posts(){return runtime.get(source).posts},get pageWindow(){return runtime.get(source).pageWindow},get initialIndex(){return runtime.get(source).initialIndex},get connection(){return runtime.get(source).connection}};
+  const props={get posts(){return runtime.get(source).posts},get pageWindow(){return runtime.get(source).pageWindow},get initialIndex(){return runtime.get(source).initialIndex},get connection(){return runtime.get(source).connection},get onprefetchpage(){return runtime.get(source).onprefetchpage}};
   const calls=[];
   const scope={...viewer,untrack:runtime.untrack,onMount:()=>{},supportsDesktopAction:()=>true,text,
     invoke:async(command,args)=>{calls.push({command,args});return command==='is_local_favorite'?false:null;}};
@@ -105,4 +106,29 @@ test('高清完成后的迟到缩略图不覆盖尺寸，旧图回调不污染�
     h.api.previewReady({width:320,height:180},'token-1',0);
     assert.deepEqual(h.api.size,{width:0,height:0});assert.equal(h.api.token,'token-2');
   } finally {h.destroy();}
+});
+
+test('当前高清完成后才预取，最多前三张且重用已预取项，忙时暂停到切图', () => {
+  const pages = [];
+  const h = fixture('api', {posts: [1, 2, 3, 4, 5].map(post), onprefetchpage: item => pages.push(item.postId)});
+  try {
+    assert.equal(h.api.prefetch, null);
+    assert.deepEqual(pages, []);
+    h.api.complete();
+    runtime.flush();
+    assert.deepEqual(pages, [1]);
+    assert.equal(h.api.prefetch.token, 'token-2');
+    h.api.finishPrefetch('token-2');
+    assert.equal(h.api.prefetch.token, 'token-3');
+    h.api.finishPrefetch('token-3', true);
+    assert.equal(h.api.prefetch, null);
+    h.api.showIndex(1);
+    runtime.flush();
+    assert.equal(h.api.prefetch, null);
+    h.api.complete();
+    h.api.finishPrefetch('token-3');
+    h.api.finishPrefetch('token-4');
+    h.api.finishPrefetch('token-5');
+    assert.equal(h.api.prefetch, null);
+  } finally { h.destroy(); }
 });
