@@ -1,5 +1,6 @@
 import { sitePolicy } from './capabilities.ts';
-import { literalImageTag, parseTagSearch } from './search.ts';
+import { literalImageTag } from './search.ts';
+import { parseSearchSyntax } from './search-syntax.ts';
 import type { ConnectionPath, ConnectionPreference, Mode, Site } from './contracts';
 
 export interface TagSuggestion { name: string; postCount: number | null; tagType: number | null }
@@ -7,8 +8,8 @@ export interface SuggestionPage { items: TagSuggestion[]; connection: Connection
 export interface CompletionTarget { input: string; start: number; end: number; prefix: string; excluded: boolean }
 export interface CompletionContext { site: Site; mode: Mode; connection: ConnectionPreference; prefix: string }
 export function completionTarget(input: string, caret: number): CompletionTarget | null {
-  if (!Number.isInteger(caret) || caret < 0 || caret > input.length || input.length > 520) return null;
-  try { parseTagSearch(input); } catch { return null; }
+  if (!Number.isInteger(caret) || caret < 0 || caret > input.length || input.length > 1024) return null;
+  try { parseSearchSyntax(input); } catch { return null; }
   let start = caret, end = caret;
   while (start > 0 && !/\s/u.test(input[start - 1])) start--;
   while (end < input.length && !/\s/u.test(input[end])) end++;
@@ -24,8 +25,8 @@ export function insertCompletion(input: string, target: CompletionTarget, name: 
   if (!name.startsWith(target.prefix)) throw new Error('contract');
   const token = `${target.excluded ? '-' : ''}${name}`;
   const value = input.slice(0, target.start) + token + input.slice(target.end);
-  if (value.length > 520) throw new Error('limit');
-  parseTagSearch(value, maxTags);
+  if (value.length > 1024) throw new Error('limit');
+  parseSearchSyntax(value, maxTags);
   return { value, caret: target.start + token.length };
 }
 export interface CompletionState { items: TagSuggestion[]; busy: boolean; failed: boolean; connection?: ConnectionPath; fallbackReason?: string | null; errorMessage?: string }

@@ -2,7 +2,35 @@ import './install-backend-capabilities.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseTagSearch, formatTagSearch, imageTagQuery } from '../src/lib/search.ts';
-import { parseSearchSyntax } from '../src/lib/search-syntax.ts';
+import { parseSearchSyntax, formatSearchSyntax } from '../src/lib/search-syntax.ts';
+import { browseMode } from '../src/lib/query-order.ts';
+import { restoredSearch, searchBookmarkSpec, appliedBookmark } from '../src/lib/saved-search.ts';
+import type { SearchSpec } from '../src/lib/contracts.ts';
+
+test('默认浏览入口与查询排序分离，标签／纯评分／自选排序均属于搜索结果', () => {
+  for (const site of ['yandere', 'konachan'] as const) {
+    const latest:SearchSpec={site,rating:'safe',page:1,limit:24,sort:'latest',direction:'desc',discovery:{kind:'latest'}};
+    assert.equal(browseMode(latest),'latest');
+    assert.equal(browseMode({...latest,page:8,rating:'explicit'}),'latest');
+    for (const expression of ['sky','-monochrome','score:>30','width:>=1920','ratio:>1.5','order:score','order:id','order:random'])
+      assert.equal(browseMode({...latest,...parseSearchSyntax(expression)}),'search',expression);
+    for (const patch of [{uploader:'someone'}, {height:{min:1080}}, {dateRange:{min:{year:2026,month:11,day:7}}}, {limit:48}] satisfies Partial<SearchSpec>[])
+      assert.equal(browseMode({...latest,...patch}),'search');
+    const popular:SearchSpec={...latest,sort:'score',discovery:{kind:'rankedPeriod',period:'day',date:{year:2026,month:11,day:7}}};
+    assert.equal(browseMode(popular),'popular');
+    assert.equal(browseMode({...popular,aggregateScore:{min:31}}),'search');
+  }
+});
+
+test('收藏／历史及分页快照中的查询按条件恢复模式，不依赖临时页面标记', () => {
+  const query:SearchSpec={site:'konachan',rating:'all',page:3,limit:24,sort:'latest',tags:['sky'],aggregateScore:{min:31,max:null}};
+  const bookmark={id:1,name:'测试',spec:searchBookmarkSpec(query),isHome:false};
+  const restored=restoredSearch(appliedBookmark(bookmark,'yandere'),'safe');
+  assert.equal(restored.site,'konachan');assert.equal(browseMode(restored),'search');
+  assert.equal(browseMode(JSON.parse(JSON.stringify(query))),'search');
+  assert.equal(browseMode(restoredSearch(query,'explicit')),'search');
+  assert.equal(browseMode({...restored,tags:[],aggregateScore:null,sort:'latest',direction:'desc'}),'latest');
+});
 
 test('源站语法解析到结构化排序与范围，不作为普通标签发送', () => {
   assert.deepEqual(parseSearchSyntax('sky -monochrome order:score score:>=100 width:1920..3840 height:>1079 ratio:>=1.5 rating:s'), {
@@ -97,4 +125,30 @@ test('站点比例文案明确单边与相等值', () => {
 test('标签数量限制由已验证站点能力传入，字面标签解析与站点分发分离', () => {
   assert.deepEqual(parseTagSearch('a b c', 3).tags, ['a','b','c']);
   assert.throws(() => parseTagSearch('a b c', 2));
+});
+
+
+test('搜索框规范回显全部查询条件，重复解析不丢失过滤、排序或站点外的参数', () => {
+  const query:SearchSpec={site:'konachan',rating:'safe',page:3,limit:48,sort:'score',direction:'asc',discovery:{kind:'latest'},tags:['sky'],excludedTags:['monochrome'],aggregateScore:{min:31,max:null},width:{min:1920,max:3840},height:{max:2160},aspectRatio:{min:1.5},dateRange:{min:{year:2026,month:11,day:1},max:null},uploader:'someone'};
+  const value=formatSearchSyntax(query), parsed=parseSearchSyntax(value);
+  assert.match(value,/score:>=31/);assert.match(value,/order:score_asc/);
+  assert.equal(formatSearchSyntax({...query,...parsed}),value);
+  assert.deepEqual(parsed.tags,query.tags);assert.deepEqual(parsed.excludedTags,query.excludedTags);
+  assert.deepEqual(parsed.aggregateScore,query.aggregateScore);assert.deepEqual(parsed.width,query.width);
+  assert.equal(parsed.limit,48);assert.equal(parsed.uploader,'someone');assert.equal(parsed.sort,'score');assert.equal(parsed.direction,'asc');
+  assert.deepEqual(parsed.dateRange,query.dateRange);
+  assert.equal(parseSearchSyntax(value.replace(/score:\S+\s*/, '')).aggregateScore,undefined);
+});
+
+test('回显范围与排序可往返，默认热门不污染输入，日期及数量拒绝无效值',()=>{
+  const base:SearchSpec={site:'yandere',rating:'all',page:1,limit:24};
+  for(const range of [{min:31,max:null},{min:null,max:30},{min:10,max:10},{min:-20,max:30}])
+    assert.deepEqual(parseSearchSyntax(formatSearchSyntax({...base,aggregateScore:range})).aggregateScore,range);
+  for(const sort of ['latest','score','area','ratio','random'] as const)for(const direction of ['asc','desc'] as const){
+    if(sort==='random' && direction==='asc')continue;
+    const parsed=parseSearchSyntax(formatSearchSyntax({...base,sort,direction}));
+    assert.equal(parsed.sort??'latest',sort);assert.equal(parsed.direction??'desc',direction);
+  }
+  assert.equal(formatSearchSyntax({...base,sort:'score',discovery:{kind:'rankedPeriod',period:'day',date:{year:2026,month:11,day:7}}}),'');
+  for(const input of ['date:2026-02-30','date:2026-11-02..2026-11-01','date:..','limit:0','limit:49','limit:1e1','user:-bad','user:a*b'])assert.throws(()=>parseSearchSyntax(input));
 });

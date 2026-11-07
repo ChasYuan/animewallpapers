@@ -1,8 +1,13 @@
 import { sitePolicy } from './capabilities.ts';
 import type { LocalInteger, Rating, SavedSearch, SavedSearchAction, SearchSpec, Settings } from './contracts';
-import { rankedDiscovery, rankingToday, copyDiscovery } from './discovery.ts';
+import { rankedDiscovery, rankingToday, copyDiscovery, discoveryLabel, formatDate } from './discovery.ts';
 import { isLocalId } from './local-integer.ts';
 import { text } from './text.ts';
+import { formatTagSearch } from './search.ts';
+import { scoreRangeLabel } from './score-range.ts';
+import { dimensionsLabel } from './dimensions.ts';
+import { aspectRangeLabel } from './aspect-range.ts';
+import { orderLabel } from './query-order.ts';
 
 /** 有界规则回执先核对完整身份；大标识保持十进制字符串，不允许舍入或重复规则。 */
 export function validateSavedSearches(value: SavedSearch[]): SavedSearch[] {
@@ -52,6 +57,33 @@ export function bookmarkOrder(items: readonly SavedSearch[], id: LocalInteger, d
 /** 标签收藏只保存站点和单个包含标签；分级始终在打开时沿用当前选择。 */
 export function tagBookmarkSpec(site: SearchSpec['site'], tag: string): SearchSpec {
   return { site, rating: 'all', page: 1, limit: 24, tags: [tag], excludedTags: [], sort: 'latest', direction: 'desc', discovery: { kind: 'latest' } };
+}
+
+/** 完整搜索沿用当前分级保护；页码归一，复制条件以免后续编辑改变收藏。 */
+export function searchBookmarkSpec(spec: SearchSpec): SearchSpec {
+  return restoredSearch(spec, 'all');
+}
+
+export function searchBookmarkName(spec: SearchSpec): string {
+  const parts = [formatTagSearch({tags: spec.tags ?? [], excludedTags: spec.excludedTags ?? []}),
+    spec.aggregateScore ? scoreRangeLabel(spec.aggregateScore) : '', dimensionsLabel(spec),
+    spec.aspectRatio ? aspectRangeLabel(spec.aspectRatio) : '',
+    spec.dateRange ? `${formatDate(spec.dateRange.min)}～${formatDate(spec.dateRange.max)}` : '',
+    spec.uploader ? `${text.uploader}：${spec.uploader}` : '',
+    spec.discovery && spec.discovery.kind !== 'latest' ? discoveryLabel(spec) : '', orderLabel(spec)];
+  return Array.from(parts.filter(Boolean).join(' · ')).slice(0, 60).join('');
+}
+
+/** 比较业务条件，忽略对象字段顺序、当前页码及打开时的全局分级。 */
+export function searchBookmarkKey(spec: SearchSpec): string {
+  const range = (value: SearchSpec['width']) => value ? [value.min ?? null, value.max ?? null] : null;
+  const date = (value: NonNullable<SearchSpec['dateRange']>['min']) => value ? [value.year, value.month, value.day] : null;
+  const discovery = copyDiscovery(spec.discovery);
+  return JSON.stringify([spec.site, spec.uploader ?? null, spec.limit, spec.sort ?? 'latest', spec.direction ?? 'desc',
+    discovery.kind, 'period' in discovery ? discovery.period : null, 'date' in discovery ? date(discovery.date) : null,
+    [...(spec.tags ?? [])].sort(), [...(spec.excludedTags ?? [])].sort(),
+    range(spec.aggregateScore), range(spec.width), range(spec.height), range(spec.aspectRatio),
+    spec.dateRange ? [date(spec.dateRange.min), date(spec.dateRange.max)] : null]);
 }
 
 export function isTagBookmark(spec: SearchSpec): boolean {

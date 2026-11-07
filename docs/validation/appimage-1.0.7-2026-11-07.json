@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-07",
+  "version": "1.0.7",
+  "kind": "electron-appimage-private-release",
+  "state": "preflight-passed-release-pending",
+  "local_regression": {
+    "offline_groups": 18,
+    "svelte_errors": 0,
+    "svelte_warnings": 0,
+    "fmt": true,
+    "strict_clippy": true,
+    "rust_default_pass": 797,
+    "rust_all_features_pass": 796,
+    "rust_ignored_each": 17,
+    "rust_filtered_each": 0,
+    "actual_release_worker_javascript_tests": 198,
+    "actual_release_worker_python_tests": 7,
+    "controlled_synthetic_worker_tests": 2,
+    "sandbox_boundary": "Initial six local loopback listener tests failed with EPERM; complete default and all-feature suites rerun outside sandbox passed with zero filters.",
+    "license_provenance": "docs/licenses/upstream/rolldown-1.2.13-verification-1.0.7-2026-11-07.json",
+    "logs": [
+      "/tmp/animewallpaper-1.0.7-full-offline.log",
+      "/tmp/animewallpaper-1.0.7-full-rust.log",
+      "/tmp/animewallpaper-1.0.7-rust-unsandboxed.log",
+      "/tmp/animewallpaper-1.0.7-worker-regression.log",
+      "/tmp/animewallpaper-1.0.7-material-validation.log",
+      "/tmp/animewallpaper-1.0.7-local-package.log"
+    ]
+  },
+  "ui_evidence": "ui-alignment-1.0.7-2026-11-07.json",
+  "unverified": [
+    "ordinary Electron / KDE and high-DPI GUI",
+    "real wallet restart",
+    "real download file operations",
+    "runtime resource measurements"
+  ],
+  "compatibility": {
+    "database_schema": 22,
+    "new_migration": false,
+    "new_dependencies": false,
+    "existing_private_repository": true,
+    "historical_assets_preserved": true
+  },
+  "local_package_preflight": {
+    "image": {
+      "file": "animewallpapers-1.0.7-x86_64.AppImage",
+      "sha256": "4eb79a45446de4239441f927f0efb8b25123d9a95513189ad8085482ccf80b8d",
+      "bytes": 124185080
+    },
+    "worker": {
+      "sha256": "d548b5325e804a4a14a5adbf1d6a2c67266f0ff44b95c7e27a589c04e45ade7d",
+      "bytes": 15733144
+    },
+    "build_inputs": 0,
+    "payload_checksums": 151,
+    "output": ".tools/appimage-1.0.7-local",
+    "note": "Local preflight only; final published CI artifact will have its own digest."
+  }
+}

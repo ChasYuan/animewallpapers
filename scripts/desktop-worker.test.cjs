@@ -2259,3 +2259,28 @@ test('真实Rust管道标签批量删除与完整排序保持原子性，删除�
   assert.deepEqual(await call({kind:'deleteMany',ids:rows.map(item=>item.id)}),[]);
   assert.equal((await worker.request('get_settings')).result.homeSearch,null);
 });
+
+
+test('真实Rust管道保存双站纯评分与组合查询，重启后保留条件和主页', {skip:!binary}, async t=>{
+  const root=mkdtempSync(join(tmpdir(),'anime-search-bookmark-'));
+  let worker=new Worker(resolve(binary),root);
+  t.after(async()=>{await worker.stop();rmSync(root,{recursive:true,force:true});});
+  for(const site of ['yandere','konachan']) {
+    const query={...spec,site,aggregateScore:{min:31,max:null},tags:[],excludedTags:[],sort:'latest',direction:'desc',discovery:{kind:'latest'}};
+    await worker.request('change_saved_search',{action:{kind:'create',name:site+' · score:>30',spec:query}});
+    await worker.request('change_saved_search',{action:{kind:'create',name:site+' · 组合',spec:{...query,tags:['sky'],excludedTags:['monochrome'],width:{min:1920,max:null},sort:'score'}}});
+  }
+  const before=(await worker.request('get_saved_searches')).result;
+  assert.equal(before.length,4);
+  await worker.request('change_saved_search',{action:{kind:'setHome',id:before[2].id}});
+  await worker.stop();worker=new Worker(resolve(binary),root);
+  const after=(await worker.request('get_saved_searches')).result;
+  for(let i=0;i<after.length;i++) {
+    assert.deepEqual(after[i].spec,before[i].spec);
+    assert.deepEqual(after[i].spec.aggregateScore,{min:31,max:null});
+    assert.equal(after[i].spec.site,i<2?'yandere':'konachan');
+    assert.deepEqual(after[i].spec.tags,i%2?['sky']:[]);
+  }
+  assert.equal(after[2].isHome,true);
+  assert.deepEqual((await worker.request('get_settings')).result.homeSearch,after[2].spec);
+});

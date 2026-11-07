@@ -1,8 +1,9 @@
 import './install-backend-capabilities.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { parseSearchSyntax } from '../src/lib/search-syntax.ts';
 import type { Rating, SearchSpec } from '../src/lib/contracts.ts';
-import { restoredSearch, startupSearch, savedNameDrafts, savedActionFocus, validateSavedSearches, tagBookmarkSpec, tagBookmarkName, isTagBookmark, bookmarkEntries, bookmarkLabel, appliedBookmark, bookmarkOrder } from '../src/lib/saved-search.ts';
+import { searchBookmarkSpec, searchBookmarkName, searchBookmarkKey, restoredSearch, startupSearch, savedNameDrafts, savedActionFocus, validateSavedSearches, tagBookmarkSpec, tagBookmarkName, isTagBookmark, bookmarkEntries, bookmarkLabel, appliedBookmark, bookmarkOrder } from '../src/lib/saved-search.ts';
 
 test('同名标签跨站共用名称，长标签显示完整且名称满足60字符限制', () => {
   for (const tag of ['sky', 'a'.repeat(128), '🌸'.repeat(32)]) {
@@ -182,4 +183,39 @@ test('两站同名标签合并显示保留底层身份和主页，长标签不�
   assert.equal(bookmarkEntries([a,b,legacy]).length,2);
   assert.deepEqual(bookmarkOrder([a,b,legacy],a.id,'down'),[legacy.id,...[a.id,b.id]]);
   assert.equal(savedActionFocus({kind:'deleteMany',ids:[1,b.id]},[a,b,{...a,id:3}], [{...a,id:3}]),3);
+});
+
+
+test('纯score:>30可收藏并恢复，总分严格大于30不变成标签', () => {
+  for (const site of ['yandere', 'konachan'] as const) {
+    const input:SearchSpec={site,rating:'explicit',page:7,limit:24,sort:'latest',direction:'desc',discovery:{kind:'latest'},...parseSearchSyntax('score:>30')};
+    const saved=searchBookmarkSpec(input);
+    assert.deepEqual(saved.tags,[]); assert.deepEqual(saved.aggregateScore,{min:31,max:null});
+    assert.equal(saved.page,1); assert.equal(saved.rating,'all'); assert.equal(isTagBookmark(saved),false);
+    assert.match(searchBookmarkName(saved),/31/);
+    const item={id:1,name:searchBookmarkName(saved),spec:saved,isHome:false};
+    const restored=restoredSearch(appliedBookmark(item,site==='yandere'?'konachan':'yandere'),'safe');
+    assert.equal(restored.site,site); assert.equal(restored.rating,'safe');
+    assert.deepEqual(restored.aggregateScore,{min:31,max:null});
+    saved.aggregateScore!.min=99; assert.equal(input.aggregateScore?.min,31);
+  }
+});
+
+test('组合标签与排除、尺寸、排序均保存；纯单标签仍能跨站复用', () => {
+  const source:SearchSpec={site:'konachan',rating:'safe',page:3,limit:48,sort:'score',direction:'asc',tags:['sky','blue_hair'],excludedTags:['monochrome'],width:{min:1920},height:{max:4000},aspectRatio:{min:1.7},dateRange:{min:{year:2026,month:11,day:7},max:null},uploader:'artist'};
+  const saved=searchBookmarkSpec(source);
+  const restored=restoredSearch(saved,'questionable');
+  assert.deepEqual({...restored,rating:source.rating,page:source.page}, {...source,discovery:{kind:'latest'},aggregateScore:null});
+  saved.tags!.push('new');saved.width!.min=1;saved.dateRange!.min!.day=1;
+  assert.deepEqual(source.tags,['sky','blue_hair']);assert.equal(source.width?.min,1920);assert.equal(source.dateRange?.min?.day,7);
+  const tag=searchBookmarkSpec(tagBookmarkSpec('yandere','sky'));assert.equal(isTagBookmark(tag),true);
+  assert.equal(appliedBookmark({id:2,name:'sky',spec:tag,isHome:false},'konachan').site,'konachan');
+});
+
+test('重复条件比较不依赖字段顺序、页码、分级和标签顺序，但隔离站点与条件', () => {
+  const source:SearchSpec={site:'konachan',rating:'all',page:1,limit:24,tags:['sky','blue_hair'],aggregateScore:{min:31,max:null}};
+  assert.equal(searchBookmarkKey(source),searchBookmarkKey({...source,page:8,rating:'safe',sort:'latest',direction:'desc',tags:['blue_hair','sky'],aggregateScore:{max:null,min:31}}));
+  for(const change of [{site:'yandere'},{aggregateScore:{min:30}},{excludedTags:['sky']},{sort:'score'},{limit:48},{uploader:'someone'}] satisfies Partial<SearchSpec>[])
+    assert.notEqual(searchBookmarkKey(source),searchBookmarkKey({...source,...change}));
+  assert.ok(Array.from(searchBookmarkName({...source,tags:['🌸'.repeat(100)]})).length<=60);
 });

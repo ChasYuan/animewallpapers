@@ -3,7 +3,7 @@ import { installCapabilities } from '../src/lib/capabilities.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 installCapabilities(JSON.parse(readFileSync(new URL('../src/lib/fixtures/backend-contract.json', import.meta.url),'utf8')).capabilities);
-import { downloadTaskBefore, downloadFileName } from '../src/lib/download-state.ts';
+import { downloadTaskBefore, downloadFileName, formatDownloadBytes, downloadPhaseLabel } from '../src/lib/download-state.ts';
 
 test('保存文件显示名保留Unicode与POSIX合法反斜杠，不改完整路径', () => {
   assert.equal(downloadFileName('/图片/收藏/原图 1.png'),'原图 1.png');
@@ -341,4 +341,21 @@ test('任务页成功而活动读取失败时保留记录并标记未知，重�
   assert.equal(unknown.activityKnown, false);
   fail = false;
   assert.equal((await load()).activityKnown, true);
+});
+
+
+test('紧凑字节显示覆盖零值、单位边界和损坏数值，不参与任务提交判断',()=>{
+  for(const [value,label] of [[0,'0 B'],[1023,'1023 B'],[1024,'1 KiB'],[1536,'1.5 KiB'],[1048576,'1 MiB'],[104857600,'100 MiB']] as const)assert.equal(formatDownloadBytes(value),label);
+  for(const value of [-1,NaN,Infinity,1.5,Number.MAX_SAFE_INTEGER+1])assert.equal(formatDownloadBytes(value),'—');
+});
+
+test('待处理和无错误码的失败仍按状态显示，活动阶段不冒充保存完成',()=>{
+  assert.equal(downloadStatus({...task,state:'pending',errorCode:null}),text.downloadPending);
+  assert.equal(downloadStatus({...task,state:'failed',errorCode:null}),text.downloadFailed);
+  assert.equal(downloadStatus({...task,state:'pending',needsVerification:true}),text.downloadUnknown);
+  for(const phase of ['waiting','reading','validating','writing','committing'] as const){
+    const activity:DownloadActivity={taskId:1,phase,receivedBytes:100,totalBytes:100,writtenBytes:100,cancelRequested:false};
+    assert.notEqual(downloadPhaseLabel(activity),text.downloadCompleted);
+    assert.equal(downloadPhaseLabel({...activity,cancelRequested:true}),text.downloadCancelling);
+  }
 });

@@ -1,0 +1,386 @@
+{
+  "date": "2026-11-07",
+  "version": "1.0.7",
+  "branch": "codex/1.0.7-ui-alignment",
+  "scope": [
+    "导航胶囊圆角与留白",
+    "日期固定宽度",
+    "下拉箭头内收",
+    "刷新移至前进后退旁",
+    "图标按钮等高",
+    "筛选与设置对齐",
+    "跳页数字居中"
+  ],
+  "checks": {
+    "frontendGroups": 13,
+    "toolGroups": 5,
+    "typeErrors": 0,
+    "typeWarnings": 0,
+    "rustFmt": true,
+    "strictClippyAllTargetsAllFeatures": true,
+    "actualDebugWorkerJavascript": 197,
+    "actualDebugWorkerPython": 7,
+    "workerSkipped": 0
+  },
+  "browser": {
+    "kind": "完整App合成桥接，非普通Electron或真实API",
+    "fixture": ".tools/ui-alignment-1.0.7/",
+    "widths": [
+      1280,
+      760,
+      400
+    ],
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "observations": {
+      "browseControlHeightPx": 36,
+      "dayTabWidthPx": 112,
+      "weekTabWidthPx": 210,
+      "dayEarlierButtonBeforeAfter": {
+        "x": 1023.3333740234376,
+        "y": 136.92709350585938
+      },
+      "scoreInputsAndRemoveSameTopAndHeight": true,
+      "settingsRowsEqualEdges": true,
+      "narrowPanelsHorizontalOverflow": false,
+      "pageJumpTextAlign": "center",
+      "systemTitlebarFallbackRefreshCount": 1,
+      "fixtureErrors": []
+    },
+    "screenshots": [
+      ".tools/ui-alignment-1.0.7/screenshots/navigation.jpg",
+      ".tools/ui-alignment-1.0.7/screenshots/filters.jpg",
+      ".tools/ui-alignment-1.0.7/screenshots/settings.jpg",
+      ".tools/ui-alignment-1.0.7/screenshots/narrow.jpg"
+    ]
+  },
+  "builds": {
+    "debug": {
+      "manifest": ".tools/desktop-build-debug.json",
+      "files": 268,
+      "allHashesMatched": true,
+      "workerSha256": "4ae8ccada4361619b33eeaea063db4492c973330f9a6af3fa9212f3322839178",
+      "workerBytes": 169167432,
+      "version": "1.0.7"
+    },
+    "release": {
+      "manifest": ".tools/desktop-build-release.json",
+      "files": 268,
+      "allHashesMatched": true,
+      "workerSha256": "d548b5325e804a4a14a5adbf1d6a2c67266f0ff44b95c7e27a589c04e45ade7d",
+      "workerBytes": 15733144,
+      "version": "1.0.7"
+    }
+  },
+  "notVerified": [
+    "普通Electron／KDE原生窗口交互",
+    "高DPI实机",
+    "真实站点与账号",
+    "新AppImage"
+  ],
+  "notes": [
+    "无新增数据库迁移",
+    "未运行Rust业务测试，Rust仅版本号变化；fmt与严格Clippy通过",
+    "初次创建分支受.git只读限制，获批后创建",
+    "本地服务监听受沙箱限制，获批后仅监听127.0.0.1",
+    "前端和工具检查在最终CSS细调前通过；最终CSS经Svelte/Vite构建和浏览器检查",
+    "未提交／推送／发布，README原有修改保留"
+  ],
+  "initialBuilds": {
+    "debug": {
+      "manifest": ".tools/desktop-build-debug.json",
+      "files": 268,
+      "allHashesMatched": true,
+      "workerSha256": "4ae8ccada4361619b33eeaea063db4492c973330f9a6af3fa9212f3322839178",
+      "workerBytes": 169167432,
+      "version": "1.0.7"
+    },
+    "release": {
+      "manifest": ".tools/desktop-build-release.json",
+      "files": 268,
+      "allHashesMatched": true,
+      "workerSha256": "d548b5325e804a4a14a5adbf1d6a2c67266f0ff44b95c7e27a589c04e45ade7d",
+      "workerBytes": 15733144,
+      "version": "1.0.7"
+    }
+  },
+  "fullQueryBookmarkFollowup": {
+    "request": "沿用收藏标签，不重复建立入口，支持纯评分及完整组合查询",
+    "frontendGroups": 13,
+    "toolGroups": 5,
+    "savedSearchTests": 20,
+    "actualWorkerJavascript": 198,
+    "actualWorkerPython": 7,
+    "rustChanges": false,
+    "rustFmtAndClippy": "复用本轮先前结果，Rust及依赖未变",
+    "browser": {
+      "kind": "完整App合成桥接，非真实API／普通Electron",
+      "observed": [
+        "未应用草稿不可保存",
+        "score:>30保存为min=31且tags为空",
+        "只有一个create-saved按钮，原多标签选择弹窗已删除",
+        "保存后已收藏禁用，重复条件不新增",
+        "切到另一站后点击组合条件恢复原站点",
+        "标签、排除、评分、尺寸、排序保存并恢复",
+        "400px无横向溢出",
+        "夹具errors为空"
+      ],
+      "screenshot": ".tools/ui-alignment-1.0.7/screenshots/score-bookmark.jpg"
+    },
+    "actualWorker": "双站纯评分及组合条件写入临时SQLite，worker重启后逐字段一致且主页保留",
+    "frontendHashes": {
+      ".js": "6c4814b74ebcb37eeafe9e2cb35c224a5cbdcc2062b6ab13ad519781f3c2a4a8",
+      ".css": "2d19f1e66f0f401dfd1bb0a17a0261b91e531ec2f1748b15dda76ed68d668eb6"
+    },
+    "logs": [
+      "/tmp/animewallpaper-1.0.7-bookmark-frontend.log",
+      "/tmp/animewallpaper-1.0.7-bookmark-tools.log",
+      "/tmp/animewallpaper-1.0.7-bookmark-worker.log",
+      "/tmp/animewallpaper-1.0.7-bookmark-debug.log",
+      "/tmp/animewallpaper-1.0.7-bookmark-release.log"
+    ],
+    "sourceSnapshot": ".tools/snapshots/2026-11-07-ui-alignment-1.0.7-search-bookmark/",
+    "notVerified": [
+      "真实站点／账号",
+      "普通Electron／KDE",
+      "高DPI实机"
+    ],
+    "builds": {
+      "debug": {
+        "manifest": ".tools/desktop-build-debug.json",
+        "files": 268,
+        "allHashesMatched": true,
+        "workerSha256": "4ae8ccada4361619b33eeaea063db4492c973330f9a6af3fa9212f3322839178",
+        "workerBytes": 169167432,
+        "version": "1.0.7"
+      },
+      "release": {
+        "manifest": ".tools/desktop-build-release.json",
+        "files": 268,
+        "allHashesMatched": true,
+        "workerSha256": "d548b5325e804a4a14a5adbf1d6a2c67266f0ff44b95c7e27a589c04e45ade7d",
+        "workerBytes": 15733144,
+        "version": "1.0.7"
+      }
+    }
+  },
+  "searchModeFollowup": {
+    "request": "搜索结果与热门／最新默认浏览分开表达，复用列表不增加页签",
+    "implementation": [
+      "根据已应用SearchSpec派生模式，不新增持久状态",
+      "搜索条件或自选排序不高亮热门／最新",
+      "列表上方显示搜索结果、已应用条件及独立排序",
+      "点击最新沿用原重置入口清除查询和筛选",
+      "全局分级与页码不改变默认浏览模式"
+    ],
+    "frontendGroups": 13,
+    "searchTests": 18,
+    "typeErrors": 0,
+    "typeWarnings": 0,
+    "newPolicyTests": 2,
+    "browser": {
+      "kind": "完整App合成桥接，不等于普通Electron或真实源站",
+      "fixture": ".tools/search-mode-1.0.7/",
+      "observed": [
+        "未提交草稿保持最新高亮且不出现搜索标题",
+        "sky score:>30显示搜索结果与发布顺序·新到旧；热门／最新aria-pressed=false",
+        "点击最新清除标签、范围和自选排序，隐藏搜索标题",
+        "前进／后退恢复搜索标识与默认最新高亮",
+        "收藏查询打开恢复搜索结果及条件",
+        "搜索历史应用切到Konachan并显示总分高到低",
+        "尺寸筛选应用后显示搜索结果而非最新",
+        "400px深色无横向溢出，条件块无内部溢出，夹具errors为空"
+      ],
+      "screenshots": [
+        ".tools/search-mode-1.0.7/screenshots/search-results.jpg",
+        ".tools/search-mode-1.0.7/screenshots/search-results-dark-400.jpg"
+      ]
+    },
+    "frontendHashes": {
+      ".js": "e2b1e45a7a3cdc5dba0743e6e10e806337652b83fa3c5232a7670d33d9f7647d",
+      ".css": "99da1f99a2e0285c1117e32bfd307e9f277283e2ba8717208ab025c05886295f"
+    },
+    "sourceSnapshot": ".tools/snapshots/2026-11-07-ui-alignment-1.0.7-search-mode/",
+    "unaffectedEvidenceReused": [
+      "本轮工具5组",
+      "fmt和严格Clippy",
+      "实际worker198项JavaScript＋7项Python；Rust、IPC、站点和存储未变"
+    ],
+    "logs": [
+      "/tmp/animewallpaper-1.0.7-search-mode-frontend.log",
+      "/tmp/animewallpaper-1.0.7-search-mode-debug.log",
+      "/tmp/animewallpaper-1.0.7-search-mode-release.log"
+    ],
+    "notVerified": [
+      "普通Electron／KDE原生交互",
+      "高DPI实机",
+      "真实源站与账号"
+    ],
+    "builds": {
+      "debug": {
+        "manifest": ".tools/desktop-build-debug.json",
+        "files": 268,
+        "allHashesMatched": true,
+        "workerSha256": "4ae8ccada4361619b33eeaea063db4492c973330f9a6af3fa9212f3322839178",
+        "workerBytes": 169167432,
+        "version": "1.0.7"
+      },
+      "release": {
+        "manifest": ".tools/desktop-build-release.json",
+        "files": 268,
+        "allHashesMatched": true,
+        "workerSha256": "d548b5325e804a4a14a5adbf1d6a2c67266f0ff44b95c7e27a589c04e45ade7d",
+        "workerBytes": 15733144,
+        "version": "1.0.7"
+      }
+    },
+    "presentationSupersededBy": "searchboxFollowup：取消列表上方条件栏，条件回显移入搜索框"
+  },
+  "searchboxFollowup": {
+    "request": "条件只在搜索框回显，移除图片区上方搜索结果／条件／排序栏",
+    "frontendGroups": 13,
+    "toolGroups": 5,
+    "searchTests": 20,
+    "completionTests": 9,
+    "typeErrors": 0,
+    "typeWarnings": 0,
+    "changes": [
+      "完整已应用条件规范化回显至单行搜索框，长文本可横向编辑且title可查看完整内容",
+      "移除搜索结果标题与条件块及筛选浮层的重复条件回显，保留编辑及恢复按钮",
+      "搜索框提交以表达式为准，删除条件后不沿用隐藏旧值；筛选提交以控件为准并同步输入框",
+      "日期、投稿者、分页数量通过既有SearchSpec字段往返，数量1–48；不改变站点API／Rust许可",
+      "完整表达式仍支持标签补全，输入和补全长度有界1024字符",
+      "搜索后不高亮热门／最新，默认热门输入保持空白，全局分级仍由原控件表达"
+    ],
+    "browser": {
+      "kind": "完整App合成桥接，不是普通Electron或真实源站",
+      "fixture": ".tools/searchbox-1.0.7/",
+      "observed": [
+        "score:>30回显score:>=31，传入SearchSpec.aggregateScore.min=31，额外结果栏不存在",
+        "清空输入并提交后aggregateScore=null且最新高亮；后退恢复完整表达式",
+        "筛选控件31改40后回显score:>=40，旧表达式不覆盖新控件值",
+        "组合收藏恢复sky score:>=31 width:>=1920 order:score",
+        "历史恢复Konachan与sky score:>=31 order:score",
+        "score:>=31 ta可选tattoo，提交后保留评分且不重复",
+        "400px长条件包含日期、数量与多范围仍保持单行，body.scrollWidth=400、输入框高34px、夹具errors为空"
+      ],
+      "screenshots": [
+        ".tools/searchbox-1.0.7/screenshots/searchbox-dark.jpg",
+        ".tools/searchbox-1.0.7/screenshots/searchbox-header.jpg",
+        ".tools/searchbox-1.0.7/screenshots/searchbox-long-400.jpg"
+      ]
+    },
+    "notes": [
+      "首次新测试发现date:..可被当作空范围，补显式校验后最终全部通过",
+      "Rust／IPC／存储未变，fmt与严格Clippy及198项实际worker管道证据沿用本轮未受影响范围",
+      "未提交／推送／发布新AppImage，未打开日常数据或真实账号"
+    ],
+    "frontendHashes": {
+      ".js": "2bca82203e94269e48cabb024a0e81ef6fe590e085b8603c91a39372e9e9bc9c",
+      ".css": "2d19f1e66f0f401dfd1bb0a17a0261b91e531ec2f1748b15dda76ed68d668eb6"
+    },
+    "logs": [
+      "/tmp/animewallpaper-1.0.7-searchbox-frontend.log",
+      "/tmp/animewallpaper-1.0.7-searchbox-tools.log",
+      "/tmp/animewallpaper-1.0.7-searchbox-debug.log",
+      "/tmp/animewallpaper-1.0.7-searchbox-release.log"
+    ],
+    "sourceSnapshot": ".tools/snapshots/2026-11-07-ui-alignment-1.0.7-searchbox/",
+    "notVerified": [
+      "普通Electron／KDE",
+      "高DPI实机",
+      "真实源站／账号"
+    ],
+    "builds": {
+      "debug": {
+        "manifest": ".tools/desktop-build-debug.json",
+        "files": 268,
+        "allHashesMatched": true,
+        "workerSha256": "4ae8ccada4361619b33eeaea063db4492c973330f9a6af3fa9212f3322839178",
+        "workerBytes": 169167432,
+        "version": "1.0.7"
+      },
+      "release": {
+        "manifest": ".tools/desktop-build-release.json",
+        "files": 268,
+        "allHashesMatched": true,
+        "workerSha256": "d548b5325e804a4a14a5adbf1d6a2c67266f0ff44b95c7e27a589c04e45ade7d",
+        "workerBytes": 15733144,
+        "version": "1.0.7"
+      }
+    }
+  },
+  "compactDownloadsFollowup": {
+    "request": "下载整体精简美化，提高信息承载密度",
+    "frontendGroups": 13,
+    "toolGroups": 5,
+    "downloadStateTests": 31,
+    "downloadIntegerTests": 3,
+    "typeErrors": 0,
+    "typeWarnings": 0,
+    "changes": [
+      "文件名／状态一行，来源／ID／版本／格式／体积／尺寸与详情一行，主要操作在右侧",
+      "完整文件名仅视觉省略，标题和详情保留原文件名／路径；任务编号与辅助核验按需展开",
+      "设置折叠显示画质与目录摘要，刷新唯一入口在标题栏，分页保留当前页号与本页数量",
+      "活动进度与字节采用有界现有数据，未知总量不伪造百分比，完成提交后才显示已保存",
+      "异常原因、任务活动未确认及读取失败保持可见，任务操作／审阅继续受原许可和回执保护",
+      "待处理和无错误码失败按持久状态准确显示；核验未知不标绿",
+      "分页／初始定位改跟随可见主要操作，目录回执落点必要时展开设置"
+    ],
+    "browser": {
+      "kind": "完整App合成桥接，非普通Electron／真实源站／真实文件操作",
+      "fixture": ".tools/download-ui-1.0.7/",
+      "viewport": "1280×720及400×800，浅色／深色",
+      "observations": {
+        "completedRowHeightWidePx": 63.6667,
+        "activeRowHeightWidePx": 86.1667,
+        "completedRowHeightNarrowPx": 82.1667,
+        "panelHorizontalOverflowNarrow": false,
+        "expandedPathAndSettingsHorizontalOverflowNarrow": false,
+        "refreshControlCount": 1,
+        "fixtureErrors": []
+      },
+      "actions": [
+        "打开绑定taskId30",
+        "分页到第2页显示6条、焦点到taskId6的打开按钮，返回原页",
+        "详情保留完整长文件名及路径，辅助核验可达",
+        "取消合成taskId29后待核验且活动退出",
+        "核验并重试taskId28先verify后重开／提交新任务31",
+        "清理审阅24条后取消，调用cancel_download_history_review并恢复审阅入口焦点，未调用clear_download_history",
+        "活动状态未确认时所有主要任务操作及清理禁用，提示可见",
+        "列表读取失败保留可见错误与刷新入口，清理禁用",
+        "空列表显示尚无保存记录／本页0",
+        "默认设置折叠；展开保留选择／应用目录／记住／打开目录入口"
+      ],
+      "screenshots": [
+        ".tools/download-ui-1.0.7/screenshots/downloads-light.jpg",
+        ".tools/download-ui-1.0.7/screenshots/downloads-dark.jpg",
+        ".tools/download-ui-1.0.7/screenshots/downloads-dark-400.jpg"
+      ]
+    },
+    "frontendHashes": {
+      ".js": "ce52d827b5ec24e9741e13ed60f0157bb09c0c2f4bb3b00873a112ea36bb7294",
+      ".css": "d46c6b893cce1de4e3d63516c321c10c4753e7d7c3735c3a509b6b20003377fb"
+    },
+    "logs": [
+      "/tmp/animewallpaper-1.0.7-download-frontend.log",
+      "/tmp/animewallpaper-1.0.7-download-tools.log",
+      "/tmp/animewallpaper-1.0.7-download-debug.log",
+      "/tmp/animewallpaper-1.0.7-download-release.log"
+    ],
+    "notes": [
+      "最终追加由recoverySummary识别未知启动核验状态，避免畸形回执被折叠；之后完整前端及构建通过",
+      "一次本地服务停止，恢复服务后用新页验证最终代码；旧页／旧布局不作为当前结果",
+      "合成快速连续操作曾被busy保护阻止提交，稳定单步操作后已核对取消及审阅取消回执",
+      "Rust／IPC／下载管理器／文件事务未修改，原fmt／Clippy及198项实际worker管道证据按影响范围复用"
+    ],
+    "sourceSnapshot": ".tools/snapshots/2026-11-07-ui-alignment-1.0.7-downloads/",
+    "notVerified": [
+      "普通Electron／KDE",
+      "高DPI实机",
+      "真实下载／取消／重试／系统文件打开"
+    ]
+  }
+}
