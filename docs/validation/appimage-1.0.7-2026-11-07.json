@@ -52,9 +52,47 @@
       "sha256": "d548b5325e804a4a14a5adbf1d6a2c67266f0ff44b95c7e27a589c04e45ade7d",
       "bytes": 15733144
     },
-    "build_inputs": 0,
+    "build_inputs": 268,
     "payload_checksums": 151,
     "output": ".tools/appimage-1.0.7-local",
     "note": "Local preflight only; final published CI artifact will have its own digest."
+  },
+  "attempts": [
+    {
+      "run": 42325425438,
+      "source": "aa74cfa6c1522a4d8b3f04f2289340011156b70a",
+      "result": "failure",
+      "reason": "zlib fossils download failed locked checksum after all offline and real-worker checks passed; publication did not run."
+    }
+  ],
+  "toolchain_recovery": {
+    "official_release": "https://github.com/madler/zlib/releases/tag/v1.3.2",
+    "official_asset_digest": "bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16",
+    "digest_changed": false,
+    "historical_toolchain_preserved": true,
+    "official_asset_download_verified": true,
+    "remaining_ci_downloads_verified": true,
+    "fixed_local_preflight": {
+      "image": {
+        "file": "animewallpapers-1.0.7-x86_64.AppImage",
+        "sha256": "d1cdc8a108770da35099f7f171561c11ad5ed90d94de2b5683d3e1707f3cd9d4",
+        "bytes": 124185080
+      },
+      "worker": {
+        "sha256": "d548b5325e804a4a14a5adbf1d6a2c67266f0ff44b95c7e27a589c04e45ade7d",
+        "bytes": 15733144
+      },
+      "build_inputs": 268,
+      "payload_checksums": 151,
+      "checks": {
+        "extraction": true,
+        "checksums": true,
+        "layout": true,
+        "actual_worker_identity": true,
+        "ordinary_gui": false,
+        "live_wallet_restart": false,
+        "cpu_pss": false
+      }
+    }
   }
 }
