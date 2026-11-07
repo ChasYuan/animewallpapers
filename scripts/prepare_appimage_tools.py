@@ -8,7 +8,7 @@ import tempfile
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCK = ROOT / 'scripts/appimage/toolchain-1.0.6.json'
+LOCK = ROOT / 'scripts/appimage/toolchain-1.0.7.json'
 
 
 def digest(path):
@@ -53,7 +53,7 @@ def prepare(directory, download=False):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--directory', type=Path, default=ROOT / '.tools/appimage-1.0.6-tools')
+    parser.add_argument('--directory', type=Path, default=ROOT / '.tools/appimage-1.0.7-tools')
     parser.add_argument('--download', action='store_true')
     args = parser.parse_args()
     rows = prepare(args.directory, args.download)

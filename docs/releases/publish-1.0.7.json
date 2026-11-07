@@ -4,5 +4,6 @@
   "publish": true,
   "visibility": "existing-private-repository",
   "authorization": "2026-11-07 user explicitly requested full 1.0.7 regression, commit and push, AppImage packaging and GitHub Release publication.",
-  "attempt": 1
+  "attempt": 2,
+  "reason": "Use upstream fixed zlib v1.3.2 GitHub release asset with unchanged locked SHA256 after fossils endpoint failed checksum."
 }

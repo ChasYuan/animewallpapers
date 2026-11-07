@@ -150,7 +150,7 @@ def build(output, tools):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=ROOT / 'releases' / release_info(ROOT)['version'])
-    parser.add_argument('--tools', type=Path, default=ROOT / '.tools/appimage-1.0.6-tools')
+    parser.add_argument('--tools', type=Path, default=ROOT / '.tools/appimage-1.0.7-tools')
     args = parser.parse_args()
     result = build(args.output.absolute(), args.tools.absolute())
     print(json.dumps({k: result[k] for k in ['version', 'image', 'worker']}, ensure_ascii=False))
