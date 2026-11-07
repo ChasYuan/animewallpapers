@@ -12,7 +12,6 @@
   import AccountLogin from './lib/AccountLogin.svelte';
   import KonachanAccess from './lib/KonachanAccess.svelte';
   import Downloads from './lib/Downloads.svelte';
-  import DownloadSettings from './lib/DownloadSettings.svelte';
   import DatabaseSnapshots from './lib/DatabaseSnapshots.svelte';
   import { startupRecoveryError } from './lib/snapshots';
   import { loadCapabilities, siteCapability } from './lib/capabilities.svelte.ts';
@@ -247,7 +246,7 @@
     catch (cause) { if (site === requestedSite && uploader === name) uploaderError = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : String(cause); }
   }
   function openUploader(selectedSite: Site, name: string) {
-    if (loading || clearingPreviews || navigationBusy || !siteCapability(selectedSite).uploader) return;
+    if ((loading && viewerPageRequest?.generation !== resourceGeneration) || clearingPreviews || navigationBusy || !siteCapability(selectedSite).uploader) return;
     site = selectedSite;
     selectedIndex = null; favoritesOpen = false; viewHistoryOpen = false; accountReadOpen = false;
     uploader = name; connection = 'auto'; mode = 'live'; query = {tags: [], excludedTags: []}; searchDraft = null; restoreDiscovery(); sort = 'latest'; direction = 'desc'; queryLimit = 24;
@@ -260,6 +259,8 @@
     viewerOrigin = null;
     const current = generation;
     selectedIndex = null;
+    ++viewerRevision;
+    viewerPrefetchAttempts.clear();
     if (loadedView) loadedView.selectedIndex = null;
     await tick();
     if (!disposed && current === generation && post) await grid?.restorePostFocus(post, origin);
@@ -410,7 +411,6 @@
     : searchBookmarkKey(item.spec) === searchBookmarkKey(bookmarkSpec)));
   let savedDrafts = $state<Record<string, string>>({});
   const savedDirtyCount = $derived(savedSearches.filter(item => savedDrafts[item.id] !== item.name).length);
-  let settingsRevision = $state(0);
   let verificationRefreshing = false;
   let accountLoginSite = $state<Site | null>(null);
   let settingsDialog = $state<HTMLDialogElement>();
@@ -467,12 +467,14 @@
   }
   let generation = Date.now() * 1000;
   const pagination = new Pagination();
-  let viewerPageRequest: Promise<void> | null = null;
+  let viewerRevision = 0;
+  let viewerPageRequest: { generation: number; viewer: number; target: number; request: Promise<void> } | null = null;
   const viewerPrefetchAttempts = new Set<string>();
   const ratingOptions: Rating[] = ['all', 'safe', 'questionable', 'explicit'];
 
   async function load(reset = false, focusOrigin?: Element | null, append = false, prepend = false, keepViewer = false) {
     if (navigationBusy) return;
+    const viewer = viewerRevision;
     const navigationRequest = ++generation;
     if (!append && (bookmarksOpen || loadedView) && isDesktop()) {
       try { const previous = await checkpoint(); if (navigationRequest !== generation) return; if (previous) { backStack = [...backStack, previous].slice(-10); forwardStack = []; } }
@@ -490,7 +492,8 @@
       path: mode === 'offline' ? 'offline' : selectedConnection === 'auto' ? null : selectedConnection });
     if (!append) { posts = []; pageWindow = []; loadedView = null; ++gridRevision; visiblePage = page; resourceGeneration = current; forwardAvailable = false; }
     appendFailed = false;
-    canNext = false; received = 0; duplicates = 0;
+    if (!keepViewer) canNext = false;
+    received = 0; duplicates = 0;
     fallbackReason = null;
     error = ''; listStopped = false;
     if (!isDesktop()) { error = text.browserNotice; return; }
@@ -505,15 +508,20 @@
       });
       if (current === generation) {
         pendingList = 0; loading = false;
+        if (keepViewer && (selectedIndex === null || viewer !== viewerRevision)) {
+          page = pageWindow.at(-1)?.page ?? page;
+          return;
+        }
         const accepted = pagination.accept(current, result);
         if (!accepted) return;
         const previousLastPage = pageWindow.at(-1)?.page ?? 0;
         // 预加载期间允许继续切图，提交时以此刻正在查看的图片为准。
         const viewing = keepViewer && selectedIndex !== null ? posts[selectedIndex] : null;
         // 连续重复／空页只保留最新边界，避免挤掉详情仍在查看的图片页。
-        const retained = keepViewer ? pageWindow.filter(item => item.posts.length > 0) : pageWindow;
+        const oppositeEdge = prepend ? pageWindow.length - 1 : 0;
+        const retained = keepViewer ? pageWindow.filter((item, index) => item.posts.length > 0 || index === oppositeEdge) : pageWindow;
         const merged = mergePageWindow(append ? retained : [], { page, posts: accepted.posts }, prepend);
-        if (viewing && !merged.some(item => item.posts.some(post => post.previewToken === viewing.previewToken))) {
+        if (viewing && !merged.some(item => item.posts.some(post => post.site === viewing.site && post.postId === viewing.postId))) {
           page = previousLastPage; canNext = forwardAvailable;
           return;
         }
@@ -531,7 +539,7 @@
         const fetchedAt = append ? loadedView?.fetchedAt : Date.now();
         loadedView = { fetchedAt, cacheEpoch, spec: JSON.parse(JSON.stringify(spec)), mode, connection, path: activeConnection, fallback: fallbackReason, windows: pageWindow.map(item => ({page: item.page, ids: item.posts.map(post => post.postId)})), canNext, visiblePage, position: {scrollTop: 0, activeIndex: 0}, selectedIndex: keepViewer ? selectedIndex : null };
         // 仅保存被当前代次接受的成功查询，失败及未提交草稿不覆盖旧记录。
-        if (settingsRestored) {
+        if (settingsRestored && !keepViewer) {
           querySaveError = '';
           try { await invoke('save_search', { spec, generation: current }); }
           catch { if (!disposed && current === generation) querySaveError = text.querySaveFailed; }
@@ -539,6 +547,10 @@
       }
     } catch (cause) {
       if (current === generation) {
+        if (keepViewer && (selectedIndex === null || viewer !== viewerRevision)) {
+          page = pageWindow.at(-1)?.page ?? page;
+          return;
+        }
         if (typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === 'restart_query') {
           if (!keepViewer) { await load(true, focusOrigin); return; }
         }
@@ -598,51 +610,67 @@
     visiblePage = pageAtPosition(pageWindow, index) ?? visiblePage;
     if (loadedView) { loadedView.selectedIndex = index; loadedView.visiblePage = visiblePage; }
     await tick();
-    if (posts[selectedIndex ?? -1] === post) {
-      await grid?.scrollToPost(post);
-      void prefetchViewerPages(post);
-    }
+    if (posts[selectedIndex ?? -1] === post) await grid?.scrollToPost(post);
   }
-  async function loadViewerPage(delta: number): Promise<void> {
-    if (viewerPageRequest) return viewerPageRequest;
-    if (loading || clearingPreviews || navigationBusy || selectedIndex === null) return;
-    const before = pageWindow[0]?.page ?? 1;
-    if (delta > 0 && (!forwardAvailable || (pageWindow.at(-1)?.page ?? page) >= MAX_PAGE) || delta < 0 && before <= 1) return;
-    // 复用同查询、同资源代次与五页窗口；失败重试仍请求同一页。
-    page = delta < 0 ? before - 1 : (pageWindow.at(-1)?.page ?? page) + 1;
+  function viewerPostIndex(selected: Post) {
+    return posts.findIndex(post => post.site === selected.site && post.postId === selected.postId);
+  }
+  async function loadViewerPage(target: number, delta: number, scope: number, selected: Post): Promise<void> {
+    const viewer = viewerRevision;
+    while (viewerPageRequest?.generation === scope) {
+      const inFlight = viewerPageRequest;
+      if (inFlight.viewer === viewer && inFlight.target === target) return inFlight.request;
+      await inFlight.request.catch(() => {});
+      if (viewerPageRequest === inFlight) break;
+    }
+    if (disposed || scope !== resourceGeneration || viewer !== viewerRevision || loading || clearingPreviews || navigationBusy || selectedIndex === null
+      || viewerPostIndex(selected) !== selectedIndex || pageWindow.some(item => item.page === target)) return;
+    // 相反方向等共享列表入口空闲后，再核对边界和目标页。
+    const edge = delta < 0 ? pageWindow[0]?.page ?? 1 : pageWindow.at(-1)?.page ?? page;
+    if (target !== edge + delta || target < 1 || target > MAX_PAGE || delta > 0 && !forwardAvailable) return;
+    page = target;
     const request = load(false, undefined, true, delta < 0, true).then(() => {
-      if (error) throw new Error(error);
+      if (scope === resourceGeneration && viewer === viewerRevision && selectedIndex !== null && error) throw new Error(error);
     });
-    viewerPageRequest = request;
+    const entry = { generation: scope, viewer, target, request };
+    viewerPageRequest = entry;
     try { await request; }
-    finally { if (viewerPageRequest === request) viewerPageRequest = null; }
+    finally { if (viewerPageRequest === entry) viewerPageRequest = null; }
   }
   async function prefetchViewerPages(selected: Post) {
+    const scope = resourceGeneration, viewer = viewerRevision;
+    // 最多补三页短页；遇到没有新增图片的页就等用户显式翻页。
     for (const delta of [1, -1]) {
-      if (disposed || viewerPageRequest || loading || posts[selectedIndex ?? -1]?.previewToken !== selected.previewToken) return;
-      const currentPage = pageWindow.find(item => item.posts.some(post => post.previewToken === selected.previewToken));
-      if (!currentPage || (delta > 0 ? currentPage.posts.at(-1) : currentPage.posts[0])?.previewToken !== selected.previewToken) continue;
-      const target = currentPage.page + delta;
-      if (target < 1 || target > MAX_PAGE || delta > 0 && !forwardAvailable || pageWindow.some(item => item.page === target)) continue;
-      const key = `${resourceGeneration}:${target}`;
-      if (viewerPrefetchAttempts.has(key)) continue;
-      viewerPrefetchAttempts.add(key);
-      try { await loadViewerPage(delta); }
-      catch { return; } // 失败保留当前图，由明确切页动作重试，不自动循环请求。
+      for (let attempt = 0; attempt < (delta > 0 ? 3 : 1); attempt++) {
+        const current = viewerPostIndex(selected);
+        if (disposed || scope !== resourceGeneration || viewer !== viewerRevision || current < 0 || selectedIndex !== current) return;
+        const remaining = posts.length - current - 1;
+        if (delta > 0 ? remaining >= 3 || !forwardAvailable || !pageWindow.at(-1)?.posts.length : current !== 0) break;
+        const target = delta > 0 ? (pageWindow.at(-1)?.page ?? page) + 1 : (pageWindow[0]?.page ?? 1) - 1;
+        if (target < 1 || target > MAX_PAGE) break;
+        // 不让后台补页为容纳新页而淘汰当前图。
+        const evicted = delta > 0 ? pageWindow[0] : pageWindow.at(-1);
+        if (pageWindow.length === 5 && evicted?.posts.includes(posts[current])) break;
+        const key = `${scope}:${target}`;
+        if (viewerPrefetchAttempts.has(key)) break;
+        if (loading && viewerPageRequest?.generation !== scope) return;
+        viewerPrefetchAttempts.add(key);
+        try { await loadViewerPage(target, delta, scope, selected); }
+        catch { return; }
+        if (!pageWindow.find(item => item.page === target)?.posts.length) break;
+      }
     }
   }
-  async function viewerBoundary(delta: number): Promise<number | null> {
+  async function viewerBoundary(delta: number): Promise<Post | null> {
     if (selectedIndex === null) return null;
-    const selected = posts[selectedIndex];
-    if (viewerPageRequest) await viewerPageRequest.catch(() => {});
-    if (disposed || selectedIndex === null) return null;
-    let current = posts.findIndex(post => post.previewToken === selected.previewToken);
-    if (current >= 0 && posts[current + delta]) return current + delta;
-    await loadViewerPage(delta);
-    if (disposed || selectedIndex === null) return null;
-    current = posts.findIndex(post => post.site === selected.site && post.postId === selected.postId);
-    const next = current + delta;
-    return current >= 0 && next >= 0 && next < posts.length ? next : null;
+    const selected = posts[selectedIndex], scope = resourceGeneration, viewer = viewerRevision;
+    if (posts[selectedIndex + delta]) return posts[selectedIndex + delta];
+    const target = delta < 0 ? (pageWindow[0]?.page ?? 1) - 1 : (pageWindow.at(-1)?.page ?? page) + 1;
+    await loadViewerPage(target, delta, scope, selected);
+    if (disposed || scope !== resourceGeneration || viewer !== viewerRevision || selectedIndex === null) return null;
+    const current = viewerPostIndex(selected);
+    if (current < 0 || selectedIndex !== current) return null;
+    return posts[current + delta] ?? null;
   }
   async function stopList() {
     if (!pendingList) return;
@@ -723,7 +751,6 @@
     finally { if (!disposed && current === cacheStatusRevision) cacheStatusBusy = false; }
   }
   function openSettings() {
-    ++settingsRevision;
     settingsDialog?.showModal();
     void readCacheStatus();
   }
@@ -1256,7 +1283,7 @@
   </section>
   <section class="settings-card">
   <h3>{text.downloadSettings}</h3>
-  {#key settingsRevision}<DownloadSettings onmanage={() => { settingsDialog?.close(); downloadsOpen = true; }} />{/key}
+  <button onclick={() => { settingsDialog?.close(); downloadsOpen = true; }}>{text.downloadDirectory} · {text.downloads} →</button>
   </section>
   <section class="settings-card">
   <h3>{text.accountMenu}</h3>
@@ -1294,7 +1321,7 @@
   {/if}
 
 </dialog>
-{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} {pageWindow} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={siteCapability(site).query.maxTags > 0} onsearch={(tag) => applyImageTag(site, tag)} onuploader={openUploader} onindexchange={syncViewerIndex} onboundary={viewerBoundary} hasNextPage={forwardAvailable && (pageWindow.at(-1)?.page ?? page) < MAX_PAGE} hasPreviousPage={(pageWindow[0]?.page ?? 1) > 1} onclose={finishGridViewer} />{/if}
+{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} {pageWindow} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={siteCapability(site).query.maxTags > 0} onsearch={(tag) => applyImageTag(site, tag)} onuploader={openUploader} onindexchange={syncViewerIndex} onprefetchpage={prefetchViewerPages} onboundary={viewerBoundary} hasNextPage={forwardAvailable && (pageWindow.at(-1)?.page ?? page) < MAX_PAGE} hasPreviousPage={(pageWindow[0]?.page ?? 1) > 1} onclose={finishGridViewer} />{/if}
 {#if accountReadOpen}<AccountLogin initialSite={accountLoginSite ?? site} onclose={() => { const closedSite = accountLoginSite ?? site; accountLoginSite = null; accountReadOpen = false; if (site === 'konachan' && error && !bookmarksOpen) void load(true); void accountSession.notice(closedSite).then(value => { if (!disposed && site === closedSite) loginNotice = value; }).catch(() => {}); }} />{/if}
 {#if downloadsOpen}<Downloads {mode} {connection} onclose={() => { downloadsOpen = false; }} />{/if}
 {#if snapshotsOpen}<DatabaseSnapshots onclose={()=>{snapshotsOpen=false;}} />{/if}

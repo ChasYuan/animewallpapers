@@ -76,7 +76,7 @@ test('重开失败不释放未知资源，未移交的释放失败可观察', as
     async () => assert.fail('已关闭不提交'), async () => {throw new Error('release-failed');}), /release-failed/);
 });
 
-test('快捷保存只派发明确选择的版本，不可用或离线时不回退', () => {
+test('下载只派发明确选择的版本，不可用或离线时不回退', () => {
   const variants = (['preview','sample','jpeg','original'] as const).map(kind=>({kind,width:32,height:24,sizeBytes:100,format:'jpeg',downloadAvailable:kind==='jpeg'})) satisfies import('../src/lib/contracts.ts').ImageVariant[];
   for (const [variant,command] of [['preview','save_post_preview'],['sample','save_post_sample'],['jpeg','save_post_jpeg'],['original','save_post_original']] as const) {
     assert.equal(validDownloadPreference(variant),true);

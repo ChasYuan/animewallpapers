@@ -129,6 +129,24 @@ pub(super) async fn validate_loaded(
     .map_err(|_| AppError::contract())?
 }
 impl Resources {
+    pub(super) async fn viewer_validation_permit(
+        &self,
+        lease: &Lease,
+    ) -> Result<tokio::sync::OwnedSemaphorePermit, AppError> {
+        let priority = *lease.priority.lock().expect("预览优先级锁");
+        let validation = self.viewer_validation.clone();
+        if priority == PreviewPriority::Prefetch {
+            validation
+                .try_acquire_owned()
+                .map_err(|_| AppError::new("busy", "高清图片仍在处理，请稍后再试"))
+        } else {
+            validation
+                .acquire_owned()
+                .await
+                .map_err(|_| AppError::cancelled())
+        }
+    }
+
     pub(super) fn cache_viewer(
         &self,
         lease: &Lease,
@@ -155,6 +173,15 @@ impl Resources {
         &self,
         token: &str,
         kind: ViewerVariant,
+    ) -> Result<String, AppError> {
+        self.acquire_viewer_with_priority(token, kind, PreviewPriority::Visible)
+    }
+
+    pub fn acquire_viewer_with_priority(
+        &self,
+        token: &str,
+        kind: ViewerVariant,
+        priority: PreviewPriority,
     ) -> Result<String, AppError> {
         if token.len() > 128 {
             return Err(AppError::contract());
@@ -194,12 +221,23 @@ impl Resources {
                 "高清图片超过当前显示预算或声明不完整",
             ));
         }
+        // 后台只预取有限的 JPEG 正文，原图继续由用户按需打开。
+        if priority == PreviewPriority::Prefetch
+            && (kind == ViewerVariant::Original
+                || sample.bytes > 8 * 1024 * 1024
+                || u64::from(sample.width) * u64::from(sample.height) > 8 * 1024 * 1024)
+        {
+            return Err(AppError::new(
+                "sample_unavailable",
+                "此高清图片超出预取预算",
+            ));
+        }
         let mut leases = self.leases.lock().expect("预览租约锁");
         if leases.entries.len() >= MAX_PREVIEW_LEASES
-            || leases
-                .entries
-                .values()
-                .any(|lease| matches!(lease.entry.source, Source::ViewerImage { .. }))
+            || leases.entries.values().any(|lease| {
+                matches!(lease.entry.source, Source::ViewerImage { .. })
+                    && *lease.priority.lock().expect("预览优先级锁") == priority
+            })
         {
             return Err(AppError::new("busy", "一次只能加载一张高清图片"));
         }
@@ -223,7 +261,7 @@ impl Resources {
                 }),
                 parent_entry: Some(Arc::clone(parent)),
                 active,
-                priority: Arc::new(Mutex::new(PreviewPriority::Visible)),
+                priority: Arc::new(Mutex::new(priority)),
                 priority_revision: Mutex::new(0),
                 failure: Mutex::new(None),
             }),
@@ -792,6 +830,55 @@ mod tests {
         assert_eq!(r.preview_read_stats().viewer_sample_leases, Some(0));
     }
     #[tokio::test]
+    async fn background_viewer_is_bounded_and_warms_the_foreground_cache() {
+        let (r, token, body) = fixture();
+        let background = r
+            .acquire_viewer_with_priority(&token, ViewerVariant::Sample, PreviewPriority::Prefetch)
+            .unwrap();
+        let foreground = r.acquire_viewer_sample(&token).unwrap();
+        assert_eq!(
+            r.acquire_viewer_with_priority(
+                &token,
+                ViewerVariant::Sample,
+                PreviewPriority::Prefetch
+            )
+            .unwrap_err()
+            .code,
+            "busy"
+        );
+        r.set_preview_priority(&background, PreviewPriority::Visible, 1)
+            .unwrap();
+        let (started, waiting) = tokio::sync::oneshot::channel();
+        let (resume, held) = tokio::sync::oneshot::channel();
+        let prefetch = r.read_with_fetch(
+            &background,
+            |_| async { panic!("不读缩略图") },
+            |_| async {
+                started.send(()).unwrap();
+                held.await.unwrap();
+                Ok(body.clone())
+            },
+        );
+        let visible = async {
+            waiting.await.unwrap();
+            resume.send(()).unwrap();
+            r.read_with_fetch(
+                &foreground,
+                |_| async { panic!("不读缩略图") },
+                |_| async { panic!("当前图应复用同一高清读取") },
+            )
+            .await
+        };
+        let (prefetched, visible) = tokio::join!(prefetch, visible);
+        assert_eq!(prefetched.unwrap().0, body);
+        assert_eq!(visible.unwrap().0, body);
+        assert_eq!(r.preview_read_stats().network_attempts, 1);
+        r.release_preview(&background);
+        r.cancel_lookup();
+        assert!(r.read(&foreground).await.is_err());
+    }
+
+    #[tokio::test]
     async fn viewer_body_requires_full_decode_and_exact_declaration_without_thumbnail_cache() {
         let (r, token, body) = fixture();
         let resource = r.acquire_viewer_sample(&token).unwrap();
@@ -892,9 +979,11 @@ mod tests {
         }
     }
     #[tokio::test]
-    async fn occupied_actual_validation_permit_rejects_another_read_before_network() {
+    async fn occupied_actual_validation_permit_pauses_prefetch_before_network() {
         let (r, token, body) = fixture();
-        let resource = r.acquire_viewer_sample(&token).unwrap();
+        let resource = r
+            .acquire_viewer_with_priority(&token, ViewerVariant::Sample, PreviewPriority::Prefetch)
+            .unwrap();
         let permit = r.viewer_validation.clone().try_acquire_owned().unwrap();
         let calls = std::sync::atomic::AtomicU32::new(0);
         let result = r

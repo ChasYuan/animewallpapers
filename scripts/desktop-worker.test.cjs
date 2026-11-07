@@ -2284,3 +2284,76 @@ test('真实Rust管道保存双站纯评分与组合查询，重启后保留条�
   assert.equal(after[2].isHome,true);
   assert.deepEqual((await worker.request('get_settings')).result.homeSearch,after[2].spec);
 });
+
+const previousBinary = process.env.DESKTOP_PREVIOUS_WORKER_BINARY;
+if (previousBinary) {
+  test('正式旧版数据升级', async t => {
+    assert.ok(binary, '请同时提供当前 worker');
+    const { DatabaseSync } = require('node:sqlite');
+    const root = mkdtempSync(join(tmpdir(), 'anime-worker-upgrade-'));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const upgradeSpec = { ...spec, rating: 'safe' };
+    const query = { site: spec.site, rating: 'all', before: null, limit: 20 };
+
+    async function run(workerBinary, inspect) {
+      const worker = new Worker(resolve(workerBinary), root);
+      try { return await inspect(async (command, args) => (await worker.request(command, args)).result); }
+      finally { await worker.stop(); }
+    }
+    function schema() {
+      const db = new DatabaseSync(join(root, 'wallpaper.sqlite3'), { readOnly: true });
+      try { return db.prepare('PRAGMA user_version').get().user_version; }
+      finally { db.close(); }
+    }
+    async function state(call) {
+      return {
+        settings: await call('get_settings'),
+        downloadPreference: await call('get_download_preference'),
+        bookmarks: await call('get_saved_searches'),
+        favorites: await call('get_local_favorites', { query }),
+        viewed: await call('get_view_history', { query }),
+        history: await call('get_search_history', { query: { before: null, limit: 20 } }),
+        cache: await call('get_preview_cache_status'),
+      };
+    }
+
+    const before = await run(previousBinary, async call => {
+      const build = await call('get_running_build');
+      const { display } = await call('get_settings');
+      await call('save_display', { display: { ...display, theme: 'dark', density: 'compact', showInfo: false } });
+      await call('save_rating', { rating: 'safe' });
+      await call('save_cache_limit', { limitGib: 7 });
+      await call('save_download_preference', { variant: 'original' });
+      await call('save_search', { spec: upgradeSpec, generation: 1 });
+      const [bookmark] = await call('change_saved_search', {
+        action: { kind: 'create', name: '升级测试', spec: { ...upgradeSpec, tags: ['sky'] } },
+      });
+      await call('change_saved_search', { action: { kind: 'setHome', id: bookmark.id } });
+      const page = await call('list_posts', { spec: upgradeSpec, mode: 'offline', generation: 2, connection: 'auto' });
+      const token = page.posts[0].previewToken;
+      await call('add_local_favorite', { token });
+      await call('record_view', { token });
+      const { path, summary, ...snapshot } = await call('create_database_snapshot');
+      return { build, snapshot, state: await state(call) };
+    });
+
+    const oldSchema = schema();
+    await run(binary, async call => {
+      const build = await call('get_running_build');
+      assert.notEqual(build.sha256, before.build.sha256);
+      if (oldSchema < 22) before.state.settings.display.glass = true;
+      assert.deepEqual(await state(call), before.state);
+      assert.equal((await call('verify_database_snapshot', { expected: before.snapshot })).summary.localFavorites, 1);
+      await call('save_cache_limit', { limitGib: 9 });
+      t.diagnostic(`${before.build.version} → ${build.version}`);
+    });
+    before.state.settings.cacheLimitGib = 9;
+    const newSchema = schema();
+    assert.ok(newSchema >= oldSchema && newSchema >= 22);
+    await run(binary, async call => assert.deepEqual(await state(call), before.state));
+    if (newSchema === oldSchema) {
+      await run(previousBinary, async call => assert.deepEqual(await state(call), before.state));
+    }
+    t.diagnostic(`SQLite schema ${oldSchema} → ${newSchema}`);
+  });
+}
