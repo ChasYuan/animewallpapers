@@ -1,3 +1,23 @@
+# 1.0.10 本地 AppImage（2026-11-08）
+
+退出旧窗口后，在仓库根目录运行 `./releases/1.0.10/animewallpapers-1.0.10-x86_64.AppImage`。无 FUSE 时追加 `--appimage-extract-and-run`。数据位置及回退见[打包说明](releases/appimage-1.0.10.md)。
+
+# 1.0.10 本地源码试用（2026-11-08）
+
+正常退出已打开的版本后，在仓库根目录启动普通 Release，使用本机 Electron 43。
+
+```bash
+bash scripts/run-electron-trial.sh
+```
+
+打开图片后用左右键或 A／D 切图。详情评分栏从左到右是星级、同步和取消评分。同步按钮读取源站最新评分。若此前提交结果未定，同步先核验该记录。已生效时确认结果，源站仍是原评分时补交一次。加载时同步按钮有动效，悬停可查看状态。历史记录从账号面板查看。
+
+源码试用沿用 `.tools/electron-d1/data/` 和 `.tools/electron-d1/profile/`，数据库仍为 schema 22。回退时先退出源码试用版，再启动下方 1.0.9 AppImage，使用它原来的独立数据目录。程序身份见[当前状态](../STATUS.md#1010-本地源码试用2026-11-08)。
+
+# 1.0.9 AppImage（2026-11-07）
+
+在仓库根目录运行 `./releases/1.0.9/animewallpapers-1.0.9-x86_64.AppImage`。无 FUSE 时加 `--appimage-extract-and-run`。随包数据目录、升级和回退见[发行说明](releases/appimage-1.0.9.md)。正式产物身份见[发行记录](validation/appimage-1.0.9-2026-11-07.json)。
+
 # 1.0.9 本地源码试用（2026-11-07）
 
 先正常退出其他版本并备份 `.tools/electron-d1/`。在仓库根目录使用本机 Electron 43 启动普通 Release。

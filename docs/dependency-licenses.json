@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_on": "2026-11-07",
+  "generated_on": "2026-11-08",
   "scope": {
     "cargo": "x86_64-unknown-linux-gnu all-features resolved dependency closure including build/test dependencies",
     "npm": "all lock entries; installed manifests and uninstalled optional packages distinguished",
@@ -12,10 +12,10 @@
     ]
   },
   "inputs": {
-    "cargo_lock_sha256": "587846592ec7b5ca4f4265219cde68a66b9273dff39e1affa2ee97f450eec390",
-    "package_lock_sha256": "6ee44d47c18385d8a66364b638d3c4741dc6e6c39d76e93cecd4f8027920bd74",
-    "cargo_metadata_sha256": "804179b394787d5e50fbc2d578ab11dae985a615e85404cfd41c293add4cfdb2",
-    "cargo_metadata_filename": "license-metadata-1.0.9.8RFxX2"
+    "cargo_lock_sha256": "321a9c7fbe1b8103eb2a3c596fdb018dfca93398ed17644293a59c6eccb2ba12",
+    "package_lock_sha256": "79b80e7464fdb97e91eb28e9d59ae8eb0b5dbe711e767d0aa517372dd098e95e",
+    "cargo_metadata_sha256": "947ff8ec0301ac0d524860ae1fc5ccb20016b24aec4fe1e4addc001131c2046d",
+    "cargo_metadata_filename": "license-metadata-1.0.10.json"
   },
   "application_declared_license": null,
   "cargo": [
