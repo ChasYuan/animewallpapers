@@ -1,6 +1,17 @@
+# 1.0.7 AppImage（2026-11-07）
+
+发行入口为 `releases/1.0.7/animewallpapers-1.0.7-x86_64.AppImage`，发布页为[v1.0.7](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.7)。9项正式附件已取回并匹配Release摘要，启动、数据目录和恢复见[发行说明](releases/appimage-1.0.7.md)。升级前正常退出并备份完整业务目录及外部下载；本版与1.0.6共用schema22，无新增迁移，旧版附件保留。完整回归与打包验证见[记录](validation/appimage-1.0.7-2026-11-07.json)；普通Electron／KDE、高DPI、真实钱包重启与真实下载仍待确认。
+
+```bash
+chmod +x releases/1.0.7/animewallpapers-1.0.7-x86_64.AppImage
+./releases/1.0.7/animewallpapers-1.0.7-x86_64.AppImage
+```
+
+无FUSE时追加 `--appimage-extract-and-run`。源码入口与随包数据继续独立，以下保留源码试用说明及历史入口。
+
 # 1.0.7 界面对齐源码试用（2026-11-07）
 
-七项反馈的源码普通Release已准备，在仓库根目录执行`bash scripts/run-electron-trial.sh`；debug使用`bash scripts/run-electron-trial.sh --debug`。版本、构建身份和实际验证范围见[STATUS](../STATUS.md#107-源码试用2026-11-07未发布)。重点核对胶囊与箭头留白、日期点击不跳位、导航区刷新、控件等高、筛选／设置对齐与跳页数字；400px／760px、深浅主题已有浏览器合成检查，KDE与高DPI普通Electron仍待实测。
+七项反馈的源码普通Release已准备，在仓库根目录执行`bash scripts/run-electron-trial.sh`；debug使用`bash scripts/run-electron-trial.sh --debug`。版本、构建身份和实际验证范围见[STATUS](../STATUS.md#107-当前发行2026-11-07)。重点核对胶囊与箭头留白、日期点击不跳位、导航区刷新、控件等高、筛选／设置对齐与跳页数字；400px／760px、深浅主题已有浏览器合成检查，KDE与高DPI普通Electron仍待实测。
 
 追加需求继续使用原「收藏标签」按钮：搜索框输入 `score:>30` 并回车应用，再点「☆ 收藏标签」，即可在原收藏页打开。多标签与其他已应用条件一并保存，不再弹出单标签选择器。纯单标签在当前站点搜索，组合条件按收藏时的站点恢复；打开继续沿用当前内容分级。管理、重命名、排序、删除和主页复用原功能。
 
@@ -8,7 +19,7 @@
 
 追加下载面板优化：宽窗口以紧凑两行显示文件名、状态和元信息，右侧只突出当前主要操作；点击「详情」查看完整路径、任务号和辅助核验，文件名仅视觉省略。顶部「下载设置」展开画质／目录操作；刷新位于标题栏，分页保留最新／上一页／下一页。传输显示阶段与体积，错误及待核验原因不折叠，清理仍先审阅且保留图片。请在同一普通窗口确认打开、取消、核验重试及分页；本轮未新增真实文件操作验收。
 
-先正常关闭其他版本并备份`.tools/electron-d1/data/`及外部下载文件；沿用源码数据根`.tools/electron-d1/`，不导入随包AppImage数据。1.0.7无新增迁移，数据库仍为22；若回退1.0.6，应在独立工作区使用匹配的源码／构建和已备份的数据，不把1.0.7清单与旧worker混用。已发布的`releases/1.0.6/`与随包数据保持独立，入口见下方。本轮没有生成新AppImage。
+先正常关闭其他版本并备份`.tools/electron-d1/data/`及外部下载文件；沿用源码数据根`.tools/electron-d1/`，不导入随包AppImage数据。1.0.7无新增迁移，数据库仍为22；若回退1.0.6，应在独立工作区使用匹配的源码／构建和已备份的数据，不把1.0.7清单与旧worker混用。已发布的`releases/1.0.6/`与随包数据保持独立，入口见下方。同版正式AppImage现已发布，入口见上方。
 
 # 1.0.6 AppImage（2026-11-06）
 

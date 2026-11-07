@@ -3,7 +3,7 @@
   "date": "2026-11-07",
   "version": "1.0.7",
   "kind": "electron-appimage-private-release",
-  "state": "preflight-passed-release-pending",
+  "state": "published-and-locally-verified",
   "local_regression": {
     "offline_groups": 18,
     "svelte_errors": 0,
@@ -40,7 +40,8 @@
     "new_migration": false,
     "new_dependencies": false,
     "existing_private_repository": true,
-    "historical_assets_preserved": true
+    "historical_assets_preserved": true,
+    "business_data_modified_by_delivery": false
   },
   "local_package_preflight": {
     "image": {
@@ -63,6 +64,11 @@
       "source": "aa74cfa6c1522a4d8b3f04f2289340011156b70a",
       "result": "failure",
       "reason": "zlib fossils download failed locked checksum after all offline and real-worker checks passed; publication did not run."
+    },
+    {
+      "run": 42326298450,
+      "source": "83733073da4cbbc9e97b846b3028283a814e1adb",
+      "result": "success"
     }
   ],
   "toolchain_recovery": {
@@ -94,5 +100,123 @@
         "cpu_pss": false
       }
     }
+  },
+  "release": {
+    "id": 437255209,
+    "url": "https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.7",
+    "draft": false,
+    "target": "83733073da4cbbc9e97b846b3028283a814e1adb",
+    "assets": [
+      {
+        "id": 719282423,
+        "name": "animewallpapers-1.0.7-x86_64.AppImage",
+        "size": 124086776,
+        "digest": "sha256:3fd6434491dc0690f38add560e65641052cbdf3f159355e664d8e6e4f80286ff"
+      },
+      {
+        "id": 719282432,
+        "name": "appimage-runtime-sources-1.0.7.tar.gz",
+        "size": 10877444,
+        "digest": "sha256:9f63726d5565ac60ebe7cf09e448222ca6c6794a093dd3b6c5a22544798c5715"
+      },
+      {
+        "id": 719282396,
+        "name": "APPLICATION_LICENSE.md",
+        "size": 1604,
+        "digest": "sha256:adf8e020c3c95994333d917488fa9a2328343f2a47feec3bad10a41f50bb69e8"
+      },
+      {
+        "id": 719282435,
+        "name": "manifest.json",
+        "size": 30033,
+        "digest": "sha256:f187fdcc15b74b9f1a7bc808b7f10cfe645da7a744ad9ea33db99935cf638227"
+      },
+      {
+        "id": 719282443,
+        "name": "native-requirements.txt",
+        "size": 8178,
+        "digest": "sha256:190403450f2966ddab7d8e28e11e2dee11904f362352a7d7fe058e03aa0c255c"
+      },
+      {
+        "id": 719282403,
+        "name": "PRIVACY.md",
+        "size": 15581,
+        "digest": "sha256:490ceac886444a81b2cf2faa7e05866dbec0212e6299d4b8658b9a8896d2678d"
+      },
+      {
+        "id": 719282404,
+        "name": "README.md",
+        "size": 3246,
+        "digest": "sha256:ba3efa6b699bf0ce437758bca49b2a4b6eba747e25453ed57e542e279ef3e94b"
+      },
+      {
+        "id": 719282399,
+        "name": "SHA256SUMS",
+        "size": 706,
+        "digest": "sha256:4129b98f6504a622173c44d3ad74490233fd078febae75a16f46600df73d2c25"
+      },
+      {
+        "id": 719282401,
+        "name": "UPGRADE_RECOVERY.md",
+        "size": 2260,
+        "digest": "sha256:79d7cc077ceaadbe5e4dea291858d1116b76994da14922691a7b92b3b3685369"
+      }
+    ]
+  },
+  "source": {
+    "commit": "83733073da4cbbc9e97b846b3028283a814e1adb",
+    "tree": "6152ca41eacd98ff63682eba551c015a2fcb2b87",
+    "local_equivalent_commit": "49d0f9b49932bac948b0987b23814adbdcf4c606",
+    "published_source_worktree_dirty": true,
+    "note": "CI regenerates license indexes using environment-specific Cargo metadata; every non-.tools build input matched the local committed source."
+  },
+  "image": {
+    "file": "animewallpapers-1.0.7-x86_64.AppImage",
+    "sha256": "3fd6434491dc0690f38add560e65641052cbdf3f159355e664d8e6e4f80286ff",
+    "bytes": 124086776
+  },
+  "worker": {
+    "sha256": "b54b99e78a67fe90ece0e340a0c3b7f64248e01e32f05bfc55000d6639d7e5c5",
+    "bytes": 15562640
+  },
+  "build_inputs": 268,
+  "payload_checksums": 151,
+  "ci": {
+    "checks": {
+      "run": 42326298462,
+      "job": 128262263361,
+      "result": "success"
+    },
+    "release": {
+      "run": 42326298450,
+      "job": 128262262991,
+      "result": "success"
+    },
+    "offline_groups": 18,
+    "svelte_errors": 0,
+    "svelte_warnings": 0,
+    "rust_default_pass": 797,
+    "rust_all_features_pass": 796,
+    "rust_ignored_each": 17,
+    "rust_filtered_each": 0,
+    "fmt": true,
+    "strict_clippy": true,
+    "actual_worker_javascript_tests": 198,
+    "actual_worker_python_tests": 7,
+    "controlled_synthetic_worker_tests": 2
+  },
+  "local_verification": {
+    "release_assets_size_and_sha256": 9,
+    "artifact_zip_sha256": "dc1f9e75f94aa348a20748ccd1c4aabe8f58d11434260ed57426b7a923c68299",
+    "sha256sums": true,
+    "extracted_payload_files": 151,
+    "layout": true,
+    "actual_worker_identity": true,
+    "source_inputs": true
+  },
+  "artifact": {
+    "id": 13555044106,
+    "zip_sha256": "dc1f9e75f94aa348a20748ccd1c4aabe8f58d11434260ed57426b7a923c68299",
+    "bytes": 134461986
   }
 }
