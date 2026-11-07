@@ -100,6 +100,7 @@ impl AccountReader {
                 return Err(AppError::new("busy", "上次账号操作仍在退出"));
             }
             state.sync_review = None;
+            state.observed_vote = None;
             state.revision = generation;
             state.pending = true;
             state.operation = Some(Operation::InspectSync);

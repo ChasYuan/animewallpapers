@@ -1,4 +1,6 @@
-import type { AccountVerification, Site } from './contracts.ts';
+import type { AccountVerification, Site, SyncHistoryPage, SyncOperation } from './contracts.ts';
+import { accountSampleObservation } from './account-samples.ts';
+import { SyncHistoryRequests, syncInspectionOutcome } from './sync-history.ts';
 
 export interface ViewerAccountSession { generation: number; userId: number; username: string }
 export type ViewerAccountStatus = { kind: 'connected'; session: ViewerAccountSession } | { kind: 'disconnected' | 'busy' };
@@ -20,6 +22,32 @@ export function viewerAccountStatus(value: unknown, site: Site): ViewerAccountSt
 
 export function sameViewerAccount(left: ViewerAccountSession, right: ViewerAccountSession): boolean {
   return left.generation === right.generation && left.userId === right.userId && left.username === right.username;
+}
+
+export type ViewerVote = 0 | 1 | 2 | 3;
+const isViewerVote = (vote: unknown): vote is ViewerVote => vote === 0 || vote === 1 || vote === 2 || vote === 3;
+
+/** 只对当前图唯一的活动记录恢复；冲突历史保留给账号面板。 */
+export function viewerVoteRecovery(page: SyncHistoryPage, session: number, postId: number): SyncOperation | null {
+  const requests = new SyncHistoryRequests();
+  if (!requests.accept(requests.begin(), session, false, page, null, null, true, postId)
+    || page.page.nextAfter !== null) throw new Error('sync_history_contract');
+  const active = page.page.items.filter(item => item.state !== 'conflict');
+  if (active.length > 1 || active[0]?.state === 'submitting') throw new Error('sync_history_busy');
+  return active[0] ?? null;
+}
+
+export function viewerVoteInspection(value: unknown, session: number, operation: SyncOperation) {
+  const outcome = syncInspectionOutcome(value, session, operation.operationId);
+  const observation = outcome && value && typeof value === 'object' && 'observation' in value
+    ? accountSampleObservation({ sessionGeneration: session, postId: operation.postId, observation: value.observation }, session, operation.postId)
+    : null;
+  const { baseVote, targetVote } = operation;
+  const retry = outcome === 'retryRequired' && isViewerVote(baseVote) && isViewerVote(targetVote)
+    && baseVote !== targetVote && observation?.observation.score === baseVote
+    ? { target: targetVote, base: baseVote }
+    : null;
+  return { outcome, observation, retry };
 }
 
 /** 展示本次观测的范围，不生成修改许可；无映射不能转换为0或“未收藏”。 */

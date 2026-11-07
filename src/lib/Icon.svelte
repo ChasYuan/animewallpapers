@@ -1,5 +1,5 @@
 <script lang="ts">
-  let { name, size = 20 }: { name: 'back' | 'forward' | 'search' | 'help' | 'settings' | 'account' | 'download' | 'refresh' | 'filter' | 'library' | 'popular' | 'latest' | 'bookmark' | 'close' | 'palette' | 'group' | 'flag'; size?: number } = $props();
+  let { name, size = 20 }: { name: 'back' | 'forward' | 'search' | 'help' | 'settings' | 'account' | 'download' | 'refresh' | 'filter' | 'library' | 'popular' | 'latest' | 'bookmark' | 'close' | 'palette' | 'group' | 'flag' | 'star'; size?: number } = $props();
   // 本地绘制的统一线性图标，不依赖远程字体或外部资源。
   const paths = {
     back: 'M19 12H5m7-7-7 7 7 7',
@@ -19,6 +19,7 @@
     palette: 'M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 2 2 0 0 1 1.5-3.2h2a3 3 0 0 0 3-3C21 7 17 3 12 3Zm-5 9v.01M9 8v.01M14 7v.01M17 10v.01',
     group: 'M2 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2m4-7a5 5 0 0 1 4 5v2M11 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm5-3a3 3 0 0 1 0 6',
     flag: 'M5 21V4c4-3 8 3 14 0v10c-6 3-10-3-14 0',
+    star: 'm12 3 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.5 6.3-.9Z',
   };
 </script>
 
