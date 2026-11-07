@@ -1,5 +1,8 @@
-const { readFileSync, writeFileSync, renameSync } = require('node:fs');
+const { constants, openSync, fstatSync, readSync, closeSync, writeFileSync, renameSync, unlinkSync } = require('node:fs');
+const { randomUUID } = require('node:crypto');
 const { join } = require('node:path');
+
+const MAX_STATE_BYTES = 4096;
 
 function validState(value) {
   return value?.v === 1 && ['width', 'height'].every(key =>
@@ -22,17 +25,35 @@ function windowOptions(display, saved) {
 
 function prepareWindowState({ screen, profile, wayland = false, warn = console.warn }) {
   const path = join(profile.path, 'window-state.json');
+  function readState() {
+    profile.verify();
+    let fd;
+    try {
+      fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+      const stat = fstatSync(fd);
+      if (!stat.isFile()) throw new Error('invalid_window_state_file');
+      if (stat.size > MAX_STATE_BYTES) return { value: null, writable: false };
+      const buffer = Buffer.alloc(MAX_STATE_BYTES + 1);
+      const length = readSync(fd, buffer, 0, buffer.length, 0);
+      if (length !== stat.size) return { value: null, writable: false };
+      let value;
+      try { value = JSON.parse(buffer.subarray(0, length).toString('utf8')); }
+      catch { return { value: null, writable: true }; }
+      // 新格式使用默认窗口尺寸，保留原文件供相应版本使用。
+      if (value && Object.hasOwn(value, 'v') && value.v !== 1) return { value: null, writable: false };
+      return { value: value?.v === 1 ? value : null, writable: true };
+    } catch (error) {
+      if (error.code === 'ENOENT') return { value: null, writable: true };
+      throw error;
+    } finally {
+      if (fd !== undefined) closeSync(fd);
+    }
+  }
   let saved = null;
   try {
-    profile.verify();
-    const data = readFileSync(path, 'utf8');
-    if (data.length <= 1024) {
-      const value = JSON.parse(data);
-      if (validState(value)) saved = value;
-    }
-  } catch (error) {
-    if (error.code !== 'ENOENT') warn('窗口尺寸记录不可用，将使用默认尺寸');
-  }
+    const { value } = readState();
+    if (validState(value)) saved = value;
+  } catch { warn('窗口尺寸记录不可用，将使用默认尺寸'); }
   // Wayland不支持全局鼠标坐标，使用主屏；已有记录优先匹配原显示屏。
   const display = screen.getAllDisplays().find(item => item.id === saved?.displayId)
     ?? (wayland ? screen.getPrimaryDisplay() : screen.getDisplayNearestPoint(screen.getCursorScreenPoint()));
@@ -47,11 +68,25 @@ function prepareWindowState({ screen, profile, wayland = false, warn = console.w
         const value = { v: 1, width: bounds.width, height: bounds.height,
           maximized: window.isMaximized(), displayId: screen.getDisplayMatching(bounds).id };
         if (!validState(value)) return;
+        const temporary = `${path}.${randomUUID()}.tmp`;
+        let created = false;
         try {
+          const current = readState();
+          if (!current.writable) return;
+          const data = JSON.stringify({ ...current.value, ...value }) + '\n';
+          if (Buffer.byteLength(data) > MAX_STATE_BYTES) return;
+          const fd = openSync(temporary, 'wx', 0o600);
+          created = true;
+          try { writeFileSync(fd, data); } finally { closeSync(fd); }
           profile.verify();
-          writeFileSync(`${path}.tmp`, JSON.stringify(value) + '\n', { mode: 0o600 });
-          renameSync(`${path}.tmp`, path);
+          renameSync(temporary, path);
+          created = false;
         } catch { warn('无法保存窗口尺寸，下次启动可能使用原尺寸'); }
+        finally {
+          if (created) {
+            try { profile.verify(); unlinkSync(temporary); } catch { /* 保留原尺寸记录。 */ }
+          }
+        }
       };
       for (const event of ['resize', 'move', 'maximize', 'unmaximize']) window.on(event, () => {
         clearTimeout(timer);
