@@ -168,6 +168,12 @@ impl FileCache {
         connection
             .busy_timeout(Duration::from_millis(100))
             .map_err(failure)?;
+        // 检查版本和迁移共用独占事务，避免等待锁期间另一个版本已更新索引。
+        connection
+            .execute_batch(
+                "PRAGMA locking_mode=EXCLUSIVE; PRAGMA synchronous=FULL; BEGIN EXCLUSIVE;",
+            )
+            .map_err(failure)?;
         let version: i64 = connection
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .map_err(failure)?;
@@ -177,21 +183,21 @@ impl FileCache {
                 "图片缓存来自较新版本，已保留并停止使用",
             ));
         }
+        if version < 0 {
+            return Err(failure(()));
+        }
         if version == 0 {
-            let tables: i64 = connection.query_row(
-                "SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'",
-                [], |row| row.get(0),
-            ).map_err(failure)?;
-            if tables != 0 {
+            let objects: i64 = connection
+                .query_row(
+                    "SELECT COUNT(*) FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'",
+                    [],
+                    |row| row.get(0),
+                )
+                .map_err(failure)?;
+            if objects != 0 {
                 return Err(failure(()));
             }
         }
-        // 此专用索引持有独占锁；第二个进程降为无磁盘缓存，不竞争文件提交／清理。
-        connection
-            .execute_batch(
-                "PRAGMA locking_mode=EXCLUSIVE; PRAGMA synchronous=FULL; BEGIN EXCLUSIVE;",
-            )
-            .map_err(failure)?;
         if version == 0 {
             connection
                 .execute_batch(

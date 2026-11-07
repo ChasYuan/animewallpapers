@@ -688,13 +688,14 @@ impl Resources {
         if revision <= *current_revision {
             return Ok(());
         }
+        // 高清租约的前后台槽位在签发时确定，不能通过优先级更新改变。
+        if matches!(lease.entry.source, Source::ViewerImage { .. }) {
+            return Ok(());
+        }
         *current_revision = revision;
         *lease.priority.lock().expect("预览优先级锁") = priority;
         if let Source::Remote(url) = &lease.entry.source {
             self.reads.refresh(url.as_str(), &self.network);
-        }
-        if let Source::ViewerImage { image: sample, .. } = &lease.entry.source {
-            self.network.set_priority(sample.request_key(), priority);
         }
         Ok(())
     }
@@ -860,6 +861,8 @@ impl Resources {
                     Source::ViewerImage { image: sample, kind } => {
                         // 只在当前有效许可内复用已校验正文；不复活旧租约。
                         let key = viewer::cache_key(sample, *kind);
+                        let shared = self.reads.join(&key, lease.priority.clone(), &self.network)?;
+                        let _read = shared.shared.lock.lock().await;
                         let cached = self.viewer_cache.lock().expect("高清缓存锁").get(&key);
                         if let Some(body) = cached {
                             return Ok((body, mime));
@@ -867,9 +870,8 @@ impl Resources {
                         // 磁盘命中仍完整校验声明、摘要和解码，随后回填有界内存。
                         let disk = self.disk_cache();
                         let disk_key = disk::viewer_key(&key, sample.format);
-                        let mut validation = self.viewer_validation.clone().try_acquire_owned()
-                            .map_err(|_| AppError::new("busy", "高清图片仍在处理，请稍后再试"))?;
                         if let Some(disk) = &disk && let Ok(Some(body)) = disk.get(disk_key.clone()).await {
+                            let validation = self.viewer_validation_permit(&lease).await?;
                             match viewer::validate_loaded(body, sample.clone(), *kind, validation).await {
                                 Ok(body) => {
                                     self.cache_viewer(&lease, key, &body)?;
@@ -879,17 +881,28 @@ impl Resources {
                                 }
                                 Err(_) => { let _ = disk.remove(disk_key.clone()).await; }
                             }
-                            validation = self.viewer_validation.clone().try_acquire_owned()
-                                .map_err(|_| AppError::new("busy", "高清图片仍在处理，请稍后再试"))?;
                         }
+                        let priority = *lease.priority.lock().expect("预览优先级锁");
+                        let validation = if priority == PreviewPriority::Visible {
+                            Some(self.viewer_validation_permit(&lease).await?)
+                        } else {
+                            if self.viewer_validation.available_permits() == 0 {
+                                return Err(AppError::new("busy", "高清图片仍在处理，请稍后再试"));
+                            }
+                            None
+                        };
                         let body = {
-                            let _network = self.network.acquire(sample.request_key(), lease.priority.clone()).await?;
+                            let _network = self.network.acquire(&key, shared.shared.priority.clone()).await?;
                             #[cfg(test)]
                             { self.read_stats.lock().expect("预览采样锁").network_attempts += 1; }
                             fetch_sample(sample.clone()).await?
                         };
                         #[cfg(test)]
                         { self.read_stats.lock().expect("预览采样锁").network_bytes += body.len() as u64; }
+                        let validation = match validation {
+                            Some(permit) => permit,
+                            None => self.viewer_validation_permit(&lease).await?,
+                        };
                         let body = viewer::validate_loaded(body, sample.clone(), *kind, validation).await?;
                         self.cache_viewer(&lease, key, &body)?;
                         if let Some(disk) = disk {

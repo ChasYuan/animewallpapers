@@ -295,7 +295,7 @@ test('详情首次初始化时预渲染索引同步可执行，不读取尚未�
   const source=readFileSync(new URL('../src/lib/ImageViewer.svelte',import.meta.url),'utf8').split('<script lang="ts">')[1].split('</script>')[0];
   const ast=ts.createSourceFile('ImageViewer.ts',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TS);
   const nodes=ast.statements.filter(node=>
-    ts.isVariableStatement(node) && node.declarationList.declarations.some(item=>['index','selectedToken','pendingIndex'].includes(item.name.getText(ast)))
+    ts.isVariableStatement(node) && node.declarationList.declarations.some(item=>['index','selected','pendingIndex'].includes(item.name.getText(ast)))
     || ts.isExpressionStatement(node) && node.getText(ast).startsWith('$effect.pre(') && node.getText(ast).includes('remapIndex')
     || ts.isFunctionDeclaration(node) && node.name?.text==='remapIndex');
   assert.equal(nodes.length,5);
@@ -314,7 +314,7 @@ function browsing(pages = [{page:1, posts:[post(1),post(2)]}]) {
     selectedIndex:pages.flatMap(item=>item.posts).length-1, visiblePage:1,
     navigationBusy:false, bookmarksOpen:false, clearingPreviews:false, disposed:false, loading:false, settingsReady:true,
     generation:1, resourceGeneration:1, gridRevision:0, loadedView:null, pagination:new Pagination(),
-    viewerPageRequest:null, viewerPrefetchAttempts:new Set(),
+    viewerRevision:0, viewerPageRequest:null, viewerPrefetchAttempts:new Set(),
     forwardAvailable:true, canNext:true, appendFailed:false, prependFailed:false,
     error:'', pendingList:0, listStopped:false, received:0, duplicates:0,
     connection:'auto', activeConnection:'api', fallbackReason:null, site:'yandere', mode:'live',
@@ -324,7 +324,7 @@ function browsing(pages = [{page:1, posts:[post(1),post(2)]}]) {
     mergePageWindow, pageAtPosition, MAX_PAGE, text:{paginationContract:'contract'},
     tick:async()=>{}, grid:{scrollToPost:async value=>{state.scrolled=value;}},
   };
-  const api = bind(state, '../src/App.svelte', ['currentSearch','load','loadViewerPage','prefetchViewerPages','viewerBoundary','syncViewerIndex','gridPosition']);
+  const api = bind(state, '../src/App.svelte', ['currentSearch','load','viewerPostIndex','loadViewerPage','prefetchViewerPages','viewerBoundary','syncViewerIndex','gridPosition']);
   state.currentSearch = api.currentSearch;
   return {state, ...api};
 }
@@ -369,8 +369,8 @@ test('详情末图加载下一页，保留同资源代次与许可，同步主�
     return response(s,[3,4]);
   };
   const next=await view.viewerBoundary(1);
-  assert.equal(next,2); assert.equal(s.selectedIndex,1);
-  await view.syncViewerIndex(next);
+  assert.equal(next.postId,3); assert.equal(s.selectedIndex,1);
+  await view.syncViewerIndex(s.posts.indexOf(next));
   assert.equal(s.posts[s.selectedIndex].postId,3); assert.equal(s.visiblePage,2); assert.equal(s.scrolled.postId,3);
   view.gridPosition(0,4); assert.equal(s.visiblePage,2);
   assert.equal(s.loadedView.selectedIndex,2); assert.equal(s.loadedView.visiblePage,2);
@@ -381,11 +381,11 @@ test('五页窗口向前淘汰及向后补页时按图片身份定位，索引�
   s.invoke=async()=>response(s,[11,12]);
   let next=await view.viewerBoundary(1);
   assert.equal(s.pageWindow.length,5); assert.equal(s.pageWindow[0].page,2);
-  assert.equal(s.posts[s.selectedIndex].postId,10); assert.equal(s.posts[next].postId,11);
+  assert.equal(s.posts[s.selectedIndex].postId,10); assert.equal(next.postId,11);
   s.selectedIndex=0; s.invoke=async()=>response(s,[1,2]);
   next=await view.viewerBoundary(-1);
   assert.equal(s.pageWindow.length,5); assert.equal(s.posts[s.selectedIndex].postId,3);
-  assert.equal(s.posts[next].postId,2);
+  assert.equal(next.postId,2);
 });
 
 test('翻页失败保留详情与旧数据，重试相同页；重复页和末页不会误选图',async()=>{
@@ -394,7 +394,7 @@ test('翻页失败保留详情与旧数据，重试相同页；重复页和末�
   await assert.rejects(view.viewerBoundary(1),/offline/);
   assert.equal(s.selectedIndex,1); assert.equal(s.posts[1].postId,2);
   s.invoke=async()=>{requested.push(s.page);return response(s,[3,4]);};
-  assert.equal(await view.viewerBoundary(1),2); assert.deepEqual(requested,[2,2]);
+  assert.equal((await view.viewerBoundary(1)).postId,3); assert.deepEqual(requested,[2,2]);
   s.selectedIndex=3; s.invoke=async()=>response(s,[3,4]);
   assert.equal(await view.viewerBoundary(1),null); assert.equal(s.posts[s.selectedIndex].postId,4);
   s.invoke=async()=>response(s,[],false);
@@ -414,25 +414,25 @@ test('连续重复页不挤掉当前图片，最大页失败仍可重试原页',
   l.invoke=async()=>{throw new Error('offline');};
   await assert.rejects(last.viewerBoundary(1),/offline/);
   l.invoke=async()=>response(l,[3],false);
-  assert.equal(await last.viewerBoundary(1),2);assert.equal(l.page,1000);
+  assert.equal((await last.viewerBoundary(1)).postId,3);assert.equal(l.page,1000);
 });
 
 test('浏览页末即预加载，保留当前图；切入已缓存下一页不重复请求',async()=>{
   const view=browsing(),s=view.state;let calls=0;
-  s.invoke=async()=>{calls++;return response(s,[3,4]);};
+  s.invoke=async()=>{calls++;return response(s,[3,4,5]);};
   await view.prefetchViewerPages(s.posts[1]);
   assert.equal(calls,1);assert.equal(s.posts[s.selectedIndex].postId,2);
-  assert.equal(await view.viewerBoundary(1),2);assert.equal(calls,1);
+  assert.equal((await view.viewerBoundary(1)).postId,3);assert.equal(calls,1);
   await view.prefetchViewerPages(s.posts[1]);assert.equal(calls,1);
 });
 
 test('浏览页首即补上一页，重复通知及已有缓存不重复加载',async()=>{
   const view=browsing([{page:2,posts:[post(3),post(4)]}]),s=view.state;let calls=0;
-  s.selectedIndex=0;s.invoke=async()=>{calls++;return response(s,[1,2]);};
+  s.selectedIndex=0;s.forwardAvailable=false;s.invoke=async()=>{calls++;return response(s,[1,2]);};
   await view.prefetchViewerPages(s.posts[0]);
   assert.equal(calls,1);assert.equal(s.posts[s.selectedIndex].postId,3);
   await view.prefetchViewerPages(s.posts[s.selectedIndex]);assert.equal(calls,1);
-  assert.equal(await view.viewerBoundary(-1),1);assert.equal(calls,1);
+  assert.equal((await view.viewerBoundary(-1)).postId,2);assert.equal(calls,1);
 });
 
 test('预加载与切页共享在途请求，期间向回切图不会被迟到结果拉回',async()=>{
@@ -440,11 +440,11 @@ test('预加载与切页共享在途请求，期间向回切图不会被迟到�
   s.invoke=()=>{calls++;return new Promise(done=>{resolve=done;});};
   const prefetch=view.prefetchViewerPages(s.posts[1]);
   const boundary=view.viewerBoundary(1);
-  assert.equal(calls,1);resolve(response(s,[3,4]));await prefetch;
-  assert.equal(await boundary,2);assert.equal(calls,1);
-  s.selectedIndex=3;
+  assert.equal(calls,1);resolve(response(s,[3,4,5]));await prefetch;
+  assert.equal((await boundary).postId,3);assert.equal(calls,1);
+  s.selectedIndex=4;
   const second=view.prefetchViewerPages(s.posts[3]);
-  s.selectedIndex=0;resolve(response(s,[5,6]));await second;
+  s.selectedIndex=0;resolve(response(s,[6,7,8]));await second;
   assert.equal(s.posts[s.selectedIndex].postId,1);
 });
 
@@ -468,12 +468,13 @@ test('五页窗口预加载期间回看淘汰边界，不移除当前图',async(
 });
 
 function viewer() {
-  const state={index:1,posts:[post(1),post(2)],selectedToken:'token-2',pendingIndex:null,pendingWrites:0,
-    closeRequested:false,boundaryBusy:false,boundaryError:'',previewClosed:false,hasNextPage:true,hasPreviousPage:false,
+  const state={index:1,posts:[post(1),post(2)],selected:post(2),pendingIndex:null,pendingWrites:0,
+    closeRequested:false,boundaryDirection:0,boundaryRevision:0,onindexchange:undefined,boundaryError:'',previewClosed:false,hasNextPage:true,hasPreviousPage:false,
     reset:()=>{},imageSize:{},text:{viewerNoNewImages:'empty'},
-    dialog:{},Element:class {},HTMLElement:class {},savePreferred:()=>{state.saved=(state.saved??0)+1;},
+    dialog:{},Element:class {},HTMLElement:class {},
     accountScore:{rate:async target=>{state.rating=target;state.rates=(state.rates??0)+1;}},
   };
+  Object.defineProperty(state,'boundaryBusy',{get:()=>state.boundaryDirection!==0});
   return {state,...bind(state,'../src/lib/ImageViewer.svelte',['remapIndex','showIndex','navigateIndex','move','navigate'])};
 }
 function key(value,extra={}) {return {key:value,target:null,preventDefault(){this.prevented=true;},...extra};}
@@ -493,11 +494,11 @@ test('翻页期间连按只请求一次，关闭详情后迟到结果不切图',
   const view=viewer(),s=view.state;
   let resolve,calls=0;s.onboundary=()=>{calls++;return new Promise(done=>{resolve=done;});};
   view.move(1);view.move(1);assert.equal(calls,1);assert.equal(s.boundaryBusy,true);
-  s.previewClosed=true;resolve(0);await Promise.resolve();await Promise.resolve();
+  s.previewClosed=true;resolve(post(1));await Promise.resolve();await Promise.resolve();
   assert.equal(s.index,1);assert.equal(s.boundaryBusy,false);
 });
 
-test('方向键及A/D切图，S只评三星且忽略长按；保存和平移组合键保留',async()=>{
+test('方向键及A/D切图，S只评三星且忽略长按；组合键不再触发默认下载',async()=>{
   const view=viewer(),s=view.state;
   view.navigate(key('a'));assert.equal(s.index,0);
   view.navigate(key('D'));assert.equal(s.index,1);
@@ -505,9 +506,9 @@ test('方向键及A/D切图，S只评三星且忽略长按；保存和平移组�
   view.navigate(key('ArrowRight'));assert.equal(s.index,1);
   view.navigate(key('s'));assert.equal(s.rating,3);assert.equal(s.rates,1);
   for(const extra of [{repeat:true},{ctrlKey:true},{metaKey:true},{altKey:true},{shiftKey:true},{isComposing:true},{defaultPrevented:true}])view.navigate(key('s',extra));
-  assert.equal(s.rates,1);assert.equal(s.saved,2);
+  assert.equal(s.rates,1);assert.equal(s.saved,undefined);
   s.closeRequested=true;view.navigate(key('s'));assert.equal(s.rates,1);
-  s.closeRequested=false;s.boundaryBusy=true;view.navigate(key('s'));assert.equal(s.rates,1);
+  s.closeRequested=false;s.boundaryDirection=1;view.navigate(key('s'));assert.equal(s.rates,1);
 });
 
 test('输入区域和其他弹窗不触发切图或评分，待写入时保留延后跨页意图',()=>{
@@ -519,4 +520,89 @@ test('输入区域和其他弹窗不触发切图或评分，待写入时保留�
   }
   s.pendingWrites=1;view.move(1);assert.equal(s.pendingIndex,2);assert.equal(s.index,1);
   view.remapIndex(3);assert.equal(s.pendingIndex,4);assert.equal(s.index,3);
+});
+
+test('页尾还有一张时后台补足三张，补页期间保持页码、当前图和主网格位置', async () => {
+  const view = browsing(), s = view.state, targets = [];
+  s.selectedIndex = 0;
+  s.invoke = async (_, {spec}) => {
+    targets.push(spec.page);
+    return response(s, [spec.page + 1], spec.page < 3);
+  };
+  await view.prefetchViewerPages(s.posts[0]);
+  assert.deepEqual(targets, [2, 3]);
+  assert.deepEqual(s.posts.map(item => item.postId), [1, 2, 3, 4]);
+  assert.equal(s.selectedIndex, 0);
+  assert.equal(s.visiblePage, 1);
+  assert.equal(s.scrolled, undefined);
+});
+
+test('相反方向等待在途补页后请求自己的目标，前向结果不替代后向请求', async () => {
+  const view = browsing([{page: 3, posts: [post(5), post(6)]}]), s = view.state;
+  const held = Promise.withResolvers(), targets = [];
+  s.invoke = async (_, {spec}) => {
+    targets.push(spec.page);
+    if (spec.page === 4) {
+      await held.promise;
+      return response(s, [7, 8, 9]);
+    }
+    return response(s, [3, 4]);
+  };
+  const prefetch = view.prefetchViewerPages(s.posts[1]);
+  s.selectedIndex = 0;
+  const previous = view.viewerBoundary(-1);
+  assert.deepEqual(targets, [4]);
+  held.resolve();
+  await prefetch;
+  assert.equal((await previous).postId, 4);
+  assert.deepEqual(targets, [4, 2]);
+});
+
+test('详情关闭或查询换代后，迟到预取不提交列表', async () => {
+  for (const replaceQuery of [false, true]) {
+    const view = browsing(), s = view.state, held = Promise.withResolvers();
+    s.invoke = async () => { await held.promise; return response(s, [3, 4, 5]); };
+    const pending = view.prefetchViewerPages(s.posts[1]);
+    if (replaceQuery) { ++s.generation; ++s.resourceGeneration; }
+    else { ++s.viewerRevision; s.selectedIndex = null; }
+    held.resolve();
+    await pending;
+    assert.deepEqual(s.posts.map(item => item.postId), [1, 2]);
+    assert.equal(s.visiblePage, 1);
+  }
+});
+
+test('边界请求期间反向切图，迟到的前向结果不会拉回当前图', async () => {
+  const view = viewer(), s = view.state, held = Promise.withResolvers();
+  s.onboundary = () => held.promise;
+  view.move(1);
+  assert.equal(s.boundaryDirection, 1);
+  view.move(-1);
+  assert.equal(s.index, 0);
+  s.posts.push(post(3));
+  held.resolve(post(3));
+  await held.promise;
+  assert.equal(s.index, 0);
+  assert.equal(s.boundaryDirection, 0);
+});
+
+test('关闭并立即重开时，同一目标不复用已关闭详情的请求', async () => {
+  const view = browsing(), s = view.state, held = Promise.withResolvers();
+  let calls = 0;
+  s.invoke = async () => {
+    if (++calls === 1) {
+      await held.promise;
+      return response(s, [7, 8, 9]);
+    }
+    return response(s, [3, 4, 5]);
+  };
+  const closed = view.prefetchViewerPages(s.posts[1]);
+  ++s.viewerRevision;
+  s.viewerPrefetchAttempts.clear();
+  const reopened = view.viewerBoundary(1);
+  held.resolve();
+  await closed;
+  assert.equal((await reopened).postId, 3);
+  assert.equal(calls, 2);
+  assert.equal(s.selectedIndex, 1);
 });

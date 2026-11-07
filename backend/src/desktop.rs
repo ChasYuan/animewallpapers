@@ -438,11 +438,15 @@ enum Command {
         priority: Option<crate::resources::PreviewPriority>,
     },
     #[serde(rename = "acquire_viewer_sample")]
-    AcquireSample { token: String },
+    AcquireSample {
+        token: String,
+        priority: Option<crate::resources::PreviewPriority>,
+    },
     #[serde(rename = "acquire_viewer_image")]
     AcquireImage {
         token: String,
         variant: crate::resources::ViewerVariant,
+        priority: Option<crate::resources::PreviewPriority>,
     },
     #[serde(rename = "release_preview")]
     Release { resource: String },
@@ -1617,16 +1621,32 @@ impl Worker {
                         .acquire_preview_with_priority(&value, priority.unwrap_or_default())?
                 )
             }
-            Command::AcquireSample { token: value } => {
+            Command::AcquireSample {
+                token: value,
+                priority,
+            } => {
                 token(&value)?;
-                dto(self.resources.acquire_viewer_sample(&value)?)?
+                dto(match priority {
+                    Some(priority) => self.resources.acquire_viewer_with_priority(
+                        &value,
+                        crate::resources::ViewerVariant::Sample,
+                        priority,
+                    )?,
+                    None => self.resources.acquire_viewer_sample(&value)?,
+                })?
             }
             Command::AcquireImage {
                 token: value,
                 variant,
+                priority,
             } => {
                 token(&value)?;
-                dto(self.resources.acquire_viewer_image(&value, variant)?)?
+                dto(match priority {
+                    Some(priority) => self
+                        .resources
+                        .acquire_viewer_with_priority(&value, variant, priority)?,
+                    None => self.resources.acquire_viewer_image(&value, variant)?,
+                })?
             }
             Command::Release { resource } => {
                 token(&resource)?;

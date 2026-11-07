@@ -33,7 +33,13 @@
     const loader = createPreviewLoader(
       async () => {
         const requestedPriority = priority;
-        const value = await invoke<string>(requestedVariant === 'sample' ? 'acquire_viewer_sample' : requestedVariant !== null ? 'acquire_viewer_image' : 'acquire_preview', { token: requestedToken, ...(requestedVariant === null ? { priority: requestedPriority } : requestedVariant === 'sample' ? {} : { variant: requestedVariant }) });
+        const value = requestedVariant === null
+          ? await invoke<string>('acquire_preview', { token: requestedToken, priority: requestedPriority })
+          : await invoke<string>(requestedVariant === 'sample' ? 'acquire_viewer_sample' : 'acquire_viewer_image', {
+            token: requestedToken,
+            ...(requestedPriority === 'prefetch' ? { priority: requestedPriority } : {}),
+            ...(requestedVariant === 'sample' ? {} : { variant: requestedVariant }),
+          });
         priorityDispatch.acquired(requestedPriority);
         return value;
       },
