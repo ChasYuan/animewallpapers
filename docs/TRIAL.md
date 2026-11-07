@@ -1,3 +1,15 @@
+# 1.0.8 本地源码试用（2026-11-07）
+
+先正常退出其他版本。在仓库根目录启动普通 Release，使用本机已有的 Electron 43。
+
+```bash
+bash scripts/run-electron-trial.sh
+```
+
+详情可核对页内计数、跨页和下载区。回到主列表后可核对点击图片标签、提交搜索、切换分级和热门时段时的搜索框回显。
+
+本版沿用源码试用根 `.tools/electron-d1/`，业务库在 `data/`，Electron 配置在 `profile/`，数据库仍为 schema 22。先备份源码试用数据。需要回到 1.0.7 时，正常退出后可启动下方独立的 1.0.7 AppImage，使用其原有数据。
+
 # 1.0.7 AppImage（2026-11-07）
 
 发行入口为 `releases/1.0.7/animewallpapers-1.0.7-x86_64.AppImage`，发布页为[v1.0.7](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.7)。9项正式附件已取回并匹配Release摘要，启动、数据目录和恢复见[发行说明](releases/appimage-1.0.7.md)。升级前正常退出并备份完整业务目录及外部下载；本版与1.0.6共用schema22，无新增迁移，旧版附件保留。完整回归与打包验证见[记录](validation/appimage-1.0.7-2026-11-07.json)；普通Electron／KDE、高DPI、真实钱包重启与真实下载仍待确认。

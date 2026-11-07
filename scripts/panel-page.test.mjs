@@ -16,8 +16,8 @@ async function fixture(run) {
   target = row;
   Object.defineProperty(globalThis, 'document', {value:document, configurable:true});
   Object.defineProperty(globalThis, 'requestAnimationFrame', {value:callback => { frame = callback; }, configurable:true});
-  const start = async (current = () => true) => {
-    const result = revealPanelPage(panel, '.row', 'button', origin, current);
+  const start = async (current = () => true, scrollArea) => {
+    const result = revealPanelPage(panel, '.row', 'button', origin, current, scrollArea);
     // Svelte提交后仍须等待布局帧，不能提前按旧行测量。
     for (let i = 0; i < 10 && !frame; ++i) await Promise.resolve();
     assert.equal(typeof frame, 'function');
@@ -42,6 +42,15 @@ test('翻页在DOM与布局完成后聚焦首条，只调整当前面板', async
   assert.equal(state.document.activeElement, state.control);
   assert.deepEqual(state.options(), {preventScroll:true});
   assert.equal(state.panel.scrollTop, 241);
+}));
+
+test('详情下载回执只滚动内侧详情区，外层图片弹窗保持原位置', async () => fixture(async state => {
+  const details = { scrollTop: 15, clientTop: 0, clientHeight: 90, getBoundingClientRect: () => ({top:180}) };
+  const pending = await state.start(() => true, details);
+  pending.finish(); await pending.result;
+  assert.equal(state.document.activeElement, state.control);
+  assert.equal(details.scrollTop, 57);
+  assert.equal(state.panel.scrollTop, 120);
 }));
 
 test('布局等待期间主动移焦、关闭、销毁或请求过期均不抢焦点／滚动', async () => {

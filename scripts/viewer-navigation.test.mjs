@@ -1,3 +1,4 @@
+import './install-backend-capabilities.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -7,6 +8,8 @@ import { Pagination, mergePageWindow, pageAtPosition, MAX_PAGE } from '../src/li
 import { DiscoveryCache, discoveryCacheKey } from '../src/lib/discovery-cache.ts';
 import { restorePageWindows } from '../src/lib/navigation.ts';
 import { rankedDiscovery } from '../src/lib/discovery.ts';
+import { formatSearchSyntax, parseSearchSyntax } from '../src/lib/search-syntax.ts';
+import { imageTagQuery } from '../src/lib/search.ts';
 
 function discoveryNavigation() {
   const {state:s}=browsing(); let now=1000, next=0;
@@ -160,7 +163,7 @@ test('打开收藏标签只保存浏览快照，返回恢复列表位置，前�
 test('收藏标签页发起搜索后，后退回标签页，前进恢复搜索结果',async()=>{
   const h=savedTagsNavigation(),{s}=h;
   await h.openBookmarks();s.bookmarkPanel.parentElement.scrollTop=70;
-  Object.assign(s,{site:'konachan',query:{tags:['test_tag']},sort:'latest',selectedIndex:null});
+  Object.assign(s,{site:'konachan',query:{tags:['test_tag'],excludedTags:[]},sort:'latest',selectedIndex:null});
   const api=bind(s,'../src/App.svelte',['load','checkpoint']);
   const originalInvoke=s.invoke;
   s.invoke=async(command,args)=>command==='list_posts'
@@ -225,7 +228,7 @@ test('空搜索结果可经收藏页往返，恢复非空列表不会残留空�
 test('收藏页切站清理旧投稿者和隐藏筛选，不发起列表请求',()=>{
   const h=savedTagsNavigation(),{s}=h;
   Object.assign(s,{bookmarksOpen:true,site:'konachan',uploader:'old_user',uploaderProfile:{},connection:'webpage',
-    query:{tags:['old_tag']},searchInput:'old_tag',searchError:'old error',
+    query:{tags:['old_tag'],excludedTags:[]},searchDraft:'old_tag',searchError:'old error',
     siteCapability:()=>({api:true,webpage:false}),restoreDiscovery(){s.discovery={kind:'latest'};},
     restoreScoreRange(v){s.scoreRange=v;},restoreDimensions(v){s.widthRange=v.width??null;},
     restoreAspect(v){s.aspectRange=v;},restoreDates(v){s.dateRange=v;},
@@ -234,6 +237,7 @@ test('收藏页切站清理旧投稿者和隐藏筛选，不发起列表请求',
   s.widthRange={min:4000};
   bind(s,'../src/App.svelte',['siteChanged']).siteChanged();
   assert.equal(s.uploader,null);assert.equal(s.widthRange,null);assert.deepEqual(s.query.tags,[]);
+  assert.equal(s.searchDraft,null);
   assert.equal(s.connection,'auto');assert.equal(s.bookmarksOpen,true);assert.equal(s.bookmarkSite,'konachan');
 });
 
@@ -309,23 +313,53 @@ function browsing(pages = [{page:1, posts:[post(1),post(2)]}]) {
     discoveryCache:new DiscoveryCache(), pageWindow:pages, posts:pages.flatMap(item=>item.posts), page:pages.at(-1).page,
     selectedIndex:pages.flatMap(item=>item.posts).length-1, visiblePage:1,
     navigationBusy:false, bookmarksOpen:false, clearingPreviews:false, disposed:false, loading:false, settingsReady:true,
-    generation:1, resourceGeneration:1, loadedView:null, pagination:new Pagination(),
+    generation:1, resourceGeneration:1, gridRevision:0, loadedView:null, pagination:new Pagination(),
     viewerPageRequest:null, viewerPrefetchAttempts:new Set(),
     forwardAvailable:true, canNext:true, appendFailed:false, prependFailed:false,
     error:'', pendingList:0, listStopped:false, received:0, duplicates:0,
     connection:'auto', activeConnection:'api', fallbackReason:null, site:'yandere', mode:'live',
     legacyPopular:false, uploader:null, rating:'all', queryLimit:2, dateRange:null, sort:'latest', direction:'desc',
-    discovery:{kind:'search'}, scoreRange:null, widthRange:null, heightRange:null, aspectRange:null, query:{tags:[]},
+    discovery:{kind:'search'}, scoreRange:null, widthRange:null, heightRange:null, aspectRange:null, query:{tags:[],excludedTags:[]},
     settingsRestored:false, isDesktop:()=>true, copyDiscovery:value=>value, rememberTagTypes:()=>{},
     mergePageWindow, pageAtPosition, MAX_PAGE, text:{paginationContract:'contract'},
     tick:async()=>{}, grid:{scrollToPost:async value=>{state.scrolled=value;}},
   };
-  const api = bind(state, '../src/App.svelte', ['load','loadViewerPage','prefetchViewerPages','viewerBoundary','syncViewerIndex','gridPosition']);
+  const api = bind(state, '../src/App.svelte', ['currentSearch','load','loadViewerPage','prefetchViewerPages','viewerBoundary','syncViewerIndex','gridPosition']);
+  state.currentSearch = api.currentSearch;
   return {state, ...api};
 }
 function response(state, ids, hasNext = true) {
   return {page:state.page, mode:'live', connection:'api', fallbackReason:null, posts:ids.map(post), hasNext};
 }
+
+test('详情标签和手动搜索都用同一查询回显，保留生效的分级、筛选和排序', async()=>{
+  const view=browsing(), s=view.state;
+  let pending;
+  const requests=[];
+  Object.assign(s,{
+    rating:'safe',widthRange:{min:1920},sort:'score',direction:'asc',discovery:{kind:'latest'},
+    searchDraft:'未提交的标签',searchError:'',popular:false,imageTagQuery,parseSearchSyntax,
+    document:{activeElement:null},HTMLFormElement:class {},siteCapability:()=>({query:{maxTags:2}}),
+    restoreDiscovery(value={kind:'latest'}){s.discovery=value;},
+    restoreScoreRange(value){s.scoreRange=value;},restoreDimensions(value){s.widthRange=value.width??null;s.heightRange=value.height??null;},
+    restoreAspect(value){s.aspectRange=value;},restoreDates(value){s.dateRange=value;},
+    readUploader(){},revealListPending(){},revealListResult(){},checkpoint:async()=>null,
+    load(...args){pending=view.load(...args);},
+    invoke:async(command,args)=>{assert.equal(command,'list_posts');requests.push(args.spec);return response(s,[1]);},
+  });
+  Object.defineProperty(s,'searchInput',{get:()=>s.searchDraft??formatSearchSyntax(view.currentSearch())});
+  const actions=bind(s,'../src/App.svelte',['applyImageTag','search']);
+  actions.applyImageTag('yandere','sky');
+  await pending;
+  assert.equal(s.searchInput,'sky width:>=1920 rating:safe limit:2 order:score_asc');
+  assert.equal(s.searchInput,formatSearchSyntax(requests[0]));
+
+  s.searchDraft='sea width:>=2560 rating:safe';
+  actions.search();
+  await pending;
+  assert.equal(s.searchInput,'sea width:>=2560 rating:safe');
+  assert.equal(s.searchInput,formatSearchSyntax(requests[1]));
+});
 
 test('详情末图加载下一页，保留同资源代次与许可，同步主网格页码和位置', async()=>{
   const view=browsing(), s=view.state;

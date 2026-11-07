@@ -136,11 +136,12 @@ test('搜索框规范回显全部查询条件，重复解析不丢失过滤、�
   assert.deepEqual(parsed.tags,query.tags);assert.deepEqual(parsed.excludedTags,query.excludedTags);
   assert.deepEqual(parsed.aggregateScore,query.aggregateScore);assert.deepEqual(parsed.width,query.width);
   assert.equal(parsed.limit,48);assert.equal(parsed.uploader,'someone');assert.equal(parsed.sort,'score');assert.equal(parsed.direction,'asc');
+  assert.equal(parsed.rating,query.rating);
   assert.deepEqual(parsed.dateRange,query.dateRange);
   assert.equal(parseSearchSyntax(value.replace(/score:\S+\s*/, '')).aggregateScore,undefined);
 });
 
-test('回显范围与排序可往返，默认热门不污染输入，日期及数量拒绝无效值',()=>{
+test('回显范围、排序和热门时段可往返，日期及数量拒绝无效值',()=>{
   const base:SearchSpec={site:'yandere',rating:'all',page:1,limit:24};
   for(const range of [{min:31,max:null},{min:null,max:30},{min:10,max:10},{min:-20,max:30}])
     assert.deepEqual(parseSearchSyntax(formatSearchSyntax({...base,aggregateScore:range})).aggregateScore,range);
@@ -149,6 +150,18 @@ test('回显范围与排序可往返，默认热门不污染输入，日期及�
     const parsed=parseSearchSyntax(formatSearchSyntax({...base,sort,direction}));
     assert.equal(parsed.sort??'latest',sort);assert.equal(parsed.direction??'desc',direction);
   }
-  assert.equal(formatSearchSyntax({...base,sort:'score',discovery:{kind:'rankedPeriod',period:'day',date:{year:2026,month:11,day:7}}}),'');
+  const date={year:2026,month:11,day:7};
+  for (const [discovery,sort,limit] of [
+    [{kind:'rankedPeriod',period:'year',date},'score',24],
+    [{kind:'calendar',period:'week',date},'latest',40],
+    [{kind:'recent',hours:24},'latest',40],
+  ] as const) {
+    const value=formatSearchSyntax({...base,sort,limit,discovery});
+    const parsed=parseSearchSyntax(value);
+    assert.deepEqual(parsed.discovery,discovery);
+    assert.equal(parsed.sort,sort);
+    assert.equal(parsed.limit??24,limit);
+  }
+  assert.throws(()=>parseSearchSyntax('order:popular_day@2026-11-07 date:2026-11-06'));
   for(const input of ['date:2026-02-30','date:2026-11-02..2026-11-01','date:..','limit:0','limit:49','limit:1e1','user:-bad','user:a*b'])assert.throws(()=>parseSearchSyntax(input));
 });
