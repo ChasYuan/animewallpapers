@@ -1,4 +1,6 @@
 <script lang="ts">
+  import BusyLabel from './BusyLabel.svelte';
+  import StatusTone from './StatusTone.svelte';
   import { onMount, onDestroy, untrack, tick } from 'svelte';
   import { accountSession } from './account-api';
   import { siteCapability, platformCapability } from './capabilities.svelte.ts';
@@ -415,10 +417,10 @@
   {#if !siteCapability(site).accountRead}<p class="notice">{text.accountSiteUnavailable}</p>
   {:else}
     {#if error}<p role="alert" tabindex="-1" class="error" data-status="account-read-error">{error}</p><p class="notice">{text.accountReadFailureHint}</p>{/if}
-    {#if !statusKnown && !statusUnavailable}<p class="notice" role="status" data-status="account-state-loading">{text.accountReadStatusLoading}</p>{/if}
+    {#if !statusKnown && !statusUnavailable}<p class="notice" role="status" data-status="account-state-loading"><StatusTone label={text.accountReadStatusLoading} /></p>{/if}
     {#if statusUnavailable}
       <p class="notice" role="status" data-status="account-state-unknown">{text.accountReadStatusUnknown}</p>
-      <button data-action="retry-account-status" disabled={busy || syncBusy} onclick={retryStatus}>{busy ? text.loading : text.accountReadStatusRetry}</button>
+      <button data-action="retry-account-status" disabled={busy || syncBusy} onclick={retryStatus}><BusyLabel label={text.accountReadStatusRetry} busy={busy} message={text.loading} /></button>
     {/if}
     {#if statusKnown && !statusUnavailable && (!status?.identity || switching)}
       {#if webpageLogin}
@@ -432,7 +434,7 @@
         <label>{text.accountPassword}<input bind:this={passwordInput} data-setting="account-read-password" type="password" autocomplete="off" maxlength="1024" required disabled={busy || syncBusy} /></label>
         <label><input type="checkbox" bind:checked={remember} disabled={busy || syncBusy} />{text.rememberLogin}</label>
         {/if}
-        <div class="actions"><button data-action="connect-account-read" disabled={busy || syncBusy}>{busy ? text.accountChecking : text.accountReadConnect}</button><button data-action="restore-account-mirror" value="mirror" disabled={busy || syncBusy}>{text.accountReadRestore}</button></div>
+        <div class="actions"><button data-action="connect-account-read" disabled={busy || syncBusy}><BusyLabel label={text.accountReadConnect} busy={busy} message={text.accountChecking} /></button><button data-action="restore-account-mirror" value="mirror" disabled={busy || syncBusy}>{text.accountReadRestore}</button></div>
 
       </form>
       {/if}
@@ -440,14 +442,14 @@
     {#if persistenceNotice}<p class="notice" role="status">{persistenceNotice}</p>{/if}
     {#if status?.identity && !statusUnavailable}
       <p data-status="account-read-connected">{writeEnabled ? text.accountWriteConnected : text.accountReadConnected}：{status.identity.username}</p>
-      {#if !busy && status.pending}<p role="status" class="notice" data-status="account-backend-pending">{text.accountReadBackendPending}</p>{/if}
+      {#if !busy && status.pending}<p role="status" class="notice" data-status="account-backend-pending"><StatusTone label={text.accountReadBackendPending} /></p>{/if}
       <div class="actions">
         {#if status?.canContinue}<button data-action="continue-account-mirror" disabled={busy || loading || syncBusy || switching} onclick={() => refresh(true)}>{text.accountReadContinue}</button>{/if}
         <button data-action="continuous-account-mirror" disabled={busy || loading || syncBusy || switching || status.pending} onclick={() => refresh(status?.canContinue === true, true)}>{status?.canContinue ? text.accountReadContinuous : text.accountReadContinuousStart}</button>
       </div>
 
       {#if status.limits}<p class="hint" data-status="account-read-limits">{text.accountReadLimits}：{status.limits.mirrorItems} {text.count} · {status.limits.scanPages} {text.accountReadPageLimit}</p>{/if}
-      {#if continuous}<p role="status" data-status="account-continuous-reading">{text.accountReadContinuousRunning}</p>{/if}
+      {#if continuous}<p role="status" data-status="account-continuous-reading"><StatusTone label={text.accountReadContinuousRunning} /></p>{/if}
       <div class="actions"><button data-action="refresh-account-mirror" disabled={busy || syncBusy} onclick={() => refresh()}>{text.accountReadRefresh}</button><button data-action="switch-account-read" disabled={busy || loading || syncBusy || status.pending} onclick={() => { if (webpageLogin) openLogin(); else { switching = !switching; clearPassword(); clearSample(); } }}>{text.accountReadSwitch}</button><button data-action="disconnect-account-read" disabled={busy || syncBusy} onclick={logout}>{text.accountReadLogout}</button></div>
       {#if !switching}<details class="account-samples">
         <summary>{text.accountOpenPostTitle}</summary>
@@ -483,8 +485,8 @@
           <p class="notice">{text.accountPaginationRechecked}</p>
         </div>{/if}
       </details>{/if}
-      {#if status.progress}<div class="account-read-progress" role="status" data-status="account-read-progress"><p>{text.accountReadThisScan}：{status.progress.seen} · {text[status.progress.state === 'scanning' ? 'accountScanRunning' : status.progress.state === 'paused' ? 'accountScanPaused' : status.progress.state === 'limited' ? status.canContinue ? 'accountScanLimited' : 'accountScanBoundedStop' : 'accountScanShort']}</p>
-        {#if pendingGeneration || continuous || status.pending}<button data-action="stop-account-progress" onclick={cancel}>{text.accountReadContinuousStop}</button><p class="hint">{text.accountReadWaitingHint}</p>{/if}
+      {#if status.progress}<div class="account-read-progress" role="status" data-status="account-read-progress"><p>{text.accountReadThisScan}：{status.progress.seen} <StatusTone kind={status.progress.state === 'scanning' ? 'busy' : status.progress.state === 'paused' ? 'paused' : 'info'} label={text[status.progress.state === 'scanning' ? 'accountScanRunning' : status.progress.state === 'paused' ? 'accountScanPaused' : status.progress.state === 'limited' ? status.canContinue ? 'accountScanLimited' : 'accountScanBoundedStop' : 'accountScanShort']} /></p>
+        {#if pendingGeneration || continuous || status.pending}<button data-action="stop-account-progress" title={text.accountReadWaitingHint} onclick={cancel}>{text.accountReadContinuousStop}</button>{/if}
       </div>{/if}
       {#if !supportsDesktopAction('get_account_vote_availability')}<p class="notice">{text.desktopAccountMirrorScope}</p>{/if}
       <p class="notice">{text.accountMirrorHint} · {text.contentRating}：{text[rating]}</p>
@@ -499,12 +501,12 @@
       {#if verification}<p role="status" data-status="account-verification">#{verification.postId} · {verification.observation.score ?? '—'} · {text[verification.observation.outcome === 'unvotedConfirmed' ? 'accountUnvotedResult' : verification.observation.outcome === 'highestScoreConfirmed' ? 'accountVerifyHighest' : verification.observation.outcome === 'lowerScoreObserved' ? verification.observation.score === 2 ? 'accountVerifyTwo' : 'accountVerifyLower' : verification.observation.outcome === 'noVoteEvidence' ? 'accountVerifyNoVote' : 'accountVerifyUnavailable']}</p>{/if}
       <button data-action="reload-account-mirror" disabled={loading || busy || syncBusy} onclick={() => load(false, true)}>{text.accountMirrorReload}</button>
       <div class="account-thumbnail-controls">
-        <button data-action="load-account-thumbnails" disabled={!scanLabelsReady || switching || syncBusy || thumbnailBusy || !items.some(item => item.post !== null) || !supportsDesktopAction('begin_account_previews')} onclick={loadThumbnails}>{thumbnailBusy ? text.favoriteThumbnailsLoading : text.accountThumbnailsLoad}</button>
+        <button data-action="load-account-thumbnails" disabled={!scanLabelsReady || switching || syncBusy || thumbnailBusy || !items.some(item => item.post !== null) || !supportsDesktopAction('begin_account_previews')} onclick={loadThumbnails}><BusyLabel label={text.accountThumbnailsLoad} busy={thumbnailBusy} message={text.favoriteThumbnailsLoading} /></button>
         {#if thumbnailEnabled}<button data-action="hide-account-thumbnails" onclick={() => thumbnailLoader.stop()}>{text.favoriteThumbnailsHide}</button>{/if}
         <p class="hint">{text.accountThumbnailsHint}</p>
         {#if thumbnailError}<p role="alert" class="error">{thumbnailError}</p>{/if}
       </div>
-      {#if loading}<p role="status" data-status="account-list-loading">{text.loading}</p>{/if}
+      {#if loading}<p role="status" data-status="account-list-loading"><StatusTone label={text.loading} /></p>{/if}
       {#if pageError}<p role="alert" class="error" data-status="account-list-error" tabindex="-1">{pageError}</p>{/if}
       {#if pageError && pageReady}<p class="notice" data-status="account-list-stale">{text.accountMirrorStale}</p>{/if}
       {#if pageReady && !loading && !busy && !pageError && items.length === 0}<p class="notice" data-status="account-list-empty" tabindex="-1">{text.accountMirrorEmpty}</p>{/if}
@@ -515,7 +517,7 @@
             {#if thumbnailEnabled && item.post}
               <div class="account-thumbnail" data-account-thumbnail={item.postId}>
                 {#if thumbnail?.token}{#key thumbnail.token}<Preview token={thumbnail.token} alt={`${site} #${item.postId}`} priority="visible" onfailure={() => { if (thumbnails[String(item.postId)]?.token === thumbnail.token) thumbnails[String(item.postId)] = {token:null,error:text.favoriteThumbnailFailed}; }} />{/key}
-                {:else if thumbnail?.error}<span class="account-thumbnail-failure">{text.accountThumbnailUnavailable}</span>{:else}<span class="hint">{text.loading}</span>{/if}
+                {:else if thumbnail?.error}<span class="account-thumbnail-failure"><StatusTone kind="warning" label={text.accountThumbnailUnavailable} /></span>{:else}<StatusTone kind="info" label={text.loading} />{/if}
               </div>
             {/if}
             <div class="account-summary">
@@ -534,11 +536,11 @@
       </ol>
       {#if opened}{#key `${opened.site}-${opened.postId}`}<SavedPostViewer {onuploader} selected={opened} mode="live" connection="auto" onclose={finishViewer} onaccountchange={() => { viewerAccountChanged = true; }} onsearch={(selectedSite, tag) => { close(); onsearch(selectedSite, tag); }} />{/key}{/if}
     {/if}
-    {#if busy && pendingGeneration && !continuous}<p role="status">{text.accountChecking}</p>{/if}
+    {#if busy && pendingGeneration && !continuous}<p role="status"><StatusTone label={text.accountChecking} /></p>{/if}
   {/if}
   <footer bind:this={paginationFooter} class="account-pagination" data-account-pagination-footer>
     {#if siteCapability(site).accountRead && status?.identity && !statusUnavailable}
-      <span aria-live="polite">{continuous ? `${text.accountReadThisScan} ${status.progress?.seen ?? 0}` : loading ? text.loading : `${text.accountMirrorPage} ${cursors.length} · ${items.length} ${text.count}`}</span>
+      <span aria-live="polite">{continuous ? `${text.accountReadThisScan} ${status.progress?.seen ?? 0}` : `${text.accountMirrorPage} ${cursors.length} · ${items.length} ${text.count}`}</span>
       <div class="actions"><button data-action="account-mirror-previous" disabled={loading || busy || syncBusy || switching || cursors.length < 2} onclick={() => changePage(false)}>{text.previous}</button><button data-action="account-mirror-next" disabled={loading || busy || syncBusy || switching || nextBefore === null || cursors.length >= 1000} onclick={() => changePage(true)}>{text.next}</button></div>
     {/if}
     {#if pendingGeneration || continuous || status?.pending}<button data-action="cancel-account-read" onclick={cancel}>{text.accountReadContinuousStop}</button>{/if}

@@ -4,7 +4,7 @@
 
 将 Yande.re 与 Konachan 放进同一个桌面应用，从标签搜索到高清查看，再到收藏与下载，让喜欢的作品留在手边。
 
-[下载 1.0.9](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.9) · [使用指南](docs/TRIAL.md) · [更新记录](CHANGELOG.md)
+[下载 1.0.10](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.10) · [使用指南](docs/TRIAL.md) · [更新记录](CHANGELOG.md)
 
 ## 功能
 
@@ -20,19 +20,19 @@
 
 当前提供 **Linux x86_64 AppImage**，主要使用环境为 **CachyOS／KDE**，自带桌面运行时。
 
-从 [v1.0.9 发布页](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.9) 下载 AppImage 与校验文件，放在同一目录后运行。仓库与 Release 当前为私有，需要相应访问权限。
+从 [v1.0.10 发布页](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.10) 下载 AppImage 与校验文件，放在同一目录后运行。仓库与 Release 当前为私有，需要相应访问权限。
 
 ```bash
 sha256sum --ignore-missing -c SHA256SUMS
-chmod +x animewallpapers-1.0.9-x86_64.AppImage
-./animewallpapers-1.0.9-x86_64.AppImage
+chmod +x animewallpapers-1.0.10-x86_64.AppImage
+./animewallpapers-1.0.10-x86_64.AppImage
 ```
 
 无 FUSE 时，启动命令末尾加 `--appimage-extract-and-run`。记住登录需要可用的 Secret Service 与 `/usr/bin/secret-tool`，不可用时仅在内存中登录。
 
 首次打开后选择站点，按需调整内容分级，再输入标签搜索。**分级默认 All，源站包含成人内容。** 当前不提供 Windows／macOS 版本或自动设置桌面壁纸功能。
 
-**升级前请正常退出并备份数据。** 1.0.9 与 1.0.6 至 1.0.8 共用数据库版本 22。升级和回退步骤见[升级与恢复](docs/UPGRADE_RECOVERY.md)，本版验证范围见[当前状态](STATUS.md)。
+**升级前请正常退出并备份数据。** 1.0.10 与 1.0.6 至 1.0.8 共用数据库版本 22。升级和回退步骤见[升级与恢复](docs/UPGRADE_RECOVERY.md)，本版验证范围见[当前状态](STATUS.md)。
 
 ## 开发与文档
 
@@ -40,7 +40,7 @@ chmod +x animewallpapers-1.0.9-x86_64.AppImage
 
 - [开发指南](docs/DEVELOPMENT.md) — 环境准备、源码运行、检查与打包
 - [架构说明](docs/ARCHITECTURE.md) — 模块职责与调用链
-- [发行说明](docs/releases/appimage-1.0.9.md) — 本版变化、依赖与限制
+- [发行说明](docs/releases/appimage-1.0.10.md) — 本版变化、依赖与限制
 - [隐私说明](docs/PRIVACY.md) — 本地数据与凭据处理
 
 ## 许可

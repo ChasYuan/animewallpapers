@@ -1,4 +1,6 @@
 <script lang="ts">
+  import BusyLabel from './BusyLabel.svelte';
+  import StatusTone from './StatusTone.svelte';
   import KonachanAccess from './KonachanAccess.svelte';
   import { onMount, onDestroy, untrack } from 'svelte';
   import { accountSession } from './account-api';
@@ -91,7 +93,7 @@
   {#if !siteCapability(site).accountRead}<p class="notice">{text.accountSiteUnavailable}</p>
   {:else}
     {#if error}<p class="error" role="alert">{error}</p>{/if}
-    {#if !ready}<p class="notice" role="status">{text.loading}</p>{#if error}<button onclick={() => { error = ''; void readStatus(++revision); }}>{text.retry}</button>{/if}
+    {#if !ready}<p class="notice" role="status"><StatusTone label={text.loading} /></p>{#if error}<button onclick={() => { error = ''; void readStatus(++revision); }}>{text.retry}</button>{/if}
     {:else if !status?.identity || switching}
       <form use:guardFormComposition onsubmit={connect} autocomplete="off">
         {#if !credentialLogin}<p class="notice">{text.konachanLoginHint}</p>
@@ -100,7 +102,7 @@
         <label>{text.accountPassword}<input bind:this={password} data-setting="account-read-password" type="password" autocomplete="off" maxlength="1024" required disabled={busy} /></label>
         <label class="remember" title={text.rememberLogin}><input type="checkbox" bind:checked={remember} disabled={busy || !platformCapability().secureStorage} />{text.rememberLoginShort}</label>
         {/if}
-        <div class="actions"><button class="primary-button" data-action="connect-account-read" disabled={busy}>{busy ? text.loggingIn : text.accountReadConnect}</button>{#if switching}<button type="button" disabled={busy} onclick={() => { if (password) password.value = ''; switching = false; }}>{text.cancel}</button>{/if}</div>
+        <div class="actions"><button class="primary-button" data-action="connect-account-read" disabled={busy}><BusyLabel label={text.accountReadConnect} busy={busy} message={text.loggingIn} /></button>{#if switching}<button type="button" disabled={busy} onclick={() => { if (password) password.value = ''; switching = false; }}>{text.cancel}</button>{/if}</div>
       </form>
     {:else}
       <p data-status="account-read-connected">{text.accountReadConnected}：{status.identity.username}</p>

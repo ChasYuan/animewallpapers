@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StatusTone from './StatusTone.svelte';
   import { onMount, onDestroy } from 'svelte';
   import { accountSession } from './account-api';
   import { invoke, supportsDesktopAction } from './desktop';
@@ -136,7 +137,7 @@
 <details bind:this={section} bind:open={expanded} class="account-vote" data-account-vote>
   <summary>{readOnly ? text.accountVoteReadOnlyTitle : controlled ? text.accountVoteTitle : text.accountVoteProductTitle}</summary>
   <p class="notice">{readOnly ? text.accountVoteReadOnlyHint : controlled ? text.accountVoteHint : text.accountVoteProductHint}</p>
-  {#if scopeLoading}<p role="status">{text.loading}</p>{/if}
+  {#if scopeLoading}<p role="status"><StatusTone label={text.loading} /></p>{/if}
   {#if scopeError}<p role="alert" class="error" data-status="account-vote-scope-error">{scopeError}</p><button type="button" data-action="retry-account-vote-scope" onclick={loadScope} disabled={scopeLoading}>{text.accountVoteRetryScope}</button>{/if}
   <form use:guardFormComposition onsubmit={prepare}>
     <label>{controlled ? text.accountVoteScopedId : text.accountVoteCurrentId}<input data-setting="vote-post-id" bind:value={postInput} readonly inputmode="numeric" maxlength="33" disabled={busy || accountPending || !scope} oninput={edit} /></label>
@@ -156,9 +157,9 @@
     </form>
     {/if}
   {/if}
-  {#if busy}<p role="status" data-status="account-vote-pending">{submitting ? stopping ? text.accountVoteStopping : text.accountVoteSubmitting : stopping ? text.accountVoteStoppingRead : text.accountVoteReviewing}</p><button data-action="cancel-account-vote" disabled={stopping} onclick={cancel}>{submitting ? text.accountVoteStopWaiting : text.stopList}</button>{/if}
+  {#if busy}<p role="status" data-status="account-vote-pending"><StatusTone label={submitting ? stopping ? text.accountVoteStopping : text.accountVoteSubmitting : stopping ? text.accountVoteStoppingRead : text.accountVoteReviewing} /></p><button data-action="cancel-account-vote" disabled={stopping} onclick={cancel}>{submitting ? text.accountVoteStopWaiting : text.stopList}</button>{/if}
   {#if error}<p role="alert" tabindex="-1" class="error" data-status="account-vote-error">{error}</p>{/if}
-  {#if message}<p role="status" tabindex="-1" data-status="account-vote-result">{message}</p>{/if}
+  {#if message}<p role="status" tabindex="-1" data-status="account-vote-result"><StatusTone kind="info" label={message} /></p>{/if}
   {#if unconfirmed}<p tabindex="-1" class="notice" data-status="account-vote-unconfirmed">{text.accountVoteUnresolved}</p>{/if}
   {#if unconfirmed || message}<button type="button" data-action="open-vote-sync-history" disabled={busy || accountPending || !scope} onclick={() => { if (scope) onhistory(operationId, scope.postId); }}>{text.accountVoteOpenHistory}</button>{/if}
 </details>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from './BusyLabel.svelte';
   import { siteCapability } from './capabilities.svelte.ts';
   import { onMount, onDestroy } from 'svelte';
   import { invoke } from './desktop';
@@ -64,7 +65,7 @@
     {#if site === 'konachan'}<p role="status" class="notice">{text.accountSiteUnavailable}</p>{/if}
     <label>{text.accountUsername}<input bind:this={usernameInput} data-setting="account-username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="128" required disabled={busy || !siteCapability(site).accountRead} /></label>
     <label>{text.accountPassword}<input bind:this={passwordInput} data-setting="account-password" type="password" autocomplete="off" maxlength="1024" required disabled={busy || !siteCapability(site).accountRead} /></label>
-    <button type="submit" data-action="check-account" disabled={busy || !siteCapability(site).accountRead}>{busy ? text.accountChecking : scope === 'semantics' ? text.accountSemanticsSubmit : scope === 'collection' ? text.accountCollectionSubmit : text.accountCheckSubmit}</button>
+    <button type="submit" data-action="check-account" disabled={busy || !siteCapability(site).accountRead}><BusyLabel label={scope === 'semantics' ? text.accountSemanticsSubmit : scope === 'collection' ? text.accountCollectionSubmit : text.accountCheckSubmit} busy={busy} message={text.accountChecking} /></button>
     {#if busy}<button type="button" data-action="cancel-account" onclick={cancel}>{text.cancel}</button>{/if}
   </form>
   {#if error}<p role="alert" class="error">{error}</p>{/if}

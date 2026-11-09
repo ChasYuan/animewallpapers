@@ -1,5 +1,21 @@
 # 当前状态
 
+## 翻图响应源码试用（2026-11-09）
+
+同日追加缩略图分级短文案：安全／可疑／露骨／未知，悬停和读屏保留完整分级。源码普通 Release 已更新为前端 `index-Dm6m42de.js`，worker 不变，269 项启动布局校验通过；本次类型检查和 7 项网格测试通过，未新增普通 GUI 验收。追加快照 `.tools/snapshots/2026-11-09-thumbnail-rating-short/`。下段保留追加前的身份与完整回归范围。
+
+1.0.10 普通 Release 源码试用已重建，历史慢写入不再阻塞翻图，积压按键与长按受限。18 组离线检查通过，普通 Electron／KDE 长时间卡顿仍待复验。前端入口 `index-Dw5gNJm0.js`，worker **8f7fc505**，269 项构建清单。源码检查点为 `.tools/snapshots/2026-11-09-viewer-navigation-review/`，启动、数据与回退见[试用指南](docs/TRIAL.md#翻图响应源码试用2026-11-09)。现有 AppImage 未重打包，以下旧包不包含本次修复。
+
+## 1.0.10 颜色呼吸 AppImage 试用（2026-11-08）
+
+Linux x86_64 普通试用包在 `.tools/appimage-build/1.0.10-status-tone-trial/`。AppImage 为 124,172,792 字节，SHA-256 为 `745a8ff6a8aa352b4270e629322f03461db7fe277c490122416df8d44c7b97e1`。已核对交付文件摘要、154 项包内文件、启动布局及随包 worker **8f7fc505**。构建以 `acface1` 为基线，包含未提交的界面改动，快照位于 `.tools/snapshots/2026-11-08-ui-status-tone-appimage-trial/`。普通 AppImage 窗口待实测。启动和回退见[试用指南](docs/TRIAL.md#1010-颜色呼吸-appimage-试用2026-11-08)。
+
+## 界面状态呼吸动效源码试用（2026-11-08）
+
+1.0.10 本地普通 Release 已重建。主界面刷新、详情画质和翻页、评分及其他操作在原控件上通过背景色呼吸提示等待。下载、收藏、账号、历史和设置的独立状态通过低对比色带显示，完成、暂停和异常使用静态色。开启减少动态效果时，等待用固定色调表示。悬停和读屏可读取状态，下载保留字节数及已知进度。
+
+18 组离线检查、状态组件渲染检查与 269 项启动布局校验通过。前端入口为 `index-Dyo3qMm3.js`，worker 为 **8f7fc505**。源码快照位于 `.tools/snapshots/2026-11-08-ui-status-tone-trial/`。普通 Electron／KDE 视觉效果待实测。启动与数据位置见[试用指南](docs/TRIAL.md#界面状态呼吸动效源码试用2026-11-08)。
+
 ## 1.0.10 本地 AppImage（2026-11-08）
 
 Linux x86_64 AppImage 已在本地打包，使用干净源码提交 `8db9e898`，内置 Electron 43.8.6。AppImage 为 124,168,696 字节，SHA-256 为 `812e75e53dde178f050fd89a1cc3511c50e3c5fadf1e58a419b01cfb433070d4`。已核对全部交付文件摘要、154 项包内文件、启动布局和随包 worker **8f7fc505**。18 组离线检查通过，含从正式 1.0.9 worker 生成合成数据再升级的回归。源码试用评分栏已获确认，AppImage 普通窗口、真实钱包重启、评分补交及资源表现待实测。启动与回退见[试用指南](docs/TRIAL.md#1010-本地-appimage2026-11-08)。

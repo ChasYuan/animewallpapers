@@ -15,7 +15,9 @@ const end=compiled.indexOf('\n\tvar fragment =',start);
 assert.ok(start>=0 && end>start);
 const initialize=new Function('$','$$props','scope',`with(scope) {${compiled.slice(start,end)}
   $.pop();
-  return {showIndex,requestImage,previewReady,requestClose,finishPrefetch,
+  return {showIndex,requestImage,previewReady,requestClose,finishPrefetch,move,recordView,
+    get historyWrites(){return historyWrites},get viewError(){return $.get(viewError)},
+    get previousViewError(){return $.get(previousViewError)},
     get prefetch(){return $.get(nextPrefetch)},
     get variant(){return $.get(requestedVariant)},get ready(){return $.get(highReady)},
     get token(){return $.get(post).previewToken},get size(){return $.get(imageSize)},
@@ -26,12 +28,12 @@ const initialize=new Function('$','$$props','scope',`with(scope) {${compiled.sli
 }`);
 const image={kind:'sample',format:'jpeg',width:1600,height:900,sizeBytes:1000,downloadAvailable:true};
 const post=id=>({site:'yandere',postId:id,previewToken:`token-${id}`,imageVariants:[image],tags:[],tagTypes:{}});
-function fixture(connection='api', initial={}) {
+function fixture(connection='api', initial={}, invokeOverride) {
   const source=runtime.state({posts:[post(1),post(2)],initialIndex:0,connection,...initial});
   const props={get posts(){return runtime.get(source).posts},get pageWindow(){return runtime.get(source).pageWindow},get initialIndex(){return runtime.get(source).initialIndex},get connection(){return runtime.get(source).connection},get onprefetchpage(){return runtime.get(source).onprefetchpage}};
   const calls=[];
   const scope={...viewer,untrack:runtime.untrack,onMount:()=>{},supportsDesktopAction:()=>true,text,
-    invoke:async(command,args)=>{calls.push({command,args});return command==='is_local_favorite'?false:null;}};
+    invoke:async(command,args)=>{calls.push({command,args});return invokeOverride ? invokeOverride(command,args) : command==='is_local_favorite'?false:null;}};
   let api;
   const destroy=runtime.effect_root(()=>{api=initialize(runtime,props,scope);});
   runtime.flush();
@@ -59,6 +61,33 @@ test('页内计数在相邻页加载与移出窗口时保持稳定，跨页后�
     assert.equal(h.api.positionLabel,'第 14 页 · 1 / 1');
     updatePages([previous,current,empty,following]);
     assert.equal(h.api.positionLabel,'第 14 页 · 1 / 1');
+  } finally {h.destroy();}
+});
+
+test('慢历史保存期间持续切图且最多四个在途，迟到失败不污染当前图，可明确重试',async()=>{
+  const held=[];
+  const h=fixture('api',{posts:[1,2,3,4,5].map(post)},command=>{
+    if(command!=='record_view')return false;
+    const pending=Promise.withResolvers();held.push(pending);return pending.promise;
+  });
+  try {
+    const writes=[];
+    for(let i=0;i<4;i++) {
+      writes.push(h.api.recordView(`token-${i+1}`));
+      h.api.move(1);runtime.flush();
+      assert.equal(h.api.token,`token-${i+2}`);
+    }
+    await h.api.recordView('token-5');
+    assert.equal(held.length,4);assert.equal(h.api.historyWrites,4);
+    assert.equal(h.api.viewError,text.viewRecordFailed);
+    held[0].reject({message:'old failure'});
+    for(const item of held.slice(1))item.resolve();
+    await Promise.all(writes);runtime.flush();
+    assert.equal(h.api.token,'token-5');assert.equal(h.api.viewError,text.viewRecordFailed);
+    assert.equal(h.api.previousViewError,`yandere #1 · ${text.viewRecordFailed}`);
+    assert.equal(h.api.historyWrites,0);
+    const retry=h.api.recordView('token-5');held[4].resolve();await retry;
+    assert.equal(h.api.viewError,'');assert.equal(h.api.historyWrites,0);
   } finally {h.destroy();}
 });
 

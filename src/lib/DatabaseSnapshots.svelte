@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StatusTone from './StatusTone.svelte';
   import { onMount } from 'svelte';
   import { invoke, supportsDesktopAction } from './desktop';
   import type { DatabaseSnapshot,DatabaseSnapshots,SnapshotRehearsal,SnapshotPreviewBackup,SnapshotPreviewRestore,RecoveryProfile,RecoveryProfiles } from './contracts';
@@ -117,11 +118,11 @@
   <div class="panel-heading"><h2 id="snapshot-title" title={text.snapshotPrivacy}>{text.snapshots}</h2><button data-action="close-snapshots" aria-label={text.close} onclick={()=>dialog.close()}>×</button></div>
   {#if recoveryOnly}<p class="notice">{text.startupRecoveryFiles}</p>{/if}
   <div class="actions"><button title={text.snapshotHint} data-action="create-snapshot" disabled={recoveryOnly||snapshotCreateBlocked} onclick={()=>{void create();}}>{text.snapshotCreate}</button><button data-action="refresh-snapshots" disabled={busy} onclick={()=>{message='';void load();}}>{text.refresh}</button><button data-action="open-snapshot-directory" disabled={busy||!supportsDesktopAction('open_database_snapshot_directory')||items.length+incomplete+unreadable===0} title={supportsDesktopAction('open_database_snapshot_directory')?text.snapshotOpenDirectory:text.desktopActionPending} onclick={()=>{void openDirectory();}}>{text.snapshotOpenDirectory}</button></div>
-  {#if busy}<p role="status">{text.snapshotWorking}</p>{/if}
+  {#if busy}<p role="status"><StatusTone label={text.snapshotWorking} /></p>{/if}
   {#if error}<p role="alert" tabindex="-1" class="error" data-status="snapshot-operation-error">{error}</p>{/if}
   {#if snapshotListError}<p role="alert" tabindex="-1" class="error" data-status="snapshot-list-error">{text.snapshotListReadFailed} {snapshotListError}</p>{/if}
   {#if snapshotListError&&snapshotsReady}<p class="notice">{text.backupListStale}</p>{/if}
-  {#if message}<p role="status" tabindex="-1" data-status="snapshot-result">{message}</p>{/if}
+  {#if message}<p role="status" tabindex="-1" data-status="snapshot-result"><StatusTone kind="info" label={message} /></p>{/if}
   {#if incomplete||unreadable}<p class="notice" data-status="snapshot-unresolved">{text.snapshotIncomplete}：{incomplete} · {text.snapshotUnreadable}：{unreadable}</p>{/if}
   {#if snapshotsReady&&!busy&&!snapshotListError&&items.length===0}<p data-status="snapshot-list-empty">{text.snapshotEmpty}</p>{/if}
   <ol>{#each items as item(item.id)}<li data-snapshot-id={item.id}><strong>{new Date(item.createdAt).toLocaleString()}</strong> · {item.bytes} B · {text.snapshotSchema} {item.schemaVersion}

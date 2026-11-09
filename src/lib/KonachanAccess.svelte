@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StatusTone from './StatusTone.svelte';
   import { onMount } from 'svelte';
   import { onSiteApiReady } from './desktop';
   import { invoke } from './desktop';
@@ -49,7 +50,7 @@
     {/if}
   {/if}
   {#if !compact && allowClose && isElectron()}<button data-action="konachan-access-clear" disabled={busy || disabled || !supportsDesktopAction('close_webpage_window')} onclick={close}>{text.webpageWindowClose}</button>{/if}
-  {#if message && !compact}<p role="status">{message}</p>{/if}
+  {#if message && !compact}<p role="status"><StatusTone kind="success" label={message} /></p>{/if}
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 </section>
 <style>

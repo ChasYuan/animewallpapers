@@ -1,4 +1,6 @@
 <script lang="ts">
+  import StatusTone from './StatusTone.svelte';
+  import BusyLabel from './BusyLabel.svelte';
   import { onDestroy, untrack } from 'svelte';
   import type { Site } from './contracts';
   import { invoke } from './desktop';
@@ -38,7 +40,7 @@
   onDestroy(() => { closed = true; ++revision; clearTimeout(timer); });
 </script>
 <div data-webpage-session-security>
-  {#if message}<p class="notice" role="status">{message}</p>{/if}
-  {#if recovery}<p class="notice" data-webpage-account-recovery role="status">{recovery}</p>{/if}
-  <button type="button" data-action="check-login-storage" disabled={busy} onclick={() => { void check(); }}>{busy ? text.loading : text.webpageStorageCheck}</button>
+  {#if message}<p class="notice" role="status"><StatusTone kind="info" label={message} /></p>{/if}
+  {#if recovery}<p class="notice" data-webpage-account-recovery role="status"><StatusTone kind={recovery === labels.checking ? 'busy' : recovery === labels.waiting ? 'paused' : recovery === labels.restored ? 'success' : 'info'} label={recovery} /></p>{/if}
+  <button type="button" data-action="check-login-storage" disabled={busy} onclick={() => { void check(); }}><BusyLabel label={text.webpageStorageCheck} busy={busy} message={text.loading} /></button>
 </div>

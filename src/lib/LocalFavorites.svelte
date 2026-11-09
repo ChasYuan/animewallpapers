@@ -1,4 +1,6 @@
 <script lang="ts">
+  import BusyLabel from './BusyLabel.svelte';
+  import StatusTone from './StatusTone.svelte';
   import { onMount, onDestroy, untrack, tick } from 'svelte';
   import { invoke, supportsDesktopAction } from './desktop';
   import { mutationCount } from './mutation-receipt';
@@ -331,17 +333,17 @@
     <label title={text.favoriteExportDirectoryHint}>{text.favoriteExportDirectory}<input data-setting="favorite-export-directory" readonly value={exportDirectory?.directory ?? text.favoriteExportDirectoryUnknown} /></label>
     <button data-action="choose-favorite-export-directory" disabled={busy || exportBusy || !exportDirectory?.canChoose} onclick={() => changeExportDirectory()}>{text.favoriteExportChooseDirectory}</button>
     <button data-action="default-favorite-export-directory" disabled={busy || exportBusy || (exportDirectory !== null && !exportDirectory.external)} onclick={() => changeExportDirectory(true)}>{text.favoriteExportDefaultDirectory}</button>
-    <button title={text.favoriteExportHint} data-action="export-favorites" disabled={busy || exportBusy || exportDirectory === null} onclick={exportFavorites}>{exportBusy ? text.exportingFavorites : text.exportFavorites}</button>
+    <button title={text.favoriteExportHint} data-action="export-favorites" disabled={busy || exportBusy || exportDirectory === null} onclick={exportFavorites}><BusyLabel label={text.exportFavorites} busy={exportBusy} message={text.exportingFavorites} /></button>
     {#if exportDirectory === null}<button data-action="reload-favorite-export-directory" disabled={busy || exportBusy} onclick={() => { void reloadExportDirectory(); }}>{text.favoriteExportDirectoryReload}</button>{/if}
     {#if exportError}<p role="alert" tabindex="-1" class="error" data-status="favorite-export-directory-error">{exportError}</p>{/if}
-    {#if exported}<p role="status" tabindex="-1" data-status="favorite-export-result">{text.exportedFavorites}：{exported.count} · {exported.bytes} B</p>
+    {#if exported}<p role="status" tabindex="-1" data-status="favorite-export-result"><StatusTone kind="success" label={text.exportedFavorites} /> {exported.count} · {exported.bytes} B</p>
       <label>{text.exportedFile}<input data-setting="favorite-export-path" readonly value={exported.path} onclick={(event) => event.currentTarget.select()} /></label>
       {#if exported.temporaryCleanupFailed}<p class="notice">{text.exportCleanupFailed}</p>{/if}
     {/if}
   </section>
   <section class="favorite-export" aria-label={text.importFavorites}>
     <label title={supportsDesktopAction('preview_favorite_import') ? text.favoriteImportHint : text.desktopActionPending}>{text.importFavorites}<input data-setting="favorite-import-file" type="file" accept=".json,application/json" disabled={importBusy || !supportsDesktopAction('preview_favorite_import')} onchange={chooseImport} /></label>
-    {#if importBusy}<p role="status">{text.loading}</p>{/if}
+    {#if importBusy}<p role="status"><StatusTone label={text.loading} /></p>{/if}
     {#if importError}<p role="alert" tabindex="-1" class="error" data-status="favorite-import-error">{importError}</p>{/if}
     {#if importRetry}
       <p class="notice">{text.favoriteImportRetryHint}</p>
@@ -352,7 +354,7 @@
       <button data-action="confirm-favorite-import" disabled={busy || importBusy} onclick={confirmImport}>{text.confirmFavoriteImport}</button>
       <button data-action="cancel-favorite-import" disabled={importBusy} onclick={cancelImport}>{text.cancel}</button>
     {/if}
-    {#if importNotice}<p role="status" tabindex="-1" data-status="favorite-import-result">{importNotice}</p>{/if}
+    {#if importNotice}<p role="status" tabindex="-1" data-status="favorite-import-result"><StatusTone kind="info" label={importNotice} /></p>{/if}
   </section>
   <form use:guardFormComposition class="favorite-filters" onsubmit={filter}>
     <label>{text.site}<select data-setting="favorite-site" bind:value={site} disabled={busy} onchange={() => load(true)}><option value="yandere">Yande.re</option><option value="konachan" disabled>Konachan · 暂不可用</option></select></label>
@@ -377,18 +379,18 @@
     <button data-action="confirm-favorite-batch" disabled={mutationBlocked} onclick={removeSelected}>{text.confirmFavoriteBatch}</button>
     <button data-action="cancel-favorite-batch" disabled={busy} onclick={() => { confirming = false; }}>{text.cancel}</button>
   </section>{/if}
-  {#if resultNotice}<p role="status" tabindex="-1" data-status="favorite-batch-result">{resultNotice}</p>{/if}
+  {#if resultNotice}<p role="status" tabindex="-1" data-status="favorite-batch-result"><StatusTone kind="info" label={resultNotice} /></p>{/if}
   {#if error}<p role="alert" tabindex="-1" class="error" data-status="favorite-write-error">{error}</p>{/if}
-  {#if needsMutationReadback}<p role="status" class="notice" data-status="favorite-mutation-unknown">{text.favoriteMutationNeedsReadback}</p>{/if}
+  {#if needsMutationReadback}<p role="status" class="notice" data-status="favorite-mutation-unknown"><StatusTone kind="warning" label={text.favoriteMutationNeedsReadback} /></p>{/if}
   {#if readError}<p role="alert" tabindex="-1" class="error" data-status="favorite-list-error">{readError}</p>{/if}
   {#if stale}<p class="notice" data-status="favorite-list-stale">{text.favoriteListStale}</p>{/if}
   <div class="favorite-thumbnail-controls">
-    <button title={text.favoriteThumbnailsHint} data-action="load-favorite-thumbnails" disabled={listBlocked || thumbnailBusy || items.length === 0} onclick={loadThumbnails}>{thumbnailBusy ? text.favoriteThumbnailsLoading : text.favoriteThumbnailsLoad}</button>
+    <button title={text.favoriteThumbnailsHint} data-action="load-favorite-thumbnails" disabled={listBlocked || thumbnailBusy || items.length === 0} onclick={loadThumbnails}><BusyLabel label={text.favoriteThumbnailsLoad} busy={thumbnailBusy} message={text.favoriteThumbnailsLoading} /></button>
     {#if thumbnailEnabled}<button data-action="cancel-favorite-thumbnails" onclick={() => thumbnailLoader.stop()}>{text.favoriteThumbnailsHide}</button>{/if}
     {#if thumbnailError}<p role="alert" class="error">{thumbnailError}</p>{/if}
   </div>
   {#if opened}{#key `${opened.site}-${opened.postId}`}<SavedPostViewer {onuploader} selected={opened} {mode} {connection} {onsearch} onclose={finishViewer} />{/key}{/if}
-  {#if busy}<p role="status" data-status="favorite-list-loading">{text.loading}</p>{:else if ready && !readError && items.length === 0}<p tabindex="-1" data-status="favorite-list-empty">{text.noLocalFavorites}</p>{/if}
+  {#if busy}<p role="status" data-status="favorite-list-loading"><StatusTone label={text.loading} /></p>{:else if ready && !readError && items.length === 0}<p tabindex="-1" data-status="favorite-list-empty">{text.noLocalFavorites}</p>{/if}
   <ol class="favorites-list" aria-busy={busy}>
     {#each items as item (`${item.site}-${item.postId}`)}<li data-favorite-id={item.postId}>
       <input type="checkbox" data-action="select-favorite" aria-label={`${text.selectFavorite}：${item.site} #${item.postId}`} checked={selected.includes(item.postId)} disabled={mutationBlocked} onchange={() => select(item.postId)} />
@@ -397,7 +399,7 @@
           {#if thumbnail?.token}{#key thumbnail.token}<Preview token={thumbnail.token} alt={`${item.site} #${item.postId}`} priority="visible"
             onfailure={() => { if (thumbnails[String(item.postId)]?.token === thumbnail.token) thumbnails[String(item.postId)] = {token:null,error:text.favoriteThumbnailFailed}; }} />{/key}
           {:else if thumbnail?.error}<span class="failure" data-thumbnail-error>{thumbnail.error}</span>
-          {:else}<span class="notice">{text.loading}</span>{/if}
+          {:else}<StatusTone kind="info" label={text.loading} />{/if}
         </div>
       {/if}
       <div><strong>{item.site} #{item.postId}</strong><p>{item.width} × {item.height} · {text[item.contentRating]} · {text.score} {item.aggregateScore}</p>

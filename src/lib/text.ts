@@ -480,6 +480,7 @@ export const text = {
   title: 'animewallpapers', subtitle: '发现喜欢的图片',
   offline: '离线示例', live: '在线浏览',
   all: 'All · 全部分级', safe: 'Safe · 安全', questionable: 'Questionable · 可疑', explicit: 'Explicit · 露骨',
+  thumbnailRating: { safe: '安全', questionable: '可疑', explicit: '露骨', unknown: '未知' },
   refresh: '刷新', loading: '正在读取…', empty: '当前页没有符合分级的图片。',
   offlineNotice: '离线模式使用脱敏元数据和自绘占位图，不请求源站或 CDN。',
   liveNotice: '实时模式由 Rust 读取源站；预览失败不会替换为离线图片。',

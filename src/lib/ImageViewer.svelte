@@ -1,5 +1,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import StatusTone from './StatusTone.svelte';
+  import BusyLabel from './BusyLabel.svelte';
   import { onMount, untrack, type ComponentProps } from 'svelte';
   import { invoke, supportsDesktopAction } from './desktop';
   import Preview from './Preview.svelte';
@@ -28,6 +30,7 @@
   let pendingIndex = $state<number | null>(null);
   let selected = untrack(() => posts[initialIndex]);
   let boundaryDirection = $state(0);
+  const waitingDirection = $derived(boundaryDirection || (pendingIndex === null ? 0 : Math.sign(pendingIndex - index)));
   const boundaryBusy = $derived(boundaryDirection !== 0);
   let boundaryRevision = 0;
   let boundaryError = $state('');
@@ -119,7 +122,7 @@
       highReady = false; highError = ''; previewSize = {width:0,height:0}; previewPhase = 'idle'; previewOrigin = null;
     });
   });
-  let linkBusy = $state(false);
+  let linkBusy = $state<'post' | 'source' | null>(null);
   let saveBusy = $state(false);
   let saveMessage = $state('');
   let saveState = $state<'idle' | 'queued' | 'unknown' | 'rejected'>('idle');
@@ -153,10 +156,10 @@
   async function openLink(target: 'post' | 'source') {
     if (linkBusy) return;
     const token = post.previewToken;
-    linkBusy = true; linkMessage = '';
+    linkBusy = target; linkMessage = '';
     try { await invoke('open_post_link', { token, target }); if (post.previewToken === token) linkMessage = text.linkHandedOver; }
     catch (cause) { if (post.previewToken === token) linkMessage = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : text.linkOpenFailed; }
-    finally { linkBusy = false; }
+    finally { linkBusy = null; }
   }
   $effect(() => { void post.previewToken; linkMessage = ''; });
   let favorite = $state<boolean | null>(null);
@@ -193,6 +196,8 @@
     else prefetched = [...prefetched.slice(-7), token];
   }
   let pendingWrites = $state(0);
+  let historyWrites = 0;
+  let lastNavigationAt = -Infinity;
   let closeError = $state('');
   let pendingTag = $state<string | null>(null);
   let pendingUploader: {site: Site; name: string} | null = null;
@@ -201,6 +206,7 @@
     if (closeRequested) { closeRequested = false; pendingTag = null; pendingUploader = null; closeError = text.closeWriteFailed; }
   }
   let viewError = $state('');
+  let previousViewError = $state('');
   let recordedToken = '';
   function requestClose(tag: string | null = null, uploader: string | null = null) {
     pendingIndex = null;
@@ -225,7 +231,7 @@
   }
   $effect(() => { if (closeRequested && pendingWrites === 0) dialog.close(); });
   $effect(() => {
-    if (!closeRequested && pendingWrites === 0 && pendingIndex !== null) {
+    if (!closeRequested && !favoriteBusy && pendingIndex !== null) {
       const next = pendingIndex;
       pendingIndex = null;
       untrack(() => { void navigateIndex(next); });
@@ -258,15 +264,19 @@
   }
   async function recordView(token: string) {
     if (token !== post.previewToken || viewBusy || recordedToken === token) return;
+    // 历史慢写入不阻塞切图；达到并发边界时明确保留当前图的重试入口。
+    if (historyWrites >= 4) { viewError = text.viewRecordFailed; return; }
     const revision = favoriteRevision;
-    viewBusy = true; viewError = ''; ++pendingWrites;
+    const identity = `${post.site} #${post.postId}`;
+    viewBusy = true; viewError = ''; ++pendingWrites; ++historyWrites;
     try {
       await invoke('record_view', { token });
       if (revision === favoriteRevision) recordedToken = token;
     } catch (cause) {
-      writeFailed();
+      if (closeRequested) writeFailed();
       if (revision === favoriteRevision) viewError = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : text.viewRecordFailed;
-    } finally { --pendingWrites; if (revision === favoriteRevision) viewBusy = false; }
+      else previousViewError = `${identity} · ${text.viewRecordFailed}`;
+    } finally { --pendingWrites; --historyWrites; if (revision === favoriteRevision) viewBusy = false; }
   }
   async function toggleFavorite() {
     if (favorite === null || favoriteBusy) return;
@@ -318,8 +328,8 @@
   function move(delta: number) {
     if (closeRequested || boundaryDirection === delta) return;
     if (boundaryDirection !== 0) { ++boundaryRevision; boundaryDirection = 0; }
-    const next = Math.max(hasPreviousPage ? -1 : 0, Math.min(posts.length - (hasNextPage ? 0 : 1), (pendingIndex ?? index) + delta));
-    if (pendingWrites > 0) pendingIndex = next === index ? null : next;
+    const next = Math.max(hasPreviousPage ? -1 : 0, Math.min(posts.length - (hasNextPage ? 0 : 1), index + delta));
+    if (favoriteBusy) pendingIndex = next === index ? null : next;
     else void navigateIndex(next);
   }
   function navigate(event: KeyboardEvent) {
@@ -334,7 +344,12 @@
       view = panBy(view, { x: event.key === 'ArrowLeft' ? 40 : event.key === 'ArrowRight' ? -40 : 0,
         y: event.key === 'ArrowUp' ? 40 : event.key === 'ArrowDown' ? -40 : 0 }, fitted, viewport);
     } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || ['a', 'd'].includes(event.key.toLowerCase())) {
-      event.preventDefault(); move(event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a' ? -1 : 1);
+      event.preventDefault();
+      const now = performance.now();
+      // 主线程恢复后不重放积压输入；长按限速，独立新按键仍即时响应。
+      if (now - event.timeStamp > 250 || event.repeat && now - lastNavigationAt < 120) return;
+      lastNavigationAt = now;
+      move(event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a' ? -1 : 1);
     } else if (event.key.toLowerCase() === 's' && !event.shiftKey) {
       event.preventDefault();
       if (!event.repeat && !closeRequested && !boundaryBusy) void accountScore?.rate(3);
@@ -397,7 +412,8 @@
     <div class="metadata-chip size"><strong>{post.width} × {post.height}</strong><small>{text.size}</small></div>
     <div class="metadata-chip rating"><strong>{text[post.contentRating]}</strong><small>{text.contentRating}</small></div>
     <div class="metadata-chip score"><strong>{post.aggregateScore}</strong><small>{text.score}</small></div>
-    <button class="circle-button viewer-close" data-action="close-viewer" aria-label={text.back} title={text.back} onclick={() => requestClose()}><Icon name="back" /></button>
+    <button class="circle-button viewer-close" data-action="close-viewer" data-ui-status={closeRequested ? 'busy' : undefined} aria-label={text.back} title={closeRequested ? text.saving : text.back} onclick={() => requestClose()}><Icon name="back" /></button>
+    <span class="visually-hidden" role="status">{closeRequested ? text.saving : ''}</span>
   </div>
   <div class="viewer-stage" data-viewer-quality={highReady ? requestedVariant : 'preview'}>
     <div bind:this={surface} class="viewer-surface" class:zoomed={view.zoom > 1} class:dragging
@@ -424,14 +440,21 @@
           onready={(_, token) => finishPrefetch(token)} onfailure={(cause, token) => finishPrefetch(token, cause === 'busy')} /></div>
       {/key}
     {/if}
-    <button class="circle-button image-previous" aria-label={text.previousImage} disabled={closeRequested || boundaryDirection < 0 || (pendingIndex ?? index) <= 0 && !hasPreviousPage} onclick={() => move(-1)}><Icon name="back" /></button>
-    <button class="circle-button image-next" aria-label={text.nextImage} disabled={closeRequested || boundaryDirection > 0 || (pendingIndex ?? index) >= posts.length - 1 && !hasNextPage} onclick={() => move(1)}><Icon name="forward" /></button>
+    <button class="circle-button image-previous" data-ui-status={waitingDirection < 0 ? 'busy' : undefined} aria-label={text.previousImage} title={waitingDirection < 0 ? boundaryBusy ? text.viewerLoadingPage : text.viewerNavigationWaiting : text.previousImage} disabled={closeRequested || boundaryDirection < 0 || (pendingIndex ?? index) <= 0 && !hasPreviousPage} onclick={() => move(-1)}><Icon name="back" /></button>
+    <button class="circle-button image-next" data-ui-status={waitingDirection > 0 ? 'busy' : undefined} aria-label={text.nextImage} title={waitingDirection > 0 ? boundaryBusy ? text.viewerLoadingPage : text.viewerNavigationWaiting : text.nextImage} disabled={closeRequested || boundaryDirection > 0 || (pendingIndex ?? index) >= posts.length - 1 && !hasNextPage} onclick={() => move(1)}><Icon name="forward" /></button>
+    <span class="visually-hidden" role="status" data-status="viewer-navigation-wait">{boundaryBusy ? text.viewerLoadingPage : pendingIndex !== null ? `${text.viewerNavigationWaiting} ${pendingIndex + 1} / ${posts.length}` : ''}</span>
   </div>
   <section bind:this={viewerDetails} class="viewer-details" aria-label={text.imageDetails}>
   {#key `${post.site}:${post.postId}`}<ViewerAccountScore bind:this={accountScore} site={post.site} postId={post.postId} disabled={closeRequested || boundaryBusy} {onaccountchange} />{/key}
   <section class="viewer-variants" aria-label={text.viewerDownloadMenu} data-file-variants>
-    <h3>{text.viewerDownloadMenu}</h3>
-    {#if connection === 'offline'}<p class="notice">{text.variantOffline}</p>{/if}
+    <div class="viewer-download-heading">
+      <h3>{text.viewerDownloadMenu}</h3>
+      <div class="viewer-download-feedback" tabindex="-1" data-save-status data-save-result={saveState}>
+        {#if saveBusy || saveMessage}<StatusTone kind={saveBusy ? 'busy' : saveState === 'queued' ? 'success' : 'warning'} label={saveBusy ? text.viewerDownloadSubmitting : saveMessage} announce />
+        {:else if connection === 'offline'}<StatusTone kind="info" label={text.variantOffline} />{/if}
+        {#if saveState === 'queued' || saveState === 'unknown'}<button data-action="viewer-downloads" aria-label={text.viewerDownloads} title={text.viewerDownloads} aria-haspopup="dialog" disabled={saveBusy || closeRequested} onclick={() => { downloadsOpen = true; }}><Icon name="download" size={16} /></button>{/if}
+      </div>
+    </div>
     <div class="viewer-download-options">
       {#each downloadVersions as kind (kind)}
         {@const variant = post.imageVariants.find(item => item.kind === kind)}
@@ -443,41 +466,35 @@
         </button>
       {/each}
     </div>
-    <div class="viewer-download-feedback" tabindex="-1" data-save-status data-save-result={saveState}>
-      <span role="status">{saveBusy ? text.viewerDownloadSubmitting : saveMessage}</span>
-      {#if saveState === 'queued' || saveState === 'unknown'}<button data-action="viewer-downloads" aria-haspopup="dialog" disabled={saveBusy || closeRequested} onclick={() => { downloadsOpen = true; }}>{text.viewerDownloads}</button>{/if}
-    </div>
   </section>
   <div class="viewer-controls" aria-label={text.viewControls}>
-    <button class:quality-active={requestedVariant === 'sample'} data-action="view-sample" title={closeRequested ? text.saving : viewHint(post.imageVariants, 'sample')} disabled={!sampleViewAvailable || requestedVariant === 'sample' || closeRequested || connection === null || connection === 'offline'} onclick={() => requestImage('sample')}>{requestedVariant === 'sample' && !highReady ? text.sampleViewLoading : text.sampleView}</button>
-    <button class:quality-active={requestedVariant === 'jpeg'} data-action="view-jpeg" title={closeRequested ? text.saving : viewHint(post.imageVariants, 'jpeg')} disabled={!jpegViewAvailable || requestedVariant === 'jpeg' || closeRequested || connection === null || connection === 'offline'} onclick={() => requestImage('jpeg')}>{requestedVariant === 'jpeg' && !highReady ? text.viewerImageLoading : text.jpegView}</button>
-    <button class:quality-active={requestedVariant === 'original'} data-action="view-original" title={closeRequested ? text.saving : viewHint(post.imageVariants, 'original')} disabled={!originalViewAvailable || requestedVariant === 'original' || closeRequested || connection === null || connection === 'offline'} onclick={() => requestImage('original')}>{requestedVariant === 'original' && !highReady ? text.viewerImageLoading : text.originalView}</button>
+    <button class:quality-active={requestedVariant === 'sample'} data-action="view-sample" title={requestedVariant === 'sample' && !highReady ? text.sampleViewLoading : viewHint(post.imageVariants, 'sample')} disabled={!sampleViewAvailable || requestedVariant === 'sample' || closeRequested || connection === null || connection === 'offline'} onclick={() => requestImage('sample')}><BusyLabel label={text.sampleView} busy={requestedVariant === 'sample' && !highReady} message={text.sampleViewLoading} /></button>
+    <button class:quality-active={requestedVariant === 'jpeg'} data-action="view-jpeg" title={requestedVariant === 'jpeg' && !highReady ? text.viewerImageLoading : viewHint(post.imageVariants, 'jpeg')} disabled={!jpegViewAvailable || requestedVariant === 'jpeg' || closeRequested || connection === null || connection === 'offline'} onclick={() => requestImage('jpeg')}><BusyLabel label={text.jpegView} busy={requestedVariant === 'jpeg' && !highReady} message={text.viewerImageLoading} /></button>
+    <button class:quality-active={requestedVariant === 'original'} data-action="view-original" title={requestedVariant === 'original' && !highReady ? text.viewerImageLoading : viewHint(post.imageVariants, 'original')} disabled={!originalViewAvailable || requestedVariant === 'original' || closeRequested || connection === null || connection === 'offline'} onclick={() => requestImage('original')}><BusyLabel label={text.originalView} busy={requestedVariant === 'original' && !highReady} message={text.viewerImageLoading} /></button>
     <button data-action="zoom-out" disabled={!ready || view.zoom === 1} onclick={() => zoom(view.zoom / 1.25)}>{text.zoomOut}</button>
     <button data-action="fit-image" disabled={!ready} onclick={reset}>{text.fitImage}</button>
     <button data-action="zoom-in" disabled={!ready || view.zoom === MAX_ZOOM} onclick={() => zoom(view.zoom * 1.25)}>{text.zoomIn}</button>
     <span title={text.relativeFit}>{Math.round(view.zoom * 100)}%</span>
+    {#if highError}<span data-sample-error><StatusTone kind="warning" label={highError} announce /></span>{/if}
   </div>
-  {#if highError}<p class="notice" role="status" data-sample-error>{highError}</p>{/if}
-  {#if boundaryBusy}<p role="status">{text.viewerLoadingPage}</p>{/if}
   {#if boundaryError}<p class="error" role="alert">{boundaryError}</p>{/if}
   {#if artists.length}<p class="viewer-artists notice" data-artist-tags>{text.artistTags} · {artists.map(tag => tag.replaceAll('_', ' ')).join('、')}</p>{/if}
   <div class="viewer-links" role="group" aria-label={text.viewerPostActions}>
-    <button data-action="toggle-favorite" aria-pressed={favorite === null ? undefined : favorite} disabled={favorite === null || favoriteBusy || closeRequested} onclick={toggleFavorite}>{favoriteBusy ? text.saving : favoriteReading ? text.loading : favorite ? text.removeLocalFavorite : text.localFavorite}</button>
-    <button data-action="open-post-link" disabled={linkBusy || closeRequested || !supportsDesktopAction('open_post_link') || connection === null || connection === 'offline'} onclick={() => openLink('post')}>{text.postLink}</button>
-    <button data-action="open-source-link" disabled={linkBusy || closeRequested || !supportsDesktopAction('open_post_link') || !post.sourceUrl || connection === null || connection === 'offline'} onclick={() => openLink('source')}>{text.sourceLink}</button>
+    <button data-action="toggle-favorite" aria-pressed={favorite === null ? undefined : favorite} disabled={favorite === null || favoriteBusy || closeRequested} onclick={toggleFavorite}><BusyLabel label={favorite ? text.removeLocalFavorite : text.localFavorite} busy={favoriteBusy || favoriteReading} message={favoriteBusy ? text.saving : text.loading} /></button>
+    <button data-action="open-post-link" disabled={linkBusy !== null || closeRequested || !supportsDesktopAction('open_post_link') || connection === null || connection === 'offline'} onclick={() => openLink('post')}><BusyLabel label={text.postLink} busy={linkBusy === 'post'} message={text.loading} /></button>
+    <button data-action="open-source-link" disabled={linkBusy !== null || closeRequested || !supportsDesktopAction('open_post_link') || !post.sourceUrl || connection === null || connection === 'offline'} onclick={() => openLink('source')}><BusyLabel label={text.sourceLink} busy={linkBusy === 'source'} message={text.loading} /></button>
 
-    <span role="status">{linkMessage}</span>
+    {#if linkMessage}<StatusTone kind={linkMessage === text.linkHandedOver ? 'success' : 'warning'} label={linkMessage} announce />{/if}
   </div>
   {#if previewPhase !== 'idle'}<div class="viewer-feedback" tabindex="-1" data-status="viewer-preview-feedback">
     {#if previewPhase === 'failed'}<p class="error" role="alert">{text.previewRetryFailed}</p><button data-action="retry-viewer-preview" disabled={closeRequested} onclick={retryPreview}>{text.retryPreview}</button>
-    {:else if previewPhase === 'retrying'}<p role="status" data-status="viewer-preview-loading">{text.previewRetrying}</p>
-    {:else}<p role="status" data-status="viewer-preview-restored">{text.previewRestored}</p>{/if}
+    {:else if previewPhase === 'retrying'}<span data-status="viewer-preview-loading"><StatusTone label={text.previewRetrying} announce /></span>
+    {:else}<span data-status="viewer-preview-restored"><StatusTone kind="success" label={text.previewRestored} announce /></span>{/if}
   </div>{/if}
   {#if favoriteError}<div class="viewer-feedback"><p role="alert" class="error">{favoriteError}</p><button data-action="retry-favorite-state" disabled={favoriteReading || favoriteBusy || closeRequested} onclick={retryFavorite}>{text.retryFavoriteRead}</button></div>{/if}
-  {#if closeRequested}<p role="status">{text.saving}</p>{/if}
-  {#if pendingIndex !== null}<p role="status" data-status="viewer-navigation-wait">{text.viewerNavigationWaiting} {pendingIndex + 1} / {posts.length}</p>{/if}
   {#if closeError}<p role="alert" class="error">{closeError}</p>{/if}
   {#if viewError}<p role="alert" class="error">{viewError}<button data-action="retry-view-history" disabled={viewBusy} onclick={() => recordView(post.previewToken)}>{text.retryViewRecord}</button></p>{/if}
+  {#if previousViewError}<p role="alert" class="error">{previousViewError}</p>{/if}
   </section>
   <div class="viewer-footer">
   <div class="viewer-tags" aria-label={text.tags}>
@@ -496,7 +513,7 @@
     {/each}
   </div>
   <div class="viewer-bottom">
-    <div><strong>{post.site} #{post.postId}{#if positionLabel} · {positionLabel}{/if}</strong><p class="notice" data-viewer-resolution>{highReady ? requestedVariant === 'original' ? text.originalViewShown : requestedVariant === 'jpeg' ? text.jpegViewShown : text.sampleViewShown : text.previewOnly}</p></div>
+    <div><strong>{post.site} #{post.postId}{#if positionLabel} · {positionLabel}{/if}</strong> <span class="visually-hidden" data-viewer-resolution>{highReady ? requestedVariant === 'original' ? text.originalViewShown : requestedVariant === 'jpeg' ? text.jpegViewShown : text.sampleViewShown : text.previewOnly}</span></div>
 
   </div>
   </div>

@@ -468,7 +468,7 @@ test('五页窗口预加载期间回看淘汰边界，不移除当前图',async(
 });
 
 function viewer() {
-  const state={index:1,posts:[post(1),post(2)],selected:post(2),pendingIndex:null,pendingWrites:0,
+  const state={index:1,posts:[post(1),post(2)],selected:post(2),pendingIndex:null,pendingWrites:0,favoriteBusy:false,lastNavigationAt:-Infinity,
     closeRequested:false,boundaryDirection:0,boundaryRevision:0,onindexchange:undefined,boundaryError:'',previewClosed:false,hasNextPage:true,hasPreviousPage:false,
     reset:()=>{},imageSize:{},text:{viewerNoNewImages:'empty'},
     dialog:{},Element:class {},HTMLElement:class {},
@@ -518,8 +518,29 @@ test('输入区域和其他弹窗不触发切图或评分，待写入时保留�
     view.navigate(key('a',{target}));view.navigate(key('s',{target}));
     assert.equal(s.index,1);assert.equal(s.rates,undefined);
   }
-  s.pendingWrites=1;view.move(1);assert.equal(s.pendingIndex,2);assert.equal(s.index,1);
+  s.pendingWrites=1;s.favoriteBusy=true;view.move(1);assert.equal(s.pendingIndex,2);assert.equal(s.index,1);
   view.remapIndex(3);assert.equal(s.pendingIndex,4);assert.equal(s.index,3);
+});
+
+test('慢历史写入不阻塞翻图，慢收藏写入最多保留一步目标',()=>{
+  const view=viewer(),s=view.state;
+  s.posts.push(post(3),post(4),post(5));
+  s.pendingWrites=1;
+  view.move(1);assert.equal(s.index,2);
+  s.favoriteBusy=true;
+  for(let i=0;i<20;i++)view.move(1);
+  assert.equal(s.index,2);assert.equal(s.pendingIndex,3);
+  view.move(-1);assert.equal(s.pendingIndex,1);
+});
+
+test('恢复后丢弃过期按键，长按限速而新按键即时响应',()=>{
+  const view=viewer(),s=view.state;
+  view.navigate(key('a',{timeStamp:performance.now()-1000}));assert.equal(s.index,1);
+  view.navigate(key('a',{timeStamp:performance.now()}));assert.equal(s.index,0);
+  view.navigate(key('d',{repeat:true,timeStamp:performance.now()}));assert.equal(s.index,0);
+  view.navigate(key('d',{timeStamp:performance.now()}));assert.equal(s.index,1);
+  s.lastNavigationAt=performance.now()-200;
+  view.navigate(key('a',{repeat:true,timeStamp:performance.now()}));assert.equal(s.index,0);
 });
 
 test('页尾还有一张时后台补足三张，补页期间保持页码、当前图和主网格位置', async () => {
