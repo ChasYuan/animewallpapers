@@ -1,5 +1,9 @@
 # 当前状态
 
+## 1.0.10 正式发行（2026-11-09）
+
+已发布 [v1.0.10](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.10)，发行提交 `d09b76877fdca6daf2cdb871c62f25b72d8d2631`。[发行 CI](https://github.com/ChasYuan/animewallpaper/actions/runs/42621815505) 全部成功，包含完整离线检查、Rust fmt／严格 Clippy／默认及全特性测试、1.0.9 升级回归和 AppImage 校验。9 个正式附件上传后逐项核对大小和摘要，再解除草稿状态。正式 AppImage 为 124,078,584 字节，SHA-256 `6e961093a1793ed45e2f42ce09c4373108306f38b1001b212c3c8c2a515c0250`。本轮通过 GitHub API 复核发布状态及附件元数据，未下载正式附件到本机；本地 `.tools/appimage-build/1.0.10-final/` 为不同构建身份，不能混用摘要。长时间偶发卡顿、普通 GUI、钱包及评分补交仍保留原未验边界。
+
 ## 翻图响应源码试用（2026-11-09）
 
 同日追加缩略图分级短文案：安全／可疑／露骨／未知，悬停和读屏保留完整分级。源码普通 Release 已更新为前端 `index-Dm6m42de.js`，worker 不变，269 项启动布局校验通过；本次类型检查和 7 项网格测试通过，未新增普通 GUI 验收。追加快照 `.tools/snapshots/2026-11-09-thumbnail-rating-short/`。下段保留追加前的身份与完整回归范围。

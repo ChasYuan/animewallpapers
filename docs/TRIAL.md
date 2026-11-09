@@ -1,3 +1,7 @@
+# 1.0.10 正式 AppImage（2026-11-09）
+
+从 [v1.0.10 发布页](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.10) 下载 AppImage 和 SHA256SUMS，运行 `sha256sum --ignore-missing -c SHA256SUMS` 核验。正常退出旧版并备份随包数据目录后，赋予执行权限并启动；无 FUSE 时追加 `--appimage-extract-and-run`。沿用 `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，schema 22 不变。回退时退出新版并运行原 1.0.9，必要时恢复备份。正式摘要见 [STATUS](../STATUS.md)；下方本地候选和源码身份仅为历史记录。
+
 # 翻图响应源码试用（2026-11-09）
 
 正常退出旧窗口并备份 `.tools/electron-d1/` 后，在仓库根目录运行 `bash scripts/run-electron-trial.sh`。这是 1.0.10 普通 Release，使用本机 Electron 43，前端 `index-Dm6m42de.js`；同日追加缩略图分级短文案“安全／可疑／露骨／未知”，悬停显示完整分级。本次没有更新 AppImage。
