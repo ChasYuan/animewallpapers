@@ -9,6 +9,8 @@
   import ViewHistory from './lib/ViewHistory.svelte';
   import TagSearch from './lib/TagSearch.svelte';
   import Icon from './lib/Icon.svelte';
+  import StatusTone from './lib/StatusTone.svelte';
+  import BusyLabel from './lib/BusyLabel.svelte';
   import AccountLogin from './lib/AccountLogin.svelte';
   import KonachanAccess from './lib/KonachanAccess.svelte';
   import Downloads from './lib/Downloads.svelte';
@@ -1019,7 +1021,11 @@
 {#snippet browsingTools()}
   <div class="header-tools">
     <nav class="browse-navigation" aria-label="浏览导航"><button data-action="navigate-back" title="Alt+←" disabled={!backStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('back')} aria-label={text.back}><Icon name="back" /></button><button data-action="navigate-forward" title="Alt+→" disabled={!forwardStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('forward')} aria-label={text.forward}><Icon name="forward" /></button>
-      <button data-action="refresh-list" aria-label={loading ? text.loading : sort === 'random' ? text.randomBatch : text.refresh} title={activeConnection && fallbackReason ? `${text.activeConnection}：${text[activeConnection]} · ${text.fallback}` : loading ? text.loading : sort === 'random' ? text.randomBatch : text.refresh} onclick={refreshList} disabled={bookmarksOpen || loading || !settingsReady || clearingPreviews || navigationBusy}><Icon name="refresh" /></button>
+      <button data-action={pendingList ? 'stop-list' : 'refresh-list'} data-ui-status={loading ? 'busy' : undefined}
+        aria-label={pendingList ? text.stopList : sort === 'random' ? text.randomBatch : text.refresh}
+        title={pendingList ? `${text.loading} · ${text.stopList}` : activeConnection && fallbackReason ? `${text.activeConnection}：${text[activeConnection]} · ${text.fallback}` : loading ? text.loading : sort === 'random' ? text.randomBatch : text.refresh}
+        onclick={pendingList ? stopList : refreshList} disabled={!pendingList && (bookmarksOpen || loading || !settingsReady || clearingPreviews || navigationBusy)}><Icon name="refresh" /></button>
+      <span class="visually-hidden" role="status">{loading ? text.loading : ''}</span>
     </nav>
     <TagSearch ontypes={rememberTagTypes} bind:this={tagSearch} bind:value={() => searchInput, value => searchDraft = value} {site} {mode} {connection} disabled={!settingsReady || navigationBusy || clearingPreviews || !siteCapability(site).browsing || !isDesktop()} onsearch={search} />
     <div class="header-actions">
@@ -1070,15 +1076,14 @@
         <button class="home-entry" class:active={!bookmarksOpen && browsingMode === 'popular'} aria-pressed={!bookmarksOpen && browsingMode === 'popular'} data-action="popular" disabled={!siteCapability(site).query.ranking || !isDesktop() || !settingsReady || clearingPreviews || navigationBusy} onclick={() => openDiscovery('popular')}><Icon name="popular" size={18} />{text.popular}</button>
         <button class="home-entry" class:active={!bookmarksOpen && browsingMode === 'latest'} aria-pressed={!bookmarksOpen && browsingMode === 'latest'} data-action="latest" disabled={!settingsReady || clearingPreviews || navigationBusy} onclick={() => openDiscovery('latest')}><Icon name="latest" size={18} />{text.newest}</button>
       {:else}
-        {#each profile.entries as entry}<span title={text.discoveryPending}><button class="home-entry" disabled>{entry}<small>{text.pending}</small></button></span>{/each}
+        {#each profile.entries as entry}<span title={text.discoveryPending}><button class="home-entry" disabled>{entry}</button></span>{/each}
       {/if}
       <button class="home-entry" class:active={bookmarksOpen} aria-pressed={bookmarksOpen} data-action="saved-tags" disabled={!isDesktop() || !settingsReady || loading || navigationBusy || clearingPreviews} onclick={openBookmarks}><Icon name="bookmark" size={18} />{text.savedSearches}</button>
     </div>
     <div class="browse-actions">
     {#if !bookmarksOpen}
     <button data-action="create-saved" title={searchDraftChanged ? text.bookmarkApplyFirst : text.bookmarkSaveHint} disabled={!isDesktop() || !settingsReady || !savedSearchesConfirmed || savedSearchesBusy || loading || navigationBusy || clearingPreviews || searchDraftChanged || !!error || savedSearches.length >= 20 || bookmarkAlreadySaved} onclick={saveCurrentBookmark}>☆ {bookmarkAlreadySaved ? text.tagBookmarked : text.saveCurrentSearch}</button>
-    {#if directSaveFeedback && savedNotice && !savedWriteError}<span class="bookmark-feedback" role="status">{text.bookmarkSaved}</span>{/if}
-    {#if pendingList}<button data-action="stop-list" onclick={stopList}>{text.stopList}</button>{/if}
+    {#if directSaveFeedback && savedNotice && !savedWriteError}<StatusTone kind="success" label={text.bookmarkSaved} />{/if}
     <div class="browse-refinements">
     <label>{text.contentRating}<select data-setting="rating" bind:value={rating} disabled={!settingsReady || savingRating || clearingPreviews} onchange={ratingChanged}>{#each ratingOptions as value}<option value={value}>{text[value]}</option>{/each}</select></label>
     {#if popular}
@@ -1136,7 +1141,7 @@
   {#if savedSearchesError || savedWriteError}<p role="alert" class="error" data-status="saved-error">{savedSearchesError || savedWriteError}</p>{#if savedSearchesReady && !savedSearchesConfirmed}<p class="notice" data-status="saved-stale">{text.savedStateStale}</p>{/if}{/if}
   {#if savedWriteError}<p class="notice" role="status" data-status="saved-write-error">{text.savedWriteUnconfirmed}</p>{/if}
   {#if !savedSearchesBusy && !savedSearchesConfirmed}<p class="notice" data-status="saved-unknown">{text.savedReadRequired}</p>{/if}
-  {#if savedSearchesBusy}<p role="status" data-status="saved-loading">{savedSearchesReading ? text.loading : text.saving}</p>{/if}
+  {#if savedSearchesBusy}<p role="status" data-status="saved-loading"><StatusTone label={savedSearchesReading ? text.loading : text.saving} /></p>{/if}
   </div>
   {#if savedDirtyCount}<p class="notice" role="status" data-status="saved-drafts">{savedDirtyCount} · {text.savedDraftHint}</p>{/if}
   </section>
@@ -1224,17 +1229,17 @@
   {/if}
   {#if querySaveError}<p role="alert" class="error">{querySaveError}</p>{/if}
   {#if settingsError}<p role="alert" class="error" data-status="rating-save-error">{settingsError}</p><button data-action="retry-save-rating" disabled={savingRating} onclick={() => { void saveRating(); }}>{text.settingsRetrySave}</button>{/if}
-  {#if settingsNotice}<p role="status" class="notice" data-status="rating-save-readback">{settingsNotice}</p>{/if}
+  {#if settingsNotice}<p role="status" class="notice" data-status="rating-save-readback"><StatusTone kind="info" label={settingsNotice} /></p>{/if}
   {#if cacheError}<p role="alert" class="error">{cacheError}</p>{/if}
-  {#if listStopped}<p class="notice" role="status" data-status="list-stopped" tabindex="-1">{text.listStopped}</p>{/if}
-  {#if loginNotice}<p class="notice" role="status">{loginNotice}</p>{/if}
+  {#if listStopped}<p class="notice" role="status" data-status="list-stopped" tabindex="-1"><StatusTone kind="paused" label={text.listStopped} /></p>{/if}
+  {#if loginNotice}<p class="notice" role="status"><StatusTone kind="info" label={loginNotice} /></p>{/if}
   {#if uploader}<section class="uploader-profile" aria-label={text.uploaderProfile}><h2 title={text.uploaderProfileLimited}>{uploader}</h2><p>{text.uploader}{uploaderProfile ? ` · ID ${uploaderProfile.id}` : ''}</p>{#if isElectron()}<p class="notice">{text.uploaderWebpagePending}</p>{/if}{#if uploaderError}<p class="error" role="alert">{uploaderError}</p><button onclick={readUploader}>{text.retry}</button>{/if}<h3>{text.uploaderPosts}</h3></section>{/if}
   <VirtualGrid bind:this={grid} {posts} {loading} resetKey={gridRevision} onnearend={loadNext} onnearstart={loadPrevious} onposition={gridPosition} showInfo={display.showInfo} density={display.density} onselect={(post) => { viewerOrigin = document.activeElement; selectedIndex = posts.indexOf(post); }} onpreviewready={gridPreviewReady} />
   {#if !loading && !error && duplicates > 0}<p class="notice" role="status" data-status="duplicates" tabindex="-1">{text.duplicates}：{duplicates} {text.count}{posts.length === 0 ? ` · ${text.duplicatePage}${canNext ? text.duplicateNext : ''}` : ''}</p>{/if}
   {#if !loading && !error && !listStopped && received === 0}<p data-status="empty-list" tabindex="-1">{sort === 'random' ? text.randomEmpty : text.empty}</p>{/if}
   {#if legacyPopular && !loading && !error && !listStopped}<p class="notice" data-status="popular-end">{text.popularEnd}</p>{/if}
   {#if !loading && !error && mode === 'live' && page === MAX_PAGE}<p class="notice">{text.pageLimit}</p>{/if}
-  <footer><span>第 {visiblePage} 页 · {pageWindow.length > 1 ? `已加载 ${pageWindow[0].page}–${pageWindow[pageWindow.length - 1].page} 页 · ` : ''}{posts.length} {text.count}{loading ? ` · ${text.loading}` : ''}</span>
+  <footer><span>第 {visiblePage} 页 · {pageWindow.length > 1 ? `${pageWindow[0].page}–${pageWindow[pageWindow.length - 1].page} 页 · ` : ''}{posts.length} {text.count}</span>
     <nav class="page-navigation" aria-label={text.pageNavigation}>
       <button data-action="previous-page" disabled={loading || clearingPreviews || navigationBusy || visiblePage <= 1} onclick={() => goToPage(visiblePage - 1)}>{text.previous}</button>
       {#each numberedPages as target}
@@ -1262,7 +1267,7 @@
   <label class="checkbox-label"><input data-setting="glass" type="checkbox" bind:checked={display.glass} disabled={!settingsReady || savingDisplay || !isDesktop()} onchange={displayChanged} />{text.glassEffects}</label>
   <p class="notice">{text.glassEffectsHint}</p>
   {#if displayError}<p role="alert" class="error" data-status="display-save-error">{displayError}</p><button data-action="retry-save-display" disabled={savingDisplay} onclick={() => { void displayChanged(); }}>{text.settingsRetrySave}</button>{/if}
-  {#if displayNotice}<p role="status" class="notice" data-status="display-save-readback">{displayNotice}</p>{/if}
+  {#if displayNotice}<p role="status" class="notice" data-status="display-save-readback"><StatusTone kind="info" label={displayNotice} /></p>{/if}
   </section><section class="settings-card">
   <h3>{text.imageCache}</h3>
   <p class="notice">{text.imageCacheHint}</p>
@@ -1270,15 +1275,15 @@
   <p class="notice">{text.themeHint}</p>
   <form use:guardFormComposition class="cache-limit-form" title={text.imageCacheHint} onsubmit={saveCacheLimit}>
     <label>{text.cacheLimit}<input data-setting="cache-limit" type="number" min="1" max="100" step="1" required bind:value={cacheLimit} disabled={!settingsReady || savingCacheLimit || clearingPreviews || !isDesktop()} /></label>
-    <button data-action="save-cache-limit" disabled={!settingsReady || savingCacheLimit || clearingPreviews || !isDesktop()}>{savingCacheLimit ? text.saving : text.saveSettings}</button>
+    <button data-action="save-cache-limit" disabled={!settingsReady || savingCacheLimit || clearingPreviews || !isDesktop()}><BusyLabel label={text.saveSettings} busy={savingCacheLimit} message={text.saving} /></button>
   </form>
   {#if isElectron() && supportsDesktopAction('get_preview_cache_status')}
-    <p class="notice" role="status" data-status="preview-cache-persistence">{cacheStatusBusy ? text.cacheChecking : cachePersistent === true ? text.cachePersistent : cachePersistent === false ? text.cacheMemoryOnly : text.cacheStatusUnknown}</p>
+    <p class="notice" role="status" data-status="preview-cache-persistence"><StatusTone kind={cacheStatusBusy ? 'busy' : cachePersistent === true ? 'success' : cachePersistent === false ? 'info' : 'warning'} label={cacheStatusBusy ? text.cacheChecking : cachePersistent === true ? text.cachePersistent : cachePersistent === false ? text.cacheMemoryOnly : text.cacheStatusUnknown} /></p>
     <button data-action="refresh-cache-status" onclick={() => { void readCacheStatus(); }} disabled={cacheStatusBusy || clearingPreviews || savingCacheLimit}>{text.refresh}</button>
   {/if}
   {#if cacheLimitError}<p class="error" role="alert">{cacheLimitError}</p>{/if}
-  {#if cacheLimitNotice}<p class="notice" role="status">{cacheLimitNotice}</p>{/if}
-  <button title={text.themeHint} data-action="clear-previews" onclick={clearPreviews} disabled={loading || navigationBusy || !settingsReady || clearingPreviews || savingCacheLimit || !isDesktop()}>{clearingPreviews ? text.clearingPreviews : text.clearPreviews}</button>
+  {#if cacheLimitNotice}<p class="notice" role="status"><StatusTone kind="info" label={cacheLimitNotice} /></p>{/if}
+  <button title={clearingPreviews ? text.clearingPreviews : text.themeHint} data-action="clear-previews" onclick={clearPreviews} disabled={loading || navigationBusy || !settingsReady || clearingPreviews || savingCacheLimit || !isDesktop()}><BusyLabel label={text.clearPreviews} busy={clearingPreviews} message={text.clearingPreviews} /></button>
   {#if cacheError}<p class="error">{cacheError}</p>{/if}
   </section>
   <section class="settings-card">
@@ -1308,7 +1313,7 @@
   <details class="help-section"><summary>{text.helpAvailableScope}</summary><p class="notice">{text.desktopHelpLimit}</p></details>
   <details class="help-section" data-help="privacy"><summary>{text.privacyTitle}</summary><p>{text.privacyLocal}</p><p>{text.privacyNetwork}</p><p>{text.desktopPrivacyAccount}</p><p class="notice">{text.privacySharing}</p></details>
   <details class="help-section" data-help="recovery"><summary>{text.upgradeRecoveryTitle}</summary><p>{text.upgradeBackup}</p><p>{text.upgradeRestore}</p><p class="notice">{text.upgradeExternalFiles}</p></details>
-  {#if buildIdentityBusy}<p class="notice" role="status" data-status="build-identity-loading">{text.buildIdentityLoading}</p>{/if}
+  {#if buildIdentityBusy}<p class="notice" role="status" data-status="build-identity-loading"><StatusTone label={text.buildIdentityLoading} /></p>{/if}
   {#if buildIdentityError}<p class="error" role="alert" data-status="build-identity-error">{buildIdentityError}</p><button data-action="retry-build-identity" disabled={buildIdentityBusy} onclick={readBuildIdentity}>{text.retryBuildIdentity}</button>{/if}
   {#if buildIdentity}
     <details class="program-identity" data-running-build={buildIdentity.sha256}>

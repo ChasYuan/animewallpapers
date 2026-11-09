@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StatusTone from './StatusTone.svelte';
   import { onMount, onDestroy } from 'svelte';
   import { invoke } from './desktop';
   import type { RecoveryProfile, RecoverySelectionReview, RecoverySelectionStatus } from './contracts';
@@ -100,8 +101,8 @@
       <button data-action="cancel-recovery-selection" disabled={busy||disabled} onclick={()=>{void cancel();}}>{text.selectionCancel}</button>
     </div>{/if}
     {/if}
-    {#if busy}<p role="status">{text.snapshotWorking}</p>{/if}
-    {#if message}<p role="status" data-status="selection-result">{message}</p>{/if}
+    {#if busy}<p role="status"><StatusTone label={text.snapshotWorking} /></p>{/if}
+    {#if message}<p role="status" data-status="selection-result"><StatusTone kind="info" label={message} /></p>{/if}
   </section>
 {/if}
 {#if error}<p role="alert" class="error" data-status="selection-error">{error}</p>{/if}

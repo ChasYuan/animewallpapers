@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StatusTone from './StatusTone.svelte';
   import { onDestroy, tick, untrack } from 'svelte';
   import { siteCapability } from './capabilities.svelte.ts';
   import { invoke } from './desktop';
@@ -111,8 +112,8 @@
   </form>
   {#if completion.items.length || completion.busy || completion.failed || completion.connection}
     <div bind:this={popup} class="tag-popup" data-tag-completion data-tag-connection={completion.connection ?? undefined}>
-      {#if completion.busy}<p role="status">{text.tagCompleting}</p>{/if}
-      {#if completion.failed}<p role="status">{completion.errorMessage ? `${completion.errorMessage} · ` : ''}{text.tagCompletionFailed}</p>{/if}
+      {#if completion.busy}<p role="status"><StatusTone label={text.tagCompleting} /></p>{/if}
+      {#if completion.failed}<p role="status"><StatusTone kind="warning" label={completion.errorMessage ? `${completion.errorMessage} · ${text.tagCompletionFailed}` : text.tagCompletionFailed} /></p>{/if}
       <div id="tag-options" role="listbox" aria-label={text.tagCandidates} title={mode === 'offline' ? text.tagOfflineHint : text.tagCompletionHint}>
         {#each completion.items as item, index (item.name)}
           <button type="button" class="tag-colored" data-tag-type={tagKind(item.tagType)} id={`tag-option-${index}`} role="option" aria-selected={active === index} tabindex="-1" data-tag-candidate={item.name}

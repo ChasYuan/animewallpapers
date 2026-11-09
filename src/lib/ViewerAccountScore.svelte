@@ -271,10 +271,10 @@
       {/each}
     </div>
     <div class="score-actions">
-      <button class="rating-sync" data-action={busy ? 'cancel-viewer-account-score' : 'read-viewer-account-score'}
+      <button class="rating-sync" data-ui-status={busy ? 'busy' : undefined} data-action={busy ? 'cancel-viewer-account-score' : 'read-viewer-account-score'}
         aria-label={syncLabel} aria-describedby="viewer-score-status" title={syncHint}
         disabled={busy ? stopping : accountBusy || disabled || !siteCapability(site).accountRead} onclick={() => busy ? cancel() : read(true)}>
-        {#if busy}<span class="sync-progress" aria-hidden="true"></span>{:else}<Icon name="refresh" size={18} />{/if}
+        <Icon name="refresh" size={18} />
       </button>
       <button class="rating-clear" aria-label={text.viewerScoreClear} title={text.viewerScoreClear}
         disabled={!canWrite || busy || accountBusy || disabled || reviewWrite || result?.observation.score === 0} onclick={() => rate(0)}><Icon name="close" size={18} /></button>
@@ -317,11 +317,4 @@
   .stars button.filled :global(svg) { fill: currentColor; }
   .score-actions .rating-sync { color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
   .stars button:hover:not(:disabled), .score-actions button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 14%, transparent); }
-  .sync-progress { position: relative; width: 6px; height: 6px; border-radius: 1px; background: currentColor; }
-  .sync-progress::before {
-    content: ''; position: absolute; inset: -6px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%;
-    animation: rating-progress 900ms linear infinite;
-  }
-  @keyframes rating-progress { to { transform: rotate(1turn); } }
-  @media (prefers-reduced-motion: reduce) { .sync-progress::before { animation: none; } }
 </style>

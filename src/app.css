@@ -172,11 +172,12 @@ h2 { margin: 0; font-size: 20px; font-weight: 500; }
 .viewer-more summary { cursor: pointer; color: var(--muted); }
 .viewer-variants { margin: 8px 12px 12px; border: 1px solid var(--border); background: var(--surface); }
 .viewer-download-options { display: grid; gap: 4px; margin: 4px 0; }
-.viewer-variants h3 { margin: 0 0 4px; font-size: inherit; }
+.viewer-download-heading { display: flex; align-items: center; justify-content: space-between; min-height: 26px; }
+.viewer-variants h3 { margin: 0; font-size: inherit; }
 .viewer-download-options button { display: grid; gap: 2px; min-width: 0; text-align: start; }
 .viewer-download-options small { font-weight: 400; }
 .viewer-download-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.viewer-download-feedback:has(> span:not(:empty)) { margin-top: 8px; }
+.viewer-download-feedback button { display: grid; place-items: center; width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%; }
 .saved-shortcuts button.home-shortcut { border-color: var(--accent); background: var(--hover); }
 .viewer-variants p { margin: 6px 0; }
 .variant-availability { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 10px 0; }
@@ -439,7 +440,37 @@ progress { accent-color: var(--accent); max-width: 100%; }
 .cache-limit-form input { width: 100%; }
 .cache-limit-form button { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .settings-panel .checkbox-label { display: flex; gap: 8px; align-items: center; }
-.bookmark-feedback { color: var(--muted); font-size: 12px; }
+.status-tone {
+  --status-color: var(--muted);
+  display: inline-block;
+  inline-size: 26px;
+  block-size: 4px;
+  flex: none;
+  border-radius: 999px;
+  vertical-align: middle;
+  background-color: color-mix(in srgb, var(--status-color) 48%, transparent);
+}
+.status-tone.stretch { inline-size: auto; min-inline-size: 36px; flex: 1; }
+.status-tone[data-ui-status="success"] { --status-color: light-dark(#2e7854, #a0d6b9); }
+.status-tone[data-ui-status="warning"] { --status-color: var(--error); }
+.status-tone[data-ui-status="paused"] { --status-color: light-dark(#7d632c, #c4aa72); }
+.status-tone:is([data-ui-status="busy"], [data-ui-status="transfer"]) { --status-color: var(--accent); }
+.status-tone[data-ui-status="busy"] { animation: status-line-breathe 2.8s ease-in-out infinite alternate; }
+button[data-ui-status="busy"], button:has(> .busy-label[data-ui-status="busy"]) {
+  box-shadow: inset 0 0 0 48px color-mix(in srgb, var(--accent) 15%, transparent), var(--status-base-shadow, 0 0 transparent);
+  animation: status-control-breathe 2.8s ease-in-out infinite alternate;
+}
+@keyframes status-control-breathe {
+  from { box-shadow: inset 0 0 0 48px color-mix(in srgb, var(--accent) 8%, transparent), var(--status-base-shadow, 0 0 transparent); }
+  to { box-shadow: inset 0 0 0 48px color-mix(in srgb, var(--accent) 24%, transparent), var(--status-base-shadow, 0 0 transparent); }
+}
+@keyframes status-line-breathe {
+  from { background-color: color-mix(in srgb, var(--status-color) 28%, transparent); }
+  to { background-color: color-mix(in srgb, var(--status-color) 66%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .status-tone[data-ui-status="busy"], button[data-ui-status="busy"], button:has(> .busy-label[data-ui-status="busy"]) { animation: none; }
+}
 .browse-heading .home-entries > label { display: flex; align-items: center; gap: 6px; }
 .browse-filter-popover .advanced-filters { padding: 0; border: 0; }
 .help-panel p { overflow-wrap: anywhere; }
@@ -559,7 +590,7 @@ footer { border-color: color-mix(in srgb, var(--border) 65%, transparent); }
 .viewer-top { border-bottom: 1px solid var(--border); }
 .viewer-details { background: var(--surface); }
 .viewer-variants { border-radius: var(--radius-lg); }
-.image-previous, .image-next { background: var(--viewer-control-bg); border: 1px solid #ffffff40; color: #fff; backdrop-filter: var(--glass-filter); box-shadow: 0 4px 16px #0003; }
+.image-previous, .image-next { --status-base-shadow: 0 4px 16px #0003; background: var(--viewer-control-bg); border: 1px solid #ffffff40; color: #fff; backdrop-filter: var(--glass-filter); box-shadow: var(--status-base-shadow); }
 .viewer-tag-tile { min-height: 52px; }
 .viewer-controls { border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent); }
 .viewer-controls button { border-radius: 999px; }

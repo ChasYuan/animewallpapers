@@ -215,12 +215,12 @@
         {@const index = window.start + localIndex}
         {@const column = index % columns}
         <div id={`grid-cell-${post.previewToken}`} class="post-card" role="gridcell" aria-colindex={column + 1} style:height={`${geometry.height}px`} data-post-id={post.postId} data-sample-download={post.imageVariants.some(variant=>variant.kind==='sample' && variant.downloadAvailable===true)} data-jpeg-download={post.imageVariants.some(variant=>variant.kind==='jpeg' && variant.downloadAvailable===true)} data-original-download={post.imageVariants.some(variant=>variant.kind==='original' && variant.downloadAvailable===true)} data-original-bytes={post.imageVariants.find(variant=>variant.kind==='original')?.sizeBytes ?? ''} data-original-format={post.imageVariants.find(variant=>variant.kind==='original')?.format ?? ''}>
-          <button class="preview" disabled={loading} data-grid-index={index} tabindex={index === tabIndex ? 0 : -1} onfocus={() => { activeIndex = index; }} aria-label={`${text.imageView}：${post.site} #${post.postId}，${post.width} × ${post.height}`} onclick={() => onselect(post)}>
+          <button class="preview" disabled={loading} data-grid-index={index} tabindex={index === tabIndex ? 0 : -1} onfocus={() => { activeIndex = index; }} title={`${text.contentRating}：${text[post.contentRating]}`} aria-label={`${text.imageView}：${post.site} #${post.postId}，${post.width} × ${post.height}，${text.contentRating}：${text[post.contentRating]}`} onclick={() => onselect(post)}>
             <Preview token={post.previewToken} alt={`${post.site} #${post.postId}`}
               onready={onpreviewready ? (size, token) => onpreviewready?.(post, size, token) : undefined}
               priority={index >= window.visibleStart && index < window.visibleEnd ? 'visible' : 'prefetch'} />
           </button>
-          {#if showInfo}<div class="info"><strong>{post.width} × {post.height}</strong><span title={post.uploader}>{text.uploader}：{post.uploader || text.unknown}</span><span class="secondary-info">#{post.postId} · {text[post.contentRating]} · {text.score} {post.aggregateScore}</span></div>{/if}
+          {#if showInfo}<div class="info"><strong>{post.width} × {post.height}</strong><span title={post.uploader}>{text.uploader}：{post.uploader || text.unknown}</span><span class="secondary-info">#{post.postId} · {text.thumbnailRating[post.contentRating]} · {text.score} {post.aggregateScore}</span></div>{/if}
         </div>
         {/each}
     </div>

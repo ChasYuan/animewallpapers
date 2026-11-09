@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StatusTone from './StatusTone.svelte';
   import { onMount, onDestroy, untrack, tick } from 'svelte';
   import { invoke } from './desktop';
   import type { ViewEntry, ViewPage, Rating, Site, LocalInteger } from './contracts';
@@ -101,10 +102,10 @@
   {#if error}<p role="alert" tabindex="-1" class="error" data-status="view-history-error">{error}</p>{/if}
   {#if clearError}<p role="alert" tabindex="-1" class="error" data-status="view-history-clear-error">{clearError}</p>{/if}
   {#if clearUnknown}<p class="notice" data-status="view-history-clear-unknown">{text.historyClearReadRequired}</p>{/if}
-  {#if notice}<p role="status" tabindex="-1" data-status={clearError ? 'view-history-clear-unconfirmed' : 'view-history-cleared'}>{notice}</p>{/if}
+  {#if notice}<p role="status" tabindex="-1" data-status={clearError ? 'view-history-clear-unconfirmed' : 'view-history-cleared'}><StatusTone kind={clearError ? 'warning' : 'success'} label={notice} /></p>{/if}
   {#if error && ready}<p class="notice" data-status="view-history-stale">{text.historyListStale}</p>{/if}
   {#if opened}{#key `${opened.site}-${opened.postId}`}<SavedPostViewer {onuploader} selected={opened} {mode} {connection} {onsearch} onclose={finishViewer} />{/key}{/if}
-  {#if busy}<p role="status" data-status="view-history-loading">{text.loading}</p>{:else if ready && !error && items.length === 0}<p tabindex="-1" data-status="view-history-empty">{text.noViewHistory}</p>{/if}
+  {#if busy}<p role="status" data-status="view-history-loading"><StatusTone label={text.loading} /></p>{:else if ready && !error && items.length === 0}<p tabindex="-1" data-status="view-history-empty">{text.noViewHistory}</p>{/if}
   <ol class="favorites-list" aria-busy={busy}>
     {#each items as item (item.id)}<li data-view-history-id={item.id} data-view-post-id={item.post.postId}>
       <div><strong>{item.post.site} #{item.post.postId}</strong><p>{item.post.width} × {item.post.height} · {text[item.post.contentRating]} · {text.score} {item.post.aggregateScore}</p><p>{text.uploader}：{item.post.uploader}</p><p>{text.tags}：{item.post.tags.join(' · ') || text.noTags}</p></div>

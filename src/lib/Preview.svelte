@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StatusTone from './StatusTone.svelte';
   import { onMount } from 'svelte';
   import { convertFileSrc, invoke, isDesktop } from './desktop';
   import { text } from './text';
@@ -80,6 +81,6 @@
   });
 </script>
 
-{#if failure}<span class="failure" data-preview-error={failure}>{failureText}</span>
+{#if failure}<span class="failure" data-preview-error={failure}><StatusTone kind="warning" label={failureText} /></span>
 {:else}<img bind:this={image} {alt} data-priority={priority} data-decoded={decoded} data-quality={viewerVariant ?? (sample ? 'sample' : 'preview')}
   decoding="async" style:opacity={decoded ? 1 : 0} />{/if}

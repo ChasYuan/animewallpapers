@@ -1,3 +1,21 @@
+# 翻图响应源码试用（2026-11-09）
+
+正常退出旧窗口并备份 `.tools/electron-d1/` 后，在仓库根目录运行 `bash scripts/run-electron-trial.sh`。这是 1.0.10 普通 Release，使用本机 Electron 43，前端 `index-Dm6m42de.js`；同日追加缩略图分级短文案“安全／可疑／露骨／未知”，悬停显示完整分级。本次没有更新 AppImage。
+
+核对 A/D、方向键长按、快速反向、跨页与恢复后的连续跳图。历史慢写入不阻塞切图，最多四个在途；满额或失败会显示提示，当前图可重试保存。收藏写入只保留一步翻图目标，关闭详情仍等待已发出的写入完成。偶发长时间卡死尚未实机复现，不能保证其所有原因已消除。
+
+源码数据沿用 `.tools/electron-d1/data/`，配置为 `.tools/electron-d1/profile/`，不会导入 AppImage 的日常数据。回退时正常退出，再运行下方原颜色呼吸 AppImage，使用其原有独立数据目录；不要将源码试用结果误认为日常库／钱包已验收。
+
+# 1.0.10 颜色呼吸 AppImage 试用（2026-11-08）
+
+正常退出旧窗口后，在仓库根目录运行 `./.tools/appimage-build/1.0.10-status-tone-trial/animewallpapers-1.0.10-x86_64.AppImage`。无 FUSE 时追加 `--appimage-extract-and-run`。主界面刷新、详情切换高清和跨页时可核对背景色呼吸动效。
+
+此包沿用原 AppImage 数据目录 `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`。回退时先退出试用包，再运行原 `./releases/1.0.10/animewallpapers-1.0.10-x86_64.AppImage`。
+
+# 界面状态呼吸动效源码试用（2026-11-08）
+
+退出其他窗口后，在仓库根目录运行 `bash scripts/run-electron-trial.sh`。源码试用沿用 `.tools/electron-d1/data/` 和 `.tools/electron-d1/profile/`。主界面点刷新，或在详情切换高清画质、跨页，核对原控件的背景色变化。下载面板可核对状态色带和已知进度。构建身份见[当前状态](../STATUS.md#界面状态呼吸动效源码试用2026-11-08)。
+
 # 1.0.10 本地 AppImage（2026-11-08）
 
 退出旧窗口后，在仓库根目录运行 `./releases/1.0.10/animewallpapers-1.0.10-x86_64.AppImage`。无 FUSE 时追加 `--appimage-extract-and-run`。数据位置及回退见[打包说明](releases/appimage-1.0.10.md)。

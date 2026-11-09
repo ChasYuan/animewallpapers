@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StatusTone from './StatusTone.svelte';
   import { onMount, onDestroy, tick } from 'svelte';
   import { invoke } from './desktop';
   import ImageViewer from './ImageViewer.svelte';
@@ -49,7 +50,7 @@
 {#if result}<ImageViewer {onuploader} posts={[result.post]} initialIndex={0} canSearch={siteCapability(result.post.site).query.maxTags > 0} connection={result.connection} fallbackReason={result.fallbackReason} {onaccountchange} onsearch={(tag) => onsearch(selected.site, tag)} onclose={() => onclose(true)} />
 {:else}<section bind:this={requestPanel} class="favorite-batch-review" aria-label={text.reopenPost} data-saved-post-request>
   <p>{selected.site} #{selected.postId}</p>
-  {#if busy}<p role="status">{text.reopeningPost}</p>{/if}
+  {#if busy}<p role="status"><StatusTone label={text.reopeningPost} /></p>{/if}
   {#if error}<p role="alert" tabindex="-1" class="error" data-status="saved-post-error">{error}</p><button data-action="retry-reopen" disabled={busy} onclick={open}>{text.retryReopen}</button>{/if}
   <button data-action="cancel-reopen" onclick={() => onclose(false)}>{text.cancel}</button>
 </section>{/if}
