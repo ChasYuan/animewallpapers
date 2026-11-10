@@ -1,3 +1,15 @@
+# 1.0.11 正式 AppImage（2026-11-10）
+
+本地正式附件位于 `releases/1.0.11/`，也可从 [v1.0.11](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.11) 下载。先正常退出旧版并备份数据，再运行：
+
+```bash
+cd /home/user/Projects/animewallpaper/releases/1.0.11
+sha256sum --ignore-missing -c SHA256SUMS
+./animewallpapers-1.0.11-x86_64.AppImage
+```
+
+无FUSE时追加 `--appimage-extract-and-run`。随包Electron43.8.6，程序显示1.0.11，schema22。数据沿用 `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，源码试用 `.tools/electron-d1/` 数据独立。回退时退出新版后运行保留的1.0.10，必要时恢复备份。S／↓会提交源站三星评分。完整身份和未验边界见[STATUS](../STATUS.md)。
+
 # 1.0.11 UI 升级源码试用（2026-11-09）
 
 最新源码试用已包含右栏25%及布局细化：标准图库横向卡片和单行信息、详情顶部分组、设置右侧开关与缓存状态横排、下载目录默认展开。保持原启动命令，关闭旧窗口后重新启动。

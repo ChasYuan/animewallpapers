@@ -1,0 +1,87 @@
+{
+  "version": "1.0.11",
+  "date": "2026-11-10",
+  "release": "https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.11",
+  "source": {
+    "remote": "4db3c55e2ea09418949977622cc8988ab30cc80a",
+    "local": "ffb3c1a",
+    "tree": "5eea1b6b905d08259f8ff56435ed0eb6f57f6eda"
+  },
+  "runs": {
+    "main": 42830872369,
+    "branch": 42830858161,
+    "publish": 42830872290,
+    "first_failed_publish": 42829157738
+  },
+  "asset_count": 9,
+  "assets": [
+    {
+      "name": "animewallpapers-1.0.11-x86_64.AppImage",
+      "size": 124402168,
+      "digest": "sha256:49e1e0415ec8f1e80822d1382e1db53128ccf688e1ad19a2ecb19c2f0c23f970"
+    },
+    {
+      "name": "appimage-runtime-sources-1.0.11.tar.gz",
+      "size": 10877434,
+      "digest": "sha256:d2a0e52f3fac136c9a45d74c42f93f15ea3f1898f562d6194b346fc17e750521"
+    },
+    {
+      "name": "APPLICATION_LICENSE.md",
+      "size": 1604,
+      "digest": "sha256:adf8e020c3c95994333d917488fa9a2328343f2a47feec3bad10a41f50bb69e8"
+    },
+    {
+      "name": "manifest.json",
+      "size": 30129,
+      "digest": "sha256:fc5cb234869b3f1804a843fedc90264395a8886fc56368cc3cecfcf3b468ce48"
+    },
+    {
+      "name": "native-requirements.txt",
+      "size": 8178,
+      "digest": "sha256:d6b992f32308015639aeb08e6adfd9972c6f42397d8c4737289ae536917ee06b"
+    },
+    {
+      "name": "PRIVACY.md",
+      "size": 15581,
+      "digest": "sha256:490ceac886444a81b2cf2faa7e05866dbec0212e6299d4b8658b9a8896d2678d"
+    },
+    {
+      "name": "README.md",
+      "size": 2020,
+      "digest": "sha256:9b05a5ae1ead45ae7cee356efc09151d09871fd194ba3505749803f6b88fcb44"
+    },
+    {
+      "name": "SHA256SUMS",
+      "size": 708,
+      "digest": "sha256:20be628ccef6fb1db07f314528d2e1662f84f4db6a5b649534f31aeb26aa50d5"
+    },
+    {
+      "name": "UPGRADE_RECOVERY.md",
+      "size": 3897,
+      "digest": "sha256:ee0af8edce1c1be4532233dade8965354ba2b2207a0f5644408d4d613d77e123"
+    }
+  ],
+  "validation": {
+    "ci": "All checks passed, including full Rust suites, previous-release upgrade, AppImage packaging and asset digests.",
+    "gui": "Not newly verified",
+    "wallet": "Not newly verified",
+    "real_vote": "Not newly verified"
+  },
+  "artifact_zip_sha256": "f338983d55545888b1cb53758007dae6025b8c58a5cbfe057ddf5f15b4d9aa40",
+  "local_verification": {
+    "release_assets": 9,
+    "payload_files": 155,
+    "layout_files": 27,
+    "source_inputs": 264,
+    "source_inputs_match": true,
+    "actual_worker_identity": true
+  },
+  "packaged_worker": {
+    "sha256": "06cb6a5556471f741999f3af2aaeee28cde2173e3757c7d2a8cb2b915200a45f",
+    "bytes": 16742464
+  },
+  "build_manifest": {
+    "source_worktree_dirty": true,
+    "licenses_regenerated_in_ci": true
+  }
+}
