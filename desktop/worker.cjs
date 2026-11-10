@@ -76,6 +76,7 @@ class Frames extends EventEmitter {
 class Worker extends EventEmitter {
   next = 0;
   pending = new Map();
+  previewReleases = new Map();
   closed = false;
   stopping = null;
   webRequests = new Set();
@@ -113,6 +114,7 @@ class Worker extends EventEmitter {
       clearTimeout(task.timer);
       if (header.error) task.reject(header.error);
       else task.resolve({ result: header.result, body });
+      this.drainPreviewReleases();
     });
     this.child.stdout.on('data', chunk => { try { frames.push(chunk); } catch (error) { this.fail(error); } finally {chunk.fill(0);} });
     // Rust 只输出固定分类；不把进程环境或业务正文写入桌面日志。
@@ -128,6 +130,8 @@ class Worker extends EventEmitter {
     if (!wasClosed) this.webpages?.close();
     for (const task of this.pending.values()) { clearTimeout(task.timer); task.reject(error); }
     this.pending.clear();
+    for (const task of this.previewReleases.values()) task.reject(error);
+    this.previewReleases.clear();
     this.webRequests.clear();
     this.jpegRequests.clear();
   }
@@ -137,6 +141,29 @@ class Worker extends EventEmitter {
   }
   request(command, args) {
     if (this.closed || !INTERNAL.has(command)) return Promise.reject(new Error('unsupported_command'));
+    if (command === 'release_preview') {
+      const resource = args?.resource;
+      if (typeof resource !== 'string' || !/^[a-zA-Z0-9~-]{1,160}$/.test(resource))
+        return Promise.reject(new Error('invalid_preview_resource'));
+      const existing = this.previewReleases.get(resource);
+      if (existing) return existing.promise;
+      // 与 Rust 的租约上限一致。合并重复释放，等待已发送命令归还槽位。
+      if (this.previewReleases.size >= 256)
+        return Promise.reject({ code: 'busy', message: '预览释放队列已满' });
+      const task = Promise.withResolvers();
+      this.previewReleases.set(resource, task);
+      this.drainPreviewReleases();
+      return task.promise;
+    }
+    return this.sendRequest(command, args);
+  }
+  drainPreviewReleases() {
+    if (this.closed || this.pending.size >= 16 || !this.previewReleases.size) return;
+    const [resource, task] = this.previewReleases.entries().next().value;
+    this.previewReleases.delete(resource);
+    this.sendRequest('release_preview', { resource }).then(task.resolve, task.reject);
+  }
+  sendRequest(command, args) {
     // 为取消／释放保留容量，不让图片读取占满控制请求。
     if (this.pending.size >= (command.startsWith('cancel_') || command.startsWith('close_') || command.startsWith('release_') ? 16 : 12))
       return Promise.reject({ code: 'busy', message: '桌面请求繁忙，请稍后重试' });

@@ -765,8 +765,18 @@ impl Resources {
     ) -> Result<(), AppError> {
         let resource = self.acquire_preview(token)?;
         let result = self.read_with(&resource, |_| async move { Ok(body) }).await;
+        if let Some(cache) = self.disk_cache() {
+            // 夹具可用于模拟重启后的磁盘命中，释放前等待写队列完成。
+            let _ = cache.check().await;
+        }
         self.release_preview(&resource);
         result.map(|_| ())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn stop_disk_cache_fixture(&self) {
+        let cache = self.disk.lock().unwrap().take().unwrap();
+        Arc::try_unwrap(cache).ok().unwrap().stop();
     }
 
     // 测量专用：稳定URI仍须有同一代次、同一离线正文的活动租约，不允许远端资源。
@@ -911,7 +921,7 @@ impl Resources {
                                 generation: self.generation.subscribe(), expected: entry.generation,
                                 active: lease.active.subscribe(),
                             };
-                            let _ = disk.put(disk_key, body.clone(), validity).await;
+                            disk.enqueue_write(disk_key, &body, validity);
                         }
                         body
                     },
@@ -953,7 +963,7 @@ impl Resources {
                                 active: lease.active.subscribe(),
                             };
                             // 缓存失败不把已验证预览变成加载错误，阻塞工作仍由单线程限额。
-                            let _ = disk.put(url.to_string(), body.clone(), validity).await;
+                            disk.enqueue_write(url.to_string(), &body, validity);
                         }
                         body
                     }
@@ -1233,6 +1243,8 @@ mod tests {
             .0,
             body
         );
+        // 确认排队的写入已处理，再撤销许可并重开缓存。
+        r.disk_cache().unwrap().check().await.unwrap();
         r.release_preview(&lease);
         r.begin(2).unwrap();
         assert!(
@@ -1240,6 +1252,7 @@ mod tests {
                 .await
                 .is_err()
         );
+        r.stop_disk_cache_fixture();
         drop(r);
         let reopened = Resources::new().unwrap();
         reopened.enable_disk_cache(directory.0.clone(), 5).unwrap();
@@ -2077,11 +2090,6 @@ mod tests {
         );
     }
 
-    fn stop_disk(r: &Resources) {
-        let cache = r.disk.lock().unwrap().take().unwrap();
-        Arc::try_unwrap(cache).ok().unwrap().stop();
-    }
-
     #[tokio::test]
     async fn disk_body_is_reused_after_resource_restart_without_network_access() {
         let directory = disk::TestDirectory::new();
@@ -2109,7 +2117,7 @@ mod tests {
             (stats.memory_hits, stats.disk_hits, stats.network_attempts),
             (1, 0, 1)
         );
-        stop_disk(&r);
+        r.stop_disk_cache_fixture();
         let fresh = Resources::new().unwrap();
         fresh.enable_disk_cache(directory.0.clone(), 5).unwrap();
         fresh.begin(1).unwrap();
@@ -2137,7 +2145,7 @@ mod tests {
             (0, 1, 0, 0)
         );
         drop(held);
-        stop_disk(&fresh);
+        fresh.stop_disk_cache_fixture();
     }
 
     #[tokio::test]
@@ -2186,7 +2194,7 @@ mod tests {
             std::fs::read(directory.0.join("previews-v1")).unwrap(),
             b"keep"
         );
-        stop_disk(&r);
+        r.stop_disk_cache_fixture();
     }
 
     #[tokio::test]
@@ -2237,6 +2245,6 @@ mod tests {
         );
         assert_eq!(r.slots.available_permits(), 32);
         assert_eq!(r.network.available_permits(), 4);
-        stop_disk(&r);
+        r.stop_disk_cache_fixture();
     }
 }

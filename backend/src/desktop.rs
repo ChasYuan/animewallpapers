@@ -1691,6 +1691,11 @@ impl Worker {
                 };
                 let read = self.resources.read(&resource).await;
                 let mut streams = self.streams.lock().map_err(|_| AppError::contract())?;
+                // 释放可能发生在读取结束和登记流之间。
+                if !self.resources.lease_active(&resource) {
+                    streams.entries.remove(&id);
+                    return Err(read.err().unwrap_or_else(AppError::cancelled));
+                }
                 match read {
                     Ok((body, mime)) if body.len() <= crate::core::image_policy::ORIGINAL_BYTES => {
                         let size = body.len();
@@ -1995,6 +2000,14 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             operation["args"] = args;
         }
         let command: Command = serde_json::from_value(operation)?;
+        // 释放只更新内存中的租约与流，业务槽位用满也必须执行。
+        if matches!(command, Command::Release { .. }) {
+            reply(
+                request.id,
+                crate::runtime::block_on(worker.dispatch(command)),
+            )?;
+            continue;
+        }
         let permit = match slots.clone().try_acquire_owned() {
             Ok(permit) => permit,
             Err(_) => {

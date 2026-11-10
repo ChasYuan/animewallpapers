@@ -2,12 +2,13 @@ import type { SearchSpec } from './contracts';
 import { text } from './text.ts';
 
 /** 浏览入口表示默认列表；带条件或自选排序的查询独立标为搜索结果。 */
-export function browseMode(spec: SearchSpec): 'popular' | 'latest' | 'search' {
+export function browseMode(spec: SearchSpec): 'popular' | 'latest' | 'random' | 'search' {
   if (spec.tags?.length || spec.excludedTags?.length || spec.uploader || spec.aggregateScore
     || spec.width || spec.height || spec.aspectRatio || spec.dateRange || spec.limit !== 24
     || spec.direction === 'asc') return 'search';
   const kind = spec.discovery?.kind ?? 'latest';
   if (kind === 'latest' && (!spec.sort || spec.sort === 'latest')) return 'latest';
+  if (kind === 'random' && spec.sort === 'random') return 'random';
   if (['rankedPeriod', 'calendar', 'recent'].includes(kind) && (!spec.sort || spec.sort === 'score')) return 'popular';
   return 'search';
 }

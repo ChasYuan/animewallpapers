@@ -638,6 +638,7 @@ async fn both_site_cache_reopen_and_clear_use_original_resource_pipeline_without
             .unwrap();
     }
     // 重建资源层，内存与许可均已丢弃；提供不同正文，磁盘命中仍须返回原图。
+    worker.resources.stop_disk_cache_fixture();
     worker.resources = Arc::new(Resources::new().unwrap());
     worker
         .resources
@@ -674,6 +675,7 @@ async fn both_site_cache_reopen_and_clear_use_original_resource_pipeline_without
     call(&worker, "clear_preview_cache", json!({}))
         .await
         .unwrap();
+    worker.resources.stop_disk_cache_fixture();
     worker.resources = Arc::new(Resources::new().unwrap());
     worker.resources.enable_disk_cache(directory, 1).unwrap();
     worker.resources.begin(1).unwrap();
@@ -687,6 +689,7 @@ async fn both_site_cache_reopen_and_clear_use_original_resource_pipeline_without
     }
     assert_eq!(worker.resources.preview_read_stats().disk_hits, 0);
     assert_eq!(worker.resources.preview_read_stats().network_attempts, 2);
+    worker.resources.stop_disk_cache_fixture();
     drop(worker);
     fs::remove_dir_all(root).unwrap();
 }

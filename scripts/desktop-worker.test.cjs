@@ -1799,7 +1799,15 @@ test('真实 Rust 管道：设置、列表、租约、二进制预览与释放',
   while (!done) { const next = await worker.request('read_preview', { stream: opened.stream }); chunks.push(next.body); done = next.result.done; assert.ok(next.body.length <= 65536); }
   const body = Buffer.concat(chunks);
   assert.equal(body.length, opened.size); assert.match(opened.mime, /svg/); assert.match(body.toString(), /<svg/);
-  await worker.request('release_preview', { resource });
+  // 在同一事件循环填满所有请求槽，确保释放等待容量后实际到达 Rust。
+  const pending = Array.from({ length: 12 }, () => worker.request('get_capabilities'));
+  for (let index = 0; index < 4; index++) {
+    pending.push(worker.request('release_preview', { resource: `unused-${index}` }));
+  }
+  assert.equal(worker.pending.size, 16);
+  const release = worker.request('release_preview', { resource });
+  assert.equal(worker.previewReleases.size, 1);
+  await Promise.all([...pending, release]);
   await assert.rejects(worker.request('open_preview', { resource }), { code: 'resource_denied' });
 });
 test('真实 Rust 管道：取消先到、迟到代次、重试和流容量回收', { skip: !binary }, async t => {

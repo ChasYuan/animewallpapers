@@ -1,3 +1,29 @@
+# 1.0.11 UI 升级源码试用（2026-11-09）
+
+最新源码试用已包含右栏25%及布局细化：标准图库横向卡片和单行信息、详情顶部分组、设置右侧开关与缓存状态横排、下载目录默认展开。保持原启动命令，关闭旧窗口后重新启动。
+
+同日已更新14–17布局结构调整，启动入口不变。关闭旧窗口后重开，逐页核对主界面分组与居中分页、详情主辅比例与横向四版本下载、居中双栏设置、下载列表状态列与底部清理；窄窗口仍保留滚动和所有恢复入口。自动GUI受环境限制，尚未取得视觉验收证据。
+
+同日已更新深色材质修订，启动命令不变。请关闭旧窗口后重新启动，切到深色或系统深色，核对导航、评分、搜索框和下载按钮的凸起／悬停／按下反馈；深色弹层使用实色表面，浅色仍保留局部透明选项。
+
+正常退出旧窗口，备份 `.tools/electron-d1/` 后，在仓库根目录启动普通Release：
+
+```bash
+bash scripts/run-electron-trial.sh
+```
+
+若启动报 `desktop_build_changed`，先在仓库根目录用现有项目工具链完整重建。重建成功后重新启动。
+
+```bash
+PATH="$PWD/.tools/pinned-node-bin:$PATH" npm run build:desktop
+```
+
+使用本机Electron 43，程序应显示1.0.11。身份见[STATUS](../STATUS.md#1011-ui-升级源码试用2026-11-09)。源码数据继续使用 `.tools/electron-d1/data/`，配置为 `.tools/electron-d1/profile/`；schema 22不变，不导入AppImage数据。下方历史章节中的同一源码启动命令现在也启动1.0.11，不能据旧章节标题判定版本。
+
+集中核对搜索旁星形收藏按钮、双站与随机入口，以及详情横／竖图、无标签／大量标签、读取失败和切图时的位置。标签只在底部内部滚动，窄矮窗口可滚动上方内容；下载四种现有版本均保留，不因模拟图只画三行而删除Sample。S／↓是源站三星评分，不是本地收藏；Shift＋方向键继续平移，下载通过具体版本按钮。设置、下载、资料与账号恢复入口继续使用原逻辑。普通窗口、真实评分和短时资源表现本轮尚未验收。
+
+回退时退出源码试用，运行保留的 `.tools/appimage-build/1.0.10-status-tone-trial/animewallpapers-1.0.10-x86_64.AppImage`，无FUSE加 `--appimage-extract-and-run`；该包使用原有独立AppImage数据目录，不会自动读取本次源码数据。原源码1.0.10的UI、worker和构建清单另保留在 `.tools/ui-1.0.11/rollback-1.0.10/`，仅作恢复材料，不在1.0.11工作树内混用旧worker／清单。未修改系统钱包、业务数据或正式AppImage。
+
 # 1.0.10 正式 AppImage（2026-11-09）
 
 从 [v1.0.10 发布页](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.10) 下载 AppImage 和 SHA256SUMS，运行 `sha256sum --ignore-missing -c SHA256SUMS` 核验。正常退出旧版并备份随包数据目录后，赋予执行权限并启动；无 FUSE 时追加 `--appimage-extract-and-run`。沿用 `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，schema 22 不变。回退时退出新版并运行原 1.0.9，必要时恢复备份。正式摘要见 [STATUS](../STATUS.md)；下方本地候选和源码身份仅为历史记录。

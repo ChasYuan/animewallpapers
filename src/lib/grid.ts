@@ -2,9 +2,9 @@ export const CARD_HEIGHT = 264;
 export const GRID_GAP = 10;
 export const MIN_CARD_WIDTH = 190;
 export const densityGeometry = {
-  compact: { width: 150, height: 210 },
-  standard: { width: MIN_CARD_WIDTH, height: CARD_HEIGHT },
-  spacious: { width: 250, height: 330 },
+  compact: { width: 220, height: 170 },
+  standard: { width: 280, height: 220 },
+  spacious: { width: 350, height: 270 },
 };
 const OVERSCAN_ROWS = 1;
 

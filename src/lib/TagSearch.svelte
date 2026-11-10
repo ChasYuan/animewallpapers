@@ -130,9 +130,9 @@
   .tag-search { position: relative; min-width: 180px; flex: 1 1 240px; max-width: 480px; }
   .tag-popup { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; width: min(400px, 85vw); max-height: 420px; overflow-y: auto; padding: 6px; background: var(--glass-surface); backdrop-filter: var(--glass-filter); border: 1px solid var(--glass-edge); border-radius: var(--radius-lg); box-shadow: var(--panel-shadow); }
   .tag-popup p { margin: 8px 12px; font-size: 12px; color: var(--muted); }
-  [role="option"] { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 12px; border: 0; border-radius: var(--radius); text-align: left; overflow-wrap: anywhere; background: transparent; }
+  [role="option"] { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 12px; border: 0; border-radius: var(--radius); text-align: left; overflow-wrap: anywhere; background: var(--surface); margin-block: 6px; box-shadow: var(--raised); }
   [role="option"].tag-colored { border-left: 3px solid var(--tile-color); color: var(--ink); }
-  [role="option"][aria-selected="true"], [role="option"]:hover { background: var(--selected); }
+  [role="option"][aria-selected="true"], [role="option"]:hover { background: var(--selected); box-shadow: var(--inset); }
   small { color: var(--muted); }
   @media (max-width: 700px) { .tag-search { flex: 1 1 180px; min-width: 0; max-width: none; } }
 </style>

@@ -220,7 +220,7 @@
               onready={onpreviewready ? (size, token) => onpreviewready?.(post, size, token) : undefined}
               priority={index >= window.visibleStart && index < window.visibleEnd ? 'visible' : 'prefetch'} />
           </button>
-          {#if showInfo}<div class="info"><strong>{post.width} × {post.height}</strong><span title={post.uploader}>{text.uploader}：{post.uploader || text.unknown}</span><span class="secondary-info">#{post.postId} · {text.thumbnailRating[post.contentRating]} · {text.score} {post.aggregateScore}</span></div>{/if}
+          {#if showInfo}<div class="info" title={`#${post.postId} · ${text.uploader}：${post.uploader || text.unknown}`}><strong>{post.width} × {post.height}</strong><span>{text.score}：{post.aggregateScore}</span><span class="thumbnail-rating" data-rating={post.contentRating}>{text.thumbnailRating[post.contentRating]}</span><span class="visually-hidden">#{post.postId} · {text.uploader}：{post.uploader || text.unknown}</span></div>{/if}
         </div>
         {/each}
     </div>

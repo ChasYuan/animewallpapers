@@ -13,11 +13,14 @@ use std::{
     },
     time::Duration,
 };
-use tokio::sync::{oneshot, watch};
+use tokio::sync::{OwnedSemaphorePermit, Semaphore, oneshot, watch};
 
 const GIB_BYTES: usize = 1024 * 1024 * 1024;
 pub const DISK_ENTRIES: usize = 65_536;
 const QUEUE_LIMIT: usize = 32;
+const WRITE_BUDGET: usize = providers::sample::MAX_ORIGINAL_BYTES;
+// 小图也占最低份额，为读取和清理留出队列空间。
+const MIN_WRITE_CHARGE: usize = 8 * 1024 * 1024;
 const SCAN_LIMIT: usize = 131_072;
 type CacheResult<T> = Result<T, AppError>;
 
@@ -603,18 +606,19 @@ impl WriteValidity {
 enum Action {
     Check,
     Get(String),
-    Put(String, Vec<u8>, WriteValidity),
+    Put(String, Vec<u8>, WriteValidity, Option<OwnedSemaphorePermit>),
     Clear,
     Trim,
     Remove(String),
 }
 struct Request {
     action: Action,
-    reply: oneshot::Sender<CacheResult<Option<Vec<u8>>>>,
+    reply: Option<oneshot::Sender<CacheResult<Option<Vec<u8>>>>>,
 }
 
 pub struct DiskCache {
     sender: mpsc::SyncSender<Request>,
+    write_budget: Arc<Semaphore>,
     limit: Arc<AtomicUsize>,
     _worker: Option<std::thread::JoinHandle<()>>,
 }
@@ -633,7 +637,13 @@ impl DiskCache {
                 let mut cache = FileCache::open(directory, initial_limit, DISK_ENTRIES);
                 let mut reported = false;
                 while let Ok(request) = receiver.recv() {
-                    if request.reply.is_closed() {
+                    let cancelled = || {
+                        request
+                            .reply
+                            .as_ref()
+                            .is_some_and(oneshot::Sender::is_closed)
+                    };
+                    if cancelled() {
                         continue;
                     }
                     let result = match &mut cache {
@@ -658,10 +668,8 @@ impl DiskCache {
                                         .map_err(failure)
                                 }
                                 Action::Get(url) => cache.get(&url),
-                                Action::Put(url, body, validity) => cache
-                                    .put(&url, &body, || {
-                                        !request.reply.is_closed() && validity.valid()
-                                    })
+                                Action::Put(url, body, validity, _budget) => cache
+                                    .put(&url, &body, || !cancelled() && validity.valid())
                                     .map(|()| None),
                                 Action::Clear => cache.clear().map(|()| None),
                                 Action::Trim => Ok(None),
@@ -683,12 +691,15 @@ impl DiskCache {
                     {
                         cache = Err(error.clone());
                     }
-                    let _ = request.reply.send(result);
+                    if let Some(reply) = request.reply {
+                        let _ = reply.send(result);
+                    }
                 }
             })
             .map_err(failure)?;
         Ok(Self {
             sender,
+            write_budget: Arc::new(Semaphore::new(WRITE_BUDGET)),
             limit,
             _worker: Some(worker),
         })
@@ -696,20 +707,36 @@ impl DiskCache {
     async fn request(&self, action: Action) -> CacheResult<Option<Vec<u8>>> {
         let (reply, result) = oneshot::channel();
         self.sender
-            .try_send(Request { action, reply })
+            .try_send(Request {
+                action,
+                reply: Some(reply),
+            })
             .map_err(failure)?;
         result.await.map_err(failure)?
     }
     pub async fn get(&self, url: String) -> CacheResult<Option<Vec<u8>>> {
         self.request(Action::Get(url)).await
     }
+    pub fn enqueue_write(&self, url: String, body: &[u8], validity: WriteValidity) {
+        if !validity.valid() || body.len() > WRITE_BUDGET {
+            return;
+        }
+        let charge = body.len().max(MIN_WRITE_CHARGE) as u32;
+        if let Ok(budget) = self.write_budget.clone().try_acquire_many_owned(charge) {
+            let _ = self.sender.try_send(Request {
+                action: Action::Put(url, body.to_vec(), validity, Some(budget)),
+                reply: None,
+            });
+        }
+    }
+    #[cfg(test)]
     pub async fn put(
         &self,
         url: String,
         body: Vec<u8>,
         validity: WriteValidity,
     ) -> CacheResult<()> {
-        self.request(Action::Put(url, body, validity))
+        self.request(Action::Put(url, body, validity, None))
             .await
             .map(|_| ())
     }
@@ -1405,6 +1432,7 @@ mod tests {
         let (sender, receiver) = mpsc::sync_channel(QUEUE_LIMIT);
         let cache = DiskCache {
             sender,
+            write_budget: Arc::new(Semaphore::new(WRITE_BUDGET)),
             limit: Arc::new(AtomicUsize::new(5 * GIB_BYTES)),
             _worker: None,
         };
@@ -1414,7 +1442,7 @@ mod tests {
                 .sender
                 .try_send(Request {
                     action: Action::Clear,
-                    reply,
+                    reply: Some(reply),
                 })
                 .unwrap();
         }
@@ -1426,10 +1454,53 @@ mod tests {
                 .sender
                 .try_send(Request {
                     action: Action::Clear,
-                    reply
+                    reply: Some(reply),
                 })
                 .is_ok()
         );
+    }
+
+    #[test]
+    fn background_writes_leave_room_for_control_and_return_budget_when_dropped() {
+        let (sender, receiver) = mpsc::sync_channel(QUEUE_LIMIT);
+        let cache = DiskCache {
+            sender,
+            write_budget: Arc::new(Semaphore::new(WRITE_BUDGET)),
+            limit: Arc::new(AtomicUsize::new(GIB_BYTES)),
+            _worker: None,
+        };
+        let (generation, current) = watch::channel(1);
+        let (active, lease) = watch::channel(true);
+        let enqueue = || {
+            cache.enqueue_write(
+                url(1),
+                &body(1),
+                WriteValidity {
+                    authority: None,
+                    generation: current.clone(),
+                    expected: 1,
+                    active: lease.clone(),
+                },
+            );
+        };
+        let limit = WRITE_BUDGET / MIN_WRITE_CHARGE;
+        assert!(limit < QUEUE_LIMIT);
+        for _ in 0..=limit {
+            enqueue();
+        }
+        drop(receiver.try_recv().unwrap());
+        enqueue();
+        let writes: Vec<_> = receiver.try_iter().collect();
+        assert_eq!(writes.len(), limit);
+        active.send_replace(false);
+        for request in writes {
+            let Action::Put(_, _, validity, _budget) = request.action else {
+                panic!("预期缓存写入");
+            };
+            assert!(!validity.valid());
+        }
+        assert_eq!(cache.write_budget.available_permits(), WRITE_BUDGET);
+        assert_eq!(*generation.borrow(), 1);
     }
 
     #[test]
