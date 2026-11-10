@@ -368,3 +368,5 @@ ninja -C .tools/runtime/gtk-trackerless-2026-10-28/build-dual -j4 gdk/libgdk-3.s
 当前锁的rolldown签名核验复用只读`/usr/lib/node_modules/npm`（npm12.2.1／sigstore5.0.0），未安装全局工具。旧Sigstore缓存离线不足时明确失败，随后通过网络审批在项目专属`.tools/runtime/sigstore-tuf-desktop-delivery-2026-11-03/`刷新官方元数据并成功验签。新回执独立归档，旧回执保留；缓存只含公开签名元数据，可在不再需要离线复验时清理这个精确目录，不清旧缓存。
 
 候选目录`.tools/desktop-packages/animewallpapers-electron-2026-11-03/`保留供后续试用，无桌面安装或自动数据迁移；随包启动在XDG用户数据目录创建独立`io.github.ChasYuan.animewallpaper.electron-trial`身份，不写源码／包目录。工作区`.tools/electron-d1/`与正式数据保留。清理构建／候选目录不清用户数据，业务数据须按恢复指南单独备份；不修改shell、系统PATH、共享npm／Python环境或宿主Electron。
+
+2026-11-10发行1.0.11时，应用版本升级改变package-lock摘要，旧rolldown来源回执绑定失败。项目旧TUF缓存离线验证拒绝联网回退；经网络审批在项目 `.tools/runtime/sigstore-tuf-1.0.11-2026-11-10/` 刷新官方公开元数据，复用 `.tools/npm-12.2.0/package` 成功验证来源与发布签名。新回执独立归档，旧回执保留。缓存可在不再需要离线复验时删除该精确目录。
