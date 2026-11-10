@@ -649,9 +649,9 @@ mod tests {
             )
             .await
             .unwrap();
+            r.disk_cache().unwrap().check().await.unwrap();
             r.release_preview(&first);
-            let cache = r.disk.lock().unwrap().take().unwrap();
-            Arc::try_unwrap(cache).ok().unwrap().stop();
+            r.stop_disk_cache_fixture();
             let (fresh, token, expected) = with_variant(kind, format);
             fresh.enable_disk_cache(directory.0.clone(), 5).unwrap();
             let resource = fresh.acquire_viewer_image(&token, kind).unwrap();
@@ -669,8 +669,7 @@ mod tests {
             fresh.release_preview(&resource);
             assert!(fresh.read(&resource).await.is_err());
             fresh.clear_preview_cache().await.unwrap();
-            let cache = fresh.disk.lock().unwrap().take().unwrap();
-            Arc::try_unwrap(cache).ok().unwrap().stop();
+            fresh.stop_disk_cache_fixture();
         }
     }
 

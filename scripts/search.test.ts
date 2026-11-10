@@ -19,6 +19,9 @@ test('默认浏览入口与查询排序分离，标签／纯评分／自选排�
     const popular:SearchSpec={...latest,sort:'score',discovery:{kind:'rankedPeriod',period:'day',date:{year:2026,month:11,day:7}}};
     assert.equal(browseMode(popular),'popular');
     assert.equal(browseMode({...popular,aggregateScore:{min:31}}),'search');
+    const random:SearchSpec={...latest,sort:'random',discovery:{kind:'random'}};
+    assert.equal(browseMode(random),'random');
+    assert.equal(browseMode({...random,tags:['sky']}),'search');
   }
 });
 

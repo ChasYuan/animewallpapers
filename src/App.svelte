@@ -265,7 +265,9 @@
     viewerPrefetchAttempts.clear();
     if (loadedView) loadedView.selectedIndex = null;
     await tick();
-    if (!disposed && current === generation && post) await grid?.restorePostFocus(post, origin);
+    if (disposed || current !== generation || selectedIndex !== null || !post) return;
+    await grid?.scrollToPost(post);
+    if (!disposed && current === generation && selectedIndex === null) await grid?.restorePostFocus(post, origin);
   }
   let favoritesOpen = $state(false);
   let historyOpen = $state(false);
@@ -349,7 +351,7 @@
     popularPeriod = discovery.kind === 'calendar' || discovery.kind === 'rankedPeriod' ? discovery.period : discovery.kind === 'recent' ? 'recent' : 'day';
     popularDate = dateInput(discovery);
   }
-  async function openDiscovery(next: 'latest' | 'popular') {
+  async function openDiscovery(next: 'latest' | 'popular' | 'random') {
     if (!settingsReady || clearingPreviews || navigationBusy) return;
     const pendingKey = loading ? discoveryCacheKey(currentSearch(), mode, connection) : null;
     uploader = null; uploaderProfile = null;
@@ -360,11 +362,11 @@
         popularPeriod = period;
       }
       catch { searchError = text.popularDateInvalid; return; }
-    } else discovery = { kind: 'latest' };
+    } else discovery = { kind: next };
     queryLimit = 24;
     query = { tags: [], excludedTags: [] }; searchDraft = null; searchError = '';
     restoreScoreRange(null); restoreDimensions({}); restoreAspect(null); restoreDates(null);
-    sort = next === 'latest' ? 'latest' : 'score'; direction = 'desc';
+    sort = next === 'popular' ? 'score' : next; direction = 'desc';
     if (next === 'popular') mode = 'live';
     if (pendingKey && pendingKey === discoveryCacheKey(currentSearch(), mode, connection)) return;
     if (!await restoreDiscoveryView()) void load(true);
@@ -605,14 +607,12 @@
     if (selectedIndex !== null) return;
     visiblePage = pageAtPosition(pageWindow, index, end, atEnd) ?? page;
   }
-  async function syncViewerIndex(index: number) {
+  function syncViewerIndex(index: number) {
     selectedIndex = index;
     const post = posts[index];
     if (!post) return;
     visiblePage = pageAtPosition(pageWindow, index) ?? visiblePage;
     if (loadedView) { loadedView.selectedIndex = index; loadedView.visiblePage = visiblePage; }
-    await tick();
-    if (posts[selectedIndex ?? -1] === post) await grid?.scrollToPost(post);
   }
   function viewerPostIndex(selected: Post) {
     return posts.findIndex(post => post.site === selected.site && post.postId === selected.postId);
@@ -1027,12 +1027,16 @@
         onclick={pendingList ? stopList : refreshList} disabled={!pendingList && (bookmarksOpen || loading || !settingsReady || clearingPreviews || navigationBusy)}><Icon name="refresh" /></button>
       <span class="visually-hidden" role="status">{loading ? text.loading : ''}</span>
     </nav>
-    <TagSearch ontypes={rememberTagTypes} bind:this={tagSearch} bind:value={() => searchInput, value => searchDraft = value} {site} {mode} {connection} disabled={!settingsReady || navigationBusy || clearingPreviews || !siteCapability(site).browsing || !isDesktop()} onsearch={search} />
+    <div class="search-group">
+      <TagSearch ontypes={rememberTagTypes} bind:this={tagSearch} bind:value={() => searchInput, value => searchDraft = value} {site} {mode} {connection} disabled={!settingsReady || navigationBusy || clearingPreviews || !siteCapability(site).browsing || !isDesktop()} onsearch={search} />
+      <button class="query-bookmark circle-button" class:bookmarked={bookmarkAlreadySaved} data-action="create-saved" aria-label={bookmarkAlreadySaved ? text.tagBookmarked : text.saveCurrentSearch} aria-pressed={bookmarkAlreadySaved} title={searchDraftChanged ? text.bookmarkApplyFirst : bookmarkAlreadySaved ? text.tagBookmarked : text.bookmarkSaveHint} disabled={bookmarksOpen || !isDesktop() || !settingsReady || !savedSearchesConfirmed || savedSearchesBusy || loading || navigationBusy || clearingPreviews || searchDraftChanged || !!error || savedSearches.length >= 20 || bookmarkAlreadySaved} onclick={saveCurrentBookmark}><Icon name="star" /></button>
+      <span class="visually-hidden" role="status">{directSaveFeedback && savedNotice && !savedWriteError ? text.bookmarkSaved : ''}</span>
+    </div>
     <div class="header-actions">
-    <button class="circle-button" aria-label={text.help} onclick={openHelp} title={text.help}><Icon name="help" /></button>
-    <button class="circle-button" data-action="settings" aria-label={text.settings} title={text.settings} onclick={openSettings}><Icon name="settings" /></button>
-    <button class="circle-button account-button" aria-label={text.accountMenu} title={text.accountMenu} data-action="account-collections" disabled={!isDesktop()} onclick={() => { accountReadOpen = true; }}><Icon name="account" /></button>
     <button class="circle-button" aria-label={text.downloads} title={supportsDesktopAction('get_download_tasks') ? text.downloads : text.desktopActionPending} data-action="downloads" disabled={!isDesktop() || !supportsDesktopAction('get_download_tasks')} onclick={() => { downloadsOpen = true; }}><Icon name="download" /></button>
+    <button class="circle-button account-button" aria-label={text.accountMenu} title={text.accountMenu} data-action="account-collections" disabled={!isDesktop()} onclick={() => { accountReadOpen = true; }}><Icon name="account" /></button>
+    <button class="circle-button" data-action="settings" aria-label={text.settings} title={text.settings} onclick={openSettings}><Icon name="settings" /></button>
+    <button class="circle-button" aria-label={text.help} onclick={openHelp} title={text.help}><Icon name="help" /></button>
     </div>
   </div>
 {/snippet}
@@ -1069,21 +1073,25 @@
 <main>
   <section class="browse-heading" aria-label="发现入口">
     <div class="home-entries">
-    <label>{text.site}<select data-setting="site" bind:value={site} disabled={!settingsReady || navigationBusy || clearingPreviews} onchange={siteChanged}><option value="yandere">Yande.re</option><option value="konachan" disabled={!siteCapability('konachan').browsing}>{siteCapability('konachan').browsing ? 'Konachan' : 'Konachan · 暂不可用'}</option></select></label>
+    <div class="site-switch" role="group" aria-label={text.site}>
+      {#each ['yandere', 'konachan'] as value}
+        <button data-setting="site" data-site={value} aria-pressed={site === value} disabled={!settingsReady || navigationBusy || clearingPreviews || !siteCapability(value as Site).browsing} onclick={() => { if (site !== value) { site = value as Site; siteChanged(); } }}>{value === 'yandere' ? 'Yande.re' : 'Konachan'}</button>
+      {/each}
+    </div>
 
 
-      {#if siteCapability(site).browsing}
+      <div class="discovery-entries">{#if siteCapability(site).browsing}
         <button class="home-entry" class:active={!bookmarksOpen && browsingMode === 'popular'} aria-pressed={!bookmarksOpen && browsingMode === 'popular'} data-action="popular" disabled={!siteCapability(site).query.ranking || !isDesktop() || !settingsReady || clearingPreviews || navigationBusy} onclick={() => openDiscovery('popular')}><Icon name="popular" size={18} />{text.popular}</button>
         <button class="home-entry" class:active={!bookmarksOpen && browsingMode === 'latest'} aria-pressed={!bookmarksOpen && browsingMode === 'latest'} data-action="latest" disabled={!settingsReady || clearingPreviews || navigationBusy} onclick={() => openDiscovery('latest')}><Icon name="latest" size={18} />{text.newest}</button>
+        <button class="home-entry" class:active={!bookmarksOpen && browsingMode === 'random'} aria-pressed={!bookmarksOpen && browsingMode === 'random'} data-action="random" disabled={!siteCapability(site).query.random || !isDesktop() || !settingsReady || clearingPreviews || navigationBusy} onclick={() => openDiscovery('random')}><Icon name="refresh" size={18} />{text.random}</button>
       {:else}
         {#each profile.entries as entry}<span title={text.discoveryPending}><button class="home-entry" disabled>{entry}</button></span>{/each}
       {/if}
-      <button class="home-entry" class:active={bookmarksOpen} aria-pressed={bookmarksOpen} data-action="saved-tags" disabled={!isDesktop() || !settingsReady || loading || navigationBusy || clearingPreviews} onclick={openBookmarks}><Icon name="bookmark" size={18} />{text.savedSearches}</button>
+      </div><div class="collection-entries"><button class="home-entry" class:active={bookmarksOpen} aria-pressed={bookmarksOpen} data-action="saved-tags" disabled={!isDesktop() || !settingsReady || loading || navigationBusy || clearingPreviews} onclick={openBookmarks}><Icon name="bookmark" size={18} />{text.savedSearches}</button>
+      <button bind:this={libraryButton} popovertarget="library-popup" data-action="library-menu"><Icon name="library" size={18} />{text.localLibrary}</button></div>
     </div>
     <div class="browse-actions">
     {#if !bookmarksOpen}
-    <button data-action="create-saved" title={searchDraftChanged ? text.bookmarkApplyFirst : text.bookmarkSaveHint} disabled={!isDesktop() || !settingsReady || !savedSearchesConfirmed || savedSearchesBusy || loading || navigationBusy || clearingPreviews || searchDraftChanged || !!error || savedSearches.length >= 20 || bookmarkAlreadySaved} onclick={saveCurrentBookmark}>☆ {bookmarkAlreadySaved ? text.tagBookmarked : text.saveCurrentSearch}</button>
-    {#if directSaveFeedback && savedNotice && !savedWriteError}<StatusTone kind="success" label={text.bookmarkSaved} />{/if}
     <div class="browse-refinements">
     <label>{text.contentRating}<select data-setting="rating" bind:value={rating} disabled={!settingsReady || savingRating || clearingPreviews} onchange={ratingChanged}>{#each ratingOptions as value}<option value={value}>{text[value]}</option>{/each}</select></label>
     {#if popular}
@@ -1094,7 +1102,6 @@
     <button bind:this={filterButton} popovertarget="browse-filters" data-action="open-filters"><Icon name="filter" size={18} />{text.advancedFilters}{appliedFilters.length ? ` · ${appliedFilters.length}` : ''}{searchDraftChanged ? ' *' : ''}</button>
     </div>
     {/if}
-    <button bind:this={libraryButton} popovertarget="library-popup" data-action="library-menu"><Icon name="library" size={18} />{text.localLibrary}</button>
     </div>
   </section>
   {#if navigationError}<p class="error" role="alert">{navigationError}</p>{/if}
@@ -1258,48 +1265,50 @@
 </main>
 
 <dialog bind:this={settingsDialog} class="settings-panel" aria-labelledby="settings-title">
-  <div class="panel-heading"><h2 id="settings-title">{text.settings}</h2><button class="circle-button" aria-label={text.close} onclick={() => settingsDialog?.close()}><Icon name="close" /></button></div>
-  <div class="settings-body"><section class="settings-card">
-  <h3 title={text.settingsHint}>{text.displaySettings}</h3>
-  <label class="checkbox-label" title={text.displayPreference}><input data-setting="show-info" type="checkbox" bind:checked={display.showInfo} disabled={!settingsReady || savingDisplay || !isDesktop()} onchange={displayChanged} />{text.showInfo}</label>
-  <label>{text.theme}<select data-setting="theme" bind:value={display.theme} disabled={!settingsReady || savingDisplay || !isDesktop()} onchange={displayChanged}><option value="system">{text.systemTheme}</option><option value="light">{text.lightTheme}</option><option value="dark">{text.darkTheme}</option></select></label>
-  <label>{text.density}<select data-setting="density" bind:value={display.density} disabled={!settingsReady || savingDisplay || !isDesktop()} onchange={displayChanged}><option value="compact">{text.compact}</option><option value="standard">{text.standard}</option><option value="spacious">{text.spacious}</option></select></label>
-  <label class="checkbox-label"><input data-setting="glass" type="checkbox" bind:checked={display.glass} disabled={!settingsReady || savingDisplay || !isDesktop()} onchange={displayChanged} />{text.glassEffects}</label>
+  <div class="panel-heading"><h2 id="settings-title"><Icon name="settings" />{text.settings}</h2><button class="circle-button" aria-label={text.close} onclick={() => settingsDialog?.close()}><Icon name="close" /></button></div>
+  <div class="settings-body"><div class="settings-column"><section class="settings-card">
+  <h3 title={text.settingsHint}><Icon name="palette" />{text.displaySettings}</h3>
+
+  <div class="settings-choice"><span>{text.theme}</span><div class="settings-segments" role="group" aria-label={text.theme}><button data-setting="theme" data-value="system" aria-pressed={display.theme === 'system'} disabled={!settingsReady || savingDisplay || !isDesktop()} onclick={() => { display.theme = 'system'; void displayChanged(); }}>{text.systemTheme}</button><button data-setting="theme" data-value="light" aria-pressed={display.theme === 'light'} disabled={!settingsReady || savingDisplay || !isDesktop()} onclick={() => { display.theme = 'light'; void displayChanged(); }}>{text.lightTheme}</button><button data-setting="theme" data-value="dark" aria-pressed={display.theme === 'dark'} disabled={!settingsReady || savingDisplay || !isDesktop()} onclick={() => { display.theme = 'dark'; void displayChanged(); }}>{text.darkTheme}</button></div></div>
+  <div class="settings-choice"><span>{text.density}</span><div class="settings-segments" role="group" aria-label={text.density}><button data-setting="density" data-value="compact" aria-pressed={display.density === 'compact'} disabled={!settingsReady || savingDisplay || !isDesktop()} onclick={() => { display.density = 'compact'; void displayChanged(); }}>{text.compact}</button><button data-setting="density" data-value="standard" aria-pressed={display.density === 'standard'} disabled={!settingsReady || savingDisplay || !isDesktop()} onclick={() => { display.density = 'standard'; void displayChanged(); }}>{text.standard}</button><button data-setting="density" data-value="spacious" aria-pressed={display.density === 'spacious'} disabled={!settingsReady || savingDisplay || !isDesktop()} onclick={() => { display.density = 'spacious'; void displayChanged(); }}>{text.spacious}</button></div></div>
+  <label class="checkbox-label settings-switch" title={text.displayPreference}><input data-setting="show-info" type="checkbox" bind:checked={display.showInfo} disabled={!settingsReady || savingDisplay || !isDesktop()} onchange={displayChanged} />{text.showInfo}</label>
+  <label class="checkbox-label settings-switch"><input data-setting="glass" type="checkbox" bind:checked={display.glass} disabled={!settingsReady || savingDisplay || !isDesktop()} onchange={displayChanged} />{text.glassEffects}</label>
   <p class="notice">{text.glassEffectsHint}</p>
   {#if displayError}<p role="alert" class="error" data-status="display-save-error">{displayError}</p><button data-action="retry-save-display" disabled={savingDisplay} onclick={() => { void displayChanged(); }}>{text.settingsRetrySave}</button>{/if}
   {#if displayNotice}<p role="status" class="notice" data-status="display-save-readback"><StatusTone kind="info" label={displayNotice} /></p>{/if}
   </section><section class="settings-card">
-  <h3>{text.imageCache}</h3>
-  <p class="notice">{text.imageCacheHint}</p>
-  <p class="notice" data-status="retention-policy">{text.retentionPolicy}</p>
-  <p class="notice">{text.themeHint}</p>
+  <h3><Icon name="library" />{text.imageCache}</h3>
   <form use:guardFormComposition class="cache-limit-form" title={text.imageCacheHint} onsubmit={saveCacheLimit}>
     <label>{text.cacheLimit}<input data-setting="cache-limit" type="number" min="1" max="100" step="1" required bind:value={cacheLimit} disabled={!settingsReady || savingCacheLimit || clearingPreviews || !isDesktop()} /></label>
     <button data-action="save-cache-limit" disabled={!settingsReady || savingCacheLimit || clearingPreviews || !isDesktop()}><BusyLabel label={text.saveSettings} busy={savingCacheLimit} message={text.saving} /></button>
   </form>
   {#if isElectron() && supportsDesktopAction('get_preview_cache_status')}
-    <p class="notice" role="status" data-status="preview-cache-persistence"><StatusTone kind={cacheStatusBusy ? 'busy' : cachePersistent === true ? 'success' : cachePersistent === false ? 'info' : 'warning'} label={cacheStatusBusy ? text.cacheChecking : cachePersistent === true ? text.cachePersistent : cachePersistent === false ? text.cacheMemoryOnly : text.cacheStatusUnknown} /></p>
-    <button data-action="refresh-cache-status" onclick={() => { void readCacheStatus(); }} disabled={cacheStatusBusy || clearingPreviews || savingCacheLimit}>{text.refresh}</button>
+    <div class="cache-status-row"><p class="notice" role="status" data-status="preview-cache-persistence"><StatusTone kind={cacheStatusBusy ? 'busy' : cachePersistent === true ? 'success' : cachePersistent === false ? 'info' : 'warning'} label={cacheStatusBusy ? text.cacheChecking : cachePersistent === true ? text.cachePersistent : cachePersistent === false ? text.cacheMemoryOnly : text.cacheStatusUnknown} /></p>
+    <button data-action="refresh-cache-status" onclick={() => { void readCacheStatus(); }} disabled={cacheStatusBusy || clearingPreviews || savingCacheLimit}>{text.refresh}</button></div>
   {/if}
   {#if cacheLimitError}<p class="error" role="alert">{cacheLimitError}</p>{/if}
   {#if cacheLimitNotice}<p class="notice" role="status"><StatusTone kind="info" label={cacheLimitNotice} /></p>{/if}
   <button title={clearingPreviews ? text.clearingPreviews : text.themeHint} data-action="clear-previews" onclick={clearPreviews} disabled={loading || navigationBusy || !settingsReady || clearingPreviews || savingCacheLimit || !isDesktop()}><BusyLabel label={text.clearPreviews} busy={clearingPreviews} message={text.clearingPreviews} /></button>
+  <p class="notice">{text.themeHint}</p>
+  <p class="notice" data-status="retention-policy">{text.retentionPolicy}</p>
+  <p class="notice">{text.imageCacheHint}</p>
   {#if cacheError}<p class="error">{cacheError}</p>{/if}
   </section>
-  <section class="settings-card">
-  <h3>{text.downloadSettings}</h3>
+  </div><div class="settings-column"><section class="settings-card">
+  <h3><Icon name="download" />{text.downloadSettings}</h3>
   <button onclick={() => { settingsDialog?.close(); downloadsOpen = true; }}>{text.downloadDirectory} · {text.downloads} →</button>
   </section>
   <section class="settings-card">
-  <h3>{text.accountMenu}</h3>
+  <h3><Icon name="account" />{text.accountMenu}</h3>
   <p class="notice">{text.settingsAccountHint}</p>
   <div class="settings-actions">{#each ['yandere', 'konachan'] as accountSite}<button onclick={() => { settingsDialog?.close(); accountLoginSite = accountSite === 'yandere' ? 'yandere' : 'konachan'; accountReadOpen = true; }}>{accountSite === 'yandere' ? 'Yande.re' : 'Konachan'}</button>{/each}</div>
   </section>
   <section class="settings-card">
-  <h3>{text.dataBackup}</h3>
+  <h3><Icon name="library" />{text.dataBackup}</h3>
   <p class="notice">{text.settingsBackupHint}</p>
   <button data-action="database-snapshots" title={supportsDesktopAction('get_database_snapshots') ? text.snapshots : text.desktopActionPending} disabled={!isDesktop() || !supportsDesktopAction('get_database_snapshots')} onclick={()=>{settingsDialog?.close();snapshotsOpen=true;}}>{text.snapshots}</button>
-  </section></div>
+  </section></div></div>
+  <footer class="settings-footer"><span>{text.displayPreference}</span><button onclick={() => settingsDialog?.close()}>{text.close}</button></footer>
 </dialog>
 <dialog bind:this={helpDialog} class="help-panel" aria-labelledby="help-title">
   <div class="panel-heading"><h2 id="help-title">{text.help}</h2><button class="circle-button" aria-label={text.close} onclick={() => helpDialog?.close()}><Icon name="close" /></button></div>

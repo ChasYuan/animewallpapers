@@ -1,0 +1,7 @@
+{
+  "version": "1.0.11",
+  "tag": "v1.0.11",
+  "publish": true,
+  "visibility": "existing-private-repository",
+  "authorization": "2026-11-10 user requested AppImage 1.0.11 release and pushing all code."
+}

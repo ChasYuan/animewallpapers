@@ -263,6 +263,7 @@
 
 <section bind:this={scoreSection} class="viewer-account-score" data-viewer-account-score>
   <div class="star-rating" role="group" aria-label={text.accountMyVote}>
+    <span class="score-label">{text.accountMyVote}</span>
     <div class="stars" title={statusDetail || text.starHint}>
       {#each stars as star}
         <button class:filled={((busy ? null : hoverVote) ?? result?.observation.score ?? 0) >= star} aria-label={`${star} ${text.starUnit}${star === 3 ? text.starFavorite : ''}`} aria-pressed={(result?.observation.score ?? 0) >= star}
@@ -307,14 +308,14 @@
   .viewer-account-score { padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 12px; }
   .star-rating { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .stars, .score-actions { display: inline-flex; align-items: center; }
-  .stars { border-radius: 999px; background: color-mix(in srgb, var(--muted) 9%, transparent); padding-inline: 3px; }
-  .score-actions { gap: 4px; }
+  .stars { gap: 8px; padding: 4px; }
+  .score-actions { gap: 8px; }
   .stars button, .score-actions button {
     display: grid; place-items: center; width: 34px; height: 34px; min-height: 0; padding: 0;
-    border: 0; border-radius: 50%; color: var(--muted); background: transparent;
+    border: 0; border-radius: 50%; color: var(--muted); background: var(--surface);
   }
   .stars button.filled { color: var(--accent); }
   .stars button.filled :global(svg) { fill: currentColor; }
-  .score-actions .rating-sync { color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
-  .stars button:hover:not(:disabled), .score-actions button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 14%, transparent); }
+  .score-actions .rating-sync { color: var(--accent); background: var(--surface); }
+  .stars button:hover:not(:disabled), .score-actions button:hover:not(:disabled) { background: var(--surface); }
 </style>

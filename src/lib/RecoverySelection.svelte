@@ -106,4 +106,4 @@
   </section>
 {/if}
 {#if error}<p role="alert" class="error" data-status="selection-error">{error}</p>{/if}
-<style>.selection-targets{display:grid;gap:8px;margin-top:12px}.selection-target{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.selection-target span{overflow-wrap:anywhere}.selection-review{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:12px;margin-top:12px}.selection-review button{margin:4px}dl{display:grid;grid-template-columns:1fr auto;gap:4px;font-size:13px}dd{margin:0}</style>
+<style>.selection-targets{display:grid;gap:8px;margin-top:12px}.selection-target{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.selection-target span{overflow-wrap:anywhere}.selection-review {border: 1px solid transparent;border-radius:var(--radius);background:var(--surface);padding:12px;margin-top:12px; box-shadow: var(--inset); }.selection-review button{margin:4px}dl{display:grid;grid-template-columns:1fr auto;gap:4px;font-size:13px}dd{margin:0}</style>

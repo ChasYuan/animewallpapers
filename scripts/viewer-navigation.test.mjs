@@ -49,6 +49,14 @@ function discoveryNavigation() {
   const api=bind(s,'../src/App.svelte',['checkpoint','currentSearch','load','openDiscovery','restoreDiscoveryView','adoptBrowsingState','refreshList']);
   return {s,calls,snapshots,...api,advance:value=>{now+=value;},settle:()=>new Promise(resolve=>setImmediate(resolve))};
 }
+test('随机入口复用发现查询，清除旧筛选并保留内容分级',async()=>{
+  const h=discoveryNavigation();h.s.rating='safe';
+  await h.openDiscovery('random');await h.settle();
+  const request=h.calls.find(call=>call.command==='list_posts').args.spec;
+  assert.equal(request.discovery.kind,'random');assert.equal(request.sort,'random');
+  assert.equal(request.rating,'safe');assert.deepEqual(request.tags,[]);
+});
+
 test('热门与最新往返复用实际App快照，恢复位置和新token，保留热门周期且不重发列表',async()=>{
   const h=discoveryNavigation(),{s}=h;
   s.settingsRestored=true;
@@ -322,7 +330,10 @@ function browsing(pages = [{page:1, posts:[post(1),post(2)]}]) {
     discovery:{kind:'search'}, scoreRange:null, widthRange:null, heightRange:null, aspectRange:null, query:{tags:[],excludedTags:[]},
     settingsRestored:false, isDesktop:()=>true, copyDiscovery:value=>value, rememberTagTypes:()=>{},
     mergePageWindow, pageAtPosition, MAX_PAGE, text:{paginationContract:'contract'},
-    tick:async()=>{}, grid:{scrollToPost:async value=>{state.scrolled=value;}},
+    tick:async()=>{}, viewerOrigin:null, grid:{
+      scrollToPost:async value=>{state.scrolled=value;},
+      restorePostFocus:async value=>{state.focusedPost=value;},
+    },
   };
   const api = bind(state, '../src/App.svelte', ['currentSearch','load','viewerPostIndex','loadViewerPage','prefetchViewerPages','viewerBoundary','syncViewerIndex','gridPosition']);
   state.currentSearch = api.currentSearch;
@@ -361,7 +372,7 @@ test('详情标签和手动搜索都用同一查询回显，保留生效的分�
   assert.equal(s.searchInput,formatSearchSyntax(requests[1]));
 });
 
-test('详情末图加载下一页，保留同资源代次与许可，同步主网格页码和位置', async()=>{
+test('详情末图加载下一页，保留同资源代次与许可，关闭后才定位图库', async()=>{
   const view=browsing(), s=view.state;
   s.invoke=async(command,args)=>{
     assert.equal(command,'list_posts'); assert.equal(args.spec.page,2);
@@ -371,9 +382,13 @@ test('详情末图加载下一页，保留同资源代次与许可，同步主�
   const next=await view.viewerBoundary(1);
   assert.equal(next.postId,3); assert.equal(s.selectedIndex,1);
   await view.syncViewerIndex(s.posts.indexOf(next));
-  assert.equal(s.posts[s.selectedIndex].postId,3); assert.equal(s.visiblePage,2); assert.equal(s.scrolled.postId,3);
+  assert.equal(s.posts[s.selectedIndex].postId,3); assert.equal(s.visiblePage,2); assert.equal(s.scrolled,undefined);
   view.gridPosition(0,4); assert.equal(s.visiblePage,2);
   assert.equal(s.loadedView.selectedIndex,2); assert.equal(s.loadedView.visiblePage,2);
+  await bind(s,'../src/App.svelte',['finishGridViewer']).finishGridViewer();
+  assert.equal(s.selectedIndex,null);
+  assert.equal(s.scrolled,next);
+  assert.equal(s.focusedPost,next);
 });
 
 test('五页窗口向前淘汰及向后补页时按图片身份定位，索引不指向其他图',async()=>{
@@ -498,7 +513,7 @@ test('翻页期间连按只请求一次，关闭详情后迟到结果不切图',
   assert.equal(s.index,1);assert.equal(s.boundaryBusy,false);
 });
 
-test('方向键及A/D切图，S只评三星且忽略长按；组合键不再触发默认下载',async()=>{
+test('方向键及A/D切图，S与向下键共用三星动作；组合键不触发评分或下载',async()=>{
   const view=viewer(),s=view.state;
   view.navigate(key('a'));assert.equal(s.index,0);
   view.navigate(key('D'));assert.equal(s.index,1);
@@ -507,15 +522,23 @@ test('方向键及A/D切图，S只评三星且忽略长按；组合键不再触�
   view.navigate(key('s'));assert.equal(s.rating,3);assert.equal(s.rates,1);
   for(const extra of [{repeat:true},{ctrlKey:true},{metaKey:true},{altKey:true},{shiftKey:true},{isComposing:true},{defaultPrevented:true}])view.navigate(key('s',extra));
   assert.equal(s.rates,1);assert.equal(s.saved,undefined);
-  s.closeRequested=true;view.navigate(key('s'));assert.equal(s.rates,1);
-  s.closeRequested=false;s.boundaryDirection=1;view.navigate(key('s'));assert.equal(s.rates,1);
+  view.navigate(key('ArrowDown'));assert.equal(s.rating,3);assert.equal(s.rates,2);
+  for(const extra of [{repeat:true},{ctrlKey:true},{metaKey:true},{altKey:true},{isComposing:true},{keyCode:229},{defaultPrevented:true}])view.navigate(key('ArrowDown',extra));
+  assert.equal(s.rates,2);
+  for(const value of ['s','ArrowDown']) {
+    s.closeRequested=true;view.navigate(key(value));assert.equal(s.rates,2);
+    s.closeRequested=false;s.boundaryDirection=1;view.navigate(key(value));assert.equal(s.rates,2);
+  }
+  s.stopDrag=()=>{};s.view={};s.fitted={};s.viewport={};
+  s.panBy=(_,delta)=>{s.pan=delta;return {};};
+  view.navigate(key('ArrowDown',{shiftKey:true}));assert.deepEqual(s.pan,{x:0,y:-40});assert.equal(s.rates,2);
 });
 
 test('输入区域和其他弹窗不触发切图或评分，待写入时保留延后跨页意图',()=>{
   const view=viewer(),s=view.state;
   for(const nested of [false,true]){
     const target=new s.Element();target.closest=selector=>selector==='dialog'?(nested?{}:s.dialog):{};
-    view.navigate(key('a',{target}));view.navigate(key('s',{target}));
+    view.navigate(key('a',{target}));view.navigate(key('s',{target}));view.navigate(key('ArrowDown',{target}));
     assert.equal(s.index,1);assert.equal(s.rates,undefined);
   }
   s.pendingWrites=1;s.favoriteBusy=true;view.move(1);assert.equal(s.pendingIndex,2);assert.equal(s.index,1);
