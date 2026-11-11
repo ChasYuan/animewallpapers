@@ -1,5 +1,17 @@
 # 当前状态
 
+## 1.0.11 新拟物层级优化试用（2026-11-11）
+
+已按用户要求构建普通Release与本地AppImage，包含详情／标签／下载行材质减重、设置选中态、下拉选项与文字可读性优化，保留此前图库按钮与分级徽标修正。包位于 `.tools/appimage-build/1.0.11-material-polish/animewallpapers-1.0.11-x86_64.AppImage`，124,504,568字节，SHA-256 `1eb0a0d3b60a83bf9cd9e8fa3f5813c5db4c598b428b3a39ad9fab6eb8cdc2be`。随包Electron43.8.6，worker **8921f622**；包内文件、启动布局、实际worker身份与8项交付文件摘要核验通过。前端类型检查及四组相关回归通过，普通GUI视觉待验。用户正常关闭旧版后已启动新包，确认主进程、renderer与worker存活；未做视觉验收。源码快照 `.tools/snapshots/2026-11-11-1.0.11-material-polish/`。入口、数据与回退见[试用指南](docs/TRIAL.md)。旧包保留，未发布。
+
+## 1.0.11 详情分级修正试用（2026-11-11）
+
+按用户要求重新构建普通Release及本地AppImage，包含等宽中文分级徽标与此前“我的图库”按钮修正。包位于 `.tools/appimage-build/1.0.11-detail-rating/animewallpapers-1.0.11-x86_64.AppImage`，124,504,568字节，SHA-256 `5fa39bc432377025a705953ca64206d96c01aa95de6fc4d106befb9a96f89daa`。随包Electron43.8.6，worker **8921f622**；155项payload、启动布局、实际worker身份及8项交付文件摘要通过。类型检查与详情回归复用本次源码已通过结果，普通GUI视觉未验。源码快照 `.tools/snapshots/2026-11-11-1.0.11-detail-rating/`；启动、数据与回退见[试用指南](docs/TRIAL.md)。未覆盖旧包、未发布。
+
+## 1.0.11 我的图库按钮修正试用（2026-11-10）
+
+用户截图反馈主界面“我的图库”按钮与相邻入口形状不一致。按钮移入收藏入口组后丢失原父容器提供的样式，现复用 `home-entry` 胶囊、尺寸和图文排列。类型检查及发现回归通过，普通Release和本地AppImage已重建并核验。试用包 `.tools/appimage-build/1.0.11-library-button/animewallpapers-1.0.11-x86_64.AppImage`，SHA-256 `17b9f6eddcb2773a6628a967dfeb6d49ad0e097268cc4805e6e3dbabd0466a10`，worker **8921f622**。使用既有AppImage数据目录，关闭后可回退下方正式包；此次按钮视觉待用户确认。快照 `.tools/snapshots/2026-11-10-1.0.11-library-button/`。
+
 ## 1.0.11 正式发行（2026-11-10）
 
 已发布 [v1.0.11](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.11)，发行提交 `4db3c55e2ea09418949977622cc8988ab30cc80a`，与本地 `ffb3c1a` 源码树一致。主线、分支和[发行 CI](https://github.com/ChasYuan/animewallpaper/actions/runs/42830872290)全部通过，包含完整离线、Rust fmt／严格Clippy／默认及全特性测试、1.0.10合成升级和AppImage校验。

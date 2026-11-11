@@ -672,13 +672,14 @@ summary { border-radius: var(--radius); }
 .viewer-main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); min-height: 0; min-width: 0; overflow: hidden; }
 .viewer-stage { min-width: 0; background: var(--canvas); }
 .viewer-details { min-height: 0; min-width: 0; overflow: auto; scrollbar-gutter: stable; border-left: 1px solid var(--border); background: var(--canvas); }
-.viewer-metadata { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "size size" "score rating" "user user"; gap: 14px; padding: 20px 16px 12px; }
+.viewer-metadata { display: grid; grid-template-columns: minmax(0, 1fr) max-content; grid-template-areas: "size size" "score rating" "user user"; gap: 14px; padding: 20px 16px 12px; }
 .viewer-metadata .size { grid-area: size; }
 .viewer-metadata .score { grid-area: score; }
 .viewer-metadata .rating { grid-area: rating; }
 .viewer-metadata .user { grid-area: user; border-top: 1px solid var(--border); padding-top: 14px; }
 .viewer-metadata .metadata-chip { display: flex; align-items: center; gap: 10px; border-left: 0; padding-inline: 0; font-size: 15px; }
-.viewer-metadata .metadata-chip small { order: -1; font-size: 12px; }
+.viewer-metadata .metadata-chip small { order: -1; flex: none; white-space: nowrap; font-size: 12px; }
+.viewer-metadata .rating .thumbnail-rating { box-sizing: content-box; width: 2em; padding: 2px 8px; text-align: center; overflow: visible; }
 .viewer-metadata .metadata-chip { min-width: 0; }
 .viewer-metadata strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .viewer-links { height: 64px; align-content: center; overflow: auto; }
@@ -688,9 +689,9 @@ summary { border-radius: var(--radius); }
 .viewer-download-heading { height: 36px; }
 .viewer-download-feedback { max-width: 65%; max-height: 36px; overflow: auto; flex-wrap: nowrap; }
 .viewer-download-options { gap: 8px; }
-.viewer-download-row { display: flex; align-items: center; gap: 8px; height: 56px; padding: 8px; border-radius: var(--radius); box-shadow: var(--raised); }
+.viewer-download-row { display: flex; align-items: center; gap: 8px; height: 56px; padding: 8px; border-radius: var(--radius); background: var(--surface); border-bottom: 1px solid var(--border); }
 .viewer-download-info { flex: 1; min-width: 0; display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 2px 8px; }
-.viewer-download-info small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.viewer-download-info small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .variant-reason { color: var(--muted); grid-column: 2; }
 .variant-reason:empty { display: none; }
 .viewer-download-options .viewer-download-row button { display: inline-flex; flex: none; padding-inline: 10px; font-size: 12px; }
@@ -730,6 +731,7 @@ summary { border-radius: var(--radius); }
 .settings-choice { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 8px; margin: 12px 0; }
 .settings-segments { display: flex; gap: 6px; }
 .settings-segments button { flex: 1; padding: 7px 8px; }
+.settings-segments button[aria-pressed="true"] { color: var(--accent); background: var(--selected); font-weight: 650; }
 .settings-footer { margin-top: 16px; padding-top: 16px; }
 .settings-footer span { flex: 1; }
 .discovery-entries, .collection-entries { display: flex; align-items: center; gap: 10px; border-left: 1px solid var(--border); padding-left: 20px; margin-left: 10px; }
@@ -760,7 +762,8 @@ main > footer > span { position: absolute; left: 0; max-width: 20%; }
   .image-viewer[open] { grid-template-rows: 104px minmax(0, 1fr) 72px; }
 }
 @media (forced-colors: active) {
-  .site-switch button[aria-pressed="true"], .query-bookmark.bookmarked { outline: 2px solid Highlight; }
+  .site-switch button[aria-pressed="true"], .query-bookmark.bookmarked,
+  .settings-segments button[aria-pressed="true"] { outline: 2px solid Highlight; }
 }
 
 /* 材质状态集中在这里；组件仅指定用途，不再覆盖整条阴影。 */
@@ -785,7 +788,7 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { border-colo
 @media (min-width: 900px) and (max-width: 1300px) {
   .viewer-metadata { padding-inline: 10px; gap: 10px; }
   .viewer-links { gap: 6px; padding-inline: 10px; }
-  .viewer-links button { padding-inline: 5px; font-size: 11px; }
+  .viewer-links button { padding-inline: 5px; font-size: 12px; }
   .viewer-variants { padding-inline: 8px; }
   .viewer-download-row { gap: 4px; padding-inline: 5px; }
   .viewer-download-info { grid-template-columns: 36px minmax(0, 1fr); gap: 2px 4px; }
@@ -795,22 +798,19 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { border-colo
 
 /* 详情作为内容页保留标题栏操作，后续模态面板仍由浏览器顶层承载。 */
 .image-viewer { position: fixed; z-index: 25; }
-.viewer-top { box-shadow: var(--raised); z-index: 1; }
-.viewer-stage { box-shadow: var(--inset); }
-.viewer-details { box-shadow: var(--inset); }
-.viewer-footer { box-shadow: var(--raised); }
-.viewer-footer .viewer-tag-tile { background: var(--surface); box-shadow: var(--raised); border-color: transparent; }
-.viewer-footer .viewer-tag-tile:hover { box-shadow: var(--raised-hover); }
-.viewer-footer .viewer-tag-tile:active { box-shadow: var(--inset); }
-.search-placeholder button { background: var(--surface); color: var(--muted); border-radius: 50%; padding: 0; display: grid; place-items: center; }
+/* 内容分区以已有分隔线组织，立体感留给操作控件。标签沿用类别色与焦点轮廓。 */
+.viewer-top { z-index: 1; }
+.viewer-footer .viewer-tag-tile:not(:disabled):active { box-shadow: var(--inset); }
+.search-placeholder button { background: var(--surface); color: var(--accent); border-radius: 50%; padding: 0; display: grid; place-items: center; }
 select { box-shadow: var(--raised); }
 @supports (appearance: base-select) {
   select, select::picker(select) { appearance: base-select; }
   select { background-image: none; padding-right: 12px; }
   select::picker-icon { color: var(--muted); }
   select::picker(select) { background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 8px; box-shadow: var(--raised-panel); }
-  select option { padding: 8px 12px; margin: 4px; border-radius: var(--radius); box-shadow: var(--raised); }
-  select option:is(:hover, :checked) { background: var(--selected); box-shadow: var(--inset); }
+  select option { padding: 8px 12px; margin: 4px; border-radius: var(--radius); }
+  select option:hover { background: var(--hover); }
+  select option:checked { background: var(--selected); color: var(--accent); font-weight: 650; }
 }
 @media (max-width: 760px) {
   :root[data-titlebar="custom"] .image-viewer { --viewer-top-offset: 96px; }
