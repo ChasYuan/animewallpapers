@@ -1,5 +1,11 @@
 # 当前状态
 
+## 1.0.11 重发构建完成／发布受阻（2026-11-11）
+
+源码已同步 `codex/1.0.11` 与 `main`，提交 `47882ef` 与本地 `768a940` 源码树一致。两分支CI全部通过，发行CI的完整离线、Rust、升级回归与AppImage构建校验通过；仅发布步骤创建旧版归档标签时被GitHub拒绝（HTTP403）。用户暂时无法代建标签，现有v1.0.11标签与9项旧附件未变，不能将本轮记为已发布。
+
+CI新包已取回 `.tools/appimage-build/1.0.11-republish-ci/animewallpapers-1.0.11-x86_64.AppImage`，124,402,168字节，SHA-256 `0ed731069771fc86bf3969caded68603bbefabe76c5def097ab98e08d0bd1f40`，随包worker **06cb6a55**。压缩包、附件摘要、155项payload、应用源码与实际worker身份复验通过，普通GUI仍待验。[证据](docs/validation/appimage-1.0.11-republish-2026-11-11.json)记录停止点；启动见[TRIAL](docs/TRIAL.md)，恢复发布见[TODO](TODO.md)。
+
 ## 1.0.11 新拟物层级优化试用（2026-11-11）
 
 已按用户要求构建普通Release与本地AppImage，包含详情／标签／下载行材质减重、设置选中态、下拉选项与文字可读性优化，保留此前图库按钮与分级徽标修正。包位于 `.tools/appimage-build/1.0.11-material-polish/animewallpapers-1.0.11-x86_64.AppImage`，124,504,568字节，SHA-256 `1eb0a0d3b60a83bf9cd9e8fa3f5813c5db4c598b428b3a39ad9fab6eb8cdc2be`。随包Electron43.8.6，worker **8921f622**；包内文件、启动布局、实际worker身份与8项交付文件摘要核验通过。前端类型检查及四组相关回归通过，普通GUI视觉待验。用户正常关闭旧版后已启动新包，确认主进程、renderer与worker存活；未做视觉验收。源码快照 `.tools/snapshots/2026-11-11-1.0.11-material-polish/`。入口、数据与回退见[试用指南](docs/TRIAL.md)。旧包保留，未发布。
