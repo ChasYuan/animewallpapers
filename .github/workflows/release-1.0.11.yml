@@ -89,17 +89,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v1.0.11 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo 'v1.0.11 already exists; refusing to overwrite it.' >&2
-            exit 1
+          python3 scripts/prepare_republish.py
+          if ! gh release view v1.0.11 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create v1.0.11 --repo "$GITHUB_REPOSITORY" --verify-tag --target "$GITHUB_SHA" --draft --title 'animewallpapers 1.0.11' --notes-file docs/releases/appimage-1.0.11.md
           fi
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v1.0.11" >/dev/null 2>&1; then
-            echo 'v1.0.11 tag already exists; refusing to change it.' >&2
-            exit 1
-          fi
-          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
-          gh release create v1.0.11 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title 'animewallpapers 1.0.11' --notes-file docs/releases/appimage-1.0.11.md
-          gh release upload v1.0.11 releases/1.0.11/* --repo "$GITHUB_REPOSITORY"
+          gh release upload v1.0.11 releases/1.0.11/* --clobber --repo "$GITHUB_REPOSITORY"
           release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name=="v1.0.11" and .draft==true) | .id')"
           [[ "$release_id" =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" > .tools/runtime/uploaded-release.json

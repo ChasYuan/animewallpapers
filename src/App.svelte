@@ -1088,7 +1088,7 @@
         {#each profile.entries as entry}<span title={text.discoveryPending}><button class="home-entry" disabled>{entry}</button></span>{/each}
       {/if}
       </div><div class="collection-entries"><button class="home-entry" class:active={bookmarksOpen} aria-pressed={bookmarksOpen} data-action="saved-tags" disabled={!isDesktop() || !settingsReady || loading || navigationBusy || clearingPreviews} onclick={openBookmarks}><Icon name="bookmark" size={18} />{text.savedSearches}</button>
-      <button bind:this={libraryButton} popovertarget="library-popup" data-action="library-menu"><Icon name="library" size={18} />{text.localLibrary}</button></div>
+      <button class="home-entry" bind:this={libraryButton} popovertarget="library-popup" data-action="library-menu"><Icon name="library" size={18} />{text.localLibrary}</button></div>
     </div>
     <div class="browse-actions">
     {#if !bookmarksOpen}

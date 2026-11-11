@@ -463,7 +463,7 @@
   <div class="viewer-metadata">
     <div class="metadata-chip user"><button class="uploader-link" disabled={!onuploader || !siteCapability(post.site).uploader || !post.uploader || closeRequested || connection === 'offline'} onclick={() => requestClose(null, post.uploader)}><strong>{post.uploader || text.unknown}</strong></button><small>{text.uploader}</small></div>
     <div class="metadata-chip size"><strong>{post.width} × {post.height}</strong><small>{text.size}</small></div>
-    <div class="metadata-chip rating"><strong>{text[post.contentRating]}</strong><small>{text.contentRating}</small></div>
+    <div class="metadata-chip rating"><strong class="thumbnail-rating" data-rating={post.contentRating} title={text[post.contentRating]}><span aria-hidden="true">{text.thumbnailRating[post.contentRating]}</span><span class="visually-hidden">{text[post.contentRating]}</span></strong><small>{text.contentRating}</small></div>
     <div class="metadata-chip score"><strong>{post.aggregateScore}</strong><small>{text.score}</small></div>
   </div>
   <div class="viewer-links" role="group" aria-label={text.viewerPostActions}>

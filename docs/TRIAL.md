@@ -1,3 +1,23 @@
+# 1.0.11 新拟物层级优化试用（2026-11-11）
+
+包含详情分区／标签／下载行阴影简化、设置选中态强化、下拉选项与搜索图标调整、详情文字可读性优化。先正常关闭旧窗口，再运行：
+
+```bash
+/home/shirushi/Projects/animewallpaper/.tools/appimage-build/1.0.11-material-polish/animewallpapers-1.0.11-x86_64.AppImage
+```
+
+无FUSE时追加 `--appimage-extract-and-run`。版本仍为1.0.11，沿用 `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，schema22不变。回退时正常退出新包，再启动下方保留的详情分级修正包或正式包。包校验通过，普通GUI视觉待确认；重点核对深浅主题的选中态、详情标签层次及窄窗口文字。身份见[STATUS](../STATUS.md)。
+
+# 1.0.11 详情分级修正试用（2026-11-11）
+
+包含等宽中文分级徽标及“我的图库”按钮修正。正常退出旧窗口后启动：
+
+```bash
+/home/shirushi/Projects/animewallpaper/.tools/appimage-build/1.0.11-detail-rating/animewallpapers-1.0.11-x86_64.AppImage
+```
+
+无FUSE时追加 `--appimage-extract-and-run`。程序仍为1.0.11，数据沿用 `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，schema22不变。回退时正常退出试用包，再运行下方保留的1.0.11正式包。包身份与验证边界见[STATUS](../STATUS.md)，普通窗口分级布局待试用确认。
+
 # 1.0.11 正式 AppImage（2026-11-10）
 
 本地正式附件位于 `releases/1.0.11/`，也可从 [v1.0.11](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.11) 下载。先正常退出旧版并备份数据，再运行：
