@@ -1,0 +1,97 @@
+{
+  "version": "1.0.11",
+  "date": "2026-11-11",
+  "status": "built_and_source_pushed_publication_blocked",
+  "source": {
+    "remote": "47882ef87c41e7fef4b8253b678058f8cd79f284",
+    "local": "768a940",
+    "tree": "147a343789b5818bda98fc42ce7ac47e0ae6785f"
+  },
+  "runs": {
+    "branch": 42958731919,
+    "main": 42960086223,
+    "publish": 42960086054
+  },
+  "validation": {
+    "branch_ci": "success",
+    "main_ci": "success",
+    "publish_checks_build_upgrade_and_package": "success",
+    "publication": "failed creating archive tag: HTTP 403 Resource not accessible by integration",
+    "ordinary_gui": "not verified for CI package"
+  },
+  "artifact": {
+    "id": 13829955526,
+    "zip_sha256": "fe3e7c225af40c9e390bee6a60fdc15e782e98dccd9cd788c57b9a2df2406e0d",
+    "local_directory": ".tools/appimage-build/1.0.11-republish-ci"
+  },
+  "image": {
+    "file": "animewallpapers-1.0.11-x86_64.AppImage",
+    "sha256": "0ed731069771fc86bf3969caded68603bbefabe76c5def097ab98e08d0bd1f40",
+    "bytes": 124402168
+  },
+  "worker": {
+    "sha256": "06cb6a5556471f741999f3af2aaeee28cde2173e3757c7d2a8cb2b915200a45f",
+    "bytes": 16742464
+  },
+  "local_verification": {
+    "payload_files": 155,
+    "artifact_zip": true,
+    "asset_checksums": true,
+    "app_source_inputs_match": true,
+    "actual_worker_identity": true
+  },
+  "assets": [
+    {
+      "name": "APPLICATION_LICENSE.md",
+      "size": 1604,
+      "digest": "sha256:adf8e020c3c95994333d917488fa9a2328343f2a47feec3bad10a41f50bb69e8"
+    },
+    {
+      "name": "PRIVACY.md",
+      "size": 15581,
+      "digest": "sha256:490ceac886444a81b2cf2faa7e05866dbec0212e6299d4b8658b9a8896d2678d"
+    },
+    {
+      "name": "README.md",
+      "size": 2519,
+      "digest": "sha256:dfeacd69f70ee61eda723c950fbd634a2d63a60eee2d8049a15174acf34c853d"
+    },
+    {
+      "name": "SHA256SUMS",
+      "size": 708,
+      "digest": "sha256:854e9b6593fbc1fc26a0d8c249337f5cc4aa1b9e55f000a969ccd92d47508147"
+    },
+    {
+      "name": "UPGRADE_RECOVERY.md",
+      "size": 3897,
+      "digest": "sha256:ee0af8edce1c1be4532233dade8965354ba2b2207a0f5644408d4d613d77e123"
+    },
+    {
+      "name": "animewallpapers-1.0.11-x86_64.AppImage",
+      "size": 124402168,
+      "digest": "sha256:0ed731069771fc86bf3969caded68603bbefabe76c5def097ab98e08d0bd1f40"
+    },
+    {
+      "name": "appimage-runtime-sources-1.0.11.tar.gz",
+      "size": 10877445,
+      "digest": "sha256:349b3773b2d9b40e0d20c4ae191ec0ef7ad64b80ebb20e6355efc26521869626"
+    },
+    {
+      "name": "manifest.json",
+      "size": 30129,
+      "digest": "sha256:0ba3af9c90c4115c87e4381d895e04e9a8ca535155b22fe86ed5268830bba9c2"
+    },
+    {
+      "name": "native-requirements.txt",
+      "size": 8178,
+      "digest": "sha256:b310178cda5153a6d75af3087ddd994643e2512d8dba17f521b3a05bcbf47ae5"
+    }
+  ],
+  "remote_preserved": {
+    "release_id": 440456732,
+    "tag": "v1.0.11",
+    "commit": "4db3c55e2ea09418949977622cc8988ab30cc80a",
+    "appimage_sha256": "49e1e0415ec8f1e80822d1382e1db53128ccf688e1ad19a2ecb19c2f0c23f970"
+  },
+  "resume": "Create v1.0.11-original-20261110 at original commit using an authorized GitHub identity, then rerun failed release job; verify original archive and all new release assets before completion."
+}

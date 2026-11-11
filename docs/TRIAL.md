@@ -1,3 +1,13 @@
+# 1.0.11 CI重发候选（2026-11-11，尚未发布）
+
+已取回并核验CI构建的同版优化包。先正常关闭旧窗口，再运行：
+
+```bash
+/home/user/Projects/animewallpaper/.tools/appimage-build/1.0.11-republish-ci/animewallpapers-1.0.11-x86_64.AppImage
+```
+
+无FUSE追加 `--appimage-extract-and-run`。沿用原AppImage数据目录 `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，schema22不变；回退时关闭新包，启动保留的 `releases/1.0.11/animewallpapers-1.0.11-x86_64.AppImage`。GitHub当前仍提供旧正式包，重发受阻原因及精确身份见STATUS。
+
 # 1.0.11 新拟物层级优化试用（2026-11-11）
 
 包含详情分区／标签／下载行阴影简化、设置选中态强化、下拉选项与搜索图标调整、详情文字可读性优化。先正常关闭旧窗口，再运行：
