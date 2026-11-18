@@ -1,10 +1,16 @@
 # 当前状态
 
+## 1.0.12 本机源码试用（2026-11-18）
+
+本地分支 `codex/1.0.12` 从 `30761a1` 建立。普通 Release 使用本机 Electron 43.8.9，前端入口为 `index-DxLAxWvt.js`，worker 为 **026aa169**，269 项启动清单通过。正式 AppImage 仍为 1.0.11。试用入口见[试用指南](docs/TRIAL.md)。
+
+本机 Umbriel／Wayland 的普通窗口开关与重开、真实钱包合成条目往返已实测。随后，用户确认双站真实账号恢复、4K／约 160 Hz 图库滚动及此前列出的日常试用事项均已验证完成。验收范围见[维护日志](docs/DEVELOPMENT_LOG.md)，启动耗时和资源采样见[本机审查记录](docs/validation/performance-login-1.0.12-2026-11-18.md)。
+
 ## 1.0.11 重发构建完成／发布受阻（2026-11-11）
 
 源码已同步 `codex/1.0.11` 与 `main`，提交 `47882ef` 与本地 `768a940` 源码树一致。两分支CI全部通过，发行CI的完整离线、Rust、升级回归与AppImage构建校验通过；仅发布步骤创建旧版归档标签时被GitHub拒绝（HTTP403）。用户暂时无法代建标签，现有v1.0.11标签与9项旧附件未变，不能将本轮记为已发布。
 
-CI新包已取回 `.tools/appimage-build/1.0.11-republish-ci/animewallpapers-1.0.11-x86_64.AppImage`，124,402,168字节，SHA-256 `0ed731069771fc86bf3969caded68603bbefabe76c5def097ab98e08d0bd1f40`，随包worker **06cb6a55**。压缩包、附件摘要、155项payload、应用源码与实际worker身份复验通过，普通GUI仍待验。[证据](docs/validation/appimage-1.0.11-republish-2026-11-11.json)记录停止点；启动见[TRIAL](docs/TRIAL.md)，恢复发布见[TODO](TODO.md)。
+CI新包已取回 `.tools/appimage-build/1.0.11-republish-ci/animewallpapers-1.0.11-x86_64.AppImage`，124,402,168字节，SHA-256 `0ed731069771fc86bf3969caded68603bbefabe76c5def097ab98e08d0bd1f40`，随包worker **06cb6a55**。压缩包、附件摘要、155项payload、应用源码与实际worker身份复验通过。11 月 18 日按用户确认关闭重发跟进项。仓库保存的最后一份[发行回执](docs/validation/appimage-1.0.11-republish-2026-11-11.json)记录了上述 403，启动见[试用指南](docs/TRIAL.md)。
 
 ## 1.0.11 新拟物层级优化试用（2026-11-11）
 

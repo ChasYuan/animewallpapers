@@ -18,6 +18,8 @@ struct State {
     attempted: bool,
     notice: String,
     login_generation: u64,
+    // 取消只能撤销该次登录新保存的凭据，恢复操作沿用的钱包条目由显式退出清理。
+    saved_by_generation: Option<u64>,
 }
 pub struct LoginPersistence {
     state: [Mutex<State>; 2],
@@ -265,6 +267,8 @@ impl LoginPersistence {
                 // 钱包或标记持久化失败均不可在下次启动恢复半完成的记住操作。
                 let _ = self.disable(site);
                 state.notice = unavailable().message.into();
+            } else {
+                state.saved_by_generation = Some(generation);
             }
             // 账号可能在钱包等待期间被取消；迟到保存不得重新开启恢复。
             let current = reader.status(site).await?;
@@ -276,15 +280,26 @@ impl LoginPersistence {
         }
         Ok(result)
     }
-    pub async fn restore(&self, reader: &AccountReader, checks: &IdentityChecks, site: Site) {
+    pub async fn restore(
+        &self,
+        reader: &AccountReader,
+        checks: &IdentityChecks,
+        site: Site,
+        retry: Option<u64>,
+    ) -> Result<(), AppError> {
         if site != Site::Yandere {
-            return;
+            return Err(AppError::contract());
         }
-        let _ = self
-            .restore_via(reader, checks, site, None, |input, generation, expected| {
+        self.restore_via(
+            reader,
+            checks,
+            site,
+            retry,
+            |input, generation, expected| {
                 reader.login_expected(checks, input, generation, Some(expected))
-            })
-            .await;
+            },
+        )
+        .await
     }
     pub(crate) async fn restore_session<F, R>(
         &self,
@@ -446,10 +461,11 @@ impl LoginPersistence {
     ) -> Result<(), AppError> {
         // 先取消网络与账号许可，再等待安全存储收尾；迟到取消不能清除新账号。
         reader.cancel(checks, site, generation).await?;
-        let state = self.state[site.index()].lock().await;
-        if state.login_generation == generation {
+        let mut state = self.state[site.index()].lock().await;
+        if state.login_generation == generation && state.saved_by_generation == Some(generation) {
             self.disable(site)?;
             let _ = self.secret(site, "clear", None).await;
+            state.saved_by_generation = None;
         }
         Ok(())
     }
@@ -538,6 +554,19 @@ mod tests {
                 .unwrap()
                 .remote_user_id,
             7
+        );
+        restored
+            .cancel(&restarted, &checks, Site::Konachan, 20)
+            .await
+            .unwrap();
+        assert!(restored.remembered(Site::Konachan));
+        assert!(
+            restarted
+                .status(Site::Konachan)
+                .await
+                .unwrap()
+                .identity
+                .is_none()
         );
         let again = reader(&storage);
         let checks = IdentityChecks::new().unwrap();
@@ -667,7 +696,12 @@ mod tests {
         let reader =
             AccountReader::new(crate::storage::Storage::start(directory.0.clone()).unwrap());
         let checks = IdentityChecks::new().unwrap();
-        persistence.restore(&reader, &checks, Site::Konachan).await;
+        assert!(
+            persistence
+                .restore(&reader, &checks, Site::Konachan, None)
+                .await
+                .is_err()
+        );
         assert!(!first.attempted);
         assert_eq!(
             persistence

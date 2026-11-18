@@ -3,7 +3,7 @@
   import Preview from './Preview.svelte';
   import type { Density, Post } from './contracts';
   import { text } from './text';
-  import { CARD_HEIGHT, GRID_GAP, columnsFor, densityGeometry, gridWindow, resizedScrollTop, keyboardIndex, scrollToIndex } from './grid';
+  import { CARD_HEIGHT, GRID_GAP, columnsFor, densityGeometry, gridWindow, resizedScrollTop, keyboardIndex, scrollToIndex, wheelPosition } from './grid';
 
   let { posts, loading, showInfo = true, density = 'standard', resetKey, onnearend, onnearstart, onposition, onselect, onpreviewready }: { posts: Post[]; loading: boolean; resetKey?: number; onnearend?: () => void; onnearstart?: () => void; onposition?: (index: number, end?: number, atEnd?: boolean) => void; showInfo?: boolean; density?: Density; onselect: (post: Post) => void; onpreviewready?: (post: Post, size: {width: number; height: number}, token: string) => void; } = $props();
   let viewport: HTMLElement;
@@ -27,12 +27,12 @@
     wheelTarget = Math.max(0, Math.min(viewport.scrollHeight - viewport.clientHeight, (motionFrame ? wheelTarget : viewport.scrollTop) + delta));
     if (motionFrame) return;
     motionTime = performance.now();
+    let position = viewport.scrollTop;
     const advance = (now: number) => {
-      const remaining = wheelTarget - viewport.scrollTop;
-      const blend = 1 - Math.exp(-Math.min(now - motionTime, 50) / 55);
+      position = wheelPosition(position, wheelTarget, now - motionTime);
       motionTime = now;
-      viewport.scrollTop += Math.abs(remaining) < 2 ? remaining : remaining * blend;
-      if (Math.abs(wheelTarget - viewport.scrollTop) < 2) { viewport.scrollTop = wheelTarget; motionFrame = 0; }
+      viewport.scrollTop = position;
+      if (position === wheelTarget) motionFrame = 0;
       else motionFrame = requestAnimationFrame(advance);
     };
     motionFrame = requestAnimationFrame(advance);
