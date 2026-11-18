@@ -1,3 +1,15 @@
+# 1.0.12 正式 AppImage（2026-11-18）
+
+关闭旧版本并备份日常数据与外部下载后，可在仓库根目录运行以下命令。另可从 [v1.0.12 发布页](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.12) 下载同一份 AppImage 和校验文件。
+
+```bash
+cd releases/1.0.12
+sha256sum --ignore-missing -c SHA256SUMS
+./animewallpapers-1.0.12-x86_64.AppImage
+```
+
+正式包内置 Electron 43.8.6。无 FUSE 可追加 `--appimage-extract-and-run`。日常数据继续使用 `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，数据库为 schema 22。需要回退时正常关窗，再运行保留的 1.0.11 正式 AppImage。双站记住登录与恢复入口见[发行说明](releases/appimage-1.0.12.md)。
+
 # 1.0.12 本机源码试用（2026-11-18）
 
 在仓库根目录启动普通 Release。
