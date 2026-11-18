@@ -43,7 +43,7 @@ class AccountRecovery {
     }
     const apiLogin = command === 'connect_account_read';
     const restoring = command === 'restore_account_login';
-    if (restoring && (!args || Object.keys(args).sort().join() !== 'generation,site' || args.site !== 'konachan'))
+    if (restoring && (!args || Object.keys(args).sort().join() !== 'generation,site' || !SITES.includes(args.site)))
       throw {code:'invalid_input',message:'恢复登录参数无效'};
     const connecting = apiLogin || restoring;
     if (apiLogin) {
@@ -66,7 +66,6 @@ class AccountRecovery {
       if (command === 'cancel_account_read') return {result:null};
       throw {code:'cancelled',message:'账号操作已更新'};
     }
-    if (false && !this.allowed(site)) throw {code:'session_persistence_unavailable',message:'当前仅支持本次登录'};
     if(command==='cancel_account_read')this.invalidate?.(site,args.generation);
     this.generations.set(site, args.generation);
     const revision = (this.revisions.get(site) ?? 0) + 1;

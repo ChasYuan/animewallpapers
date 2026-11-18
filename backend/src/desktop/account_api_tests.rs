@@ -395,6 +395,27 @@ async fn api_wallet_remember_restart_offline_logout_and_memory_fallback() {
                 .is_null()
         );
         assert_eq!(f.api.state.lock().unwrap().reads, reads); // 同次运行不自动重试。
+        let retried = f
+            .call(
+                "restore_account_login",
+                json!({"site":"yandere","generation":12}),
+            )
+            .await
+            .unwrap();
+        assert_eq!(retried["identity"]["remoteUserId"], 7);
+        f.call(
+            "cancel_account_read",
+            json!({"site":"yandere","generation":12}),
+        )
+        .await
+        .unwrap();
+        assert!(marker.exists());
+        assert!(
+            f.call("get_account_read_status", json!({"site":"yandere"}))
+                .await
+                .unwrap()["identity"]
+                .is_null()
+        );
     }
     f.restart_account(&directory, wallet.clone());
     assert_eq!(

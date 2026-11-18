@@ -1,0 +1,7 @@
+{
+  "version": "1.0.12",
+  "tag": "v1.0.12",
+  "publish": true,
+  "visibility": "existing-private-repository",
+  "authorization": "2026-11-18 user requested official AppImage release and synchronization to main."
+}

@@ -1,6 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CARD_HEIGHT, GRID_GAP, columnsFor, densityGeometry, gridWindow, resizedScrollTop, keyboardIndex, scrollToIndex } from '../src/lib/grid.ts';
+import { CARD_HEIGHT, GRID_GAP, columnsFor, densityGeometry, gridWindow, resizedScrollTop, keyboardIndex, scrollToIndex, wheelPosition } from '../src/lib/grid.ts';
+
+test('高刷新率滚轮在有限帧内结束，途中反向可达新目标', () => {
+  for (const hz of [60, 144, 160, 240]) {
+    let position = 0;
+    for (let frame = 0; frame < hz; frame++) position = wheelPosition(position, 120, 1000 / hz);
+    assert.equal(position, 120);
+    position = wheelPosition(position, 240, 1000 / hz);
+    for (let frame = 0; frame < hz; frame++) position = wheelPosition(position, 0, 1000 / hz);
+    assert.equal(position, 0);
+  }
+});
 
 test('键盘逐图、行首尾、列表首尾与不完整末行不越界', () => {
   const move = (index: number, key: string, whole = false) => keyboardIndex(index, 12, 5, 600, 274, key, whole);

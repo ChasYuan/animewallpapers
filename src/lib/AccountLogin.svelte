@@ -26,7 +26,7 @@
     ready = false;
     try {
       const value = await accountSession.status(site);
-      const hasSaved = isElectron() && site === 'konachan' ? await accountSession.saved(site) : false;
+      const hasSaved = isElectron() && !value.identity ? await accountSession.saved(site) : false;
       if (!disposed && current === revision) { status = value; saved = hasSaved; ready = true; }
     } catch (cause) { if (!disposed && current === revision) error = identityError(cause); }
   }
@@ -113,8 +113,8 @@
       <details class="login-recovery"><summary>{text.loginRecovery}</summary>
         {#if site === 'konachan'}
           <KonachanAccess titleId="konachan-login-access-title" disabled={busy} allowClose={false} onready={() => { if (busy || disposed) return; error = ''; if (saved) void restore(); else void readStatus(++revision); }} />
-          {#if saved}<button type="button" disabled={busy || !ready} onclick={restore}>{text.restoreSavedLogin}</button>{/if}
         {/if}
+        {#if saved}<button type="button" disabled={busy || !ready} onclick={restore}>{text.restoreSavedLogin}</button>{/if}
         <button type="button" data-action="retry-api-login-cleanup" disabled={busy} onclick={logout}>{text.apiClearLogin}</button>
       </details>
     {/if}

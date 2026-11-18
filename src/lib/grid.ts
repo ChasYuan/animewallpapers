@@ -8,6 +8,13 @@ export const densityGeometry = {
 };
 const OVERSCAN_ROWS = 1;
 
+// 动画保留小数位置，避免高刷新率下每帧位移被 scrollTop 取整而永远到不了终点。
+export function wheelPosition(position: number, target: number, elapsedMs: number) {
+  const remaining = target - position;
+  if (Math.abs(remaining) < 2) return target;
+  return position + remaining * (1 - Math.exp(-Math.min(elapsedMs, 50) / 55));
+}
+
 export function columnsFor(width: number, cardWidth = MIN_CARD_WIDTH): number {
   return Math.max(1, Math.floor((width + GRID_GAP) / (cardWidth + GRID_GAP)));
 }

@@ -1434,6 +1434,7 @@ test('普通IPC的钱包恢复经账号代次协调，重复或附带身份的�
   assert.equal((await invoke(event,'restore_account_login',args)).error.code,'cancelled');
   assert.equal((await invoke(event,'restore_account_login',{...args,generation:4,remoteUserId:7})).error.code,'invalid_input');
   assert.equal(state.calls.filter(call=>call.command==='restore_account_login').length,1);
+  assert.equal((await invoke(event,'restore_account_login',{site:'yandere',generation:3})).result,null);
 });
 test('宿主启动先载入独立profile撤权记录，状态目录不安全时不启业务或网页',async()=>{
   const normal=await host(),recovery=await host([],{recoveryProfile:{id:'recovered-1-2'}});
@@ -2233,15 +2234,16 @@ test('profile在浏览器与worker之前准备和复核；不安全目录及异�
   assert.equal(replaced.calls.some(c=>c.command==='quit'),true);
 });
 
-test('运行时保护检查每次启动仅一次，刷新不能注入路径或解锁持久化', async()=>{
+test('首屏不扫描运行时，按需诊断共享一次检查且不能解锁持久化', async()=>{
   const {sessionSecurity}=require('../desktop/session-policy.cjs');
   const {webpageSecurityReason}=await import('../src/lib/account-session.ts');
   const wallet={getSelectedStorageBackend:()=> 'kwallet6'};
   for(const [cookieEncryption,reason] of [['disabled','runtime_unprotected'],['unknown','runtime_unverified'],['enabled','profile_unverified']]) {
     const state=await host([],{cookieEncryption}),invoke=state.handlers.get('desktop:invoke');
     const event={sender:state.window.webContents,senderFrame:state.window.webContents.mainFrame};
-    for(let i=0;i<3;i++) {
-      const status=(await invoke(event,'get_webpage_session_security')).result;
+    assert.equal(state.calls.some(c=>c.command==='inspectCookieEncryption'),false);
+    const responses=await Promise.all(Array.from({length:3},()=>invoke(event,'get_webpage_session_security')));
+    for(const {result:status} of responses) {
       assert.equal(status.reason,reason);assert.equal(status.mode,'memory');assert.ok(webpageSecurityReason(status));
     }
     assert.equal(state.calls.filter(c=>c.command==='inspectCookieEncryption').length,1);

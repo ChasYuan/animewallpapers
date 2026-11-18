@@ -52,10 +52,10 @@ else app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   profileDirectory.verify();
   const lifecycle = await SessionLifecycle.open(join(profile, 'webpage-session-state'));
-  const cookieEncryption = await inspectCookieEncryption();
+  // 站点只使用内存分区。诊断首次被请求时才扫描当前运行时，并共享在途结果。
+  let cookieEncryption;
   profileDirectory.verify();
-  const profiles = new SessionProfiles({session, profile:profileDirectory,
-    security:sessionSecurity(safeStorage, cookieEncryption), recovery:!!recoveryProfile});
+  const profiles = new SessionProfiles({session, profile:profileDirectory, recovery:!!recoveryProfile});
   const webpages = new WebpageRoles({ BrowserWindow, session,
     lifecycle, profiles, isolatedApi:true,
     onApiReady: site => { if (!stopping && window && !window.isDestroyed()) window.webContents.send('desktop:site-api-ready', site); },
@@ -180,7 +180,8 @@ else app.whenReady().then(async () => {
       if (command === 'get_webpage_session_security') {
         if (args !== undefined && (args === null || typeof args !== 'object' || Array.isArray(args) || Object.keys(args).length))
           return { error: {code:'invalid_input',message:'登录保存检查不接受参数'} };
-        return { result: sessionSecurity(safeStorage, cookieEncryption) };
+        cookieEncryption ??= inspectCookieEncryption();
+        return { result: sessionSecurity(safeStorage, await cookieEncryption) };
       }
       return { result: command === 'prepare_site_api' ? webpages.prepareApi(args)
       : command === 'close_webpage_window' ? webpages.closeWindow(args)

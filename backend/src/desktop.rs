@@ -868,8 +868,9 @@ impl Worker {
                 .await?)?,
             Command::AccountStatus { site } => {
                 if site == Site::Yandere && self.webpages.enabled {
-                    self.persistence
-                        .restore(&self.accounts, &self.identity_checks, site)
+                    let _ = self
+                        .persistence
+                        .restore(&self.accounts, &self.identity_checks, site, None)
                         .await;
                 } else if site == Site::Konachan && self.webpages.api_reads {
                     let _ = self
@@ -882,10 +883,24 @@ impl Worker {
                 dto(self.accounts.status(site).await?)?
             }
             Command::HasSavedLogin { site } => json!(self.persistence.remembered(site)),
-            Command::RestoreApiLogin { site, generation } => {
-                if site != Site::Konachan || !self.webpages.api_reads {
-                    return Err(AppError::contract());
-                }
+            Command::RestoreApiLogin {
+                site: Site::Yandere,
+                generation,
+            } if self.webpages.enabled => {
+                self.persistence
+                    .restore(
+                        &self.accounts,
+                        &self.identity_checks,
+                        Site::Yandere,
+                        Some(generation),
+                    )
+                    .await?;
+                dto(self.accounts.status(Site::Yandere).await?)?
+            }
+            Command::RestoreApiLogin {
+                site: site @ Site::Konachan,
+                generation,
+            } if self.webpages.api_reads => {
                 self.persistence
                     .restore_session(
                         &self.accounts,
@@ -896,6 +911,7 @@ impl Worker {
                     .await?;
                 dto(self.accounts.status(site).await?)?
             }
+            Command::RestoreApiLogin { .. } => return Err(AppError::contract()),
             Command::AccountVoteAvailability { query } => dto(self
                 .accounts
                 .vote_availability_with_session_votes(query, self.webpages.api_votes)
