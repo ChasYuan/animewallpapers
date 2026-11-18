@@ -1,8 +1,14 @@
 # 当前状态
 
+## 1.0.12 正式发行（2026-11-18）
+
+[v1.0.12](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.12) 已发布为私有仓库的 Latest。标签指向 `361ec73`，与本地发行提交 `69514d9` 源码树一致。两个分支的 Linux CI 和[发行 CI](https://github.com/ChasYuan/animewallpaper/actions/runs/44223689172) 均通过，包括从 1.0.11 正式 worker 生成数据再升级到 1.0.12 的回归。
+
+正式包为 124,414,456 字节，SHA-256 为 `2aa92d98ac9c39a361b172473818e56ddd6fb121e9667567931f1baafa52f3fa`，随包 worker 为 **8256c30d**。本机 `releases/1.0.12/` 已保存全部 9 个附件，并按远端大小与摘要复核。在本机 KDE／Wayland 用独立数据目录两次启动该正式 AppImage，均确认普通窗口可见、worker 就绪、合成器关窗后正常退出。此前用户确认的账号验收属于下方源码试用记录。启动见[试用指南](docs/TRIAL.md)，文件身份和核验范围见[发行记录](docs/validation/appimage-1.0.12-2026-11-18.json)。
+
 ## 1.0.12 本机源码试用（2026-11-18）
 
-本地分支 `codex/1.0.12` 从 `30761a1` 建立。普通 Release 使用本机 Electron 43.8.9，前端入口为 `index-DxLAxWvt.js`，worker 为 **026aa169**，269 项启动清单通过。正式 AppImage 仍为 1.0.11。试用入口见[试用指南](docs/TRIAL.md)。
+本地分支 `codex/1.0.12` 从 `30761a1` 建立。普通源码 Release 使用本机 Electron 43.8.9，前端入口为 `index-DxLAxWvt.js`，worker 为 **026aa169**，269 项启动清单通过。试用入口见[试用指南](docs/TRIAL.md)。
 
 本机 KDE／Wayland 的普通窗口开关与重开、真实钱包合成条目往返已实测。随后，用户确认双站真实账号恢复、4K／约 160 Hz 图库滚动及此前列出的日常试用事项均已验证完成。验收范围见[维护日志](docs/DEVELOPMENT_LOG.md)，启动耗时和资源采样见[本机审查记录](docs/validation/performance-login-1.0.12-2026-11-18.md)。
 

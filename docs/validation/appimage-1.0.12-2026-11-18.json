@@ -1,0 +1,87 @@
+{
+  "version": "1.0.12",
+  "date": "2026-11-18",
+  "release": "https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.12",
+  "source": {
+    "remote": "361ec73e87a8ad3aef6a3148ef0dae65e5591153",
+    "local": "69514d9e442356708452702af3d14eb8d682573b",
+    "tree": "e8335d6402db6f17b03bbfbac4b62d2882821930"
+  },
+  "runs": {
+    "main": 44223689259,
+    "branch": 44223653251,
+    "publish": 44223689172
+  },
+  "assets": [
+    {
+      "name": "animewallpapers-1.0.12-x86_64.AppImage",
+      "size": 124414456,
+      "digest": "sha256:2aa92d98ac9c39a361b172473818e56ddd6fb121e9667567931f1baafa52f3fa"
+    },
+    {
+      "name": "appimage-runtime-sources-1.0.12.tar.gz",
+      "size": 10877433,
+      "digest": "sha256:9bf1d5e83b09e2c2ab05ea45b3ab93dfa126075a9548f5002dc7d9b385c6bdcf"
+    },
+    {
+      "name": "APPLICATION_LICENSE.md",
+      "size": 1604,
+      "digest": "sha256:adf8e020c3c95994333d917488fa9a2328343f2a47feec3bad10a41f50bb69e8"
+    },
+    {
+      "name": "manifest.json",
+      "size": 30129,
+      "digest": "sha256:715f35d9ee90d41fec752154543bf5dc0209f10bb5976285b8f1174d288d007d"
+    },
+    {
+      "name": "native-requirements.txt",
+      "size": 8178,
+      "digest": "sha256:f6081ecc518692ebaeb2695d137268802fdffeaadca5a4e244339fb997eec9de"
+    },
+    {
+      "name": "PRIVACY.md",
+      "size": 15581,
+      "digest": "sha256:490ceac886444a81b2cf2faa7e05866dbec0212e6299d4b8658b9a8896d2678d"
+    },
+    {
+      "name": "README.md",
+      "size": 1368,
+      "digest": "sha256:2bef0aaaa536ea58b11e73caeb113f4132003f304529ee87129a226195cefa7c"
+    },
+    {
+      "name": "SHA256SUMS",
+      "size": 708,
+      "digest": "sha256:20252af189ea8d4faf23c0adbd0acb6257ce14e99d85fc9b90b9d7da97c637e1"
+    },
+    {
+      "name": "UPGRADE_RECOVERY.md",
+      "size": 3897,
+      "digest": "sha256:ee0af8edce1c1be4532233dade8965354ba2b2207a0f5644408d4d613d77e123"
+    }
+  ],
+  "artifact_zip_sha256": "6b80bc61e82ef7112e65f783f84bebca8c83ac5cc6d3394e57b60fecc58e113c",
+  "image": {
+    "file": "animewallpapers-1.0.12-x86_64.AppImage",
+    "sha256": "2aa92d98ac9c39a361b172473818e56ddd6fb121e9667567931f1baafa52f3fa",
+    "bytes": 124414456
+  },
+  "packaged_worker": {
+    "sha256": "8256c30d8f5e18c996d20c0eabbe4622e46f0aeb0cac1393bbedc7895e3efcee",
+    "bytes": 16741568
+  },
+  "local_verification": {
+    "release_assets": 9,
+    "payload_files": 156,
+    "layout_files": 27,
+    "source_inputs": 264,
+    "source_inputs_match": true,
+    "actual_worker_identity": true,
+    "desktop": "CachyOS / KDE / Wayland",
+    "appimage_isolated_launch_and_normal_close": 2,
+    "live_account_restart_in_official_image": "not exercised"
+  },
+  "build_manifest": {
+    "source_worktree_dirty": true,
+    "licenses_regenerated_in_ci": true
+  }
+}
