@@ -59,7 +59,7 @@
     panel.style.maxHeight = `${window.innerHeight - top - 16}px`;
   }
   function positionFilters() { positionPopup(filterButton, filterPanel, 620); }
-  function positionLibrary() { positionPopup(libraryButton, libraryPanel, 360); }
+  function positionLibrary() { positionPopup(libraryButton, libraryPanel, 232); }
   function dismissLibrary(event: PointerEvent) {
     if (libraryPanel?.matches(':popover-open') && event.target instanceof Node
       && !libraryPanel.contains(event.target) && !libraryButton?.contains(event.target)) libraryPanel.hidePopover();
@@ -101,6 +101,8 @@
   let cacheStatusRevision = 0;
   let cacheLimit = $state<number | undefined>(5), savingCacheLimit = $state(false), cacheLimitError = $state(''), cacheLimitNotice = $state('');
   let display = $state<DisplayPreferences>({ showInfo: true, glass: true, theme: 'system', density: 'standard' });
+  const themes = [['system', text.systemTheme], ['light', text.lightTheme], ['dark', text.darkTheme]] as const;
+  const densities = [['compact', text.compact], ['standard', text.standard], ['spacious', text.spacious]] as const;
   let savingDisplay = $state(false);
   let displayError = $state('');
   let displayNotice = $state('');
@@ -237,7 +239,9 @@
     void load(false, document.activeElement);
   }
   function navigationKey(event: KeyboardEvent) {
-    if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && ['ArrowLeft', 'ArrowRight'].includes(event.key) && !document.querySelector('dialog[open]')) {
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+    if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && ['ArrowLeft', 'ArrowRight'].includes(event.key)
+      && !document.querySelector('dialog[open], :popover-open')) {
       event.preventDefault(); void navigateHistory(event.key === 'ArrowLeft' ? 'back' : 'forward');
     }
   }
@@ -450,6 +454,7 @@
   async function restoreSearchDraft() {
     restoreScoreRange(scoreRange); restoreDimensions({ width: widthRange, height: heightRange }); restoreAspect(aspectRange); restoreDates(dateRange);
     searchDraft = null; searchError = '';
+    filterPanel?.hidePopover();
     await tick(); tagSearch?.focusInput();
   }
   async function clearSearchFilters() {
@@ -457,6 +462,7 @@
     query = { tags: [], excludedTags: [] };
     searchDraft = null; searchError = '';
     restoreScoreRange(null); restoreDimensions({}); restoreAspect(null); restoreDates(null);
+    filterPanel?.hidePopover();
     void load(true);
     await tick(); tagSearch?.focusInput();
   }
@@ -808,6 +814,14 @@
       void readCacheStatus();
     }
   }
+  function selectDisplay<K extends 'theme' | 'density'>(key: K, value: DisplayPreferences[K]) {
+    if (savingDisplay || display[key] === value) return;
+    display[key] = value;
+    void displayChanged();
+  }
+  function guardDisplayToggle(event: MouseEvent) {
+    if (savingDisplay) event.preventDefault();
+  }
   async function displayChanged() {
     if (!isDesktop() || savingDisplay || !settingsReady) return;
     const requested = { ...display };
@@ -824,9 +838,9 @@
   function search(event?: SubmitEvent) {
     event?.preventDefault();
     if (navigationBusy || clearingPreviews || !settingsReady) return;
+    const filterSubmission = event?.currentTarget instanceof HTMLFormElement && event.currentTarget.classList.contains('score-filter');
     try {
       const syntax = parseSearchSyntax(searchInput, siteCapability(site).query.maxTags);
-      const filterSubmission = event?.currentTarget instanceof HTMLFormElement && event.currentTarget.classList.contains('score-filter');
       const nextQuery = { tags: syntax.tags, excludedTags: syntax.excludedTags };
       const nextRange = filterSubmission ? parseScoreRange(scoreMin, scoreMax) : syntax.aggregateScore ?? null;
       const nextWidth = filterSubmission ? parseDimensionRange(widthMin, widthMax) : syntax.width ?? null, nextHeight = filterSubmission ? parseDimensionRange(heightMin, heightMax) : syntax.height ?? null;
@@ -848,6 +862,7 @@
     }
     searchError = '';
     searchDraft = null;
+    if (filterSubmission) filterPanel?.hidePopover();
     void load(true);
   }
   function siteChanged() {
@@ -1020,11 +1035,11 @@
 
 {#snippet browsingTools()}
   <div class="header-tools">
-    <nav class="browse-navigation" aria-label="浏览导航"><button data-action="navigate-back" title="Alt+←" disabled={!backStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('back')} aria-label={text.back}><Icon name="back" /></button><button data-action="navigate-forward" title="Alt+→" disabled={!forwardStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('forward')} aria-label={text.forward}><Icon name="forward" /></button>
+    <nav class="browse-navigation" aria-label="浏览导航"><button data-action="navigate-back" title={`${text.back} (Alt+←)`} aria-keyshortcuts="Alt+ArrowLeft" disabled={!backStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('back')} aria-label={text.back}><Icon name="back" /></button><button data-action="navigate-forward" title={`${text.forward} (Alt+→)`} aria-keyshortcuts="Alt+ArrowRight" disabled={!forwardStack.length || loading || navigationBusy || clearingPreviews} onclick={() => navigateHistory('forward')} aria-label={text.forward}><Icon name="forward" /></button>
       <button data-action={pendingList ? 'stop-list' : 'refresh-list'} data-ui-status={loading ? 'busy' : undefined}
         aria-label={pendingList ? text.stopList : sort === 'random' ? text.randomBatch : text.refresh}
         title={pendingList ? `${text.loading} · ${text.stopList}` : activeConnection && fallbackReason ? `${text.activeConnection}：${text[activeConnection]} · ${text.fallback}` : loading ? text.loading : sort === 'random' ? text.randomBatch : text.refresh}
-        onclick={pendingList ? stopList : refreshList} disabled={!pendingList && (bookmarksOpen || loading || !settingsReady || clearingPreviews || navigationBusy)}><Icon name="refresh" /></button>
+        onclick={pendingList ? stopList : refreshList} disabled={!pendingList && (bookmarksOpen || loading || !settingsReady || clearingPreviews || navigationBusy)}><Icon name={pendingList ? 'stop' : sort === 'random' ? 'shuffle' : 'refresh'} /></button>
       <span class="visually-hidden" role="status">{loading ? text.loading : ''}</span>
     </nav>
     <div class="search-group">
@@ -1083,7 +1098,7 @@
       <div class="discovery-entries">{#if siteCapability(site).browsing}
         <button class="home-entry" class:active={!bookmarksOpen && browsingMode === 'popular'} aria-pressed={!bookmarksOpen && browsingMode === 'popular'} data-action="popular" disabled={!siteCapability(site).query.ranking || !isDesktop() || !settingsReady || clearingPreviews || navigationBusy} onclick={() => openDiscovery('popular')}><Icon name="popular" size={18} />{text.popular}</button>
         <button class="home-entry" class:active={!bookmarksOpen && browsingMode === 'latest'} aria-pressed={!bookmarksOpen && browsingMode === 'latest'} data-action="latest" disabled={!settingsReady || clearingPreviews || navigationBusy} onclick={() => openDiscovery('latest')}><Icon name="latest" size={18} />{text.newest}</button>
-        <button class="home-entry" class:active={!bookmarksOpen && browsingMode === 'random'} aria-pressed={!bookmarksOpen && browsingMode === 'random'} data-action="random" disabled={!siteCapability(site).query.random || !isDesktop() || !settingsReady || clearingPreviews || navigationBusy} onclick={() => openDiscovery('random')}><Icon name="refresh" size={18} />{text.random}</button>
+        <button class="home-entry" class:active={!bookmarksOpen && browsingMode === 'random'} aria-pressed={!bookmarksOpen && browsingMode === 'random'} data-action="random" disabled={!siteCapability(site).query.random || !isDesktop() || !settingsReady || clearingPreviews || navigationBusy} onclick={() => openDiscovery('random')}><Icon name="shuffle" size={18} />{text.random}</button>
       {:else}
         {#each profile.entries as entry}<span title={text.discoveryPending}><button class="home-entry" disabled>{entry}</button></span>{/each}
       {/if}
@@ -1105,7 +1120,7 @@
     </div>
   </section>
   {#if navigationError}<p class="error" role="alert">{navigationError}</p>{/if}
-  {#if searchError}<p role="alert" class="error">{searchError}</p>{/if}
+  {#if searchError}<p role="alert" class="error search-error">{searchError}</p>{/if}
   {#if !bookmarksOpen && directSaveFeedback && savedWriteError}<p class="error" role="alert">{savedWriteError} {text.savedWriteUnconfirmed}</p><button onclick={readSavedSearches} disabled={savedSearchesBusy}>{text.refresh}</button>{/if}
   {#if bookmarksOpen}
   <section bind:this={bookmarkPanel} class="saved-tags-page" class:managing={bookmarkManaging} aria-label={text.savedSearches} tabindex="-1" data-status="saved-tags-page">
@@ -1113,10 +1128,10 @@
     <button data-action="manage-saved" aria-pressed={bookmarkManaging} disabled={!isDesktop() || savedSearchesBusy} onclick={() => { bookmarkManaging = !bookmarkManaging; editingBookmark = null; selectedBookmarks = []; }}>{bookmarkManaging ? text.finishBookmarkManagement : text.manageSavedSearches}</button>
     <button data-action="reload-saved" disabled={savedSearchesBusy} onclick={readSavedSearches}>{text.refresh}</button></div>
     <p class="notice">{text.savedTagsHint}</p>
-    {#if !visibleBookmarks.length && savedSearchesConfirmed && !savedSearchesBusy}<p data-status="saved-tags-empty">{text.savedTagsEmpty}</p>{/if}
+    {#if !visibleBookmarks.length && savedSearchesConfirmed && !savedSearchesBusy}<p class="panel-empty" data-status="saved-tags-empty"><Icon name="bookmark" />{text.savedTagsEmpty}</p>{/if}
     {#if bookmarkManaging}<div class="bookmark-batch">
       <label><input type="checkbox" data-action="select-all-bookmarks" checked={visibleBookmarks.length > 0 && selectedBookmarks.length === visibleBookmarks.length} disabled={!savedSearchesConfirmed || savedSearchesBusy || !visibleBookmarks.length} onchange={event => { selectedBookmarks = event.currentTarget.checked ? visibleBookmarks.map(entry => String(entry.item.id)) : []; }} />{text.selectAllBookmarks}</label>
-      <button data-action="delete-selected-bookmarks" disabled={!savedSearchesConfirmed || savedSearchesBusy || !selectedBookmarkIds.length} onclick={() => changeSaved({kind:'deleteMany',ids:selectedBookmarkIds})}>{text.deleteSelectedBookmarks} · {selectedBookmarks.length}</button>
+      <button class="danger-button" data-action="delete-selected-bookmarks" disabled={!savedSearchesConfirmed || savedSearchesBusy || !selectedBookmarkIds.length} onclick={() => changeSaved({kind:'deleteMany',ids:selectedBookmarkIds})}>{text.deleteSelectedBookmarks} · {selectedBookmarks.length}</button>
     </div>{/if}
     <div class="saved-shortcuts" role="group" aria-label={text.savedSearches}>
       {#each visibleBookmarks as entry, index (entry.item.id)}
@@ -1128,8 +1143,8 @@
             <span class="viewer-tag-name">{entry.isHome ? '⌂ ' : ''}{entry.label.replaceAll('_', ' ')}</span><span class="viewer-tag-kind">{isTagBookmark(item.spec) ? tagKindLabel(kind) : `${text.legacyBookmark} · ${siteProfiles[item.spec.site].name}`}</span>
           </button>
           {#if bookmarkManaging}<div class="bookmark-icons">
-            <button data-action="edit-saved" aria-label={`${text.editBookmark}：${entry.label}`} title={text.editBookmark} disabled={savedSearchesBusy} onclick={() => editBookmark(item)}>✎</button>
-            <button data-action="delete-saved" aria-label={`${text.deleteSavedSearch}：${entry.label}`} title={text.deleteSavedSearch} disabled={!savedSearchesConfirmed || savedSearchesBusy} onclick={() => changeSaved({kind:'deleteMany',ids:entry.ids})}>×</button>
+            <button data-action="edit-saved" aria-label={`${text.editBookmark}：${entry.label}`} title={text.editBookmark} disabled={savedSearchesBusy} onclick={() => editBookmark(item)}><Icon name="edit" size={15} /></button>
+            <button class="danger-button" data-action="delete-saved" aria-label={`${text.deleteSavedSearch}：${entry.label}`} title={text.deleteSavedSearch} disabled={!savedSearchesConfirmed || savedSearchesBusy} onclick={() => changeSaved({kind:'deleteMany',ids:entry.ids})}><Icon name="trash" size={15} /></button>
           </div>{/if}
         </div>
         {#if bookmarkManaging && editingBookmark === item.id}<form class="bookmark-editor" use:guardFormComposition onsubmit={async event => { event.preventDefault(); await changeSaved({kind:'rename',id:item.id,name:savedDrafts[item.id]}); if (!savedWriteError) editingBookmark = null; }}>
@@ -1154,12 +1169,12 @@
   </section>
   {/if}
   <div bind:this={libraryPanel} id="library-popup" popover="auto" class="library-popup" role="group" aria-label={text.localLibrary} onbeforetoggle={positionLibrary}>
-    <button data-action="local-favorites" onclick={() => { libraryPanel?.hidePopover(); favoritesOpen = true; }} disabled={!isDesktop()}>{text.localFavorite}</button>
-    <button data-action="search-history" onclick={() => { libraryPanel?.hidePopover(); historyOpen = true; }} disabled={!isDesktop() || !settingsReady || clearingPreviews}>{text.searchHistory}</button>
-    <button data-action="view-history" onclick={() => { libraryPanel?.hidePopover(); viewHistoryOpen = true; }} disabled={!isDesktop() || !settingsReady || clearingPreviews}>{text.viewHistory}</button>
+    <button data-action="local-favorites" onclick={() => { libraryPanel?.hidePopover(); favoritesOpen = true; }} disabled={!isDesktop()}><Icon name="star" size={17} />{text.localFavorite}</button>
+    <button data-action="search-history" onclick={() => { libraryPanel?.hidePopover(); historyOpen = true; }} disabled={!isDesktop() || !settingsReady || clearingPreviews}><Icon name="search" size={17} />{text.searchHistory}</button>
+    <button data-action="view-history" onclick={() => { libraryPanel?.hidePopover(); viewHistoryOpen = true; }} disabled={!isDesktop() || !settingsReady || clearingPreviews}><Icon name="history" size={17} />{text.viewHistory}</button>
   </div>
   <div bind:this={filterPanel} id="browse-filters" popover="auto" class="browse-filter-popover" aria-label={text.advancedFilters} onbeforetoggle={positionFilters}>
-    <div class="panel-heading"><strong>{text.advancedFilters}</strong><button class="circle-button" popovertarget="browse-filters" popovertargetaction="hide" aria-label={text.closeFilters}>×</button></div>
+    <div class="panel-heading"><strong>{text.advancedFilters}</strong><button class="circle-button" popovertarget="browse-filters" popovertargetaction="hide" aria-label={text.closeFilters}><Icon name="close" /></button></div>
     <div class="filter-controls">
 
     {#if !popular}
@@ -1186,7 +1201,8 @@
     <label>{text.dateTo}<input data-setting="date-max" type="date" min="1970-01-01" max="9999-12-31" bind:value={dateMax} /></label>
 <button type="button" onclick={() => removeFilter("date")} aria-label={`${text.removeFilter}：${filterLabels.date}`}>{text.removeFilter}</button></fieldset>{/if}
     {#if filters.includes("score")}<fieldset class="filter-condition"><legend>{text.filterScore}</legend><input aria-label={text.scoreMinimum} inputmode="numeric" bind:value={scoreMin} placeholder={text.unlimited} /><input aria-label={text.scoreMaximum} inputmode="numeric" bind:value={scoreMax} placeholder={text.unlimited} /><button type="button" onclick={() => removeFilter("score")}>{text.removeFilter}</button></fieldset>{/if}
-    <button type="submit" data-action="apply-dimensions" disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing}>{text.applyFilter}</button>
+    {#if searchError}<p role="alert" class="error">{searchError}</p>{/if}
+    <button type="submit" class="primary-button" data-action="apply-dimensions" disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing}>{text.applyFilter}</button>
   </form>
   </section>
   {#if appliedFilters.length || searchDraftChanged || searchError}
@@ -1194,7 +1210,7 @@
       {#if searchDraftChanged}<p class="notice" role="status" data-status="search-draft">{text.searchDraftHint}</p>{/if}
       <div class="actions">
         <button data-action="restore-search-draft" disabled={!searchDraftChanged && !searchError || !settingsReady || clearingPreviews} onclick={restoreSearchDraft}>{text.restoreSearchDraft}</button>
-        <button data-action="clear-search-filters" disabled={!settingsReady || clearingPreviews || !siteCapability(site).browsing} onclick={clearSearchFilters}>{text.clearSearchFilters}</button>
+        <button data-action="clear-search-filters" disabled={!settingsReady || clearingPreviews || popular || !siteCapability(site).browsing} onclick={clearSearchFilters}>{text.clearSearchFilters}</button>
       </div>
     </section>
   {/if}
@@ -1236,14 +1252,18 @@
   {/if}
   {#if querySaveError}<p role="alert" class="error">{querySaveError}</p>{/if}
   {#if settingsError}<p role="alert" class="error" data-status="rating-save-error">{settingsError}</p><button data-action="retry-save-rating" disabled={savingRating} onclick={() => { void saveRating(); }}>{text.settingsRetrySave}</button>{/if}
-  {#if settingsNotice}<p role="status" class="notice" data-status="rating-save-readback"><StatusTone kind="info" label={settingsNotice} /></p>{/if}
+  {#if settingsNotice}<p role="status" class="notice" data-status="rating-save-readback"><StatusTone showLabel kind="info" label={settingsNotice} /></p>{/if}
   {#if cacheError}<p role="alert" class="error">{cacheError}</p>{/if}
   {#if listStopped}<p class="notice" role="status" data-status="list-stopped" tabindex="-1"><StatusTone kind="paused" label={text.listStopped} /></p>{/if}
-  {#if loginNotice}<p class="notice" role="status"><StatusTone kind="info" label={loginNotice} /></p>{/if}
+  {#if loginNotice}<p class="notice" role="status"><StatusTone showLabel kind="info" label={loginNotice} /></p>{/if}
   {#if uploader}<section class="uploader-profile" aria-label={text.uploaderProfile}><h2 title={text.uploaderProfileLimited}>{uploader}</h2><p>{text.uploader}{uploaderProfile ? ` · ID ${uploaderProfile.id}` : ''}</p>{#if isElectron()}<p class="notice">{text.uploaderWebpagePending}</p>{/if}{#if uploaderError}<p class="error" role="alert">{uploaderError}</p><button onclick={readUploader}>{text.retry}</button>{/if}<h3>{text.uploaderPosts}</h3></section>{/if}
-  <VirtualGrid bind:this={grid} {posts} {loading} resetKey={gridRevision} onnearend={loadNext} onnearstart={loadPrevious} onposition={gridPosition} showInfo={display.showInfo} density={display.density} onselect={(post) => { viewerOrigin = document.activeElement; selectedIndex = posts.indexOf(post); }} onpreviewready={gridPreviewReady} />
+  {#if !loading && !error && !listStopped && received === 0 && !posts.length && pageWindow.length}
+    <p class="panel-empty gallery-empty" data-status="empty-list" tabindex="-1"><Icon name="search" size={26} />{sort === 'random' ? text.randomEmpty : text.empty}</p>
+  {:else}
+    <VirtualGrid bind:this={grid} {posts} {loading} resetKey={gridRevision} onnearend={loadNext} onnearstart={loadPrevious} onposition={gridPosition} showInfo={display.showInfo} density={display.density} onselect={(post) => { viewerOrigin = document.activeElement; selectedIndex = posts.indexOf(post); }} onpreviewready={gridPreviewReady} />
+  {/if}
   {#if !loading && !error && duplicates > 0}<p class="notice" role="status" data-status="duplicates" tabindex="-1">{text.duplicates}：{duplicates} {text.count}{posts.length === 0 ? ` · ${text.duplicatePage}${canNext ? text.duplicateNext : ''}` : ''}</p>{/if}
-  {#if !loading && !error && !listStopped && received === 0}<p data-status="empty-list" tabindex="-1">{sort === 'random' ? text.randomEmpty : text.empty}</p>{/if}
+  {#if !loading && !error && !listStopped && received === 0 && posts.length}<p class="notice" data-status="empty-list" tabindex="-1">{sort === 'random' ? text.randomEmpty : text.empty}</p>{/if}
   {#if legacyPopular && !loading && !error && !listStopped}<p class="notice" data-status="popular-end">{text.popularEnd}</p>{/if}
   {#if !loading && !error && mode === 'live' && page === MAX_PAGE}<p class="notice">{text.pageLimit}</p>{/if}
   <footer><span>第 {visiblePage} 页 · {pageWindow.length > 1 ? `${pageWindow[0].page}–${pageWindow[pageWindow.length - 1].page} 页 · ` : ''}{posts.length} {text.count}</span>
@@ -1269,13 +1289,23 @@
   <div class="settings-body"><div class="settings-column"><section class="settings-card">
   <h3 title={text.settingsHint}><Icon name="palette" />{text.displaySettings}</h3>
 
-  <div class="settings-choice"><span>{text.theme}</span><div class="settings-segments" role="group" aria-label={text.theme}><button data-setting="theme" data-value="system" aria-pressed={display.theme === 'system'} disabled={!settingsReady || savingDisplay || !isDesktop()} onclick={() => { display.theme = 'system'; void displayChanged(); }}>{text.systemTheme}</button><button data-setting="theme" data-value="light" aria-pressed={display.theme === 'light'} disabled={!settingsReady || savingDisplay || !isDesktop()} onclick={() => { display.theme = 'light'; void displayChanged(); }}>{text.lightTheme}</button><button data-setting="theme" data-value="dark" aria-pressed={display.theme === 'dark'} disabled={!settingsReady || savingDisplay || !isDesktop()} onclick={() => { display.theme = 'dark'; void displayChanged(); }}>{text.darkTheme}</button></div></div>
-  <div class="settings-choice"><span>{text.density}</span><div class="settings-segments" role="group" aria-label={text.density}><button data-setting="density" data-value="compact" aria-pressed={display.density === 'compact'} disabled={!settingsReady || savingDisplay || !isDesktop()} onclick={() => { display.density = 'compact'; void displayChanged(); }}>{text.compact}</button><button data-setting="density" data-value="standard" aria-pressed={display.density === 'standard'} disabled={!settingsReady || savingDisplay || !isDesktop()} onclick={() => { display.density = 'standard'; void displayChanged(); }}>{text.standard}</button><button data-setting="density" data-value="spacious" aria-pressed={display.density === 'spacious'} disabled={!settingsReady || savingDisplay || !isDesktop()} onclick={() => { display.density = 'spacious'; void displayChanged(); }}>{text.spacious}</button></div></div>
-  <label class="checkbox-label settings-switch" title={text.displayPreference}><input data-setting="show-info" type="checkbox" bind:checked={display.showInfo} disabled={!settingsReady || savingDisplay || !isDesktop()} onchange={displayChanged} />{text.showInfo}</label>
-  <label class="checkbox-label settings-switch"><input data-setting="glass" type="checkbox" bind:checked={display.glass} disabled={!settingsReady || savingDisplay || !isDesktop()} onchange={displayChanged} />{text.glassEffects}</label>
-  <p class="notice">{text.glassEffectsHint}</p>
+  <div class="settings-choice"><span>{text.theme}</span><div class="settings-segments" role="group" aria-label={text.theme}>
+    {#each themes as [value, label]}
+      <button data-setting="theme" data-value={value} aria-pressed={display.theme === value} disabled={!settingsReady || !isDesktop()} aria-disabled={savingDisplay || undefined} onclick={() => selectDisplay('theme', value)}>
+        <span class="theme-swatch" aria-hidden="true"></span>{label}
+      </button>
+    {/each}
+  </div></div>
+  <div class="settings-choice"><span>{text.density}</span><div class="settings-segments" role="group" aria-label={text.density}>
+    {#each densities as [value, label]}
+      <button data-setting="density" data-value={value} aria-pressed={display.density === value} disabled={!settingsReady || !isDesktop()} aria-disabled={savingDisplay || undefined} onclick={() => selectDisplay('density', value)}>{label}</button>
+    {/each}
+  </div></div>
+  <label class="checkbox-label settings-switch" title={text.displayPreference}><input data-setting="show-info" type="checkbox" role="switch" bind:checked={display.showInfo} disabled={!settingsReady || !isDesktop()} aria-disabled={savingDisplay || undefined} onclick={guardDisplayToggle} onchange={displayChanged} />{text.showInfo}</label>
+  <label class="checkbox-label settings-switch"><input data-setting="glass" type="checkbox" role="switch" aria-describedby="glass-hint" bind:checked={display.glass} disabled={!settingsReady || !isDesktop()} aria-disabled={savingDisplay || undefined} onclick={guardDisplayToggle} onchange={displayChanged} />{text.glassEffects}</label>
+  <p id="glass-hint" class="notice">{text.glassEffectsHint}</p>
   {#if displayError}<p role="alert" class="error" data-status="display-save-error">{displayError}</p><button data-action="retry-save-display" disabled={savingDisplay} onclick={() => { void displayChanged(); }}>{text.settingsRetrySave}</button>{/if}
-  {#if displayNotice}<p role="status" class="notice" data-status="display-save-readback"><StatusTone kind="info" label={displayNotice} /></p>{/if}
+  {#if displayNotice}<p role="status" class="notice" data-status="display-save-readback"><StatusTone showLabel kind="info" label={displayNotice} /></p>{/if}
   </section><section class="settings-card">
   <h3><Icon name="library" />{text.imageCache}</h3>
   <form use:guardFormComposition class="cache-limit-form" title={text.imageCacheHint} onsubmit={saveCacheLimit}>
@@ -1283,11 +1313,11 @@
     <button data-action="save-cache-limit" disabled={!settingsReady || savingCacheLimit || clearingPreviews || !isDesktop()}><BusyLabel label={text.saveSettings} busy={savingCacheLimit} message={text.saving} /></button>
   </form>
   {#if isElectron() && supportsDesktopAction('get_preview_cache_status')}
-    <div class="cache-status-row"><p class="notice" role="status" data-status="preview-cache-persistence"><StatusTone kind={cacheStatusBusy ? 'busy' : cachePersistent === true ? 'success' : cachePersistent === false ? 'info' : 'warning'} label={cacheStatusBusy ? text.cacheChecking : cachePersistent === true ? text.cachePersistent : cachePersistent === false ? text.cacheMemoryOnly : text.cacheStatusUnknown} /></p>
+    <div class="cache-status-row"><p class="notice" role="status" data-status="preview-cache-persistence"><StatusTone showLabel kind={cacheStatusBusy ? 'busy' : cachePersistent === true ? 'success' : cachePersistent === false ? 'info' : 'warning'} label={cacheStatusBusy ? text.cacheChecking : cachePersistent === true ? text.cachePersistent : cachePersistent === false ? text.cacheMemoryOnly : text.cacheStatusUnknown} /></p>
     <button data-action="refresh-cache-status" onclick={() => { void readCacheStatus(); }} disabled={cacheStatusBusy || clearingPreviews || savingCacheLimit}>{text.refresh}</button></div>
   {/if}
   {#if cacheLimitError}<p class="error" role="alert">{cacheLimitError}</p>{/if}
-  {#if cacheLimitNotice}<p class="notice" role="status"><StatusTone kind="info" label={cacheLimitNotice} /></p>{/if}
+  {#if cacheLimitNotice}<p class="notice" role="status"><StatusTone showLabel kind="info" label={cacheLimitNotice} /></p>{/if}
   <button title={clearingPreviews ? text.clearingPreviews : text.themeHint} data-action="clear-previews" onclick={clearPreviews} disabled={loading || navigationBusy || !settingsReady || clearingPreviews || savingCacheLimit || !isDesktop()}><BusyLabel label={text.clearPreviews} busy={clearingPreviews} message={text.clearingPreviews} /></button>
   <p class="notice">{text.themeHint}</p>
   <p class="notice" data-status="retention-policy">{text.retentionPolicy}</p>
@@ -1296,12 +1326,12 @@
   </section>
   </div><div class="settings-column"><section class="settings-card">
   <h3><Icon name="download" />{text.downloadSettings}</h3>
-  <button onclick={() => { settingsDialog?.close(); downloadsOpen = true; }}>{text.downloadDirectory} · {text.downloads} →</button>
+  <button disabled={!isDesktop() || !supportsDesktopAction('get_download_tasks')} onclick={() => { settingsDialog?.close(); downloadsOpen = true; }}>{text.downloadDirectory} · {text.downloads}<Icon name="forward" size={16} /></button>
   </section>
   <section class="settings-card">
   <h3><Icon name="account" />{text.accountMenu}</h3>
   <p class="notice">{text.settingsAccountHint}</p>
-  <div class="settings-actions">{#each ['yandere', 'konachan'] as accountSite}<button onclick={() => { settingsDialog?.close(); accountLoginSite = accountSite === 'yandere' ? 'yandere' : 'konachan'; accountReadOpen = true; }}>{accountSite === 'yandere' ? 'Yande.re' : 'Konachan'}</button>{/each}</div>
+  <div class="settings-actions">{#each ['yandere', 'konachan'] as accountSite}<button disabled={!isDesktop()} onclick={() => { settingsDialog?.close(); accountLoginSite = accountSite === 'yandere' ? 'yandere' : 'konachan'; accountReadOpen = true; }}>{accountSite === 'yandere' ? 'Yande.re' : 'Konachan'}</button>{/each}</div>
   </section>
   <section class="settings-card">
   <h3><Icon name="library" />{text.dataBackup}</h3>
@@ -1343,3 +1373,37 @@
 {#if historyOpen}<SearchHistory onclose={() => { historyOpen = false; }} onapply={applySearch} />{/if}
 {#if viewHistoryOpen}<ViewHistory initialSite={site} {rating} {mode} {connection} onsearch={applyImageTag} onuploader={openUploader} onclose={() => { viewHistoryOpen = false; }} />{/if}
 {/if}
+
+<style>
+  .app-header { position: relative; z-index: 2; }
+  .library-popup { width: min(232px, calc(100vw - 32px)); padding: 10px; }
+  .library-popup:popover-open { display: grid; gap: 7px; }
+  .library-popup > button {
+    justify-content: flex-start; gap: 10px; padding: 8px 10px; min-height: 36px; text-align: start;
+    border: 1px solid transparent; background: var(--surface); color: var(--ink);
+  }
+  .library-popup > button:not(:disabled):hover { background: var(--hover); }
+  .library-popup > button:not(:disabled):active { background: var(--selected); }
+  .library-popup :global(.ui-icon) { color: var(--accent); }
+  main:has(#library-popup:popover-open) [popovertarget="library-popup"],
+  main:has(#browse-filters:popover-open) [popovertarget="browse-filters"]:not([popovertargetaction]) {
+    background: var(--selected); color: var(--accent); --control-shadow: var(--inset);
+  }
+  main:has(#browse-filters:popover-open) > .search-error { display: none; }
+  .gallery-empty { flex: 1; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; }
+  .settings-card { container-type: inline-size; }
+  [data-setting="theme"] { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .theme-swatch {
+    width: 14px; height: 14px; flex: none; border: 1px solid var(--muted); border-radius: 50%;
+    background-color: #eaf3f9;
+  }
+  [data-value="system"] .theme-swatch { background-image: linear-gradient(90deg, #eaf3f9 50%, #263547 50%); }
+  [data-value="dark"] .theme-swatch { background-color: #263547; }
+  @container (max-width: 400px) { .theme-swatch { display: none; } }
+  @container (max-width: 310px) { .settings-choice { grid-template-columns: 1fr; } }
+  @media (forced-colors: active) {
+    .theme-swatch { display: none; }
+    main:has(#library-popup:popover-open) [popovertarget="library-popup"],
+    main:has(#browse-filters:popover-open) [popovertarget="browse-filters"]:not([popovertargetaction]) { border-color: Highlight; }
+  }
+</style>

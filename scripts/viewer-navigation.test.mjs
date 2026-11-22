@@ -494,6 +494,32 @@ function viewer() {
 }
 function key(value,extra={}) {return {key:value,target:null,preventDefault(){this.prevented=true;},...extra};}
 
+test('全局历史快捷键在浮层、输入法或已处理事件中让行，返回列表后可正常前后导航', () => {
+  const calls = [];
+  let openSurface = null;
+  const document = {
+    querySelector: selectors => selectors.split(',').some(selector => selector.trim() === openSurface) ? {} : null,
+  };
+  const { navigationKey } = bind({ document, navigateHistory: direction => calls.push(direction) }, '../src/App.svelte', ['navigationKey']);
+  for (const surface of ['dialog[open]', ':popover-open']) {
+    openSurface = surface;
+    const event = key('ArrowLeft', { altKey: true });
+    navigationKey(event);
+    assert.equal(event.prevented, undefined);
+  }
+  openSurface = null;
+  for (const flags of [{ isComposing: true }, { keyCode: 229 }, { defaultPrevented: true }]) {
+    navigationKey(key('ArrowLeft', { altKey: true, ...flags }));
+  }
+  assert.deepEqual(calls, []);
+  for (const arrow of ['ArrowLeft', 'ArrowRight']) {
+    const event = key(arrow, { altKey: true });
+    navigationKey(event);
+    assert.equal(event.prevented, true);
+  }
+  assert.deepEqual(calls, ['back', 'forward']);
+});
+
 test('关闭详情允许从原生恢复的旧触发卡片移到当前图，但不抢其他主动焦点',async()=>{
   const current=post(2),origin={},other={},body={};let focused=false;
   const target={getBoundingClientRect:()=>({top:10,bottom:20}),focus(){focused=true;}};

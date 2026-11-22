@@ -101,17 +101,22 @@
     if (closeRequested || previewPhase !== 'failed') return;
     previewOrigin = document.activeElement; previewPhase = 'retrying'; ++previewAttempt;
   }
-  const sampleViewAvailable = $derived(supportsDesktopAction('acquire_viewer_sample') && canViewSample(post.imageVariants));
-  const jpegViewAvailable = $derived(supportsDesktopAction('acquire_viewer_image') && canViewImage(post.imageVariants, 'jpeg'));
-  const originalViewAvailable = $derived(supportsDesktopAction('acquire_viewer_image') && canViewImage(post.imageVariants, 'original'));
-  function viewHint(variants: ImageVariant[], kind: ViewerVariant) {
+  const viewOptions = [
+    { kind: 'sample', label: text.sampleView, loading: text.sampleViewLoading },
+    { kind: 'jpeg', label: text.jpegView, loading: text.viewerImageLoading },
+    { kind: 'original', label: text.originalView, loading: text.viewerImageLoading },
+  ] as const;
+  function viewUnavailableReason(variants: ImageVariant[], kind: ViewerVariant) {
     if (!supportsDesktopAction(kind === 'sample' ? 'acquire_viewer_sample' : 'acquire_viewer_image')) return text.desktopActionPending;
     if (connection === null) return text.variantPathUnknown;
     if (connection === 'offline') return text.variantOffline;
     const issue = imageViewIssue(variants, kind);
-    return issue === null ? text.variantViewReady : ({missing:text.variantMissing,metadata:text.variantMetadata,format:text.variantUnsupported,budget:text.variantViewBudget,unavailable:text.variantUnavailable})[issue];
+    return issue === null ? null : ({missing:text.variantMissing,metadata:text.variantMetadata,format:text.variantUnsupported,budget:text.variantViewBudget,unavailable:text.variantUnavailable})[issue];
   }
-  function requestImage(kind: ViewerVariant) { highReady = false; highError = ''; requestedVariant = kind; imageSize = previewSize; reset(); }
+  function requestImage(kind: ViewerVariant) {
+    if (requestedVariant === kind) return;
+    highReady = false; highError = ''; requestedVariant = kind; imageSize = previewSize; reset();
+  }
   $effect.pre(() => {
     const token = post.previewToken, path = connection;
     untrack(() => {
@@ -361,7 +366,9 @@
     }
   }
   onMount(() => {
-    dialog.show();
+    // 从收藏或历史弹窗重开时进入同一浏览器顶层，避免被父面板的磨砂和滚动边界裁切。
+    if (dialog.parentElement?.closest('dialog:modal')) dialog.showModal();
+    else dialog.show();
     dialog.querySelector<HTMLButtonElement>('[data-action="close-viewer"]')?.focus();
     onindexchange?.(index);
     const resize = new ResizeObserver(() => {
@@ -412,25 +419,41 @@
   <div class="viewer-top">
     <button class="viewer-close circle-button" data-action="close-viewer" data-ui-status={closeRequested ? 'busy' : undefined} aria-label={text.back} title={closeRequested ? text.saving : text.back} onclick={() => requestClose()}><Icon name="back" /></button>
     <span class="visually-hidden" role="status">{closeRequested ? text.saving : ''}</span>
-  <div class="viewer-identity">
-    <div><strong>{post.site === 'yandere' ? 'Yande.re' : 'Konachan'} · #{post.postId}</strong>{#if positionLabel}<span class="viewer-position">{positionLabel}</span>{/if} <span class="visually-hidden" data-viewer-resolution>{highReady ? requestedVariant === 'original' ? text.originalViewShown : requestedVariant === 'jpeg' ? text.jpegViewShown : text.sampleViewShown : text.previewOnly}</span></div>
-
-  </div>
-  <div class="viewer-controls" aria-label={text.viewControls}>
-    <div class="viewer-quality-group" role="group" aria-label={text.viewQuality}><span>{text.viewQuality}</span><div class="viewer-quality-options"><button class:quality-active={requestedVariant === 'sample'} data-action="view-sample" title={requestedVariant === 'sample' && !highReady ? text.sampleViewLoading : viewHint(post.imageVariants, 'sample')} disabled={!sampleViewAvailable || requestedVariant === 'sample' || closeRequested || connection === null || connection === 'offline'} onclick={() => requestImage('sample')}><BusyLabel label={text.sampleView} busy={requestedVariant === 'sample' && !highReady} message={text.sampleViewLoading} /></button>
-    <button class:quality-active={requestedVariant === 'jpeg'} data-action="view-jpeg" title={requestedVariant === 'jpeg' && !highReady ? text.viewerImageLoading : viewHint(post.imageVariants, 'jpeg')} disabled={!jpegViewAvailable || requestedVariant === 'jpeg' || closeRequested || connection === null || connection === 'offline'} onclick={() => requestImage('jpeg')}><BusyLabel label={text.jpegView} busy={requestedVariant === 'jpeg' && !highReady} message={text.viewerImageLoading} /></button>
-    <button class:quality-active={requestedVariant === 'original'} data-action="view-original" title={requestedVariant === 'original' && !highReady ? text.viewerImageLoading : viewHint(post.imageVariants, 'original')} disabled={!originalViewAvailable || requestedVariant === 'original' || closeRequested || connection === null || connection === 'offline'} onclick={() => requestImage('original')}><BusyLabel label={text.originalView} busy={requestedVariant === 'original' && !highReady} message={text.viewerImageLoading} /></button>
-    </div></div><div class="viewer-zoom-group" role="group" aria-label={text.relativeFit}><span>{text.relativeFit}</span><button data-action="zoom-out" disabled={!ready || view.zoom === 1} onclick={() => zoom(view.zoom / 1.25)} aria-label={text.zoomOut}>−</button>
-    <button data-action="fit-image" disabled={!ready} onclick={reset}>{text.fitImage}</button>
-    <button data-action="zoom-in" disabled={!ready || view.zoom === MAX_ZOOM} onclick={() => zoom(view.zoom * 1.25)} aria-label={text.zoomIn}>+</button>
-    <span title={text.relativeFit}>{Math.round(view.zoom * 100)}%</span></div>
-    {#if highError}<span data-sample-error><StatusTone kind="warning" label={highError} announce /></span>{/if}
-  </div>
-
-
+    <div class="viewer-identity">
+      <div><strong>{post.site === 'yandere' ? 'Yande.re' : 'Konachan'} · #{post.postId}</strong>{#if positionLabel}<span class="viewer-position">{positionLabel}</span>{/if}
+        <span class="visually-hidden" data-viewer-resolution>{highReady ? requestedVariant === 'original' ? text.originalViewShown : requestedVariant === 'jpeg' ? text.jpegViewShown : text.sampleViewShown : text.previewOnly}</span></div>
+    </div>
+    <div class="viewer-controls" role="group" aria-label={text.viewControls}>
+      <div class="viewer-quality-group" role="group" aria-label={text.viewQuality}>
+        <span>{text.viewQuality}</span>
+        <div class="viewer-quality-options">
+          {#each viewOptions as option (option.kind)}
+            {@const selected = requestedVariant === option.kind}
+            {@const loading = selected && !highReady}
+            {@const unavailable = viewUnavailableReason(post.imageVariants, option.kind)}
+            <button data-action={`view-${option.kind}`} aria-pressed={selected}
+              title={loading ? option.loading : unavailable ?? text.variantViewReady}
+              disabled={closeRequested || unavailable !== null} onclick={() => requestImage(option.kind)}>
+              <BusyLabel label={option.label} busy={loading} message={option.loading} />
+            </button>
+          {/each}
+        </div>
+      </div>
+      <div class="viewer-zoom-group" role="group" aria-label={text.relativeFit}>
+        <span>{text.relativeFit}</span>
+        <button data-action="zoom-out" disabled={!ready || view.zoom === 1} onclick={() => zoom(view.zoom / 1.25)} aria-label={text.zoomOut} title={text.zoomOut}>−</button>
+        <button data-action="fit-image" disabled={!ready} onclick={reset}>{text.fitImage}</button>
+        <button data-action="zoom-in" disabled={!ready || view.zoom === MAX_ZOOM} onclick={() => zoom(view.zoom * 1.25)} aria-label={text.zoomIn} title={text.zoomIn}>+</button>
+        <span class="zoom-value" title={text.relativeFit}>{Math.round(view.zoom * 100)}%</span>
+      </div>
+      {#if highError}<span data-sample-error><StatusTone kind="warning" label={highError} announce /></span>{/if}
+    </div>
   </div>
   <div class="viewer-main">
   <div class="viewer-stage" data-viewer-quality={highReady ? requestedVariant : 'preview'}>
+    {#if !ready && previewPhase !== 'failed'}
+      <span class="viewer-loading" aria-hidden="true">{text.loading}</span>
+    {/if}
     <div bind:this={surface} class="viewer-surface" class:zoomed={view.zoom > 1} class:dragging
       data-zoom={view.zoom} data-pan-x={view.x} data-pan-y={view.y}>
       <div class="viewer-image" style:transform={`translate(${view.x}px, ${view.y}px) scale(${view.zoom})`}>
@@ -471,14 +494,14 @@
     <button data-action="open-post-link" disabled={linkBusy !== null || closeRequested || !supportsDesktopAction('open_post_link') || connection === null || connection === 'offline'} onclick={() => openLink('post')}><BusyLabel label={text.postLink} busy={linkBusy === 'post'} message={text.loading} /></button>
     <button data-action="open-source-link" disabled={linkBusy !== null || closeRequested || !supportsDesktopAction('open_post_link') || !post.sourceUrl || connection === null || connection === 'offline'} onclick={() => openLink('source')}><BusyLabel label={text.sourceLink} busy={linkBusy === 'source'} message={text.loading} /></button>
 
-    {#if linkMessage}<StatusTone kind={linkMessage === text.linkHandedOver ? 'success' : 'warning'} label={linkMessage} announce />{/if}
+    {#if linkMessage}<StatusTone kind={linkMessage === text.linkHandedOver ? 'success' : 'warning'} label={linkMessage} announce showLabel />{/if}
   </div>
   {#key `${post.site}:${post.postId}`}<ViewerAccountScore bind:this={accountScore} site={post.site} postId={post.postId} disabled={closeRequested || boundaryBusy} {onaccountchange} />{/key}
   <section class="viewer-variants" aria-label={text.viewerDownloadMenu} data-file-variants>
     <div class="viewer-download-heading">
       <h3>{text.viewerDownloadMenu}</h3>
       <div class="viewer-download-feedback" tabindex="-1" data-save-status data-save-result={saveState}>
-        {#if saveBusy || saveMessage}<StatusTone kind={saveBusy ? 'busy' : saveState === 'queued' ? 'success' : 'warning'} label={saveBusy ? text.viewerDownloadSubmitting : saveMessage} announce />
+        {#if saveBusy || saveMessage}<StatusTone kind={saveBusy ? 'busy' : saveState === 'queued' ? 'success' : 'warning'} label={saveBusy ? text.viewerDownloadSubmitting : saveMessage} announce showLabel />
         {:else if connection === 'offline'}<StatusTone kind="info" label={text.variantOffline} />{/if}
         {#if saveState === 'queued' || saveState === 'unknown'}<button data-action="viewer-downloads" aria-label={text.viewerDownloads} title={text.viewerDownloads} aria-haspopup="dialog" disabled={saveBusy || closeRequested} onclick={() => { downloadsOpen = true; }}><Icon name="download" size={16} /></button>{/if}
       </div>
@@ -496,7 +519,7 @@
             </small>
             <small class="variant-reason">{!available ? connection === 'offline' ? text.variantOffline : connection === null ? text.variantPathUnknown : text.variantUnavailable : ''}</small>
           </div>
-          <button class="primary-button" data-action={`save-${kind}`} aria-label={text.viewerDownloadVersion(downloadPreferenceLabel(kind))} disabled={saveBusy || closeRequested || !available} onclick={() => { void saveImage(kind); }}><Icon name="download" size={16} />{text.viewerDownloadMenu}</button>
+          <button class="download-version" data-action={`save-${kind}`} aria-label={text.viewerDownloadVersion(downloadPreferenceLabel(kind))} disabled={saveBusy || closeRequested || !available} onclick={() => { void saveImage(kind); }}><Icon name="download" size={16} />{text.viewerDownloadMenu}</button>
         </div>
       {/each}
     </div>
@@ -536,3 +559,36 @@
   </div>
 </dialog>
 {#if downloadsOpen}<Downloads initialTask={saveTask} mode={connection === 'offline' ? 'offline' : 'live'} connection={connection === 'offline' ? 'auto' : connection ?? 'auto'} onclose={() => { downloadsOpen = false; }} />{/if}
+
+<style>
+  .viewer-top { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .viewer-identity > div { justify-content: start; }
+  .viewer-position, .viewer-quality-group > span, .viewer-zoom-group > span { color: var(--muted); }
+  .zoom-value { min-width: 4ch; text-align: end; font-variant-numeric: tabular-nums; }
+  .viewer-quality-options { padding: 4px; border-radius: 999px; background-color: var(--canvas); }
+  .viewer-quality-options button[aria-pressed="true"] {
+    --control-shadow: var(--inset);
+    color: var(--accent); background-color: var(--selected); font-weight: 650;
+  }
+  .viewer-stage { background: var(--card); }
+  .viewer-layer { display: grid; place-items: center; }
+  .viewer-loading { color: var(--muted); font-size: 13px; }
+  .viewer-links, .viewer-download-heading, .viewer-download-row { height: auto; }
+  .viewer-links { overflow: visible; padding-block: 10px; }
+  .viewer-download-heading { min-height: 36px; gap: 8px; }
+  .viewer-download-feedback { flex-wrap: wrap; max-height: none; overflow: visible; }
+  .viewer-download-row { min-height: 56px; }
+  .viewer-download-info { grid-template-columns: minmax(0, 1fr); }
+  .viewer-download-info .variant-reason { grid-column: 1; }
+  .download-version:not(:disabled) { color: var(--accent); }
+  @media (max-width: 899px) {
+    .viewer-top { grid-template-columns: 40px minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .viewer-loading { animation: reveal-loading var(--motion-fast) var(--ease-out) 180ms backwards; }
+    @keyframes reveal-loading { from { opacity: 0; } to { opacity: 1; } }
+  }
+  @media (forced-colors: active) {
+    .viewer-quality-options button[aria-pressed="true"] { border-color: Highlight; }
+  }
+</style>

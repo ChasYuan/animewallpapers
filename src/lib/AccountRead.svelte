@@ -1,5 +1,6 @@
 <script lang="ts">
   import BusyLabel from './BusyLabel.svelte';
+  import Icon from './Icon.svelte';
   import StatusTone from './StatusTone.svelte';
   import { onMount, onDestroy, untrack, tick } from 'svelte';
   import { accountSession } from './account-api';
@@ -411,7 +412,7 @@
 </script>
 
 <dialog bind:this={dialog} class="favorites-panel account-read" aria-labelledby="account-read-title" onfocusin={revealFocusedControl} oncancel={() => { void cancel(); }} onclose={onclose}>
-  <div class="panel-heading"><h2 id="account-read-title">{text.accountSourceFavorites}</h2><button class="circle-button" aria-label={text.close} data-action="close-account-read" onclick={close}>×</button></div>
+  <div class="panel-heading"><h2 id="account-read-title">{text.accountSourceFavorites}</h2><button class="circle-button" aria-label={text.close} title={text.close} data-action="close-account-read" onclick={close}><Icon name="close" size={18} /></button></div>
 
   <label>{text.site}<select data-setting="account-read-site" bind:value={site} disabled={busy || syncBusy} onchange={changeSite}><option value="yandere">Yande.re</option><option value="konachan" disabled={!siteCapability('konachan').accountRead}>{siteCapability('konachan').accountRead ? 'Konachan' : 'Konachan · 暂不可用'}</option></select></label>
   {#if !siteCapability(site).accountRead}<p class="notice">{text.accountSiteUnavailable}</p>
@@ -425,16 +426,16 @@
     {#if statusKnown && !statusUnavailable && (!status?.identity || switching)}
       {#if webpageLogin}
         <p class="notice">{site === 'yandere' ? text.apiCollectionsHint : text.konachanCollectionsHint}</p>
-        <button data-action="connect-account-read" disabled={busy || loading || syncBusy || status?.pending} onclick={openLogin}>{text.accountReadConnect}</button>
+        <button class="primary-button" data-action="connect-account-read" disabled={busy || loading || syncBusy || status?.pending} onclick={openLogin}>{text.accountReadConnect}</button>
       {:else}
       <form use:guardFormComposition onsubmit={connect} autocomplete="off">
         {#if site === 'konachan'}<p class="notice">{text.konachanLoginHint}</p>
         {:else}
         <label>{text.accountUsername}<input bind:this={usernameInput} data-setting="account-read-username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="128" required disabled={busy || syncBusy} /></label>
         <label>{text.accountPassword}<input bind:this={passwordInput} data-setting="account-read-password" type="password" autocomplete="off" maxlength="1024" required disabled={busy || syncBusy} /></label>
-        <label><input type="checkbox" bind:checked={remember} disabled={busy || syncBusy} />{text.rememberLogin}</label>
+        <label class="remember"><input type="checkbox" bind:checked={remember} disabled={busy || syncBusy} />{text.rememberLogin}</label>
         {/if}
-        <div class="actions"><button data-action="connect-account-read" disabled={busy || syncBusy}><BusyLabel label={text.accountReadConnect} busy={busy} message={text.accountChecking} /></button><button data-action="restore-account-mirror" value="mirror" disabled={busy || syncBusy}>{text.accountReadRestore}</button></div>
+        <div class="actions"><button class="primary-button" data-action="connect-account-read" disabled={busy || syncBusy}><BusyLabel label={text.accountReadConnect} busy={busy} message={text.accountChecking} /></button><button data-action="restore-account-mirror" value="mirror" disabled={busy || syncBusy}>{text.accountReadRestore}</button></div>
 
       </form>
       {/if}
@@ -490,7 +491,7 @@
       </div>{/if}
       {#if !supportsDesktopAction('get_account_vote_availability')}<p class="notice">{text.desktopAccountMirrorScope}</p>{/if}
       <p class="notice">{text.accountMirrorHint} · {text.contentRating}：{text[rating]}</p>
-      <button data-action="open-sync-history" disabled={busy || switching || syncBusy || !supportsDesktopAction('get_account_sync_history')} onclick={() => { syncHistoryOperationId = null; syncHistoryReturnAction = 'open-sync-history'; ++syncHistoryRevision; showSyncHistory = !showSyncHistory; }}>{text.syncHistoryTitle}</button>
+      <button data-action="open-sync-history" aria-expanded={showSyncHistory && !busy && !switching && !!status.sessionGeneration} disabled={busy || switching || syncBusy || !supportsDesktopAction('get_account_sync_history')} onclick={() => { syncHistoryOperationId = null; syncHistoryReturnAction = 'open-sync-history'; ++syncHistoryRevision; showSyncHistory = !showSyncHistory; }}>{text.syncHistoryTitle}</button>
       {#if showSyncHistory && !busy && !switching && status.sessionGeneration}
         {#key `${site}:${status.sessionGeneration}:${syncHistoryRevision}`}<SyncHistory {site} sessionGeneration={status.sessionGeneration} accountPending={status.pending || voteBusy} initialOperationId={syncHistoryOperationId} initialPostId={syncHistoryPostId} initialUnresolvedOnly={syncHistoryReturnAction === 'open-vote-sync-history' && syncHistoryOperationId === null} onclose={closeSyncHistory} onactivity={(active) => { syncHistoryBusy = active; }} onrefresh={() => readStatus(++revision, true)} />{/key}
       {/if}
@@ -509,7 +510,7 @@
       {#if loading}<p role="status" data-status="account-list-loading"><StatusTone label={text.loading} /></p>{/if}
       {#if pageError}<p role="alert" class="error" data-status="account-list-error" tabindex="-1">{pageError}</p>{/if}
       {#if pageError && pageReady}<p class="notice" data-status="account-list-stale">{text.accountMirrorStale}</p>{/if}
-      {#if pageReady && !loading && !busy && !pageError && items.length === 0}<p class="notice" data-status="account-list-empty" tabindex="-1">{text.accountMirrorEmpty}</p>{/if}
+      {#if pageReady && !loading && !busy && !pageError && items.length === 0}<p class="panel-empty" data-status="account-list-empty" tabindex="-1">{text.accountMirrorEmpty}</p>{/if}
       <ol class="account-mirror-list" aria-busy={loading}>
         {#each items as item (item.postId)}
           {@const thumbnail = thumbnails[String(item.postId)]}
@@ -553,7 +554,8 @@
   .account-read { width: 700px; --account-panel-bottom: 22px; scroll-padding-top: 8px; scroll-padding-bottom: 96px; }
   form, label { display: flex; flex-direction: column; gap: 6px; }
   form { gap: 12px; margin: 16px 0; }
-  input, select { width: 100%; box-sizing: border-box; }
+  input:not([type="checkbox"]), select { width: 100%; box-sizing: border-box; }
+  .remember { flex-direction: row; align-items: center; width: fit-content; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .account-mirror-list { padding: 0; list-style: none; }
   .scan-unconfirmed { visibility: hidden; }
@@ -566,7 +568,7 @@
   .account-details .actions { margin-top: 8px; }
   .account-thumbnail-error { color: var(--error); font-size: 12px; }
   .account-thumbnail-failure { color: var(--error); font-size: 12px; padding: 4px; }
-  .account-pagination { position: sticky; bottom: 0; background: var(--surface); padding: 12px 0; gap: 8px; z-index: 1; }
+  .account-pagination { position: sticky; bottom: 0; border-top: 1px solid var(--border); background: var(--surface); padding: 12px 0; gap: 8px; z-index: 1; }
   .account-pagination > span { margin-right: auto; }
   .account-thumbnail { display: inline-flex; align-items: center; justify-content: center; width: 104px; height: 88px; overflow: hidden; border-radius: var(--radius); background: var(--card); }
   .account-thumbnail :global(img) { width: 100%; height: 100%; object-fit: contain; }

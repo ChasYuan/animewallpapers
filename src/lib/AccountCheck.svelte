@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import BusyLabel from './BusyLabel.svelte';
   import { siteCapability } from './capabilities.svelte.ts';
   import { onMount, onDestroy } from 'svelte';
@@ -57,7 +58,7 @@
 </script>
 
 <dialog bind:this={dialog} class="account-panel" aria-labelledby="account-check-title" oncancel={cancel} onclose={() => { cancel(); onclose(); }}>
-  <div class="panel-heading"><h2 id="account-check-title">{text.accountCheck}</h2><button class="circle-button" data-action="close-account" aria-label={text.close} onclick={close}>×</button></div>
+  <div class="panel-heading"><h2 id="account-check-title">{text.accountCheck}</h2><button class="circle-button" data-action="close-account" aria-label={text.close} title={text.close} onclick={close}><Icon name="close" size={18} /></button></div>
   <p class="notice">{scope === 'semantics' ? text.accountSemanticsHint : scope === 'collection' ? text.accountCollectionHint : text.accountCheckHint}</p>
   <form use:guardFormComposition onsubmit={check} autocomplete="off">
     <label>{text.site}<select data-setting="account-site" bind:value={site} disabled={busy} onchange={changeSite}><option value="yandere">Yande.re</option><option value="konachan" disabled>Konachan · 暂不可用</option></select></label>
@@ -65,7 +66,7 @@
     {#if site === 'konachan'}<p role="status" class="notice">{text.accountSiteUnavailable}</p>{/if}
     <label>{text.accountUsername}<input bind:this={usernameInput} data-setting="account-username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="128" required disabled={busy || !siteCapability(site).accountRead} /></label>
     <label>{text.accountPassword}<input bind:this={passwordInput} data-setting="account-password" type="password" autocomplete="off" maxlength="1024" required disabled={busy || !siteCapability(site).accountRead} /></label>
-    <button type="submit" data-action="check-account" disabled={busy || !siteCapability(site).accountRead}><BusyLabel label={scope === 'semantics' ? text.accountSemanticsSubmit : scope === 'collection' ? text.accountCollectionSubmit : text.accountCheckSubmit} busy={busy} message={text.accountChecking} /></button>
+    <button type="submit" class="primary-button" data-action="check-account" disabled={busy || !siteCapability(site).accountRead}><BusyLabel label={scope === 'semantics' ? text.accountSemanticsSubmit : scope === 'collection' ? text.accountCollectionSubmit : text.accountCheckSubmit} busy={busy} message={text.accountChecking} /></button>
     {#if busy}<button type="button" data-action="cancel-account" onclick={cancel}>{text.cancel}</button>{/if}
   </form>
   {#if error}<p role="alert" class="error">{error}</p>{/if}

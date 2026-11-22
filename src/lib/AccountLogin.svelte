@@ -1,5 +1,6 @@
 <script lang="ts">
   import BusyLabel from './BusyLabel.svelte';
+  import Icon from './Icon.svelte';
   import StatusTone from './StatusTone.svelte';
   import KonachanAccess from './KonachanAccess.svelte';
   import { onMount, onDestroy, untrack } from 'svelte';
@@ -88,12 +89,16 @@
 </script>
 
 <dialog bind:this={dialog} class="favorites-panel account-login" aria-labelledby="login-title" oncancel={cancelPending} onclose={onclose}>
-  <div class="panel-heading"><h2 id="login-title">{text.accountMenu}</h2><button class="circle-button" aria-label={text.close} onclick={close}>×</button></div>
-  <p class="login-site"><span class="login-site-mark" aria-hidden="true">●</span> {site === 'yandere' ? 'Yande.re' : 'Konachan'}</p>
+  <div class="panel-heading">
+    <h2 id="login-title">{text.accountMenu} <span class="login-site">{site === 'yandere' ? 'Yande.re' : 'Konachan'}</span></h2>
+    <button class="circle-button" aria-label={text.close} title={text.close} onclick={close}><Icon name="close" size={18} /></button>
+  </div>
   {#if !siteCapability(site).accountRead}<p class="notice">{text.accountSiteUnavailable}</p>
   {:else}
     {#if error}<p class="error" role="alert">{error}</p>{/if}
-    {#if !ready}<p class="notice" role="status"><StatusTone label={text.loading} /></p>{#if error}<button onclick={() => { error = ''; void readStatus(++revision); }}>{text.retry}</button>{/if}
+    {#if !ready}
+      {#if error}<button onclick={() => { error = ''; void readStatus(++revision); }}>{text.retry}</button>
+      {:else}<p class="notice" role="status"><StatusTone label={text.loading} /></p>{/if}
     {:else if !status?.identity || switching}
       <form use:guardFormComposition onsubmit={connect} autocomplete="off">
         {#if !credentialLogin}<p class="notice">{text.konachanLoginHint}</p>
@@ -123,14 +128,14 @@
 
 <style>
   .account-login { width: min(420px, calc(100vw - 32px)); padding: 24px; }
-  .login-site { color: var(--accent); margin: 0 0 24px; font-weight: 600; }
-  .login-site-mark { margin-right: 6px; }
+  h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+  .login-site { color: var(--muted); font-size: 14px; font-weight: 500; letter-spacing: normal; }
   .login-memory { font-size: 12px; line-height: 1.7; margin: 20px 0 0; }
   .login-recovery { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
   .login-recovery summary { color: var(--muted); cursor: pointer; font-size: 12px; }
   .primary-button { flex: 1; min-height: 40px; }
   form { display: grid; gap: 16px; }
-  input { width: 100%; }
+  input:not([type="checkbox"]) { width: 100%; }
   .remember, .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .remember input { width: auto; }
+  .remember { width: fit-content; }
 </style>

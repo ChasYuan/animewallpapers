@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import BusyLabel from './BusyLabel.svelte';
   import StatusTone from './StatusTone.svelte';
   import { onMount, onDestroy, untrack, tick } from 'svelte';
@@ -328,7 +329,9 @@
 </script>
 
 <dialog bind:this={dialog} class="favorites-panel" aria-labelledby="favorites-title" onclose={onclose}>
-  <div class="panel-heading"><h2 id="favorites-title" title={text.localFavoritesHint}>{text.localFavorite}</h2><button class="circle-button" data-action="close-favorites" aria-label={text.close} onclick={() => dialog.close()}>×</button></div>
+  <div class="panel-heading"><h2 id="favorites-title" title={text.localFavoritesHint}>{text.localFavorite}</h2><button class="circle-button" data-action="close-favorites" aria-label={text.close} title={text.close} onclick={() => dialog.close()}><Icon name="close" size={18} /></button></div>
+  <details class="favorite-transfers">
+    <summary>{text.favoriteTransfer}</summary>
   <section class="favorite-export" aria-label={text.exportFavorites}>
     <label title={text.favoriteExportDirectoryHint}>{text.favoriteExportDirectory}<input data-setting="favorite-export-directory" readonly value={exportDirectory?.directory ?? text.favoriteExportDirectoryUnknown} /></label>
     <button data-action="choose-favorite-export-directory" disabled={busy || exportBusy || !exportDirectory?.canChoose} onclick={() => changeExportDirectory()}>{text.favoriteExportChooseDirectory}</button>
@@ -336,7 +339,7 @@
     <button title={text.favoriteExportHint} data-action="export-favorites" disabled={busy || exportBusy || exportDirectory === null} onclick={exportFavorites}><BusyLabel label={text.exportFavorites} busy={exportBusy} message={text.exportingFavorites} /></button>
     {#if exportDirectory === null}<button data-action="reload-favorite-export-directory" disabled={busy || exportBusy} onclick={() => { void reloadExportDirectory(); }}>{text.favoriteExportDirectoryReload}</button>{/if}
     {#if exportError}<p role="alert" tabindex="-1" class="error" data-status="favorite-export-directory-error">{exportError}</p>{/if}
-    {#if exported}<p role="status" tabindex="-1" data-status="favorite-export-result"><StatusTone kind="success" label={text.exportedFavorites} /> {exported.count} · {exported.bytes} B</p>
+    {#if exported}<p role="status" tabindex="-1" data-status="favorite-export-result"><StatusTone kind="success" label={text.exportedFavorites} showLabel /> {exported.count} · {exported.bytes} B</p>
       <label>{text.exportedFile}<input data-setting="favorite-export-path" readonly value={exported.path} onclick={(event) => event.currentTarget.select()} /></label>
       {#if exported.temporaryCleanupFailed}<p class="notice">{text.exportCleanupFailed}</p>{/if}
     {/if}
@@ -354,10 +357,11 @@
       <button data-action="confirm-favorite-import" disabled={busy || importBusy} onclick={confirmImport}>{text.confirmFavoriteImport}</button>
       <button data-action="cancel-favorite-import" disabled={importBusy} onclick={cancelImport}>{text.cancel}</button>
     {/if}
-    {#if importNotice}<p role="status" tabindex="-1" data-status="favorite-import-result"><StatusTone kind="info" label={importNotice} /></p>{/if}
+    {#if importNotice}<p role="status" tabindex="-1" data-status="favorite-import-result"><StatusTone kind="info" label={importNotice} showLabel /></p>{/if}
   </section>
+  </details>
   <form use:guardFormComposition class="favorite-filters" onsubmit={filter}>
-    <label>{text.site}<select data-setting="favorite-site" bind:value={site} disabled={busy} onchange={() => load(true)}><option value="yandere">Yande.re</option><option value="konachan" disabled>Konachan · 暂不可用</option></select></label>
+    <label>{text.site}<select data-setting="favorite-site" bind:value={site} disabled={busy} onchange={() => load(true)}><option value="yandere">Yande.re</option><option value="konachan">Konachan</option></select></label>
     <span>{text.contentRating}：{text[rating]}</span>
     <label>{text.favoriteTag}<input data-setting="favorite-tag" bind:value={tagInput} maxlength="256" disabled={busy} /></label>
     <button data-action="filter-favorites" disabled={busy}>{text.search}</button>
@@ -376,10 +380,10 @@
   </div>
   {#if confirming}<section class="favorite-batch-review" aria-label={text.confirmFavoriteBatch}>
     <p>{text.favoriteBatchHint}</p><p data-status="favorite-batch-review">{site} · {selected.length} {text.count} · #{selected.join('、#')}</p>
-    <button data-action="confirm-favorite-batch" disabled={mutationBlocked} onclick={removeSelected}>{text.confirmFavoriteBatch}</button>
+    <button class="danger-button" data-action="confirm-favorite-batch" disabled={mutationBlocked} onclick={removeSelected}>{text.confirmFavoriteBatch}</button>
     <button data-action="cancel-favorite-batch" disabled={busy} onclick={() => { confirming = false; }}>{text.cancel}</button>
   </section>{/if}
-  {#if resultNotice}<p role="status" tabindex="-1" data-status="favorite-batch-result"><StatusTone kind="info" label={resultNotice} /></p>{/if}
+  {#if resultNotice}<p role="status" tabindex="-1" data-status="favorite-batch-result"><StatusTone kind="info" label={resultNotice} showLabel /></p>{/if}
   {#if error}<p role="alert" tabindex="-1" class="error" data-status="favorite-write-error">{error}</p>{/if}
   {#if needsMutationReadback}<p role="status" class="notice" data-status="favorite-mutation-unknown"><StatusTone kind="warning" label={text.favoriteMutationNeedsReadback} /></p>{/if}
   {#if readError}<p role="alert" tabindex="-1" class="error" data-status="favorite-list-error">{readError}</p>{/if}
@@ -390,7 +394,7 @@
     {#if thumbnailError}<p role="alert" class="error">{thumbnailError}</p>{/if}
   </div>
   {#if opened}{#key `${opened.site}-${opened.postId}`}<SavedPostViewer {onuploader} selected={opened} {mode} {connection} {onsearch} onclose={finishViewer} />{/key}{/if}
-  {#if busy}<p role="status" data-status="favorite-list-loading"><StatusTone label={text.loading} /></p>{:else if ready && !readError && items.length === 0}<p tabindex="-1" data-status="favorite-list-empty">{text.noLocalFavorites}</p>{/if}
+  {#if busy}<p role="status" data-status="favorite-list-loading"><StatusTone label={text.loading} /></p>{:else if ready && !readError && items.length === 0}<p class="panel-empty" tabindex="-1" data-status="favorite-list-empty">{text.noLocalFavorites}</p>{/if}
   <ol class="favorites-list" aria-busy={busy}>
     {#each items as item (`${item.site}-${item.postId}`)}<li data-favorite-id={item.postId}>
       <input type="checkbox" data-action="select-favorite" aria-label={`${text.selectFavorite}：${item.site} #${item.postId}`} checked={selected.includes(item.postId)} disabled={mutationBlocked} onchange={() => select(item.postId)} />
@@ -402,7 +406,7 @@
           {:else}<StatusTone kind="info" label={text.loading} />{/if}
         </div>
       {/if}
-      <div><strong>{item.site} #{item.postId}</strong><p>{item.width} × {item.height} · {text[item.contentRating]} · {text.score} {item.aggregateScore}</p>
+      <div><strong>{item.site === 'yandere' ? 'Yande.re' : 'Konachan'} · #{item.postId}</strong><p>{item.width} × {item.height} · {text[item.contentRating]} · {text.score} {item.aggregateScore}</p>
         <p>{text.uploader}：{item.uploader || text.unknown}</p><p class="favorite-tags">{item.tags.join(' ') || text.noTags}</p></div>
       <button data-action="remove-favorite" disabled={mutationBlocked} onclick={() => remove(item)}>{text.removeLocalFavorite}</button>
       <button data-action="reopen-favorite" disabled={listBlocked || (opened !== null && opened.postId !== item.postId)} onclick={() => { if (!listBlocked && !opened) opened = {site: item.site, postId: item.postId}; }}>{text.reopenPost}</button>
@@ -413,3 +417,11 @@
     <button data-action="favorites-next" disabled={busy || !!error || nextBefore === null || cursors.length >= 1000} onclick={() => { cursors.push(nextBefore); void load(false, true); }}>{text.next}</button>
   </div></footer>
 </dialog>
+
+<style>
+  .favorite-transfers { margin-bottom: 16px; }
+  .favorite-transfers > summary { width: fit-content; }
+  .favorite-transfers[open] > summary { margin-bottom: 12px; }
+  .favorites-list li:has(input:checked) { background: var(--selected); }
+  .favorites-list li { padding-inline: 8px; }
+</style>

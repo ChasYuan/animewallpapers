@@ -16,6 +16,7 @@ assert.ok(start>=0 && end>start);
 const initialize=new Function('$','$$props','scope',`with(scope) {${compiled.slice(start,end)}
   $.pop();
   return {showIndex,requestImage,previewReady,requestClose,finishPrefetch,move,recordView,
+    bindElements(panel,stage){dialog=panel;surface=stage},
     get historyWrites(){return historyWrites},get viewError(){return $.get(viewError)},
     get previousViewError(){return $.get(previousViewError)},
     get prefetch(){return $.get(nextPrefetch)},
@@ -32,13 +33,35 @@ function fixture(connection='api', initial={}, invokeOverride) {
   const source=runtime.state({posts:[post(1),post(2)],initialIndex:0,connection,...initial});
   const props={get posts(){return runtime.get(source).posts},get pageWindow(){return runtime.get(source).pageWindow},get initialIndex(){return runtime.get(source).initialIndex},get connection(){return runtime.get(source).connection},get onprefetchpage(){return runtime.get(source).onprefetchpage}};
   const calls=[];
-  const scope={...viewer,untrack:runtime.untrack,onMount:()=>{},supportsDesktopAction:()=>true,text,
+  let mounted;
+  const scope={...viewer,untrack:runtime.untrack,onMount:callback=>{mounted=callback},supportsDesktopAction:()=>true,text,
     invoke:async(command,args)=>{calls.push({command,args});return invokeOverride ? invokeOverride(command,args) : command==='is_local_favorite'?false:null;}};
   let api;
   const destroy=runtime.effect_root(()=>{api=initialize(runtime,props,scope);});
   runtime.flush();
-  return {api,calls,destroy,update(change){runtime.set(source,{...runtime.get(source),...change});runtime.flush();}};
+  return {api,calls,destroy,update(change){runtime.set(source,{...runtime.get(source),...change});runtime.flush();},
+    mount(panel){
+      scope.ResizeObserver=class {observe(){} disconnect(){}};
+      api.bindElements(panel,new EventTarget());
+      return mounted();
+    }};
 }
+
+test('图库详情保留标题栏；从模态收藏或历史重开详情时使用浏览器顶层',()=>{
+  for (const nested of [false,true]) {
+    const h=fixture(), calls=[];
+    const panel={
+      parentElement:{closest:selector=>selector==='dialog:modal' && nested ? {} : null},
+      show:()=>calls.push('show'),showModal:()=>calls.push('showModal'),
+      querySelector:selector=>selector==='[data-action="close-viewer"]' ? {focus:()=>calls.push('focus')} : null,
+    };
+    try {
+      const unmount=h.mount(panel);
+      try { assert.deepEqual(calls,[nested ? 'showModal':'show','focus']); }
+      finally { unmount(); }
+    } finally { h.destroy(); }
+  }
+});
 
 test('页内计数在相邻页加载与移出窗口时保持稳定，跨页后按实际图片数显示',()=>{
   const previous={page:11,posts:[post(1)]};
@@ -106,6 +129,8 @@ test('同图补页和元数据刷新保留手选原图与完成状态，不重�
   const h=fixture();
   try {
     h.api.requestImage('original');h.api.complete();
+    h.api.requestImage('original');
+    assert.equal(h.api.ready,true);
     h.update({posts:[post(1),post(2),post(3)]});
     assert.equal(h.api.variant,'original');assert.equal(h.api.ready,true);
     h.update({posts:[post(0),post(1),post(2),post(3)]});

@@ -284,56 +284,69 @@
   });
 </script>
 <dialog bind:this={dialog} class="download-panel" aria-labelledby="downloads-title" onclose={onclose}>
-  <div class="panel-heading"><div class="download-title"><h2 id="downloads-title"><Icon name="download" />{text.downloads}</h2>{#if listReady}<span class="notice">{text.downloadCurrentPage} · {items.length}</span>{/if}</div><div class="heading-actions"><button class="circle-button" data-action="refresh-downloads" aria-label={text.refresh} title={text.refresh} disabled={blocked || listLoading} onclick={() => { error = ''; void load(); }}><Icon name="refresh" size={18} /></button><button class="circle-button" data-action="close-downloads" aria-label={text.close} onclick={() => dialog.close()}><Icon name="close" size={18} /></button></div></div>
+  <div class="panel-heading">
+    <div class="download-title">
+      <h2 id="downloads-title"><Icon name="download" />{text.downloads}</h2>
+      {#if listReady}<span class="notice">{text.downloadCurrentPage} · {items.length}</span>{/if}
+    </div>
+    <div class="heading-actions">
+      <button class="circle-button" data-action="refresh-downloads" aria-label={text.refresh} title={text.refresh} disabled={blocked || listLoading} onclick={() => { error = ''; void load(); }}><Icon name="refresh" size={18} /></button>
+      <button class="circle-button" data-action="close-downloads" aria-label={text.close} title={text.close} onclick={() => dialog.close()}><Icon name="close" size={18} /></button>
+    </div>
+  </div>
   <div class="download-toolbar">
   <details bind:open={settingsOpen} class="download-settings"><summary><span>{text.downloadSettings}</span><span class="settings-preview" title={directoryKnown ? directory : text.downloadDirectoryUnknown}>{directoryKnown ? external ? downloadFileName(directory) : text.downloadAppDirectory : text.downloadDirectoryUnknown}</span></summary><div class="download-settings-body">
-  {#if !showRecoveryNotice}<p class="notice" data-status="download-recovery"><StatusTone kind="info" label={recoveryNotice} /></p>{/if}
   <p class="directory" tabindex="-1" data-status="download-directory">{text.downloadDirectory}：{directoryKnown ? directory : text.downloadDirectoryUnknown}</p>
+  <div class="actions">
   <button data-action="choose-download-directory" disabled={blocked} onclick={() => { void changeDirectory(); }}>{text.downloadChooseDirectory}</button>
   <button data-action="default-download-directory" disabled={blocked} onclick={() => { void changeDirectory(true); }}>{text.downloadDefaultDirectory}</button>
   <button data-action="remember-download-directory" aria-pressed={directoryKnown ? remembered : undefined} disabled={blocked || !directoryKnown || !external} onclick={() => { void rememberDirectory(); }}>{directoryKnown && remembered ? text.downloadForgetDirectory : text.downloadRememberDirectory}</button>
   <button data-action="open-download-directory" title={supportsDesktopAction('open_download_directory') ? text.downloadOpenDirectory : text.desktopActionPending} disabled={blocked || !directoryKnown || !supportsDesktopAction('open_download_directory')} onclick={() => { void openDirectory(); }}>{text.downloadOpenDirectory}</button>
   {#if !directoryKnown}<button data-action="reload-download-directory" disabled={blocked} onclick={() => { void reloadDirectory(); }}>{text.downloadDirectoryReload}</button>{/if}
-  <details class="download-notes"><summary>{text.downloadNotes}</summary><p class="notice">{text.downloadProgressHint}</p><p class="notice">{text.downloadHistoryHint}</p></details>
+  </div>
+  <details class="download-notes">
+    <summary>{text.downloadNotes}</summary>
+    {#if !showRecoveryNotice}<p class="notice" data-status="download-recovery">{recoveryNotice}</p>{/if}
+    <p class="notice">{text.downloadProgressHint}</p><p class="notice">{text.downloadHistoryHint}</p>
+  </details>
   </div></details>
 
   </div>
   {#if listReady && !activityKnown}<p class="notice" role="status" data-status="download-activity-unknown"><StatusTone kind="warning" label={text.downloadActivityUnknown} /></p>{/if}
-  {#if showRecoveryNotice && listReady}<p class="notice" role="status" data-status="download-recovery"><StatusTone kind={recovery?.running ? 'busy' : 'warning'} label={recoveryNotice} /></p>{/if}
+  {#if showRecoveryNotice && listReady}<p class="notice" role="status" data-status="download-recovery"><StatusTone showLabel kind={recovery?.running ? 'busy' : 'warning'} label={recoveryNotice} /></p>{/if}
   {#if busy}<p role="status" data-status="download-operation-pending"><StatusTone label={text.downloadWorking} /></p>{/if}
   {#if directoryError}<p role="alert" tabindex="-1" class="error" data-status="download-directory-error">{directoryError}</p>{/if}
   {#if error}<p role="alert" tabindex="-1" class="error" data-status="download-operation-error">{error}</p>{/if}
   {#if listError}<p role="alert" tabindex="-1" class="error" data-status="download-list-error">{text.downloadListReadFailed} {listError}{listReady && items.length ? ` ${text.downloadListStale}` : ''}</p>{/if}
-  {#if notice}<p role="status" tabindex="-1" data-status="download-opened"><StatusTone kind="info" label={notice} /></p>{/if}
+  {#if notice}<p role="status" tabindex="-1" data-status="download-opened"><StatusTone showLabel kind="info" label={notice} /></p>{/if}
   {#if historyReview !== null}
     <section class="history-review" aria-labelledby="download-history-review-title" data-status="download-history-review">
       <h3 id="download-history-review-title" tabindex="-1">{text.downloadHistoryReviewTitle}</h3>
       <p>{text.downloadHistoryReviewHint}</p>
       <p>{text.downloadHistoryReviewCount}：{historyReview.items.length}</p>
       <ol>{#each historyReview.items as task (task.taskId)}<li data-history-review-id={task.taskId}><strong>{task.site} #{task.postId} · {task.variant} · {task.format.toUpperCase()}</strong><p class="directory">{task.destination}</p></li>{/each}</ol>
-      <div class="actions"><button data-action="confirm-clear-download-history" disabled={busy} onclick={() => { void clearHistory(); }}>{text.downloadHistoryClear}</button><button data-action="cancel-clear-download-history" disabled={busy} onclick={() => { void cancelHistory(); }}>{text.downloadHistoryCancel}</button></div>
+      <div class="actions"><button class="danger-button" data-action="confirm-clear-download-history" disabled={busy} onclick={() => { void clearHistory(); }}>{text.downloadHistoryClear}</button><button data-action="cancel-clear-download-history" disabled={busy} onclick={() => { void cancelHistory(); }}>{text.downloadHistoryCancel}</button></div>
     </section>
   {/if}
   {#if !listReady && !listError}<p role="status" data-status="download-list-loading"><StatusTone label={text.loading} /></p>{/if}
-  {#if listReady && !listError && items.length === 0}<p tabindex="-1" data-status="download-list-empty">{text.downloadEmpty}</p>{/if}
+  {#if listReady && !listError && items.length === 0}<p class="panel-empty" tabindex="-1" data-status="download-list-empty">{text.downloadEmpty}</p>{/if}
   {#if targetOnPage && listReady && !listError && !targetFound}<p role="status" tabindex="-1" data-status="download-target-missing">{text.downloadTargetMissing} #{target?.taskId}</p>{/if}
   <ol class="download-task-list" aria-busy={busy || listLoading}>{#each items as task (task.taskId)}
     {@const progress = activityFor(task, activity)}
     <li tabindex="-1" data-download-id={task.taskId} data-download-target={targetFound && target !== null && sameDownloadTaskId(task.taskId,target.taskId) ? true : undefined}>
       <div class="download-task-main">
-        <div class="download-row-heading">
         <p class="download-filename" data-download-filename title={downloadFileName(task.destination)}>{downloadFileName(task.destination)}</p>
-
-        </div>
         <div class="download-meta"><span>{task.site === 'yandere' ? 'Yande.re' : 'Konachan'} #{task.postId}</span><span>{downloadPreferenceLabel(task.variant)} · {task.format.toUpperCase()}</span>{#if task.expectedBytes > 0 && !progress}<span>{formatDownloadBytes(task.expectedBytes)}</span>{/if}{#if task.width && task.height}<span>{task.width} × {task.height}</span>{/if}
 
         </div>
 
       </div>
-      <div class="download-task-status">        <span class="download-state" data-download-state={task.state} data-needs-verification={task.needsVerification}>
+      <div class="download-task-status">
+        <span class="download-state" data-download-state={task.state} data-needs-verification={task.needsVerification}>
           <StatusTone showLabel kind={progress?.cancelRequested ? 'busy' : task.state === 'transferring' ? 'transfer' : task.needsVerification || task.state === 'failed' ? 'warning' : task.state === 'completed' ? 'success' : task.state === 'pending' ? 'info' : 'paused'}
             label={progress?.cancelRequested ? text.downloadCancellingShort : progress ? downloadPhaseLabel(progress) : task.needsVerification ? text.downloadNeedsVerification : downloadStatus(task)} />
-        </span>        {#if progress}
+        </span>
+        {#if progress}
           <div class="download-progress" data-download-phase={progress.phase}>
             <span class="progress-bytes">{formatDownloadBytes(progress.phase === 'writing' ? progress.writtenBytes : progress.receivedBytes)}{progress.totalBytes !== null ? ` / ${formatDownloadBytes(progress.totalBytes)}` : ''}</span>
             {#if progress.totalBytes !== null}<progress aria-label={activityDescription(progress)} max={progress.totalBytes} value={progress.phase === 'writing' ? progress.writtenBytes : progress.receivedBytes}></progress>{:else}<StatusTone label={activityDescription(progress)} stretch />{/if}
@@ -363,25 +376,22 @@
   .download-title h2 { display: flex; align-items: center; gap: 10px; font-size: 20px; }
   .heading-actions { flex-wrap: nowrap; }
   .download-panel button { min-height: 30px; padding: 4px 10px; font-size: 12px; }
-  .heading-actions .circle-button { width: 30px; height: 30px; padding: 0; }
+  .heading-actions .circle-button { padding: 0; }
   .download-toolbar { display: flex; align-items: flex-start; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
   .download-settings { flex: 1; min-width: 0; padding: 0; margin: 0; border: 0; }
   .download-settings > summary { display: list-item; padding: 5px 8px; font-size: 12px; color: var(--ink); cursor: pointer; }
   .settings-preview { display: inline-block; max-width: 260px; margin-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; color: var(--muted); }
   .download-settings[open] > summary { margin-bottom: 8px; }
-  .download-settings-body { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 12px; background: var(--surface); border-radius: var(--radius);  box-shadow: var(--inset); }
+  .download-settings-body { display: grid; gap: 10px; padding: 12px; border-radius: var(--radius); background: var(--card); }
   .download-settings-body p { margin: 0; }
-  .download-settings-body > .directory { flex: 1 1 220px; }
-  .download-settings-body > [data-status="download-recovery"] { flex-basis: 100%; }
-  .download-notes { flex-basis: 100%; font-size: 12px; }
-  .download-notes summary { cursor: pointer; color: var(--muted); }
+  .download-notes { font-size: 12px; }
+  .download-notes summary { width: fit-content; color: var(--muted); }
   .download-notes p { margin-top: 8px; }
   .history-cleanup { flex-shrink: 0; }
   .download-task-list { padding: 0; margin: 0; list-style: none; }
   .download-task-list > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(160px, .55fr) 88px 64px; gap: 4px 12px; min-height: 88px; align-items: center; padding: 16px 0; margin: 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; }
   .download-task-main { min-width: 0; }
-  .download-row-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-  .download-filename { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; margin: 0; }
+  .download-filename { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; margin: 0 0 4px; }
   .download-meta { display: flex; gap: 2px 10px; flex-wrap: wrap; margin: 0; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
   .download-meta span { white-space: nowrap; }
   .download-task-side, .download-task-status, .download-details { align-self: center; }
@@ -390,7 +400,7 @@
   .download-task-actions button { background: var(--selected); border-color: transparent; color: var(--accent); }
   .download-progress { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 6px; font-size: 11px; color: var(--muted); }
   .progress-bytes { order: -1; flex-shrink: 0; font-variant-numeric: tabular-nums; }
-  .download-progress progress { flex: none; min-width: 36px; width: 100%; height: 6px; }
+  .download-progress progress { min-width: 36px; width: 100%; height: 6px; accent-color: var(--accent); }
   .download-error-hint { grid-column: 1 / -1; margin: 2px 0; font-size: 12px; }
   .download-details { min-width: 0; margin: 0; font-size: 11px; }
   .download-details[open] { grid-column: 1 / -1; padding: 8px; background: var(--surface);  box-shadow: var(--inset); }
@@ -402,7 +412,7 @@
   .history-review { padding: 12px; margin: 12px 0; border: 1px solid transparent; border-radius: var(--radius); background: var(--surface);  box-shadow: var(--inset); }
   .history-review h3 { font-size: 14px; margin: 0 0 8px; }
   .history-review p { margin: 6px 0; font-size: 12px; }
-  .history-review ol { padding-left: 24px; max-height: 220px; overflow: auto; }
+  .history-review ol { padding-left: 24px; max-height: 220px; overflow: auto; overscroll-behavior: contain; }
   .history-review li { margin: 8px 0; font-size: 12px; }
   @media (max-width: 700px) {
     .download-panel { padding: 14px; }

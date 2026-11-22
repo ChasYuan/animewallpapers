@@ -1,0 +1,7 @@
+{
+  "version": "1.0.13",
+  "tag": "v1.0.13",
+  "publish": true,
+  "visibility": "existing-private-repository",
+  "authorization": "2026-11-22 user requested an official Linux AppImage release for 1.0.13."
+}

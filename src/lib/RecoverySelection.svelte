@@ -5,11 +5,14 @@
   import type { RecoveryProfile, RecoverySelectionReview, RecoverySelectionStatus } from './contracts';
   import { validSelectionStatus, validSelectionReview, validSelectionToken, selectionError, confirmSelection } from './recovery-selection';
   import { text } from './text';
+  import { revealPanelPage } from './panel-page';
 
   let { profiles, disabled=false }:{profiles:RecoveryProfile[];disabled?:boolean}=$props();
   let status=$state<RecoverySelectionStatus|null>(null), review=$state<RecoverySelectionReview|null>(null);
   let busy=$state(false), error=$state(''), message=$state('');
   let needsReadback=$state(false);
+  let section = $state<HTMLElement>();
+  let returnSelector = '[data-action="refresh-recovery-selection"]';
   let closed=false, revision=0;
   const label=(id:string|null)=>id??text.selectionOriginal;
   async function release(value:RecoverySelectionReview|null) {
@@ -19,6 +22,13 @@
     const value=await invoke<RecoverySelectionStatus>('get_recovery_selection');
     if(!validSelectionStatus(value))throw new Error('selection_contract');
     return value;
+  }
+  async function finishReview(current: number, origin: Element | null, selector: string) {
+    if (closed || current !== revision) return;
+    busy = false;
+    const panel = section?.closest('dialog');
+    if (panel) await revealPanelPage(panel, error ? '[data-status="selection-error"]' : selector,
+      '[data-selection-instructions]', origin, () => !closed && current === revision);
   }
   async function load() {
     if(busy||closed)return;
@@ -32,7 +42,9 @@
   }
   async function prepare(id:string|null,discardPending=false) {
     if(busy||disabled||closed||!status||needsReadback)return;
-    const context=status;
+    const context=status, origin=document.activeElement;
+    returnSelector = discardPending ? '[data-action="review-pending-selection"]'
+      : id === null ? '[data-action="review-original-selection"]' : `[data-selection-profile="${CSS.escape(id)}"]`;
     const current=++revision;busy=true;error='';message='';const old=review;review=null;
     try {
       await release(old);
@@ -41,11 +53,11 @@
       if(closed||current!==revision){void release(value).catch(()=>{});return;}
       review=value;
     }catch(cause){if(!closed&&current===revision)error=selectionError(cause);}
-    finally{if(!closed&&current===revision)busy=false;}
+    finally{await finishReview(current, origin, '[data-status="selection-review"]');}
   }
   async function confirm() {
     if(busy||disabled||closed||!review)return;
-    const value=review,current=++revision;review=null;busy=true;error='';message='';
+    const value=review,current=++revision,origin=document.activeElement;review=null;busy=true;error='';message='';
     needsReadback=true;
     if(status)status={...status,nextKnown:false,nextProfileId:null};
     try {
@@ -54,22 +66,24 @@
       if(result.status){status=result.status;needsReadback=false;}
       message=result.message;error=result.error;
     }
-    finally{if(!closed&&current===revision)busy=false;}
+    finally{await finishReview(current, origin, '[data-status="selection-result"]');}
   }
   async function cancel() {
     if(busy||closed)return;
-    const value=review,current=++revision;review=null;busy=true;error='';
+    const value=review,current=++revision,origin=document.activeElement;review=null;busy=true;error='';
     try{await release(value);}catch(cause){if(!closed&&current===revision)error=selectionError(cause);}
-    finally{if(!closed&&current===revision)busy=false;}
+    finally{await finishReview(current, origin, returnSelector);}
   }
   onMount(()=>{void load();});
   onDestroy(()=>{closed=true;++revision;const value=review;review=null;void release(value).catch(()=>{});});
 </script>
 
 {#if status?.supported !== false}
-  <section data-recovery-selection>
-    <h3 title={text.selectionHint}>{text.selectionTitle}</h3>
-    <button data-action="refresh-recovery-selection" disabled={busy||disabled} onclick={()=>{void load();}}>{text.refresh}</button>
+  <section bind:this={section} data-recovery-selection>
+    <div class="selection-heading">
+      <h3 title={text.selectionHint}>{text.selectionTitle}</h3>
+      <button data-action="refresh-recovery-selection" disabled={busy||disabled} onclick={()=>{void load();}}>{text.refresh}</button>
+    </div>
     {#if status}
     <p data-status="selection-current">{text.selectionCurrent}：{status.blocked?text.selectionBlocked:label(status.currentProfileId)}</p>
     <p data-status="selection-next">{text.selectionNext}：{status.nextKnown?label(status.nextProfileId):text.selectionUnknown}</p>
@@ -81,7 +95,7 @@
       {/each}
     </div>
     {#if review}<div class="selection-review" data-status="selection-review" data-review-kind={review.target.kind}>
-      <p>{review.discardPending?text.selectionDiscardHint:text.selectionReviewHint}</p>
+      <p tabindex="-1" data-selection-instructions>{review.discardPending?text.selectionDiscardHint:text.selectionReviewHint}</p>
       {#if !review.discardPending}<p>{text.selectionNext}：{label(review.profileId)}</p>{/if}
       {#if review.target.kind==='existing'}
         <p class="notice">{text.selectionSummaryHint}</p>
@@ -97,13 +111,27 @@
       {:else if review.target.kind==='current'}<p data-status="selection-keep-current">{text.selectionKeepCurrent}</p>
       {:else if review.target.kind==='empty'}<p data-status="selection-empty">{text.selectionEmpty}</p>{/if}
       {#if review.preservesInvalidSelection}<p>{text.selectionPreserve}</p>{/if}
-      <button data-action="confirm-recovery-selection" disabled={busy||disabled} onclick={()=>{void confirm();}}>{review.discardPending?text.selectionDiscardConfirm:review.target.kind==='empty'?text.selectionEmptyConfirm:text.selectionConfirm}</button>
+      <div class="actions">
+      <button class:primary-button={!review.discardPending} class:danger-button={review.discardPending} data-action="confirm-recovery-selection" disabled={busy||disabled} onclick={()=>{void confirm();}}>{review.discardPending?text.selectionDiscardConfirm:review.target.kind==='empty'?text.selectionEmptyConfirm:text.selectionConfirm}</button>
       <button data-action="cancel-recovery-selection" disabled={busy||disabled} onclick={()=>{void cancel();}}>{text.selectionCancel}</button>
+      </div>
     </div>{/if}
     {/if}
     {#if busy}<p role="status"><StatusTone label={text.snapshotWorking} /></p>{/if}
-    {#if message}<p role="status" data-status="selection-result"><StatusTone kind="info" label={message} /></p>{/if}
+    {#if message}<p role="status" tabindex="-1" data-status="selection-result"><StatusTone showLabel kind="info" label={message} /></p>{/if}
   </section>
 {/if}
-{#if error}<p role="alert" class="error" data-status="selection-error">{error}</p>{/if}
-<style>.selection-targets{display:grid;gap:8px;margin-top:12px}.selection-target{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.selection-target span{overflow-wrap:anywhere}.selection-review {border: 1px solid transparent;border-radius:var(--radius);background:var(--surface);padding:12px;margin-top:12px; box-shadow: var(--inset); }.selection-review button{margin:4px}dl{display:grid;grid-template-columns:1fr auto;gap:4px;font-size:13px}dd{margin:0}</style>
+{#if error}<p role="alert" class="error" tabindex="-1" data-status="selection-error">{error}</p>{/if}
+<style>
+  section { padding-block: 12px; border-block: 1px solid var(--border); }
+  .selection-heading, .selection-target, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .selection-heading, .selection-target { justify-content: space-between; }
+  .selection-heading h3 { margin: 0; }
+  .selection-targets { display: grid; gap: 8px; margin-top: 12px; }
+  .selection-targets > button { justify-self: start; }
+  .selection-target span { overflow-wrap: anywhere; }
+  .selection-review { border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); padding: 12px; margin-top: 12px; }
+  .selection-review p { margin: 0 0 8px; }
+  dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 13px; }
+  dd { margin: 0; font-variant-numeric: tabular-nums; }
+</style>
