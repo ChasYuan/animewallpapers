@@ -7,7 +7,8 @@
   import { candidateIndex, completionTarget, insertCompletion, CompletionController, type CompletionState, type CompletionTarget } from './completion';
   import { text } from './text';
   import Icon from './Icon.svelte';
-  import { tagKind } from './tag-style';
+  import { tagKind, tagKindLabel } from './tag-style';
+  import { guardFormComposition } from './form-composition';
   let { value = $bindable(''), site, mode, connection, disabled, onsearch, ontypes = () => {} }: {
     value: string; site: Site; mode: Mode; connection: ConnectionPreference; disabled: boolean; onsearch: (event: SubmitEvent) => void; ontypes?: (types: Record<string, string>) => void;
   } = $props();
@@ -17,6 +18,7 @@
   let composing = $state(false);
   let target = $state<CompletionTarget | null>(null);
   let completion = $state<CompletionState>({ items: [], busy: false, failed: false });
+  const popupOpen = $derived(completion.busy || completion.failed || !!completion.connection);
   const controller = new CompletionController(
     (query) => invoke('suggest_tags', { query }),
     (generation) => invoke('cancel_tag_suggestions', { generation }),
@@ -34,9 +36,10 @@
     const measure = () => {
       if (element !== popup || !element.isConnected) return;
       // 候选框必须留在窗口内，短窗口／缩放时按实际剩余高度滚动。
-      const bounds = element.getBoundingClientRect();
-      element.style.maxHeight = `${Math.max(0, Math.min(420, window.innerHeight - bounds.top - 8))}px`;
-      element.style.maxWidth = `${Math.max(0, window.innerWidth - bounds.left - 8)}px`;
+      const bounds = input.form!.getBoundingClientRect();
+      const left = Math.max(8, Math.min(bounds.left, window.innerWidth - element.offsetWidth - 8));
+      element.style.left = `${left - bounds.left}px`;
+      element.style.maxHeight = `${Math.max(0, Math.min(420, window.innerHeight - bounds.bottom - 16))}px`;
       revealCandidate(active, completion.items[active]?.name);
     };
     const observer = new ResizeObserver(measure);
@@ -87,38 +90,35 @@
     else if (row.bottom > bottom) popup.scrollTop += row.bottom - bottom;
   }
   function keydown(event: KeyboardEvent) {
-    if (composing || event.isComposing) return;
-    // 部分WebKit先结束组合再派发确认键；229仍归IME，不能选择候选或提交搜索。
-    if (event.keyCode === 229) { if (event.key === 'Enter') event.preventDefault(); return; }
-    if (event.key === 'Escape') { event.preventDefault(); focused = false; controller.clear(); }
+    if (composing || event.isComposing || event.keyCode === 229) return;
+    if (event.key === 'Escape' && popupOpen) { event.preventDefault(); event.stopPropagation(); focused = false; controller.clear(); }
     else if (completion.items.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault(); void moveCandidate(event.key);
     } else if (event.key === 'Enter' && active >= 0) { event.preventDefault(); void choose(active); }
   }
-  function typeLabel(kind: number | null) {
-    return kind === 0 ? text.tagGeneral : kind === 1 ? text.tagArtist : kind === 3 ? text.tagCopyright : kind === 4 ? text.tagCharacter : text.tagTypeUnknown;
-  }
 </script>
 
 <div class="tag-search">
-  <form class="search-placeholder" onsubmit={(event) => { event.preventDefault(); if (composing) return; focused = false; controller.clear(); onsearch(event); }}>
-    <input bind:this={input} data-setting="search" aria-label={text.search} title={value || text.searchPlaceholder} bind:value placeholder={text.searchPlaceholder} maxlength="1024" {disabled}
-      role="combobox" aria-autocomplete="list" aria-expanded={completion.items.length > 0} aria-controls="tag-options" aria-activedescendant={active >= 0 ? `tag-option-${active}` : undefined}
+  <form use:guardFormComposition class="search-placeholder" onsubmit={(event) => { event.preventDefault(); focused = false; controller.clear(); onsearch(event); }}>
+    <input bind:this={input} data-setting="search" name="tags" autocomplete="off" spellcheck="false" aria-label={text.search} title={value || text.searchPlaceholder} bind:value placeholder={text.searchPlaceholder} maxlength="1024" {disabled}
+      role="combobox" aria-autocomplete="list" aria-expanded={popupOpen} aria-controls={popupOpen ? 'tag-options' : undefined} aria-activedescendant={active >= 0 ? `tag-option-${active}` : undefined}
       onfocus={() => { focused = true; position(); }} onblur={() => { composing = false; focused = false; controller.clear(); }}
       oncompositionstart={() => { composing = true; controller.clear(); }}
       oncompositionend={() => { composing = false; position(); focused = document.activeElement === input; }}
       oninput={() => { focused = true; position(); }} onclick={() => { focused = true; position(); }} onkeyup={keyup} onkeydown={keydown} />
     <button type="submit" aria-label={text.search} {disabled}><Icon name="search" /></button>
   </form>
-  {#if completion.items.length || completion.busy || completion.failed || completion.connection}
+  {#if popupOpen}
     <div bind:this={popup} class="tag-popup" data-tag-completion data-tag-connection={completion.connection ?? undefined}>
-      {#if completion.busy}<p role="status"><StatusTone label={text.tagCompleting} /></p>{/if}
+      {#if completion.busy}<p role="status">{text.tagCompleting}</p>{/if}
       {#if completion.failed}<p role="status"><StatusTone kind="warning" label={completion.errorMessage ? `${completion.errorMessage} · ${text.tagCompletionFailed}` : text.tagCompletionFailed} /></p>{/if}
-      <div id="tag-options" role="listbox" aria-label={text.tagCandidates} title={mode === 'offline' ? text.tagOfflineHint : text.tagCompletionHint}>
+      {#if completion.connection && !completion.items.length}<p role="status">{text.tagCompletionEmpty}</p>{/if}
+      <div id="tag-options" role="listbox" aria-label={text.tagCandidates} aria-busy={completion.busy} title={mode === 'offline' ? text.tagOfflineHint : text.tagCompletionHint}>
         {#each completion.items as item, index (item.name)}
-          <button type="button" class="tag-colored" data-tag-type={tagKind(item.tagType)} id={`tag-option-${index}`} role="option" aria-selected={active === index} tabindex="-1" data-tag-candidate={item.name}
+          {@const kind = tagKind(item.tagType)}
+          <button type="button" class="tag-colored" data-tag-type={kind} id={`tag-option-${index}`} role="option" aria-selected={active === index} tabindex="-1" data-tag-candidate={item.name}
             onpointerdown={(event) => event.preventDefault()} onclick={() => choose(index)}>
-            <span>{item.name}</span><small>{typeLabel(item.tagType)} · {item.postCount === null ? text.tagCountUnknown : item.postCount.toLocaleString()}</small>
+            <span class="option-name">{item.name}</span><small>{tagKindLabel(kind)} · {item.postCount === null ? text.tagCountUnknown : item.postCount.toLocaleString()}</small>
           </button>
         {/each}
       </div>
@@ -128,11 +128,19 @@
 
 <style>
   .tag-search { position: relative; min-width: 180px; flex: 1 1 240px; max-width: 480px; }
-  .tag-popup { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; width: min(400px, 85vw); max-height: 420px; overflow-y: auto; padding: 6px; background: var(--glass-surface); backdrop-filter: var(--glass-filter); border: 1px solid var(--glass-edge); border-radius: var(--radius-lg); box-shadow: var(--panel-shadow); }
+  .tag-popup { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; width: min(420px, calc(100vw - 16px)); max-height: 420px; overflow-y: auto; overscroll-behavior: contain; padding: 10px; background: var(--glass-surface); backdrop-filter: var(--glass-filter); border: 1px solid var(--glass-edge); border-radius: var(--radius-lg); box-shadow: var(--panel-shadow); }
   .tag-popup p { margin: 8px 12px; font-size: 12px; color: var(--muted); }
-  [role="option"] { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 12px; border: 0; border-radius: var(--radius); text-align: left; overflow-wrap: anywhere; background: var(--surface); margin-block: 6px; box-shadow: var(--raised); }
-  [role="option"].tag-colored { border-left: 3px solid var(--tile-color); color: var(--ink); }
-  [role="option"][aria-selected="true"], [role="option"]:hover { background: var(--selected); box-shadow: var(--inset); }
-  small { color: var(--muted); }
+  [role="listbox"] { display: grid; gap: 7px; }
+  [role="option"] {
+    display: grid; grid-template-columns: 6px minmax(0, 1fr) auto; gap: 9px; align-items: center;
+    width: 100%; min-height: 36px; padding: 7px 10px; border: 1px solid transparent; border-radius: var(--radius);
+    background: var(--surface); color: var(--ink); text-align: start;
+  }
+  [role="option"]::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--tile-color, var(--muted)); }
+  [role="option"]:hover { background: var(--hover); }
+  [role="option"]:is(:active, [aria-selected="true"]) { background: var(--selected); border-color: var(--accent); --control-shadow: var(--inset); }
+  .option-name { overflow-wrap: anywhere; font-size: 13px; }
+  small { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  @media (forced-colors: active) { [role="option"][aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; } }
   @media (max-width: 700px) { .tag-search { flex: 1 1 180px; min-width: 0; max-width: none; } }
 </style>

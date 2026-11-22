@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import StatusTone from './StatusTone.svelte';
   import { siteCapability } from './capabilities.svelte.ts';
   import { onMount, onDestroy } from 'svelte';
@@ -77,27 +78,30 @@
 </script>
 
 <dialog bind:this={dialog} class="favorites-panel" aria-labelledby="history-title" onclose={onclose}>
-  <div class="panel-heading"><h2 id="history-title" title={text.historyHint}>{text.searchHistory}</h2><button class="circle-button" data-action="close-history" aria-label={text.close} onclick={() => dialog.close()}>×</button></div>
-  <button data-action="refresh-history" disabled={busy} onclick={() => load()}>{text.refresh}</button>
-  <button data-action="review-clear-history" disabled={busy || clearUnknown || !ready || !!error || items.length === 0} onclick={() => { confirming = true; }}>{text.clearHistory}</button>
+  <div class="panel-heading"><h2 id="history-title" title={text.historyHint}>{text.searchHistory}</h2><button class="circle-button" data-action="close-history" aria-label={text.close} title={text.close} onclick={() => dialog.close()}><Icon name="close" size={18} /></button></div>
+  <div class="favorite-batch-actions">
+    <button data-action="refresh-history" disabled={busy} onclick={() => load()}><Icon name="refresh" size={16} />{text.refresh}</button>
+    <button data-action="review-clear-history" disabled={busy || clearUnknown || !ready || !!error || items.length === 0} onclick={() => { confirming = true; }}>{text.clearHistory}</button>
+  </div>
   {#if confirming}<section class="favorite-batch-review">
     <p>{text.clearHistoryHint}</p>
-    <button data-action="confirm-clear-history" disabled={busy} onclick={clear}>{text.clearHistory}</button>
+    <button class="danger-button" data-action="confirm-clear-history" disabled={busy} onclick={clear}>{text.clearHistory}</button>
     <button data-action="cancel-clear-history" disabled={busy} onclick={cancelClear}>{text.cancel}</button>
   </section>{/if}
   {#if error}<p role="alert" tabindex="-1" class="error" data-status="search-history-error">{error}</p>{/if}
   {#if clearError}<p role="alert" tabindex="-1" class="error" data-status="search-history-clear-error">{clearError}</p>{/if}
   {#if clearUnknown}<p class="notice" data-status="search-history-clear-unknown">{text.historyClearReadRequired}</p>{/if}
-  {#if notice}<p role="status" tabindex="-1" data-status={clearError ? 'search-history-clear-unconfirmed' : 'search-history-cleared'}><StatusTone kind={clearError ? 'warning' : 'success'} label={notice} /></p>{/if}
+  {#if notice}<p role="status" tabindex="-1" data-status={clearError ? 'search-history-clear-unconfirmed' : 'search-history-cleared'}><StatusTone kind={clearError ? 'warning' : 'success'} label={notice} showLabel /></p>{/if}
   {#if error && ready}<p class="notice" data-status="search-history-stale">{text.historyListStale}</p>{/if}
-  {#if busy}<p role="status" data-status="search-history-loading"><StatusTone label={text.loading} /></p>{:else if ready && !error && items.length === 0}<p tabindex="-1" data-status="search-history-empty">{text.noHistory}</p>{/if}
+  {#if busy}<p role="status" data-status="search-history-loading"><StatusTone label={text.loading} /></p>{:else if ready && !error && items.length === 0}<p class="panel-empty" tabindex="-1" data-status="search-history-empty">{text.noHistory}</p>{/if}
   <ol class="favorites-list" aria-busy={busy}>
     {#each items as item (item.id)}<li data-history-id={item.id}>
-      <span>{item.spec.site === 'yandere' ? 'Yande.re' : 'Konachan'} · {formatTagSearch({ tags: item.spec.tags ?? [], excludedTags: item.spec.excludedTags ?? [] }) || discoveryLabel(item.spec)} · {text[item.spec.rating]} · {item.spec.limit} · {item.spec.discovery?.kind === 'recent' || item.spec.discovery?.kind === 'calendar' ? text.scoreDescending : orderLabel(item.spec)}{item.spec.aggregateScore ? ` · ${scoreRangeLabel(item.spec.aggregateScore)}` : ''}{dimensionsLabel(item.spec) ? ` · ${dimensionsLabel(item.spec)}` : ''}{item.spec.aspectRatio ? ` · ${aspectRangeLabel(item.spec.aspectRatio)}` : ''}</span>
+      <div><strong>{formatTagSearch({ tags: item.spec.tags ?? [], excludedTags: item.spec.excludedTags ?? [] }) || discoveryLabel(item.spec)}</strong>
+        <p class="notice">{item.spec.site === 'yandere' ? 'Yande.re' : 'Konachan'} · {text[item.spec.rating]} · {item.spec.limit} · {item.spec.discovery?.kind === 'recent' || item.spec.discovery?.kind === 'calendar' ? text.scoreDescending : orderLabel(item.spec)}{item.spec.aggregateScore ? ` · ${scoreRangeLabel(item.spec.aggregateScore)}` : ''}{dimensionsLabel(item.spec) ? ` · ${dimensionsLabel(item.spec)}` : ''}{item.spec.aspectRatio ? ` · ${aspectRangeLabel(item.spec.aspectRatio)}` : ''}</p></div>
       <button data-action="apply-history" disabled={!siteCapability(item.spec.site).browsing || busy || !!error} onclick={() => onapply(item.spec)}>{text.applySearch}</button>
     </li>{/each}
   </ol>
-  <nav aria-label={text.searchHistory}>
+  <nav class="page-navigation" aria-label={text.searchHistory}>
     <button data-action="previous-history" disabled={busy || cursors.length === 1} onclick={() => { cursors = cursors.slice(0, -1); void load(false, true, true); }}>{text.previous}</button>
     <span>{cursors.length}</span>
     <button data-action="next-history" disabled={busy || nextBefore === null || cursors.length >= 5} onclick={() => { if (nextBefore !== null) { cursors = [...cursors, nextBefore]; void load(false, true, true); } }}>{text.next}</button>

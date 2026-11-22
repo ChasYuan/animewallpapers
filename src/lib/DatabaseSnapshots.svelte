@@ -1,5 +1,6 @@
 <script lang="ts">
   import StatusTone from './StatusTone.svelte';
+  import Icon from './Icon.svelte';
   import { onMount } from 'svelte';
   import { invoke, supportsDesktopAction } from './desktop';
   import type { DatabaseSnapshot,DatabaseSnapshots,SnapshotRehearsal,SnapshotPreviewBackup,SnapshotPreviewRestore,RecoveryProfile,RecoveryProfiles } from './contracts';
@@ -115,16 +116,16 @@
   onMount(()=>{dialog.showModal();void load();return()=>{closed=true;++revision;};});
 </script>
 <dialog bind:this={dialog} class="snapshot-panel" aria-labelledby="snapshot-title" onclose={onclose}>
-  <div class="panel-heading"><h2 id="snapshot-title" title={text.snapshotPrivacy}>{text.snapshots}</h2><button data-action="close-snapshots" aria-label={text.close} onclick={()=>dialog.close()}>×</button></div>
+  <div class="panel-heading"><h2 id="snapshot-title" title={text.snapshotPrivacy}>{text.snapshots}</h2><button class="circle-button" data-action="close-snapshots" aria-label={text.close} title={text.close} onclick={()=>dialog.close()}><Icon name="close" size={18} /></button></div>
   {#if recoveryOnly}<p class="notice">{text.startupRecoveryFiles}</p>{/if}
-  <div class="actions"><button title={text.snapshotHint} data-action="create-snapshot" disabled={recoveryOnly||snapshotCreateBlocked} onclick={()=>{void create();}}>{text.snapshotCreate}</button><button data-action="refresh-snapshots" disabled={busy} onclick={()=>{message='';void load();}}>{text.refresh}</button><button data-action="open-snapshot-directory" disabled={busy||!supportsDesktopAction('open_database_snapshot_directory')||items.length+incomplete+unreadable===0} title={supportsDesktopAction('open_database_snapshot_directory')?text.snapshotOpenDirectory:text.desktopActionPending} onclick={()=>{void openDirectory();}}>{text.snapshotOpenDirectory}</button></div>
+  <div class="actions"><button class="primary-button" title={text.snapshotHint} data-action="create-snapshot" disabled={recoveryOnly||snapshotCreateBlocked} onclick={()=>{void create();}}>{text.snapshotCreate}</button><button data-action="refresh-snapshots" disabled={busy} onclick={()=>{message='';void load();}}>{text.refresh}</button><button data-action="open-snapshot-directory" disabled={busy||!supportsDesktopAction('open_database_snapshot_directory')||items.length+incomplete+unreadable===0} title={supportsDesktopAction('open_database_snapshot_directory')?text.snapshotOpenDirectory:text.desktopActionPending} onclick={()=>{void openDirectory();}}>{text.snapshotOpenDirectory}</button></div>
   {#if busy}<p role="status"><StatusTone label={text.snapshotWorking} /></p>{/if}
   {#if error}<p role="alert" tabindex="-1" class="error" data-status="snapshot-operation-error">{error}</p>{/if}
   {#if snapshotListError}<p role="alert" tabindex="-1" class="error" data-status="snapshot-list-error">{text.snapshotListReadFailed} {snapshotListError}</p>{/if}
   {#if snapshotListError&&snapshotsReady}<p class="notice">{text.backupListStale}</p>{/if}
-  {#if message}<p role="status" tabindex="-1" data-status="snapshot-result"><StatusTone kind="info" label={message} /></p>{/if}
+  {#if message}<p role="status" tabindex="-1" data-status="snapshot-result"><StatusTone showLabel kind="info" label={message} /></p>{/if}
   {#if incomplete||unreadable}<p class="notice" data-status="snapshot-unresolved">{text.snapshotIncomplete}：{incomplete} · {text.snapshotUnreadable}：{unreadable}</p>{/if}
-  {#if snapshotsReady&&!busy&&!snapshotListError&&items.length===0}<p data-status="snapshot-list-empty">{text.snapshotEmpty}</p>{/if}
+  {#if snapshotsReady&&!busy&&!snapshotListError&&items.length===0}<p class="panel-empty" data-status="snapshot-list-empty">{text.snapshotEmpty}</p>{/if}
   <ol>{#each items as item(item.id)}<li data-snapshot-id={item.id}><strong>{new Date(item.createdAt).toLocaleString()}</strong> · {item.bytes} B · {text.snapshotSchema} {item.schemaVersion}
     <p class="path">{item.path}</p><p class="notice">{verified?.id===item.id?text.snapshotVerified:text.snapshotNotVerified}</p>
     {#if verified?.id===item.id}
@@ -146,13 +147,17 @@
         <p>{text.localFavorite}：<span data-count="localFavorites">{rehearsal.summary.localFavorites}</span> · {text.snapshotMirrorCount}：{rehearsal.summary.mirrorRecords} · {text.snapshotSyncCount}：{rehearsal.summary.syncRecords} · {text.snapshotDownloadCount}：{rehearsal.summary.downloadRecords}</p>
       </div>
     {/if}
+    <div class="actions">
     <button data-action="verify-snapshot" disabled={busy} onclick={()=>{void verify(item);}}>{text.snapshotVerify}</button>
     <button title={text.snapshotRehearsalHint} data-action="rehearse-snapshot" disabled={busy} onclick={()=>{void rehearse(item);}}>{text.snapshotRehearse}</button>
     <button title={text.snapshotBackupHint} data-action="backup-snapshot-previews" disabled={busy||recoveryOnly} onclick={()=>{void backupPreviews(item,true);}}>{text.snapshotBackupCreate}</button>
     <button data-action="verify-snapshot-previews" disabled={busy} onclick={()=>{void backupPreviews(item,false);}}>{text.snapshotBackupVerify}</button>
     <button title={text.snapshotPreviewRehearsalHint} data-action="rehearse-snapshot-previews" disabled={busy} onclick={()=>{void restorePreviews(item);}}>{text.snapshotPreviewRehearse}</button>
+    </div>
+    <div class="actions profile-actions">
     <button data-action="create-recovery-profile" disabled={profileCreateBlocked} onclick={()=>{void createProfile(item);}}>{text.recoveryCreate}</button>
     <button title={text.recoveryDatabaseHint} data-action="create-database-recovery-profile" disabled={profileCreateBlocked} onclick={()=>{void createProfile(item,false);}}>{text.recoveryDatabaseCreate}</button>
+    </div>
     {#if previewBackup?.id===item.id}<div tabindex="-1" data-status="snapshot-preview-backup" data-snapshot-backup={item.id}>
       <p>{text.snapshotBackupIncluded}：<span data-count="included">{previewBackup.includedCount}</span> · {text.snapshotBackupOmitted}：<span data-count="omitted">{previewBackup.omittedCount}</span> · {previewBackup.bytes} B</p><p class="path">{previewBackup.path}</p><p class="notice">{text.snapshotSummaryHint}</p>
     </div>{/if}
@@ -171,8 +176,21 @@
     {#if profile.includeImages===false}<p class="notice" data-status="recovery-database-only">{text.recoveryDatabaseHint}</p>{/if}
     <p>{text.recoveryRestored}：{profile.restoredCount} · {text.snapshotBackupOmitted}：{profile.omittedCount} · {profile.imageBytes} B</p><p class="path">{profile.path}</p>
     <p tabindex="-1" class="notice" data-recovery-verified={verifiedProfile===profile.id}>{verifiedProfile===profile.id?text.recoveryVerified:text.recoveryNotVerified}</p>
+    <div class="actions">
     <button data-action="verify-recovery-profile" disabled={busy} onclick={()=>{void verifyProfile(profile);}}>{text.recoveryVerify}</button>
     <button data-action="launch-recovery-profile" title={supportsDesktopAction('launch_recovery_profile')?text.recoveryLaunch:text.desktopActionPending} disabled={busy||!supportsDesktopAction('launch_recovery_profile')} onclick={()=>{void launchProfile(profile);}}>{text.recoveryLaunch}</button>
+    </div>
   </li>{/each}</ol>
 </dialog>
-<style>.snapshot-panel{width:min(760px,calc(100vw - 32px));max-height:85vh;overflow:auto}.panel-heading,.actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.path{overflow-wrap:anywhere;font-size:12px}li{margin-top:16px}dl{display:grid;grid-template-columns:1fr auto;gap:4px;font-size:13px}dd{margin:0}</style>
+<style>
+  .snapshot-panel { width: min(760px, calc(100vw - 32px)); max-height: 85dvh; overflow: auto; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .path { overflow-wrap: anywhere; font-size: 12px; color: var(--muted); }
+  ol { list-style: none; padding: 0; }
+  li { padding-block: 16px; border-bottom: 1px solid var(--border); }
+  li p { margin-block: 6px; }
+  li .actions { margin-top: 12px; }
+  .profile-actions { padding-top: 10px; border-top: 1px solid var(--border); }
+  dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 13px; }
+  dd { margin: 0; font-variant-numeric: tabular-nums; }
+</style>

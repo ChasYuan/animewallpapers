@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import StatusTone from './StatusTone.svelte';
   import { onMount, onDestroy, untrack } from 'svelte';
   import { accountSession } from './account-api';
@@ -158,7 +159,7 @@
 </script>
 
 <section bind:this={section} class="sync-history" aria-labelledby="sync-history-title">
-  <div class="panel-heading"><h3 id="sync-history-title" title={`${text.syncHistoryHint}\n${text.syncInspectHint}`}>{text.syncHistoryTitle}</h3><button data-action="close-sync-history" onclick={onclose}>{text.close}</button></div>
+  <div class="panel-heading"><h3 id="sync-history-title" title={`${text.syncHistoryHint}\n${text.syncInspectHint}`}>{text.syncHistoryTitle}</h3><button class="circle-button" data-action="close-sync-history" title={text.close} aria-label={text.close} onclick={onclose}><Icon name="close" size={18} /></button></div>
   {#if scopedPost !== null}<p class="notice" data-status="sync-history-post-scope">#{scopedPost} · {text.syncHistoryPostScope}</p>{/if}
   {#if jumpOperation !== null && cursors.length === 1 && !busy && !error}<p class="notice" data-status="sync-history-result-context">{items.some(item => jumpOperation !== null && sameSyncOperationId(item.operationId, jumpOperation)) ? text.syncHistoryResultContext : text.syncHistoryResultMissing}</p>{/if}
   <div class="actions">
@@ -174,11 +175,11 @@
   {#if inspectionError}<p role="alert" tabindex="-1" class="error" data-status="sync-inspection-error">{inspectionError}</p><p class="notice" data-status={cancelUnconfirmed ? 'sync-inspection-cancel-unconfirmed' : 'sync-inspection-unconfirmed'}>{cancelUnconfirmed ? text.syncCancelUnconfirmed : text.syncInspectUnconfirmed}</p>{/if}
   {#if clearError}<p role="alert" tabindex="-1" class="error" data-status="sync-history-clear-error">{clearError}</p>{/if}
   {#if clearUnconfirmed}<p role="status" class="notice" data-status="sync-history-clear-unconfirmed">{text.syncClearUnconfirmed}</p>{/if}
-  {#if message}<p role="status" tabindex="-1" data-status="sync-history-cleared"><StatusTone kind="info" label={message} /></p>{/if}
-  {#if !busy && !error && items.length === 0}<p tabindex="-1" data-status="sync-history-empty">{text.syncHistoryEmpty}</p>{/if}
+  {#if message}<p role="status" tabindex="-1" data-status="sync-history-cleared"><StatusTone showLabel kind="info" label={message} /></p>{/if}
+  {#if !busy && !error && items.length === 0}<p class="panel-empty" tabindex="-1" data-status="sync-history-empty">{text.syncHistoryEmpty}</p>{/if}
   <ol>
     {#each items as item (item.operationId)}
-      <li tabindex="-1" data-sync-operation-id={item.operationId} data-sync-highlight={jumpOperation !== null && sameSyncOperationId(item.operationId, jumpOperation) ? 'true' : undefined}><strong>#{item.postId}</strong> · {text.syncBaseVote} {item.baseVote ?? '—'} → {text.syncTargetVote} {item.targetVote} · <StatusTone kind={item.state === 'confirmed' ? 'success' : item.state === 'submitting' ? 'busy' : item.state === 'paused' ? 'paused' : item.state === 'pending' ? 'info' : 'warning'} label={syncStateLabel(item.state)} />
+      <li tabindex="-1" data-sync-operation-id={item.operationId} data-sync-highlight={jumpOperation !== null && sameSyncOperationId(item.operationId, jumpOperation) ? 'true' : undefined}><strong>#{item.postId}</strong> · {text.syncBaseVote} {item.baseVote ?? '—'} → {text.syncTargetVote} {item.targetVote} · <StatusTone showLabel kind={item.state === 'confirmed' ? 'success' : item.state === 'submitting' ? 'busy' : item.state === 'paused' ? 'paused' : item.state === 'pending' ? 'info' : 'warning'} label={syncStateLabel(item.state)} />
         {#if item.state === 'conflict'}<p class="notice" data-status="sync-conflict-guidance">{text.syncConflictGuidance}</p>{/if}
         {#if canInspectSync(item.state)}<button data-action="inspect-sync-operation" disabled={busy || accountPending} onclick={() => { void inspect(item); }}>{text.syncInspect}</button>{/if}
       </li>
@@ -192,7 +193,7 @@
     <p class="notice">{text.syncClearHint}</p>
     {#if armed}
       <p data-status="sync-review-count">{text.syncReviewCount}：{items.length}</p>
-      <div class="actions"><button data-action="confirm-clear-sync-history" onclick={() => { void clear(); }}>{text.syncClearConfirm}</button><button data-action="cancel-clear-sync-history" onclick={() => { armed = false; }}>{text.syncClearCancel}</button></div>
+      <div class="actions"><button class="danger-button" data-action="confirm-clear-sync-history" onclick={() => { void clear(); }}>{text.syncClearConfirm}</button><button data-action="cancel-clear-sync-history" onclick={() => { armed = false; }}>{text.syncClearCancel}</button></div>
     {:else}<button data-action="review-clear-sync-history" onclick={() => { armed = true; }}>{text.syncReviewClear}</button>{/if}
   {/if}
 </section>
@@ -200,6 +201,7 @@
 <style>
   .sync-history { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 8px; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  li { padding: 6px 0; }
+  ol { list-style: none; padding: 0; }
+  li { padding: 10px 0; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
   li[data-sync-highlight="true"] { border-left: 3px solid var(--accent); padding-left: 8px; }
 </style>

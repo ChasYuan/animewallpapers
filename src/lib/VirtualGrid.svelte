@@ -215,14 +215,62 @@
         {@const index = window.start + localIndex}
         {@const column = index % columns}
         <div id={`grid-cell-${post.previewToken}`} class="post-card" role="gridcell" aria-colindex={column + 1} style:height={`${geometry.height}px`} data-post-id={post.postId} data-sample-download={post.imageVariants.some(variant=>variant.kind==='sample' && variant.downloadAvailable===true)} data-jpeg-download={post.imageVariants.some(variant=>variant.kind==='jpeg' && variant.downloadAvailable===true)} data-original-download={post.imageVariants.some(variant=>variant.kind==='original' && variant.downloadAvailable===true)} data-original-bytes={post.imageVariants.find(variant=>variant.kind==='original')?.sizeBytes ?? ''} data-original-format={post.imageVariants.find(variant=>variant.kind==='original')?.format ?? ''}>
-          <button class="preview" disabled={loading} data-grid-index={index} tabindex={index === tabIndex ? 0 : -1} onfocus={() => { activeIndex = index; }} title={`${text.contentRating}：${text[post.contentRating]}`} aria-label={`${text.imageView}：${post.site} #${post.postId}，${post.width} × ${post.height}，${text.contentRating}：${text[post.contentRating]}`} onclick={() => onselect(post)}>
-            <Preview token={post.previewToken} alt={`${post.site} #${post.postId}`}
-              onready={onpreviewready ? (size, token) => onpreviewready?.(post, size, token) : undefined}
-              priority={index >= window.visibleStart && index < window.visibleEnd ? 'visible' : 'prefetch'} />
+          <button class="preview" disabled={loading} data-grid-index={index} tabindex={index === tabIndex ? 0 : -1} onfocus={() => { activeIndex = index; }} title={`${text.contentRating}：${text[post.contentRating]}`} aria-label={`${text.imageView}：${post.site} #${post.postId}，${post.width} × ${post.height}，${text.contentRating}：${text[post.contentRating]}，${text.score}：${post.aggregateScore}`} onclick={() => onselect(post)}>
+            <span class="thumbnail-image">
+              <Preview token={post.previewToken} alt=""
+                onready={onpreviewready ? (size, token) => onpreviewready?.(post, size, token) : undefined}
+                priority={index >= window.visibleStart && index < window.visibleEnd ? 'visible' : 'prefetch'} />
+            </span>
+            {#if showInfo}
+              <span class="thumbnail-caption" title={`#${post.postId} · ${text.uploader}：${post.uploader || text.unknown}`}>
+                <strong>{post.width} × {post.height}</strong>
+                <span class="thumbnail-score" title={`${text.score}：${post.aggregateScore}`}>{text.score} {post.aggregateScore}</span>
+                <span class="thumbnail-rating" data-rating={post.contentRating}>{text.thumbnailRating[post.contentRating]}</span>
+              </span>
+            {/if}
           </button>
-          {#if showInfo}<div class="info" title={`#${post.postId} · ${text.uploader}：${post.uploader || text.unknown}`}><strong>{post.width} × {post.height}</strong><span>{text.score}：{post.aggregateScore}</span><span class="thumbnail-rating" data-rating={post.contentRating}>{text.thumbnailRating[post.contentRating]}</span><span class="visually-hidden">#{post.postId} · {text.uploader}：{post.uploader || text.unknown}</span></div>{/if}
         </div>
         {/each}
     </div>
   </div>
 </div>
+
+<style>
+  .preview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    border-radius: inherit;
+    color: var(--ink);
+  }
+  .thumbnail-image {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .thumbnail-caption {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 9px;
+    min-width: 0;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: inset 0 1px 0 var(--shadow-high);
+    color: var(--muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    line-height: 18px;
+    white-space: nowrap;
+  }
+  .thumbnail-caption strong { color: var(--ink); font-weight: 600; }
+  .thumbnail-score { margin-inline-start: auto; overflow: hidden; text-overflow: ellipsis; }
+  .preview:not(:disabled):is(:hover, :focus-visible) .thumbnail-caption {
+    background: var(--hover);
+  }
+  .post-card:has(.preview:not(:disabled):hover) { box-shadow: var(--raised-hover); }
+  .preview:not(:disabled):active .thumbnail-caption { box-shadow: var(--inset); }
+</style>

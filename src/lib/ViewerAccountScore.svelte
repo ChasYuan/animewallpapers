@@ -29,6 +29,7 @@
   const controlledWrite = $derived(import.meta.env.VITE_ACCOUNT_WRITE === '1' && writeSession !== null);
   const reviewWrite = $derived(controlledWrite);
   const canWrite = $derived(siteCapability(site).accountWrite && writeSession !== null && (writeAvailability?.availability === 'ready' || controlledWrite && writeAvailability?.availability === 'controlledOnly'));
+  const starInputAvailable = $derived(canWrite && !busy && !accountBusy && !disabled && !reviewWrite);
   const canReview = $derived(writeSession !== null && supportsDesktopAction('review_account_vote') && !supportsDesktopAction('confirm_account_vote'));
   const statusDetail = $derived(error || notice || (!siteCapability(site).accountRead ? text.accountSiteUnavailable : (
     result?.observation.score === null ? (result.observation.outcome === 'postUnavailable' ? text.viewerScorePostUnavailable : text.viewerScoreNoVote)
@@ -264,11 +265,11 @@
 <section bind:this={scoreSection} class="viewer-account-score" data-viewer-account-score>
   <div class="star-rating" role="group" aria-label={text.accountMyVote}>
     <span class="score-label">{text.accountMyVote}</span>
-    <div class="stars" title={statusDetail || text.starHint}>
+    <div class="stars" class:previewing={starInputAvailable && hoverVote !== null} title={statusDetail || text.starHint}>
       {#each stars as star}
-        <button class:filled={((busy ? null : hoverVote) ?? result?.observation.score ?? 0) >= star} aria-label={`${star} ${text.starUnit}${star === 3 ? text.starFavorite : ''}`} aria-pressed={(result?.observation.score ?? 0) >= star}
-          onpointerenter={() => { hoverVote = star; }} onpointerleave={() => { hoverVote = null; }} onfocus={() => { hoverVote = star; }} onblur={() => { hoverVote = null; }}
-          disabled={!canWrite || busy || accountBusy || disabled || reviewWrite} onclick={() => { hoverVote = null; void rate(star); }}><Icon name="star" size={18} /></button>
+        <button class:filled={((starInputAvailable ? hoverVote : null) ?? result?.observation.score ?? 0) >= star} aria-label={`${star} ${text.starUnit}${star === 3 ? text.starFavorite : ''}`} aria-pressed={result?.observation.score === star}
+          onpointerenter={() => { if (starInputAvailable) hoverVote = star; }} onpointerleave={() => { hoverVote = null; }} onfocus={() => { hoverVote = star; }} onblur={() => { hoverVote = null; }}
+          disabled={!starInputAvailable} onclick={() => { hoverVote = null; void rate(star); }}><Icon name="star" size={18} /></button>
       {/each}
     </div>
     <div class="score-actions">
@@ -280,7 +281,8 @@
       <button class="rating-clear" aria-label={text.viewerScoreClear} title={text.viewerScoreClear}
         disabled={!canWrite || busy || accountBusy || disabled || reviewWrite || result?.observation.score === 0} onclick={() => rate(0)}><Icon name="close" size={18} /></button>
     </div>
-    <span id="viewer-score-status" class="visually-hidden" role="status">{busy || statusDetail ? syncHint : ''}</span>
+    <span id="viewer-score-status" class:visually-hidden={!error && notice !== text.viewerScoreSyncUnresolved && notice !== text.viewerScoreSyncConflict}
+      class="score-status" role="status">{busy || statusDetail ? syncHint : ''}</span>
   </div>
   {#if ((reviewWrite && canWrite) || canReview) && writeSession}
     <button data-action="open-viewer-vote-review" disabled={busy || accountBusy || disabled} onclick={openWriteReview}>{text.viewerScoreOpenReview}</button>
@@ -312,10 +314,16 @@
   .score-actions { gap: 8px; }
   .stars button, .score-actions button {
     display: grid; place-items: center; width: 34px; height: 34px; min-height: 0; padding: 0;
-    border: 0; border-radius: 50%; color: var(--muted); background: var(--surface);
+    border: 1px solid transparent; border-radius: 50%; color: var(--muted); background-color: var(--surface);
   }
   .stars button.filled { color: var(--accent); }
   .stars button.filled :global(svg) { fill: currentColor; }
-  .score-actions .rating-sync { color: var(--accent); background: var(--surface); }
-  .stars button:hover:not(:disabled), .score-actions button:hover:not(:disabled) { background: var(--surface); }
+  .stars.previewing button.filled :global(svg) { fill: color-mix(in srgb, currentColor 30%, transparent); }
+  .stars button[aria-pressed="true"] { --control-shadow: var(--inset); background-color: var(--selected); }
+  .score-actions .rating-sync { color: var(--accent); }
+  .score-status:not(.visually-hidden) { flex-basis: 100%; color: var(--error); overflow-wrap: anywhere; }
+  @media (forced-colors: active) {
+    .stars button, .score-actions button { border-color: ButtonBorder; }
+    .stars button[aria-pressed="true"] { border-color: Highlight; }
+  }
 </style>
