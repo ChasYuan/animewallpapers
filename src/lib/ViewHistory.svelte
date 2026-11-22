@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import StatusTone from './StatusTone.svelte';
   import { onMount, onDestroy, untrack, tick } from 'svelte';
   import { invoke } from './desktop';
@@ -89,30 +90,32 @@
 </script>
 
 <dialog bind:this={dialog} class="favorites-panel" aria-labelledby="view-history-title" onclose={onclose}>
-  <div class="panel-heading"><h2 id="view-history-title" title={text.viewHistoryHint}>{text.viewHistory}</h2><button class="circle-button" data-action="close-view-history" aria-label={text.close} onclick={() => dialog.close()}>×</button></div>
-  <label>{text.site}<select data-setting="view-history-site" bind:value={site} disabled={busy} onchange={() => load(true)}><option value="yandere">Yande.re</option><option value="konachan" disabled={!siteCapability('konachan').browsing}>{siteCapability('konachan').browsing ? 'Konachan' : 'Konachan · 暂不可用'}</option></select></label>
-  <span>{text.contentRating}：{text[rating]}</span>
-  <button data-action="refresh-view-history" disabled={busy} onclick={() => load()}>{text.refresh}</button>
-  <button data-action="review-clear-view-history" disabled={busy || clearUnknown || !ready || !!error || items.length === 0} onclick={() => { confirming = true; }}>{text.clearViewHistory}</button>
+  <div class="panel-heading"><h2 id="view-history-title" title={text.viewHistoryHint}>{text.viewHistory}</h2><button class="circle-button" data-action="close-view-history" aria-label={text.close} title={text.close} onclick={() => dialog.close()}><Icon name="close" size={18} /></button></div>
+  <div class="favorite-filters">
+    <label>{text.site}<select data-setting="view-history-site" bind:value={site} disabled={busy} onchange={() => load(true)}><option value="yandere">Yande.re</option><option value="konachan" disabled={!siteCapability('konachan').browsing}>{siteCapability('konachan').browsing ? 'Konachan' : 'Konachan · 暂不可用'}</option></select></label>
+    <span>{text.contentRating}：{text[rating]}</span>
+    <button data-action="refresh-view-history" disabled={busy} onclick={() => load()}><Icon name="refresh" size={16} />{text.refresh}</button>
+    <button data-action="review-clear-view-history" disabled={busy || clearUnknown || !ready || !!error || items.length === 0} onclick={() => { confirming = true; }}>{text.clearViewHistory}</button>
+  </div>
   {#if confirming}<section class="favorite-batch-review">
     <p>{text.clearViewHistoryHint}</p>
-    <button data-action="confirm-clear-view-history" disabled={busy} onclick={clear}>{text.clearViewHistory}</button>
+    <button class="danger-button" data-action="confirm-clear-view-history" disabled={busy} onclick={clear}>{text.clearViewHistory}</button>
     <button data-action="cancel-clear-view-history" disabled={busy} onclick={cancelClear}>{text.cancel}</button>
   </section>{/if}
   {#if error}<p role="alert" tabindex="-1" class="error" data-status="view-history-error">{error}</p>{/if}
   {#if clearError}<p role="alert" tabindex="-1" class="error" data-status="view-history-clear-error">{clearError}</p>{/if}
   {#if clearUnknown}<p class="notice" data-status="view-history-clear-unknown">{text.historyClearReadRequired}</p>{/if}
-  {#if notice}<p role="status" tabindex="-1" data-status={clearError ? 'view-history-clear-unconfirmed' : 'view-history-cleared'}><StatusTone kind={clearError ? 'warning' : 'success'} label={notice} /></p>{/if}
+  {#if notice}<p role="status" tabindex="-1" data-status={clearError ? 'view-history-clear-unconfirmed' : 'view-history-cleared'}><StatusTone kind={clearError ? 'warning' : 'success'} label={notice} showLabel /></p>{/if}
   {#if error && ready}<p class="notice" data-status="view-history-stale">{text.historyListStale}</p>{/if}
   {#if opened}{#key `${opened.site}-${opened.postId}`}<SavedPostViewer {onuploader} selected={opened} {mode} {connection} {onsearch} onclose={finishViewer} />{/key}{/if}
-  {#if busy}<p role="status" data-status="view-history-loading"><StatusTone label={text.loading} /></p>{:else if ready && !error && items.length === 0}<p tabindex="-1" data-status="view-history-empty">{text.noViewHistory}</p>{/if}
+  {#if busy}<p role="status" data-status="view-history-loading"><StatusTone label={text.loading} /></p>{:else if ready && !error && items.length === 0}<p class="panel-empty" tabindex="-1" data-status="view-history-empty">{text.noViewHistory}</p>{/if}
   <ol class="favorites-list" aria-busy={busy}>
     {#each items as item (item.id)}<li data-view-history-id={item.id} data-view-post-id={item.post.postId}>
-      <div><strong>{item.post.site} #{item.post.postId}</strong><p>{item.post.width} × {item.post.height} · {text[item.post.contentRating]} · {text.score} {item.post.aggregateScore}</p><p>{text.uploader}：{item.post.uploader}</p><p>{text.tags}：{item.post.tags.join(' · ') || text.noTags}</p></div>
+      <div><strong>{item.post.site === 'yandere' ? 'Yande.re' : 'Konachan'} · #{item.post.postId}</strong><p>{item.post.width} × {item.post.height} · {text[item.post.contentRating]} · {text.score} {item.post.aggregateScore}</p><p>{text.uploader}：{item.post.uploader || text.unknown}</p><p class="favorite-tags">{text.tags}：{item.post.tags.join(' · ') || text.noTags}</p></div>
       <button data-action="reopen-history-post" disabled={busy || !!error || (opened !== null && opened.postId !== item.post.postId)} onclick={() => { if (!busy && !error && !opened) opened = {site: item.post.site, postId: item.post.postId}; }}>{text.reopenPost}</button>
     </li>{/each}
   </ol>
-  <nav aria-label={text.viewHistory}>
+  <nav class="page-navigation" aria-label={text.viewHistory}>
     <button data-action="previous-view-history" disabled={busy || cursors.length === 1} onclick={() => { cursors = cursors.slice(0, -1); void load(false, true, true); }}>{text.previous}</button>
     <span>{cursors.length}</span>
     <button data-action="next-view-history" disabled={busy || nextBefore === null || cursors.length >= 10} onclick={() => { if (nextBefore !== null) { cursors = [...cursors, nextBefore]; void load(false, true, true); } }}>{text.next}</button>

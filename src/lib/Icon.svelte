@@ -1,5 +1,5 @@
 <script lang="ts">
-  let { name, size = 20 }: { name: 'back' | 'forward' | 'search' | 'help' | 'settings' | 'account' | 'download' | 'refresh' | 'filter' | 'library' | 'popular' | 'latest' | 'bookmark' | 'close' | 'palette' | 'group' | 'flag' | 'star'; size?: number } = $props();
+  let { name, size = 20 }: { name: keyof typeof paths; size?: number } = $props();
   // 本地绘制的统一线性图标，不依赖远程字体或外部资源。
   const paths = {
     back: 'M19 12H5m7-7-7 7 7 7',
@@ -10,6 +10,11 @@
     account: 'M4 21v-2a8 8 0 0 1 16 0v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
     download: 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
     refresh: 'M20 8a9 9 0 1 0 1 7M20 3v5h-5',
+    stop: 'M6 6h12v12H6Z',
+    shuffle: 'M3 6h3c4 0 8 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3.5-2 5-4.5M14 8c1.5-1.5 2.5-2 4-2h3m-3-3 3 3-3 3',
+    history: 'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2',
+    edit: 'm4 16-1 5 5-1L20 8l-4-4Zm9-9 4 4',
+    trash: 'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
     filter: 'M4 7h16M4 17h16M8 4v6m8 4v6',
     library: 'M4 4v16m5-16v16m5-16v16m3-15 4 14',
     popular: 'm3 17 6-6 4 4 8-10m-6 0h6v6',

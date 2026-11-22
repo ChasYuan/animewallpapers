@@ -159,7 +159,7 @@
   {/if}
   {#if busy}<p role="status" data-status="account-vote-pending"><StatusTone label={submitting ? stopping ? text.accountVoteStopping : text.accountVoteSubmitting : stopping ? text.accountVoteStoppingRead : text.accountVoteReviewing} /></p><button data-action="cancel-account-vote" disabled={stopping} onclick={cancel}>{submitting ? text.accountVoteStopWaiting : text.stopList}</button>{/if}
   {#if error}<p role="alert" tabindex="-1" class="error" data-status="account-vote-error">{error}</p>{/if}
-  {#if message}<p role="status" tabindex="-1" data-status="account-vote-result"><StatusTone kind="info" label={message} /></p>{/if}
+  {#if message}<p role="status" tabindex="-1" data-status="account-vote-result"><StatusTone showLabel kind="info" label={message} /></p>{/if}
   {#if unconfirmed}<p tabindex="-1" class="notice" data-status="account-vote-unconfirmed">{text.accountVoteUnresolved}</p>{/if}
   {#if unconfirmed || message}<button type="button" data-action="open-vote-sync-history" disabled={busy || accountPending || !scope} onclick={() => { if (scope) onhistory(operationId, scope.postId); }}>{text.accountVoteOpenHistory}</button>{/if}
 </details>

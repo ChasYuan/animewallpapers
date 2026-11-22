@@ -1,5 +1,11 @@
 # 当前状态
 
+## 1.0.13 本机界面试用（2026-11-22）
+
+`codex/1.0.13` 从 `3200543` 建立。普通源码 Release 已恢复拟物光影，标签页入口改为「我的标签」。发行前修复了输入法确认误提交、筛选弹层的浏览快捷键冲突和收藏详情裁切。使用 Electron 43.8.9，前端为 `index-BEv148A9.js` 和 `index-CrhJY7Io.css`，worker 为 **79700d9f**，269 项构建清单已核验。
+
+在本机 KDE／Wayland 的独立目录已验证普通窗口可见、worker 就绪及正常关窗。深浅主题、窄窗和键盘交互使用本地合成数据在 Electron 中核对。4K／高刷新率的本版主观手感待试用。详见[维护日志](docs/DEVELOPMENT_LOG.md)和[启动与回退](docs/TRIAL.md)。
+
 ## 1.0.12 正式发行（2026-11-18）
 
 [v1.0.12](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.12) 已发布为私有仓库的 Latest。标签指向 `361ec73`，与本地发行提交 `69514d9` 源码树一致。两个分支的 Linux CI 和[发行 CI](https://github.com/ChasYuan/animewallpaper/actions/runs/44223689172) 均通过，包括从 1.0.11 正式 worker 生成数据再升级到 1.0.12 的回归。
