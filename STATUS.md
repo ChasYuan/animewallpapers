@@ -1,5 +1,11 @@
 # 当前状态
 
+## 1.0.13 正式发行（2026-11-22）
+
+[v1.0.13](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.13) 已发布为私有仓库的 Latest。标签指向 `f428a32`，源码树与开发分支的发行提交一致。Linux CI 和[发行工作流](https://github.com/ChasYuan/animewallpaper/actions/runs/45022237497) 均通过。
+
+已从正式工作流取回 9 个附件，逐一核对 GitHub Release 的大小与 SHA-256。AppImage 为 124,418,552 字节，SHA-256 为 `acfefd09abbc80072cef24eb2419421a0ac8f286d5a1f38f6f4fb687fec5ac0e`，随包 worker 为 **2011d22b**。已核对正式包内的源码输入、文件清单和实际 worker 身份，并在 CachyOS／Wayland 的独立数据目录以免 FUSE 方式两次启动、正常关窗。本次环境限制 FUSE 挂载，正式包的真实账号重启与 4K 高刷新率体验待日常试用。详见[发行记录](docs/validation/appimage-1.0.13-2026-11-22.json)和[使用指南](docs/TRIAL.md)。
+
 ## 1.0.13 本机界面试用（2026-11-22）
 
 `codex/1.0.13` 从 `3200543` 建立。普通源码 Release 已恢复拟物光影，标签页入口改为「我的标签」。发行前修复了输入法确认误提交、筛选弹层的浏览快捷键冲突和收藏详情裁切。使用 Electron 43.8.9，前端为 `index-BEv148A9.js` 和 `index-CrhJY7Io.css`，worker 为 **79700d9f**，269 项构建清单已核验。

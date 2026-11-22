@@ -1,3 +1,15 @@
+# 1.0.13 正式 AppImage（2026-11-22）
+
+从 [v1.0.13 发布页](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.13) 下载 AppImage 和 `SHA256SUMS`，放在同一目录。仓库本地副本位于 `releases/1.0.13/`。在文件所在目录执行以下命令。
+
+```bash
+sha256sum --ignore-missing -c SHA256SUMS
+chmod +x animewallpapers-1.0.13-x86_64.AppImage
+./animewallpapers-1.0.13-x86_64.AppImage
+```
+
+环境限制 FUSE 挂载时，在启动命令末尾加 `--appimage-extract-and-run`。1.0.12 和 1.0.13 沿用相同的正式版数据目录及 schema 22。升级前正常退出并备份数据目录和外部下载。回退时关闭 1.0.13，再启动保留的 1.0.12 正式 AppImage。数据位置与备份步骤见[升级与恢复](UPGRADE_RECOVERY.md)，本版改动见[发行说明](releases/appimage-1.0.13.md)。
+
 # 1.0.13 界面修缮源码试用（2026-11-22）
 
 正常关闭正在使用的版本，从仓库根目录启动普通源码 Release。
