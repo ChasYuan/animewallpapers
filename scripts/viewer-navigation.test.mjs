@@ -676,3 +676,73 @@ test('关闭并立即重开时，同一目标不复用已关闭详情的请求',
   assert.equal(calls, 2);
   assert.equal(s.selectedIndex, 1);
 });
+
+test('F 键在详情中切换本地收藏，重复按键、组合键、输入法及忙碌态安全忽略', () => {
+  const view = viewer(), s = view.state;
+  s.favorites = 0;
+  s.toggleFavorite = () => { s.favorites += 1; };
+  view.navigate(key('f'));
+  assert.equal(s.favorites, 1);
+  view.navigate(key('F'));
+  assert.equal(s.favorites, 2);
+  for (const extra of [{ repeat: true }, { ctrlKey: true }, { metaKey: true }, { altKey: true }, { shiftKey: true }, { isComposing: true }, { keyCode: 229 }, { defaultPrevented: true }]) {
+    view.navigate(key('f', extra));
+  }
+  assert.equal(s.favorites, 2);
+  s.closeRequested = true;
+  view.navigate(key('f'));
+  assert.equal(s.favorites, 2);
+  s.closeRequested = false;
+  s.boundaryDirection = 1;
+  view.navigate(key('f'));
+  assert.equal(s.favorites, 2);
+});
+
+test('/ 与 Ctrl+K 快捷键聚焦并全选搜索框，输入控件内 / 让行而浮层打开时全部让行', () => {
+  const focused = [];
+  let openSurface = null;
+  class FakeElement {
+    constructor(editable = false) { this.editable = editable; this.isContentEditable = false; }
+    closest() { return this.editable ? this : null; }
+  }
+  const document = {
+    querySelector: selectors => selectors.split(',').some(selector => selector.trim() === openSurface) ? {} : null,
+  };
+  const { navigationKey } = bind({
+    document,
+    Element: FakeElement,
+    navigateHistory: () => {},
+    tagSearch: { focusInput: select => focused.push(select) },
+  }, '../src/App.svelte', ['navigationKey']);
+
+  const plainSlash = key('/', { target: new FakeElement(false) });
+  navigationKey(plainSlash);
+  assert.equal(plainSlash.prevented, true);
+  assert.deepEqual(focused, [true]);
+
+  // 输入框内按 / 不拦截，但 Ctrl+K / Meta+K 仍聚焦搜索框。
+  const inputSlash = key('/', { target: new FakeElement(true) });
+  navigationKey(inputSlash);
+  assert.equal(inputSlash.prevented, undefined);
+  assert.deepEqual(focused, [true]);
+
+  const ctrlK = key('k', { ctrlKey: true, target: new FakeElement(true) });
+  navigationKey(ctrlK);
+  assert.equal(ctrlK.prevented, true);
+  assert.deepEqual(focused, [true, true]);
+
+  const metaK = key('K', { metaKey: true, target: new FakeElement(false) });
+  navigationKey(metaK);
+  assert.equal(metaK.prevented, true);
+  assert.deepEqual(focused, [true, true, true]);
+
+  // 模态弹窗或 popover 打开时全部让行。
+  openSurface = 'dialog[open]';
+  const blockedSlash = key('/', { target: new FakeElement(false) });
+  const blockedCtrlK = key('k', { ctrlKey: true, target: new FakeElement(false) });
+  navigationKey(blockedSlash);
+  navigationKey(blockedCtrlK);
+  assert.equal(blockedSlash.prevented, undefined);
+  assert.equal(blockedCtrlK.prevented, undefined);
+  assert.deepEqual(focused, [true, true, true]);
+});

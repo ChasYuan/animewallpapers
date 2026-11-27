@@ -6,7 +6,6 @@ import { SyncHistoryRequests, syncHistoryAnchor, canInspectSync, isUnresolvedSyn
 import { mutationCount } from '../src/lib/mutation-receipt.ts';
 import type { SyncHistoryPage, SyncState } from '../src/lib/contracts.ts';
 import { accountSampleId, accountSampleObservation, accountUnvotedObservation } from '../src/lib/account-samples.ts';
-import { accountPaginationObservation } from '../src/lib/account-pagination.ts';
 
 test('未评分核对须绑定会话／目标和全部正反对照，不保留额外字段或推断0', () => {
   const report={queryKind:'unvotedPost',targetMatched:true,scoredControlExcluded:true,targetRechecked:true,sessionReconfirmed:true};
@@ -40,29 +39,6 @@ test('同步核验仅接受当前安全会话／操作号及有限结论，不�
     assert.equal(syncInspectionOutcome({sessionGeneration:id, operationId:27, outcome:'confirmed'}, id, 27), null);
     assert.equal(syncInspectionOutcome({sessionGeneration:7, operationId:id, outcome:'confirmed'}, 7, id), null);
   }
-});
-
-test('只读分页统计绑定会话、窗口和短页，缺映射不当作0，额外字段不进入UI', () => {
-  for (const sizes of [[24,24,24], [24,2], [2], [0]]) {
-    const count=sizes.reduce((sum,n)=>sum+n,0);
-    const value={sessionGeneration:7,report:{queryKind:'score3',pageSizes:sizes,sampledPosts:count,scoresObserved:count?[3]:[],unmappedPosts:0,reachedShortPage:sizes.at(-1)!<24,firstPageRechecked:true},privateRaw:'discard'};
-    assert.deepEqual(accountPaginationObservation(value,7),{sessionGeneration:7,report:value.report});
-    assert.equal(accountPaginationObservation(value,8),null);
-  }
-  const emptyVote={sessionGeneration:7,report:{queryKind:'score3',pageSizes:[2],sampledPosts:2,scoresObserved:[],unmappedPosts:2,reachedShortPage:true,firstPageRechecked:true}};
-  assert.equal(accountPaginationObservation(emptyVote,7),null);
-});
-test('矛盾或不完整分页统计不能冒充成功与全量，后续页不能出现在短页之后', () => {
-  const good={queryKind:'score3',pageSizes:[24,24,24],sampledPosts:72,scoresObserved:[3],unmappedPosts:0,reachedShortPage:false,firstPageRechecked:true};
-  for (const changes of [{queryKind:undefined},{queryKind:'legacyFav'},{scoresObserved:[2]},{pageSizes:[]},{pageSizes:[25,24,23]},{pageSizes:[24,23,24]},
-    {pageSizes:[24,24],sampledPosts:48},{sampledPosts:71},{sampledPosts:'72'},
-    {unmappedPosts:73},{unmappedPosts:-1},{unmappedPosts:72},{scoresObserved:[]},
-    {scoresObserved:[0]},{scoresObserved:[3,2]},{scoresObserved:[3,3]},{scoresObserved:['3']},
-    {reachedShortPage:true},{firstPageRechecked:false}]) {
-    assert.equal(accountPaginationObservation({sessionGeneration:7,report:{...good,...changes}},7),null);
-  }
-  for (const value of [null,{},[],{sessionGeneration:7,report:null}]) assert.equal(accountPaginationObservation(value,7),null);
-  assert.equal(accountPaginationObservation({sessionGeneration:7,report:{queryKind:'score3',pageSizes:[1],sampledPosts:1,scoresObserved:[2,3],unmappedPosts:0,reachedShortPage:true,firstPageRechecked:true}},7),null);
 });
 
 test('只读样本ID只接受安全正整数，查询语法／科学计数／舍入均拒绝', () => {

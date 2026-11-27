@@ -13,8 +13,8 @@
   import { isElectron } from './desktop';
 
   let { initialSite, onclose }: { initialSite: Site; onclose: () => void } = $props();
-  const site = untrack(() => initialSite);
-  const credentialLogin = site === 'yandere' || isElectron();
+  let site = $state<Site>(untrack(() => initialSite));
+  const credentialLogin = $derived(site === 'yandere' || isElectron());
   let dialog: HTMLDialogElement;
   let username = $state<HTMLInputElement>(), password = $state<HTMLInputElement>();
   let status = $state<AccountReadStatus | null>(null);
@@ -83,6 +83,14 @@
     if (password) password.value = '';
     if (generation) void accountSession.cancel(site, generation).catch(() => {});
   }
+  function switchSite(next: Site) {
+    if (busy || site === next) return;
+    cancelPending();
+    if (username) username.value = '';
+    if (password) password.value = '';
+    site = next; status = null; saved = false; switching = false; error = ''; ready = false;
+    if (siteCapability(next).accountRead) void readStatus(++revision);
+  }
   function close() { cancelPending(); dialog.close(); }
   onMount(() => { dialog.showModal(); if (siteCapability(site).accountRead) void readStatus(++revision); });
   onDestroy(() => { disposed = true; cancelPending(); if (username) username.value = ''; });
@@ -90,8 +98,14 @@
 
 <dialog bind:this={dialog} class="favorites-panel account-login" aria-labelledby="login-title" oncancel={cancelPending} onclose={onclose}>
   <div class="panel-heading">
-    <h2 id="login-title">{text.accountMenu} <span class="login-site">{site === 'yandere' ? 'Yande.re' : 'Konachan'}</span></h2>
+    <h2 id="login-title">{text.accountMenu}</h2>
     <button class="circle-button" aria-label={text.close} title={text.close} onclick={close}><Icon name="close" size={18} /></button>
+  </div>
+  <div class="site-switch login-site-switch" role="group" aria-label={text.site}>
+    {#each ['yandere', 'konachan'] as value}
+      <button type="button" data-setting="account-login-site" data-site={value} aria-pressed={site === value} disabled={busy}
+        onclick={() => switchSite(value as Site)}>{value === 'yandere' ? 'Yande.re' : 'Konachan'}</button>
+    {/each}
   </div>
   {#if !siteCapability(site).accountRead}<p class="notice">{text.accountSiteUnavailable}</p>
   {:else}
@@ -128,8 +142,7 @@
 
 <style>
   .account-login { width: min(420px, calc(100vw - 32px)); padding: 24px; }
-  h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
-  .login-site { color: var(--muted); font-size: 14px; font-weight: 500; letter-spacing: normal; }
+  .login-site-switch { margin-bottom: 16px; }
   .login-memory { font-size: 12px; line-height: 1.7; margin: 20px 0 0; }
   .login-recovery { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
   .login-recovery summary { color: var(--muted); cursor: pointer; font-size: 12px; }

@@ -1,0 +1,165 @@
+name: Publish AppImage Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/releases/publish-*.json'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version matching docs/releases/publish-<version>.json (defaults to package.json version)
+        required: false
+        type: string
+      previous_version:
+        description: Verified previous release version for upgrade regression (defaults to publish manifest)
+        required: false
+        type: string
+      previous_sha256:
+        description: Expected SHA-256 of previous AppImage (defaults to publish manifest)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.version || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'ChasYuan/animewallpaper'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      CARGO_HOME: ${{ github.workspace }}/.tools/cargo
+      RUSTUP_HOME: ${{ github.workspace }}/.tools/rustup
+      CARGO_TARGET_DIR: ${{ github.workspace }}/.tools/target
+      CARGO_BUILD_JOBS: '2'
+      PYTHONNOUSERSITE: '1'
+      INPUT_VERSION: ${{ inputs.version }}
+      INPUT_PREVIOUS_VERSION: ${{ inputs.previous_version }}
+      INPUT_PREVIOUS_SHA256: ${{ inputs.previous_sha256 }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Confirm exact release request and inputs
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          pkg = json.load(open('package.json'))
+          version = os.environ.get('INPUT_VERSION', '').strip() or pkg['version']
+          assert re.fullmatch(r'\d+\.\d+\.\d+', version), f'invalid version: {version}'
+          assert pkg['version'] == version, f"package.json version {pkg['version']} != {version}"
+          request = json.load(open(f'docs/releases/publish-{version}.json'))
+          assert request['version'] == version and request['tag'] == f'v{version}' and request['publish'] is True
+          prev = os.environ.get('INPUT_PREVIOUS_VERSION', '').strip() or request.get('previous_version', '')
+          prev_sha = os.environ.get('INPUT_PREVIOUS_SHA256', '').strip() or request.get('previous_sha256', '')
+          assert re.fullmatch(r'\d+\.\d+\.\d+', prev), f'invalid previous_version: {prev}'
+          assert re.fullmatch(r'[0-9a-f]{64}', prev_sha), f'invalid previous_sha256: {prev_sha}'
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as env:
+              env.write(f'RELEASE_VERSION={version}\n')
+              env.write(f'PREVIOUS_VERSION={prev}\n')
+              env.write(f'PREVIOUS_SHA256={prev_sha}\n')
+          print(f'Verified release request: v{version} (upgrade regression from v{prev})')
+          PY
+      - name: Prepare isolated build environment
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libxss1 libsecret-tools
+          bash scripts/setup-rust.sh
+          npm install --prefix .tools/npm-cli --ignore-scripts --no-audit --no-fund npm@12.2.0
+          echo "$PWD/.tools/npm-cli/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Run complete offline checks
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run check:offline
+          npm run rust -- fetch --locked --manifest-path backend/Cargo.toml
+          npm run rust -- fmt --check --manifest-path backend/Cargo.toml
+          npm run rust -- clippy --locked --offline --manifest-path backend/Cargo.toml --all-targets --all-features -- -D warnings
+          npm run rust -- test --locked --offline --manifest-path backend/Cargo.toml
+          npm run rust -- test --locked --offline --manifest-path backend/Cargo.toml --all-features
+          npm run rust -- build --locked --offline --manifest-path backend/Cargo.toml --bin desktop-worker --features account-write
+          KONACHAN_VOTE_WORKER_BINARY="$PWD/.tools/target/debug/desktop-worker" node scripts/konachan-vote-worker.test.cjs
+      - name: Fetch verified previous worker for upgrade regression
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .tools/previous-release
+          cd .tools/previous-release
+          appimage="animewallpapers-${PREVIOUS_VERSION}-x86_64.AppImage"
+          gh release download "v${PREVIOUS_VERSION}" --repo "$GITHUB_REPOSITORY" --pattern "$appimage"
+          printf '%s  %s\n' "$PREVIOUS_SHA256" "$appimage" | sha256sum -c
+          chmod +x "$appimage"
+          "./$appimage" --appimage-extract payload/app/worker/desktop-worker
+      - name: Build ordinary runtime, licenses and AppImage
+        run: |
+          mkdir -p .tools/runtime
+          npm run rust -- metadata --locked --offline --all-features --filter-platform x86_64-unknown-linux-gnu --format-version 1 --manifest-path backend/Cargo.toml > .tools/runtime/license-metadata.json
+          python3 scripts/collect_licenses.py --cargo-metadata .tools/runtime/license-metadata.json
+          python3 scripts/collect_license_texts.py --cargo-metadata .tools/runtime/license-metadata.json
+          npm run build:desktop
+          DESKTOP_PREVIOUS_WORKER_BINARY="$PWD/.tools/previous-release/squashfs-root/payload/app/worker/desktop-worker" \
+            DESKTOP_WORKER_BINARY="$PWD/.tools/target/release/desktop-worker" npm run test:desktop
+          python3 scripts/prepare_appimage_tools.py --download
+          python3 scripts/package_appimage.py
+          cd "releases/${RELEASE_VERSION}"
+          sha256sum -c SHA256SUMS
+      - name: Preserve exact release artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2, official tag verified
+        with:
+          name: appimage-${{ env.RELEASE_VERSION }}
+          path: releases/${{ env.RELEASE_VERSION }}/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Publish private repository release after asset verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v${RELEASE_VERSION}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "$tag already exists; refusing to overwrite it." >&2
+            exit 1
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "$tag tag already exists; refusing to change it." >&2
+            exit 1
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
+            --title "animewallpapers ${RELEASE_VERSION}" \
+            --notes-file "docs/releases/appimage-${RELEASE_VERSION}.md"
+          gh release upload "$tag" "releases/${RELEASE_VERSION}/"* --repo "$GITHUB_REPOSITORY"
+          release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq --arg tag "$tag" '.[] | select(.tag_name==$tag and .draft==true) | .id')"
+          [[ "$release_id" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" > .tools/runtime/uploaded-release.json
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          version = os.environ['RELEASE_VERSION']
+          release = json.load(open('.tools/runtime/uploaded-release.json'))
+          assets = {asset['name']: asset for asset in release['assets']}
+          files = list(Path(f'releases/{version}').iterdir())
+          assert release['draft'] is True and release['target_commitish'] == os.environ['GITHUB_SHA']
+          assert set(assets) == {file.name for file in files}
+          for file in files:
+              asset = assets[file.name]
+              assert asset['size'] == file.stat().st_size
+              assert asset['digest'] == 'sha256:' + hashlib.sha256(file.read_bytes()).hexdigest()
+          PY
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$release_id" -F draft=false -f make_latest=true > .tools/runtime/published-release.json
+          python3 - <<'PY'
+          import json, os
+          release = json.load(open('.tools/runtime/published-release.json'))
+          assert release['tag_name'] == f"v{os.environ['RELEASE_VERSION']}" and release['draft'] is False
+          print(release['html_url'])
+          PY
+          echo "Published https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"

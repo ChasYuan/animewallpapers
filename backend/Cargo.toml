@@ -1,6 +1,6 @@
 [package]
 name = "anime-wallpaper"
-version = "1.0.13"
+version = "1.0.14"
 edition = "2024"
 rust-version = "1.99"
 default-run = "desktop-worker"

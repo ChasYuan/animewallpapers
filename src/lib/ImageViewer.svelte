@@ -25,7 +25,7 @@
     ['circle', 'group'], ['style', 'latest'], ['faults', 'flag'],
   ]);
 
-  let { posts, pageWindow, initialIndex, onclose, onsearch, canSearch, connection = null, fallbackReason = null, onaccountchange, onuploader, onindexchange, onprefetchpage, onboundary, hasNextPage = false, hasPreviousPage = false }: { posts: Post[]; pageWindow?: readonly WindowPage[]; initialIndex: number; onclose: () => void; onsearch: (tag: string) => void; canSearch: boolean; connection?: ConnectionPath | null; fallbackReason?: string | null; onaccountchange?: () => void; onuploader?: (site: Site, name: string) => void; onindexchange?: (index: number) => void; onprefetchpage?: (post: Post) => void; onboundary?: (delta: number) => Promise<Post | null>; hasNextPage?: boolean; hasPreviousPage?: boolean } = $props();
+  let { posts, pageWindow, positionText, initialIndex, onclose, onsearch, canSearch, connection = null, fallbackReason = null, onaccountchange, ondownloadqueued, onuploader, onindexchange, onprefetchpage, onboundary, hasNextPage = false, hasPreviousPage = false }: { posts: Post[]; pageWindow?: readonly WindowPage[]; positionText?: string; initialIndex: number; onclose: () => void; onsearch: (tag: string) => void; canSearch: boolean; connection?: ConnectionPath | null; fallbackReason?: string | null; onaccountchange?: () => void; ondownloadqueued?: () => void; onuploader?: (site: Site, name: string) => void; onindexchange?: (index: number) => void; onprefetchpage?: (post: Post) => void; onboundary?: (delta: number) => Promise<Post | null>; hasNextPage?: boolean; hasPreviousPage?: boolean } = $props();
   let index = $state(untrack(() => initialIndex));
   let pendingIndex = $state<number | null>(null);
   let selected = untrack(() => posts[initialIndex]);
@@ -53,6 +53,7 @@
   const ready = $derived(fitted.width > 0 && fitted.height > 0);
   const post = $derived(posts[index]);
   const positionLabel = $derived.by(() => {
+    if (positionText) return positionText;
     if (!pageWindow) return `${index + 1} / ${posts.length}`;
     let offset = index;
     for (const item of pageWindow) {
@@ -113,9 +114,16 @@
     const issue = imageViewIssue(variants, kind);
     return issue === null ? null : ({missing:text.variantMissing,metadata:text.variantMetadata,format:text.variantUnsupported,budget:text.variantViewBudget,unavailable:text.variantUnavailable})[issue];
   }
+  function preserveZoom(nextSize: Size) {
+    stopDrag();
+    imageSize = nextSize;
+    if (nextSize.width > 0 && nextSize.height > 0 && viewport.width > 0 && viewport.height > 0) {
+      view = clampView(view, fittedSize(nextSize, viewport), viewport);
+    }
+  }
   function requestImage(kind: ViewerVariant) {
     if (requestedVariant === kind) return;
-    highReady = false; highError = ''; requestedVariant = kind; imageSize = previewSize; reset();
+    highReady = false; highError = ''; requestedVariant = kind; preserveZoom(previewSize);
   }
   $effect.pre(() => {
     const token = post.previewToken, path = connection;
@@ -145,6 +153,7 @@
       if (!previewClosed && current === saveRevision && post.previewToken === token) {
         saveState = 'queued'; saveTask = result;
         saveMessage = text.viewerDownloadQueued(downloadPreferenceLabel(kind), result.taskId);
+        ondownloadqueued?.();
       }
     }
     catch (cause) { if (!previewClosed && current === saveRevision && post.previewToken === token) {
@@ -359,6 +368,9 @@
     } else if ((event.key.toLowerCase() === 's' || event.key === 'ArrowDown') && !event.shiftKey) {
       event.preventDefault();
       if (!event.repeat && !closeRequested && !boundaryBusy) void accountScore?.rate(3);
+    } else if (event.key.toLowerCase() === 'f' && !event.shiftKey) {
+      event.preventDefault();
+      if (!event.repeat && !closeRequested && !boundaryBusy && typeof toggleFavorite === 'function') void toggleFavorite();
     } else if (event.key === '+' || event.key === '=' || event.key === '-') {
       event.preventDefault(); zoom(view.zoom * (event.key === '-' ? 1 / 1.25 : 1.25));
     } else if (event.key === '0') {
@@ -396,7 +408,16 @@
       pointer.x = event.clientX; pointer.y = event.clientY;
     };
     const end = (event: PointerEvent) => { if (pointer?.id === event.pointerId) stopDrag(); };
+    const doubleClick = (event: MouseEvent) => {
+      if (!ready || event.button !== 0) return;
+      event.preventDefault();
+      if (view.zoom > 1.05) { reset(); return; }
+      stopDrag();
+      const bounds = surface.getBoundingClientRect();
+      view = zoomAt(view, 2, { x: event.clientX - bounds.left - bounds.width / 2, y: event.clientY - bounds.top - bounds.height / 2 }, fitted, viewport);
+    };
     surface.addEventListener('wheel', wheel, { passive: false });
+    surface.addEventListener('dblclick', doubleClick);
     surface.addEventListener('pointerdown', down);
     surface.addEventListener('pointermove', drag);
     surface.addEventListener('pointerup', end);
@@ -406,6 +427,7 @@
       previewClosed = true;
       stopDrag(); resize.disconnect();
       surface.removeEventListener('wheel', wheel);
+      surface.removeEventListener('dblclick', doubleClick);
       surface.removeEventListener('pointerdown', down);
       surface.removeEventListener('pointermove', drag);
       surface.removeEventListener('pointerup', end);
@@ -466,7 +488,7 @@
         {#if requestedVariant !== null}
           {@const quality = requestedVariant}
           {#key quality}
-          <div class="viewer-layer" style:visibility={highReady ? 'visible' : 'hidden'}><Preview viewerVariant={quality} token={post.previewToken} alt={`${post.site} #${post.postId} ${quality}`} priority="visible" onready={(size, token) => { if (token === post.previewToken && requestedVariant === quality) { imageSize = size; highReady = true; void recordView(token); reset(); } }} onfailure={(_, token) => { if (token === post.previewToken && requestedVariant === quality) { requestedVariant = null; highReady = false; highError = quality === 'sample' ? text.sampleViewFailed : text.viewerImageFailed; } }} /></div>
+          <div class="viewer-layer" style:visibility={highReady ? 'visible' : 'hidden'}><Preview viewerVariant={quality} token={post.previewToken} alt={`${post.site} #${post.postId} ${quality}`} priority="visible" onready={(size, token) => { if (token === post.previewToken && requestedVariant === quality) { highReady = true; void recordView(token); preserveZoom(size); } }} onfailure={(_, token) => { if (token === post.previewToken && requestedVariant === quality) { requestedVariant = null; highReady = false; highError = quality === 'sample' ? text.sampleViewFailed : text.viewerImageFailed; } }} /></div>
           {/key}
         {/if}
         {/key}
@@ -490,7 +512,7 @@
     <div class="metadata-chip score"><strong>{post.aggregateScore}</strong><small>{text.score}</small></div>
   </div>
   <div class="viewer-links" role="group" aria-label={text.viewerPostActions}>
-    <button data-action="toggle-favorite" aria-pressed={favorite === null ? undefined : favorite} disabled={favorite === null || favoriteBusy || closeRequested} onclick={toggleFavorite}><BusyLabel label={favorite ? text.removeLocalFavorite : text.localFavorite} busy={favoriteBusy || favoriteReading} message={favoriteBusy ? text.saving : text.loading} /></button>
+    <button data-action="toggle-favorite" aria-pressed={favorite === null ? undefined : favorite} aria-keyshortcuts="f" title={`${favorite ? text.removeLocalFavorite : text.localFavorite} (F)`} disabled={favorite === null || favoriteBusy || closeRequested} onclick={toggleFavorite}><BusyLabel label={favorite ? text.removeLocalFavorite : text.localFavorite} busy={favoriteBusy || favoriteReading} message={favoriteBusy ? text.saving : text.loading} /></button>
     <button data-action="open-post-link" disabled={linkBusy !== null || closeRequested || !supportsDesktopAction('open_post_link') || connection === null || connection === 'offline'} onclick={() => openLink('post')}><BusyLabel label={text.postLink} busy={linkBusy === 'post'} message={text.loading} /></button>
     <button data-action="open-source-link" disabled={linkBusy !== null || closeRequested || !supportsDesktopAction('open_post_link') || !post.sourceUrl || connection === null || connection === 'offline'} onclick={() => openLink('source')}><BusyLabel label={text.sourceLink} busy={linkBusy === 'source'} message={text.loading} /></button>
 

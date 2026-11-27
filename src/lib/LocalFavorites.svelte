@@ -15,7 +15,7 @@
   import { guardFormComposition } from './form-composition';
   import { FavoritePreviewLoader, type FavoriteThumbnail } from './favorite-previews';
   import type { ConnectionPreference, Mode } from './contracts';
-  let { initialSite, rating, mode, connection, onclose, onsearch, onuploader }: { initialSite: Site; rating: Rating; mode: Mode; connection: ConnectionPreference; onclose: () => void; onuploader?: (site: Site, name: string) => void; onsearch: (site: Site, tag: string) => void } = $props();
+  let { initialSite, rating, mode, connection, onclose, onsearch, onuploader, ondownloadqueued }: { initialSite: Site; rating: Rating; mode: Mode; connection: ConnectionPreference; onclose: () => void; onuploader?: (site: Site, name: string) => void; onsearch: (site: Site, tag: string) => void; ondownloadqueued?: () => void } = $props();
   let opened = $state<{site: Site; postId: LocalInteger} | null>(null);
   let site = $state<Site>(untrack(() => initialSite));
   let dialog: HTMLDialogElement;
@@ -134,8 +134,8 @@
       }
     }
   }
-  async function finishViewer(viewed: boolean) {
-    const key = opened;
+  async function finishViewer(viewed: boolean, lastKey?: { site: Site; postId: LocalInteger }) {
+    const key = lastKey ?? opened;
     const origin = document.activeElement;
     opened = null;
     if (!key) return;
@@ -393,7 +393,7 @@
     {#if thumbnailEnabled}<button data-action="cancel-favorite-thumbnails" onclick={() => thumbnailLoader.stop()}>{text.favoriteThumbnailsHide}</button>{/if}
     {#if thumbnailError}<p role="alert" class="error">{thumbnailError}</p>{/if}
   </div>
-  {#if opened}{#key `${opened.site}-${opened.postId}`}<SavedPostViewer {onuploader} selected={opened} {mode} {connection} {onsearch} onclose={finishViewer} />{/key}{/if}
+  {#if opened}{#key `${opened.site}-${opened.postId}`}<SavedPostViewer {onuploader} {ondownloadqueued} selected={opened} items={items.map(item => ({ site: item.site, postId: item.postId }))} {mode} {connection} {onsearch} onclose={finishViewer} />{/key}{/if}
   {#if busy}<p role="status" data-status="favorite-list-loading"><StatusTone label={text.loading} /></p>{:else if ready && !readError && items.length === 0}<p class="panel-empty" tabindex="-1" data-status="favorite-list-empty">{text.noLocalFavorites}</p>{/if}
   <ol class="favorites-list" aria-busy={busy}>
     {#each items as item (`${item.site}-${item.postId}`)}<li data-favorite-id={item.postId}>

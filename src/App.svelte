@@ -45,6 +45,15 @@
 
   let site = $state<Site>('yandere');
   let accountReadOpen = $state(false);
+  let accountUsers = $state<Partial<Record<Site, string | null>>>({});
+  let activeDownloads = $state(false);
+  async function syncAccountBadge(targetSite: Site) {
+    if (!isDesktop() || !siteCapability(targetSite).accountRead) return;
+    try {
+      const value = await accountSession.status(targetSite);
+      if (!disposed) accountUsers[targetSite] = value.identity?.username ?? null;
+    } catch { /* 状态读取失败不阻塞浏览或弹出误报。 */ }
+  }
   let filterButton = $state<HTMLButtonElement>();
   let filterPanel = $state<HTMLDivElement>();
   let libraryButton = $state<HTMLButtonElement>();
@@ -240,9 +249,22 @@
   }
   function navigationKey(event: KeyboardEvent) {
     if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
-    if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && ['ArrowLeft', 'ArrowRight'].includes(event.key)
-      && !document.querySelector('dialog[open], :popover-open')) {
+    if (document.querySelector('dialog[open], :popover-open')) return;
+    if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
       event.preventDefault(); void navigateHistory(event.key === 'ArrowLeft' ? 'back' : 'forward');
+      return;
+    }
+    const target = event.target;
+    const editable = typeof Element !== 'undefined' && target instanceof Element
+      && (target.closest('input, textarea, select, [contenteditable]') !== null || (target as HTMLElement).isContentEditable === true);
+    if (!editable && event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+      event.preventDefault();
+      if (typeof tagSearch !== 'undefined') tagSearch?.focusInput?.(true);
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      if (typeof tagSearch !== 'undefined') tagSearch?.focusInput?.(true);
     }
   }
   async function readUploader() {
@@ -282,8 +304,8 @@
   let query = $state<TagQuery>({ tags: [], excludedTags: [] });
   type FilterKind = 'width' | 'height' | 'aspect' | 'date' | 'score';
   let filters = $state<FilterKind[]>([]);
-  // 新增条件仅提供用户选定的三项；旧规则中的比例／总分仍可查看、修改和移除。
-  const filterKinds: FilterKind[] = ['width', 'height', 'date'];
+  // 全部已验证的筛选条件均可在面板中添加、修改和移除，并与搜索框语法同步。
+  const filterKinds: FilterKind[] = ['width', 'height', 'aspect', 'score', 'date'];
   const filterLabels = { width: text.filterWidth, height: text.filterHeight, aspect: text.filterAspect, date: text.filterDate, score: text.filterScore };
   function showFilter(kind: FilterKind, enabled: boolean) {
     filters = enabled ? [...new Set([...filters, kind])] : filters.filter(item => item !== kind);
@@ -723,8 +745,16 @@
     settingsReady = true;
     if (isDesktop() && siteCapability(site).accountRead) {
       const initialSite = site;
-      void accountSession.status(initialSite).then(() => accountSession.notice(initialSite))
-        .then(value => { if (!disposed && site === initialSite) loginNotice = value; }).catch(() => {});
+      void accountSession.status(initialSite).then(value => {
+        if (!disposed) accountUsers[initialSite] = value.identity?.username ?? null;
+        return accountSession.notice(initialSite);
+      }).then(value => { if (!disposed && site === initialSite) loginNotice = value; }).catch(() => {});
+      void syncAccountBadge(initialSite === 'yandere' ? 'konachan' : 'yandere');
+    }
+    if (isDesktop() && supportsDesktopAction('get_download_activity')) {
+      void invoke<unknown[]>('get_download_activity')
+        .then(items => { if (!disposed && Array.isArray(items)) activeDownloads = items.length > 0; })
+        .catch(() => {});
     }
     if (isDesktop()) void readSavedSearches();
     await load();
@@ -782,6 +812,7 @@
     } catch { /* 钱包状态不可读仍可恢复公开浏览，账号保留显式登录入口。 */ }
     finally {
       verificationRefreshing = false;
+      if (typeof syncAccountBadge === 'function') void syncAccountBadge('konachan');
       if (!disposed && site === 'konachan' && !accountReadOpen && !bookmarksOpen) void load(true);
     }
   }
@@ -876,6 +907,7 @@
     restoreDimensions({}); restoreAspect(null); restoreDates(null);
     // 换站点回到其最新列表；不把 yande.re 的已验证搜索能力套给其他站。
     searchDraft = null; query = { tags: [], excludedTags: [] }; searchError = ''; direction = 'desc'; sort = 'latest';
+    if (typeof syncAccountBadge === 'function') void syncAccountBadge(site);
     if (!bookmarksOpen) void load(true);
   }
   function applyImageTag(selectedSite: Site, tag: string) {
@@ -1048,8 +1080,8 @@
       <span class="visually-hidden" role="status">{directSaveFeedback && savedNotice && !savedWriteError ? text.bookmarkSaved : ''}</span>
     </div>
     <div class="header-actions">
-    <button class="circle-button" aria-label={text.downloads} title={supportsDesktopAction('get_download_tasks') ? text.downloads : text.desktopActionPending} data-action="downloads" disabled={!isDesktop() || !supportsDesktopAction('get_download_tasks')} onclick={() => { downloadsOpen = true; }}><Icon name="download" /></button>
-    <button class="circle-button account-button" aria-label={text.accountMenu} title={text.accountMenu} data-action="account-collections" disabled={!isDesktop()} onclick={() => { accountReadOpen = true; }}><Icon name="account" /></button>
+    <button class="circle-button" class:has-indicator={activeDownloads} aria-label={text.downloads} title={supportsDesktopAction('get_download_tasks') ? activeDownloads ? text.downloadsActiveHint : text.downloads : text.desktopActionPending} data-action="downloads" disabled={!isDesktop() || !supportsDesktopAction('get_download_tasks')} onclick={() => { downloadsOpen = true; }}><Icon name="download" /></button>
+    <button class="circle-button account-button" class:connected={!!accountUsers[site]} data-account-connected={accountUsers[site] ? 'true' : undefined} aria-label={text.accountMenu} title={accountUsers[site] ? `${text.accountReadConnected}：${accountUsers[site]}` : text.accountMenu} data-action="account-collections" disabled={!isDesktop()} onclick={() => { accountReadOpen = true; }}><Icon name="account" /></button>
     <button class="circle-button" data-action="settings" aria-label={text.settings} title={text.settings} onclick={openSettings}><Icon name="settings" /></button>
     <button class="circle-button" aria-label={text.help} onclick={openHelp} title={text.help}><Icon name="help" /></button>
     </div>
@@ -1193,14 +1225,14 @@
 {#if filters.includes("height")}<fieldset class="filter-condition"><legend>{filterLabels.height}</legend>    <label>{text.heightMinimum}<input data-setting="height-min" inputmode="numeric" maxlength="6" bind:value={heightMin} placeholder={text.unlimited} disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
     <label>{text.heightMaximum}<input data-setting="height-max" inputmode="numeric" maxlength="6" bind:value={heightMax} placeholder={text.unlimited} disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
 <button type="button" onclick={() => removeFilter("height")} aria-label={`${text.removeFilter}：${filterLabels.height}`}>{text.removeFilter}</button></fieldset>{/if}
-{#if filters.includes("aspect")}<fieldset class="filter-condition aspect-condition"><legend>{filterLabels.aspect}</legend>    <label>{text.orientation}<select data-setting="orientation" value={aspectMin === '1.001' && !aspectMax ? 'landscape' : aspectMax === '0.999' && !aspectMin ? 'portrait' : aspectMin === '1' && aspectMax === '1' ? 'square' : 'all'} onchange={event => selectShape(event.currentTarget.value)}><option value="all">{text.allShapes}</option><option value="landscape">{text.landscape}</option><option value="portrait">{text.portrait}</option><option value="square">{text.square}</option></select></label>
-    <label>{text.aspectMinimum}<input data-setting="aspect-min" inputmode="decimal" maxlength="7" bind:value={aspectMin} placeholder={text.unlimited} /></label>
-    <label>{text.aspectMaximum}<input data-setting="aspect-max" inputmode="decimal" maxlength="7" bind:value={aspectMax} placeholder={text.unlimited} /></label>
+{#if filters.includes("aspect")}<fieldset class="filter-condition aspect-condition"><legend>{filterLabels.aspect}</legend>    <label>{text.orientation}<select data-setting="orientation" value={aspectMin === '1.001' && !aspectMax ? 'landscape' : aspectMax === '0.999' && !aspectMin ? 'portrait' : aspectMin === '1' && aspectMax === '1' ? 'square' : 'all'} onchange={event => selectShape(event.currentTarget.value)} disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing}><option value="all">{text.allShapes}</option><option value="landscape">{text.landscape}</option><option value="portrait">{text.portrait}</option><option value="square">{text.square}</option></select></label>
+    <label>{text.aspectMinimum}<input data-setting="aspect-min" inputmode="decimal" maxlength="7" bind:value={aspectMin} placeholder={text.unlimited} disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
+    <label>{text.aspectMaximum}<input data-setting="aspect-max" inputmode="decimal" maxlength="7" bind:value={aspectMax} placeholder={text.unlimited} disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
 <button type="button" onclick={() => removeFilter("aspect")} aria-label={`${text.removeFilter}：${filterLabels.aspect}`}>{text.removeFilter}</button></fieldset>{/if}
-{#if filters.includes("date")}<fieldset class="filter-condition"><legend>{filterLabels.date}</legend>    <label>{text.dateFrom}<input data-setting="date-min" type="date" min="1970-01-01" max="9999-12-31" bind:value={dateMin} /></label>
-    <label>{text.dateTo}<input data-setting="date-max" type="date" min="1970-01-01" max="9999-12-31" bind:value={dateMax} /></label>
+{#if filters.includes("date")}<fieldset class="filter-condition"><legend>{filterLabels.date}</legend>    <label>{text.dateFrom}<input data-setting="date-min" type="date" min="1970-01-01" max="9999-12-31" bind:value={dateMin} disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
+    <label>{text.dateTo}<input data-setting="date-max" type="date" min="1970-01-01" max="9999-12-31" bind:value={dateMax} disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label>
 <button type="button" onclick={() => removeFilter("date")} aria-label={`${text.removeFilter}：${filterLabels.date}`}>{text.removeFilter}</button></fieldset>{/if}
-    {#if filters.includes("score")}<fieldset class="filter-condition"><legend>{text.filterScore}</legend><input aria-label={text.scoreMinimum} inputmode="numeric" bind:value={scoreMin} placeholder={text.unlimited} /><input aria-label={text.scoreMaximum} inputmode="numeric" bind:value={scoreMax} placeholder={text.unlimited} /><button type="button" onclick={() => removeFilter("score")}>{text.removeFilter}</button></fieldset>{/if}
+    {#if filters.includes("score")}<fieldset class="filter-condition"><legend>{text.filterScore}</legend><label>{text.scoreMinimum}<input data-setting="score-min" inputmode="numeric" bind:value={scoreMin} placeholder={text.unlimited} disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label><label>{text.scoreMaximum}<input data-setting="score-max" inputmode="numeric" bind:value={scoreMax} placeholder={text.unlimited} disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label><button type="button" onclick={() => removeFilter("score")} aria-label={`${text.removeFilter}：${filterLabels.score}`}>{text.removeFilter}</button></fieldset>{/if}
     {#if searchError}<p role="alert" class="error">{searchError}</p>{/if}
     <button type="submit" class="primary-button" data-action="apply-dimensions" disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing}>{text.applyFilter}</button>
   </form>
@@ -1365,13 +1397,13 @@
   {/if}
 
 </dialog>
-{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} {pageWindow} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={siteCapability(site).query.maxTags > 0} onsearch={(tag) => applyImageTag(site, tag)} onuploader={openUploader} onindexchange={syncViewerIndex} onprefetchpage={prefetchViewerPages} onboundary={viewerBoundary} hasNextPage={forwardAvailable && (pageWindow.at(-1)?.page ?? page) < MAX_PAGE} hasPreviousPage={(pageWindow[0]?.page ?? 1) > 1} onclose={finishGridViewer} />{/if}
-{#if accountReadOpen}<AccountLogin initialSite={accountLoginSite ?? site} onclose={() => { const closedSite = accountLoginSite ?? site; accountLoginSite = null; accountReadOpen = false; if (site === 'konachan' && error && !bookmarksOpen) void load(true); void accountSession.notice(closedSite).then(value => { if (!disposed && site === closedSite) loginNotice = value; }).catch(() => {}); }} />{/if}
-{#if downloadsOpen}<Downloads {mode} {connection} onclose={() => { downloadsOpen = false; }} />{/if}
+{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} {pageWindow} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={siteCapability(site).query.maxTags > 0} onsearch={(tag) => applyImageTag(site, tag)} onuploader={openUploader} onindexchange={syncViewerIndex} onprefetchpage={prefetchViewerPages} onboundary={viewerBoundary} ondownloadqueued={() => { activeDownloads = true; }} hasNextPage={forwardAvailable && (pageWindow.at(-1)?.page ?? page) < MAX_PAGE} hasPreviousPage={(pageWindow[0]?.page ?? 1) > 1} onclose={finishGridViewer} />{/if}
+{#if accountReadOpen}<AccountLogin initialSite={accountLoginSite ?? site} onclose={() => { const closedSite = accountLoginSite ?? site; accountLoginSite = null; accountReadOpen = false; void syncAccountBadge('yandere'); void syncAccountBadge('konachan'); if (site === 'konachan' && error && !bookmarksOpen) void load(true); void accountSession.notice(closedSite).then(value => { if (!disposed && site === closedSite) loginNotice = value; }).catch(() => {}); }} />{/if}
+{#if downloadsOpen}<Downloads {mode} {connection} onactivitychange={active => { activeDownloads = active; }} onclose={() => { downloadsOpen = false; }} />{/if}
 {#if snapshotsOpen}<DatabaseSnapshots onclose={()=>{snapshotsOpen=false;}} />{/if}
-{#if favoritesOpen}<LocalFavorites initialSite={site} {rating} {mode} {connection} onsearch={applyImageTag} onuploader={openUploader} onclose={() => { favoritesOpen = false; }} />{/if}
+{#if favoritesOpen}<LocalFavorites initialSite={site} {rating} {mode} {connection} onsearch={applyImageTag} onuploader={openUploader} ondownloadqueued={() => { activeDownloads = true; }} onclose={() => { favoritesOpen = false; }} />{/if}
 {#if historyOpen}<SearchHistory onclose={() => { historyOpen = false; }} onapply={applySearch} />{/if}
-{#if viewHistoryOpen}<ViewHistory initialSite={site} {rating} {mode} {connection} onsearch={applyImageTag} onuploader={openUploader} onclose={() => { viewHistoryOpen = false; }} />{/if}
+{#if viewHistoryOpen}<ViewHistory initialSite={site} {rating} {mode} {connection} onsearch={applyImageTag} onuploader={openUploader} ondownloadqueued={() => { activeDownloads = true; }} onclose={() => { viewHistoryOpen = false; }} />{/if}
 {/if}
 
 <style>

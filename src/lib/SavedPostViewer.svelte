@@ -1,56 +1,180 @@
 <script lang="ts">
   import StatusTone from './StatusTone.svelte';
-  import { onMount, onDestroy, tick } from 'svelte';
+  import { onMount, onDestroy, tick, untrack } from 'svelte';
   import { invoke } from './desktop';
   import ImageViewer from './ImageViewer.svelte';
-  import type { ConnectionPreference, Mode, ReopenedPost, Site, LocalInteger } from './contracts';
+  import type { ConnectionPath, ConnectionPreference, Mode, Post, ReopenedPost, Site, LocalInteger } from './contracts';
   import { sourcePostId } from './local-integer';
   import { siteCapability } from './capabilities.svelte.ts';
   import { text } from './text';
   import { nextSavedPostRequest } from './saved-post-request';
   import { revealPanelPage } from './panel-page';
-  let { selected, mode, connection, onclose, onsearch, onuploader, onaccountchange }: { selected: { site: Site; postId: LocalInteger }; mode: Mode; connection: ConnectionPreference; onclose: (viewed: boolean) => void; onuploader?: (site: Site, name: string) => void; onsearch: (site: Site, tag: string) => void; onaccountchange?: () => void } = $props();
-  let result = $state<ReopenedPost | null>(null);
+
+  type SavedItemKey = { site: Site; postId: LocalInteger };
+  let { selected, items, mode, connection, onclose, onsearch, onuploader, onaccountchange, ondownloadqueued }: {
+    selected: SavedItemKey;
+    items?: readonly SavedItemKey[];
+    mode: Mode;
+    connection: ConnectionPreference;
+    onclose: (viewed: boolean, lastKey?: SavedItemKey) => void;
+    onuploader?: (site: Site, name: string) => void;
+    onsearch: (site: Site, tag: string) => void;
+    onaccountchange?: () => void;
+    ondownloadqueued?: () => void;
+  } = $props();
+
+  const list = untrack<readonly SavedItemKey[]>(() => {
+    if (!items?.length) return [selected];
+    return items.some(item => item.site === selected.site && String(item.postId) === String(selected.postId))
+      ? items : [selected];
+  });
+  const startIndex = untrack(() => Math.max(0, list.findIndex(item => item.site === selected.site && String(item.postId) === String(selected.postId))));
+  let rangeStart = $state(startIndex);
+  let rangeEnd = $state(startIndex);
+  let loadedPosts = $state<Post[]>([]);
+  let currentViewerIndex = $state(0);
+  let activeConnection = $state<ConnectionPath | null>(null);
+  let activeFallback = $state<string | null>(null);
+  const connectionByToken = new Map<string, { connection: ConnectionPath; fallbackReason: string | null }>();
   let busy = $state(false);
   let error = $state('');
   let revision = 0;
   let requestGeneration = 0;
+  let disposed = false;
   let requestPanel = $state<HTMLElement>();
+
+  const positionText = $derived.by(() => {
+    if (list.length <= 1 || !loadedPosts.length) return undefined;
+    const current = loadedPosts[currentViewerIndex];
+    if (!current) return undefined;
+    const pos = list.findIndex(item => item.site === current.site && String(item.postId) === String(current.postId));
+    return pos >= 0 ? `${pos + 1} / ${list.length}` : undefined;
+  });
+
   async function revealRequest(origin: Element | null, current: number, pending = false) {
     await tick();
     const panel = requestPanel?.closest('dialog');
     if (!panel) return;
-    await revealPanelPage(panel, pending ? '[data-saved-post-request]' : '[data-status="saved-post-error"]', pending ? '[data-action="cancel-reopen"]' : 'button', origin,
-      () => current === revision && !result && (pending ? busy : !busy && !!error));
+    await revealPanelPage(panel, pending ? '[data-saved-post-request]' : '[data-status="saved-post-error"]',
+      pending ? '[data-action="cancel-reopen"]' : 'button', origin,
+      () => current === revision && !loadedPosts.length && (pending ? busy : !busy && !!error));
   }
+
+  async function fetchSavedItem(item: SavedItemKey): Promise<ReopenedPost> {
+    const postId = sourcePostId(item.postId);
+    if (postId === null) throw new Error(text.reopenIdInvalid);
+    const generation = nextSavedPostRequest();
+    requestGeneration = generation;
+    try {
+      return await invoke<ReopenedPost>('reopen_saved_post', { key: { site: item.site, postId }, mode, connection, generation });
+    } finally {
+      if (requestGeneration === generation) requestGeneration = 0;
+    }
+  }
+
   async function open() {
     if (busy) return;
     const current = ++revision, origin = document.activeElement;
     busy = true; error = '';
     void revealRequest(origin, current, true);
     try {
-      const postId = sourcePostId(selected.postId);
-      if (postId === null) throw new Error(text.reopenIdInvalid);
-      requestGeneration = nextSavedPostRequest();
-      const loaded = await invoke<ReopenedPost>('reopen_saved_post', { key: { site: selected.site, postId }, mode, connection, generation:requestGeneration });
-      if (current === revision) result = loaded;
-      else void invoke('release_saved_post', {token:loaded.post.previewToken}).catch(() => {});
+      const loaded = await fetchSavedItem(selected);
+      if (!disposed && current === revision) {
+        connectionByToken.set(loaded.post.previewToken, { connection: loaded.connection, fallbackReason: loaded.fallbackReason });
+        loadedPosts = [loaded.post];
+        currentViewerIndex = 0;
+        activeConnection = loaded.connection;
+        activeFallback = loaded.fallbackReason;
+      } else {
+        void invoke('release_saved_post', { token: loaded.post.previewToken }).catch(() => {});
+      }
     } catch (cause) {
-      if (current === revision) error = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : text.reopenFailed;
-    } finally { if (current === revision) { busy = false; if (error) await revealRequest(origin, current); } }
+      if (!disposed && current === revision) {
+        error = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : text.reopenFailed;
+      }
+    } finally {
+      if (!disposed && current === revision) {
+        busy = false;
+        if (error) await revealRequest(origin, current);
+      }
+    }
   }
+
+  async function stepBoundary(delta: number): Promise<Post | null> {
+    const targetListIndex = delta < 0 ? rangeStart - 1 : rangeEnd + 1;
+    if (targetListIndex < 0 || targetListIndex >= list.length) return null;
+    const current = revision;
+    const item = list[targetListIndex];
+    const loaded = await fetchSavedItem(item);
+    if (disposed || current !== revision) {
+      void invoke('release_saved_post', { token: loaded.post.previewToken }).catch(() => {});
+      return null;
+    }
+    const existing = loadedPosts.find(post => post.site === loaded.post.site && post.postId === loaded.post.postId);
+    if (existing) {
+      void invoke('release_saved_post', { token: loaded.post.previewToken }).catch(() => {});
+      if (delta < 0) rangeStart = targetListIndex;
+      else rangeEnd = targetListIndex;
+      return existing;
+    }
+    connectionByToken.set(loaded.post.previewToken, { connection: loaded.connection, fallbackReason: loaded.fallbackReason });
+    if (delta < 0) {
+      loadedPosts = [loaded.post, ...loadedPosts];
+      rangeStart = targetListIndex;
+    } else {
+      loadedPosts = [...loadedPosts, loaded.post];
+      rangeEnd = targetListIndex;
+    }
+    return loaded.post;
+  }
+
+  function indexChanged(nextIndex: number) {
+    currentViewerIndex = nextIndex;
+    const current = loadedPosts[nextIndex];
+    if (!current) return;
+    const meta = connectionByToken.get(current.previewToken);
+    if (meta) {
+      activeConnection = meta.connection;
+      activeFallback = meta.fallbackReason;
+    }
+  }
+
+  function closeViewer() {
+    const current = loadedPosts[currentViewerIndex];
+    const lastKey = current
+      ? (list.find(item => item.site === current.site && String(item.postId) === String(current.postId))
+        ?? { site: current.site, postId: current.postId })
+      : selected;
+    onclose(true, lastKey);
+  }
+
   onMount(() => { void open(); });
   onDestroy(() => {
+    disposed = true;
     ++revision;
-    if (result) void invoke('release_saved_post', {token:result.post.previewToken}).catch(() => {});
-    else if (requestGeneration) void invoke('cancel_saved_post', {generation:requestGeneration}).catch(() => {});
+    if (requestGeneration) void invoke('cancel_saved_post', { generation: requestGeneration }).catch(() => {});
+    for (const post of loadedPosts) {
+      void invoke('release_saved_post', { token: post.previewToken }).catch(() => {});
+    }
   });
 </script>
 
-{#if result}<ImageViewer {onuploader} posts={[result.post]} initialIndex={0} canSearch={siteCapability(result.post.site).query.maxTags > 0} connection={result.connection} fallbackReason={result.fallbackReason} {onaccountchange} onsearch={(tag) => onsearch(selected.site, tag)} onclose={() => onclose(true)} />
-{:else}<section bind:this={requestPanel} class="favorite-batch-review" aria-label={text.reopenPost} data-saved-post-request>
-  <p>{selected.site} #{selected.postId}</p>
-  {#if busy}<p role="status"><StatusTone label={text.reopeningPost} /></p>{/if}
-  {#if error}<p role="alert" tabindex="-1" class="error" data-status="saved-post-error">{error}</p><button data-action="retry-reopen" disabled={busy} onclick={open}>{text.retryReopen}</button>{/if}
-  <button data-action="cancel-reopen" onclick={() => onclose(false)}>{text.cancel}</button>
-</section>{/if}
+{#if loadedPosts.length}
+  <ImageViewer {onuploader} posts={loadedPosts} initialIndex={0} {positionText}
+    canSearch={siteCapability(loadedPosts[currentViewerIndex]?.site ?? selected.site).query.maxTags > 0}
+    connection={activeConnection} fallbackReason={activeFallback}
+    {onaccountchange} {ondownloadqueued}
+    onindexchange={indexChanged}
+    onboundary={list.length > 1 ? stepBoundary : undefined}
+    hasPreviousPage={rangeStart > 0}
+    hasNextPage={rangeEnd < list.length - 1}
+    onsearch={(tag) => onsearch(loadedPosts[currentViewerIndex]?.site ?? selected.site, tag)}
+    onclose={closeViewer} />
+{:else}
+  <section bind:this={requestPanel} class="favorite-batch-review" aria-label={text.reopenPost} data-saved-post-request>
+    <p>{selected.site} #{selected.postId}</p>
+    {#if busy}<p role="status"><StatusTone label={text.reopeningPost} /></p>{/if}
+    {#if error}<p role="alert" tabindex="-1" class="error" data-status="saved-post-error">{error}</p><button data-action="retry-reopen" disabled={busy} onclick={open}>{text.retryReopen}</button>{/if}
+    <button data-action="cancel-reopen" onclick={() => onclose(false)}>{text.cancel}</button>
+  </section>
+{/if}

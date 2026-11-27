@@ -58,9 +58,16 @@
     }
     position();
   }
-  export function focusInput() {
+  export function focusInput(select = false) {
     if (!input || disabled) return;
-    composing = false; input.focus(); position(); focused = false; controller.clear();
+    composing = false; input.focus();
+    if (select && value.length > 0) input.select();
+    position(); focused = false; controller.clear();
+  }
+  function clearInput() {
+    if (disabled) return;
+    composing = false; value = ''; active = -1; controller.clear();
+    input?.focus(); focused = true; caret = 0;
   }
   async function choose(index: number) {
     if (composing || !target || !completion.items[index]) return;
@@ -100,12 +107,15 @@
 
 <div class="tag-search">
   <form use:guardFormComposition class="search-placeholder" onsubmit={(event) => { event.preventDefault(); focused = false; controller.clear(); onsearch(event); }}>
-    <input bind:this={input} data-setting="search" name="tags" autocomplete="off" spellcheck="false" aria-label={text.search} title={value || text.searchPlaceholder} bind:value placeholder={text.searchPlaceholder} maxlength="1024" {disabled}
+    <input bind:this={input} data-setting="search" name="tags" autocomplete="off" spellcheck="false" aria-label={text.search} aria-keyshortcuts="/ Control+k" title={value || text.searchPlaceholderHint} bind:value placeholder={text.searchPlaceholder} maxlength="1024" {disabled}
       role="combobox" aria-autocomplete="list" aria-expanded={popupOpen} aria-controls={popupOpen ? 'tag-options' : undefined} aria-activedescendant={active >= 0 ? `tag-option-${active}` : undefined}
       onfocus={() => { focused = true; position(); }} onblur={() => { composing = false; focused = false; controller.clear(); }}
       oncompositionstart={() => { composing = true; controller.clear(); }}
       oncompositionend={() => { composing = false; position(); focused = document.activeElement === input; }}
       oninput={() => { focused = true; position(); }} onclick={() => { focused = true; position(); }} onkeyup={keyup} onkeydown={keydown} />
+    {#if value.length > 0 && !disabled}
+      <button type="button" class="search-clear" data-action="clear-search-input" aria-label={text.clearSearchInput} title={text.clearSearchInput} onclick={clearInput}><Icon name="close" size={14} /></button>
+    {/if}
     <button type="submit" aria-label={text.search} {disabled}><Icon name="search" /></button>
   </form>
   {#if popupOpen}

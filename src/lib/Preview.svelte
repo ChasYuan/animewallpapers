@@ -84,3 +84,7 @@
 {#if failure}<span class="failure" data-preview-error={failure}><StatusTone kind="warning" label={failureText} /></span>
 {:else}<img bind:this={image} {alt} data-priority={priority} data-decoded={decoded} data-quality={viewerVariant ?? (sample ? 'sample' : 'preview')}
   decoding="async" style:opacity={decoded ? 1 : 0} />{/if}
+
+<style>
+  img { transition: opacity var(--motion-fast) var(--ease-out); }
+</style>

@@ -104,18 +104,9 @@ export interface AccountReadStatus {
   sessionGeneration: number | null; pending: boolean;
   progress: { scanId: number; state: 'scanning' | 'paused' | 'complete' | 'limited'; coverage: 'filtered' | 'unfiltered'; nextPage: number; seen: number } | null;
 }
-export interface AccountMirrorEntry { postId: number; myVote: number | null; favorite: boolean | null; needsVerification: boolean; seenInCurrentScan: boolean; post: ViewedPost | null }
-export interface AccountMirrorPage { sessionGeneration: number; page: { items: AccountMirrorEntry[]; nextBefore: number | null } }
 export interface AccountVerification {
   sessionGeneration: number; postId: number;
   observation: { outcome: 'highestScoreConfirmed' | 'lowerScoreObserved' | 'noVoteEvidence' | 'postUnavailable' | 'unvotedConfirmed'; score: number | null };
-}
-export interface AccountPagination {
-  sessionGeneration: number;
-  report: {
-    queryKind: 'score3'; pageSizes: number[]; sampledPosts: number; scoresObserved: number[]; unmappedPosts: number;
-    reachedShortPage: boolean; firstPageRechecked: boolean;
-  };
 }
 export interface AccountUnvoted {
   sessionGeneration: number; postId: number;

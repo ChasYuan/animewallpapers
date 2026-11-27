@@ -11,7 +11,7 @@
   import { nextSavedPostRequest } from './saved-post-request';
   import { revealPanelPage } from './panel-page';
   import { activityFor, activityDescription, downloadPhaseLabel, formatDownloadBytes, canOpenDownload, canRetryDownload, retryVerification, validDownloadPage, downloadError, downloadStatus, recoverySummary, downloadFailureHint, validDownloadHistoryReview, downloadHistoryError, downloadTaskBefore, downloadFileName, sameDownloadTaskId } from './download-state';
-  let { onclose, mode, connection, initialTask = null }: { onclose: () => void; mode: Mode; connection: ConnectionPreference; initialTask?: DownloadTask | null } = $props();
+  let { onclose, mode, connection, initialTask = null, onactivitychange }: { onclose: () => void; mode: Mode; connection: ConnectionPreference; initialTask?: DownloadTask | null; onactivitychange?: (active: boolean) => void } = $props();
   const target = untrack(() => initialTask);
   let initialLanding = target !== null;
   let dialog: HTMLDialogElement;
@@ -275,11 +275,16 @@
       }
     }
   }
+  $effect(() => {
+    if (listReady) onactivitychange?.(activity.length > 0 || items.some(item => item.state === 'transferring'));
+  });
   onMount(() => {
     dialog.showModal(); void load();
     const current = ++directoryRevision;
     void readDirectory(current);
-    const timer = setInterval(() => { void load(); }, 1000);
+    const timer = setInterval(() => {
+      if (activity.length > 0 || recovery?.running === true || !activityKnown || items.some(item => item.state === 'transferring')) void load();
+    }, 1000);
     return () => { closed = true; ++revision; ++directoryRevision; clearInterval(timer); if (lookupPending && lookupGeneration) void invoke('cancel_saved_post', {generation:lookupGeneration}).catch(() => {}); if (historyReview?.reviewId != null) void invoke('cancel_download_history_review', { reviewId: historyReview.reviewId }).catch(() => {}); };
   });
 </script>

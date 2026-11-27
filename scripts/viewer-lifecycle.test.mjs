@@ -15,13 +15,15 @@ const end=compiled.indexOf('\n\tvar fragment =',start);
 assert.ok(start>=0 && end>start);
 const initialize=new Function('$','$$props','scope',`with(scope) {${compiled.slice(start,end)}
   $.pop();
-  return {showIndex,requestImage,previewReady,requestClose,finishPrefetch,move,recordView,
+  return {showIndex,requestImage,previewReady,requestClose,finishPrefetch,move,recordView,zoom,preserveZoom,
     bindElements(panel,stage){dialog=panel;surface=stage},
+    setViewport(size){$.set(viewport,size)},
     get historyWrites(){return historyWrites},get viewError(){return $.get(viewError)},
     get previousViewError(){return $.get(previousViewError)},
     get prefetch(){return $.get(nextPrefetch)},
     get variant(){return $.get(requestedVariant)},get ready(){return $.get(highReady)},
     get token(){return $.get(post).previewToken},get size(){return $.get(imageSize)},
+    get view(){return $.get(view)},
     get positionLabel(){return $.get(positionLabel)},
     complete(size){ if(size) $.set(imageSize,size); $.set(highReady,true); },
     fail(){ $.set(requestedVariant,null); $.set(highReady,false); $.set(highError,'failed'); },
@@ -31,7 +33,7 @@ const image={kind:'sample',format:'jpeg',width:1600,height:900,sizeBytes:1000,do
 const post=id=>({site:'yandere',postId:id,previewToken:`token-${id}`,imageVariants:[image],tags:[],tagTypes:{}});
 function fixture(connection='api', initial={}, invokeOverride) {
   const source=runtime.state({posts:[post(1),post(2)],initialIndex:0,connection,...initial});
-  const props={get posts(){return runtime.get(source).posts},get pageWindow(){return runtime.get(source).pageWindow},get initialIndex(){return runtime.get(source).initialIndex},get connection(){return runtime.get(source).connection},get onprefetchpage(){return runtime.get(source).onprefetchpage}};
+  const props={get posts(){return runtime.get(source).posts},get pageWindow(){return runtime.get(source).pageWindow},get positionText(){return runtime.get(source).positionText},get initialIndex(){return runtime.get(source).initialIndex},get connection(){return runtime.get(source).connection},get onprefetchpage(){return runtime.get(source).onprefetchpage}};
   const calls=[];
   let mounted;
   const scope={...viewer,untrack:runtime.untrack,onMount:callback=>{mounted=callback},supportsDesktopAction:()=>true,text,
@@ -40,9 +42,9 @@ function fixture(connection='api', initial={}, invokeOverride) {
   const destroy=runtime.effect_root(()=>{api=initialize(runtime,props,scope);});
   runtime.flush();
   return {api,calls,destroy,update(change){runtime.set(source,{...runtime.get(source),...change});runtime.flush();},
-    mount(panel){
+    mount(panel, stage = new EventTarget()){
       scope.ResizeObserver=class {observe(){} disconnect(){}};
-      api.bindElements(panel,new EventTarget());
+      api.bindElements(panel, stage);
       return mounted();
     }};
 }
@@ -184,5 +186,64 @@ test('当前高清完成后才预取，最多前三张且重用已预取项，�
     h.api.finishPrefetch('token-4');
     h.api.finishPrefetch('token-5');
     assert.equal(h.api.prefetch, null);
+  } finally { h.destroy(); }
+});
+
+test('positionText 优先覆盖详情计数；切换清晰度保留缩放，切图重置缩放，双击切换 100%/200%', () => {
+  const h = fixture('api', { positionText: '3 / 24' });
+  const stage = Object.assign(new EventTarget(), {
+    clientWidth: 1000,
+    clientHeight: 800,
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 800 }),
+    hasPointerCapture: () => false,
+    releasePointerCapture: () => {},
+  });
+  const panel = {
+    parentElement: { closest: () => null },
+    show: () => {},
+    showModal: () => {},
+    querySelector: () => ({ focus: () => {} }),
+  };
+  try {
+    assert.equal(h.api.positionLabel, '3 / 24');
+    h.update({ positionText: undefined });
+    assert.equal(h.api.positionLabel, '1 / 2');
+
+    const unmount = h.mount(panel, stage);
+    try {
+      h.api.setViewport({ width: 1000, height: 800 });
+      h.api.complete({ width: 1600, height: 900 });
+      runtime.flush();
+      assert.equal(h.api.view.zoom, 1);
+
+      // 非左键双击不触发缩放；左键双击放大至 200%，切换原图后应保持缩放比例不回弹。
+      stage.dispatchEvent(Object.assign(new Event('dblclick'), { button: 2, clientX: 500, clientY: 400 }));
+      runtime.flush();
+      assert.equal(h.api.view.zoom, 1);
+
+      stage.dispatchEvent(Object.assign(new Event('dblclick'), { button: 0, clientX: 500, clientY: 400 }));
+      runtime.flush();
+      assert.equal(h.api.view.zoom, 2);
+
+      h.api.requestImage('original');
+      h.api.preserveZoom({ width: 3200, height: 1800 });
+      runtime.flush();
+      assert.equal(h.api.view.zoom, 2);
+
+      // 再次左键双击还原适应窗口。
+      stage.dispatchEvent(Object.assign(new Event('dblclick'), { button: 0, clientX: 500, clientY: 400 }));
+      runtime.flush();
+      assert.equal(h.api.view.zoom, 1);
+
+      // 放大状态下切换到另一张图，应重置为 100%。
+      h.api.zoom(2);
+      runtime.flush();
+      assert.equal(h.api.view.zoom, 2);
+      h.api.showIndex(1);
+      runtime.flush();
+      assert.equal(h.api.view.zoom, 1);
+    } finally {
+      unmount();
+    }
   } finally { h.destroy(); }
 });
