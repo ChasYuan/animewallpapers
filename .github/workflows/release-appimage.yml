@@ -125,20 +125,46 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="v${RELEASE_VERSION}"
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "$tag already exists; refusing to overwrite it." >&2
-            exit 1
-          fi
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
             echo "$tag tag already exists; refusing to change it." >&2
             exit 1
           fi
           test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > .tools/runtime/existing-releases.json
+          stale_draft_ids="$(python3 - <<'PY'
+          import json, os
+          tag = f"v{os.environ['RELEASE_VERSION']}"
+          releases = json.load(open('.tools/runtime/existing-releases.json'))
+          published = [r for r in releases if r.get('tag_name') == tag and not r.get('draft')]
+          if published:
+              raise SystemExit(f'{tag} published release already exists; refusing to overwrite it.')
+          for r in releases:
+              if r.get('tag_name') == tag and r.get('draft') is True:
+                  print(r['id'])
+          PY
+          )"
+          for stale_id in $stale_draft_ids; do
+            echo "Removing stale unpublished draft release id=$stale_id for $tag"
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$stale_id"
+          done
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
             --title "animewallpapers ${RELEASE_VERSION}" \
             --notes-file "docs/releases/appimage-${RELEASE_VERSION}.md"
           gh release upload "$tag" "releases/${RELEASE_VERSION}/"* --repo "$GITHUB_REPOSITORY"
-          release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq --arg tag "$tag" '.[] | select(.tag_name==$tag and .draft==true) | .id')"
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" > .tools/runtime/releases-after-upload.json
+          release_id="$(python3 - <<'PY'
+          import json, os
+          tag = f"v{os.environ['RELEASE_VERSION']}"
+          sha = os.environ['GITHUB_SHA']
+          releases = json.load(open('.tools/runtime/releases-after-upload.json'))
+          matches = [
+              r['id'] for r in releases
+              if r.get('tag_name') == tag and r.get('draft') is True and r.get('target_commitish') == sha
+          ]
+          assert len(matches) == 1, f'expected 1 draft release for {tag} at {sha}, got {matches}'
+          print(matches[0])
+          PY
+          )"
           [[ "$release_id" =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" > .tools/runtime/uploaded-release.json
           python3 - <<'PY'
