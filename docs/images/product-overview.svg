@@ -1,45 +1,241 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="660" viewBox="0 0 1440 660" role="img" aria-labelledby="title desc">
-  <title id="title">animewallpapers 产品概览</title>
-  <desc id="desc">浅蓝色产品插画。Yande.re 与 Konachan 双站浏览，提供标签发现、高清查看与本地图库。本图为功能示意，非应用截图。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="560" viewBox="0 0 1280 560" role="img" aria-labelledby="title desc">
+  <title id="title">animewallpapers 浅色雾蓝新拟物界面概览</title>
+  <desc id="desc">雾蓝新拟物风格桌面应用功能示意：顶部双站切换、标签搜索与筛选栏，左侧紧凑图片网格，右侧详情预览、标签着色、星级评分与多画质下载入口。本图为产品示意，非实机截图。</desc>
   <defs>
-    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#edf9ff"/><stop offset="1" stop-color="#dfeafc"/></linearGradient>
-    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#83bfe6"/><stop offset="1" stop-color="#dceff9"/></linearGradient>
-    <clipPath id="gallery"><rect x="740" y="112" width="580" height="384" rx="24"/></clipPath>
+    <linearGradient id="canvas" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#edf5fc"/>
+      <stop offset="55%" stop-color="#e4eff9"/>
+      <stop offset="100%" stop-color="#dbe8f6"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4e8cc4"/>
+      <stop offset="100%" stop-color="#356ca0"/>
+    </linearGradient>
+    <linearGradient id="art1" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#7db9e8"/>
+      <stop offset="60%" stop-color="#b6dcf6"/>
+      <stop offset="100%" stop-color="#e5f2fb"/>
+    </linearGradient>
+    <linearGradient id="art2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8eaee0"/>
+      <stop offset="100%" stop-color="#d8ccf2"/>
+    </linearGradient>
+    <linearGradient id="art3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6ca3cf"/>
+      <stop offset="100%" stop-color="#a8d1e7"/>
+    </linearGradient>
+    <linearGradient id="art4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#76b8c9"/>
+      <stop offset="100%" stop-color="#d2ecf2"/>
+    </linearGradient>
+    <linearGradient id="heroArt" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#5d9bd1"/>
+      <stop offset="55%" stop-color="#9ccae9"/>
+      <stop offset="100%" stop-color="#e4f1fb"/>
+    </linearGradient>
+    <filter id="neuOut" x="-12%" y="-12%" width="128%" height="128%">
+      <feDropShadow dx="6" dy="6" stdDeviation="8" flood-color="#adc4dc" flood-opacity="0.58"/>
+      <feDropShadow dx="-5" dy="-5" stdDeviation="7" flood-color="#ffffff" flood-opacity="0.92"/>
+    </filter>
+    <filter id="neuSoft" x="-10%" y="-10%" width="124%" height="124%">
+      <feDropShadow dx="4" dy="4" stdDeviation="5" flood-color="#b4cae0" flood-opacity="0.48"/>
+      <feDropShadow dx="-3" dy="-3" stdDeviation="4" flood-color="#ffffff" flood-opacity="0.88"/>
+    </filter>
+    <clipPath id="c1"><rect x="44" y="128" width="174" height="178" rx="14"/></clipPath>
+    <clipPath id="c2"><rect x="234" y="128" width="174" height="178" rx="14"/></clipPath>
+    <clipPath id="c3"><rect x="424" y="128" width="174" height="178" rx="14"/></clipPath>
+    <clipPath id="c4"><rect x="44" y="344" width="174" height="142" rx="14"/></clipPath>
+    <clipPath id="c5"><rect x="234" y="344" width="174" height="142" rx="14"/></clipPath>
+    <clipPath id="c6"><rect x="424" y="344" width="174" height="142" rx="14"/></clipPath>
+    <clipPath id="cHero"><rect x="646" y="126" width="352" height="232" rx="16"/></clipPath>
   </defs>
-  <g font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif">
-    <rect width="1440" height="660" rx="28" fill="url(#bg)"/>
-    <circle cx="1330" cy="65" r="240" fill="#fff" opacity=".27"/>
-    <circle cx="720" cy="640" r="230" fill="#fff" opacity=".24"/>
-    <rect x="72" y="66" width="246" height="38" rx="19" fill="#fff"/>
-    <text x="195" y="92" font-size="17" font-weight="600" text-anchor="middle" fill="#416887">LINUX · DESKTOP · 1.0.6</text>
-    <text x="72" y="171" font-size="46" font-weight="700" fill="#203e5b">animewallpapers</text>
-    <text x="72" y="252" font-size="48" font-weight="700" fill="#203e5b">发现喜欢的画面</text>
-    <text x="72" y="320" font-size="48" font-weight="700" fill="#203e5b">留在自己的图库</text>
-    <text x="75" y="374" font-size="21" fill="#526f8a">搜索、细看、收藏、下载，一路顺手。</text>
-    <rect x="74" y="417" width="138" height="44" rx="22" fill="#fff"/>
-    <text x="143" y="446" text-anchor="middle" font-size="19" font-weight="600" fill="#467696">Yande.re</text>
-    <rect x="225" y="417" width="150" height="44" rx="22" fill="#fff"/>
-    <text x="300" y="446" text-anchor="middle" font-size="19" font-weight="600" fill="#467696">Konachan</text>
-    <rect x="722" y="94" width="616" height="420" rx="36" fill="#fff" opacity=".8"/>
-    <g clip-path="url(#gallery)">
-      <rect x="740" y="112" width="580" height="384" fill="url(#sky)"/>
-      <circle cx="1192" cy="200" r="44" fill="#fff5d9"/>
-      <path d="M740 339 868 216 1020 372 1135 270 1320 408V496H740Z" fill="#8cb4ce"/>
-      <path d="m804 319 64-103 86 88-85-34Z" fill="#f0f7fb"/>
-      <path d="M740 401 902 329 1093 420 1320 345V496H740Z" fill="#6097b1"/>
-      <path d="M740 462Q950 389 1090 449T1320 432V496H740Z" fill="#3e788e"/>
-      <path d="M1010 403Q983 443 1120 496H1210Q1016 440 1052 410Z" fill="#cbe4f1"/>
-      <rect x="762" y="134" width="145" height="33" rx="16" fill="#fff" opacity=".9"/>
-      <text x="834" y="157" text-anchor="middle" font-size="15" fill="#3e617e">发现 · DISCOVER</text>
+
+  <g font-family="system-ui, -apple-system, 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <!-- 外层画布 -->
+    <rect width="1280" height="560" rx="28" fill="url(#canvas)"/>
+    <rect x="1.5" y="1.5" width="1277" height="557" rx="26.5" fill="none" stroke="#ffffff" stroke-opacity="0.7" stroke-width="2"/>
+
+    <!-- 顶部栏 -->
+    <g filter="url(#neuOut)">
+      <rect x="32" y="28" width="1216" height="66" rx="20" fill="#ebf3fb"/>
     </g>
-    <rect x="1162" y="443" width="206" height="72" rx="20" fill="#fff"/>
-    <path d="m1182 474 8 8 15-16" stroke="#6b9eae" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="1220" y="486" font-size="20" font-weight="600" fill="#385d78">喜欢，就收藏</text>
-    <path d="M72 539H1368" stroke="#c4d9eb"/>
-    <g fill="#335674" font-size="22" font-weight="600">
-      <text x="73" y="596">01　双站浏览</text><text x="402" y="596">02　标签发现</text>
-      <text x="731" y="596">03　高清查看</text><text x="1060" y="596">04　本地图库</text>
+    <rect x="33" y="29" width="1214" height="64" rx="19" fill="none" stroke="#ffffff" stroke-opacity="0.72"/>
+
+    <!-- 双站切换凹槽 -->
+    <rect x="48" y="42" width="212" height="38" rx="13" fill="#dce8f5" stroke="#c8daec"/>
+    <rect x="53" y="46" width="99" height="30" rx="10" fill="url(#accent)"/>
+    <text x="102.5" y="66" text-anchor="middle" font-size="13.5" font-weight="600" fill="#ffffff">Yande.re</text>
+    <text x="206" y="66" text-anchor="middle" font-size="13.5" font-weight="600" fill="#466582">Konachan</text>
+
+    <!-- 搜索凹槽 -->
+    <rect x="278" y="42" width="446" height="38" rx="13" fill="#e1ecf7" stroke="#c9dbed"/>
+    <circle cx="300" cy="60" r="6" fill="none" stroke="#4a7aa6" stroke-width="2"/>
+    <path d="M304.5 64.5 L309 69" stroke="#4a7aa6" stroke-width="2" stroke-linecap="round"/>
+    <text x="320" y="66" font-size="13.5" fill="#2b4a68">landscape  sky  score:&gt;40  -monochrome</text>
+    <rect x="668" y="48" width="46" height="26" rx="9" fill="#eef5fc" stroke="#d2e2f2"/>
+    <text x="691" y="65" text-anchor="middle" font-size="11.5" font-weight="600" fill="#4c6f90">/</text>
+
+    <!-- 右侧工具按钮组 -->
+    <g filter="url(#neuSoft)">
+      <rect x="742" y="42" width="84" height="38" rx="12" fill="#eef5fc"/>
+      <rect x="838" y="42" width="88" height="38" rx="12" fill="#eef5fc"/>
+      <rect x="938" y="42" width="96" height="38" rx="12" fill="#eef5fc"/>
+      <rect x="1046" y="42" width="92" height="38" rx="12" fill="#eef5fc"/>
+      <rect x="1150" y="42" width="82" height="38" rx="12" fill="#eef5fc"/>
     </g>
-    <text x="1367" y="637" text-anchor="end" font-size="13" fill="#59768e">原创功能插画 · 非应用截图</text>
+    <text x="784" y="66" text-anchor="middle" font-size="13" font-weight="600" fill="#355574">发现</text>
+    <text x="882" y="66" text-anchor="middle" font-size="13" font-weight="600" fill="#355574">筛选</text>
+    <text x="986" y="66" text-anchor="middle" font-size="13" font-weight="600" fill="#355574">我的图库</text>
+    <circle cx="1062" cy="61" r="4.5" fill="#3f9b72"/>
+    <text x="1098" y="66" text-anchor="middle" font-size="13" font-weight="600" fill="#355574">账号</text>
+    <text x="1191" y="66" text-anchor="middle" font-size="13" font-weight="600" fill="#355574">下载</text>
+
+    <!-- 左侧虚拟网格区域 -->
+    <g filter="url(#neuOut)">
+      <rect x="32" y="112" width="582" height="416" rx="22" fill="#ebf3fb"/>
+    </g>
+    <rect x="33" y="113" width="580" height="414" rx="21" fill="none" stroke="#ffffff" stroke-opacity="0.72"/>
+
+    <!-- 第一排卡片 -->
+    <g clip-path="url(#c1)">
+      <rect x="44" y="128" width="174" height="178" fill="url(#art1)"/>
+      <circle cx="174" cy="170" r="22" fill="#fff6da" opacity="0.92"/>
+      <path d="M44 252 L106 196 L158 242 L192 214 L218 238 V306 H44 Z" fill="#6396be"/>
+      <path d="M44 274 Q122 238 218 270 V306 H44 Z" fill="#3d6f96"/>
+    </g>
+    <rect x="44" y="128" width="174" height="178" rx="14" fill="none" stroke="#4682b8" stroke-width="2.5"/>
+    <text x="48" y="324" font-size="11.5" font-weight="600" fill="#466582">3840×2160</text>
+    <text x="176" y="324" text-anchor="end" font-size="11.5" font-weight="600" fill="#466582">★ 86</text>
+    <rect x="184" y="311" width="34" height="17" rx="5" fill="#d8ecdf"/>
+    <text x="201" y="323.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2c714c">安全</text>
+
+    <g clip-path="url(#c2)">
+      <rect x="234" y="128" width="174" height="178" fill="url(#art2)"/>
+      <circle cx="290" cy="186" r="34" fill="#ffffff" opacity="0.32"/>
+      <path d="M234 260 Q314 214 408 258 V306 H234 Z" fill="#6d7fb2"/>
+      <path d="M234 282 Q330 250 408 286 V306 H234 Z" fill="#4c5c8c"/>
+    </g>
+    <text x="238" y="324" font-size="11.5" font-weight="600" fill="#466582">2560×1440</text>
+    <text x="366" y="324" text-anchor="end" font-size="11.5" font-weight="600" fill="#466582">★ 64</text>
+    <rect x="374" y="311" width="34" height="17" rx="5" fill="#d8ecdf"/>
+    <text x="391" y="323.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2c714c">安全</text>
+
+    <g clip-path="url(#c3)">
+      <rect x="424" y="128" width="174" height="178" fill="url(#art3)"/>
+      <circle cx="548" cy="176" r="20" fill="#eef7ff" opacity="0.85"/>
+      <path d="M424 246 L486 206 L546 254 L598 220 V306 H424 Z" fill="#4f83ad"/>
+      <path d="M424 278 Q514 244 598 274 V306 H424 Z" fill="#325d82"/>
+    </g>
+    <text x="428" y="324" font-size="11.5" font-weight="600" fill="#466582">4096×2304</text>
+    <text x="556" y="324" text-anchor="end" font-size="11.5" font-weight="600" fill="#466582">★ 112</text>
+    <rect x="564" y="311" width="34" height="17" rx="5" fill="#f3e6cb"/>
+    <text x="581" y="323.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#8b621c">存疑</text>
+
+    <!-- 第二排卡片 -->
+    <g clip-path="url(#c4)">
+      <rect x="44" y="344" width="174" height="142" fill="url(#art4)"/>
+      <path d="M44 434 Q130 390 218 432 V486 H44 Z" fill="#5191a6"/>
+      <path d="M44 458 Q140 430 218 462 V486 H44 Z" fill="#356e82"/>
+    </g>
+    <text x="48" y="505" font-size="11.5" font-weight="600" fill="#466582">2880×1800</text>
+    <text x="176" y="505" text-anchor="end" font-size="11.5" font-weight="600" fill="#466582">★ 51</text>
+    <rect x="184" y="492" width="34" height="17" rx="5" fill="#d8ecdf"/>
+    <text x="201" y="504.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2c714c">安全</text>
+
+    <g clip-path="url(#c5)">
+      <rect x="234" y="344" width="174" height="142" fill="url(#art1)"/>
+      <path d="M234 430 L300 388 L362 436 L408 408 V486 H234 Z" fill="#598db7"/>
+    </g>
+    <text x="238" y="505" font-size="11.5" font-weight="600" fill="#466582">3200×1800</text>
+    <text x="366" y="505" text-anchor="end" font-size="11.5" font-weight="600" fill="#466582">★ 73</text>
+    <rect x="374" y="492" width="34" height="17" rx="5" fill="#d8ecdf"/>
+    <text x="391" y="504.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2c714c">安全</text>
+
+    <g clip-path="url(#c6)">
+      <rect x="424" y="344" width="174" height="142" fill="url(#art2)"/>
+      <path d="M424 438 Q514 396 598 440 V486 H424 Z" fill="#667bb0"/>
+    </g>
+    <text x="428" y="505" font-size="11.5" font-weight="600" fill="#466582">3840×2160</text>
+    <text x="556" y="505" text-anchor="end" font-size="11.5" font-weight="600" fill="#466582">★ 94</text>
+    <rect x="564" y="492" width="34" height="17" rx="5" fill="#d8ecdf"/>
+    <text x="581" y="504.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2c714c">安全</text>
+
+    <!-- 右侧详情看图与信息面板 -->
+    <g filter="url(#neuOut)">
+      <rect x="632" y="112" width="616" height="416" rx="22" fill="#ebf3fb"/>
+    </g>
+    <rect x="633" y="113" width="614" height="414" rx="21" fill="none" stroke="#ffffff" stroke-opacity="0.72"/>
+
+    <!-- 高清看图区 -->
+    <g clip-path="url(#cHero)">
+      <rect x="646" y="126" width="352" height="232" fill="url(#heroArt)"/>
+      <circle cx="916" cy="182" r="30" fill="#fff7dd" opacity="0.95"/>
+      <path d="M646 276 L734 198 L826 274 L896 220 L998 292 V358 H646 Z" fill="#5e92bc"/>
+      <path d="M694 260 L734 198 L786 244 L735 224 Z" fill="#e9f4fc" opacity="0.88"/>
+      <path d="M646 312 Q782 268 892 310 T998 300 V358 H646 Z" fill="#376891"/>
+      <rect x="660" y="140" width="94" height="26" rx="13" fill="#ffffff" fill-opacity="0.86"/>
+      <text x="707" y="157.5" text-anchor="middle" font-size="12" font-weight="700" fill="#2c5377">高清 · 100%</text>
+      <rect x="920" y="140" width="64" height="26" rx="13" fill="#ffffff" fill-opacity="0.86"/>
+      <text x="952" y="157.5" text-anchor="middle" font-size="12" font-weight="600" fill="#2c5377">1 / 24</text>
+    </g>
+
+    <!-- 底部标签着色区 -->
+    <rect x="646" y="372" width="352" height="140" rx="16" fill="#e1ecf7" stroke="#cde0f0"/>
+    <text x="662" y="396" font-size="12" font-weight="700" fill="#4c6b88">标签分类</text>
+    <rect x="662" y="408" width="96" height="26" rx="9" fill="#f7e3e0"/>
+    <text x="710" y="425.5" text-anchor="middle" font-size="12" font-weight="600" fill="#9a3e38">画师 · artist</text>
+    <rect x="768" y="408" width="98" height="26" rx="9" fill="#dfeee4"/>
+    <text x="817" y="425.5" text-anchor="middle" font-size="12" font-weight="600" fill="#2c6f4a">角色 · char</text>
+    <rect x="876" y="408" width="106" height="26" rx="9" fill="#eae2f6"/>
+    <text x="929" y="425.5" text-anchor="middle" font-size="12" font-weight="600" fill="#5e408f">作品 · series</text>
+    <rect x="662" y="444" width="84" height="26" rx="9" fill="#ddeaf8"/>
+    <text x="704" y="461.5" text-anchor="middle" font-size="12" font-weight="600" fill="#325d86">landscape</text>
+    <rect x="756" y="444" width="76" height="26" rx="9" fill="#ddeaf8"/>
+    <text x="794" y="461.5" text-anchor="middle" font-size="12" font-weight="600" fill="#325d86">blue_sky</text>
+    <rect x="842" y="444" width="86" height="26" rx="9" fill="#ddeaf8"/>
+    <text x="885" y="461.5" text-anchor="middle" font-size="12" font-weight="600" fill="#325d86">scenery</text>
+    <text x="662" y="497" font-size="11.5" fill="#5b7894">← / → 连续切图 · 双击 100% ↔ 200% · F 本地收藏</text>
+
+    <!-- 右侧元数据 / 评分 / 下载栏 -->
+    <g filter="url(#neuSoft)">
+      <rect x="1014" y="126" width="218" height="386" rx="18" fill="#eef5fc"/>
+    </g>
+    <text x="1030" y="156" font-size="15" font-weight="700" fill="#203d5a">#1184209</text>
+    <rect x="1182" y="141" width="36" height="20" rx="6" fill="#d8ecdf"/>
+    <text x="1200" y="155" text-anchor="middle" font-size="11" font-weight="700" fill="#2c714c">安全</text>
+    <text x="1030" y="179" font-size="12" fill="#587693">3840 × 2160 · 总分 86</text>
+
+    <!-- 本地收藏 + 源站评分 -->
+    <rect x="1030" y="196" width="186" height="36" rx="11" fill="url(#accent)"/>
+    <text x="1123" y="219" text-anchor="middle" font-size="13" font-weight="600" fill="#ffffff">♥ 已加入本地收藏</text>
+
+    <rect x="1030" y="244" width="186" height="58" rx="12" fill="#e1ecf7" stroke="#cde0f0"/>
+    <text x="1044" y="264" font-size="11.5" font-weight="600" fill="#4c6b88">源站个人评分</text>
+    <text x="1044" y="289" font-size="16" font-weight="700" fill="#d89226">★ ★ ★</text>
+    <text x="1204" y="287" text-anchor="end" font-size="11.5" font-weight="600" fill="#3a6b96">已同步</text>
+
+    <!-- 凹槽下载区 -->
+    <text x="1030" y="326" font-size="12" font-weight="700" fill="#4c6b88">按画质流式下载</text>
+    <rect x="1030" y="338" width="186" height="44" rx="11" fill="#e2edf8" stroke="#cde0f0"/>
+    <text x="1042" y="357" font-size="12" font-weight="700" fill="#264563">高清 Sample</text>
+    <text x="1042" y="373" font-size="11" fill="#5b7894">JPG · 1.4 MiB</text>
+    <rect x="1162" y="348" width="44" height="24" rx="8" fill="#f3f8fd" stroke="#c8daec"/>
+    <text x="1184" y="364" text-anchor="middle" font-size="11" font-weight="600" fill="#2e5984">下载</text>
+
+    <rect x="1030" y="392" width="186" height="44" rx="11" fill="#e2edf8" stroke="#cde0f0"/>
+    <text x="1042" y="411" font-size="12" font-weight="700" fill="#264563">原图 Original</text>
+    <text x="1042" y="427" font-size="11" fill="#5b7894">PNG · 18.6 MiB</text>
+    <rect x="1162" y="402" width="44" height="24" rx="8" fill="url(#accent)"/>
+    <text x="1184" y="418" text-anchor="middle" font-size="11" font-weight="600" fill="#ffffff">下载</text>
+
+    <!-- 进度条 -->
+    <rect x="1030" y="452" width="186" height="44" rx="11" fill="#e2edf8" stroke="#cde0f0"/>
+    <text x="1042" y="470" font-size="11" font-weight="600" fill="#3a6b96">流式校验写入中</text>
+    <text x="1206" y="470" text-anchor="end" font-size="11" font-weight="700" fill="#3a6b96">72%</text>
+    <rect x="1042" y="479" width="162" height="7" rx="3.5" fill="#cfe0f1"/>
+    <rect x="1042" y="479" width="116" height="7" rx="3.5" fill="url(#accent)"/>
+
+    <!-- 右下角注明 -->
+    <text x="1248" y="548" text-anchor="end" font-size="11.5" fill="#63809b">雾蓝新拟物产品界面示意 · 非实机截图</text>
   </g>
 </svg>
