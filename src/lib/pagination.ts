@@ -92,14 +92,14 @@ export class Pagination {
       || result.posts.some((post) => post.site !== request.site || !Number.isSafeInteger(post.postId) || post.postId <= 0)) {
       throw new Error('pagination_contract');
     }
-    const earlier = new Set<string>();
+    const earlierPages: Set<string>[] = [];
     for (const [page, keys] of this.pages) {
-      if (page < request.page) for (const key of keys) earlier.add(key);
+      if (page < request.page) earlierPages.push(keys);
     }
     const keys = new Set<string>();
     const posts = result.posts.filter((post) => {
       const key = `${post.site}:${post.postId}`;
-      const duplicate = keys.has(key) || earlier.has(key);
+      const duplicate = keys.has(key) || earlierPages.some((seen) => seen.has(key));
       keys.add(key);
       return !duplicate;
     });

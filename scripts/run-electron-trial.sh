@@ -16,7 +16,7 @@ case "$option" in
   python3 "$project_root/scripts/appimage/electron_runtime.py" \
     --archive "$project_root/.tools/runtime/electron-v43.8.6-linux-x64.zip" \
     --appdir "$project_root/.tools/runtime/desktop-encrypted-43.8.6" --encrypt-cookies --check
-  electron_binary="$project_root/.tools/runtime/desktop-encrypted-43.8.6/usr/lib/animewallpapers/konachan-electron/electron"
+  electron_binary="$project_root/.tools/runtime/desktop-encrypted-43.8.6/usr/lib/animewallpapers/konachan-electron/launch"
   ;;
 *)
   echo '用法：run-electron-trial.sh [--debug] [--encrypted-runtime] [--konachan-read-only|--konachan-api-write]' >&2

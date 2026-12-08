@@ -2,6 +2,7 @@ import type { PreviewPriority } from './contracts';
 
 interface Task {
   priority: PreviewPriority;
+  urgent: boolean;
   controller: AbortController;
   run: (signal: AbortSignal) => Promise<void>;
   publish: () => void;
@@ -48,9 +49,9 @@ export class PreviewQueue {
     };
   }
 
-  enqueue(priority: PreviewPriority, run: Task['run'], publish: Task['publish'], failed: Task['failed']): PreviewJob {
+  enqueue(priority: PreviewPriority, run: Task['run'], publish: Task['publish'], failed: Task['failed'], urgent = false): PreviewJob {
     if (this.tasks.size >= 256) throw new Error('预览任务队列已满');
-    const task: Task = { priority, run, publish, failed, controller: new AbortController() };
+    const task: Task = { priority, urgent, run, publish, failed, controller: new AbortController() };
     this.tasks.add(task);
     this.waiting.push(task);
     this.pump();
@@ -74,7 +75,9 @@ export class PreviewQueue {
   private pump() {
     while (this.running.size < 4) {
       const prefetching = [...this.running].filter((task) => task.priority === 'prefetch').length;
-      let index = this.waiting.findIndex((task) => task.priority === 'visible');
+      // 前台详情查看器优先于被遮挡在后的网格缩略图进入槽位。
+      let index = this.waiting.findIndex((task) => task.urgent && task.priority === 'visible');
+      if (index < 0) index = this.waiting.findIndex((task) => task.priority === 'visible');
       if (index < 0 && prefetching < 1 && this.waiting.length > 0) index = 0;
       if (index < 0) return;
       const [task] = this.waiting.splice(index, 1);
@@ -102,10 +105,11 @@ export class PreviewQueue {
     if (this.frame !== null || this.ready.length === 0) return;
     this.frame = this.requestFrame(() => {
       this.frame = null;
-      // 每帧分批显示，避免热缓存命中后同时提交整个窗口。
+      // 每帧分批显示，避免热缓存命中后同时提交整个窗口；前台详情项最先发布。
       for (let i = 0; i < 2 && this.ready.length > 0; i++) {
-        const visible = this.ready.findIndex((task) => task.priority === 'visible');
-        const [task] = this.ready.splice(visible >= 0 ? visible : 0, 1);
+        let next = this.ready.findIndex((task) => task.urgent && task.priority === 'visible');
+        if (next < 0) next = this.ready.findIndex((task) => task.priority === 'visible');
+        const [task] = this.ready.splice(next >= 0 ? next : 0, 1);
         this.tasks.delete(task);
         if (!task.controller.signal.aborted) task.publish();
       }

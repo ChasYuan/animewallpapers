@@ -52,6 +52,10 @@ impl Progress {
         state.phase = DownloadPhase::Reading;
         state.received = received as u64;
     }
+    pub fn attach_written(&self, counter: Arc<AtomicU64>) {
+        let mut state = self.state.lock().expect("下载进度锁");
+        state.written = Some(counter);
+    }
     pub fn body_received(&self, bytes: usize) {
         let mut state = self.state.lock().expect("下载进度锁");
         state.phase = DownloadPhase::Validating;

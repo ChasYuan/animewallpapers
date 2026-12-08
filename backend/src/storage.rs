@@ -51,6 +51,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/020-image-cache.sql"),
     include_str!("../migrations/021-konachan-downloads.sql"),
     include_str!("../migrations/022-glass-preference.sql"),
+    include_str!("../migrations/023-query-indexes.sql"),
 ];
 
 fn storage_error(_: rusqlite::Error) -> AppError {
@@ -194,14 +195,16 @@ impl Database {
     fn open_validated(path: &std::path::Path) -> Result<Self, AppError> {
         let mut connection = Connection::open(path).map_err(storage_error)?;
         connection
-            .busy_timeout(Duration::from_millis(250))
+            .busy_timeout(Duration::from_millis(2000))
             .map_err(storage_error)?;
         connection
             .execute_batch("PRAGMA foreign_keys=ON;")
             .map_err(storage_error)?;
         migrate(&mut connection, MIGRATIONS)?;
         connection
-            .execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;")
+            .execute_batch(
+                "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA temp_store=MEMORY; PRAGMA cache_size=-16384;",
+            )
             .map_err(storage_error)?;
         mirror::recover(&mut connection)?;
         sync_queue::recover(&connection, None)?;
@@ -212,24 +215,19 @@ impl Database {
     }
 
     pub fn settings(&self) -> Result<Settings, AppError> {
-        let cache_limit_gib: u32 = self
+        let (cache_limit_gib, name, show_info, theme, density, glass, saved, home_id): (
+            u32,
+            String,
+            bool,
+            String,
+            String,
+            bool,
+            Option<String>,
+            Option<i64>,
+        ) = self
             .connection
             .query_row(
-                "SELECT cache_limit_gib FROM settings WHERE singleton=1",
-                [],
-                |row| row.get(0),
-            )
-            .map_err(storage_error)?;
-        if !(1..=100).contains(&cache_limit_gib) {
-            return Err(AppError::new(
-                "storage_contract",
-                "图片缓存设置无效，原设置已保留",
-            ));
-        }
-        let (name, show_info, theme, density, glass): (String, bool, String, String, bool) = self
-            .connection
-            .query_row(
-                "SELECT rating, show_info, theme, density, glass FROM settings WHERE singleton=1",
+                "SELECT cache_limit_gib, rating, show_info, theme, density, glass, last_search, home_search_id FROM settings WHERE singleton=1",
                 [],
                 |row| {
                     Ok((
@@ -238,10 +236,19 @@ impl Database {
                         row.get(2)?,
                         row.get(3)?,
                         row.get(4)?,
+                        row.get(5)?,
+                        row.get(6)?,
+                        row.get(7)?,
                     ))
                 },
             )
             .map_err(storage_error)?;
+        if !(1..=100).contains(&cache_limit_gib) {
+            return Err(AppError::new(
+                "storage_contract",
+                "图片缓存设置无效，原设置已保留",
+            ));
+        }
         let rating = match name.as_str() {
             "all" => Rating::All,
             "safe" => Rating::Safe,
@@ -267,14 +274,6 @@ impl Database {
             "spacious" => Density::Spacious,
             _ => return Err(invalid()),
         };
-        let saved: Option<String> = self
-            .connection
-            .query_row(
-                "SELECT last_search FROM settings WHERE singleton=1",
-                [],
-                |row| row.get(0),
-            )
-            .map_err(storage_error)?;
         let last_search = saved
             .map(|json| {
                 let invalid =
@@ -288,14 +287,6 @@ impl Database {
                 Ok(spec)
             })
             .transpose()?;
-        let home_id: Option<i64> = self
-            .connection
-            .query_row(
-                "SELECT home_search_id FROM settings WHERE singleton=1",
-                [],
-                |row| row.get(0),
-            )
-            .map_err(storage_error)?;
         let home_search = home_id
             .map(|id| {
                 let mut spec = self
@@ -467,17 +458,6 @@ enum Action {
     SaveDownloadPreference(DownloadPreference),
     SaveDownloadDirectory(Option<download_directory::DirectoryIdentity>),
     SnapshotCreate(PathBuf, tokio::sync::OwnedSemaphorePermit),
-    SnapshotList(PathBuf),
-    SnapshotVerify(
-        PathBuf,
-        snapshots::SnapshotManifest,
-        tokio::sync::OwnedSemaphorePermit,
-    ),
-    SnapshotRehearse(
-        PathBuf,
-        snapshots::SnapshotManifest,
-        tokio::sync::OwnedSemaphorePermit,
-    ),
     Download(download_tasks::Action),
     Sync(sync_queue::Action),
     Mirror(mirror::Action),
@@ -510,8 +490,6 @@ enum Response {
     DownloadDirectory(Option<download_directory::DirectoryIdentity>),
     DownloadPreference(DownloadPreference),
     Snapshot(snapshots::SnapshotReceipt),
-    Snapshots(snapshots::SnapshotList),
-    Rehearsal(snapshots::SnapshotRehearsal),
     Download(download_tasks::Response),
     Sync(sync_queue::Response),
     Mirror(mirror::Response),
@@ -585,133 +563,125 @@ impl Storage {
                 // 只比较此actor已成功保存的UI代次；重开／恢复不会沿用旧进程水位。
                 let mut saved_search_generation = 0;
                 while let Ok(request) = receiver.recv() {
-                    // 已发布快照的读取／演练不依赖当前数据库，坏库时仍保留恢复入口。
-                    let result = match request.action {
-                        #[cfg(test)]
-                        Action::HoldWorker(entered, release) => {
-                            let _ = entered.send(());
-                            let _ = release.recv_timeout(Duration::from_secs(2));
-                            Ok(Response::WorkerReleased)
-                        }
-                        Action::SnapshotList(root) => {
-                            snapshots::list(&root).map(Response::Snapshots)
-                        }
-                        Action::SnapshotVerify(root, expected, _permit) => {
-                            snapshots::verify(&root, &expected).map(Response::Snapshot)
-                        }
-                        Action::SnapshotRehearse(root, expected, _permit) => {
-                            snapshots::rehearse(&root, &expected).map(Response::Rehearsal)
-                        }
-                        action => match &mut database {
-                            Ok(database) => match action {
-                                #[cfg(test)]
-                                Action::HoldWorker(..) => unreachable!(),
-                                Action::ReadDownloadDirectory => database
-                                    .download_directory_permission()
-                                    .map(Response::DownloadDirectory),
-                                Action::SaveDownloadDirectory(identity) => database
-                                    .save_download_directory_permission(identity)
-                                    .map(Response::DownloadDirectory),
-                                Action::SnapshotCreate(root, _permit) => {
-                                    database.create_snapshot(&root).map(Response::Snapshot)
-                                }
-                                Action::SnapshotList(_)
-                                | Action::SnapshotVerify(..)
-                                | Action::SnapshotRehearse(..) => unreachable!(),
-                                Action::Download(action) => {
-                                    database.download_action(action).map(Response::Download)
-                                }
-                                Action::Sync(action) => {
-                                    database.sync_action(action).map(Response::Sync)
-                                }
-                                Action::Mirror(action) => {
-                                    database.mirror_action(action).map(Response::Mirror)
-                                }
-                                Action::PreviewImport(json) => {
-                                    database.preview_import(&json).map(Response::ImportReviewed)
-                                }
-                                Action::ImportFavorites(json, expected) => database
-                                    .import_favorites(&json, expected)
-                                    .map(Response::ImportReviewed),
-                                Action::ExportFavorites(permit) => database
-                                    .favorite_archive()
-                                    .map(|archive| Response::FavoriteArchive(archive, permit)),
-                                Action::RecordView(post) => {
-                                    database.record_view(post).map(|()| Response::ViewRecorded)
-                                }
-                                Action::ViewHistory(query) => {
-                                    database.view_history(query).map(Response::Views)
-                                }
-                                Action::ClearViewHistory => database
-                                    .clear_view_history()
-                                    .map(|()| Response::ViewsCleared),
-                                Action::SearchHistory(query) => {
-                                    database.search_history(query).map(Response::History)
-                                }
-                                Action::ClearSearchHistory => database
-                                    .clear_search_history()
-                                    .map(|()| Response::HistoryCleared),
-                                Action::RemoveFavorites(batch) => database
-                                    .remove_favorites(batch)
-                                    .map(Response::RemovedFavorites),
-                                Action::IsFavorite(key) => {
-                                    database.is_favorite(key).map(Response::Favorite)
-                                }
-                                Action::AddFavorite(post) => {
-                                    database.add_favorite(post).map(Response::Favorite)
-                                }
-                                Action::RemoveFavorite(key) => {
-                                    database.remove_favorite(key).map(Response::Favorite)
-                                }
-                                Action::LocalFavorites(query) => {
-                                    database.local_favorites(query).map(Response::Favorites)
-                                }
-                                Action::ReadSettings => database
-                                    .settings()
-                                    .map(|value| Response::Settings(Box::new(value))),
-                                Action::ReadDownloadPreference => database
-                                    .download_preference()
-                                    .map(Response::DownloadPreference),
-                                Action::SaveDownloadPreference(value) => database
-                                    .save_download_preference(value)
-                                    .map(Response::DownloadPreference),
-                                Action::SaveRating(rating) => database
-                                    .save_rating(rating)
-                                    .map(|value| Response::Settings(Box::new(value))),
-                                Action::SaveDisplay(display) => database
-                                    .save_display(display)
-                                    .map(|value| Response::Settings(Box::new(value))),
-                                Action::SaveCacheLimit(limit) => database
-                                    .save_cache_limit(limit)
-                                    .map(|value| Response::Settings(Box::new(value))),
-                                Action::SaveSearch(spec) => database
-                                    .save_search(spec)
-                                    .map(|value| Response::Settings(Box::new(value))),
-                                Action::SaveSearchVersioned(spec, generation) => {
-                                    let result = if generation <= saved_search_generation {
-                                        database.settings()
-                                    } else {
-                                        database.save_search(spec)
-                                    };
-                                    if result.is_ok() {
-                                        saved_search_generation =
-                                            saved_search_generation.max(generation);
+                    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        match request.action {
+                            #[cfg(test)]
+                            Action::HoldWorker(entered, release) => {
+                                let _ = entered.send(());
+                                let _ = release.recv_timeout(Duration::from_secs(2));
+                                Ok(Response::WorkerReleased)
+                            }
+                            action => match &mut database {
+                                Ok(database) => match action {
+                                    #[cfg(test)]
+                                    Action::HoldWorker(..) => unreachable!(),
+                                    Action::ReadDownloadDirectory => database
+                                        .download_directory_permission()
+                                        .map(Response::DownloadDirectory),
+                                    Action::SaveDownloadDirectory(identity) => database
+                                        .save_download_directory_permission(identity)
+                                        .map(Response::DownloadDirectory),
+                                    Action::SnapshotCreate(root, _permit) => {
+                                        database.create_snapshot(&root).map(Response::Snapshot)
                                     }
-                                    result.map(|value| Response::Settings(Box::new(value)))
-                                }
-                                Action::ReadSavedSearches => {
-                                    database.saved_searches().map(Response::SavedSearches)
-                                }
-                                Action::ChangeSavedSearch(action) => database
-                                    .change_saved_search(action)
-                                    .map(Response::SavedSearches),
+                                    Action::Download(action) => {
+                                        database.download_action(action).map(Response::Download)
+                                    }
+                                    Action::Sync(action) => {
+                                        database.sync_action(action).map(Response::Sync)
+                                    }
+                                    Action::Mirror(action) => {
+                                        database.mirror_action(action).map(Response::Mirror)
+                                    }
+                                    Action::PreviewImport(json) => {
+                                        database.preview_import(&json).map(Response::ImportReviewed)
+                                    }
+                                    Action::ImportFavorites(json, expected) => database
+                                        .import_favorites(&json, expected)
+                                        .map(Response::ImportReviewed),
+                                    Action::ExportFavorites(permit) => database
+                                        .favorite_archive()
+                                        .map(|archive| Response::FavoriteArchive(archive, permit)),
+                                    Action::RecordView(post) => {
+                                        database.record_view(post).map(|()| Response::ViewRecorded)
+                                    }
+                                    Action::ViewHistory(query) => {
+                                        database.view_history(query).map(Response::Views)
+                                    }
+                                    Action::ClearViewHistory => database
+                                        .clear_view_history()
+                                        .map(|()| Response::ViewsCleared),
+                                    Action::SearchHistory(query) => {
+                                        database.search_history(query).map(Response::History)
+                                    }
+                                    Action::ClearSearchHistory => database
+                                        .clear_search_history()
+                                        .map(|()| Response::HistoryCleared),
+                                    Action::RemoveFavorites(batch) => database
+                                        .remove_favorites(batch)
+                                        .map(Response::RemovedFavorites),
+                                    Action::IsFavorite(key) => {
+                                        database.is_favorite(key).map(Response::Favorite)
+                                    }
+                                    Action::AddFavorite(post) => {
+                                        database.add_favorite(post).map(Response::Favorite)
+                                    }
+                                    Action::RemoveFavorite(key) => {
+                                        database.remove_favorite(key).map(Response::Favorite)
+                                    }
+                                    Action::LocalFavorites(query) => {
+                                        database.local_favorites(query).map(Response::Favorites)
+                                    }
+                                    Action::ReadSettings => database
+                                        .settings()
+                                        .map(|value| Response::Settings(Box::new(value))),
+                                    Action::ReadDownloadPreference => database
+                                        .download_preference()
+                                        .map(Response::DownloadPreference),
+                                    Action::SaveDownloadPreference(value) => database
+                                        .save_download_preference(value)
+                                        .map(Response::DownloadPreference),
+                                    Action::SaveRating(rating) => database
+                                        .save_rating(rating)
+                                        .map(|value| Response::Settings(Box::new(value))),
+                                    Action::SaveDisplay(display) => database
+                                        .save_display(display)
+                                        .map(|value| Response::Settings(Box::new(value))),
+                                    Action::SaveCacheLimit(limit) => database
+                                        .save_cache_limit(limit)
+                                        .map(|value| Response::Settings(Box::new(value))),
+                                    Action::SaveSearch(spec) => database
+                                        .save_search(spec)
+                                        .map(|value| Response::Settings(Box::new(value))),
+                                    Action::SaveSearchVersioned(spec, generation) => {
+                                        let result = if generation <= saved_search_generation {
+                                            database.settings()
+                                        } else {
+                                            database.save_search(spec)
+                                        };
+                                        if result.is_ok() {
+                                            saved_search_generation =
+                                                saved_search_generation.max(generation);
+                                        }
+                                        result.map(|value| Response::Settings(Box::new(value)))
+                                    }
+                                    Action::ReadSavedSearches => {
+                                        database.saved_searches().map(Response::SavedSearches)
+                                    }
+                                    Action::ChangeSavedSearch(action) => database
+                                        .change_saved_search(action)
+                                        .map(Response::SavedSearches),
+                                },
+                                Err(error) => Err(error.clone()),
                             },
-                            Err(error) => Err(error.clone()),
-                        },
-                    };
+                        }
+                    }))
+                    .unwrap_or_else(|_| {
+                        Err(AppError::new("storage", "本地数据操作异常，原数据已保留"))
+                    });
                     let _ = request.reply.send(result);
                 }
-                // 最后一个Sender消失不等于SQLite已经关闭；先完成checkpoint／析构，再允许下次预检。
+                // 最后一个Sender消失不等于SQLite已经关闭；显式析构数据库连接（SQLite 关闭最后连接时会自动截断并清理 WAL/SHM），再释放单实例租约。
                 drop(database);
                 drop(lease);
             })
@@ -2516,5 +2486,56 @@ mod tests {
             identity: std::sync::Arc::new(()),
         };
         assert_eq!(storage.settings().await.unwrap_err().code, "busy");
+    }
+
+    #[test]
+    fn schema23_query_indexes_upgrade_and_are_selected_by_query_planner() {
+        let mut connection = Connection::open_in_memory().unwrap();
+        migrate(&mut connection, &MIGRATIONS[..22]).unwrap();
+        assert_eq!(
+            connection
+                .pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
+                .unwrap(),
+            22
+        );
+        migrate(&mut connection, MIGRATIONS).unwrap();
+        migrate(&mut connection, MIGRATIONS).unwrap();
+        assert_eq!(
+            connection
+                .pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
+                .unwrap(),
+            23
+        );
+        let plan = |sql: &str| -> String {
+            let mut stmt = connection
+                .prepare(&format!("EXPLAIN QUERY PLAN {sql}"))
+                .unwrap();
+            stmt.query_map([], |row| row.get::<_, String>(3))
+                .unwrap()
+                .map(|row| row.unwrap())
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        let download_plan = plan(
+            "SELECT EXISTS(SELECT 1 FROM downloads WHERE destination='/tmp/a.jpg' AND (state IN ('pending','transferring') OR needs_verification=1))",
+        );
+        assert!(
+            download_plan.contains("downloads_destination"),
+            "期望命中 downloads_destination 索引，实际计划: {download_plan}"
+        );
+        let sync_plan = plan(
+            "SELECT operation_id FROM sync_operations WHERE state IN ('pending','submitting') AND site='yandere'",
+        );
+        assert!(
+            sync_plan.contains("sync_operations_state_site"),
+            "期望命中 sync_operations_state_site 索引，实际计划: {sync_plan}"
+        );
+        let view_plan = plan(
+            "SELECT history_id,site,post_id,snapshot FROM view_history WHERE site='yandere' AND history_id<100 ORDER BY history_id DESC LIMIT 201",
+        );
+        assert!(
+            view_plan.contains("view_history_site_page"),
+            "期望命中 view_history_site_page 索引，实际计划: {view_plan}"
+        );
     }
 }

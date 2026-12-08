@@ -40,8 +40,14 @@ impl Downloads {
         let mut before = None;
         let mut visited = 0;
         loop {
+            if self.stopping.load(Ordering::Acquire) {
+                return Err(AppError::cancelled());
+            }
             let page = self.page(before).await?;
             for task in page.items {
+                if self.stopping.load(Ordering::Acquire) {
+                    return Err(AppError::cancelled());
+                }
                 visited += 1;
                 if visited > 1000 {
                     return Err(AppError::cancelled());
@@ -55,6 +61,9 @@ impl Downloads {
         }
     }
     async fn recover_task(&self, task: DownloadTask, delay: Duration) -> Result<(), AppError> {
+        if self.stopping.load(Ordering::Acquire) {
+            return Err(AppError::cancelled());
+        }
         if !task.needs_verification || task.state == "transferring" {
             return Ok(());
         }
@@ -63,13 +72,44 @@ impl Downloads {
             self.recovery.lock().expect("下载恢复状态锁").skipped += 1;
             return Ok(());
         }
-        tokio::time::sleep(delay).await;
-        let permit = self
-            .checks
-            .clone()
-            .acquire_owned()
-            .await
-            .map_err(|_| AppError::cancelled())?;
+        if !delay.is_zero() {
+            let shutdown = self.shutdown_notify.notified();
+            if self.stopping.load(Ordering::Acquire) {
+                return Err(AppError::cancelled());
+            }
+            tokio::select! {
+                biased;
+                _ = shutdown => return Err(AppError::cancelled()),
+                _ = tokio::time::sleep(delay) => {}
+            }
+        }
+        if self.stopping.load(Ordering::Acquire) {
+            return Err(AppError::cancelled());
+        }
+        let permit = {
+            let shutdown = self.shutdown_notify.notified();
+            if self.stopping.load(Ordering::Acquire) {
+                return Err(AppError::cancelled());
+            }
+            tokio::select! {
+                biased;
+                _ = shutdown => return Err(AppError::cancelled()),
+                acquired = self.checks.clone().acquire_owned() => {
+                    acquired.map_err(|_| AppError::cancelled())?
+                }
+            }
+        };
+        struct RecoveryCheckGuard<'a>(&'a std::sync::atomic::AtomicBool);
+        impl Drop for RecoveryCheckGuard<'_> {
+            fn drop(&mut self) {
+                self.0.store(false, Ordering::Release);
+            }
+        }
+        self.recovery_holding_check.store(true, Ordering::Release);
+        let _holding = RecoveryCheckGuard(&self.recovery_holding_check);
+        if self.stopping.load(Ordering::Acquire) {
+            return Err(AppError::cancelled());
+        }
         // 等待期间可能已由用户完成核验，重新读取修订／状态。
         let Some(current) = self.storage.download_task_if_present(task.task_id).await? else {
             // 明确清理只移除历史行，不能中断其余页或重建已清理记录。
@@ -81,6 +121,7 @@ impl Downloads {
         let result = self
             .verify_permit(task.task_id, verify_and_cleanup, permit)
             .await;
+        drop(_holding);
         let mut status = self.recovery.lock().expect("下载恢复状态锁");
         status.checked += 1;
         match result {
@@ -379,5 +420,44 @@ mod tests {
             fs::read(dir.0.join("saved-previews/yandere-1-preview.jpg")).unwrap(),
             body
         );
+    }
+
+    #[tokio::test]
+    async fn shutdown_cancels_background_recovery_immediately() {
+        let (_dir, manager, _body) = fixture(3, false).await;
+        let copy = manager.clone();
+        let handle = tokio::spawn(async move {
+            copy.run_recovery(Duration::from_secs(30)).await;
+        });
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        manager.shutdown().await;
+        tokio::time::timeout(Duration::from_secs(1), handle)
+            .await
+            .expect("shutdown 必须立即唤醒并中止后台恢复")
+            .unwrap();
+        let status = manager.recovery_status();
+        assert!(!status.running && status.incomplete);
+        assert_eq!(status.checked, 0);
+    }
+
+    #[tokio::test]
+    async fn manual_verify_waits_for_background_recovery_instead_of_returning_busy() {
+        let (_dir, manager, _body) = fixture(1, false).await;
+        let permit = manager.checks.clone().acquire_owned().await.unwrap();
+        manager
+            .recovery_holding_check
+            .store(true, Ordering::Release);
+        let copy = manager.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(60)).await;
+            copy.recovery_holding_check.store(false, Ordering::Release);
+            drop(permit);
+        });
+        let verified = manager
+            .verify(1)
+            .await
+            .expect("后台核验让路后用户手动核验应顺利完成");
+        assert_eq!(verified.state, "completed");
+        assert!(!verified.needs_verification);
     }
 }

@@ -44,31 +44,70 @@ const INTERNAL = new Set([...COMMANDS, 'probe_session_account_identity', 'probe_
   'review_favorite_import', 'commit_favorite_import', 'cancel_favorite_import']);
 
 class Frames extends EventEmitter {
-  buffer = Buffer.alloc(0);
+  chunks = [];
+  buffered = 0;
+  pending = null;
+  get buffer() {
+    if (this.chunks.length === 0) return Buffer.alloc(0);
+    return this.chunks.length === 1 ? this.chunks[0] : Buffer.concat(this.chunks, this.buffered);
+  }
+  take(length) {
+    if (this.chunks.length === 1 && this.chunks[0].length === length) {
+      const only = this.chunks.pop();
+      this.buffered = 0;
+      return only;
+    }
+    const merged = this.chunks.length === 1 ? this.chunks[0] : Buffer.concat(this.chunks, this.buffered);
+    const slice = merged.subarray(0, length);
+    if (length === merged.length) {
+      this.chunks = [];
+      this.buffered = 0;
+    } else {
+      const rest = merged.subarray(length);
+      this.chunks = [rest];
+      this.buffered = rest.length;
+    }
+    return slice;
+  }
   push(chunk) {
-    this.buffer = Buffer.concat([this.buffer, chunk]);
-    while (this.buffer.length >= 4) {
-      const size = this.buffer.readUInt32BE();
-      if (!size || size > MAX_HEADER) throw new Error('invalid_header_size');
-      if (this.buffer.length < size + 4) return;
-      const header = JSON.parse(this.buffer.subarray(4, size + 4).toString('utf8'));
-      const api = ['api_read', 'api_cancel','api_login','api_vote'].includes(header.event);
-      const jpeg=['jpeg_read','jpeg_cancel'].includes(header.event);
-      const jpegScope=header.event==='jpeg_read'?validJpegRequest(header.request)
-        :!!header.request&&Object.keys(header.request).sort().join()==='rid,site,url'&&validJpegRequest({...header.request,bytes:1});
-      const event = header.id === 0 && ['webpage_read', 'webpage_cancel', 'api_read', 'api_cancel','api_login','api_vote','jpeg_read','jpeg_cancel'].includes(header.event)
-        && Object.keys(header).sort().join() === 'bodyBytes,event,id,request,v'
-        && (jpeg?jpegScope:api ? (header.event==='api_vote'?validApiVoteRequest(header.request):header.event==='api_cancel'?(validApiRequest(header.request)||validApiVoteRequest(header.request)):validApiRequest(header.request)) : validRequest(header.request)) && (header.event==='api_login'
-          ? header.request?.site==='konachan'&&header.request?.url==='https://konachan.com/user/check.json'&&header.bodyBytes>0&&header.bodyBytes<=8192
-          :header.bodyBytes===0);
-      if (header.v !== 1 || !Number.isSafeInteger(header.id) || (header.id <= 0 && !event) || (header.id > 0 && 'event' in header)
-        || !Number.isSafeInteger(header.bodyBytes) || header.bodyBytes < 0 || header.bodyBytes > MAX_BODY
-        || (header.error && header.bodyBytes)) throw new Error('invalid_frame');
-      const end = size + 4 + header.bodyBytes;
-      if (this.buffer.length < end) return;
-      const body = Buffer.from(this.buffer.subarray(size + 4, end));
-      if(header.event==='api_login')this.buffer.fill(0,size+4,end);
-      this.buffer = this.buffer.subarray(end);
+    if (!chunk.length) return;
+    // 拷贝一份独立切片，避免调用方 finally 中对原 chunk 清零影响跨包缓冲。
+    this.chunks.push(Buffer.from(chunk));
+    this.buffered += chunk.length;
+    for (;;) {
+      if (!this.pending) {
+        if (this.buffered < 4) return;
+        if (this.chunks[0].length < 4) this.chunks = [Buffer.concat(this.chunks, this.buffered)];
+        const size = this.chunks[0].readUInt32BE();
+        if (!size || size > MAX_HEADER) throw new Error('invalid_header_size');
+        if (this.buffered < size + 4) return;
+        const headerBytes = this.take(size + 4);
+        const header = JSON.parse(headerBytes.subarray(4).toString('utf8'));
+        const api = ['api_read', 'api_cancel','api_login','api_vote'].includes(header.event);
+        const jpeg=['jpeg_read','jpeg_cancel'].includes(header.event);
+        const jpegScope=header.event==='jpeg_read'?validJpegRequest(header.request)
+          :!!header.request&&Object.keys(header.request).sort().join()==='rid,site,url'&&validJpegRequest({...header.request,bytes:1});
+        const event = header.id === 0 && ['webpage_read', 'webpage_cancel', 'api_read', 'api_cancel','api_login','api_vote','jpeg_read','jpeg_cancel'].includes(header.event)
+          && Object.keys(header).sort().join() === 'bodyBytes,event,id,request,v'
+          && (jpeg?jpegScope:api ? (header.event==='api_vote'?validApiVoteRequest(header.request):header.event==='api_cancel'?(validApiRequest(header.request)||validApiVoteRequest(header.request)):validApiRequest(header.request)) : validRequest(header.request)) && (header.event==='api_login'
+            ? header.request?.site==='konachan'&&header.request?.url==='https://konachan.com/user/check.json'&&header.bodyBytes>0&&header.bodyBytes<=8192
+            :header.bodyBytes===0);
+        if (header.v !== 1 || !Number.isSafeInteger(header.id) || (header.id <= 0 && !event) || (header.id > 0 && 'event' in header)
+          || !Number.isSafeInteger(header.bodyBytes) || header.bodyBytes < 0 || header.bodyBytes > MAX_BODY
+          || (header.error && header.bodyBytes)) throw new Error('invalid_frame');
+        this.pending = header;
+      }
+      const header = this.pending;
+      if (this.buffered < header.bodyBytes) return;
+      this.pending = null;
+      let body;
+      if (header.bodyBytes === 0) {
+        body = Buffer.alloc(0);
+      } else {
+        const raw = this.take(header.bodyBytes);
+        body = Buffer.from(raw);
+        if (header.event === 'api_login') raw.fill(0);
+      }
       this.emit('frame', header, body);
     }
   }
@@ -79,8 +118,15 @@ class Worker extends EventEmitter {
   previewReleases = new Map();
   closed = false;
   stopping = null;
+  spawnFailed = false;
   webRequests = new Set();
   jpegRequests = new Map();
+  cleanupFrozen() {
+    if (!this.frozenDirectory) return;
+    const directory = this.frozenDirectory;
+    this.frozenDirectory = null;
+    try { rmSync(directory, { recursive: true, force: true }); } catch { /* 清理失败不阻断退出。 */ }
+  }
   constructor(binary, data, { webpages = null, recoveryProfile = null, sessionApi = false, freeze = false } = {}) {
     super();
     this.webpages = webpages;
@@ -119,10 +165,10 @@ class Worker extends EventEmitter {
     this.child.stdout.on('data', chunk => { try { frames.push(chunk); } catch (error) { this.fail(error); } finally {chunk.fill(0);} });
     // Rust 只输出固定分类；不把进程环境或业务正文写入桌面日志。
     this.child.stderr.resume();
-    this.child.stdin.on('error', () => this.fail(new Error('worker_pipe_closed')));
-    this.child.on('error', () => this.fail(new Error('worker_start_failed')));
+    this.child.stdin.on('error', () => { if (!this.closed) this.fail(new Error('worker_pipe_closed')); });
+    this.child.on('error', () => { this.spawnFailed = true; this.cleanupFrozen(); this.fail(new Error('worker_start_failed')); });
     this.child.on('close', () => { this.fail(new Error('worker_exited'));
-      if(this.frozenDirectory)rmSync(this.frozenDirectory,{recursive:true,force:true});this.emit('exit'); });
+      this.cleanupFrozen(); this.emit('exit'); });
   }
   closeRequests(error) {
     const wasClosed = this.closed;
@@ -137,7 +183,8 @@ class Worker extends EventEmitter {
   }
   fail(error) {
     this.closeRequests(error);
-    if (this.child.exitCode === null && this.child.signalCode === null) this.child.kill('SIGKILL');
+    // 正在优雅停机宽限期内不抢先 SIGKILL，交给 stop() 计时器收尾。
+    if (!this.stopping && !this.spawnFailed && this.child.exitCode === null && this.child.signalCode === null) this.child.kill('SIGKILL');
   }
   request(command, args) {
     if (this.closed || !INTERNAL.has(command)) return Promise.reject(new Error('unsupported_command'));
@@ -180,7 +227,7 @@ class Worker extends EventEmitter {
       const seconds = webpage ? budgets.webpageSeconds + 5 : (command === 'open_preview' ? budgets.streamSeconds : budgets.ordinarySeconds) + 2;
       const timer = setTimeout(() => this.fail(new Error('worker_timeout')), seconds * 1000);
       this.pending.set(id, { resolve, reject, timer });
-      this.child.stdin.write(wire, error => { if (error) this.fail(new Error('worker_pipe_closed')); });
+      this.child.stdin.write(wire, error => { if (error && !this.closed) this.fail(new Error('worker_pipe_closed')); });
     });
   }
   async readWebpage(request, api = false, loginBody = null) {
@@ -210,7 +257,7 @@ class Worker extends EventEmitter {
         wire=encode({kind:'limit',body:''});
       }
       await new Promise((resolve, reject) => this.child.stdin.write(wire, error => error ? reject(error) : resolve()));
-    } catch { this.fail(new Error('webpage_protocol')); }
+    } catch { if (!this.closed) this.fail(new Error('webpage_protocol')); }
     finally { this.webRequests.delete(request.rid); }
   }
   async readJpeg(request) {
@@ -231,7 +278,7 @@ class Worker extends EventEmitter {
       });}catch{result={kind:active.cancelled?'cancelled':'protocol'};}
       const kind=active.cancelled?'cancelled':API_KINDS.has(result?.kind)?result.kind:'protocol';
       await write(kind,true,Buffer.alloc(0));
-    }catch{this.fail(new Error('jpeg_protocol'));}
+    }catch{ if (!this.closed) this.fail(new Error('jpeg_protocol')); }
     finally{this.jpegRequests.delete(request.rid);}
   }
   stop() {
@@ -239,9 +286,27 @@ class Worker extends EventEmitter {
     // 先终结调用方和旧请求计时器，再给Rust EOF清理宽限期。
     this.closeRequests(new Error('worker_stopped'));
     this.stopping = new Promise(resolve => {
-      if (this.child.exitCode !== null || this.child.signalCode !== null) { resolve(); return; }
-      const timer = setTimeout(() => { this.child.kill('SIGKILL'); }, 5000);
-      this.child.once('close', () => { clearTimeout(timer); resolve(); });
+      if (this.spawnFailed || this.child.exitCode !== null || this.child.signalCode !== null) {
+        this.cleanupFrozen();
+        resolve();
+        return;
+      }
+      let settled = false, killGrace;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        clearTimeout(killGrace);
+        this.cleanupFrozen();
+        resolve();
+      };
+      const timer = setTimeout(() => {
+        try { this.child.kill('SIGKILL'); } catch {}
+        killGrace = setTimeout(done, 500);
+        killGrace.unref?.();
+      }, 5000);
+      timer.unref?.();
+      this.child.once('close', done);
       if (!this.child.stdin.destroyed) this.child.stdin.end();
     });
     return this.stopping;

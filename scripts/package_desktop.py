@@ -75,7 +75,7 @@ def package(output, archive):
             '独立试用身份；不自动导入正式数据。回退：退出后使用旧正式包，保留此目录的数据。\n'
             'yande.re使用API账号密码登录与收藏／评分；可选使用当前系统Secret Service钱包记住登录。\n'
             '钱包助手使用/usr/bin/secret-tool（不随本候选捆绑）；缺失、锁定或不可用时仅保留内存登录并提示。\n'
-            '双站钱包条目按站点与候选数据目录隔离，不读取、转换或清理旧钱包凭据；Konachan使用同Session API重新认证，浏览器Session仍仅内存。\n'
+            '双站钱包条目按站点与候选数据目录隔离，不读取、转换或清理旧钱包凭据；Konachan使用同Session API重新认证，加密门控通过时保留受控加密持久Session，弱后端自动退回内存。\n'
             '详情同步按钮先读取源站评分；未决提交仅在核验原评分仍有效后补交一次。账号面板仍提供只读核验。\n'
             '双站普通业务仅走API；Konachan使用受限同Session API。旧业务HTML／DOM解析、旧Tauri外壳与专属依赖已退出当前构建。\n'
             '本随包入口K写回默认开放；仅只读：ANIMEWALLPAPER_K_API_WRITE=0 ./animewallpapers。详情点击星级确认目标后写回，不自动上传或重试；结果未知时先只读核验。\n'

@@ -651,6 +651,28 @@ impl Database {
 }
 
 impl Storage {
+    async fn run_snapshot_blocking<T, F>(
+        &self,
+        failure_code: &'static str,
+        work: F,
+    ) -> Result<T, AppError>
+    where
+        T: Send + 'static,
+        F: FnOnce() -> Result<T, AppError> + Send + 'static,
+    {
+        let permit = self
+            .snapshots
+            .clone()
+            .try_acquire_owned()
+            .map_err(|_| error("snapshot_busy"))?;
+        // 快照核验与演练不访问在线业务库，移至独立阻塞线程避免阻塞单存储线程的日常读写。
+        tokio::task::spawn_blocking(move || {
+            let _permit = permit;
+            work()
+        })
+        .await
+        .map_err(|_| error(failure_code))?
+    }
     pub async fn rehearse_snapshot(
         &self,
         root: PathBuf,
@@ -659,18 +681,10 @@ impl Storage {
         if !valid_id(&expected.id) {
             return Err(error("invalid_input"));
         }
-        let permit = self
-            .snapshots
-            .clone()
-            .try_acquire_owned()
-            .map_err(|_| error("snapshot_busy"))?;
-        match self
-            .request(super::Action::SnapshotRehearse(root, expected, permit))
-            .await?
-        {
-            super::Response::Rehearsal(found) => Ok(found),
-            _ => Err(error("storage_contract")),
-        }
+        self.run_snapshot_blocking("snapshot_rehearsal_failed", move || {
+            rehearse(&root, &expected)
+        })
+        .await
     }
     pub async fn create_snapshot(&self, root: PathBuf) -> Result<SnapshotReceipt, AppError> {
         let permit = self
@@ -687,10 +701,9 @@ impl Storage {
         }
     }
     pub async fn snapshots(&self, root: PathBuf) -> Result<SnapshotList, AppError> {
-        match self.request(super::Action::SnapshotList(root)).await? {
-            super::Response::Snapshots(found) => Ok(found),
-            _ => Err(error("storage_contract")),
-        }
+        tokio::task::spawn_blocking(move || list(&root))
+            .await
+            .map_err(|_| error("snapshot_file"))?
     }
     pub async fn verify_snapshot(
         &self,
@@ -700,18 +713,8 @@ impl Storage {
         if !valid_id(&expected.id) {
             return Err(error("invalid_input"));
         }
-        let permit = self
-            .snapshots
-            .clone()
-            .try_acquire_owned()
-            .map_err(|_| error("snapshot_busy"))?;
-        match self
-            .request(super::Action::SnapshotVerify(root, expected, permit))
-            .await?
-        {
-            super::Response::Snapshot(found) => Ok(found),
-            _ => Err(error("storage_contract")),
-        }
+        self.run_snapshot_blocking("snapshot_corrupt", move || verify(&root, &expected))
+            .await
     }
 }
 
@@ -1290,24 +1293,37 @@ mod tests {
         let root = dir.0.join("snapshots");
         let mut database = Database::open(&dir.0.join("source.sqlite3")).unwrap();
         let snapshot = database.create_snapshot(&root).unwrap();
-        let (sender, receiver) = std::sync::mpsc::sync_channel(32);
+        let (sender, _receiver) = std::sync::mpsc::sync_channel(32);
         let storage = Storage {
             sender,
             snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
             exports: std::sync::Arc::new(tokio::sync::Semaphore::new(2)),
             identity: std::sync::Arc::new(()),
         };
+        let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let (done_tx, done_rx) = std::sync::mpsc::channel();
         let copy = storage.clone();
         let path = root.clone();
         let expected = snapshot.manifest.clone();
-        let pending = tokio::spawn(async move { copy.rehearse_snapshot(path, expected).await });
-        let request = tokio::time::timeout(std::time::Duration::from_secs(2), async {
-            loop {
-                if let Ok(request) = receiver.try_recv() {
-                    break request;
-                }
-                tokio::task::yield_now().await;
-            }
+        let pending = tokio::spawn(async move {
+            copy.run_snapshot_blocking("snapshot_rehearsal_failed", move || {
+                let _ = entered_tx.send(());
+                let _ = release_rx.recv_timeout(std::time::Duration::from_secs(2));
+                let result = rehearse(&path, &expected);
+                let _ = done_tx.send(
+                    result
+                        .as_ref()
+                        .is_ok_and(|item| item.temporary_copy_removed),
+                );
+                result
+            })
+            .await
+        });
+        tokio::task::spawn_blocking(move || {
+            entered_rx
+                .recv_timeout(std::time::Duration::from_secs(2))
+                .unwrap()
         })
         .await
         .unwrap();
@@ -1321,14 +1337,22 @@ mod tests {
                 .code,
             "snapshot_busy"
         );
-        match request.action {
-            super::super::Action::SnapshotRehearse(path, id, _permit) => {
-                assert!(rehearse(&path, &id).unwrap().temporary_copy_removed);
-                assert!(storage.snapshots.clone().try_acquire_owned().is_err());
+        let _ = release_tx.send(());
+        let removed = tokio::task::spawn_blocking(move || {
+            done_rx
+                .recv_timeout(std::time::Duration::from_secs(5))
+                .unwrap()
+        })
+        .await
+        .unwrap();
+        assert!(removed);
+        tokio::time::timeout(std::time::Duration::from_secs(2), async {
+            while storage.snapshots.clone().try_acquire_owned().is_err() {
+                tokio::task::yield_now().await;
             }
-            _ => panic!("错误请求"),
-        }
-        assert!(storage.snapshots.clone().try_acquire_owned().is_ok());
+        })
+        .await
+        .unwrap();
         assert_eq!(fs::read_dir(&root).unwrap().count(), 1);
         assert_eq!(
             hash(Path::new(&snapshot.path)).unwrap(),

@@ -47,7 +47,10 @@ pub struct Downloads {
     openers: Arc<tokio::sync::Semaphore>,
     recovery: Mutex<RecoveryStatus>,
     recovery_started: std::sync::atomic::AtomicBool,
+    recovery_holding_check: std::sync::atomic::AtomicBool,
     stopping: std::sync::atomic::AtomicBool,
+    shutdown_notify: Arc<tokio::sync::Notify>,
+    active_notify: Arc<tokio::sync::Notify>,
     history_reviews: Mutex<history::Reviews>,
 }
 struct ActiveDownload {
@@ -101,7 +104,10 @@ impl Downloads {
             openers: Arc::new(tokio::sync::Semaphore::new(1)),
             recovery: Mutex::new(RecoveryStatus::default()),
             recovery_started: std::sync::atomic::AtomicBool::new(false),
+            recovery_holding_check: std::sync::atomic::AtomicBool::new(false),
             stopping: std::sync::atomic::AtomicBool::new(false),
+            shutdown_notify: Arc::new(tokio::sync::Notify::new()),
+            active_notify: Arc::new(tokio::sync::Notify::new()),
             history_reviews: Mutex::new(history::Reviews::default()),
         }
     }
@@ -253,6 +259,7 @@ impl Downloads {
     pub async fn shutdown(&self) {
         self.stopping
             .store(true, std::sync::atomic::Ordering::Release);
+        self.shutdown_notify.notify_waiters();
         {
             let active = self.active.lock().expect("下载状态锁");
             for task in active.values() {
@@ -260,10 +267,11 @@ impl Downloads {
             }
         }
         loop {
+            let notified = self.active_notify.notified();
             if self.active.lock().expect("下载状态锁").is_empty() {
                 return;
             }
-            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            let _ = tokio::time::timeout(std::time::Duration::from_millis(200), notified).await;
         }
     }
     pub async fn open_file(&self, id: i64) -> Result<(), AppError> {
@@ -502,6 +510,7 @@ impl Downloads {
                         .lock()
                         .expect("下载状态锁")
                         .remove(&self.slot);
+                    self.downloads.active_notify.notify_waiters();
                 }
             }
         }
@@ -546,6 +555,24 @@ impl Downloads {
         let id = task.task_id;
         let copy = task.clone();
         crate::runtime::spawn(async move {
+            struct ActiveGuard {
+                downloads: Arc<Downloads>,
+                id: i64,
+            }
+            impl Drop for ActiveGuard {
+                fn drop(&mut self) {
+                    self.downloads
+                        .active
+                        .lock()
+                        .unwrap_or_else(|poisoned| poisoned.into_inner())
+                        .remove(&self.id);
+                    self.downloads.active_notify.notify_waiters();
+                }
+            }
+            let _guard = ActiveGuard {
+                downloads: this.clone(),
+                id,
+            };
             // 明确重试转移的临时图片须持有至任务实际结束；普通查看页保存不转移。
             let mut current = copy;
             let result = this
@@ -565,7 +592,6 @@ impl Downloads {
             // 落库失败仍保留transferring／核验标志，重启恢复不猜完成。
             let _ = this.storage.finish_download(current, complete, error).await;
             drop(saved_post);
-            this.active.lock().expect("下载状态锁").remove(&id);
         });
         Ok(task)
     }
@@ -602,6 +628,18 @@ impl Downloads {
         };
         if *cancelled.borrow() {
             return Err(AppError::cancelled());
+        }
+        // 大于 4 MiB 的 HTTP 原图/大图直接流式写入 .part 并单遍计算 MD5+SHA-256，避免最高 100 MiB 整图驻留内存。
+        const STREAM_TO_DISK_THRESHOLD: u64 = 4 * 1024 * 1024;
+        if let Some(sample) = &sample
+            && sample.bytes > STREAM_TO_DISK_THRESHOLD
+            && !(sample.session_jpeg() && resources.has_jpeg_transport())
+        {
+            return self
+                .save_streaming(
+                    resources, sample, variant, format, grant, current, &progress, cancelled,
+                )
+                .await;
         }
         let (body, mime) = if let Some(sample) = &sample {
             let body = tokio::select! {_=cancelled.changed()=>return Err(AppError::cancelled()),result=resources.read_sample_with_progress(sample, |bytes| progress.reading(bytes))=>result?};
@@ -707,11 +745,149 @@ impl Downloads {
                 return Err(error);
             }
         }
+        // 全部字节写入临时文件后立即释放原始缓冲，避免与 commit 阶段的整图解码（最高 256 MiB）叠加峰值内存。
+        drop(body);
         if *cancelled.borrow() {
             file.cancel().await?;
             return Err(AppError::cancelled());
         }
         // 提交开始后等真实回执；迟到取消不能把已保存文件误报为未提交。
+        progress.committing();
+        let receipt = file.commit().await?;
+        Ok(receipt
+            .temporary_cleanup_failed
+            .then(|| "download_cleanup".into()))
+    }
+    #[allow(clippy::too_many_arguments)]
+    async fn save_streaming(
+        &self,
+        resources: &Resources,
+        sample: &crate::providers::sample::Sample,
+        variant: FileVariant,
+        format: FileFormat,
+        grant: Option<Arc<DirectoryGrant>>,
+        current: &mut DownloadTask,
+        progress: &Arc<Progress>,
+        cancelled: &mut watch::Receiver<bool>,
+    ) -> Result<Option<String>, AppError> {
+        let (max_bytes, max_dimension, max_pixels) = current.file_limits()?;
+        if sample.bytes == 0 || sample.bytes > max_bytes {
+            return Err(AppError::new(
+                "download_integrity",
+                "仅支持已验证且有界的JPEG或PNG图片",
+            ));
+        }
+        let path = self.task_path(current)?;
+        let directory = path.parent().ok_or_else(file_error)?.to_owned();
+        let validation_grant = grant.clone();
+        let dir_check = directory.clone();
+        crate::runtime::spawn_blocking(move || {
+            if let Some(grant) = validation_grant {
+                grant.access()?;
+            } else {
+                fs::create_dir_all(&dir_check).map_err(super::file_io_error)?;
+            }
+            if fs::symlink_metadata(&dir_check)
+                .map_err(super::file_io_error)?
+                .file_type()
+                .is_symlink()
+            {
+                return Err(file_error());
+            }
+            Ok::<_, AppError>(())
+        })
+        .await
+        .map_err(|_| file_error())??;
+        let spec = FileSpec {
+            source_filename: Some(current.filename()?),
+            site: current.site,
+            post_id: current.post_id,
+            variant,
+            format,
+            expected_bytes: sample.bytes,
+            expected_sha256: None,
+            expected_dimensions: Some((sample.width, sample.height)),
+            task_id: Some(current.task_id),
+        };
+        let mut file = if let Some(grant) = grant {
+            FileTransaction::start_approved(grant, spec).await?
+        } else {
+            FileTransaction::start(directory, spec).await?
+        };
+        progress.attach_written(file.written_counter());
+        struct FileChunkSink<'a> {
+            file: &'a mut FileTransaction,
+            cancelled: watch::Receiver<bool>,
+        }
+        impl crate::providers::sample::ChunkSink for FileChunkSink<'_> {
+            fn push<'a>(
+                &'a mut self,
+                chunk: &'a [u8],
+            ) -> std::pin::Pin<
+                Box<dyn std::future::Future<Output = Result<(), AppError>> + Send + 'a>,
+            > {
+                Box::pin(async move {
+                    for part in chunk.chunks(CHUNK_BYTES) {
+                        if *self.cancelled.borrow() {
+                            return Err(AppError::cancelled());
+                        }
+                        tokio::select! {
+                            _ = self.cancelled.changed() => return Err(AppError::cancelled()),
+                            result = self.file.write(part) => result?,
+                        }
+                    }
+                    Ok(())
+                })
+            }
+        }
+        let mut outer_cancel = cancelled.clone();
+        let mut sink = FileChunkSink {
+            file: &mut file,
+            cancelled: cancelled.clone(),
+        };
+        let streamed = tokio::select! {
+            _ = outer_cancel.changed() => Err(AppError::cancelled()),
+            result = resources.stream_sample(sample, |bytes| progress.reading(bytes), &mut sink) => result,
+        };
+        drop(sink);
+        if let Err(error) = streamed {
+            let _ = file.cancel().await;
+            return Err(error);
+        }
+        progress.body_received(sample.bytes as usize);
+        let staged = file
+            .finish_staging(
+                matches!(variant, FileVariant::Original),
+                sample.md5.clone(),
+                max_dimension,
+                max_pixels,
+            )
+            .await?;
+        if *cancelled.borrow() {
+            file.cancel().await?;
+            return Err(AppError::cancelled());
+        }
+        match self
+            .storage
+            .prepare_download(
+                current.clone(),
+                staged.bytes,
+                staged.sha256,
+                staged.width,
+                staged.height,
+            )
+            .await
+        {
+            Ok(prepared) => *current = prepared,
+            Err(error) => {
+                let _ = file.cancel().await;
+                return Err(error);
+            }
+        }
+        if *cancelled.borrow() {
+            file.cancel().await?;
+            return Err(AppError::cancelled());
+        }
         progress.committing();
         let receipt = file.commit().await?;
         Ok(receipt
@@ -768,11 +944,30 @@ impl Downloads {
     where
         F: FnOnce(PathBuf, DownloadTask, bool) -> Result<(bool, bool), AppError> + Send + 'static,
     {
-        let permit = self
-            .checks
-            .clone()
-            .try_acquire_owned()
-            .map_err(|_| AppError::new("download_busy", "已有文件核验正在进行"))?;
+        // 若仅是启动后台流式核验临时占用信号量，短暂等待让路，避免误伤用户的手动核验/打开操作；
+        // 若是另一条手动核验在执行，仍立即返回 download_busy。
+        let permit = match self.checks.clone().try_acquire_owned() {
+            Ok(permit) => permit,
+            Err(_)
+                if self
+                    .recovery_holding_check
+                    .load(std::sync::atomic::Ordering::Acquire) =>
+            {
+                tokio::time::timeout(
+                    std::time::Duration::from_secs(2),
+                    self.checks.clone().acquire_owned(),
+                )
+                .await
+                .ok()
+                .and_then(Result::ok)
+                .ok_or_else(|| AppError::new("download_busy", "已有文件核验正在进行"))?
+            }
+            Err(_) => self
+                .checks
+                .clone()
+                .try_acquire_owned()
+                .map_err(|_| AppError::new("download_busy", "已有文件核验正在进行"))?,
+        };
         self.verify_permit(id, check, permit).await
     }
     async fn verify_permit<F>(
@@ -897,20 +1092,6 @@ fn verify_file(
             "文件类型或长度不符合任务记录，已有文件保留",
         ));
     }
-    let file = File::open(path).map_err(|_| file_error())?;
-    // 同一次有界快照用于摘要和解码，不能先哈希再解码可变文件的另一份正文。
-    let mut bytes = Vec::with_capacity(task.expected_bytes as usize);
-    file.take(task.expected_bytes + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|_| file_error())?;
-    if bytes.len() as u64 != task.expected_bytes
-        || task.sha256.as_deref() != Some(format!("{:x}", Sha256::digest(&bytes)).as_str())
-    {
-        return Err(AppError::new(
-            "download_integrity",
-            "文件摘要不符，已有文件保留",
-        ));
-    }
     let dimensions = task
         .width
         .zip(task.height)
@@ -924,6 +1105,63 @@ fn verify_file(
         return Err(AppError::new(
             "download_integrity",
             "图片尺寸超过限制，已有文件保留",
+        ));
+    }
+    let file = File::open(path).map_err(|_| file_error())?;
+    let already_committed = task.state == "completed"
+        && task.error_code.is_none()
+        && task.expected_bytes > 0
+        && task.committed_bytes == task.expected_bytes;
+    if already_committed {
+        // 已完成任务入库前已经通过完整像素解码与尺寸核验，重启复验采用 64 KiB 流式 SHA-256 + 魔数核对，
+        // 避免数百 MiB 整图解码内存峰值与 I/O 风暴。
+        let mut reader = file.take(task.expected_bytes + 1);
+        let mut buffer = [0u8; 64 * 1024];
+        let mut digest = Sha256::new();
+        let mut total = 0u64;
+        let mut header = [0u8; 8];
+        let mut header_len = 0usize;
+        loop {
+            let count = reader.read(&mut buffer).map_err(|_| file_error())?;
+            if count == 0 {
+                break;
+            }
+            if header_len < header.len() {
+                let take = (header.len() - header_len).min(count);
+                header[header_len..header_len + take].copy_from_slice(&buffer[..take]);
+                header_len += take;
+            }
+            total += count as u64;
+            digest.update(&buffer[..count]);
+        }
+        let magic_ok = match task.format {
+            FileFormat::Jpeg => header_len >= 2 && header[..2] == [0xff, 0xd8],
+            FileFormat::Png => {
+                header_len == 8 && header == [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+            }
+        };
+        if !magic_ok
+            || total != task.expected_bytes
+            || task.sha256.as_deref() != Some(format!("{:x}", digest.finalize()).as_str())
+        {
+            return Err(AppError::new(
+                "download_integrity",
+                "文件摘要不符，已有文件保留",
+            ));
+        }
+        return Ok(true);
+    }
+    // 未完成/中断任务仍使用同一次有界快照完成摘要与完整像素解码，防止未验证正文冒充已完成。
+    let mut bytes = Vec::with_capacity(task.expected_bytes as usize);
+    file.take(task.expected_bytes + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|_| file_error())?;
+    if bytes.len() as u64 != task.expected_bytes
+        || task.sha256.as_deref() != Some(format!("{:x}", Sha256::digest(&bytes)).as_str())
+    {
+        return Err(AppError::new(
+            "download_integrity",
+            "文件摘要不符，已有文件保留",
         ));
     }
     validate_image_bytes(&bytes, task.format, dimensions)?;

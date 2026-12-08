@@ -145,7 +145,10 @@ fn write_named(
     // 硬链接提交完整文件：目标已存在时失败，避免rename覆盖其他导出。
     let committed =
         written.and_then(|()| crate::platform::files::publish_no_replace(&temporary, &target));
-    let cleanup_failed = fs::remove_file(&temporary).is_err();
+    let cleanup_failed = matches!(
+        fs::remove_file(&temporary),
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound
+    );
     committed.map_err(|_| unavailable())?;
     directory_file.sync_all().map_err(|_| {
         AppError::new(

@@ -109,9 +109,10 @@
     if (listBefore !== requestedBefore) { listReady = false; listError = ''; items = []; next = null; listBefore = requestedBefore; }
     listLoading = true;
     try {
+      const shouldCheckRecovery = recovery === null || recovery.running;
       const [page, status, active] = await Promise.all([
         invoke<unknown>('get_download_tasks', { before: requestedBefore }),
-        invoke<DownloadRecovery>('get_download_recovery').catch(() => null),
+        shouldCheckRecovery ? invoke<DownloadRecovery>('get_download_recovery').catch(() => null) : Promise.resolve(recovery),
         invoke<DownloadActivity[]>('get_download_activity').catch(() => null),
       ]);
       if (!validDownloadPage(page,requestedBefore)) throw {code:'download_list_invalid'};
@@ -283,7 +284,8 @@
     const current = ++directoryRevision;
     void readDirectory(current);
     const timer = setInterval(() => {
-      if (activity.length > 0 || recovery?.running === true || !activityKnown || items.some(item => item.state === 'transferring')) void load();
+      if (listError) return;
+      if (activity.length > 0 || recovery?.running === true || (listReady && !activityKnown) || items.some(item => item.state === 'transferring')) void load();
     }, 1000);
     return () => { closed = true; ++revision; ++directoryRevision; clearInterval(timer); if (lookupPending && lookupGeneration) void invoke('cancel_saved_post', {generation:lookupGeneration}).catch(() => {}); if (historyReview?.reviewId != null) void invoke('cancel_download_history_review', { reviewId: historyReview.reviewId }).catch(() => {}); };
   });
@@ -394,7 +396,8 @@
   .download-notes p { margin-top: 8px; }
   .history-cleanup { flex-shrink: 0; }
   .download-task-list { padding: 0; margin: 0; list-style: none; }
-  .download-task-list > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(160px, .55fr) 88px 64px; gap: 4px 12px; min-height: 88px; align-items: center; padding: 16px 0; margin: 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; }
+  .download-task-list > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(160px, .55fr) 88px 64px; gap: 4px 12px; min-height: 88px; align-items: center; padding: 14px 8px; margin: 0; border: 0; border-bottom: 1px solid var(--border); border-radius: var(--radius); transition: background-color var(--motion-fast) var(--ease-out); }
+  .download-task-list > li:hover { background: color-mix(in srgb, var(--hover) 68%, transparent); }
   .download-task-main { min-width: 0; }
   .download-filename { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; margin: 0 0 4px; }
   .download-meta { display: flex; gap: 2px 10px; flex-wrap: wrap; margin: 0; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -405,7 +408,7 @@
   .download-task-actions button { background: var(--selected); border-color: transparent; color: var(--accent); }
   .download-progress { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 6px; font-size: 11px; color: var(--muted); }
   .progress-bytes { order: -1; flex-shrink: 0; font-variant-numeric: tabular-nums; }
-  .download-progress progress { min-width: 36px; width: 100%; height: 6px; accent-color: var(--accent); }
+  .download-progress progress { min-width: 36px; width: 100%; height: 8px; }
   .download-error-hint { grid-column: 1 / -1; margin: 2px 0; font-size: 12px; }
   .download-details { min-width: 0; margin: 0; font-size: 11px; }
   .download-details[open] { grid-column: 1 / -1; padding: 8px; background: var(--surface);  box-shadow: var(--inset); }

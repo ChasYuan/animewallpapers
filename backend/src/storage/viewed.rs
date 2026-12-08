@@ -1,4 +1,8 @@
-use super::{Database, favorites::validate_post, storage_error};
+use super::{
+    Database,
+    favorites::{validate_post, validate_post_fields},
+    storage_error,
+};
 use crate::core::{AppError, ContentRating, Post, Rating, Site};
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
@@ -34,20 +38,14 @@ impl From<Post> for ViewedPost {
 }
 impl ViewedPost {
     pub(super) fn validate(&self) -> Result<(), AppError> {
-        validate_post(&Post {
-            site: self.site,
-            post_id: self.post_id,
-            width: self.width,
-            height: self.height,
-            uploader: self.uploader.clone(),
-            content_rating: self.content_rating,
-            aggregate_score: self.aggregate_score,
-            tags: self.tags.clone(),
-            preview_token: String::new(),
-            source_url: None,
-            tag_types: Default::default(),
-            image_variants: Vec::new(),
-        })
+        validate_post_fields(
+            self.site,
+            self.post_id,
+            self.width,
+            self.height,
+            &self.uploader,
+            &self.tags,
+        )
         .map(|_| ())
     }
 }
@@ -115,6 +113,20 @@ pub struct ViewPage {
     pub next_before: Option<i64>,
 }
 
+fn decode_row(row: (i64, String, i64, String)) -> Result<ViewEntry, AppError> {
+    let invalid = || AppError::new("storage_contract", "查看历史结构无效，原记录已保留");
+    let (id, site, post_id, json) = row;
+    if id <= 0 || json.len() > 131072 {
+        return Err(invalid());
+    }
+    let post: ViewedPost = serde_json::from_str(&json).map_err(|_| invalid())?;
+    post.validate().map_err(|_| invalid())?;
+    if post.site.name() != site || post.post_id != post_id as u64 {
+        return Err(invalid());
+    }
+    Ok(ViewEntry { id, post })
+}
+
 fn read(connection: &Connection) -> Result<Vec<ViewEntry>, AppError> {
     let mut statement = connection.prepare("SELECT history_id,site,post_id,snapshot FROM view_history ORDER BY history_id DESC LIMIT 201").map_err(storage_error)?;
     let rows = statement
@@ -130,16 +142,7 @@ fn read(connection: &Connection) -> Result<Vec<ViewEntry>, AppError> {
     let invalid = || AppError::new("storage_contract", "查看历史结构无效，原记录已保留");
     let mut items = Vec::new();
     for row in rows {
-        let (id, site, post_id, json) = row.map_err(storage_error)?;
-        if id <= 0 || json.len() > 131072 {
-            return Err(invalid());
-        }
-        let post: ViewedPost = serde_json::from_str(&json).map_err(|_| invalid())?;
-        post.validate().map_err(|_| invalid())?;
-        if post.site.name() != site || post.post_id != post_id as u64 {
-            return Err(invalid());
-        }
-        items.push(ViewEntry { id, post });
+        items.push(decode_row(row.map_err(storage_error)?)?);
     }
     if items.len() > MAX_HISTORY {
         return Err(invalid());
@@ -173,15 +176,55 @@ impl Database {
     }
     pub fn view_history(&self, query: ViewQuery) -> Result<ViewPage, AppError> {
         query.validate()?;
-        let mut items: Vec<_> = read(&self.connection)?
-            .into_iter()
-            .filter(|entry| {
-                entry.post.site == query.site
-                    && query.before.is_none_or(|before| entry.id < before)
-                    && query.rating.allows(entry.post.content_rating)
+        let invalid = || AppError::new("storage_contract", "查看历史结构无效，原记录已保留");
+        let overflow: bool = self
+            .connection
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM view_history LIMIT 1 OFFSET 200)",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(storage_error)?;
+        if overflow {
+            return Err(invalid());
+        }
+        // 下推 site 与 history_id 游标到 view_history_site_page 索引，仅惰性解码当前页所需快照。
+        let mut statement = self
+            .connection
+            .prepare(if query.before.is_some() {
+                "SELECT history_id,site,post_id,snapshot FROM view_history WHERE site=?1 AND history_id<?2 ORDER BY history_id DESC LIMIT 201"
+            } else {
+                "SELECT history_id,site,post_id,snapshot FROM view_history WHERE site=?1 ORDER BY history_id DESC LIMIT 201"
             })
-            .take(query.limit as usize + 1)
-            .collect();
+            .map_err(storage_error)?;
+        let map_row = |row: &rusqlite::Row<'_>| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, i64>(2)?,
+                row.get::<_, String>(3)?,
+            ))
+        };
+        let rows = if let Some(before) = query.before {
+            statement
+                .query_map(params![query.site.name(), before], map_row)
+                .map_err(storage_error)?
+        } else {
+            statement
+                .query_map([query.site.name()], map_row)
+                .map_err(storage_error)?
+        };
+        let target = query.limit as usize + 1;
+        let mut items = Vec::with_capacity(target);
+        for row in rows {
+            let entry = decode_row(row.map_err(storage_error)?)?;
+            if query.rating.allows(entry.post.content_rating) {
+                items.push(entry);
+                if items.len() >= target {
+                    break;
+                }
+            }
+        }
         let has_next = items.len() > query.limit as usize;
         items.truncate(query.limit as usize);
         let next_before = if has_next {

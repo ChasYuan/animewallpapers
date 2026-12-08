@@ -16,18 +16,20 @@ async function inspectCookieEncryption(executable = '/proc/self/exe') {
       if (expired) return 'unknown';
       const before = await file.stat({bigint:true});
       if (!before.isFile() || before.size < BigInt(WIRE_BYTES) || before.size > BigInt(MAX_BYTES)) return 'unknown';
-      const size = Number(before.size), buffer = Buffer.alloc(64 * 1024);
-      let position = 0, tail = Buffer.alloc(0), count = 0, last = -1, result = 'unknown';
+      const size = Number(before.size), chunkBytes = 1024 * 1024, overlap = WIRE_BYTES - 1;
+      const buffer = Buffer.alloc(overlap + chunkBytes);
+      let position = 0, tailLength = 0, count = 0, last = -1, result = 'unknown';
       while (position < size) {
         if (expired) return 'unknown';
-        const {bytesRead} = await file.read(buffer, 0, Math.min(buffer.length, size - position), position);
+        const target = buffer.subarray(tailLength);
+        const {bytesRead} = await file.read(target, 0, Math.min(chunkBytes, size - position), position);
         if (!bytesRead || expired) return 'unknown';
-        const window = Buffer.concat([tail, buffer.subarray(0, bytesRead)]), base = position - tail.length;
+        const total = tailLength + bytesRead, window = buffer.subarray(0, total), base = position - tailLength;
         position += bytesRead;
         for (let index = window.indexOf(SENTINEL); index !== -1; index = window.indexOf(SENTINEL, index + 1)) {
           const absolute = base + index;
           if (absolute <= last) continue;
-          if (index + WIRE_BYTES > window.length) {
+          if (index + WIRE_BYTES > total) {
             if (position === size) return 'unknown';
             break;
           }
@@ -39,7 +41,8 @@ async function inspectCookieEncryption(executable = '/proc/self/exe') {
             || !/^[01]{9}$/.test(window.subarray(header + 2, header + 11).toString('latin1'))) return 'unknown';
           result = window[header + 3] === 49 ? 'enabled' : 'disabled';
         }
-        tail = Buffer.from(window.subarray(Math.max(0, window.length - WIRE_BYTES + 1)));
+        tailLength = Math.min(overlap, total);
+        if (tailLength > 0) buffer.copy(buffer, 0, total - tailLength, total);
       }
       const after = await file.stat({bigint:true});
       if (expired || before.size !== after.size || before.mtimeNs !== after.mtimeNs || before.ctimeNs !== after.ctimeNs) return 'unknown';
@@ -49,6 +52,7 @@ async function inspectCookieEncryption(executable = '/proc/self/exe') {
   try {
     return await Promise.race([inspection, new Promise(resolve => {
       timer = setTimeout(() => { expired = true; resolve('unknown'); }, 3000);
+      timer.unref?.();
     })]);
   } finally { clearTimeout(timer); }
 }

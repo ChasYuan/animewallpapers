@@ -59,6 +59,8 @@ pub(crate) async fn scoped_secret(
         let value = value.map(|bytes| Zeroizing::new(bytes.to_vec()));
         tokio::task::spawn_blocking(move || {
             let mut command = Command::new(helper());
+            // 剥离 AppImage 注入的库路径/桌面环境变量，避免系统 secret-tool 崩溃或读写错位。
+            crate::platform::restore_desktop_environment(&mut command, |key| std::env::var_os(key));
             command.arg(&operation);
             if operation == "store" {
                 command.arg(format!("--label=animewallpapers · {}", site.name()));
@@ -77,39 +79,58 @@ pub(crate) async fn scoped_secret(
                 .stderr(Stdio::piped());
             let mut child = command.spawn().map_err(|_| unavailable())?;
             let run = (|| {
+                // 并发有界排空 stdout/stderr，避免 64 KiB 管道写满死锁或子进程拉起守护进程继承 FD 导致无限挂起。
+                let stdout = child.stdout.take().ok_or_else(unavailable)?;
+                let stderr = child.stderr.take().ok_or_else(unavailable)?;
+                let (out_tx, out_rx) = std::sync::mpsc::sync_channel(1);
+                let (err_tx, err_rx) = std::sync::mpsc::sync_channel(1);
+                let _ = std::thread::Builder::new()
+                    .name("secret-tool-stdout".into())
+                    .spawn(move || {
+                        let mut buf = Zeroizing::new(Vec::new());
+                        let ok = stdout.take(8193).read_to_end(&mut buf).is_ok();
+                        let _ = out_tx.send(ok.then_some(buf));
+                    });
+                let _ = std::thread::Builder::new()
+                    .name("secret-tool-stderr".into())
+                    .spawn(move || {
+                        let mut buf = Zeroizing::new(Vec::new());
+                        let ok = stderr.take(4097).read_to_end(&mut buf).is_ok();
+                        let _ = err_tx.send(ok.then_some(buf));
+                    });
                 let mut stdin = child.stdin.take().ok_or_else(unavailable)?;
                 if let Some(value) = value {
                     stdin.write_all(&value).map_err(|_| unavailable())?;
                 }
                 drop(stdin);
-                let started = Instant::now();
+                let deadline = Instant::now() + Duration::from_secs(30);
                 let status = loop {
                     if let Some(status) = child.try_wait().map_err(|_| unavailable())? {
                         break status;
                     }
-                    if started.elapsed() >= Duration::from_secs(30) {
+                    if Instant::now() >= deadline {
                         return Err(unavailable());
                     }
-                    std::thread::sleep(Duration::from_millis(50));
+                    std::thread::sleep(Duration::from_millis(25));
                 };
-                let mut output = Zeroizing::new(Vec::new());
-                child
-                    .stdout
-                    .take()
-                    .ok_or_else(unavailable)?
-                    .take(8193)
-                    .read_to_end(&mut output)
-                    .map_err(|_| unavailable())?;
+                let remaining = deadline
+                    .saturating_duration_since(Instant::now())
+                    .max(Duration::from_millis(250));
+                let output = out_rx
+                    .recv_timeout(remaining)
+                    .ok()
+                    .flatten()
+                    .ok_or_else(unavailable)?;
+                let remaining = deadline
+                    .saturating_duration_since(Instant::now())
+                    .max(Duration::from_millis(250));
                 // libsecret无匹配时返回1且无stderr；真正钱包错误会写stderr。
                 // 错误正文只在有界清零缓冲中判断是否为空，不送入日志或UI。
-                let mut errors = Zeroizing::new(Vec::new());
-                child
-                    .stderr
-                    .take()
-                    .ok_or_else(unavailable)?
-                    .take(4097)
-                    .read_to_end(&mut errors)
-                    .map_err(|_| unavailable())?;
+                let errors = err_rx
+                    .recv_timeout(remaining)
+                    .ok()
+                    .flatten()
+                    .ok_or_else(unavailable)?;
                 if output.len() > 8192
                     || errors.len() > 4096
                     || !accepted(

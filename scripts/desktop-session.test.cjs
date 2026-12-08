@@ -327,6 +327,89 @@ test('较早的记住落盘不能越过较新的撤权或解除本次阻断',asy
   assert.equal((await SessionLifecycle.open(directory)).expected('yandere'),undefined);
 });
 
+test('异步密钥环门控仅在EnableCookieEncryption=enabled且v11密文时放行持久模式，弱后端v10／超时／异常均降级内存并清零探针密文', async () => {
+  const { resolveSessionSecurity } = require('../desktop/session-policy.cjs');
+  const v11 = Buffer.from('v11-opaque-ciphertext-bytes');
+  const verified = await resolveSessionSecurity({
+    getSelectedStorageBackend: () => 'basic_text',
+    isAsyncEncryptionAvailable: async () => true,
+    encryptStringAsync: async () => v11,
+  }, 'enabled');
+  assert.deepEqual(verified, { mode: 'persistent', reason: 'verified' });
+  assert.equal(v11.every(byte => byte === 0), true, '探针密文须在核验后立即清零');
+
+  const v10 = Buffer.from('v10-peanuts-fallback-bytes');
+  const weak = await resolveSessionSecurity({
+    getSelectedStorageBackend: () => 'kwallet6',
+    isAsyncEncryptionAvailable: async () => true,
+    encryptStringAsync: async () => v10,
+  }, 'enabled');
+  assert.deepEqual(weak, { mode: 'memory', reason: 'weak_backend' });
+  assert.equal(v10.every(byte => byte === 0), true);
+
+  const unavailable = await resolveSessionSecurity({
+    getSelectedStorageBackend: () => 'kwallet6',
+    isAsyncEncryptionAvailable: async () => false,
+    encryptStringAsync: async () => assert.fail('不可用时不得调用加密'),
+  }, 'enabled');
+  assert.deepEqual(unavailable, { mode: 'memory', reason: 'storage_unavailable' });
+
+  const timedOut = await resolveSessionSecurity({
+    isAsyncEncryptionAvailable: () => new Promise(() => {}),
+    encryptStringAsync: async () => Buffer.from('v11-never'),
+  }, 'enabled', { timeoutMs: 10 });
+  assert.deepEqual(timedOut, { mode: 'memory', reason: 'storage_unavailable' });
+
+  for (const [fuse, reason] of [['disabled', 'runtime_unprotected'], ['unknown', 'runtime_unverified']]) {
+    const status = await resolveSessionSecurity({
+      isAsyncEncryptionAvailable: async () => assert.fail('未通过fuse门控不得访问密钥环'),
+      encryptStringAsync: async () => assert.fail('未通过fuse门控不得调用加密'),
+    }, fuse);
+    assert.deepEqual(status, { mode: 'memory', reason });
+  }
+});
+
+test('SessionProfiles 延迟门控仅对默认持久站点生效，恢复副本强制内存，flushOpened 只刷已打开持久会话', async t => {
+  const { root } = await fixture(t), { prepareProfile } = require('../desktop/profile.cjs');
+  const profile = prepareProfile(join(root, 'trial'));
+  let checks = 0, flushes = 0, diskOpens = 0;
+  const fake = storagePath => Object.assign(storageSession(storagePath), {
+    cookies: { flushStore: async () => { flushes++; } },
+  });
+  const session = {
+    fromPartition: () => fake(null),
+    fromPath: path => { diskOpens++; return fake(path); },
+  };
+  const profiles = new SessionProfiles({
+    session,
+    profile,
+    resolveSecurity: async () => { checks++; return { mode: 'persistent', reason: 'verified' }; },
+    defaultPersistentSites: ['konachan'],
+  });
+  assert.equal(checks, 0);
+  assert.equal(await profiles.flushOpened('konachan'), false);
+  assert.equal(diskOpens, 0);
+  const modes = await Promise.all([profiles.ensure('konachan'), profiles.ensure('konachan')]);
+  assert.deepEqual(modes, ['persistent', 'persistent']);
+  assert.equal(checks, 1);
+  assert.equal(await profiles.ensure('yandere'), 'memory');
+  assert.equal(profiles.get('konachan').storagePath, join(profile.path, 'webpage-profiles', 'konachan'));
+  assert.equal(profiles.get('yandere').storagePath, null);
+  assert.equal(await profiles.flushOpened('konachan'), true);
+  assert.equal(flushes, 1);
+  assert.equal(await profiles.flushOpened('yandere'), false);
+
+  const recovery = new SessionProfiles({
+    session,
+    profile,
+    recovery: true,
+    resolveSecurity: async () => assert.fail('恢复副本不得解锁持久化'),
+    defaultPersistentSites: ['konachan'],
+  });
+  assert.equal(await recovery.ensure('konachan'), 'memory');
+  assert.equal(recovery.get('konachan').storagePath, null);
+});
+
 async function fixture(t) {
   const root = await fs.mkdtemp(join(tmpdir(), 'desktop-session-state-'));
   t.after(() => fs.rm(root, { recursive: true, force: true }));

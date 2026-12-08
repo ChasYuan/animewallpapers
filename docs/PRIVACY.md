@@ -1,6 +1,6 @@
 # 隐私与本地数据
 
-当前1.0.4普通Release沿用双站系统钱包及受限API认证，浏览器Session仅内存；K普通审阅／确认默认开放，可显式只读。账号许可、镜像和持久队列由Rust核验，秘密不进入业务库／profile／日志／快照。旧Tauri／业务HTML与DOM链已退役；当前数据位置与真实验收范围见[STATUS](../STATUS.md)。下方带日期段落保留当时方案，不覆盖当前交付。
+当前源码（2026-12-08）沿用双站系统钱包及受限 API 认证，默认勾选记住登录（钱包可用时）。Konachan 浏览器 Session 仅在满足 `EnableCookieEncryption=enabled`、异步 `os_crypt_async`（`v11` 真系统密钥环加密核验）、`0700` 私有目录且非恢复副本时，持久化到当前配置目录下的 `profile/webpage-profiles/konachan/`，仅用于跨重启保留加密的 Cloudflare 访问验证 Cookie（不导出 Cookie，弱后端 `v10`/不可用一律降级内存，不回退明文；该目录同时包含 Chromium 运行时生成的 `Preferences`、`Network Persistent State`、LevelDB 等浏览器元数据，不包含账号密码，且不进入业务数据库快照与导出）。明确退出账号会先撤权并移除恢复标记，再清理本站系统钱包与本站浏览器存储。旧 Tauri／业务 HTML 与 DOM 链已退役；当前数据位置与真实验收范围见[STATUS](../STATUS.md)。下方带日期段落保留当时方案，不覆盖当前交付。
 
 ## API目标与现状区分（2026-11-03）
 

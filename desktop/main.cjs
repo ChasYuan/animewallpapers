@@ -7,7 +7,7 @@ const { WebpageRoles, validClearRequest } = require('./webpages.cjs');
 const { DownloadActions } = require('./downloads.cjs');
 const { FavoriteActions } = require('./favorites.cjs');
 const { RecoveryWindows, manifest } = require('./recovery.cjs');
-const { sessionSecurity } = require('./session-policy.cjs');
+const { resolveSessionSecurity } = require('./session-policy.cjs');
 const { SessionLifecycle } = require('./session-lifecycle.cjs');
 const { AccountRecovery } = require('./account-recovery.cjs');
 const { loadLayout } = require('./layout.cjs');
@@ -44,18 +44,35 @@ const profileDirectory = prepareProfile(trial, recoveryProfile?.id ?? null);
 const profile = profileDirectory.path;
 app.setPath('userData', profile);
 app.setPath('sessionData', profile);
-let worker, window, stopping = false, readyToQuit = false;
+let worker, window, stopping = false, readyToQuit = false, flushOnQuit = null;
 let recoveryReady = false;
 if (recoveryProfile) process.on('disconnect', () => { if (!recoveryReady) app.quit(); });
 if (!app.requestSingleInstanceLock()) app.quit();
-else app.whenReady().then(async () => {
+else {
+  app.on('second-instance', () => {
+    if (!window || window.isDestroyed()) return;
+    if (window.isMinimized()) window.restore();
+    window.show();
+    window.focus();
+  });
+  app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   profileDirectory.verify();
   const lifecycle = await SessionLifecycle.open(join(profile, 'webpage-session-state'));
-  // 站点只使用内存分区。诊断首次被请求时才扫描当前运行时，并共享在途结果。
-  let cookieEncryption;
+  let cookieEncryption, securityCheck;
+  const resolveSecurity = () => securityCheck ??= (async () => {
+    cookieEncryption ??= inspectCookieEncryption();
+    return resolveSessionSecurity(safeStorage, await cookieEncryption);
+  })();
   profileDirectory.verify();
-  const profiles = new SessionProfiles({session, profile:profileDirectory, recovery:!!recoveryProfile});
+  const profiles = new SessionProfiles({
+    session,
+    profile: profileDirectory,
+    recovery: !!recoveryProfile,
+    resolveSecurity,
+    defaultPersistentSites: ['konachan'],
+  });
+  flushOnQuit = () => profiles.flushOpened('konachan');
   const webpages = new WebpageRoles({ BrowserWindow, session,
     lifecycle, profiles, isolatedApi:true,
     onApiReady: site => { if (!stopping && window && !window.isDestroyed()) window.webContents.send('desktop:site-api-ready', site); },
@@ -138,7 +155,7 @@ else app.whenReady().then(async () => {
             const chunk = await worker.request('read_preview', { stream });
             if (finished) return;
             controller.enqueue(chunk.body);
-            if (chunk.result.done) { controller.close(); finish(); }
+            if (chunk.result.done) { stream = null; controller.close(); finish(); }
           } catch (error) { finish(error); }
         }, cancel: () => finish(),
       }, { highWaterMark: 0 });
@@ -180,11 +197,13 @@ else app.whenReady().then(async () => {
       if (command === 'get_webpage_session_security') {
         if (args !== undefined && (args === null || typeof args !== 'object' || Array.isArray(args) || Object.keys(args).length))
           return { error: {code:'invalid_input',message:'登录保存检查不接受参数'} };
-        cookieEncryption ??= inspectCookieEncryption();
-        return { result: sessionSecurity(safeStorage, await cookieEncryption) };
+        return { result: await resolveSecurity() };
       }
-      return { result: command === 'prepare_site_api' ? webpages.prepareApi(args)
-      : command === 'close_webpage_window' ? webpages.closeWindow(args)
+      if (command === 'prepare_site_api') {
+        if (args && !Array.isArray(args) && args.site === 'konachan') await profiles.ensure('konachan');
+        return { result: webpages.prepareApi(args) };
+      }
+      return { result: command === 'close_webpage_window' ? webpages.closeWindow(args)
       : command === 'launch_recovery_profile' ? await recovery.launch(args, () => trusted(event, window))
       : ['connect_account_read', 'restore_account_login', 'disconnect_account_read', 'cancel_account_read'].includes(command)
         ? (await accounts.request(command, args)).result
@@ -198,6 +217,7 @@ else app.whenReady().then(async () => {
     process.send({ v: 1, event: 'recovery_ready', id: recoveryProfile.id }, error => { if (error) app.quit(); });
   }
 }).catch(error => { console.error('桌面启动失败：', error.message); app.quit(); });
+}
 app.on('window-all-closed', () => app.quit());
 app.on('before-quit', event => {
   if (!worker || readyToQuit) return;
@@ -205,5 +225,6 @@ app.on('before-quit', event => {
   if (stopping) return;
   stopping = true;
   ipcMain.removeHandler('desktop:invoke');
-  void worker.stop().finally(() => { readyToQuit = true; app.quit(); });
+  const flushing = (() => { try { return Promise.resolve(flushOnQuit?.()).catch(() => {}); } catch { return Promise.resolve(); } })();
+  void Promise.allSettled([flushing, worker.stop()]).finally(() => { readyToQuit = true; app.quit(); });
 });

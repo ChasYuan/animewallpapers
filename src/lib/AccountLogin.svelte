@@ -12,22 +12,25 @@
   import { text } from './text';
   import { isElectron } from './desktop';
 
-  let { initialSite, onclose }: { initialSite: Site; onclose: () => void } = $props();
+  let { initialSite, onclose }: { initialSite: Site; onclose: (visitedKonachan?: boolean) => void } = $props();
   let site = $state<Site>(untrack(() => initialSite));
+  let visitedKonachan = untrack(() => initialSite === 'konachan');
   const credentialLogin = $derived(site === 'yandere' || isElectron());
   let dialog: HTMLDialogElement;
   let username = $state<HTMLInputElement>(), password = $state<HTMLInputElement>();
   let status = $state<AccountReadStatus | null>(null);
-  let ready = $state(false), busy = $state(false), switching = $state(false), remember = $state(!isElectron());
+  let ready = $state(false), busy = $state(false), switching = $state(false), remember = $state(platformCapability().secureStorage);
   let saved = $state(false);
   let error = $state('');
   let disposed = false, revision = 0, pending = 0;
 
   async function readStatus(current: number) {
     ready = false;
+    const requestedSite = site;
     try {
-      const value = await accountSession.status(site);
-      const hasSaved = isElectron() && !value.identity ? await accountSession.saved(site) : false;
+      const value = await accountSession.status(requestedSite);
+      if (disposed || current !== revision) return;
+      const hasSaved = isElectron() && !value.identity ? await accountSession.saved(requestedSite) : false;
       if (!disposed && current === revision) { status = value; saved = hasSaved; ready = true; }
     } catch (cause) { if (!disposed && current === revision) error = identityError(cause); }
   }
@@ -88,6 +91,7 @@
     cancelPending();
     if (username) username.value = '';
     if (password) password.value = '';
+    if (next === 'konachan') visitedKonachan = true;
     site = next; status = null; saved = false; switching = false; error = ''; ready = false;
     if (siteCapability(next).accountRead) void readStatus(++revision);
   }
@@ -96,7 +100,7 @@
   onDestroy(() => { disposed = true; cancelPending(); if (username) username.value = ''; });
 </script>
 
-<dialog bind:this={dialog} class="favorites-panel account-login" aria-labelledby="login-title" oncancel={cancelPending} onclose={onclose}>
+<dialog bind:this={dialog} class="favorites-panel account-login" aria-labelledby="login-title" oncancel={cancelPending} onclose={() => onclose(visitedKonachan)}>
   <div class="panel-heading">
     <h2 id="login-title">{text.accountMenu}</h2>
     <button class="circle-button" aria-label={text.close} title={text.close} onclick={close}><Icon name="close" size={18} /></button>

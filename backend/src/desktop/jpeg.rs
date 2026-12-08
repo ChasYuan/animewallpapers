@@ -1,5 +1,5 @@
 //! 受限JPEG反向二进制流：地址来自当前Rust许可，消息只携带64KiB以内二进制块。
-use super::webpages::{Event, Request};
+use super::webpages::{Event, EventSink, Request};
 use crate::{
     core::{AppError, Site},
     providers::sample::Sample,
@@ -10,7 +10,6 @@ use std::{
     sync::{
         Arc, Mutex,
         atomic::{AtomicU64, Ordering},
-        mpsc::SyncSender,
     },
 };
 use tokio::sync::{oneshot, watch};
@@ -37,7 +36,7 @@ struct Pending {
 }
 pub(super) struct Broker {
     next: Arc<AtomicU64>,
-    events: SyncSender<Event>,
+    events: EventSink,
     pending: Mutex<HashMap<u64, Pending>>,
 }
 impl crate::resources::JpegTransport for Broker {
@@ -62,7 +61,7 @@ impl Drop for Reading<'_> {
         {
             value.cancelled = true;
             value.body = Vec::new();
-            let _ = self.owner.events.try_send(Event {
+            let _ = self.owner.events.send_cancel(Event {
                 login_body: None,
                 name: "jpeg_cancel",
                 request: value.request.clone(),
@@ -72,10 +71,10 @@ impl Drop for Reading<'_> {
     }
 }
 impl Broker {
-    pub fn new(next: Arc<AtomicU64>, events: SyncSender<Event>) -> Self {
+    pub fn new(next: Arc<AtomicU64>, events: impl Into<EventSink>) -> Self {
         Self {
             next,
-            events,
+            events: events.into(),
             pending: Mutex::new(HashMap::new()),
         }
     }
@@ -122,12 +121,15 @@ impl Broker {
         let _reading = Reading { owner: self, rid };
         if self
             .events
-            .try_send(Event {
-                login_body: None,
-                name: "jpeg_read",
-                request,
-                jpeg_bytes: Some(image.bytes),
-            })
+            .send_event(
+                Event {
+                    login_body: None,
+                    name: "jpeg_read",
+                    request,
+                    jpeg_bytes: Some(image.bytes),
+                },
+                "JPEG通信繁忙",
+            )
             .is_err()
         {
             self.pending.lock().expect("JPEG传输锁").remove(&rid);

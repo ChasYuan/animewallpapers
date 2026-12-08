@@ -337,3 +337,24 @@ test('活动解码取消立即释放租约，但任务仍等待解码结束；�
   await assert.rejects(failed.run(new AbortController().signal), /decode/);
   assert.deepEqual(released, ['active', 'failed']);
 });
+
+test('前台紧急查看项在调度与发布阶段均优先于后台可见缩略图', async () => {
+  const h = queueHarness();
+  const active = Array.from({ length: 4 }, (_, i) => h.add(`active-${i}`));
+  const bgVisible = h.add('bg-visible', 'visible');
+  const urgentResult = Promise.withResolvers<void>();
+  const urgentJob = h.queue.enqueue('visible', async () => { h.started.push('viewer-urgent'); await urgentResult.promise; },
+    () => h.published.push('viewer-urgent'), () => h.failed.push('viewer-urgent'), true);
+  await setImmediate();
+  assert.equal(h.started.length, 4);
+  active[0].result.resolve();
+  await setImmediate();
+  assert.equal(h.started[4], 'viewer-urgent', '紧急查看项应插队先于等待中的普通可见卡片');
+  urgentResult.resolve();
+  await setImmediate();
+  h.frame();
+  assert.equal(h.published[0], 'viewer-urgent', '同帧发布时紧急查看项最先显示');
+  bgVisible.job.cancel(); urgentJob.cancel();
+  active.forEach((task) => { task.job.cancel(); task.result.resolve(); });
+  await setImmediate();
+});

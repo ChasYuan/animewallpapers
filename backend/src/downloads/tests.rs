@@ -672,3 +672,77 @@ async fn full_decode_rejects_signature_only_bytes_and_wrong_dimensions_before_co
     assert!(directory.0.join("yandere-3-preview.jpg").exists());
     assert_eq!(directory.files(), 1);
 }
+
+#[tokio::test]
+async fn streaming_finish_staging_verifies_md5_dimensions_and_commits_without_rehash() {
+    let _gate = TEST_GATE.lock().await;
+    let directory = Directory::new();
+    let mut cursor = std::io::Cursor::new(Vec::new());
+    image::DynamicImage::ImageRgb8(image::RgbImage::new(32, 24))
+        .write_to(&mut cursor, image::ImageFormat::Png)
+        .unwrap();
+    let png = cursor.into_inner();
+    let expected_md5 = format!("{:x}", md5::Md5::digest(&png));
+    let expected_sha256 = format!("{:x}", Sha256::digest(&png));
+
+    // MD5 不符时应在暂存阶段直接拒收并清理 .part，不产生目标文件。
+    let bad_spec = FileSpec {
+        source_filename: None,
+        site: Site::Yandere,
+        post_id: 10,
+        variant: FileVariant::Original,
+        format: FileFormat::Png,
+        expected_bytes: png.len() as u64,
+        expected_sha256: None,
+        expected_dimensions: Some((32, 24)),
+        task_id: Some(10),
+    };
+    let mut bad_file = FileTransaction::start(directory.0.clone(), bad_spec)
+        .await
+        .unwrap();
+    for chunk in png.chunks(128) {
+        bad_file.write(chunk).await.unwrap();
+    }
+    let error = bad_file
+        .finish_staging(true, Some("0".repeat(32)), 16384, 64 * 1024 * 1024)
+        .await
+        .unwrap_err();
+    assert_eq!(error.code, "download_integrity");
+    assert_eq!(directory.files(), 0);
+
+    // 正常两阶段流式暂存 -> finish_staging -> commit：返回准确摘要/尺寸并原子发布。
+    let good_spec = FileSpec {
+        source_filename: None,
+        site: Site::Yandere,
+        post_id: 11,
+        variant: FileVariant::Original,
+        format: FileFormat::Png,
+        expected_bytes: png.len() as u64,
+        expected_sha256: None,
+        expected_dimensions: Some((32, 24)),
+        task_id: Some(11),
+    };
+    let mut good_file = FileTransaction::start(directory.0.clone(), good_spec)
+        .await
+        .unwrap();
+    for chunk in png.chunks(128) {
+        good_file.write(chunk).await.unwrap();
+    }
+    let staged = good_file
+        .finish_staging(true, Some(expected_md5), 16384, 64 * 1024 * 1024)
+        .await
+        .unwrap();
+    assert_eq!(staged.bytes, png.len() as u64);
+    assert_eq!(staged.sha256, expected_sha256);
+    assert_eq!((staged.width, staged.height), (32, 24));
+    assert!(!directory.0.join("yandere-11-original.png").exists());
+    let receipt = good_file.commit().await.unwrap();
+    assert_eq!(receipt.bytes, png.len() as u64);
+    assert_eq!(receipt.sha256, expected_sha256);
+    assert!(!receipt.temporary_cleanup_failed);
+    assert_eq!(
+        fs::read(directory.0.join("yandere-11-original.png")).unwrap(),
+        png
+    );
+    assert_eq!(directory.files(), 1);
+}

@@ -19,32 +19,43 @@ impl FavoriteKey {
     }
 }
 
-pub(super) fn validate_post(post: &Post) -> Result<i64, AppError> {
-    let id =
-        i64::try_from(post.post_id).map_err(|_| AppError::new("invalid_input", "图片标识无效"))?;
-    FavoriteKey {
-        site: post.site,
-        post_id: id,
-    }
-    .validate()?;
-    if post.width == 0
-        || post.height == 0
-        || post.uploader.len() > 512
-        || post
-            .tags
+pub(super) fn validate_post_fields(
+    site: Site,
+    post_id: u64,
+    width: u32,
+    height: u32,
+    uploader: &str,
+    tags: &[String],
+) -> Result<i64, AppError> {
+    let id = i64::try_from(post_id).map_err(|_| AppError::new("invalid_input", "图片标识无效"))?;
+    FavoriteKey { site, post_id: id }.validate()?;
+    if width == 0
+        || height == 0
+        || uploader.len() > 512
+        || tags
             .iter()
             .map(|tag| tag.len() + 1)
             .sum::<usize>()
             .saturating_sub(1)
             > 32768
-        || post
-            .tags
+        || tags
             .iter()
             .any(|tag| tag.is_empty() || tag.chars().any(|c| c.is_whitespace() || c.is_control()))
     {
         return Err(AppError::new("invalid_input", "图片元数据超出本地记录范围"));
     }
     Ok(id)
+}
+
+pub(super) fn validate_post(post: &Post) -> Result<i64, AppError> {
+    validate_post_fields(
+        post.site,
+        post.post_id,
+        post.width,
+        post.height,
+        &post.uploader,
+        &post.tags,
+    )
 }
 
 #[derive(Debug, Deserialize)]
@@ -251,16 +262,14 @@ pub(super) fn read(
             },
         )
         .map_err(storage_error)?;
+    let mut tags_statement = connection
+        .prepare("SELECT tag FROM post_tags WHERE site=?1 AND post_id=?2 ORDER BY tag LIMIT 32769")
+        .map_err(storage_error)?;
     let mut items = Vec::new();
     for row in rows {
         let (favorite_id, post_id, width, height, uploader, rating, aggregate_score) =
             row.map_err(storage_error)?;
-        let mut tags = connection
-            .prepare(
-                "SELECT tag FROM post_tags WHERE site=?1 AND post_id=?2 ORDER BY tag LIMIT 32769",
-            )
-            .map_err(storage_error)?;
-        let tags: Vec<String> = tags
+        let tags: Vec<String> = tags_statement
             .query_map(params![query.site.name(), post_id], |row| row.get(0))
             .map_err(storage_error)?
             .collect::<rusqlite::Result<_>>()

@@ -31,10 +31,24 @@ pub const MAX_PREVIEW_BYTES: usize = 512 * 1024;
 
 pub fn client() -> Result<Client, reqwest::Error> {
     Client::builder()
-        .user_agent("AnimeWallpaper/0.1.0 (anonymous M0 prototype)")
+        .user_agent(concat!("AnimeWallpaper/", env!("CARGO_PKG_VERSION")))
         .redirect(reqwest::redirect::Policy::none())
+        .tcp_keepalive(Duration::from_secs(30))
+        .pool_idle_timeout(Duration::from_secs(45))
         .connect_timeout(Duration::from_secs(8))
         .timeout(Duration::from_secs(20))
+        .build()
+}
+
+/// 大图查看与下载专用客户端：使用分块空闲读超时替代 20s 整请求硬截止，防止 20–100 MiB 原图中途截断。
+pub fn media_client() -> Result<Client, reqwest::Error> {
+    Client::builder()
+        .user_agent(concat!("AnimeWallpaper/", env!("CARGO_PKG_VERSION")))
+        .redirect(reqwest::redirect::Policy::none())
+        .tcp_keepalive(Duration::from_secs(30))
+        .pool_idle_timeout(Duration::from_secs(45))
+        .connect_timeout(Duration::from_secs(8))
+        .read_timeout(Duration::from_secs(25))
         .build()
 }
 
@@ -401,7 +415,10 @@ pub(crate) async fn bounded_body_with_progress(
     {
         return Err(AppError::new("response_too_large", "响应超过原型资源上限"));
     }
-    let mut body = Vec::new();
+    let initial = response
+        .content_length()
+        .map_or(0, |size| (size as usize).min(max).min(4 * 1024 * 1024));
+    let mut body = Vec::with_capacity(initial);
     while let Some(chunk) = response.chunk().await.map_err(|_| AppError::network())? {
         if body.len() + chunk.len() > max {
             return Err(AppError::new("response_too_large", "响应超过原型资源上限"));
@@ -868,16 +885,16 @@ pub async fn preview(client: &Client, url: Url) -> Result<Vec<u8>, AppError> {
         .await
         .map_err(|_| AppError::network())?;
     check_challenge(response.headers())?;
-    if !response.status().is_success()
-        || response
-            .headers()
-            .get(reqwest::header::CONTENT_TYPE)
-            .and_then(|v| v.to_str().ok())
-            .unwrap_or("")
-            .split(';')
-            .next()
-            != Some("image/jpeg")
-    {
+    let mime = response
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .split(';')
+        .next()
+        .unwrap_or("")
+        .trim();
+    if !response.status().is_success() || !mime.eq_ignore_ascii_case("image/jpeg") {
         return Err(AppError::new(
             "preview_failed",
             "CDN 未返回可用的 JPEG 预览",

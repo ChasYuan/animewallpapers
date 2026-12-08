@@ -5,7 +5,7 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::{
     fs::{self, File, OpenOptions},
-    io::Write,
+    io::{Seek, SeekFrom, Write},
     path::{Path, PathBuf},
     sync::{
         Arc, LazyLock,
@@ -181,8 +181,23 @@ pub struct FileReceipt {
     pub sha256: String,
     pub temporary_cleanup_failed: bool,
 }
+#[derive(Debug, Clone)]
+pub(crate) struct StagedFile {
+    pub bytes: u64,
+    pub sha256: String,
+    pub width: u32,
+    pub height: u32,
+}
+
 enum Message {
     Chunk(Vec<u8>),
+    FinishStaging {
+        expected_md5: Option<String>,
+        require_md5: bool,
+        max_dimension: u32,
+        max_pixels: u64,
+        reply: oneshot::Sender<Result<StagedFile, AppError>>,
+    },
     Commit,
 }
 
@@ -308,6 +323,63 @@ impl FileTransaction {
         Ok(())
     }
 
+    pub(crate) async fn finish_staging(
+        &mut self,
+        require_md5: bool,
+        expected_md5: Option<String>,
+        max_dimension: u32,
+        max_pixels: u64,
+    ) -> Result<StagedFile, AppError> {
+        if let Some(error) = &self.terminal_error {
+            return Err(error.clone());
+        }
+        let (reply_tx, reply_rx) = oneshot::channel();
+        let sent = self
+            .sender
+            .as_ref()
+            .ok_or_else(AppError::cancelled)?
+            .send(Message::FinishStaging {
+                expected_md5,
+                require_md5,
+                max_dimension,
+                max_pixels,
+                reply: reply_tx,
+            })
+            .await;
+        if sent.is_err() {
+            let error = self.collect_terminal_error().await;
+            self.terminal_error = Some(error.clone());
+            return Err(error);
+        }
+        match reply_rx.await {
+            Ok(Ok(staged)) => Ok(staged),
+            Ok(Err(error)) => {
+                // 等待文件线程完成 .part 清理并释放 WORKERS 槽后再返回。
+                let _ = self.collect_terminal_error().await;
+                self.terminal_error = Some(error.clone());
+                Err(error)
+            }
+            Err(_) => {
+                let error = self.collect_terminal_error().await;
+                self.terminal_error = Some(error.clone());
+                Err(error)
+            }
+        }
+    }
+
+    async fn collect_terminal_error(&mut self) -> AppError {
+        match self.completed.take() {
+            Some(completed) => match completed.await {
+                Ok(Err(error)) => error,
+                Ok(Ok(_)) => {
+                    AppError::new("download_commit_unknown", "文件可能已提交，请核验后再重试")
+                }
+                Err(_) => io_error(),
+            },
+            None => io_error(),
+        }
+    }
+
     pub async fn commit(mut self) -> Result<FileReceipt, AppError> {
         if let Some(error) = self.terminal_error.take() {
             return Err(error);
@@ -395,7 +467,11 @@ struct Partial {
 impl Partial {
     fn cleanup(&mut self) -> bool {
         self.file.take();
-        let failed = fs::remove_file(&self.path).is_err();
+        let failed = match fs::remove_file(&self.path) {
+            Ok(()) => false,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
+            Err(_) => true,
+        };
         if !failed {
             self.owned = false;
         }
@@ -554,15 +630,21 @@ fn stage(
     written: &AtomicU64,
 ) -> Result<FileReceipt, AppError> {
     let mut bytes = 0u64;
-    let mut hash = Sha256::new();
+    let mut hash = Some(Sha256::new());
+    let mut md5 = Some(md5::Md5::new());
     let mut header = Vec::with_capacity(8);
     let mut tail = Vec::with_capacity(12);
+    let mut staged_checksum: Option<String> = None;
+    let mut staged_dimensions: Option<(u32, u32)> = None;
     while let Some(message) = receiver.blocking_recv() {
         if cancelled.load(Ordering::Acquire) {
             return Err(AppError::cancelled());
         }
         match message {
             Message::Chunk(chunk) => {
+                if staged_checksum.is_some() {
+                    return Err(AppError::new("download_size", "下载分块顺序无效"));
+                }
                 if chunk.len() > CHUNK_BYTES || bytes + chunk.len() as u64 > spec.expected_bytes {
                     return Err(AppError::new("download_size", "下载正文超过声明大小"));
                 }
@@ -592,36 +674,144 @@ fn stage(
                     .ok_or_else(io_error)?
                     .write_all(&chunk)
                     .map_err(file_io_error)?;
-                hash.update(&chunk);
+                if let Some(hasher) = hash.as_mut() {
+                    hasher.update(&chunk);
+                }
+                if let Some(hasher) = md5.as_mut() {
+                    hasher.update(&chunk);
+                }
                 bytes += chunk.len() as u64;
                 written.store(bytes, Ordering::Release);
                 #[cfg(all(test, target_os = "linux"))]
                 manager::space_tests::consume_space_after_chunk(&partial.path, bytes);
             }
-            Message::Commit => {
-                let checksum = format!("{:x}", hash.finalize());
-                let format_valid = match spec.format {
-                    FileFormat::Jpeg => {
-                        header.starts_with(&[0xff, 0xd8, 0xff]) && tail.ends_with(&[0xff, 0xd9])
+            Message::FinishStaging {
+                expected_md5,
+                require_md5,
+                max_dimension,
+                max_pixels,
+                reply,
+            } => {
+                let staged = (|| -> Result<StagedFile, AppError> {
+                    if staged_checksum.is_some() {
+                        return Err(AppError::new("download_integrity", "重复提交暂存校验"));
                     }
-                    FileFormat::Png => {
-                        header == b"\x89PNG\r\n\x1a\n"
-                            && tail == b"\x00\x00\x00\x00IEND\xae\x42\x60\x82"
+                    let format_valid = match spec.format {
+                        FileFormat::Jpeg => {
+                            header.starts_with(&[0xff, 0xd8, 0xff]) && tail.ends_with(&[0xff, 0xd9])
+                        }
+                        FileFormat::Png => {
+                            header == b"\x89PNG\r\n\x1a\n"
+                                && tail == b"\x00\x00\x00\x00IEND\xae\x42\x60\x82"
+                        }
+                    };
+                    if bytes != spec.expected_bytes || !format_valid {
+                        return Err(AppError::new(
+                            "download_integrity",
+                            "下载大小、格式边界或摘要不符，未提交文件",
+                        ));
                     }
-                };
-                if bytes != spec.expected_bytes
-                    || !format_valid
-                    || spec
+                    let md5_hex = format!("{:x}", md5.take().ok_or_else(io_error)?.finalize());
+                    if (require_md5 && expected_md5.is_none())
+                        || expected_md5
+                            .as_deref()
+                            .is_some_and(|expected| expected != md5_hex)
+                    {
+                        return Err(AppError::new(
+                            "download_integrity",
+                            "原文件正文与源站摘要声明不符",
+                        ));
+                    }
+                    let checksum = format!("{:x}", hash.take().ok_or_else(io_error)?.finalize());
+                    if spec
                         .expected_sha256
                         .as_ref()
                         .is_some_and(|expected| expected != &checksum)
-                {
-                    return Err(AppError::new(
-                        "download_integrity",
-                        "下载大小、格式边界或摘要不符，未提交文件",
-                    ));
+                    {
+                        return Err(AppError::new(
+                            "download_integrity",
+                            "下载大小、格式边界或摘要不符，未提交文件",
+                        ));
+                    }
+                    let mut cloned = partial
+                        .file
+                        .as_ref()
+                        .ok_or_else(io_error)?
+                        .try_clone()
+                        .map_err(file_io_error)?;
+                    cloned.seek(SeekFrom::Start(0)).map_err(|_| io_error())?;
+                    let reader = image::ImageReader::with_format(
+                        std::io::BufReader::new(cloned),
+                        spec.format.decoder_format(),
+                    );
+                    let (w, h) = reader
+                        .into_dimensions()
+                        .map_err(|_| AppError::new("download_integrity", "图片正文尺寸无法识别"))?;
+                    if w == 0
+                        || h == 0
+                        || w > max_dimension
+                        || h > max_dimension
+                        || u64::from(w) * u64::from(h) > max_pixels
+                    {
+                        return Err(AppError::new("download_integrity", "图片尺寸超过限制"));
+                    }
+                    if spec
+                        .expected_dimensions
+                        .is_some_and(|(ew, eh)| ew != w || eh != h)
+                    {
+                        return Err(AppError::new(
+                            "download_integrity",
+                            "实际预览尺寸与源站声明不符",
+                        ));
+                    }
+                    staged_checksum = Some(checksum.clone());
+                    staged_dimensions = Some((w, h));
+                    Ok(StagedFile {
+                        bytes,
+                        sha256: checksum,
+                        width: w,
+                        height: h,
+                    })
+                })();
+                match staged {
+                    Ok(value) => {
+                        let _ = reply.send(Ok(value));
+                    }
+                    Err(error) => {
+                        let _ = reply.send(Err(error.clone()));
+                        return Err(error);
+                    }
                 }
-                if let Some(dimensions) = spec.expected_dimensions {
+            }
+            Message::Commit => {
+                let (checksum, dimensions) = if let Some(checksum) = staged_checksum.take() {
+                    (checksum, staged_dimensions.or(spec.expected_dimensions))
+                } else {
+                    let checksum = format!("{:x}", hash.take().ok_or_else(io_error)?.finalize());
+                    let format_valid = match spec.format {
+                        FileFormat::Jpeg => {
+                            header.starts_with(&[0xff, 0xd8, 0xff]) && tail.ends_with(&[0xff, 0xd9])
+                        }
+                        FileFormat::Png => {
+                            header == b"\x89PNG\r\n\x1a\n"
+                                && tail == b"\x00\x00\x00\x00IEND\xae\x42\x60\x82"
+                        }
+                    };
+                    if bytes != spec.expected_bytes
+                        || !format_valid
+                        || spec
+                            .expected_sha256
+                            .as_ref()
+                            .is_some_and(|expected| expected != &checksum)
+                    {
+                        return Err(AppError::new(
+                            "download_integrity",
+                            "下载大小、格式边界或摘要不符，未提交文件",
+                        ));
+                    }
+                    (checksum, spec.expected_dimensions)
+                };
+                if let Some(dimensions) = dimensions {
                     validate_image(
                         partial
                             .file

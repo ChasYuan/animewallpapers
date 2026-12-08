@@ -213,6 +213,9 @@ impl Database {
                     count -= history::trim_successful_history(&tx)? as i64;
                 }
                 if count >= 1000 {
+                    count -= history::trim_unverified_completed_history(&tx)? as i64;
+                }
+                if count >= 1000 {
                     return Err(AppError::new(
                         "download_capacity",
                         "下载记录达到1000条上限，未完成、失败和待核验记录不会自动删除，请先处理这些记录",

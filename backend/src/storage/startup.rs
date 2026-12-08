@@ -7,8 +7,8 @@ use std::{
     path::{Path, PathBuf},
     sync::atomic::{AtomicU64, Ordering},
 };
-const MAX_FILE: u64 = 64 * 1024 * 1024;
-const MAX_TOTAL: u64 = 128 * 1024 * 1024;
+const MAX_FILE: u64 = 512 * 1024 * 1024;
+const MAX_TOTAL: u64 = 1024 * 1024 * 1024;
 const NAMES: [&str; 4] = [
     "database.sqlite3",
     "database.sqlite3-wal",
@@ -260,6 +260,136 @@ fn preflight_with<T>(
     }
     Err(failure("storage_preflight_changed"))
 }
+fn read_header(path: &Path) -> Result<Option<[u8; 100]>, AppError> {
+    let mut header = [0u8; 100];
+    let mut file = fs::File::open(path).map_err(source_failure)?;
+    match file.read_exact(&mut header) {
+        Ok(()) => Ok(Some(header)),
+        Err(error) if error.kind() == std::io::ErrorKind::UnexpectedEof => Ok(None),
+        Err(_) => Err(failure("storage_preflight")),
+    }
+}
+
+fn header_version(header: &[u8; 100]) -> Option<usize> {
+    if &header[..16] != b"SQLite format 3\0"
+        || !matches!(header[18], 1 | 2)
+        || !matches!(header[19], 1 | 2)
+    {
+        return None;
+    }
+    let version = u32::from_be_bytes([header[60], header[61], header[62], header[63]]);
+    Some(version as usize)
+}
+
+fn has_any_sidecar(path: &Path) -> Result<bool, AppError> {
+    for suffix in ["-wal", "-shm", "-journal"] {
+        let mut candidate = path.as_os_str().to_os_string();
+        candidate.push(suffix);
+        match fs::symlink_metadata(PathBuf::from(candidate)) {
+            Ok(_) => return Ok(true),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => (),
+            Err(_) => return Err(failure("storage_preflight_changed")),
+        }
+    }
+    Ok(false)
+}
+
+fn validate_database<T>(
+    database: &Database,
+    inspect: &impl Fn(&Database) -> Result<T, AppError>,
+) -> Result<T, AppError> {
+    database.settings()?;
+    database.download_preference()?;
+    let check: String = database
+        .connection
+        .pragma_query_value(None, "quick_check", |row| row.get(0))
+        .map_err(storage_error)?;
+    let foreign_error = database
+        .connection
+        .prepare("PRAGMA foreign_key_check")
+        .map_err(storage_error)?
+        .exists([])
+        .map_err(storage_error)?;
+    if check != "ok" || foreign_error {
+        return Err(failure("storage_preflight"));
+    }
+    inspect(database)
+}
+
+fn immutable_readonly_uri(path: &Path) -> Option<String> {
+    let raw = path.to_str()?;
+    if raw.starts_with("//") {
+        return None;
+    }
+    let mut encoded = String::with_capacity(raw.len() + 24);
+    if raw.starts_with('/') {
+        encoded.push_str("file://");
+    } else {
+        encoded.push_str("file:");
+    }
+    for ch in raw.chars() {
+        match ch {
+            '%' => encoded.push_str("%25"),
+            '?' => encoded.push_str("%3F"),
+            '#' => encoded.push_str("%23"),
+            other => encoded.push(other),
+        }
+    }
+    encoded.push_str("?immutable=1");
+    Some(encoded)
+}
+
+/// 干净关闭（无任何旁文件且 schema 已是当前版本）时，直接以只读不可变模式执行完整性与契约校验，
+/// 避免每次启动将整个业务库复制到临时目录并做二次全盘 SHA-256 校验，且不创建任何 `-shm`/`-wal` 旁文件。
+/// 若路径无法表示为只读 URI，返回 `Ok(None)` 交由私有副本路径兜底。
+fn preflight_clean_readonly<T>(
+    path: &Path,
+    inspect: &impl Fn(&Database) -> Result<T, AppError>,
+) -> Result<Option<T>, AppError> {
+    let before = regular(path)?;
+    let Some(header_before) = read_header(path)? else {
+        return Ok(None);
+    };
+    if header_version(&header_before) != Some(MIGRATIONS.len()) {
+        return Ok(None);
+    }
+    let Some(uri) = immutable_readonly_uri(path) else {
+        return Ok(None);
+    };
+    let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY
+        | rusqlite::OpenFlags::SQLITE_OPEN_URI
+        | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    let Ok(connection) = Connection::open_with_flags(&uri, flags) else {
+        return Ok(None);
+    };
+    let validated = (|| {
+        connection
+            .busy_timeout(Duration::from_millis(500))
+            .map_err(storage_error)?;
+        connection
+            .execute_batch("PRAGMA query_only=ON; PRAGMA foreign_keys=ON;")
+            .map_err(storage_error)?;
+        let version: u32 = connection
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .map_err(storage_error)?;
+        if version as usize != MIGRATIONS.len() {
+            return Err(failure("storage_preflight_changed"));
+        }
+        let database = Database { connection };
+        validate_database(&database, inspect)
+    })();
+    // 先释放只读连接，再核验源文件与旁文件未被修改，杜绝并发写入导致的撕裂读通过校验。
+    let after = regular(path)?;
+    let header_after = read_header(path)?;
+    if !unchanged(&before, &after)
+        || header_after.as_ref() != Some(&header_before)
+        || has_any_sidecar(path)?
+    {
+        return Err(failure("storage_preflight_changed"));
+    }
+    validated.map(Some)
+}
+
 fn preflight_once<T>(
     path: &Path,
     allow_new: bool,
@@ -277,7 +407,7 @@ fn preflight_once<T>(
         }
     }
     match fs::symlink_metadata(path) {
-        // 只有真正的新库才可跳过；已有库即使没有旁文件，也须在私有副本先验设置／完整性。
+        // 只有真正的新库才可跳过；已有库即使没有旁文件，也须先验设置／完整性。
         Err(error)
             if error.kind() == std::io::ErrorKind::NotFound && allow_new && sources.len() == 1 =>
         {
@@ -292,6 +422,11 @@ fn preflight_once<T>(
     }
     if total > MAX_TOTAL {
         return Err(failure("storage_preflight_limit"));
+    }
+    if sources.len() == 1
+        && let Some(result) = preflight_clean_readonly(path, inspect)?
+    {
+        return Ok(Some(result));
     }
     let mut scratch = Scratch::new()?;
     let result = (|| {
@@ -308,21 +443,7 @@ fn preflight_once<T>(
         // 仅验证本次私有副本；SQLite可在这里重放journal／WAL并运行真实迁移。
         let validated = (|| {
             let database = Database::open_validated(&scratch.path.join(NAMES[0]))?;
-            database.settings()?;
-            let check: String = database
-                .connection
-                .pragma_query_value(None, "quick_check", |row| row.get(0))
-                .map_err(storage_error)?;
-            let foreign_error = database
-                .connection
-                .prepare("PRAGMA foreign_key_check")
-                .map_err(storage_error)?
-                .exists([])
-                .map_err(storage_error)?;
-            if check != "ok" || foreign_error {
-                return Err(failure("storage_preflight"));
-            }
-            let result = inspect(&database)?;
+            let result = validate_database(&database, inspect)?;
             drop(database);
             Ok(Some(result))
         })();
@@ -885,5 +1006,59 @@ mod tests {
             assert_eq!(fs::read(&path).unwrap(), bytes);
             assert_eq!(fs::read(journal).unwrap(), b"preserve-original-journal");
         }
+    }
+
+    #[test]
+    fn clean_wal_database_uses_readonly_fast_path_without_sidecars_and_rejects_corruption() {
+        let f = Fixture::new();
+        let path = f.0.join("database.sqlite3");
+        {
+            let mut db = Database::open(&path).unwrap();
+            db.save_rating(Rating::Safe).unwrap();
+        }
+        // 正常关闭后 WAL 模式不应残留旁文件。
+        for suffix in ["-wal", "-shm", "-journal"] {
+            assert!(!f.0.join(format!("database.sqlite3{suffix}")).exists());
+        }
+        let header = read_header(&path).unwrap().unwrap();
+        assert_eq!(header[18], 2, "应保持 WAL 格式头");
+        assert_eq!(header_version(&header), Some(MIGRATIONS.len()));
+        let before = fs::read(&path).unwrap();
+        let summary = preflight_clean_readonly(&path, &|db| snapshots::summary(&db.connection))
+            .unwrap()
+            .expect("干净关闭的最新版本库应命中只读零拷贝快速路径");
+        assert_eq!(summary.local_favorites, 0);
+        assert_eq!(fs::read(&path).unwrap(), before);
+        for suffix in ["-wal", "-shm", "-journal"] {
+            assert!(!f.0.join(format!("database.sqlite3{suffix}")).exists());
+        }
+
+        // 破坏深层 B-tree 后，只读快速路径仍必须拒收且不改原文件、不留旁文件。
+        let connection = Connection::open(&path).unwrap();
+        let page: i64 = connection
+            .query_row(
+                "SELECT rootpage FROM sqlite_master WHERE name='posts'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let size: i64 = connection
+            .pragma_query_value(None, "page_size", |row| row.get(0))
+            .unwrap();
+        drop(connection);
+        let mut corrupt = fs::read(&path).unwrap();
+        corrupt[((page - 1) * size) as usize] = 255;
+        fs::write(&path, &corrupt).unwrap();
+        assert!(preflight_clean_readonly(&path, &|_| Ok(())).is_err());
+        assert_eq!(fs::read(&path).unwrap(), corrupt);
+        for suffix in ["-wal", "-shm", "-journal"] {
+            assert!(!f.0.join(format!("database.sqlite3{suffix}")).exists());
+        }
+
+        // 确认放宽后的体积上限（> 64 MiB，<= 512 MiB）不再触发误拒。
+        let large = f.0.join("large-valid");
+        let file = fs::File::create(&large).unwrap();
+        file.set_len(65 * 1024 * 1024).unwrap();
+        assert!(regular(&large).is_ok());
     }
 }

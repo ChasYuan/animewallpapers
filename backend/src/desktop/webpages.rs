@@ -78,6 +78,44 @@ struct AccountProof {
     identity: crate::providers::identity::CheckReport,
     generation: u64,
 }
+#[derive(Clone)]
+pub(super) enum EventSink {
+    Outbound(super::Outbound),
+    Sync(SyncSender<Event>),
+}
+impl EventSink {
+    pub(super) fn send_event(
+        &self,
+        event: Event,
+        busy_message: &'static str,
+    ) -> Result<(), AppError> {
+        match self {
+            Self::Outbound(outbound) => outbound
+                .send_event(event)
+                .map_err(|_| AppError::new("busy", busy_message)),
+            Self::Sync(sender) => sender
+                .try_send(event)
+                .map_err(|_| AppError::new("busy", busy_message)),
+        }
+    }
+    pub(super) fn send_cancel(&self, event: Event) -> bool {
+        match self {
+            Self::Outbound(outbound) => outbound.send_cancel(event),
+            Self::Sync(sender) => sender.try_send(event).is_ok(),
+        }
+    }
+}
+impl From<super::Outbound> for EventSink {
+    fn from(value: super::Outbound) -> Self {
+        Self::Outbound(value)
+    }
+}
+impl From<SyncSender<Event>> for EventSink {
+    fn from(value: SyncSender<Event>) -> Self {
+        Self::Sync(value)
+    }
+}
+
 pub(super) struct Webpages {
     account_proof: Mutex<Option<AccountProof>>,
     pub enabled: bool,
@@ -86,7 +124,7 @@ pub(super) struct Webpages {
     next: std::sync::Arc<AtomicU64>,
     pub jpeg: std::sync::Arc<super::jpeg::Broker>,
     pending: Mutex<HashMap<u64, Pending>>,
-    events: SyncSender<Event>,
+    events: EventSink,
 }
 struct Reading<'a> {
     owner: &'a Webpages,
@@ -252,23 +290,17 @@ impl Drop for Reading<'_> {
         if let Ok(mut pending) = self.owner.pending.lock()
             && let Some(value) = pending.remove(&self.rid)
             && self.sent
-            && self
-                .owner
-                .events
-                .try_send(Event {
-                    login_body: None,
-                    jpeg_bytes: None,
-                    name: if value.request.api() {
-                        "api_cancel"
-                    } else {
-                        "webpage_cancel"
-                    },
-                    request: value.request,
-                })
-                .is_err()
         {
-            // 取消通道耗尽时结束业务进程，父端统一回收网页，不能静默遗留任务。
-            std::process::exit(1);
+            let _ = self.owner.events.send_cancel(Event {
+                login_body: None,
+                jpeg_bytes: None,
+                name: if value.request.api() {
+                    "api_cancel"
+                } else {
+                    "webpage_cancel"
+                },
+                request: value.request,
+            });
         }
     }
 }
@@ -437,7 +469,8 @@ impl Webpages {
         .await
         .map_err(|_| AppError::contract())?
     }
-    pub fn new(enabled: bool, events: SyncSender<Event>) -> Self {
+    pub fn new(enabled: bool, events: impl Into<EventSink>) -> Self {
+        let events = events.into();
         let next = std::sync::Arc::new(AtomicU64::new(0));
         Self {
             account_proof: Mutex::new(None),
@@ -670,14 +703,15 @@ impl Webpages {
         } else {
             "webpage_read"
         };
-        self.events
-            .try_send(Event {
+        self.events.send_event(
+            Event {
                 login_body,
                 jpeg_bytes: None,
                 name,
                 request,
-            })
-            .map_err(|_| AppError::new("busy", "网页通信繁忙"))?;
+            },
+            "网页通信繁忙",
+        )?;
         reading.sent = true;
         tokio::time::timeout(
             std::time::Duration::from_secs(if api { 25 } else { 305 }),

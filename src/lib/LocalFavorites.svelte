@@ -30,7 +30,8 @@
   let readError = $state('');
   let ready = $state(false);
   let needsMutationReadback = $state(false);
-  const listBlocked = $derived(busy || !ready || readError !== '');
+  let importBusy = $state(false);
+  const listBlocked = $derived(busy || importBusy || !ready || readError !== '');
   const mutationBlocked = $derived(listBlocked || needsMutationReadback);
   let pageKey = '';
   const stale = $derived(readError !== '' && ready);
@@ -83,7 +84,6 @@
     }
   }
   let importReview = $state<ImportReview | null>(null);
-  let importBusy = $state(false);
   let importError = $state('');
   let importNotice = $state('');
   let importJson = '';
@@ -361,11 +361,11 @@
   </section>
   </details>
   <form use:guardFormComposition class="favorite-filters" onsubmit={filter}>
-    <label>{text.site}<select data-setting="favorite-site" bind:value={site} disabled={busy} onchange={() => load(true)}><option value="yandere">Yande.re</option><option value="konachan">Konachan</option></select></label>
+    <label>{text.site}<select data-setting="favorite-site" bind:value={site} disabled={busy || importBusy} onchange={() => load(true)}><option value="yandere">Yande.re</option><option value="konachan">Konachan</option></select></label>
     <span>{text.contentRating}：{text[rating]}</span>
-    <label>{text.favoriteTag}<input data-setting="favorite-tag" bind:value={tagInput} maxlength="256" disabled={busy} /></label>
-    <button data-action="filter-favorites" disabled={busy}>{text.search}</button>
-    <button data-action="refresh-favorites" type="button" disabled={busy} onclick={() => load(true)}>{text.refresh}</button>
+    <label>{text.favoriteTag}<input data-setting="favorite-tag" bind:value={tagInput} maxlength="256" disabled={busy || importBusy} /></label>
+    <button data-action="filter-favorites" disabled={busy || importBusy}>{text.search}</button>
+    <button data-action="refresh-favorites" type="button" disabled={busy || importBusy} onclick={() => load(true)}>{text.refresh}</button>
   </form>
   <p class="notice" data-status="favorite-applied-filter">{text.favoriteAppliedTag}：{tag || text.favoriteAllTags}</p>
   {#if filterDirty}<div class="favorite-filter-draft" data-status="favorite-filter-draft">
@@ -393,7 +393,7 @@
     {#if thumbnailEnabled}<button data-action="cancel-favorite-thumbnails" onclick={() => thumbnailLoader.stop()}>{text.favoriteThumbnailsHide}</button>{/if}
     {#if thumbnailError}<p role="alert" class="error">{thumbnailError}</p>{/if}
   </div>
-  {#if opened}{#key `${opened.site}-${opened.postId}`}<SavedPostViewer {onuploader} {ondownloadqueued} selected={opened} items={items.map(item => ({ site: item.site, postId: item.postId }))} {mode} {connection} {onsearch} onclose={finishViewer} />{/key}{/if}
+  {#if opened}{#key `${opened.site}-${opened.postId}`}<SavedPostViewer onuploader={onuploader ? (targetSite, name) => { opened = null; onuploader(targetSite, name); } : undefined} {ondownloadqueued} selected={opened} items={items.map(item => ({ site: item.site, postId: item.postId }))} {mode} {connection} onsearch={(targetSite, tag) => { opened = null; onsearch(targetSite, tag); }} onclose={finishViewer} />{/key}{/if}
   {#if busy}<p role="status" data-status="favorite-list-loading"><StatusTone label={text.loading} /></p>{:else if ready && !readError && items.length === 0}<p class="panel-empty" tabindex="-1" data-status="favorite-list-empty">{text.noLocalFavorites}</p>{/if}
   <ol class="favorites-list" aria-busy={busy}>
     {#each items as item (`${item.site}-${item.postId}`)}<li data-favorite-id={item.postId}>

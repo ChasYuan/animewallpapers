@@ -205,15 +205,22 @@ class FrameApi {
     const abort = () => { cancellation ??= Promise.resolve().then(()=>execute('cancel')).catch(()=>{}); };
     signal.addEventListener('abort',abort,{once:true});
     try {
-      if (signal.aborted) return {kind:'cancelled',body:''};
+      if (signal.aborted) return {kind:signal.reason==='timeout'?'timeout':'cancelled',body:''};
       const result = await execute('read');
       if (!result || Object.keys(result).sort().join() !== 'body,kind' || !KINDS.has(result.kind)
         || typeof result.body !== 'string' || Buffer.byteLength(result.body)>bodyLimit(request)
         || result.kind !== 'ready' && result.body !== '') return {kind:'protocol',body:''};
       this.diagnostic?.('response',request.site,isolated,{kind:result.kind,login:providedCredential!==undefined});
       return result;
-    } catch { return {kind:signal.aborted?'cancelled':'network',body:''}; }
-    finally { accountCredential=undefined;signal.removeEventListener('abort',abort); await cancellation; }
+    } catch { return {kind:signal.aborted?(signal.reason==='timeout'?'timeout':'cancelled'):'network',body:''}; }
+    finally {
+      accountCredential=undefined;signal.removeEventListener('abort',abort);
+      if (cancellation) {
+        let timer;
+        await Promise.race([cancellation, new Promise(resolve => { timer = setTimeout(resolve, 1500); timer.unref?.(); })]);
+        clearTimeout(timer);
+      }
+    }
   }
 }
 module.exports = {FrameApi,apiWorld,WORLD};

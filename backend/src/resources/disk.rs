@@ -19,6 +19,8 @@ const GIB_BYTES: usize = 1024 * 1024 * 1024;
 pub const DISK_ENTRIES: usize = 65_536;
 const QUEUE_LIMIT: usize = 32;
 const WRITE_BUDGET: usize = providers::sample::MAX_ORIGINAL_BYTES;
+// 与 user_version=2 表约束 CHECK(bytes<=16777216) 对齐，保持回退兼容且避免超限写入触发约束失败。
+const MAX_INDEXED_BYTES: usize = 16 * 1024 * 1024;
 // 小图也占最低份额，为读取和清理留出队列空间。
 const MIN_WRITE_CHARGE: usize = 8 * 1024 * 1024;
 const SCAN_LIMIT: usize = 131_072;
@@ -172,9 +174,10 @@ impl FileCache {
             .busy_timeout(Duration::from_millis(100))
             .map_err(failure)?;
         // 检查版本和迁移共用独占事务，避免等待锁期间另一个版本已更新索引。
+        // 磁盘缓存为可重建加速层（含 SHA-256 校验，损坏自动降级未命中），采用 NORMAL 避免每次命中触发全量 fsync。
         connection
             .execute_batch(
-                "PRAGMA locking_mode=EXCLUSIVE; PRAGMA synchronous=FULL; BEGIN EXCLUSIVE;",
+                "PRAGMA locking_mode=EXCLUSIVE; PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY; BEGIN EXCLUSIVE;",
             )
             .map_err(failure)?;
         let version: i64 = connection
@@ -323,6 +326,7 @@ impl FileCache {
 
     fn reconcile(&mut self) -> CacheResult<()> {
         let mut keep = HashSet::new();
+        let mut stale = Vec::new();
         for (url, checksum, bytes) in self.records()? {
             let name = filename(&url, &checksum);
             let valid = valid_url(&url)
@@ -334,10 +338,20 @@ impl FileCache {
             if valid {
                 keep.insert(name);
             } else {
-                self.connection
-                    .execute("DELETE FROM previews WHERE url=?1", [url])
-                    .map_err(failure)?;
+                stale.push(url);
             }
+        }
+        if !stale.is_empty() {
+            let tx = self.connection.transaction().map_err(failure)?;
+            {
+                let mut delete = tx
+                    .prepare("DELETE FROM previews WHERE url=?1")
+                    .map_err(failure)?;
+                for url in stale {
+                    delete.execute([url]).map_err(failure)?;
+                }
+            }
+            tx.commit().map_err(failure)?;
         }
         for path in self.files()? {
             let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
@@ -482,10 +496,11 @@ impl FileCache {
         })();
         match body {
             Ok(body) => {
+                let tick = self.tick()?;
                 self.connection
                     .execute(
                         "UPDATE previews SET touched=?1 WHERE url=?2",
-                        params![self.tick()?, url],
+                        params![tick, url],
                     )
                     .map_err(failure)?;
                 Ok(Some(body))
@@ -505,7 +520,7 @@ impl FileCache {
         if !valid_url(url) || !body_matches(url, body) || body.len() > body_limit(url) {
             return Err(failure(()));
         }
-        if body.len() > self.max_bytes || self.max_entries == 0 {
+        if body.len() > self.max_bytes || body.len() > MAX_INDEXED_BYTES || self.max_entries == 0 {
             return Ok(());
         }
         let checksum = digest(body);
@@ -537,7 +552,6 @@ impl FileCache {
             .map_err(failure)?;
         let _cleanup = PartFile(part.clone());
         file.write_all(body).map_err(failure)?;
-        file.sync_all().map_err(failure)?;
         drop(file);
         if !valid() {
             return Err(AppError::cancelled());
@@ -646,6 +660,7 @@ impl DiskCache {
                     if cancelled() {
                         continue;
                     }
+                    let is_put = matches!(request.action, Action::Put(..));
                     let result = match &mut cache {
                         Ok(cache) => {
                             let limit = current_limit.load(Ordering::Acquire);
@@ -678,18 +693,21 @@ impl DiskCache {
                         }
                         Err(error) => Err(error.clone()),
                     };
-                    if result
-                        .as_ref()
-                        .is_err_and(|error| error.code != "cancelled")
-                        && !reported
-                    {
-                        eprintln!("预览磁盘缓存不可用；读取可继续使用内存缓存或网络");
-                        reported = true;
-                    }
                     if let Err(error) = &result
                         && error.code != "cancelled"
                     {
-                        cache = Err(error.clone());
+                        // 单次后台写入失败（如瞬时磁盘满）在缓存目录/索引仍完好时不永久瘫痪整套缓存。
+                        let fatal = !is_put
+                            || cache
+                                .as_ref()
+                                .is_ok_and(|healthy| healthy.check_paths().is_err());
+                        if fatal {
+                            if !reported {
+                                eprintln!("预览磁盘缓存不可用；读取可继续使用内存缓存或网络");
+                                reported = true;
+                            }
+                            cache = Err(error.clone());
+                        }
                     }
                     if let Some(reply) = request.reply {
                         let _ = reply.send(result);
@@ -718,7 +736,7 @@ impl DiskCache {
         self.request(Action::Get(url)).await
     }
     pub fn enqueue_write(&self, url: String, body: &[u8], validity: WriteValidity) {
-        if !validity.valid() || body.len() > WRITE_BUDGET {
+        if !validity.valid() || body.len() > WRITE_BUDGET || body.len() > MAX_INDEXED_BYTES {
             return;
         }
         let charge = body.len().max(MIN_WRITE_CHARGE) as u32;
@@ -1567,5 +1585,29 @@ mod tests {
         assert!(validity.valid());
         manager.logout(Site::Yandere).await.unwrap();
         assert!(!validity.valid());
+    }
+
+    #[tokio::test]
+    async fn oversized_viewer_entry_is_skipped_without_poisoning_disk_cache() {
+        use crate::core::image::FileFormat;
+        let directory = TestDirectory::new();
+        let cache = DiskCache::start(directory.0.join("previews"), 1).unwrap();
+        let (generation, current) = watch::channel(1);
+        let (active, lease) = watch::channel(true);
+        let validity = || WriteValidity {
+            authority: None,
+            generation: current.clone(),
+            expected: 1,
+            active: lease.clone(),
+        };
+        let mut oversized = vec![0u8; MAX_INDEXED_BYTES + 1024];
+        oversized[..3].copy_from_slice(&[0xff, 0xd8, 0xff]);
+        let big_key = viewer_key("huge-viewer", FileFormat::Jpeg);
+        cache.enqueue_write(big_key.clone(), &oversized, validity());
+        cache.put(url(1), body(1), validity()).await.unwrap();
+        assert_eq!(cache.get(url(1)).await.unwrap(), Some(body(1)));
+        assert_eq!(cache.get(big_key).await.unwrap(), None);
+        assert!(cache.check().await.is_ok());
+        drop((generation, active));
     }
 }

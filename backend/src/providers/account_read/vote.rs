@@ -566,11 +566,21 @@ impl AccountReader {
         let reuse_observation = observed_base.is_some();
         let mut observed_base = observed_base;
         let mut read = read;
+        let phase_timeout = if query.site == Site::Konachan {
+            Duration::from_secs(300)
+        } else {
+            Duration::from_secs(20)
+        };
+        let total_seconds = if query.site == Site::Konachan {
+            305
+        } else {
+            65
+        };
         let result = checks
-            .run(
+            .run_bounded(
                 query.site,
                 generation,
-                self.collections.run_sync(
+                self.collections.run_sync_with_timeout(
                     intent,
                     &rules,
                     |request| {
@@ -596,7 +606,9 @@ impl AccountReader {
                         }
                     },
                     write,
+                    phase_timeout,
                 ),
+                total_seconds,
             )
             .await;
         let mut state = self.state[query.site.index()].lock().await;

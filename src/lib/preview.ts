@@ -79,6 +79,26 @@ export function previewReadFailure(value: unknown): PreviewFailure {
     || value === 'resource_denied' || value === 'unknown' ? value : 'unknown';
 }
 
+// Rust 同优先级只允许 1 个高清查看租约；在前端按优先级串行等待上一租约释放完成，避免快速切图/切画质误撞 busy。
+const viewerLeaseTails: Record<PreviewPriority, Promise<void>> = {
+  visible: Promise.resolve(),
+  prefetch: Promise.resolve(),
+};
+
+export function trackViewerLeaseRelease(priority: PreviewPriority, release: Promise<unknown>): void {
+  const settled = release.then(() => undefined, () => undefined);
+  viewerLeaseTails[priority] = viewerLeaseTails[priority].then(() => settled);
+}
+
+export async function waitViewerLeaseTurn(priority: PreviewPriority, signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return;
+  await new Promise<void>((resolve) => {
+    const done = () => { signal.removeEventListener('abort', done); resolve(); };
+    signal.addEventListener('abort', done, { once: true });
+    void viewerLeaseTails[priority].then(done);
+  });
+}
+
 export function createPreviewLoader(
   acquire: () => Promise<string>,
   release: (resource: string) => void,

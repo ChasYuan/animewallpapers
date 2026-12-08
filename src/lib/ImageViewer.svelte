@@ -48,7 +48,20 @@
   let imageSize = $state<Size>({ width: 0, height: 0 });
   let view = $state(fitView());
   let dragging = $state(false);
+  let zoomAnimating = $state(false);
+  let zoomAnimationTimer: ReturnType<typeof setTimeout> | undefined;
   let pointer: { id: number; x: number; y: number } | null = null;
+  let dragFrame = 0;
+  let pendingDragDelta = { x: 0, y: 0 };
+  function animateZoom() {
+    clearTimeout(zoomAnimationTimer);
+    zoomAnimating = true;
+    zoomAnimationTimer = setTimeout(() => { zoomAnimating = false; }, 190);
+  }
+  function stopZoomAnimation() {
+    clearTimeout(zoomAnimationTimer);
+    zoomAnimating = false;
+  }
   const fitted = $derived(fittedSize(imageSize, viewport));
   const ready = $derived(fitted.width > 0 && fitted.height > 0);
   const post = $derived(posts[index]);
@@ -171,9 +184,9 @@
     if (linkBusy) return;
     const token = post.previewToken;
     linkBusy = target; linkMessage = '';
-    try { await invoke('open_post_link', { token, target }); if (post.previewToken === token) linkMessage = text.linkHandedOver; }
-    catch (cause) { if (post.previewToken === token) linkMessage = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : text.linkOpenFailed; }
-    finally { linkBusy = null; }
+    try { await invoke('open_post_link', { token, target }); if (!previewClosed && post?.previewToken === token) linkMessage = text.linkHandedOver; }
+    catch (cause) { if (!previewClosed && post?.previewToken === token) linkMessage = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : text.linkOpenFailed; }
+    finally { if (!previewClosed) linkBusy = null; }
   }
   $effect(() => { void post.previewToken; linkMessage = ''; });
   let favorite = $state<boolean | null>(null);
@@ -306,12 +319,22 @@
       if (revision === favoriteRevision) { favorite = null; favoriteError = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : text.favoriteWriteFailed; }
     } finally { --pendingWrites; if (revision === favoriteRevision) favoriteBusy = false; }
   }
+  function flushDrag() {
+    if (dragFrame) { cancelAnimationFrame(dragFrame); dragFrame = 0; }
+    if (pendingDragDelta.x || pendingDragDelta.y) {
+      view = panBy(view, pendingDragDelta, fitted, viewport);
+      pendingDragDelta = { x: 0, y: 0 };
+    }
+  }
   function stopDrag() {
+    stopZoomAnimation();
+    if (dragFrame) { cancelAnimationFrame(dragFrame); dragFrame = 0; }
+    pendingDragDelta = { x: 0, y: 0 };
     if (pointer && surface.hasPointerCapture(pointer.id)) surface.releasePointerCapture(pointer.id);
     pointer = null; dragging = false;
   }
-  function reset() { stopDrag(); view = fitView(); }
-  function zoom(value: number) { stopDrag(); view = zoomAt(view, value, { x: 0, y: 0 }, fitted, viewport); }
+  function reset(animate = false) { stopDrag(); if (animate) animateZoom(); view = fitView(); }
+  function zoom(value: number) { stopDrag(); animateZoom(); view = zoomAt(view, value, { x: 0, y: 0 }, fitted, viewport); }
   function remapIndex(next: number) {
     if (pendingIndex !== null) pendingIndex += next - index;
     index = next;
@@ -374,7 +397,7 @@
     } else if (event.key === '+' || event.key === '=' || event.key === '-') {
       event.preventDefault(); zoom(view.zoom * (event.key === '-' ? 1 / 1.25 : 1.25));
     } else if (event.key === '0') {
-      event.preventDefault(); reset();
+      event.preventDefault(); reset(true);
     }
   }
   onMount(() => {
@@ -398,21 +421,24 @@
     };
     const down = (event: PointerEvent) => {
       if (!ready || view.zoom <= 1 || event.button !== 0 || !event.isPrimary || pointer) return;
-      event.preventDefault();
+      event.preventDefault(); stopZoomAnimation();
       surface.setPointerCapture(event.pointerId);
       pointer = { id: event.pointerId, x: event.clientX, y: event.clientY }; dragging = true;
     };
     const drag = (event: PointerEvent) => {
       if (!pointer || event.pointerId !== pointer.id) return;
-      view = panBy(view, { x: event.clientX - pointer.x, y: event.clientY - pointer.y }, fitted, viewport);
+      pendingDragDelta.x += event.clientX - pointer.x;
+      pendingDragDelta.y += event.clientY - pointer.y;
       pointer.x = event.clientX; pointer.y = event.clientY;
+      // 按显示刷新帧合批高回报率鼠标的平移增量，避免每毫秒触发 Svelte 响应式重排。
+      if (!dragFrame) dragFrame = requestAnimationFrame(flushDrag);
     };
     const end = (event: PointerEvent) => { if (pointer?.id === event.pointerId) stopDrag(); };
     const doubleClick = (event: MouseEvent) => {
       if (!ready || event.button !== 0) return;
       event.preventDefault();
-      if (view.zoom > 1.05) { reset(); return; }
-      stopDrag();
+      if (view.zoom > 1.05) { reset(true); return; }
+      stopDrag(); animateZoom();
       const bounds = surface.getBoundingClientRect();
       view = zoomAt(view, 2, { x: event.clientX - bounds.left - bounds.width / 2, y: event.clientY - bounds.top - bounds.height / 2 }, fitted, viewport);
     };
@@ -464,7 +490,7 @@
       <div class="viewer-zoom-group" role="group" aria-label={text.relativeFit}>
         <span>{text.relativeFit}</span>
         <button data-action="zoom-out" disabled={!ready || view.zoom === 1} onclick={() => zoom(view.zoom / 1.25)} aria-label={text.zoomOut} title={text.zoomOut}>−</button>
-        <button data-action="fit-image" disabled={!ready} onclick={reset}>{text.fitImage}</button>
+        <button data-action="fit-image" disabled={!ready} onclick={() => reset(true)}>{text.fitImage}</button>
         <button data-action="zoom-in" disabled={!ready || view.zoom === MAX_ZOOM} onclick={() => zoom(view.zoom * 1.25)} aria-label={text.zoomIn} title={text.zoomIn}>+</button>
         <span class="zoom-value" title={text.relativeFit}>{Math.round(view.zoom * 100)}%</span>
       </div>
@@ -478,17 +504,17 @@
     {/if}
     <div bind:this={surface} class="viewer-surface" class:zoomed={view.zoom > 1} class:dragging
       data-zoom={view.zoom} data-pan-x={view.x} data-pan-y={view.y}>
-      <div class="viewer-image" style:transform={`translate(${view.x}px, ${view.y}px) scale(${view.zoom})`}>
+      <div class="viewer-image" class:zoom-animating={zoomAnimating} style:transform={`translate(${view.x}px, ${view.y}px) scale(${view.zoom})`}>
         {#key post.previewToken}
         <div class="viewer-layer" style:visibility={highReady ? 'hidden' : 'visible'}>{#key previewAttempt}
           {@const attempt = previewAttempt}
-          <Preview token={post.previewToken} alt={`${post.site} #${post.postId}`} priority="visible"
+          <Preview urgent token={post.previewToken} alt={`${post.site} #${post.postId}`} priority="visible"
             onready={(size, token) => previewReady(size, token, attempt)} onfailure={(_, token) => previewFailed(token, attempt)} />
         {/key}</div>
         {#if requestedVariant !== null}
           {@const quality = requestedVariant}
           {#key quality}
-          <div class="viewer-layer" style:visibility={highReady ? 'visible' : 'hidden'}><Preview viewerVariant={quality} token={post.previewToken} alt={`${post.site} #${post.postId} ${quality}`} priority="visible" onready={(size, token) => { if (token === post.previewToken && requestedVariant === quality) { highReady = true; void recordView(token); preserveZoom(size); } }} onfailure={(_, token) => { if (token === post.previewToken && requestedVariant === quality) { requestedVariant = null; highReady = false; highError = quality === 'sample' ? text.sampleViewFailed : text.viewerImageFailed; } }} /></div>
+          <div class="viewer-layer" style:visibility={highReady ? 'visible' : 'hidden'}><Preview urgent viewerVariant={quality} token={post.previewToken} alt={`${post.site} #${post.postId} ${quality}`} priority="visible" onready={(size, token) => { if (token === post.previewToken && requestedVariant === quality) { highReady = true; void recordView(token); preserveZoom(size); } }} onfailure={(_, token) => { if (token === post.previewToken && requestedVariant === quality) { requestedVariant = null; highReady = false; highError = quality === 'sample' ? text.sampleViewFailed : text.viewerImageFailed; } }} /></div>
           {/key}
         {/if}
         {/key}
@@ -593,6 +619,7 @@
     color: var(--accent); background-color: var(--selected); font-weight: 650;
   }
   .viewer-stage { background: var(--card); }
+  .viewer-image.zoom-animating { transition: transform 180ms var(--ease-out); }
   .viewer-layer { display: grid; place-items: center; }
   .viewer-loading { color: var(--muted); font-size: 13px; }
   .viewer-links, .viewer-download-heading, .viewer-download-row { height: auto; }

@@ -17,8 +17,13 @@ export function webpageRecoveryStatus(value: unknown, site: Site): WebpageRecove
   if (state === undefined) throw new Error('session_recovery_contract');
   return {site, remembered:value.remembered, canRemember:value.canRemember, state};
 }
-export function webpageSecurityReason(value: unknown): 'webpageRuntimeUnprotected' | 'webpageRuntimeUnverified' | 'webpageStorageWeak' | 'webpageStorageUnknown' | 'webpageStorageUnavailable' | 'webpageStorageUnverified' {
-  if (!record(value) || Object.keys(value).sort().join() !== 'mode,reason' || value.mode !== 'memory') throw new Error('session_security_contract');
+export function webpageSecurityReason(value: unknown): 'webpageStorageVerified' | 'webpageRuntimeUnprotected' | 'webpageRuntimeUnverified' | 'webpageStorageWeak' | 'webpageStorageUnknown' | 'webpageStorageUnavailable' | 'webpageStorageUnverified' {
+  if (!record(value) || Object.keys(value).sort().join() !== 'mode,reason') throw new Error('session_security_contract');
+  if (value.mode === 'persistent') {
+    if (value.reason === 'verified') return 'webpageStorageVerified';
+    throw new Error('session_security_contract');
+  }
+  if (value.mode !== 'memory') throw new Error('session_security_contract');
   switch (value.reason) {
     case 'runtime_unprotected': return 'webpageRuntimeUnprotected';
     case 'runtime_unverified': return 'webpageRuntimeUnverified';

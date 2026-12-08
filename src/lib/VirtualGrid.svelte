@@ -10,15 +10,17 @@
   let columns = $state(1);
   let height = $state(0);
   let scrollTop = $state(0);
-  let frame = 0;
+  let scrollFrame = 0;
+  let measureFrame = 0;
   let motionFrame = 0, wheelTarget = 0, motionTime = 0;
+  let reducedMotionQuery: MediaQueryList | null = null;
   function stopMotion() {
     if (motionFrame) cancelAnimationFrame(motionFrame);
     motionFrame = 0;
   }
   function smoothWheel(event: WheelEvent) {
     if (event.ctrlKey || event.metaKey || event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)
-      || matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('dialog[open]')) return;
+      || reducedMotionQuery?.matches || document.querySelector('dialog[open]')) return;
     // 小幅像素事件交给触控板的原生惯性；仅平滑离散滚轮。
     if (event.deltaMode === 0 && Math.abs(event.deltaY) < 50) { stopMotion(); return; }
     const delta = event.deltaY * (event.deltaMode === 1 ? 20 : event.deltaMode === 2 ? height : 1);
@@ -37,12 +39,14 @@
     };
     motionFrame = requestAnimationFrame(advance);
   }
-  let measuredStride = CARD_HEIGHT + GRID_GAP;
+  let measuredStride = untrack(() => densityGeometry[density].height + GRID_GAP);
   let activeIndex = $state(0);
   let focusRevision = 0;
   let disposed = false;
   export function position() { return { scrollTop: viewport?.scrollTop ?? 0, activeIndex, containerScrollTop: viewport?.parentElement?.scrollTop ?? 0 }; }
   export async function restorePosition(position: { scrollTop: number; activeIndex: number; containerScrollTop?: number }) {
+    ++focusRevision;
+    if (measureFrame) { cancelAnimationFrame(measureFrame); measureFrame = 0; }
     await tick(); stopMotion();
     if (disposed || !viewport) return;
     activeIndex = Math.max(0, Math.min(posts.length - 1, position.activeIndex));
@@ -108,6 +112,8 @@
   export async function scrollToPost(post: Post) {
     const index = posts.indexOf(post);
     if (disposed || !viewport || index < 0) return;
+    ++focusRevision;
+    if (measureFrame) { cancelAnimationFrame(measureFrame); measureFrame = 0; }
     stopMotion(); activeIndex = index;
     await tick();
     viewport.scrollTop = Math.floor(index / columns) * (geometry.height + GRID_GAP);
@@ -116,9 +122,9 @@
     reportPosition();
   }
   function scrolled() {
-    if (frame) return;
-    frame = requestAnimationFrame(() => {
-      frame = 0;
+    if (scrollFrame) return;
+    scrollFrame = requestAnimationFrame(() => {
+      scrollFrame = 0;
       const movingDown = viewport.scrollTop > scrollTop, movingUp = viewport.scrollTop < scrollTop;
       scrollTop = viewport.scrollTop;
       reportPosition();
@@ -158,21 +164,32 @@
     });
   });
 
+  let hasMeasured = false;
   function measure() {
+      const nextColumns = columnsFor(viewport.clientWidth, geometry.width);
+      const nextStride = geometry.height + GRID_GAP;
+      const nextHeight = viewport.clientHeight;
+      const geometryChanged = !hasMeasured || nextColumns !== columns || nextStride !== measuredStride;
+      if (!geometryChanged) {
+        if (nextHeight !== height) {
+          height = nextHeight;
+          reportPosition();
+        }
+        return;
+      }
+      hasMeasured = true;
       stopMotion();
       const focused = viewport.contains(document.activeElement) && document.activeElement instanceof HTMLElement
         ? document.activeElement.dataset.gridIndex : undefined;
       const focusGeneration = focusRevision;
-      const nextColumns = columnsFor(viewport.clientWidth, geometry.width);
-      const nextStride = geometry.height + GRID_GAP;
       const anchor = resizedScrollTop(viewport.scrollTop, columns, nextColumns, measuredStride, nextStride);
       measuredStride = nextStride;
       columns = nextColumns;
-      height = viewport.clientHeight;
+      height = nextHeight;
       // DOM 高度更新后再设置锚点，避免旧高度将位置提前截断。
-      if (frame) cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        frame = 0;
+      if (measureFrame) cancelAnimationFrame(measureFrame);
+      measureFrame = requestAnimationFrame(() => {
+        measureFrame = 0;
         if (focusGeneration === focusRevision) viewport.scrollTop = anchor;
         scrollTop = viewport.scrollTop;
         reportPosition();
@@ -181,6 +198,7 @@
   }
   $effect.pre(() => { void density; untrack(() => { if (viewport) measure(); }); });
   onMount(() => {
+    reducedMotionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
     viewport.addEventListener('wheel', smoothWheel, { passive: false });
     viewport.addEventListener('pointerdown', stopMotion);
     const observer = new ResizeObserver(measure);
@@ -192,7 +210,8 @@
       stopMotion();
       viewport.removeEventListener('wheel', smoothWheel);
       viewport.removeEventListener('pointerdown', stopMotion);
-      if (frame) cancelAnimationFrame(frame);
+      if (scrollFrame) cancelAnimationFrame(scrollFrame);
+      if (measureFrame) cancelAnimationFrame(measureFrame);
     };
   });
 </script>
@@ -250,6 +269,7 @@
     height: 100%;
     min-height: 0;
     overflow: hidden;
+    contain: strict;
   }
   .thumbnail-caption {
     display: flex;
@@ -265,12 +285,16 @@
     font-variant-numeric: tabular-nums;
     line-height: 18px;
     white-space: nowrap;
+    transition: background-color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
   }
   .thumbnail-caption strong { color: var(--ink); font-weight: 600; }
   .thumbnail-score { margin-inline-start: auto; overflow: hidden; text-overflow: ellipsis; }
   .preview:not(:disabled):is(:hover, :focus-visible) .thumbnail-caption {
     background: var(--hover);
   }
-  .post-card:has(.preview:not(:disabled):hover) { box-shadow: var(--raised-hover); }
+  .preview:not(:disabled):hover .thumbnail-image :global(img[data-decoded="true"]) {
+    transform: scale(1.022);
+  }
+  .post-card:has(.preview:not(:disabled):is(:hover, :focus-visible)) { box-shadow: var(--raised-hover); }
   .preview:not(:disabled):active .thumbnail-caption { box-shadow: var(--inset); }
 </style>

@@ -73,8 +73,10 @@ class SessionApi {
   requests = new Map();
   paused = new Map();
   stopped = false;
-  constructor({sessionForSite, blocked = () => false, timeout = 20_000, transport, jpegTransport, accountAllowed = () => true, allowVotes = false, onChallenge = () => {}}) {
-    this.sessionForSite = sessionForSite; this.blocked = blocked; this.timeout = timeout;
+  constructor({sessionForSite, sameSession, prepareSite, blocked = () => false, timeout = 20_000, transport, jpegTransport, accountAllowed = () => true, allowVotes = false, onChallenge = () => {}}) {
+    this.sessionForSite = sessionForSite;
+    this.sameSession = sameSession ?? ((site, isolated) => this.sessionForSite(site) === isolated);
+    this.prepareSite = prepareSite; this.blocked = blocked; this.timeout = timeout;
     this.transport = transport;
     this.jpegTransport=jpegTransport;
     this.accountAllowed=accountAllowed;
@@ -91,22 +93,55 @@ class SessionApi {
     if(!validJpegRequest(request)||this.requests.has(request.rid)||this.stopped||!this.jpegTransport)return {kind:'protocol'};
     const {site,rid}=request;
     if(this.blocked(site))return {kind:'busy'};
-    if(this.paused.has(site))return {kind:this.paused.get(site)};
+    if(this.paused.has(site)) {
+      if(this.paused.get(site)==='challenge')this.onChallenge(site);
+      return {kind:this.paused.get(site)};
+    }
     if(this.requests.size>=4||[...this.requests.values()].filter(value=>value.site===site).length>=2)return {kind:'busy'};
     const controller=new AbortController(),{signal}=controller;
-    this.requests.set(rid,{site,controller});
-    const timer=setTimeout(()=>controller.abort('timeout'),this.timeout);
+    const entry={site,controller,warming:false};
+    this.requests.set(rid,entry);
+    let abort,timer,inflight;
+    const aborted=()=>({kind:signal.reason==='timeout'?'timeout':'cancelled'});
+    const cancelled=new Promise(resolve=>{
+      abort=()=>resolve(aborted());
+      signal.addEventListener('abort',abort,{once:true});
+      timer=setTimeout(()=>controller.abort('timeout'),this.timeout);
+    });
     try {
-      const isolated=this.sessionForSite(site);
-      const current=()=>!signal.aborted&&!this.stopped&&!this.blocked(site)&&!this.paused.has(site)&&this.sessionForSite(site)===isolated;
-      const result=await this.jpegTransport.read(request,{isolated,signal,onChunk:async chunk=>{
-        if(!current())throw new Error('cancelled');await onChunk(chunk);
-      }});
-      if(!current())return {kind:signal.reason==='timeout'?'timeout':'cancelled'};
-      if(!result||Object.keys(result).join()!=='kind'||!KINDS.has(result.kind))return {kind:'protocol'};
-      this.pauseSite(site,rid,result.kind);return result;
-    }catch{return {kind:signal.aborted?(signal.reason==='timeout'?'timeout':'cancelled'):'network'};}
-    finally{clearTimeout(timer);controller.abort('cancelled');this.requests.delete(rid);}
+      const work=async()=>{
+        entry.warming = true;
+        const preparing = this.prepareSite?.(site, { signal });
+        if (preparing) {
+          const prepared = await preparing;
+          entry.warming = false;
+          if (signal.aborted) return aborted();
+          if (this.stopped || this.blocked(site) || this.paused.has(site)) return { kind: 'cancelled' };
+          if (prepared?.kind && prepared.kind !== 'ready') {
+            this.pauseSite(site, rid, prepared.kind);
+            return { kind: prepared.kind };
+          }
+        } else {
+          entry.warming = false;
+        }
+        const isolated=this.sessionForSite(site);
+        const current=()=>!signal.aborted&&!this.stopped&&!this.blocked(site)&&!this.paused.has(site)&&this.sameSession(site,isolated);
+        const result=await this.jpegTransport.read(request,{isolated,signal,onChunk:async chunk=>{
+          if(!current())throw new Error('cancelled');await onChunk(chunk);
+        }});
+        if(!current())return signal.aborted?aborted():{kind:'cancelled'};
+        if(!result||Object.keys(result).join()!=='kind'||!KINDS.has(result.kind))return {kind:'protocol'};
+        this.pauseSite(site,rid,result.kind);return result;
+      };
+      inflight=work().catch(()=>signal.aborted?aborted():{kind:'network'})
+        .finally(()=>this.requests.delete(rid));
+      return await Promise.race([inflight,cancelled]);
+    }catch{return {kind:'protocol'};}
+    finally{
+      clearTimeout(timer);signal.removeEventListener('abort',abort);
+      controller.abort('cancelled');
+      if(!inflight)this.requests.delete(rid);
+    }
   }
   resume(site) {
     if (!Object.hasOwn(ORIGINS, site) || this.blocked(site) || this.stopped) return false;
@@ -116,9 +151,11 @@ class SessionApi {
     const active = this.requests.get(request?.rid);
     if (active?.site === request.site) active.controller.abort('cancelled');
   }
-  cancelSite(site) {
+  cancelSite(site, { keepWarming = false } = {}) {
     if(site==='konachan'){this.accountBinding=undefined;this.accountIdentity=undefined;}
-    for (const active of this.requests.values()) if (active.site === site) active.controller.abort('cancelled');
+    for (const active of this.requests.values()) {
+      if (active.site === site && !(keepWarming && active.warming)) active.controller.abort('cancelled');
+    }
   }
   close() {
     this.stopped = true;
@@ -132,13 +169,18 @@ class SessionApi {
     const maxBytes = bodyLimit(request);
     if (this.blocked(site)) return failure('busy');
     if (this.paused.has(site)) {
-      if(this.paused.get(site)==='challenge')this.onChallenge(site);
-      return failure(this.paused.get(site));
+      if (accountCredential && this.paused.get(site) === 'login') {
+        this.paused.delete(site);
+      } else {
+        if(this.paused.get(site)==='challenge')this.onChallenge(site);
+        return failure(this.paused.get(site));
+      }
     }
     if (this.requests.size >= 4
       || [...this.requests.values()].filter(active => active.site === site).length >= 2) return failure('busy');
     const controller = new AbortController(), {signal} = controller;
-    this.requests.set(rid, {site, controller});
+    const entry = {site, controller, warming: false};
+    this.requests.set(rid, entry);
     let abort, timer, inflight;
     const aborted = () => failure(signal.reason === 'timeout' ? 'timeout' : 'cancelled');
     const cancelled = new Promise(resolve => {
@@ -147,16 +189,35 @@ class SessionApi {
       timer = setTimeout(() => controller.abort('timeout'), this.timeout);
     });
     try {
-      const isolated = this.sessionForSite(site);
-      if(voteWrite&&(accountCredential||this.accountBinding!==isolated
-        ||this.accountIdentity?.id!==request.vote.accountId||this.accountIdentity?.generation!==request.generation))return failure('login');
-      if(accountRead(request)&&this.accountBinding!==isolated)return failure('login');
-      const current = () => !signal.aborted && !this.stopped && !this.blocked(site)
-        && !this.paused.has(site) && this.sessionForSite(site) === isolated;
-      const pause = kind => {
-        if(current())this.pauseSite(site,rid,kind);
-      };
+      if (voteWrite && (accountCredential || !this.accountBinding
+        || this.accountIdentity?.id !== request.vote.accountId || this.accountIdentity?.generation !== request.generation))
+        return failure('login');
+      if (accountRead(request) && !this.accountBinding) return failure('login');
       const work = async () => {
+        entry.warming = true;
+        const preparing = this.prepareSite?.(site, { signal });
+        if (preparing) {
+          const prepared = await preparing;
+          entry.warming = false;
+          if (signal.aborted) return aborted();
+          if (this.stopped || this.blocked(site) || this.paused.has(site)) return failure('cancelled');
+          if (prepared?.kind && prepared.kind !== 'ready') {
+            this.pauseSite(site, rid, prepared.kind);
+            return failure(prepared.kind);
+          }
+        } else {
+          entry.warming = false;
+        }
+        let isolated;
+        try { isolated = this.sessionForSite(site); } catch { return failure('protocol'); }
+        if(voteWrite&&(accountCredential||this.accountBinding!==isolated
+          ||this.accountIdentity?.id!==request.vote.accountId||this.accountIdentity?.generation!==request.generation))return failure('login');
+        if(accountRead(request)&&this.accountBinding!==isolated)return failure('login');
+        const current = () => !signal.aborted && !this.stopped && !this.blocked(site)
+          && !this.paused.has(site) && this.sameSession(site, isolated);
+        const pause = kind => {
+          if(current())this.pauseSite(site,rid,kind);
+        };
         if ((voteWrite || new URL(request.url).pathname === '/user/check.json') && !this.transport) return failure('protocol');
         if (this.transport && site === 'konachan') {
           const result = await this.transport.read(request,{isolated,signal,accountCredential});

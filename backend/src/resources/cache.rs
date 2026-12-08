@@ -1,11 +1,11 @@
-use std::collections::VecDeque;
+use std::{collections::VecDeque, sync::Arc};
 
 // 原型预算只限制压缩预览正文，不代表 WebView 解码或进程树内存预算。
 pub const PREVIEW_CACHE_BYTES: usize = 16 * 1024 * 1024;
 pub const PREVIEW_CACHE_ENTRIES: usize = 128;
 
 pub struct PreviewCache {
-    entries: VecDeque<(String, Vec<u8>)>,
+    entries: VecDeque<(String, Arc<[u8]>)>,
     bytes: usize,
     max_bytes: usize,
     max_entries: usize,
@@ -26,15 +26,19 @@ impl PreviewCache {
         }
     }
 
-    pub fn get(&mut self, key: &str) -> Option<Vec<u8>> {
+    pub fn get_shared(&mut self, key: &str) -> Option<Arc<[u8]>> {
         let index = self.entries.iter().position(|(url, _)| url == key)?;
         let entry = self.entries.remove(index)?;
-        let body = entry.1.clone();
+        let body = Arc::clone(&entry.1);
         self.entries.push_back(entry);
         Some(body)
     }
 
-    pub fn insert(&mut self, key: String, body: Vec<u8>) {
+    pub fn get(&mut self, key: &str) -> Option<Vec<u8>> {
+        self.get_shared(key).map(|body| body.to_vec())
+    }
+
+    pub fn insert_shared(&mut self, key: String, body: Arc<[u8]>) {
         // 不让不可缓存的响应挤掉有效内容。
         if body.is_empty() || body.len() > self.max_bytes || self.max_entries == 0 {
             return;
@@ -49,6 +53,10 @@ impl PreviewCache {
         }
         self.bytes += body.len();
         self.entries.push_back((key, body));
+    }
+
+    pub fn insert(&mut self, key: String, body: Vec<u8>) {
+        self.insert_shared(key, Arc::from(body));
     }
 
     pub fn clear(&mut self) {

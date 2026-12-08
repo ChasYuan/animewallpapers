@@ -3,17 +3,58 @@ const { prepareSiteProfile, hasSiteProfile } = require('./profile.cjs');
 const { configureSession } = require('../backend/src/site_access/browser_role.cjs');
 
 // 只由宿主创建，主界面和远端页面不能指定模式、目录或Session。
-// 持久分支供安全验收后的接线使用；当前生产门控始终返回memory。
+// 仅在非恢复副本且加密门控通过时允许开启受控持久站点Profile。
 class SessionProfiles {
   #sessions = new Map();
   #owners = new WeakMap();
   #modes = new Map();
-  constructor({session, profile, security, recovery = false}) {
+  #resolveSecurity = null;
+  #securityPromise = null;
+  #securitySettled = false;
+  #defaultPersistentSites = new Set();
+  #flushing = new Map();
+  constructor({session, profile, security, recovery = false, resolveSecurity = null, defaultPersistentSites = []}) {
     this.session = session; this.profile = profile;
-    this.persistent = !recovery && security?.mode === 'persistent';
+    this.recovery = !!recovery;
+    this.persistent = !this.recovery && security?.mode === 'persistent';
+    this.#resolveSecurity = !this.recovery && typeof resolveSecurity === 'function' ? resolveSecurity : null;
+    for (const site of defaultPersistentSites) {
+      memoryPartition(site);
+      this.#defaultPersistentSites.add(site);
+    }
+  }
+  ready(site) {
+    memoryPartition(site);
+    if (this.#resolveSecurity && !this.#securitySettled) return false;
+    if (this.persistent && this.#defaultPersistentSites.has(site) && !this.#modes.has(site)) {
+      this.#modes.set(site, 'persistent');
+    }
+    return true;
+  }
+  async ensure(site) {
+    memoryPartition(site);
+    if (this.#resolveSecurity && !this.#securityPromise) {
+      this.#securityPromise = Promise.resolve().then(() => this.#resolveSecurity()).then(status => {
+        if (!this.recovery && status?.mode === 'persistent') this.persistent = true;
+        this.#securitySettled = true;
+        return status;
+      }).catch(() => {
+        this.#securitySettled = true;
+        return { mode: 'memory', reason: 'storage_unavailable' };
+      });
+    }
+    if (this.#securityPromise) await this.#securityPromise;
+    if (this.persistent && this.#defaultPersistentSites.has(site) && !this.#modes.has(site)) {
+      this.#modes.set(site, 'persistent');
+    }
+    return this.mode(site);
   }
   get(site) {
     return this.open(site, this.mode(site));
+  }
+  current(site) {
+    memoryPartition(site);
+    return this.#sessions.get(`${site}:${this.mode(site)}`)?.isolated ?? null;
   }
   mode(site) { memoryPartition(site); return this.#modes.get(site) ?? 'memory'; }
   select(site, mode) {
@@ -25,10 +66,10 @@ class SessionProfiles {
   open(site, mode) {
     const partition = memoryPartition(site); // 未知站点在任何目录／Session操作前拒绝。
     if (mode === 'persistent' && !this.persistent) throw new Error('session_persistence_unavailable');
-    this.profile?.verify();
     const key = `${site}:${mode}`;
     let selected = this.#sessions.get(key);
     if (!selected) {
+      this.profile?.verify();
       const directory = mode === 'persistent' ? prepareSiteProfile(this.profile, site) : null;
       const isolated = directory ? this.session.fromPath(directory.path, {cache:false})
         : this.session.fromPartition(partition, {cache:false});
@@ -40,12 +81,15 @@ class SessionProfiles {
       if (owner && owner !== key) throw new Error('session_isolation');
       this.#owners.set(isolated, key);
       this.#sessions.set(key, selected);
+      return selected.isolated;
     }
+    if (!selected.directory) this.profile?.verify();
     this.verify(selected);
     return selected.isolated;
   }
   async clear(site) {
     memoryPartition(site);
+    await this.ensure(site);
     this.profile?.verify();
     // 只检查固定路径元数据；旧持久状态即使本次尚未打开也必须清理。
     const disk = this.#sessions.has(`${site}:persistent`) || this.profile && hasSiteProfile(this.profile,site);
@@ -61,17 +105,31 @@ class SessionProfiles {
       this.open(site, mode);
     }
   }
+  async flushOpened(site) {
+    memoryPartition(site);
+    if (!this.persistent || !this.#sessions.has(`${site}:persistent`)) return false;
+    await this.flush(site, 'persistent');
+    return true;
+  }
   async flush(site, mode = this.mode(site)) {
     if (mode !== 'persistent') throw new Error('session_not_persistent');
-    const isolated = this.open(site, mode);
-    isolated.flushStorageData();
-    let timer;
-    try {
-      await Promise.race([isolated.cookies.flushStore(), new Promise((_,reject) => {
-        timer = setTimeout(() => reject(new Error('session_flush_timeout')),5000);
-      })]);
-    } finally { clearTimeout(timer); }
-    this.open(site, mode);
+    const key = `${site}:${mode}`;
+    const existing = this.#flushing.get(key);
+    if (existing) return existing;
+    const task = (async () => {
+      const isolated = this.open(site, mode);
+      isolated.flushStorageData();
+      let timer;
+      try {
+        await Promise.race([isolated.cookies.flushStore(), new Promise((_,reject) => {
+          timer = setTimeout(() => reject(new Error('session_flush_timeout')),5000);
+          timer.unref?.();
+        })]);
+      } finally { clearTimeout(timer); }
+      this.open(site, mode);
+    })().finally(() => { if (this.#flushing.get(key) === task) this.#flushing.delete(key); });
+    this.#flushing.set(key, task);
+    return task;
   }
   verify({isolated, directory}) {
     directory?.verify();

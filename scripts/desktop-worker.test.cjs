@@ -1312,7 +1312,7 @@ test('导入正在上传时拒绝并发，frame失效只取消临时内容、不
   active=false;release();await assert.rejects(pending,{code:'cancelled'});
   assert.deepEqual(calls,['begin_favorite_import','append_favorite_import','cancel_favorite_import']);
 });
-async function host(flags = [], { recoveryProfile = null, settingsFailure = false, workerMismatch = false, lifecycleFailure = false, profileFailure = false, profileChanged = false, cookieEncryption = 'unknown', webpageReader = null, systemTitlebar = false } = {}) {
+async function host(flags = [], { recoveryProfile = null, settingsFailure = false, workerMismatch = false, lifecycleFailure = false, profileFailure = false, profileChanged = false, cookieEncryption = 'unknown', safeStorageOverride = null, webpageReader = null, systemTitlebar = false } = {}) {
   const routes = new Map(), handlers = new Map(), events = new Map(), calls = [];
   let instance, mainWindow, next = 0;
   class FakeWorker extends EventEmitter {
@@ -1347,7 +1347,7 @@ async function host(flags = [], { recoveryProfile = null, settingsFailure = fals
     whenReady: () => { calls.push({command:'whenReady'}); return Promise.resolve(); }, on: (event, fn) => events.set(event, fn), quit: () => calls.push({ command: 'quit' }) },
     protocol: { registerSchemesAsPrivileged() {} }, session: { fromPartition: () => local },
     ipcMain: { handle: (channel, fn) => handlers.set(channel, fn), removeHandler: channel => handlers.delete(channel) },
-    BrowserWindow: Window, Menu: { setApplicationMenu() {} }, safeStorage:{getSelectedStorageBackend:()=> 'kwallet6'},
+    BrowserWindow: Window, Menu: { setApplicationMenu() {} }, safeStorage: safeStorageOverride ?? {getSelectedStorageBackend:()=> 'kwallet6'},
     nativeTheme: Object.assign(new EventEmitter(), {shouldUseDarkColors:false}),
     net: { fetch: async url => { calls.push({ command: 'file', url }); return new Response('asset'); } } };
   const fakeProcess = new EventEmitter();
@@ -1570,7 +1570,7 @@ test('Electron 资源协议按需拉取、限制并发、传播取消且拒绝�
   assert.equal(await responses.pop().text(), 'svg');
   assert.equal(calls.filter(c => c.command === 'read_preview').length, 1);
   for (const response of responses) await response.body.cancel();
-  assert.equal(calls.filter(c => c.command === 'close_preview').length, 4);
+  assert.equal(calls.filter(c => c.command === 'close_preview').length, 3);
   // 读取尚未完成时关闭页面：迟到的打开回执仍须释放。
   const original = worker.request.bind(worker);
   let complete;
@@ -2255,6 +2255,34 @@ test('首屏不扫描运行时，按需诊断共享一次检查且不能解锁�
   }
   for(const value of [undefined,null,true,'future'])assert.equal(sessionSecurity(wallet,value).reason,'runtime_unverified');
   assert.equal(sessionSecurity({getSelectedStorageBackend(){throw new Error('must_not_call');}},'disabled').reason,'runtime_unprotected');
+
+  // 真实 Electron 43 os_crypt_async 提供 v11 密文时解锁受控持久化，v10 弱后端保持内存降级。
+  const v11State = await host([], {
+    cookieEncryption: 'enabled',
+    safeStorageOverride: {
+      getSelectedStorageBackend: () => 'basic_text',
+      isAsyncEncryptionAvailable: async () => true,
+      encryptStringAsync: async () => Buffer.from('v11-verified'),
+    },
+  });
+  const v11Invoke = v11State.handlers.get('desktop:invoke');
+  const v11Event = { sender: v11State.window.webContents, senderFrame: v11State.window.webContents.mainFrame };
+  assert.equal(v11State.calls.some(c => c.command === 'inspectCookieEncryption'), false);
+  const v11Status = (await v11Invoke(v11Event, 'get_webpage_session_security')).result;
+  assert.deepEqual(v11Status, { mode: 'persistent', reason: 'verified' });
+  assert.equal(webpageSecurityReason(v11Status), 'webpageStorageVerified');
+
+  const v10State = await host([], {
+    cookieEncryption: 'enabled',
+    safeStorageOverride: {
+      getSelectedStorageBackend: () => 'kwallet6',
+      isAsyncEncryptionAvailable: async () => true,
+      encryptStringAsync: async () => Buffer.from('v10-peanuts'),
+    },
+  });
+  const v10Invoke = v10State.handlers.get('desktop:invoke');
+  const v10Event = { sender: v10State.window.webContents, senderFrame: v10State.window.webContents.mainFrame };
+  assert.deepEqual((await v10Invoke(v10Event, 'get_webpage_session_security')).result, { mode: 'memory', reason: 'weak_backend' });
 });
 
 test('真实Rust管道标签批量删除与完整排序保持原子性，删除主页同步清理引用', {skip:!binary},async t=>{

@@ -107,7 +107,7 @@
   {#if clearUnknown}<p class="notice" data-status="view-history-clear-unknown">{text.historyClearReadRequired}</p>{/if}
   {#if notice}<p role="status" tabindex="-1" data-status={clearError ? 'view-history-clear-unconfirmed' : 'view-history-cleared'}><StatusTone kind={clearError ? 'warning' : 'success'} label={notice} showLabel /></p>{/if}
   {#if error && ready}<p class="notice" data-status="view-history-stale">{text.historyListStale}</p>{/if}
-  {#if opened}{#key `${opened.site}-${opened.postId}`}<SavedPostViewer {onuploader} {ondownloadqueued} selected={opened} items={items.map(item => ({ site: item.post.site, postId: item.post.postId }))} {mode} {connection} {onsearch} onclose={finishViewer} />{/key}{/if}
+  {#if opened}{#key `${opened.site}-${opened.postId}`}<SavedPostViewer onuploader={onuploader ? (targetSite, name) => { opened = null; onuploader(targetSite, name); } : undefined} {ondownloadqueued} selected={opened} items={items.map(item => ({ site: item.post.site, postId: item.post.postId }))} {mode} {connection} onsearch={(targetSite, tag) => { opened = null; onsearch(targetSite, tag); }} onclose={finishViewer} />{/key}{/if}
   {#if busy}<p role="status" data-status="view-history-loading"><StatusTone label={text.loading} /></p>{:else if ready && !error && items.length === 0}<p class="panel-empty" tabindex="-1" data-status="view-history-empty">{text.noViewHistory}</p>{/if}
   <ol class="favorites-list" aria-busy={busy}>
     {#each items as item (item.id)}<li data-view-history-id={item.id} data-view-post-id={item.post.postId}>

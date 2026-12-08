@@ -314,13 +314,20 @@
   .score-actions { gap: 8px; }
   .stars button, .score-actions button {
     display: grid; place-items: center; width: 34px; height: 34px; min-height: 0; padding: 0;
-    border: 1px solid transparent; border-radius: 50%; color: var(--muted); background-color: var(--surface);
+    border: 1px solid var(--rim-light); border-radius: 50%; color: var(--muted); background-color: var(--surface);
   }
+  .stars button :global(svg) { transition: transform var(--motion-fast) var(--ease-out), fill var(--motion-fast) var(--ease-out); }
+  .stars button:not(:disabled):hover :global(svg) { transform: scale(1.14); }
+  .stars button:not(:disabled):active :global(svg) { transform: scale(.9); }
   .stars button.filled { color: var(--accent); }
   .stars button.filled :global(svg) { fill: currentColor; }
   .stars.previewing button.filled :global(svg) { fill: color-mix(in srgb, currentColor 30%, transparent); }
-  .stars button[aria-pressed="true"] { --control-shadow: var(--inset); background-color: var(--selected); }
+  .stars button[aria-pressed="true"] { --control-shadow: var(--inset); border-color: transparent; background-color: var(--selected); }
   .score-actions .rating-sync { color: var(--accent); }
+  @media (prefers-reduced-motion: no-preference) {
+    .score-actions .rating-sync[data-ui-status="busy"] :global(svg) { animation: score-sync-spin 1.1s linear infinite; }
+  }
+  @keyframes score-sync-spin { to { transform: rotate(360deg); } }
   .score-status:not(.visually-hidden) { flex-basis: 100%; color: var(--error); overflow-wrap: anywhere; }
   @media (forced-colors: active) {
     .stars button, .score-actions button { border-color: ButtonBorder; }

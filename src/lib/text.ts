@@ -1,4 +1,5 @@
 export const text = {
+  webpageStorageVerified: '当前运行时与系统密钥环已通过加密核验，可持久化本站访问验证状态。',
   webpageRuntimeUnprotected: '当前运行时不满足登录保存条件，仅保留本次登录。',
   webpageRuntimeUnverified: '未能核实当前运行时的登录保护，仅保留本次登录。',
   webpageStorageWeak: '当前安全存储无法保护登录信息，仅保留本次登录。',
@@ -22,7 +23,7 @@ export const text = {
   accountWebpageLayout: '官网账号页面结构变化，无法核对身份，请稍后重试。',
   accountWebpageTimeout: '官网登录或状态清理超时，请重新登录重试。',
   accountWebpageClosed: '官网窗口已关闭，请重新登录。',
-  konachanApiLoginMemory: '记住登录使用系统钱包；钱包不可用时仅本次有效。遇到访问验证可在下方恢复，验证完成后自动继续。',
+  konachanApiLoginMemory: '记住登录使用系统钱包；满足加密门控时会保留本站访问验证状态，有效期内重启免重复验证。遇到验证失效可在下方恢复，验证完成后自动继续。',
   restoreSavedLogin: '恢复已保存登录',
   accountLoginNotSaved: '没有可恢复的已保存登录，请输入账号密码。',
   accountWalletUnavailable: '系统钱包暂不可用，请解锁钱包后重试；也可不记住登录，仅在本次运行连接。',
@@ -42,7 +43,7 @@ export const text = {
   desktopWebpageHint: '此入口已接通双站网页浏览、筛选、排行、高清和下载；点击进入实时浏览。需要验证时会显示本站窗口。网页登录仅本次运行有效；评分提交后须经重新读取确认。',
   desktopApiHint: 'Yande.re 浏览、补全、投稿者资料与本地记录重开使用 API，失败可显式重试。账号登录及收藏／评分已接API；可选使用系统钱包记住登录，钱包不可用时仅保留本次运行。',
   desktopHelpLimit: '当前支持 Yande.re／Konachan 双站浏览、组合筛选、日／周／月／年排行、随机浏览、查看和下载。本地收藏与源站评分独立。Konachan 图片可能受官网验证和媒体大小限制；失败后可处理验证再显式重试。暂不支持自动设置壁纸。',
-  desktopPrivacyAccount: '两站登录可选，密码仅发送到对应站点的认证 API。勾选记住登录后，凭据仅保存到系统钱包；钱包不可用时仅本次登录，不回退明文。浏览器会话仅在内存中，Cookie 不导出。正常关闭保留记住登录；明确退出只关闭本站自动恢复，不清另一站、本地收藏和下载。双站评分提交后经源站读回核对；结果未知时先只读核验，不自动重发。本地收藏不自动上传。',
+  desktopPrivacyAccount: '两站登录可选，密码仅发送到对应站点的认证 API。勾选记住登录后，凭据仅保存到系统钱包；钱包不可用时仅本次登录，不回退明文。Konachan 在满足 Cookie 加密与系统密钥环门控时仅持久化本站加密访问会话，不导出 Cookie，弱后端自动退回内存。正常关闭保留记住登录与有效验证状态；明确退出只关闭本站自动恢复并清理本站状态，不清另一站、本地收藏和下载。双站评分提交后经源站读回核对；结果未知时先只读核验，不自动重发。本地收藏不自动上传。',
   konachanBrowserHint: '旧 Konachan 原生网页宿主已退役，请使用统一 Electron 入口进行 API 浏览与账号操作。原有本地记录和旧版独立回退保留。',
   konachanAccessTitle: 'Konachan 网页会话',
   konachanAccessFailed: '网页会话操作失败，请重试。',

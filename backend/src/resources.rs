@@ -150,6 +150,7 @@ pub struct Resources {
     entries: Mutex<HashMap<String, Arc<Entry>>>,
     posts: Mutex<HashMap<String, crate::core::Post>>,
     pub client: Client,
+    media_client: Client,
     pub generation: watch::Sender<u64>,
     pub lists: Semaphore,
     list_requests: list_requests::ListRequests,
@@ -180,6 +181,7 @@ impl Resources {
         let (generation, _) = watch::channel(0);
         let (lookup, _) = watch::channel(0);
         let client = providers::client()?;
+        let media_client = providers::media_client()?;
 
         Ok(Self {
             jpeg_transport: Mutex::new(None),
@@ -187,6 +189,7 @@ impl Resources {
             entries: Mutex::new(HashMap::new()),
             posts: Mutex::new(HashMap::new()),
             client,
+            media_client,
             generation,
             lists: Semaphore::new(2),
             list_requests: list_requests::ListRequests::default(),
@@ -194,7 +197,7 @@ impl Resources {
             saved_requests: Mutex::new(saved::SavedRequests::default()),
             lookups: Semaphore::new(1),
             suggestions: providers::tags::Suggestions::default(),
-            parsers: Arc::new(Semaphore::new(2)),
+            parsers: Arc::new(Semaphore::new(4)),
             samples: Mutex::new(HashMap::new()),
             jpegs: Mutex::new(HashMap::new()),
             originals: Mutex::new(HashMap::new()),
@@ -602,6 +605,21 @@ impl Resources {
         let _permit = self.network.acquire(sample.request_key(), priority).await?;
         self.read_image_body(sample, progress).await
     }
+    pub(crate) fn has_jpeg_transport(&self) -> bool {
+        self.jpeg_transport.lock().expect("JPEG传输锁").is_some()
+    }
+    pub async fn stream_sample(
+        &self,
+        sample: &providers::sample::Sample,
+        progress: impl FnMut(usize) + Send,
+        sink: &mut dyn providers::sample::ChunkSink,
+    ) -> Result<(), AppError> {
+        let priority = Arc::new(Mutex::new(PreviewPriority::Prefetch));
+        let _permit = self.network.acquire(sample.request_key(), priority).await?;
+        sample
+            .stream_with_progress(&self.media_client, progress, sink)
+            .await
+    }
     pub(crate) fn set_jpeg_transport(&self, transport: Arc<dyn JpegTransport>) {
         *self.jpeg_transport.lock().expect("JPEG传输锁") = Some(transport);
     }
@@ -616,7 +634,7 @@ impl Resources {
         {
             return transport.read(image, Box::new(progress)).await;
         }
-        image.read_with_progress(&self.client, progress).await
+        image.read_with_progress(&self.media_client, progress).await
     }
     pub fn trusted_post(&self, token: &str) -> Result<crate::core::Post, AppError> {
         let entries = self.entries.lock().expect("资源表锁");
@@ -893,14 +911,11 @@ impl Resources {
                             }
                         }
                         let priority = *lease.priority.lock().expect("预览优先级锁");
-                        let validation = if priority == PreviewPriority::Visible {
-                            Some(self.viewer_validation_permit(&lease).await?)
-                        } else {
-                            if self.viewer_validation.available_permits() == 0 {
-                                return Err(AppError::new("busy", "高清图片仍在处理，请稍后再试"));
-                            }
-                            None
-                        };
+                        if priority != PreviewPriority::Visible
+                            && self.viewer_validation.available_permits() == 0
+                        {
+                            return Err(AppError::new("busy", "高清图片仍在处理，请稍后再试"));
+                        }
                         let body = {
                             let _network = self.network.acquire(&key, shared.shared.priority.clone()).await?;
                             #[cfg(test)]
@@ -909,10 +924,7 @@ impl Resources {
                         };
                         #[cfg(test)]
                         { self.read_stats.lock().expect("预览采样锁").network_bytes += body.len() as u64; }
-                        let validation = match validation {
-                            Some(permit) => permit,
-                            None => self.viewer_validation_permit(&lease).await?,
-                        };
+                        let validation = self.viewer_validation_permit(&lease).await?;
                         let body = viewer::validate_loaded(body, sample.clone(), *kind, validation).await?;
                         self.cache_viewer(&lease, key, &body)?;
                         if let Some(disk) = disk {
@@ -981,6 +993,7 @@ impl Resources {
     }
 
     fn cache_preview(&self, lease: &Lease, url: &Url, body: &[u8]) -> Result<(), AppError> {
+        let shared: Arc<[u8]> = Arc::from(body);
         // 与 begin/cancel 共用锁，确保旧查询不会在换代后回填缓存。
         let _entries = self.entries.lock().expect("资源表锁");
         let _leases = self.leases.lock().expect("预览租约锁");
@@ -992,7 +1005,7 @@ impl Resources {
         self.cache
             .lock()
             .expect("预览缓存锁")
-            .insert(url.to_string(), body.to_vec());
+            .insert_shared(url.to_string(), shared);
         Ok(())
     }
 }

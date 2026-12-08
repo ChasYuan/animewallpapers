@@ -1,4 +1,4 @@
-const { constants, openSync, fstatSync, readSync, closeSync, writeFileSync, renameSync, unlinkSync } = require('node:fs');
+const { constants, openSync, fstatSync, fsyncSync, readSync, closeSync, writeFileSync, renameSync, unlinkSync } = require('node:fs');
 const { randomUUID } = require('node:crypto');
 const { join } = require('node:path');
 
@@ -60,27 +60,32 @@ function prepareWindowState({ screen, profile, wayland = false, warn = console.w
   return {
     options: windowOptions(display, saved),
     attach(window) {
-      let timer;
+      let timer, lastSaved = null;
       const save = () => {
         clearTimeout(timer);
         if (window.isDestroyed() || window.isMinimized() || window.isFullScreen()) return;
-        const bounds = window.getNormalBounds();
-        const value = { v: 1, width: bounds.width, height: bounds.height,
-          maximized: window.isMaximized(), displayId: screen.getDisplayMatching(bounds).id };
-        if (!validState(value)) return;
         const temporary = `${path}.${randomUUID()}.tmp`;
         let created = false;
         try {
+          const bounds = window.getNormalBounds();
+          const matched = screen.getDisplayMatching(bounds);
+          if (!matched) return;
+          const value = { v: 1, width: bounds.width, height: bounds.height,
+            maximized: window.isMaximized(), displayId: matched.id };
+          if (!validState(value)) return;
+          const signature = JSON.stringify(value);
+          if (signature === lastSaved) return;
           const current = readState();
           if (!current.writable) return;
           const data = JSON.stringify({ ...current.value, ...value }) + '\n';
           if (Buffer.byteLength(data) > MAX_STATE_BYTES) return;
           const fd = openSync(temporary, 'wx', 0o600);
           created = true;
-          try { writeFileSync(fd, data); } finally { closeSync(fd); }
+          try { writeFileSync(fd, data); fsyncSync(fd); } finally { closeSync(fd); }
           profile.verify();
           renameSync(temporary, path);
           created = false;
+          lastSaved = signature;
         } catch { warn('无法保存窗口尺寸，下次启动可能使用原尺寸'); }
         finally {
           if (created) {

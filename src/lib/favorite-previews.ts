@@ -62,7 +62,7 @@ export class FavoritePreviewLoader {
         }
       };
       await Promise.all([worker(), worker()]);
-    } catch (cause) { if (current()) this.io.failed(this.io.error(cause)); }
+    } catch (cause) { if (current()) { this.io.clear(); this.io.failed(this.io.error(cause)); } }
     finally { if (revision === this.revision) this.io.busy(false); }
   }
 }

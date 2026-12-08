@@ -285,6 +285,23 @@ impl AccountCollections {
         self.run_sync_with(intent, rules, read, write, READ_TIMEOUT)
             .await
     }
+    pub async fn run_sync_with_timeout<F, R, W, S>(
+        &self,
+        intent: SyncIntent,
+        rules: &VoteSemantics,
+        read: F,
+        write: W,
+        timeout: Duration,
+    ) -> Result<SyncOutcome, AppError>
+    where
+        F: FnMut(SyncReadRequest) -> R,
+        R: Future<Output = Result<VoteEvidence, AppError>>,
+        W: FnOnce(SyncWriteRequest) -> S,
+        S: Future<Output = Result<(), AppError>>,
+    {
+        self.run_sync_with(intent, rules, read, write, timeout)
+            .await
+    }
     async fn run_sync_with<F, R, W, S>(
         &self,
         intent: SyncIntent,

@@ -39,6 +39,7 @@
   let busy = $state(false);
   let error = $state('');
   let revision = 0;
+  let boundaryRevision = 0;
   let requestGeneration = 0;
   let disposed = false;
   let requestPanel = $state<HTMLElement>();
@@ -104,9 +105,15 @@
     const targetListIndex = delta < 0 ? rangeStart - 1 : rangeEnd + 1;
     if (targetListIndex < 0 || targetListIndex >= list.length) return null;
     const current = revision;
+    const step = ++boundaryRevision;
+    if (requestGeneration) {
+      const previous = requestGeneration;
+      requestGeneration = 0;
+      void invoke('cancel_saved_post', { generation: previous }).catch(() => {});
+    }
     const item = list[targetListIndex];
     const loaded = await fetchSavedItem(item);
-    if (disposed || current !== revision) {
+    if (disposed || current !== revision || step !== boundaryRevision) {
       void invoke('release_saved_post', { token: loaded.post.previewToken }).catch(() => {});
       return null;
     }
@@ -148,14 +155,26 @@
     onclose(true, lastKey);
   }
 
+  function releaseSavedTokens(tokens: string[]) {
+    if (!tokens.length) return;
+    let cursor = 0;
+    // 分批小并发释放，避免关闭时瞬间发出 20+ 条 release_saved_post 挤占 worker 槽位导致父列表刷新报 busy。
+    const drain = async () => {
+      while (cursor < tokens.length) {
+        const token = tokens[cursor++];
+        await invoke('release_saved_post', { token }).catch(() => {});
+      }
+    };
+    void Promise.all([drain(), drain()]);
+  }
+
   onMount(() => { void open(); });
   onDestroy(() => {
     disposed = true;
     ++revision;
+    ++boundaryRevision;
     if (requestGeneration) void invoke('cancel_saved_post', { generation: requestGeneration }).catch(() => {});
-    for (const post of loadedPosts) {
-      void invoke('release_saved_post', { token: post.previewToken }).catch(() => {});
-    }
+    releaseSavedTokens(loadedPosts.map(post => post.previewToken));
   });
 </script>
 

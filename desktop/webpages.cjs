@@ -1,10 +1,18 @@
-const { ORIGINS, createBrowser } = require('../backend/src/site_access/browser_role.cjs');
+const { ORIGINS, API_AUTHORIZATION_URL, createBrowser } = require('../backend/src/site_access/browser_role.cjs');
 const { memoryPartition } = require('./session-policy.cjs');
 const { SessionApi } = require('./session-api.cjs');
 const { FrameApi } = require('./frame-api.cjs');
 const { FrameJpeg } = require('./frame-jpeg.cjs');
 const KINDS = new Set(['ready', 'challenge', 'layout', 'limit', 'busy', 'login', 'network', 'timeout', 'cancelled', 'closed', 'protocol']);
 const failure = kind => ({ kind, html: '' });
+function headerValue(headers, name) {
+  if (!headers) return null;
+  const target = name.toLowerCase();
+  for (const [key, value] of Object.entries(headers)) {
+    if (key.toLowerCase() === target) return Array.isArray(value) ? value.join(', ') : String(value);
+  }
+  return null;
+}
 function validClearRequest(request) {
   return !!request && Object.keys(request).sort().join() === 'generation,rid,site,url'
     && Number.isSafeInteger(request.rid) && request.rid > 0
@@ -44,19 +52,37 @@ class WebpageRoles {
             catch { /* 状态变化后由主界面显式恢复，不在定时器内重试。 */ }
           },0);
         };
+    this.hookedSessions = new WeakSet();
     this.api = new SessionApi({
       onChallenge: site => { if (site === 'konachan') authorizationRequired(site); },
       allowVotes: apiVotes===true,
-      accountAllowed:site=>site==='konachan'&&this.profiles?.mode(site)==='memory',
+      accountAllowed:site=>site==='konachan'&&['memory','persistent'].includes(this.profiles?.mode(site)),
+      prepareSite: (site, { signal }) => {
+        const securityReady = !this.profiles?.ready || this.profiles.ready(site);
+        const frameReady = !(this.isolatedApi && site === 'konachan') || this.isFrameReady(site);
+        if (securityReady && frameReady) return null;
+        return (async () => {
+          if (!securityReady) await this.profiles?.ensure?.(site);
+          if (signal?.aborted) return { kind: signal.reason === 'timeout' ? 'timeout' : 'cancelled' };
+          if (this.isolatedApi && site === 'konachan') return this.ensureFrameReady(site, { signal });
+          return { kind: 'ready' };
+        })();
+      },
       jpegTransport:isolatedApi?new FrameJpeg({windowForSite,authorizationRequired}):undefined,
       transport: isolatedApi ? new FrameApi({windowForSite,authorizationRequired,diagnostic:this.diagnostic,allowVotes:apiVotes===true}) : undefined,
       sessionForSite: site => {
         const role = this.role(site);
         role.paused = false;
-        const win = this.browser(role);
         const isolated = this.profiles?.get(site);
+        const win = this.browser(role, { verified: true });
         if (!isolated || win.webContents.session !== isolated) throw new Error('api_session_mismatch');
         return isolated;
+      },
+      sameSession: (site, isolated) => {
+        const role = this.roles.get(site);
+        if (!role || role.paused || !role.window || role.window.isDestroyed()) return false;
+        const current = this.profiles?.current ? this.profiles.current(site) : this.profiles?.get(site);
+        return !!current && current === isolated && role.window.webContents.session === isolated;
       },
       blocked: site => {
         const role = this.role(site);
@@ -70,10 +96,23 @@ class WebpageRoles {
       || typeof remember !== 'boolean') throw new Error('invalid_account_action');
     const previous = this.accountActions.get(site);
     if (previous && generation <= previous.generation) throw {code:'cancelled',message:'账号操作已更新'};
-    this.accountActions.set(site, {generation,kind,mode:kind === 'restore' || kind === 'login' && remember ? 'persistent' : 'memory'});
+    const persistentKonachan = site === 'konachan' && this.profiles?.persistent === true;
+    this.accountActions.set(site, {
+      generation,
+      kind,
+      mode: persistentKonachan || kind === 'restore' || kind === 'login' && remember ? 'persistent' : 'memory',
+    });
+    const role = this.roles.get(site);
+    if (role) this.finishWarmup(role, { kind: 'cancelled' });
     this.api.cancelSite(site);
   }
-  invalidateAccount(site,generation) {if(this.accountActions.get(site)?.generation===generation)this.api.cancelSite(site);}
+  invalidateAccount(site,generation) {
+    if (this.accountActions.get(site)?.generation === generation) {
+      const role = this.roles.get(site);
+      if (role) this.finishWarmup(role, { kind: 'cancelled' });
+      this.api.cancelSite(site);
+    }
+  }
   accountAction(request) {
     if (!('generation' in request)) return null;
     const action = this.accountActions.get(request.site);
@@ -85,12 +124,139 @@ class WebpageRoles {
   }
   role(site) {
     if (!this.roles.has(site)) this.roles.set(site, { site, tail: Promise.resolve(), window: null,
-      paused: false, revision: 0, document: 0, blocked: this.lifecycle?.blocked(site) ?? false });
+      paused: false, revision: 0, document: 0, lastMainResponse: null, warmup: null,
+      blocked: this.lifecycle?.blocked(site) ?? false });
     return this.roles.get(site);
   }
-  browser(role) {
+  flushSite(site) {
+    return Promise.resolve().then(() => this.profiles?.flushOpened?.(site)).catch(() => {});
+  }
+  finishWarmup(role, outcome) {
+    const warmup = role?.warmup;
+    if (!warmup || warmup.settled) return;
+    warmup.settled = true;
+    clearTimeout(warmup.timer);
+    if (role.warmup === warmup) role.warmup = null;
+    warmup.resolve(outcome);
+  }
+  hookHeaders(role, isolated) {
+    if (role.site !== 'konachan' || this.hookedSessions.has(isolated)
+      || typeof isolated?.webRequest?.onHeadersReceived !== 'function') return;
+    this.hookedSessions.add(isolated);
+    isolated.webRequest.onHeadersReceived({ urls: ['https://konachan.com/*'] }, (details, callback) => {
+      try {
+        if (details.resourceType === 'mainFrame') {
+          const win = role.window;
+          const matchingWindow = !!win && !win.isDestroyed()
+            && (details.webContentsId === undefined || details.webContentsId === win.webContents?.id);
+          if (matchingWindow) {
+            const cfMitigated = headerValue(details.responseHeaders, 'cf-mitigated');
+            const contentType = headerValue(details.responseHeaders, 'content-type')?.split(';')[0]?.trim()?.toLowerCase() ?? null;
+            role.lastMainResponse = { statusCode: details.statusCode, contentType, cfMitigated, url: details.url ?? '' };
+            if (role.warmup && role.warmup.win === win && !role.warmup.settled) {
+              const challenged = cfMitigated === 'challenge'
+                || ([403, 503].includes(details.statusCode) && contentType !== 'application/json');
+              if (challenged) {
+                role.verification = { document: role.document, remaining: 4, busy: false };
+                if (win && !win.isDestroyed()) { win.show(); win.focus(); }
+                this.finishWarmup(role, { kind: 'challenge' });
+              } else if ([421, 429].includes(details.statusCode)) {
+                this.finishWarmup(role, { kind: 'rate_limited' });
+              }
+            }
+          }
+        }
+      } catch { /* 只读观察响应头，不阻断浏览器网络。 */ }
+      callback({});
+    });
+  }
+  isFrameReady(site) {
+    if (site !== 'konachan' || !this.isolatedApi) return true;
+    const role = this.roles.get(site);
+    if (!role || role.warmup || !role.window || role.window.isDestroyed()) return false;
+    let origin;
+    try { origin = new URL(role.window.webContents.getURL()).origin; } catch {}
+    return origin === ORIGINS[site] && !role.window.webContents.isLoadingMainFrame();
+  }
+  async ensureFrameReady(site, { signal } = {}) {
+    if (site !== 'konachan' || !this.isolatedApi) return { kind: 'ready' };
+    const role = this.role(site);
+    if (this.stopped || role.clearing || role.blocked || this.lifecycle?.blocked(site)) return { kind: 'busy' };
+    if (this.isFrameReady(site)) return { kind: 'ready' };
+    if (role.verification) return { kind: 'challenge' };
+    if (!role.warmup) {
+      role.paused = false;
+      const win = this.browser(role);
+      let resolve;
+      const promise = new Promise(done => { resolve = done; });
+      const timer = setTimeout(() => {
+        if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) {
+          try { win.webContents.stop(); } catch {}
+        }
+        this.finishWarmup(role, { kind: 'timeout' });
+      }, 15_000);
+      timer.unref?.();
+      role.lastMainResponse = null;
+      role.warmup = { promise, resolve, settled: false, win, timer };
+      void win.loadURL(API_AUTHORIZATION_URL).catch(error => {
+        if (error?.errno !== -3 && error?.code !== 'ERR_ABORTED' && role.warmup?.win === win) {
+          this.finishWarmup(role, { kind: 'network' });
+        }
+      });
+      // 同步测试替身可能在 loadURL 中直接置好 URL 且不触发事件，若尚未加载则保持异步等待。
+    }
+    const warmup = role.warmup;
+    if (!warmup) return { kind: 'ready' };
+    if (!signal) return warmup.promise;
+    if (signal.aborted) return { kind: signal.reason === 'timeout' ? 'timeout' : 'cancelled' };
+    let onAbort;
+    try {
+      return await Promise.race([
+        warmup.promise,
+        new Promise(resolve => {
+          onAbort = () => resolve({ kind: signal.reason === 'timeout' ? 'timeout' : 'cancelled' });
+          signal.addEventListener('abort', onAbort, { once: true });
+        }),
+      ]);
+    } finally {
+      if (onAbort) signal.removeEventListener('abort', onAbort);
+    }
+  }
+  documentLoaded(role, win) {
+    const warmup = role.warmup;
+    if (warmup && warmup.win === win && !warmup.settled) {
+      if (this.stopped || role.window !== win || role.clearing || role.blocked || win.webContents.isLoadingMainFrame()) return;
+      const currentUrl = win.webContents.getURL();
+      const response = role.lastMainResponse;
+      if (currentUrl === API_AUTHORIZATION_URL
+        && (!response || response.statusCode === 200 && response.contentType === 'application/json' && response.cfMitigated !== 'challenge')) {
+        void this.flushSite(role.site);
+        this.finishWarmup(role, { kind: 'ready' });
+        return;
+      }
+      if (response && [421, 429].includes(response.statusCode)) {
+        this.finishWarmup(role, { kind: 'rate_limited' });
+        return;
+      }
+      if (!currentUrl || currentUrl === 'about:blank') {
+        this.finishWarmup(role, { kind: 'redirect' });
+        return;
+      }
+      if (response && response.cfMitigated !== 'challenge'
+        && ((response.statusCode >= 500 && response.statusCode !== 503) || response.statusCode === 404)) {
+        this.finishWarmup(role, { kind: 'http' });
+        return;
+      }
+      role.verification = { document: role.document, remaining: 4, busy: false };
+      if (!win.isDestroyed()) { win.show(); win.focus(); }
+      this.finishWarmup(role, { kind: 'challenge' });
+      return;
+    }
+    void this.verificationFinished(role, win);
+  }
+  browser(role, { verified = false } = {}) {
     // 已有窗口同样复核目录和Session，不能只在首次创建时核验。
-    this.profiles?.get(role.site);
+    if (!verified) this.profiles?.get(role.site);
     if (role.window) return role.window;
     const mode = this.profiles?.mode(role.site);
     const win = createBrowser({ BrowserWindow: this.BrowserWindow, session: this.session, site: role.site,
@@ -98,13 +264,20 @@ class WebpageRoles {
       partition: memoryPartition(role.site), paused: () => role.paused || this.profiles?.mode(role.site) !== mode,
       apiAuthorization: (this.apiAuthorization || this.isolatedApi) && role.site === 'konachan',
       onNavigation: event => { if (event.isMainFrame) { role.revision++; if (!event.isSameDocument) {
-        role.document++; if (this.isolatedApi) this.api.cancelSite(role.site);
+        role.document++; if (this.isolatedApi) this.api.cancelSite(role.site, { keepWarming: !!role.warmup });
       } } },
       onGone: () => { this.destroy(role); },
-      onClosed: () => { if (role.window === win) { role.window = null; role.verification = null; } role.revision++; this.api.cancelSite(role.site); } });
+      onClosed: () => {
+        if (role.window === win) { role.window = null; role.verification = null; this.finishWarmup(role, { kind: 'cancelled' }); }
+        role.revision++; this.api.cancelSite(role.site);
+      } });
     role.window = win;
-    win.webContents.on('did-finish-load', () => { void this.verificationFinished(role, win); });
-    win.webContents.on('did-stop-loading', () => { void this.verificationFinished(role, win); });
+    this.hookHeaders(role, win.webContents.session);
+    win.webContents.on('did-finish-load', () => { this.documentLoaded(role, win); });
+    win.webContents.on('did-stop-loading', () => { this.documentLoaded(role, win); });
+    win.webContents.on('did-fail-load', (_event, errorCode, _desc, _url, isMainFrame = true) => {
+      if (isMainFrame && errorCode !== -3 && role.warmup?.win === win) this.finishWarmup(role, { kind: 'network' });
+    });
     return win;
   }
   async verificationFinished(role, win) {
@@ -116,18 +289,26 @@ class WebpageRoles {
     const document = role.document;
     try {
       // 只在用户完成一次页面加载后核验固定只读API，不读DOM、不轮询保活。
+      const previousPause = this.api.paused.get(role.site);
       this.api.resume(role.site);
       const found = await this.api.read({ rid: this.verificationRequest--, site: role.site,
         url: require('../backend/src/site_access/browser_role.cjs').API_AUTHORIZATION_URL });
       if (this.stopped || role.verification !== check || role.window !== win || role.document !== document) return;
       if (found.kind !== 'ready') {
-        if (found.kind === 'challenge') { win.show(); win.focus(); }
+        if (previousPause && !this.api.paused.has(role.site)) this.api.paused.set(role.site, previousPause);
+        if (found.kind === 'challenge' && !win.isDestroyed()) { win.show(); win.focus(); }
         return;
       }
       let rows;
-      try { rows = JSON.parse(found.body); } catch { return; }
-      if (!Array.isArray(rows) || rows.length > 1 || rows.some(row => !row || !Number.isSafeInteger(row.id) || row.id <= 0)) return;
-      role.verification = null; win.hide(); this.onApiReady(role.site);
+      try { rows = JSON.parse(found.body); } catch {
+        if (previousPause && !this.api.paused.has(role.site)) this.api.paused.set(role.site, previousPause);
+        return;
+      }
+      if (!Array.isArray(rows) || rows.length > 1 || rows.some(row => !row || !Number.isSafeInteger(row.id) || row.id <= 0)) {
+        if (previousPause && !this.api.paused.has(role.site)) this.api.paused.set(role.site, previousPause);
+        return;
+      }
+      role.verification = null; if (!win.isDestroyed()) win.hide(); void this.flushSite(role.site); this.onApiReady(role.site);
     } catch { /* 核验失败保留窗口和手动恢复，不自动重发。 */ } finally {
       check.busy = false;
       if (role.verification === check && role.document !== document) void this.verificationFinished(role, win);
@@ -135,11 +316,15 @@ class WebpageRoles {
   }
   destroy(role) {
     role.verification = null;
+    this.finishWarmup(role, { kind: 'cancelled' });
     clearTimeout(role.authorizationTimer);role.authorizationTimer=null;
     this.api.cancelSite(role.site);
     const win = role.window;
-    role.window = null; role.revision++; role.paused = true;
-    if (win && !win.isDestroyed()) { win.webContents.stop(); win.destroy(); }
+    role.window = null; role.revision++; role.paused = true; role.lastMainResponse = null;
+    if (win && !win.isDestroyed()) {
+      try { if (!win.webContents.isDestroyed()) win.webContents.stop(); } catch {}
+      win.destroy();
+    }
     // 仅回收窗口与在途脚本；本站Session继续隔离保留，不导出Cookie。
   }
   async read(request) {
@@ -170,10 +355,14 @@ class WebpageRoles {
         await isolated.clearCache();
       }
       const action = this.accountAction(request);
-      if (action) this.profiles?.select(role.site, action.mode);
+      if (action) {
+        const nextMode = role.site === 'konachan' && this.profiles?.persistent ? 'persistent' : action.mode;
+        this.profiles?.select(role.site, nextMode);
+      }
       this.profiles?.get(role.site);
       await this.lifecycle?.cleaned(role.site);
       role.blocked = false;
+      if (this.api.paused.get(role.site) === 'login') this.api.resume(role.site);
       return failure(controller.signal.aborted || this.stopped ? 'cancelled' : 'ready');
     })();
     const cleanup = run.catch(() => failure('protocol')).finally(() => {
@@ -181,7 +370,7 @@ class WebpageRoles {
     });
     role.tail = cleanup;
     let timer;
-    try { return await Promise.race([cleanup, new Promise(resolve => { timer = setTimeout(() => resolve(failure('timeout')), Math.min(this.timeout, 10_000)); })]); }
+    try { return await Promise.race([cleanup, new Promise(resolve => { timer = setTimeout(() => resolve(failure('timeout')), Math.min(this.timeout, 20_000)); timer.unref?.(); })]); }
     finally { clearTimeout(timer); }
   }
   cancel(request) {
@@ -201,9 +390,10 @@ class WebpageRoles {
       if (win.webContents.isLoadingMainFrame() || !win.webContents.getURL().startsWith(ORIGINS[args.site]+'/'))
         throw {code:'challenge',message:'请先完成官网验证并等待加载结束'};
       role.verification = null;
-      this.api.resume(args.site);this.diagnostic?.('resume',args.site,win.webContents.session,{frameReady:true});win.hide();return null;
+      this.finishWarmup(role, { kind: 'cancelled' });
+      this.api.resume(args.site);this.diagnostic?.('resume',args.site,win.webContents.session,{frameReady:true});win.hide();void this.flushSite(args.site);return null;
     }
-    const {API_AUTHORIZATION_URL}=require('../backend/src/site_access/browser_role.cjs');
+    this.finishWarmup(role, { kind: 'cancelled' });
     role.verification = { document: -1, remaining: 4, busy: false };
     this.api.cancelSite(args.site);
     // 仅需建立访问环境或API已返回挑战时自动进入；页面加载前即显示以供人工验证。

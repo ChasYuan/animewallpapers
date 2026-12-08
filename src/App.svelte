@@ -46,14 +46,27 @@
   let site = $state<Site>('yandere');
   let accountReadOpen = $state(false);
   let accountUsers = $state<Partial<Record<Site, string | null>>>({});
+  let konachanAccountChecked = false;
   let activeDownloads = $state(false);
-  async function syncAccountBadge(targetSite: Site) {
+  const accountBadgeRevision: Record<Site, number> = { yandere: 0, konachan: 0 };
+  async function syncAccountBadge(targetSite: Site, syncNotice = false) {
     if (!isDesktop() || !siteCapability(targetSite).accountRead) return;
+    if (targetSite === 'konachan') konachanAccountChecked = true;
+    const current = ++accountBadgeRevision[targetSite];
     try {
       const value = await accountSession.status(targetSite);
-      if (!disposed) accountUsers[targetSite] = value.identity?.username ?? null;
+      if (!disposed && current === accountBadgeRevision[targetSite]) accountUsers[targetSite] = value.identity?.username ?? null;
+      if (syncNotice) {
+        const notice = await accountSession.notice(targetSite);
+        if (!disposed && current === accountBadgeRevision[targetSite] && site === targetSite) loginNotice = notice;
+      }
     } catch { /* 状态读取失败不阻塞浏览或弹出误报。 */ }
   }
+  $effect(() => {
+    if (settingsReady && isDesktop() && site === 'konachan' && siteCapability('konachan').accountRead && !konachanAccountChecked) {
+      void syncAccountBadge('konachan', true);
+    }
+  });
   let filterButton = $state<HTMLButtonElement>();
   let filterPanel = $state<HTMLDivElement>();
   let libraryButton = $state<HTMLButtonElement>();
@@ -371,6 +384,7 @@
   let popularPeriod = $state<PopularPeriod>('day');
   let popularDate = $state(rankingToday());
   const periods = $derived(periodTabs(popularPeriod === 'recent' ? 'day' : popularPeriod, periodOffset));
+  const activePeriodValue = $derived(periodTabs(popularPeriod === 'recent' ? 'day' : popularPeriod, 0, popularDate)[0]?.value);
 
   function restoreDiscovery(value?: Discovery) {
     discovery = copyDiscovery(value);
@@ -710,7 +724,11 @@
     catch { if (!disposed && current === generation) error = text.stopListFailed; }
     finally { await revealListResult(origin, () => !disposed && current === generation && !loading); }
   }
+  let initializing = false;
   async function initialize() {
+    if (initializing) return;
+    initializing = true;
+    try {
     initializationError = false;
     if (isDesktop()) {
       try { await loadCapabilities(); }
@@ -745,11 +763,10 @@
     settingsReady = true;
     if (isDesktop() && siteCapability(site).accountRead) {
       const initialSite = site;
-      void accountSession.status(initialSite).then(value => {
-        if (!disposed) accountUsers[initialSite] = value.identity?.username ?? null;
-        return accountSession.notice(initialSite);
-      }).then(value => { if (!disposed && site === initialSite) loginNotice = value; }).catch(() => {});
-      void syncAccountBadge(initialSite === 'yandere' ? 'konachan' : 'yandere');
+      if (initialSite === 'konachan') konachanAccountChecked = true;
+      void syncAccountBadge(initialSite, true);
+      // 初始位于 Yande.re 时不提前拉起 Konachan 浏览器窗口；切入 Konachan 或打开账号面板时再按需静默预热与恢复。
+      if (initialSite === 'konachan') void syncAccountBadge('yandere');
     }
     if (isDesktop() && supportsDesktopAction('get_download_activity')) {
       void invoke<unknown[]>('get_download_activity')
@@ -758,6 +775,7 @@
     }
     if (isDesktop()) void readSavedSearches();
     await load();
+    } finally { initializing = false; }
   }
   async function ratingChanged() {
     // 过滤立即生效；保存与只读核对不改变当前选择或再次发起搜索。
@@ -765,17 +783,24 @@
     void load(true);
     await saveRating();
   }
+  let ratingDirty = false;
   async function saveRating() {
-    if (!isDesktop() || savingRating || !settingsReady) return;
-    const requested = rating;
+    if (!isDesktop() || !settingsReady) return;
+    if (savingRating) { ratingDirty = true; return; }
     savingRating = true;
-    settingsError = ''; settingsNotice = '';
-    const result = await confirmPreference(requested, () => invoke('save_rating', { rating: requested }),
-      () => invoke('get_settings'), savedRating, (left,right) => left === right);
-    if (!disposed) {
-      settingsError = result === 'different' ? text.settingsSaveDifferent : result === 'unknown' ? text.settingsSaveFailed : '';
-      settingsNotice = result === 'readBack' ? text.settingsReadBack : '';
-      savingRating = false;
+    try {
+      do {
+        ratingDirty = false;
+        const requested = rating;
+        settingsError = ''; settingsNotice = '';
+        const result = await confirmPreference(requested, () => invoke('save_rating', { rating: requested }),
+          () => invoke('get_settings'), savedRating, (left,right) => left === right);
+        if (disposed) return;
+        settingsError = result === 'different' ? text.settingsSaveDifferent : result === 'unknown' ? text.settingsSaveFailed : '';
+        settingsNotice = result === 'readBack' ? text.settingsReadBack : '';
+      } while (ratingDirty && !disposed);
+    } finally {
+      if (!disposed) savingRating = false;
     }
   }
   async function readCacheStatus() {
@@ -793,14 +818,14 @@
     void readCacheStatus();
   }
   async function resumeVerifiedSite() {
-    if (disposed || site !== 'konachan' || !settingsReady || accountReadOpen || verificationRefreshing) return;
+    if (disposed || !settingsReady || accountReadOpen || verificationRefreshing) return;
     verificationRefreshing = true;
     discoveryCache.clear('konachan');
     const generation = nextIdentityCheck();
     try {
-      // 新的验证文档会撤销旧隔离世界绑定；记住的账号重新认证并核对稳定ID。
+      // 新的验证文档会撤销旧隔离世界绑定；无论当前停在哪个站点，记住的 Konachan 账号均自动重新认证并核对稳定ID。
       const saved = await accountSession.saved('konachan');
-      if (disposed || site !== 'konachan' || accountReadOpen) return;
+      if (disposed || accountReadOpen) return;
       if (saved) {
         try {
           await accountSession.restore('konachan', generation);
@@ -907,7 +932,7 @@
     restoreDimensions({}); restoreAspect(null); restoreDates(null);
     // 换站点回到其最新列表；不把 yande.re 的已验证搜索能力套给其他站。
     searchDraft = null; query = { tags: [], excludedTags: [] }; searchError = ''; direction = 'desc'; sort = 'latest';
-    if (typeof syncAccountBadge === 'function') void syncAccountBadge(site);
+    if (typeof syncAccountBadge === 'function') void syncAccountBadge(site, true);
     if (!bookmarksOpen) void load(true);
   }
   function applyImageTag(selectedSite: Site, tag: string) {
@@ -1063,7 +1088,7 @@
   onDestroy(() => { disposed = true; ++generation; clearTimeout(bookmarkFeedbackTimer); if (isDesktop()) void invoke('cancel_requests').catch(() => {}); });
 </script>
 
-<svelte:window onkeydown={navigationKey} onpointerdown={dismissLibrary} onresize={() => { positionFilters(); positionLibrary(); }} />
+<svelte:window onkeydown={navigationKey} onpointerdown={dismissLibrary} onresize={() => { if (filterPanel?.matches(':popover-open')) positionFilters(); if (libraryPanel?.matches(':popover-open')) positionLibrary(); }} />
 
 {#snippet browsingTools()}
   <div class="header-tools">
@@ -1260,7 +1285,7 @@
     <nav class="period-tabs" data-period={popularPeriod === 'recent' ? 'day' : popularPeriod} aria-label={text.popularPeriod}>
       <button disabled={periodOffset === 0 || clearingPreviews} onclick={() => { periodOffset = Math.max(0, periodOffset - 8); }}>{text.newerPeriods}</button>
       {#each periods as period}
-        <button class="period-tab" class:active={periodTabs(popularPeriod === 'recent' ? 'day' : popularPeriod, 0, popularDate)[0]?.value === period.value} aria-pressed={periodTabs(popularPeriod === 'recent' ? 'day' : popularPeriod, 0, popularDate)[0]?.value === period.value} disabled={clearingPreviews} onclick={() => selectPeriod(period.value)}>{period.label}</button>
+        <button class="period-tab" class:active={activePeriodValue === period.value} aria-pressed={activePeriodValue === period.value} disabled={clearingPreviews} onclick={() => selectPeriod(period.value)}>{period.label}</button>
       {/each}
       <button disabled={periods.length < 8 || periods.at(-1)?.value === '1970-01-01' || clearingPreviews} onclick={() => { periodOffset += 8; }}>{text.olderPeriods}</button>
     </nav>
@@ -1397,8 +1422,8 @@
   {/if}
 
 </dialog>
-{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} {pageWindow} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={siteCapability(site).query.maxTags > 0} onsearch={(tag) => applyImageTag(site, tag)} onuploader={openUploader} onindexchange={syncViewerIndex} onprefetchpage={prefetchViewerPages} onboundary={viewerBoundary} ondownloadqueued={() => { activeDownloads = true; }} hasNextPage={forwardAvailable && (pageWindow.at(-1)?.page ?? page) < MAX_PAGE} hasPreviousPage={(pageWindow[0]?.page ?? 1) > 1} onclose={finishGridViewer} />{/if}
-{#if accountReadOpen}<AccountLogin initialSite={accountLoginSite ?? site} onclose={() => { const closedSite = accountLoginSite ?? site; accountLoginSite = null; accountReadOpen = false; void syncAccountBadge('yandere'); void syncAccountBadge('konachan'); if (site === 'konachan' && error && !bookmarksOpen) void load(true); void accountSession.notice(closedSite).then(value => { if (!disposed && site === closedSite) loginNotice = value; }).catch(() => {}); }} />{/if}
+{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} {pageWindow} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={siteCapability(site).query.maxTags > 0} onsearch={(tag) => { selectedIndex = null; ++viewerRevision; viewerOrigin = null; applyImageTag(site, tag); }} onuploader={(targetSite, name) => { selectedIndex = null; ++viewerRevision; viewerOrigin = null; openUploader(targetSite, name); }} onindexchange={syncViewerIndex} onprefetchpage={prefetchViewerPages} onboundary={viewerBoundary} ondownloadqueued={() => { activeDownloads = true; }} hasNextPage={forwardAvailable && (pageWindow.at(-1)?.page ?? page) < MAX_PAGE} hasPreviousPage={(pageWindow[0]?.page ?? 1) > 1} onclose={finishGridViewer} />{/if}
+{#if accountReadOpen}<AccountLogin initialSite={accountLoginSite ?? site} onclose={(visitedKonachan) => { const closedSite = accountLoginSite ?? site; accountLoginSite = null; accountReadOpen = false; void syncAccountBadge('yandere'); if (visitedKonachan || closedSite === 'konachan' || site === 'konachan' || konachanAccountChecked) void syncAccountBadge('konachan'); if (site === 'konachan' && error && !bookmarksOpen) void load(true); void accountSession.notice(closedSite).then(value => { if (!disposed && site === closedSite) loginNotice = value; }).catch(() => {}); }} />{/if}
 {#if downloadsOpen}<Downloads {mode} {connection} onactivitychange={active => { activeDownloads = active; }} onclose={() => { downloadsOpen = false; }} />{/if}
 {#if snapshotsOpen}<DatabaseSnapshots onclose={()=>{snapshotsOpen=false;}} />{/if}
 {#if favoritesOpen}<LocalFavorites initialSite={site} {rating} {mode} {connection} onsearch={applyImageTag} onuploader={openUploader} ondownloadqueued={() => { activeDownloads = true; }} onclose={() => { favoritesOpen = false; }} />{/if}

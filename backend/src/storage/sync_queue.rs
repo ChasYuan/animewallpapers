@@ -221,18 +221,47 @@ pub(super) fn recover(connection: &Connection, site: Option<Site>) -> Result<(),
 
 fn recover_with(connection: &Connection, site: Option<Site>) -> Result<(), AppError> {
     // 兼容旧程序留下的未知写入；只标记既有同账号／同图镜像，不创建或删除收藏。
-    connection.execute(
-        "UPDATE account_mirror SET needs_verification=1,observation_revision=observation_revision+1
-         WHERE needs_verification=0 AND (?1 IS NULL OR site=?1) AND EXISTS (
-           SELECT 1 FROM sync_operations AS operation
-           WHERE operation.site=account_mirror.site AND operation.remote_user_id=account_mirror.remote_user_id
-             AND operation.post_id=account_mirror.post_id AND operation.state IN ('submitting','unknown'))",
-        [site.map(Site::name)],
-    ).map_err(storage_error)?;
-    connection.execute(
-        "UPDATE sync_operations SET state=CASE state WHEN 'submitting' THEN 'unknown' ELSE 'paused' END,revision=revision+1 WHERE state IN ('pending','submitting') AND (?1 IS NULL OR site=?1)",
-        [site.map(Site::name)],
-    ).map_err(storage_error)?;
+    // 按是否指定站点拆分 SQL，让 SQLite 稳定命中 sync_operations_state_site 索引。
+    match site {
+        Some(site) => {
+            connection
+                .execute(
+                    "UPDATE account_mirror SET needs_verification=1,observation_revision=observation_revision+1
+                     WHERE needs_verification=0 AND site=?1 AND EXISTS (
+                       SELECT 1 FROM sync_operations AS operation
+                       WHERE operation.site=account_mirror.site AND operation.remote_user_id=account_mirror.remote_user_id
+                         AND operation.post_id=account_mirror.post_id AND operation.state IN ('submitting','unknown'))",
+                    [site.name()],
+                )
+                .map_err(storage_error)?;
+            connection
+                .execute(
+                    "UPDATE sync_operations SET state=CASE state WHEN 'submitting' THEN 'unknown' ELSE 'paused' END,revision=revision+1
+                     WHERE state IN ('pending','submitting') AND site=?1",
+                    [site.name()],
+                )
+                .map_err(storage_error)?;
+        }
+        None => {
+            connection
+                .execute(
+                    "UPDATE account_mirror SET needs_verification=1,observation_revision=observation_revision+1
+                     WHERE needs_verification=0 AND EXISTS (
+                       SELECT 1 FROM sync_operations AS operation
+                       WHERE operation.site=account_mirror.site AND operation.remote_user_id=account_mirror.remote_user_id
+                         AND operation.post_id=account_mirror.post_id AND operation.state IN ('submitting','unknown'))",
+                    [],
+                )
+                .map_err(storage_error)?;
+            connection
+                .execute(
+                    "UPDATE sync_operations SET state=CASE state WHEN 'submitting' THEN 'unknown' ELSE 'paused' END,revision=revision+1
+                     WHERE state IN ('pending','submitting')",
+                    [],
+                )
+                .map_err(storage_error)?;
+        }
+    }
     Ok(())
 }
 

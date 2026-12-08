@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validImportReview, favoriteImportError } from '../src/lib/favorite-import.ts';
+import { invoke } from '../src/lib/desktop.ts';
 import { text } from '../src/lib/text.ts';
 
 test('导入审阅只接受完整摘要与5000条内准确非负计数',()=>{
@@ -29,4 +30,31 @@ test('提交未知与只读失败文案分开，不回显错误原文或声称�
   assert.equal(favoriteImportError({code:'import_changed'}),text.favoriteImportChanged);
   assert.equal(favoriteImportError({code:'import_format',message:'private'}),text.favoriteImportInvalid);
   assert.equal(favoriteImportError({code:'import_limit'}),text.favoriteImportCapacity);
+});
+
+test('desktop.invoke 放行最高 16 MiB 收藏导入文本并保留普通命令 16 KiB 上限', async () => {
+  const calls: { command: string; args?: Record<string, unknown> }[] = [];
+  const previous = (globalThis as { window?: unknown }).window;
+  (globalThis as { window?: unknown }).window = {
+    animeDesktop: {
+      version: 1,
+      invoke: async (command: string, args?: Record<string, unknown>) => {
+        calls.push({ command, args });
+        return { ok: true };
+      },
+    },
+  };
+  try {
+    const bigJson = JSON.stringify({ items: 'x'.repeat(64 * 1024) });
+    await invoke('preview_favorite_import', { json: bigJson });
+    assert.equal(calls.at(-1)?.command, 'preview_favorite_import');
+    assert.equal(calls.at(-1)?.args?.json, bigJson);
+    await invoke('import_local_favorites', { json: bigJson, expected: { digest: 'a'.repeat(64), total: 1, existing: 0, added: 1 } });
+    assert.equal(calls.at(-1)?.command, 'import_local_favorites');
+    await assert.rejects(invoke('list_posts', { pad: 'x'.repeat(20 * 1024) }), { code: 'invalid_input' });
+    await assert.rejects(invoke('preview_favorite_import', { json: 'x'.repeat(16 * 1024 * 1024 + 1) }), { code: 'invalid_input' });
+  } finally {
+    if (previous === undefined) delete (globalThis as { window?: unknown }).window;
+    else (globalThis as { window?: unknown }).window = previous;
+  }
 });

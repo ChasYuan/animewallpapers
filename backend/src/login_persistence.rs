@@ -122,53 +122,35 @@ impl LoginPersistence {
             crate::platform::credentials::scoped_secret(site, operation, value, &self.purpose).await
         }
     }
+    #[cfg(test)]
     fn disable(&self, site: Site) -> Result<(), AppError> {
-        let path = &self.enabled[site.index()];
-        match std::fs::remove_file(path) {
-            Ok(()) => std::fs::File::open(path.parent().ok_or_else(AppError::contract)?)
-                .and_then(|directory| directory.sync_all())
-                .map_err(|_| AppError::new("storage", "无法持久关闭自动登录，请检查数据目录权限")),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-            Err(_) => Err(AppError::new(
-                "storage",
-                "无法关闭自动登录，请检查数据目录权限",
-            )),
-        }
+        disable_path(&self.enabled[site.index()])
     }
+    #[cfg(test)]
     fn enable(&self, site: Site, user_id: u64) -> std::io::Result<()> {
-        let mut options = std::fs::OpenOptions::new();
-        options.write(true).create_new(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            options.mode(0o600);
-        }
-        // 不跟随被替换的标记链接，也不覆盖任何既有文件。
-        let mut file = options.open(&self.enabled[site.index()])?;
-        file.write_all(user_id.to_string().as_bytes())?;
-        file.sync_all()?;
-        std::fs::File::open(
-            self.enabled[site.index()]
-                .parent()
-                .ok_or_else(|| std::io::Error::other("missing_login_directory"))?,
-        )?
-        .sync_all()
+        enable_path(&self.enabled[site.index()], user_id)
+    }
+    async fn disable_async(&self, site: Site) -> Result<(), AppError> {
+        let path = self.enabled[site.index()].clone();
+        tokio::task::spawn_blocking(move || disable_path(&path))
+            .await
+            .map_err(|_| AppError::new("storage", "无法关闭自动登录，请检查数据目录权限"))?
+    }
+    async fn enable_async(&self, site: Site, user_id: u64) -> std::io::Result<()> {
+        let path = self.enabled[site.index()].clone();
+        tokio::task::spawn_blocking(move || enable_path(&path, user_id))
+            .await
+            .map_err(|_| std::io::Error::other("enable_task_failed"))?
     }
     fn remembered_user(&self, site: Site) -> Option<u64> {
-        let metadata = std::fs::symlink_metadata(&self.enabled[site.index()]).ok()?;
-        if !metadata.is_file() || metadata.len() > 16 {
-            return None;
-        }
-        let mut value = String::new();
-        std::fs::File::open(&self.enabled[site.index()])
-            .ok()?
-            .take(17)
-            .read_to_string(&mut value)
-            .ok()?;
-        value
-            .parse::<u64>()
+        remembered_user_path(&self.enabled[site.index()])
+    }
+    async fn remembered_user_async(&self, site: Site) -> Option<u64> {
+        let path = self.enabled[site.index()].clone();
+        tokio::task::spawn_blocking(move || remembered_user_path(&path))
+            .await
             .ok()
-            .filter(|id| (1..=9_007_199_254_740_991).contains(id))
+            .flatten()
     }
     pub async fn notice(&self, site: Site) -> String {
         self.state[site.index()].lock().await.notice.clone()
@@ -187,9 +169,13 @@ impl LoginPersistence {
     {
         input.validate()?;
         let site = input.site();
+        if options.0 > 1 && options.0 <= 9_007_199_254_740_991 {
+            // 与 Konachan 路径保持一致：不等钱包锁先使旧自动恢复失效，避免手动登录被卡住。
+            reader.cancel(checks, site, options.0 - 1).await?;
+        }
         self.connect_via(reader, input, options, |input| {
             reader.login_after_cleanup(checks, input, options.0, None, async {
-                self.disable(site)?;
+                self.disable_async(site).await?;
                 cleanup.await
             })
         })
@@ -215,7 +201,7 @@ impl LoginPersistence {
         self.connect_via(reader, input, options, |input| {
             reader.login_session(checks, options.0, async {
                 // 许可先由AccountReader撤销，再关闭旧恢复资格，最后开始受限认证。
-                self.disable(Site::Konachan)?;
+                self.disable_async(Site::Konachan).await?;
                 login(input).await
             })
         })
@@ -245,7 +231,7 @@ impl LoginPersistence {
         state.attempted = true;
         // 先撤销上次保存，失败不能留下会被下次重启自动登录的旧账号。
         let saved = remember.then(|| input.saved_secret(1)).transpose()?;
-        let had_saved = self.remembered_user(site).is_some();
+        let had_saved = self.remembered_user_async(site).await.is_some();
         let result = login(input).await?;
         // 钱包锁定不能吃掉API认证的超时预算；不记住且无旧标记时完全不访问钱包。
         let cleared = if remember || had_saved {
@@ -262,10 +248,13 @@ impl LoginPersistence {
             let value = copy.saved_secret(identity.remote_user_id)?;
             if !cleared
                 || self.secret(site, "store", Some(&value)).await.is_err()
-                || self.enable(site, identity.remote_user_id).is_err()
+                || self
+                    .enable_async(site, identity.remote_user_id)
+                    .await
+                    .is_err()
             {
                 // 钱包或标记持久化失败均不可在下次启动恢复半完成的记住操作。
-                let _ = self.disable(site);
+                let _ = self.disable_async(site).await;
                 state.notice = unavailable().message.into();
             } else {
                 state.saved_by_generation = Some(generation);
@@ -273,7 +262,7 @@ impl LoginPersistence {
             // 账号可能在钱包等待期间被取消；迟到保存不得重新开启恢复。
             let current = reader.status(site).await?;
             if current.session_generation != Some(generation) {
-                self.disable(site)?;
+                self.disable_async(site).await?;
                 let _ = self.secret(site, "clear", None).await;
                 return Err(AppError::cancelled());
             }
@@ -360,7 +349,7 @@ impl LoginPersistence {
             return Err(AppError::cancelled());
         }
         state.attempted = true;
-        let Some(expected_user) = self.remembered_user(site) else {
+        let Some(expected_user) = self.remembered_user_async(site).await else {
             return if retry.is_none() {
                 Ok(())
             } else {
@@ -379,7 +368,7 @@ impl LoginPersistence {
             }
         };
         if value.is_empty() {
-            let _ = self.disable(site);
+            let _ = self.disable_async(site).await;
             state.notice = "保存的登录已不存在，请重新登录".into();
             return Err(AppError::new(
                 "login_not_saved",
@@ -387,12 +376,12 @@ impl LoginPersistence {
             ));
         }
         let Ok((expected, input)) = CheckInput::from_saved(&value, site) else {
-            let _ = self.disable(site);
+            let _ = self.disable_async(site).await;
             let _ = self.secret(site, "clear", None).await;
             return Err(AppError::contract());
         };
         if expected_user != expected {
-            let _ = self.disable(site);
+            let _ = self.disable_async(site).await;
             return Err(AppError::new(
                 "identity_mismatch",
                 "保存的账号身份不一致，请重新登录",
@@ -415,7 +404,7 @@ impl LoginPersistence {
                         e.code == "credentials_rejected" || e.code == "identity_mismatch"
                     })
                 {
-                    let _ = self.disable(site);
+                    let _ = self.disable_async(site).await;
                     let _ = self.secret(site, "clear", None).await;
                 }
                 state.notice = "自动登录未完成，请检查网络或重新登录；本地收藏与镜像已保留".into();
@@ -442,8 +431,8 @@ impl LoginPersistence {
         }
         state.login_generation = generation;
         state.attempted = true;
-        let remembered = self.remembered_user(site).is_some();
-        self.disable(site)?;
+        let remembered = self.remembered_user_async(site).await.is_some();
+        self.disable_async(site).await?;
         let cleared = if remembered {
             self.secret(site, "clear", None).await
         } else {
@@ -463,12 +452,61 @@ impl LoginPersistence {
         reader.cancel(checks, site, generation).await?;
         let mut state = self.state[site.index()].lock().await;
         if state.login_generation == generation && state.saved_by_generation == Some(generation) {
-            self.disable(site)?;
+            self.disable_async(site).await?;
             let _ = self.secret(site, "clear", None).await;
             state.saved_by_generation = None;
         }
         Ok(())
     }
+}
+
+fn disable_path(path: &std::path::Path) -> Result<(), AppError> {
+    match std::fs::remove_file(path) {
+        Ok(()) => std::fs::File::open(path.parent().ok_or_else(AppError::contract)?)
+            .and_then(|directory| directory.sync_all())
+            .map_err(|_| AppError::new("storage", "无法持久关闭自动登录，请检查数据目录权限")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(_) => Err(AppError::new(
+            "storage",
+            "无法关闭自动登录，请检查数据目录权限",
+        )),
+    }
+}
+
+fn enable_path(path: &std::path::Path, user_id: u64) -> std::io::Result<()> {
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    // 不跟随被替换的标记链接，也不覆盖任何既有文件。
+    let mut file = options.open(path)?;
+    file.write_all(user_id.to_string().as_bytes())?;
+    file.sync_all()?;
+    std::fs::File::open(
+        path.parent()
+            .ok_or_else(|| std::io::Error::other("missing_login_directory"))?,
+    )?
+    .sync_all()
+}
+
+fn remembered_user_path(path: &std::path::Path) -> Option<u64> {
+    let metadata = std::fs::symlink_metadata(path).ok()?;
+    if !metadata.is_file() || metadata.len() > 16 {
+        return None;
+    }
+    let mut value = String::new();
+    std::fs::File::open(path)
+        .ok()?
+        .take(17)
+        .read_to_string(&mut value)
+        .ok()?;
+    value
+        .parse::<u64>()
+        .ok()
+        .filter(|id| (1..=9_007_199_254_740_991).contains(id))
 }
 
 #[cfg(test)]

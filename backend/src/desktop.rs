@@ -1300,6 +1300,11 @@ impl Worker {
             }
             Command::ClearCache => {
                 self.resources.clear_preview_cache().await?;
+                self.streams
+                    .lock()
+                    .map_err(|_| AppError::contract())?
+                    .entries
+                    .clear();
                 Value::Null
             }
             Command::SaveSearch { spec, generation } => {
@@ -1692,6 +1697,12 @@ impl Worker {
                 token(&resource)?;
                 let id = {
                     let mut streams = self.streams.lock().map_err(|_| AppError::contract())?;
+                    // 优先清理已被换代/取消作废的旧流，避免僵尸流占满 MAX_STREAMS 导致永久 busy。
+                    streams.entries.retain(|_, entry| {
+                        entry
+                            .as_ref()
+                            .is_none_or(|stream| self.resources.lease_active(&stream.resource))
+                    });
                     if streams.entries.len() >= MAX_STREAMS {
                         return Err(AppError::new("busy", "图片流繁忙，请稍后重试"));
                     }
@@ -1788,16 +1799,243 @@ fn reply_parts(id: u64, result: Reply) -> std::io::Result<(Vec<u8>, Vec<u8>)> {
     }
     Ok((header, body))
 }
-fn reply(id: u64, result: Reply) -> std::io::Result<()> {
-    let (header, body) = reply_parts(id, result)?;
-    write_frame(&header, &body)
-}
-fn write_frame(header: &[u8], body: &[u8]) -> std::io::Result<()> {
-    let mut output = std::io::stdout().lock();
+fn write_frame_to(output: &mut impl Write, header: &[u8], body: &[u8]) -> std::io::Result<()> {
     output.write_all(&(header.len() as u32).to_be_bytes())?;
     output.write_all(header)?;
     output.write_all(body)?;
     output.flush()
+}
+
+const MAX_OUTBOUND_REPLIES: usize = 128;
+const MAX_OUTBOUND_EVENTS: usize = 32;
+const MAX_OUTBOUND_CANCELS: usize = 64;
+
+struct PendingReply {
+    header: Vec<u8>,
+    body: Vec<u8>,
+    exit_after: bool,
+}
+
+#[derive(Default)]
+struct OutboundQueue {
+    cancels: std::collections::VecDeque<webpages::Event>,
+    events: std::collections::VecDeque<webpages::Event>,
+    replies: std::collections::VecDeque<PendingReply>,
+    eof: bool,
+    closed: bool,
+}
+
+enum OutboundItem {
+    Event(webpages::Event),
+    Reply(PendingReply),
+}
+
+/// 单一专属 `stdout` 写线程的并发安全发送句柄：
+/// - `stdin` 主循环与 Tokio 任务只入队不直接写 `stdout`，消除双向管道死锁与锁争用；
+/// - `api_cancel` / `webpage_cancel` / `jpeg_cancel` 走独立优先队列，避免在 `Drop` 中触发进程退出或静默丢弃。
+#[derive(Clone)]
+struct Outbound {
+    inner: Arc<(Mutex<OutboundQueue>, std::sync::Condvar)>,
+}
+
+impl Outbound {
+    fn start() -> std::io::Result<(Self, std::thread::JoinHandle<()>)> {
+        Self::start_with_writer(|| Box::new(std::io::stdout().lock()) as Box<dyn Write>)
+    }
+
+    fn start_with_writer<F>(make_writer: F) -> std::io::Result<(Self, std::thread::JoinHandle<()>)>
+    where
+        F: FnOnce() -> Box<dyn Write> + Send + 'static,
+    {
+        let inner = Arc::new((
+            Mutex::new(OutboundQueue::default()),
+            std::sync::Condvar::new(),
+        ));
+        let worker_inner = inner.clone();
+        let handle = std::thread::Builder::new()
+            .name("stdout-writer".into())
+            .spawn(move || {
+                let mut output = make_writer();
+                let (lock, condvar) = &*worker_inner;
+                loop {
+                    let item = {
+                        let mut queue = lock.lock().unwrap_or_else(|p| p.into_inner());
+                        loop {
+                            if let Some(event) = queue.cancels.pop_front() {
+                                condvar.notify_all();
+                                break Some(OutboundItem::Event(event));
+                            }
+                            if let Some(event) = queue.events.pop_front() {
+                                condvar.notify_all();
+                                break Some(OutboundItem::Event(event));
+                            }
+                            if let Some(reply) = queue.replies.pop_front() {
+                                condvar.notify_all();
+                                break Some(OutboundItem::Reply(reply));
+                            }
+                            if queue.eof || queue.closed {
+                                break None;
+                            }
+                            queue = condvar.wait(queue).unwrap_or_else(|p| p.into_inner());
+                        }
+                    };
+                    let Some(item) = item else {
+                        break;
+                    };
+                    let (write_result, exit_after) = match item {
+                        OutboundItem::Event(event) => {
+                            let mut header = json!({
+                                "v": 1,
+                                "id": 0,
+                                "event": event.name,
+                                "request": event.request,
+                                "bodyBytes": 0
+                            });
+                            if let Some(bytes) = event.jpeg_bytes {
+                                header["request"]["bytes"] = json!(bytes);
+                            }
+                            let body = event.login_body.unwrap_or_default();
+                            header["bodyBytes"] = json!(body.len());
+                            let encoded = serde_json::to_vec(&header).expect("网页有限事件");
+                            let result = write_frame_to(&mut output, &encoded, &body);
+                            drop(body);
+                            (result, false)
+                        }
+                        OutboundItem::Reply(PendingReply {
+                            header,
+                            body,
+                            exit_after,
+                        }) => (write_frame_to(&mut output, &header, &body), exit_after),
+                    };
+                    if write_result.is_err() {
+                        let mut queue = lock.lock().unwrap_or_else(|p| p.into_inner());
+                        queue.closed = true;
+                        condvar.notify_all();
+                        drop(queue);
+                        if cfg!(not(test)) {
+                            std::process::exit(1);
+                        }
+                        break;
+                    }
+                    if exit_after && cfg!(not(test)) {
+                        std::process::exit(1);
+                    }
+                }
+            })?;
+        Ok((Self { inner }, handle))
+    }
+
+    fn try_push_reply(&self, reply: PendingReply) -> Result<(), Option<PendingReply>> {
+        let (lock, condvar) = &*self.inner;
+        let mut queue = lock.lock().unwrap_or_else(|p| p.into_inner());
+        if queue.closed || queue.eof {
+            return Err(None);
+        }
+        if queue.replies.len() >= MAX_OUTBOUND_REPLIES {
+            return Err(Some(reply));
+        }
+        queue.replies.push_back(reply);
+        condvar.notify_one();
+        Ok(())
+    }
+
+    fn push_reply_blocking(&self, reply: PendingReply) -> std::io::Result<()> {
+        let (lock, condvar) = &*self.inner;
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        let mut queue = lock.lock().unwrap_or_else(|p| p.into_inner());
+        while queue.replies.len() >= MAX_OUTBOUND_REPLIES && !queue.closed && !queue.eof {
+            let Some(remaining) = deadline.checked_duration_since(std::time::Instant::now()) else {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::TimedOut,
+                    "输出管道背压超时",
+                ));
+            };
+            let (next, _) = condvar
+                .wait_timeout(queue, remaining)
+                .unwrap_or_else(|p| p.into_inner());
+            queue = next;
+        }
+        if queue.closed || queue.eof {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::BrokenPipe,
+                "输出管道已关闭",
+            ));
+        }
+        queue.replies.push_back(reply);
+        condvar.notify_one();
+        Ok(())
+    }
+
+    fn send_reply_sync(&self, id: u64, result: Reply, exit_after: bool) -> std::io::Result<()> {
+        let (header, body) = reply_parts(id, result)?;
+        match self.try_push_reply(PendingReply {
+            header,
+            body,
+            exit_after,
+        }) {
+            Ok(()) => Ok(()),
+            Err(Some(reply)) => self.push_reply_blocking(reply),
+            Err(None) => Err(std::io::Error::new(
+                std::io::ErrorKind::BrokenPipe,
+                "输出管道已关闭",
+            )),
+        }
+    }
+
+    async fn send_reply_async(
+        &self,
+        id: u64,
+        result: Reply,
+        exit_after: bool,
+    ) -> std::io::Result<()> {
+        let (header, body) = reply_parts(id, result)?;
+        match self.try_push_reply(PendingReply {
+            header,
+            body,
+            exit_after,
+        }) {
+            Ok(()) => Ok(()),
+            Err(Some(reply)) => {
+                let outbound = self.clone();
+                crate::runtime::spawn_blocking(move || outbound.push_reply_blocking(reply))
+                    .await
+                    .map_err(|_| std::io::Error::other("输出排队异常"))?
+            }
+            Err(None) => Err(std::io::Error::new(
+                std::io::ErrorKind::BrokenPipe,
+                "输出管道已关闭",
+            )),
+        }
+    }
+
+    fn send_event(&self, event: webpages::Event) -> Result<(), AppError> {
+        let (lock, condvar) = &*self.inner;
+        let mut queue = lock.lock().unwrap_or_else(|p| p.into_inner());
+        if queue.closed || queue.eof || queue.events.len() >= MAX_OUTBOUND_EVENTS {
+            return Err(AppError::new("busy", "通信队列繁忙"));
+        }
+        queue.events.push_back(event);
+        condvar.notify_one();
+        Ok(())
+    }
+
+    fn send_cancel(&self, event: webpages::Event) -> bool {
+        let (lock, condvar) = &*self.inner;
+        let mut queue = lock.lock().unwrap_or_else(|p| p.into_inner());
+        if queue.closed || queue.eof || queue.cancels.len() >= MAX_OUTBOUND_CANCELS {
+            return false;
+        }
+        queue.cancels.push_back(event);
+        condvar.notify_one();
+        true
+    }
+
+    fn finish(&self) {
+        let (lock, condvar) = &*self.inner;
+        let mut queue = lock.lock().unwrap_or_else(|p| p.into_inner());
+        queue.eof = true;
+        condvar.notify_all();
+    }
 }
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     if std::env::args_os().len() != 1 {
@@ -1885,24 +2123,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             eprintln!("无法启动图片磁盘缓存线程；继续使用内存缓存");
         }
     }
-    let (events, incoming) = std::sync::mpsc::sync_channel::<webpages::Event>(8);
-    std::thread::Builder::new()
-        .name("webpage-events".into())
-        .spawn(move || {
-            while let Ok(event) = incoming.recv() {
-                let mut header =
-                    json!({"v":1,"id":0,"event":event.name,"request":event.request,"bodyBytes":0});
-                if let Some(bytes) = event.jpeg_bytes {
-                    header["request"]["bytes"] = json!(bytes);
-                }
-                let body = event.login_body.unwrap_or_default();
-                header["bodyBytes"] = json!(body.len());
-                if write_frame(&serde_json::to_vec(&header).expect("网页有限事件"), &body).is_err()
-                {
-                    std::process::exit(1);
-                }
-            }
-        })?;
+    let (outbound, writer_handle) = Outbound::start()?;
     let downloads = Arc::new(crate::downloads::manager::Downloads::new(
         storage.clone(),
         directory.join("saved-previews"),
@@ -1913,7 +2134,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let webpages = webpages::Webpages::new(
         std::env::var("ANIMEWALLPAPER_DESKTOP_WEBPAGES").as_deref() == Ok("1"),
-        events,
+        outbound.clone(),
     )
     .with_api_reads(std::env::var("ANIMEWALLPAPER_DESKTOP_SESSION_API").as_deref() == Ok("1"))
     .with_api_votes(if cfg!(feature = "account-write") {
@@ -1953,6 +2174,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         }),
     });
     let slots = Arc::new(tokio::sync::Semaphore::new(16));
+    let control_slots = Arc::new(tokio::sync::Semaphore::new(16));
     let mut input = std::io::stdin().lock();
     let mut last_id = 0;
     loop {
@@ -2016,37 +2238,66 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             operation["args"] = args;
         }
         let command: Command = serde_json::from_value(operation)?;
-        // 释放只更新内存中的租约与流，业务槽位用满也必须执行。
+        // 释放只更新内存中的租约与流，业务槽位用满也必须执行；通过异步出站队列写出，避免阻塞 stdin 读循环。
         if matches!(command, Command::Release { .. }) {
-            reply(
+            outbound.send_reply_sync(
                 request.id,
                 crate::runtime::block_on(worker.dispatch(command)),
+                false,
             )?;
             continue;
         }
-        let permit = match slots.clone().try_acquire_owned() {
+        // 取消、关闭与优先级调整使用独立控制槽，防止慢业务占满 16 槽后出现“无法取消”的优先级反转。
+        let control = matches!(
+            command,
+            Command::CancelAll
+                | Command::Cancel { .. }
+                | Command::CancelSaved { .. }
+                | Command::CancelFavorites { .. }
+                | Command::CancelSuggestions { .. }
+                | Command::Close { .. }
+                | Command::ReleaseSaved { .. }
+                | Command::Priority { .. }
+                | Command::CancelDownload { .. }
+                | Command::AccountCancel { .. }
+                | Command::CancelAccountVoteReview { .. }
+        );
+        let pool = if control { &control_slots } else { &slots };
+        let permit = match pool.clone().try_acquire_owned() {
             Ok(permit) => permit,
             Err(_) => {
-                reply(request.id, Err(AppError::new("busy", "业务请求繁忙")))?;
+                outbound.send_reply_sync(
+                    request.id,
+                    Err(AppError::new("busy", "业务请求繁忙")),
+                    false,
+                )?;
                 continue;
             }
         };
         let worker = worker.clone();
+        let outbound = outbound.clone();
         crate::runtime::spawn(async move {
-            let result = tokio::time::timeout(
-                std::time::Duration::from_secs(timeout),
-                worker.dispatch(command),
-            )
-            .await
-            .unwrap_or_else(|_| Err(AppError::new("timeout", "业务请求超时")));
-            crate::runtime::spawn_blocking(move || {
-                let _permit = permit;
-                if reply(request.id, result).is_err() {
-                    std::process::exit(1);
-                }
+            let _permit = permit;
+            // 内层独立 spawn 捕获意外 panic，立即经专属写线程回传错误帧后再退出，而非让宿主 IPC 静默挂起。
+            let dispatched = crate::runtime::spawn(async move {
+                tokio::time::timeout(
+                    std::time::Duration::from_secs(timeout),
+                    worker.dispatch(command),
+                )
+                .await
+                .unwrap_or_else(|_| Err(AppError::new("timeout", "业务请求超时")))
             })
-            .await
-            .ok();
+            .await;
+            let panicked = dispatched.is_err();
+            let result = dispatched
+                .unwrap_or_else(|_| Err(AppError::new("internal", "桌面业务处理异常，请稍后重试")));
+            if outbound
+                .send_reply_async(request.id, result, panicked)
+                .await
+                .is_err()
+            {
+                std::process::exit(1);
+            }
         });
     }
     worker.resources.cancel();
@@ -2057,10 +2308,17 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             tokio::time::timeout(std::time::Duration::from_secs(2), slots.acquire_many(16)).await;
         let _ = tokio::time::timeout(
             std::time::Duration::from_secs(2),
+            control_slots.acquire_many(16),
+        )
+        .await;
+        let _ = tokio::time::timeout(
+            std::time::Duration::from_secs(2),
             worker.downloads.shutdown(),
         )
         .await;
     });
+    outbound.finish();
+    let _ = writer_handle.join();
     Ok(())
 }
 
@@ -2314,5 +2572,63 @@ mod tests {
             );
         });
         assert!(streams.lock().unwrap().entries.is_empty());
+    }
+
+    #[test]
+    fn outbound_writer_prioritizes_cancels_and_flushes_all_frames_cleanly() {
+        let written = Arc::new(Mutex::new(Vec::<u8>::new()));
+        struct SharedSink(Arc<Mutex<Vec<u8>>>);
+        impl Write for SharedSink {
+            fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+                self.0.lock().unwrap().extend_from_slice(buf);
+                Ok(buf.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let sink = written.clone();
+        // 先暂停写线程以确定性地塞入 reply + cancel，再唤醒验证 cancel 优先于普通 reply 且全部完整落盘。
+        let (gate_tx, gate_rx) = std::sync::mpsc::sync_channel::<()>(1);
+        let (outbound, handle) = Outbound::start_with_writer(move || {
+            let _ = gate_rx.recv();
+            Box::new(SharedSink(sink))
+        })
+        .unwrap();
+        outbound
+            .send_reply_sync(1, Ok((json!({"ok": true}), Vec::new())), false)
+            .unwrap();
+        assert!(outbound.send_cancel(webpages::Event {
+            login_body: None,
+            jpeg_bytes: None,
+            name: "jpeg_cancel",
+            request: webpages::Request {
+                rid: 7,
+                site: Site::Konachan,
+                url: "https://konachan.com/jpeg/a/b.jpg".into(),
+                generation: None,
+                purpose: None,
+                vote: None,
+            },
+        }));
+        outbound.finish();
+        gate_tx.send(()).unwrap();
+        handle.join().unwrap();
+        let bytes = written.lock().unwrap();
+        let mut cursor = 0usize;
+        let mut frames = Vec::new();
+        while cursor < bytes.len() {
+            let len = u32::from_be_bytes(bytes[cursor..cursor + 4].try_into().unwrap()) as usize;
+            cursor += 4;
+            let header: Value = serde_json::from_slice(&bytes[cursor..cursor + len]).unwrap();
+            cursor += len;
+            let body_len = header["bodyBytes"].as_u64().unwrap() as usize;
+            cursor += body_len;
+            frames.push(header);
+        }
+        assert_eq!(frames.len(), 2);
+        assert_eq!(frames[0]["event"], "jpeg_cancel");
+        assert_eq!(frames[1]["id"], 1);
+        assert_eq!(frames[1]["result"]["ok"], true);
     }
 }

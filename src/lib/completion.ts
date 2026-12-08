@@ -39,6 +39,7 @@ type Schedule = (callback: () => void, delay: number) => () => void;
 export class CompletionController {
   private generation = Date.now() * 1000;
   private stop: (() => void) | null = null;
+  private inflight = false;
   private key = '';
   private disposed = false;
   private nextGeneration(): number { this.generation = Math.max(this.generation + 1, Date.now() * 1000); return this.generation; }
@@ -65,9 +66,12 @@ export class CompletionController {
     this.publish({ items: [], busy: true, failed: false });
     this.stop = this.schedule(() => {
       this.stop = null;
+      this.inflight = true;
       void this.request(query).then((result) => {
+        if (generation === this.generation) this.inflight = false;
         if (!this.disposed && generation === this.generation) this.publish({ items: result.items, connection: result.connection, fallbackReason: result.fallbackReason, busy: false, failed: false });
       }, (cause) => {
+        if (generation === this.generation) this.inflight = false;
         const errorMessage = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : undefined;
         if (!this.disposed && generation === this.generation) this.publish({ items: [], busy: false, failed: true, errorMessage });
       });
@@ -75,7 +79,11 @@ export class CompletionController {
   }
   clear(): void {
     this.stop?.(); this.stop = null; this.key = '';
-    void this.cancel(this.nextGeneration()).catch(() => {});
+    const generation = this.nextGeneration();
+    if (this.inflight) {
+      this.inflight = false;
+      void this.cancel(generation).catch(() => {});
+    }
     this.publish({ items: [], busy: false, failed: false });
   }
   dispose(): void { this.clear(); this.disposed = true; }

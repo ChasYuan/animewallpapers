@@ -105,6 +105,13 @@ fn validate_variant_url(
     Ok(url)
 }
 
+pub trait ChunkSink: Send {
+    fn push<'a>(
+        &'a mut self,
+        chunk: &'a [u8],
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), AppError>> + Send + 'a>>;
+}
+
 impl Sample {
     pub fn from_metadata(
         site: Site,
@@ -282,6 +289,83 @@ impl Sample {
             ));
         }
         Ok(body)
+    }
+
+    /// 按网络分块流式拉取正文并直接交给下游落盘，避免最高 100 MiB 原图在内存中整体缓冲。
+    pub async fn stream_with_progress(
+        &self,
+        client: &Client,
+        mut progress: impl FnMut(usize),
+        sink: &mut dyn ChunkSink,
+    ) -> Result<(), AppError> {
+        progress(0);
+        let mut response = client
+            .get(self.url.clone())
+            .send()
+            .await
+            .map_err(|_| AppError::network())?;
+        super::check_challenge(response.headers())?;
+        if response.status().is_redirection() {
+            return Err(AppError::new(
+                "download_redirect",
+                "源站图片地址发生重定向，尚未确认新地址；请重新读取图片信息后重试",
+            ));
+        }
+        super::check_http_status(response.status())?;
+        let mime = response
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or("")
+            .split(';')
+            .next()
+            .unwrap_or("")
+            .trim();
+        if response.status() != reqwest::StatusCode::OK
+            || !mime.eq_ignore_ascii_case(self.format.mime())
+        {
+            return Err(AppError::new(
+                "download_integrity",
+                "图片未返回声明格式的完整正文",
+            ));
+        }
+        if response
+            .content_length()
+            .is_some_and(|size| size > self.bytes)
+        {
+            return Err(AppError::new("response_too_large", "响应超过原型资源上限"));
+        }
+        let magic = self.format.magic();
+        let mut header = Vec::with_capacity(magic.len());
+        let mut received = 0u64;
+        while let Some(chunk) = response.chunk().await.map_err(|_| AppError::network())? {
+            if chunk.is_empty() {
+                continue;
+            }
+            if received.saturating_add(chunk.len() as u64) > self.bytes {
+                return Err(AppError::new("response_too_large", "响应超过原型资源上限"));
+            }
+            if header.len() < magic.len() {
+                let take = (magic.len() - header.len()).min(chunk.len());
+                header.extend_from_slice(&chunk[..take]);
+                if !magic.starts_with(&header) {
+                    return Err(AppError::new(
+                        "download_integrity",
+                        "图片长度或格式与源站声明不符",
+                    ));
+                }
+            }
+            sink.push(&chunk).await?;
+            received += chunk.len() as u64;
+            progress(received as usize);
+        }
+        if received != self.bytes || header.as_slice() != magic {
+            return Err(AppError::new(
+                "download_integrity",
+                "图片长度或格式与源站声明不符",
+            ));
+        }
+        Ok(())
     }
 }
 

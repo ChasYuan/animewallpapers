@@ -1,11 +1,10 @@
 # 待办
 
-更新于 2026-11-27。当前开发分支为 `codex/1.0.14`（1.0.14 本地校验就绪，待推送 `main` 触发 CI 正式发布；当前线上正式版仍为 1.0.13）。程序身份见[当前状态](STATUS.md)，启动和回退见[试用指南](docs/TRIAL.md)。
+更新于 2026-12-08。当前发布分支为 `codex/1.0.15`（已同步至 `main` 触发 GitHub Actions `Publish AppImage Release` 发布 **v1.0.15**，本地同步打包 `releases/1.0.15/`）。程序身份见[当前状态](STATUS.md)，启动和回退见[试用指南](docs/TRIAL.md)。
 
 ## 当前待办
 
-- 推送 `codex/1.0.14` 并合并入 `main`，触发 GitHub Actions `Publish AppImage Release` 正式发布 **v1.0.14**，随后取回正式附件核验并更新 `README.md`／`STATUS.md`／验证索引。
-- 后续按日常试用反馈跟进，优先处理可复现的交互、显示或稳定性问题；若需源站收藏浏览，待按标签搜索（如 `vote:3:<username>`）方式另行接入。
+- 待 GitHub Actions `Publish AppImage Release` 完成 **v1.0.15** 上线后，按日常试用反馈跟进，优先处理可复现的交互、显示或稳定性问题；若需源站收藏浏览，待按标签搜索（如 `vote:3:<username>`）方式另行接入。
 
 ## 正式使用后的反馈事项
 

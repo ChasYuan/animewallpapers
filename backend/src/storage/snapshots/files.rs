@@ -617,7 +617,7 @@ fn prepare_copy_mode(
             return Err(error("snapshot_corrupt"));
         }
         super::inspect(&path, snapshot.manifest.schema_version)?;
-        let database =
+        let mut database =
             super::Database::open(&path).map_err(|_| error("snapshot_rehearsal_failed"))?;
         database
             .save_download_directory_permission(None)
@@ -659,6 +659,7 @@ fn prepare_copy_mode(
                 .commit()
                 .map_err(|_| error("snapshot_rehearsal_failed"))?;
         }
+        let mut restored_updates = Vec::with_capacity(records.len());
         for task in &records {
             let entry = descriptor(task)?;
             let bytes = image(
@@ -684,23 +685,38 @@ fn prepare_copy_mode(
                     .and_then(|()| output.sync_all())
                     .map_err(|_| error("snapshot_backup_file"))?;
             }
-            database
+            restored_updates.push((task.task_id, restored));
+        }
+        // 将全部恢复目标路径更新合并进单一事务，消除最高 1000 次串行 autocommit fsync。
+        if !restored_updates.is_empty() {
+            let transaction = database
                 .connection
-                .execute(
-                    "UPDATE downloads SET destination=?1 WHERE task_id=?2",
-                    rusqlite::params![
-                        restored.to_str().ok_or_else(|| error("snapshot_path"))?,
-                        task.task_id
-                    ],
-                )
+                .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
                 .map_err(|_| error("snapshot_rehearsal_failed"))?;
-            let restored_task = database
-                .connection
-                .query_row(
-                    &format!("{} WHERE task_id=?1", download_tasks::SELECT),
-                    [task.task_id],
-                    download_tasks::read,
-                )
+            {
+                let mut update = transaction
+                    .prepare("UPDATE downloads SET destination=?1 WHERE task_id=?2")
+                    .map_err(|_| error("snapshot_rehearsal_failed"))?;
+                for (task_id, restored) in &restored_updates {
+                    update
+                        .execute(rusqlite::params![
+                            restored.to_str().ok_or_else(|| error("snapshot_path"))?,
+                            task_id
+                        ])
+                        .map_err(|_| error("snapshot_rehearsal_failed"))?;
+                }
+            }
+            transaction
+                .commit()
+                .map_err(|_| error("snapshot_rehearsal_failed"))?;
+        }
+        let mut select_restored = database
+            .connection
+            .prepare(&format!("{} WHERE task_id=?1", download_tasks::SELECT))
+            .map_err(|_| error("snapshot_rehearsal_failed"))?;
+        for (task_id, restored) in &restored_updates {
+            let restored_task = select_restored
+                .query_row([task_id], download_tasks::read)
                 .map_err(|_| error("snapshot_rehearsal_failed"))?;
             if restored_task.state != "completed"
                 || !restored_task.needs_verification
@@ -709,8 +725,9 @@ fn prepare_copy_mode(
             {
                 return Err(error("snapshot_rehearsal_failed"));
             }
-            image(&restored, &descriptor(&restored_task)?, &restored_task)?;
+            image(restored, &descriptor(&restored_task)?, &restored_task)?;
         }
+        drop(select_restored);
         let summary = super::summary(&database.connection)?;
         let integrity: String = database
             .connection

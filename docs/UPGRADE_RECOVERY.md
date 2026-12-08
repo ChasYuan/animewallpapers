@@ -1,6 +1,6 @@
 # 本机升级、备份与恢复
 
-更新：2026-11-27。
+更新：2026-12-08。
 
 ## 数据格式与每版升级验收
 
@@ -14,15 +14,16 @@ DESKTOP_WORKER_BINARY=/path/to/current/desktop-worker \
 node --test-isolation=none --test --test-name-pattern='正式旧版数据升级' scripts/desktop-worker.test.cjs
 ```
 
-当前业务库启动预检允许单文件 64 MiB、含旁文件合计 128 MiB，数据库快照上限为 64 MiB；扩大存储规模前须同步调整并验证预检、快照与恢复边界。
+当前业务库启动预检允许单文件 512 MiB、含旁文件合计 1 GiB（干净关闭且无待迁移时直接执行 `immutable=1` 只读零拷贝预检），数据库快照上限为 64 MiB；扩大存储规模前须同步调整并验证快照与恢复边界。
 
 ## 当前数据目录与版本兼容
 
-- **随包 AppImage 数据目录**：`${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`（`data/` 为业务库与缓存，`profile/` 与 `recovery-ui/` 由 Electron 使用）。
+- **随包 AppImage 数据目录**：`${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`（`data/` 为业务库与缓存，`profile/` 与 `recovery-ui/` 由 Electron 使用，其中 `profile/webpage-profiles/konachan/` 在加密门控通过时保存加密会话）。
 - **源码试用数据目录**：仓库内 `.tools/electron-d1/`，与随包版完全隔离，不自动互相导入，也不自动转换或删除旧钱包凭据。
 - **Schema 兼容与回退**：
-  - **1.0.6–1.0.13** 共用 SQLite **schema 22**。升级前正常退出应用和恢复副本窗口，备份完整业务目录（含 WAL／SHM／journal 旁文件）及外部下载；同 schema 相邻版本回退时正常退出新版并启动保留的上一版 AppImage 即可（例如 1.0.13 回退至 `releases/1.0.12/`）。
-  - **1.0.4／1.0.5** 使用 **schema 21**，升级到 1.0.6 及以上后会迁移至 schema 22；旧 worker 不能直接读取 schema 22，回退须关闭新版、另存当前数据后恢复升级前的完整备份。
+  - **1.0.15** 使用 SQLite **schema 23**（在 schema 22 基础上新增 `downloads_destination` 与 `sync_operations_state_site` 查询索引）。从 **1.0.6–1.0.14（schema 22）** 升级会自动迁移至 schema 23；旧 worker 拒绝读取更高版本 schema，回退须正常退出 1.0.15、另存当前数据后恢复升级前的完整备份。
+  - **1.0.6–1.0.14** 共用 SQLite **schema 22**。同 schema 相邻版本回退时正常退出新版并启动保留的上一版 AppImage 即可。
+  - **1.0.4／1.0.5** 使用 **schema 21**，升级后同样需通过升级前完整备份回退。
 
 启动命令与校验见[使用指南](TRIAL.md)，程序身份见[当前状态](../STATUS.md)。
 

@@ -2,6 +2,7 @@
 use super::*;
 use std::sync::Arc;
 
+const COMPLETED_METADATA: &str = "state='completed' AND error_code IS NULL AND expected_bytes>0 AND committed_bytes=expected_bytes AND length(sha256)=64 AND sha256 NOT GLOB '*[^0-9a-f]*' AND width>0 AND height>0";
 const ELIGIBLE: &str = "state='completed' AND needs_verification=0 AND error_code IS NULL AND expected_bytes>0 AND committed_bytes=expected_bytes AND length(sha256)=64 AND sha256 NOT GLOB '*[^0-9a-f]*' AND width>0 AND height>0";
 
 // 留出足够余量，避免每下载一张就清理一次；按ID保留最近的成功记录。
@@ -10,6 +11,16 @@ pub(super) fn trim_successful_history(
 ) -> Result<usize, AppError> {
     connection.execute(&format!(
         "DELETE FROM downloads WHERE task_id IN (SELECT task_id FROM downloads WHERE {ELIGIBLE} ORDER BY task_id DESC LIMIT 1000 OFFSET 500)"
+    ), []).map_err(storage_error)
+}
+
+// 仅在已达 1000 条硬上限且常规裁剪仍无法腾挪时触发：回收最旧的“历史已完整提交、无错、仅因重启待复验”
+// 的外置目录已完成记录（绝不删未完成/失败/异常/无元数据旧行，也不触碰磁盘文件），避免外置目录用户被容量永久死锁。
+pub(super) fn trim_unverified_completed_history(
+    connection: &rusqlite::Connection,
+) -> Result<usize, AppError> {
+    connection.execute(&format!(
+        "DELETE FROM downloads WHERE task_id IN (SELECT task_id FROM downloads WHERE {COMPLETED_METADATA} AND needs_verification=1 ORDER BY task_id DESC LIMIT 1000 OFFSET 500)"
     ), []).map_err(storage_error)
 }
 
@@ -306,5 +317,48 @@ mod tests {
         drop(a);
         drop(b);
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn thousand_unverified_completed_rows_trim_oldest_half_instead_of_deadlocking_capacity() {
+        let mut db = database();
+        // 插入 1 条失败记录和 999 条完整已提交记录，再模拟重启全部翻为待核验（例如未记住外置目录）。
+        let failed = task(
+            &mut db,
+            Action::Create(Site::Yandere, 1, "/preserved/failed.jpg".into()),
+        );
+        task(
+            &mut db,
+            Action::Finish(failed, false, Some("download_integrity".into())),
+        );
+        for post in 2..=1000 {
+            db.connection
+                .execute(
+                    "INSERT INTO downloads(site,post_id,destination,state,expected_bytes,committed_bytes,sha256,width,height,needs_verification) VALUES ('yandere',?1,?2,'completed',100,100,?3,32,24,0)",
+                    params![post as i64, format!("/external/{post}.jpg"), "a".repeat(64)],
+                )
+                .unwrap();
+        }
+        super::recover(&db.connection).unwrap();
+        assert_eq!(count(&db), 1000);
+        // 第 1001 次创建不得因全为待复验历史而永久死锁，应仅裁剪最旧的一半完整历史并保留失败行。
+        let newest = task(
+            &mut db,
+            Action::Create(Site::Yandere, 1001, "/external/1001.jpg".into()),
+        );
+        assert_eq!(newest.task_id, 1001);
+        assert_eq!(count(&db), 502);
+        assert!(
+            db.download_find(1).unwrap().is_some(),
+            "失败记录绝不可自动删除"
+        );
+        assert!(
+            db.download_find(2).unwrap().is_none(),
+            "最旧的待复验完整历史应被裁剪"
+        );
+        assert!(
+            db.download_find(1000).unwrap().is_some(),
+            "最近的待复验完整历史应保留"
+        );
     }
 }

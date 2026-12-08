@@ -87,6 +87,7 @@ async function jpegWorld({request,operation,expiresAt}) {
   finally{entry.busy=false;}
 }
 class FrameJpeg {
+  nextRequest = 0;
   constructor({windowForSite,authorizationRequired=()=>{}}){this.windowForSite=windowForSite;this.authorizationRequired=authorizationRequired;}
   async read(request,{isolated,signal,onChunk}) {
     if(!validJpegRequest(request))return {kind:'protocol'};
@@ -95,22 +96,28 @@ class FrameJpeg {
     const contents=win.webContents;
     let origin;try{origin=new URL(contents.getURL()).origin;}catch{}
     if(origin!==ORIGINS.konachan||contents.isLoadingMainFrame()){this.authorizationRequired(request.site);return {kind:'challenge'};}
+    const localRequest={...request,rid:++this.nextRequest};
     const expiresAt=Date.now()+20_000;
-    const execute=operation=>contents.executeJavaScriptInIsolatedWorld(WORLD,[{code:`(${jpegWorld.toString()})(${JSON.stringify({request,operation,expiresAt})})`}],false);
-    let cancellation;
+    const execute=operation=>contents.executeJavaScriptInIsolatedWorld(WORLD,[{code:`(${jpegWorld.toString()})(${JSON.stringify({request:localRequest,operation,expiresAt})})`}],false);
+    let cancellation,finished=false,abortWait,onAbort;
     const abort=()=>{cancellation??=Promise.resolve().then(()=>execute('cancel')).catch(()=>{});};
-    signal.addEventListener('abort',abort,{once:true});let received=0;
+    const cancelled=new Promise(resolve=>{
+      abortWait=()=>resolve({__aborted:true});
+      onAbort=()=>{abort();abortWait();};
+      signal.addEventListener('abort',onAbort,{once:true});
+    });
+    let received=0;
     try {
       let operation='open';
       while(!signal.aborted) {
-        const result=await execute(operation);
-        if(signal.aborted)return {kind:signal.reason==='timeout'?'timeout':'cancelled'};
+        const result=await Promise.race([execute(operation),cancelled]);
+        if(result?.__aborted||signal.aborted)return {kind:signal.reason==='timeout'?'timeout':'cancelled'};
         if(!result||Object.keys(result).sort().join()!=='chunk,done,kind'||typeof result.done!=='boolean'
           ||!ArrayBuffer.isView(result.chunk)||result.chunk.BYTES_PER_ELEMENT!==1||result.chunk.byteLength>CHUNK
           ||result.kind!=='ready'&&(!result.done||result.chunk.byteLength))return {kind:'protocol'};
-        if(result.kind!=='ready')return {kind:result.kind};
+        if(result.kind!=='ready'){finished=true;return {kind:result.kind};}
         if(operation==='open') {if(result.done||result.chunk.byteLength)return {kind:'protocol'};}
-        else if(result.done)return {kind:received===request.bytes?'ready':'contract'};
+        else if(result.done){finished=true;return {kind:received===request.bytes?'ready':'contract'};}
         else {
           if(result.chunk.byteLength===0||result.chunk.byteLength>request.bytes-received)return {kind:'limit'};
           await onChunk(Buffer.from(result.chunk.buffer,result.chunk.byteOffset,result.chunk.byteLength));received+=result.chunk.byteLength;
@@ -118,8 +125,16 @@ class FrameJpeg {
         operation='next';
       }
       return {kind:signal.reason==='timeout'?'timeout':'cancelled'};
-    }catch{return {kind:signal.aborted?'cancelled':'network'};}
-    finally{signal.removeEventListener('abort',abort);abort();await cancellation;}
+    }catch{return {kind:signal.aborted?(signal.reason==='timeout'?'timeout':'cancelled'):'network'};}
+    finally{
+      signal.removeEventListener('abort',onAbort);
+      if(!finished)abort();
+      if(cancellation){
+        let timer;
+        await Promise.race([cancellation,new Promise(resolve=>{timer=setTimeout(resolve,1500);timer.unref?.();})]);
+        clearTimeout(timer);
+      }
+    }
   }
 }
 module.exports={FrameJpeg,jpegWorld,validJpegRequest,CHUNK,LIMIT};

@@ -41,7 +41,7 @@ Svelte UI → 有界桌面 IPC → Electron 主进程 → Rust worker 业务核�
 Rust Resources / Downloads / Storage → 许可、缓存、不覆盖写盘、镜像与持久队列
 ```
 
-- **传输与安全**：Konachan 列表（`post.json` v2 含标签类型）、补全、投稿者、认证、评分与受限 `/jpeg/` 走 `desktop/frame-api.cjs`＋`desktop/frame-jpeg.cjs` 在隔离世界执行的固定 HTTPS 流式 fetch（拒绝重定向、逐块限字节、超时与取消背压）；不读 DOM、不导出 Cookie、不提供任意 URL／脚本代理。挑战／429／非 JSON 暂停本站并弹出官网验证窗口，新文档加载完成时最多 4 次固定只读核验通过后自动刷新。
+- **传输与安全**：Konachan 列表（`post.json` v2 含标签类型）、补全、投稿者、认证、评分与受限 `/jpeg/` 走 `desktop/frame-api.cjs`＋`desktop/frame-jpeg.cjs` 在隔离世界执行的固定 HTTPS 流式 fetch（拒绝重定向、逐块限字节、超时与取消背压）；不读 DOM、不导出 Cookie、不提供任意 URL／脚本代理。首次访问在隐藏窗口静默预热 `post.json`，Cookie 有效时全程不弹窗；仅在 `onHeadersReceived` 确认挑战／非 JSON 时显示该窗口等待人工验证，新文档加载完成时最多 4 次固定只读核验通过后自动隐藏、刷盘并刷新。
 - **有界实现（源码权威入口）**：网络／租约／缓存见 [resources.rs](../backend/src/resources.rs)、[scheduler.rs](../backend/src/resources/scheduler.rs)、[disk.rs](../backend/src/resources/disk.rs)；前端预览队列见 [preview-queue.ts](../src/lib/preview-queue.ts)；SQLite 容量（队列 32、镜像每账号 24000、下载 1000／同步 1000 每账号）见 [storage.rs](../backend/src/storage.rs) 与 [mirror.rs](../backend/src/storage/mirror.rs)；高清与下载见 [viewer.rs](../backend/src/resources/viewer.rs) 与 [downloads/manager.rs](../backend/src/downloads/manager.rs)。
 
 ### 当前迁移实现与兼容退出条件
@@ -53,8 +53,8 @@ Rust Resources / Downloads / Storage → 许可、缓存、不覆盖写盘、镜
 ### 持久会话与账号生命周期
 
 - 两站仅各持一个活动账号，按 `(site, remote_user_id)` 隔离状态、镜像、同步队列、锁与钱包作用域（数据目录 SHA-256 绑定）。
-- 两站均通过 `login_persistence.rs` 与系统钱包（Secret Service／`secret-tool`）保存记住的凭据，凭据经管道传输并在内存清零，不降级明文；浏览器 Session 始终仅内存。
-- 启动首次读取账号状态最多尝试一次重认证并核对稳定远端 ID；遇网络或挑战失败保留钱包条目但不授予许可，用户可经 `restore_account_login` 手动重试。明确退出先撤权并持久禁用自动恢复再清钱包，清理失败不复活旧账号，也不影响另一站或本地数据。
+- 两站均通过 `login_persistence.rs` 与系统钱包（Secret Service／`secret-tool`）保存记住的凭据，凭据经管道传输并在内存清零，不降级明文。Konachan 浏览器 Session 仅在通过 `EnableCookieEncryption=enabled`＋异步 `os_crypt_async`（`v11` 前缀核验）＋`0700` 私有目录＋非恢复副本门控时，持久化至 `profile/webpage-profiles/konachan/` 以在有效期内免重复挑战；弱后端（`v10`/不可用）自动退回内存。
+- 启动按需检查当前站点，切入 Konachan 或打开账号面板时经隐藏静默预热后最多自动重认证一次并核对稳定远端 ID；遇挑战或网络失败保留钱包条目但不授予许可，验证通过后自动恢复，用户亦可经 `restore_account_login` 手动重试。明确退出先撤权并持久禁用自动恢复再清钱包与本站浏览器状态，清理失败不复活旧账号，也不影响另一站或本地数据。
 
 ## 关键子系统约定
 

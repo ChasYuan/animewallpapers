@@ -252,6 +252,39 @@ mod tests {
 }
 
 /// 完整临时文件同目录发布；目标已存在必须失败，不使用覆盖式rename。
+/// 常规 POSIX 文件系统优先硬链接；在不支持硬链接的 exFAT/FAT32/部分 FUSE 盘上回退至 Linux 原子无覆盖 renameat2(RENAME_NOREPLACE)。
 pub(crate) fn publish_no_replace(temporary: &Path, target: &Path) -> std::io::Result<()> {
-    fs::hard_link(temporary, target)
+    match fs::hard_link(temporary, target) {
+        Ok(()) => Ok(()),
+        #[cfg(target_os = "linux")]
+        Err(error)
+            if matches!(
+                error.raw_os_error(),
+                Some(libc::EPERM | libc::EOPNOTSUPP | libc::EXDEV | libc::EMLINK)
+            ) =>
+        {
+            use std::{ffi::CString, os::unix::ffi::OsStrExt};
+            let src = CString::new(temporary.as_os_str().as_bytes())
+                .map_err(|_| std::io::Error::from_raw_os_error(libc::EINVAL))?;
+            let dst = CString::new(target.as_os_str().as_bytes())
+                .map_err(|_| std::io::Error::from_raw_os_error(libc::EINVAL))?;
+            // SAFETY: 传入经 NUL 校验的有效 C 字符串指针及固定内核系统调用号与常量标志。
+            let rc = unsafe {
+                libc::syscall(
+                    libc::SYS_renameat2,
+                    libc::AT_FDCWD,
+                    src.as_ptr(),
+                    libc::AT_FDCWD,
+                    dst.as_ptr(),
+                    libc::RENAME_NOREPLACE,
+                )
+            };
+            if rc == 0 {
+                Ok(())
+            } else {
+                Err(std::io::Error::last_os_error())
+            }
+        }
+        Err(error) => Err(error),
+    }
 }

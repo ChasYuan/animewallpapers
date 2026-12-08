@@ -143,10 +143,11 @@
   [role="listbox"] { display: grid; gap: 7px; }
   [role="option"] {
     display: grid; grid-template-columns: 6px minmax(0, 1fr) auto; gap: 9px; align-items: center;
-    width: 100%; min-height: 36px; padding: 7px 10px; border: 1px solid transparent; border-radius: var(--radius);
+    width: 100%; min-height: 36px; padding: 7px 10px; border: 1px solid var(--rim-light); border-radius: var(--radius);
     background: var(--surface); color: var(--ink); text-align: start;
   }
-  [role="option"]::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--tile-color, var(--muted)); }
+  [role="option"]::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--tile-color, var(--muted)); transition: transform var(--motion-fast) var(--ease-out); }
+  [role="option"]:hover::before, [role="option"][aria-selected="true"]::before { transform: scale(1.25); }
   [role="option"]:hover { background: var(--hover); }
   [role="option"]:is(:active, [aria-selected="true"]) { background: var(--selected); border-color: var(--accent); --control-shadow: var(--inset); }
   .option-name { overflow-wrap: anywhere; font-size: 13px; }

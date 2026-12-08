@@ -56,7 +56,10 @@ function harness(t, {timeout = 1000, lifecycle, profile, security = {mode:'memor
       value.cookies = {flushStore:async()=>{}};
       value.setPermissionCheckHandler = fn => value.permission = fn;
       value.setPermissionRequestHandler = fn => value.requestPermission = fn;
-      value.webRequest = { onBeforeRequest: (_filter, fn) => value.before = fn };
+      value.webRequest = {
+        onBeforeRequest: (_filter, fn) => value.before = fn,
+        onHeadersReceived: (_filter, fn) => value.headersReceived = fn,
+      };
       sessions.set(partition, value);
     }
     return sessions.get(partition);
@@ -308,4 +311,165 @@ test('已有Session真正返回挑战或带暂停状态切站时自动开窗，�
   h.roles.api.paused.set('konachan','challenge');h.roles.closeWindow({site:'konachan'});
   assert.equal((await read(5)).kind,'challenge');await until(()=>h.roles.role('konachan').window?.visible);
   assert.equal(h.loads.length,2);
+});
+
+test('持久模式下隐藏窗口静默预热拿到200 JSON零弹窗，直通业务与钱包重认证并刷盘', async t => {
+  const root = await fs.mkdtemp(join(tmpdir(), 'api-host-warmup-ok-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const profile = require('../desktop/profile.cjs').prepareProfile(join(root, 'trial'));
+  const { API_AUTHORIZATION_URL } = require('../backend/src/site_access/browser_role.cjs');
+  const h = harness(t, { profile, security: { mode: 'persistent' }, isolatedApi: true });
+  h.profiles.select('konachan', 'persistent');
+  let flushes = 0;
+  const persistentSession = h.profiles.get('konachan');
+  persistentSession.cookies.flushStore = async () => { flushes++; };
+
+  let executeCalls = 0;
+  h.roles.api.transport.read = async (request, { isolated, accountCredential }) => {
+    executeCalls++;
+    assert.equal(isolated, persistentSession);
+    if (request.url === 'https://konachan.com/user/check.json') {
+      assert.equal(accountCredential?.username, 'fixture');
+      return { kind: 'ready', body: JSON.stringify({ success: true, response: 'success', exists: true, id: 7, name: 'fixture' }) };
+    }
+    return { kind: 'ready', body: '[{"id":410447}]' };
+  };
+
+  // 初始无窗口：同时发出公开列表与钱包重认证请求，共享单次隐藏预热。
+  const postPromise = h.roles.api.read({ rid: 1, site: 'konachan', url: API_AUTHORIZATION_URL });
+  const loginPromise = h.roles.api.read(
+    { rid: 2, site: 'konachan', url: 'https://konachan.com/user/check.json', generation: 1 },
+    { username: 'fixture', password: 'synthetic-password' },
+  );
+  await until(() => h.windows.length === 1 && h.loads.length === 1);
+  const win = h.windows[0];
+  assert.equal(win.visible, false, '静默预热期间不得显示窗口');
+  persistentSession.headersReceived(
+    { resourceType: 'mainFrame', statusCode: 200, url: API_AUTHORIZATION_URL, responseHeaders: { 'content-type': ['application/json; charset=utf-8'] } },
+    () => {},
+  );
+  win.webContents.emit('did-stop-loading');
+  const [postResult, loginResult] = await Promise.all([postPromise, loginPromise]);
+  assert.equal(postResult.kind, 'ready');
+  assert.equal(loginResult.kind, 'ready');
+  assert.equal(win.visible, false, 'Cookie有效时全程零弹窗');
+  assert.equal(executeCalls, 2);
+  assert.equal(h.loads.length, 1, '并发请求共用一次隐藏预热');
+  assert.ok(flushes >= 1, '静默预热成功后刷盘持久Cookie');
+});
+
+test('隐藏预热遇到403 challenge时才显示窗口，不重复导航；验证通过后自动隐藏、刷盘并通知恢复', async t => {
+  const root = await fs.mkdtemp(join(tmpdir(), 'api-host-warmup-cf-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const profile = require('../desktop/profile.cjs').prepareProfile(join(root, 'trial'));
+  const { API_AUTHORIZATION_URL } = require('../backend/src/site_access/browser_role.cjs');
+  const events = [];
+  const h = harness(t, { profile, security: { mode: 'persistent' }, isolatedApi: true, onApiReady: site => events.push(site) });
+  h.profiles.select('konachan', 'persistent');
+  let flushes = 0;
+  const persistentSession = h.profiles.get('konachan');
+  persistentSession.cookies.flushStore = async () => { flushes++; };
+
+  let transportReads = 0;
+  h.roles.api.transport.read = async () => { transportReads++; return { kind: 'ready', body: '[{"id":410447}]' }; };
+
+  const first = h.roles.api.read({ rid: 1, site: 'konachan', url: API_AUTHORIZATION_URL });
+  await until(() => h.windows.length === 1 && h.loads.length === 1);
+  const win = h.windows[0];
+  assert.equal(win.visible, false);
+  persistentSession.headersReceived(
+    { resourceType: 'mainFrame', statusCode: 403, url: API_AUTHORIZATION_URL, responseHeaders: { 'content-type': ['text/html'], 'cf-mitigated': ['challenge'] } },
+    () => {},
+  );
+  assert.equal((await first).kind, 'challenge');
+  await delay(5);
+  assert.equal(win.visible, true, '确认遇到challenge后立即显示窗口');
+  assert.equal(h.loads.length, 1, '保留当前挑战页，不重复loadURL打断验证');
+  // 挑战页自身完成加载时不浪费核验次数。
+  win.webContents.emit('did-stop-loading');
+  await delay(5);
+  assert.equal(transportReads, 0);
+  assert.deepEqual(events, []);
+
+  // 用户通过验证后跳回 API_AUTHORIZATION_URL，自动核验通过、隐藏窗口并刷盘。
+  win.webContents.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false });
+  win.webContents.emit('did-stop-loading');
+  await until(() => events.length === 1);
+  assert.deepEqual(events, ['konachan']);
+  assert.equal(win.visible, false);
+  assert.equal(transportReads, 1);
+  assert.ok(flushes >= 1);
+});
+
+test('隐藏预热遇到限流或网络失败不弹空白窗口，退出账号清理持久Session后仍保持持久模式', async t => {
+  const root = await fs.mkdtemp(join(tmpdir(), 'api-host-warmup-err-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const profile = require('../desktop/profile.cjs').prepareProfile(join(root, 'trial'));
+  const { API_AUTHORIZATION_URL } = require('../backend/src/site_access/browser_role.cjs');
+  const h = harness(t, { profile, security: { mode: 'persistent' }, isolatedApi: true });
+  h.profiles.select('konachan', 'persistent');
+  const persistentSession = h.profiles.get('konachan');
+
+  const netReq = h.roles.api.read({ rid: 1, site: 'konachan', url: API_AUTHORIZATION_URL });
+  await until(() => h.windows.length === 1);
+  h.windows[0].webContents.emit('did-fail-load', {}, -106, 'ERR_INTERNET_DISCONNECTED', API_AUTHORIZATION_URL, true);
+  assert.equal((await netReq).kind, 'network');
+  assert.equal(h.windows[0].visible, false);
+
+  h.roles.closeWindow({ site: 'konachan' });
+  const rateReq = h.roles.api.read({ rid: 2, site: 'konachan', url: API_AUTHORIZATION_URL });
+  await until(() => h.windows.length === 2);
+  persistentSession.headersReceived(
+    { resourceType: 'mainFrame', statusCode: 429, url: API_AUTHORIZATION_URL, responseHeaders: { 'content-type': ['text/plain'] } },
+    () => {},
+  );
+  assert.equal((await rateReq).kind, 'rate_limited');
+  assert.equal(h.windows[1].visible, false);
+
+  h.roles.prepareAccount('konachan', 1, 'logout');
+  assert.equal((await h.roles.read(clearTarget(3, 'konachan', 1))).kind, 'ready');
+  assert.equal(h.profiles.mode('konachan'), 'persistent');
+});
+
+test('隐藏预热遇到502源站错误不弹空白验证窗；401暂停后显式重新登录可自愈，JPEG挂起按时超时返回', async t => {
+  const root = await fs.mkdtemp(join(tmpdir(), 'api-host-ha-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const profile = require('../desktop/profile.cjs').prepareProfile(join(root, 'trial'));
+  const { API_AUTHORIZATION_URL } = require('../backend/src/site_access/browser_role.cjs');
+  const h = harness(t, { profile, security: { mode: 'persistent' }, isolatedApi: true });
+  h.profiles.select('konachan', 'persistent');
+  const persistentSession = h.profiles.get('konachan');
+
+  const serverErr = h.roles.api.read({ rid: 1, site: 'konachan', url: API_AUTHORIZATION_URL });
+  await until(() => h.windows.length === 1);
+  persistentSession.headersReceived(
+    { resourceType: 'mainFrame', statusCode: 502, url: API_AUTHORIZATION_URL, responseHeaders: { 'content-type': ['text/html'] } },
+    () => {},
+  );
+  h.windows[0].webContents.emit('did-stop-loading');
+  assert.equal((await serverErr).kind, 'http');
+  assert.equal(h.windows[0].visible, false, '502 不应弹出验证窗口');
+
+  // 401 暂停站点后，显式带凭据登录可清除 login 暂停并重新认证。
+  h.roles.api.paused.set('konachan', 'login');
+  h.roles.api.transport.read = async () => ({
+    kind: 'ready',
+    body: JSON.stringify({ success: true, response: 'success', exists: true, id: 77, name: 'tester' }),
+  });
+  h.windows[0].webContents.url = API_AUTHORIZATION_URL;
+  const relogin = await h.roles.api.read(
+    { rid: 2, site: 'konachan', url: 'https://konachan.com/user/check.json', generation: 1 },
+    { username: 'tester', password: 'secret' },
+  );
+  assert.equal(relogin.kind, 'ready');
+  assert.equal(h.roles.api.paused.has('konachan'), false);
+
+  // JPEG 底层传输挂起时，readJpeg 必须通过 Promise.race 按时超时返回而不永久卡死。
+  h.roles.api.timeout = 25;
+  h.roles.api.jpegTransport = { read: () => new Promise(() => {}) };
+  const hung = await h.roles.api.readJpeg(
+    { rid: 3, site: 'konachan', url: 'https://konachan.com/jpeg/0123456789abcdef0123456789abcdef/Konachan.com%20-%207%20fixture.jpg', bytes: 1024 },
+    async () => {},
+  );
+  assert.equal(hung.kind, 'timeout');
 });

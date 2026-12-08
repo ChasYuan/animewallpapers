@@ -205,11 +205,14 @@ impl Controller {
         id: Option<&str>,
         discard_pending: bool,
     ) -> Result<ReviewReply, AppError> {
-        let mut proof = self
-            .proof
-            .lock()
-            .map_err(|_| selection_error("recovery_selection_busy"))?;
-        *proof = None;
+        // 先在短锁内作废旧审阅令牌，将耗时的磁盘指纹哈希与 SQLite 预检放到锁外执行。
+        {
+            let mut proof = self
+                .proof
+                .lock()
+                .map_err(|_| selection_error("recovery_selection_busy"))?;
+            *proof = None;
+        }
         let (intent, preserves_invalid_selection, target) = if discard_pending {
             if id.is_some() {
                 return Err(selection_error("invalid_input"));
@@ -279,6 +282,10 @@ impl Controller {
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         );
+        let mut proof = self
+            .proof
+            .lock()
+            .map_err(|_| selection_error("recovery_selection_busy"))?;
         *proof = Some(Proof {
             token: token.clone(),
             created: Instant::now(),
