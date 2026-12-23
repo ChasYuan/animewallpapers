@@ -154,7 +154,26 @@ fn serve(mut stream: TcpStream, state: &Mutex<State>) {
         assert_eq!(method, "POST");
         assert_eq!(form.get("username").unwrap(), "synthetic");
         assert_eq!(form.get("password").unwrap(), "synthetic_not_a_secret");
-        json!({"success":true,"response":"success","exists":true,"id":state.user,"name":"synthetic","pass_hash":"a".repeat(40)})
+        if let Some(fault) = state.fault {
+            match fault {
+                "challenge" => {
+                    status = "401 Unauthorized";
+                    extra = "cf-mitigated: challenge\r\n";
+                    json!({})
+                }
+                "expired" => {
+                    status = "401 Unauthorized";
+                    json!({})
+                }
+                "rate_limited" => {
+                    status = "429 Too Many Requests";
+                    json!({})
+                }
+                _ => panic!("unknown fixture fault"),
+            }
+        } else {
+            json!({"success":true,"response":"success","exists":true,"id":state.user,"name":"synthetic","pass_hash":"a".repeat(40)})
+        }
     } else {
         assert_eq!(form.get("login").unwrap(), "synthetic");
         assert_eq!(form.get("password_hash").unwrap(), &"a".repeat(40));
@@ -325,9 +344,6 @@ impl Fixture {
     async fn confirm(&self, session: u64, review: &Value) -> Result<Value, AppError> {
         self.call("confirm_account_vote",json!({"query":{"site":"yandere","sessionGeneration":session,"reviewId":review["reviewId"],"confirmedPostId":999},"generation":null})).await
     }
-    async fn mirror(&self, session: u64) -> Value {
-        self.call("get_account_mirror",json!({"query":{"site":"yandere","sessionGeneration":session,"rating":"all","before":null}})).await.unwrap()
-    }
 
     async fn availability(&self, session: u64, post: u64) -> String {
         self.call(
@@ -494,34 +510,12 @@ async fn api_wallet_remember_restart_offline_logout_and_memory_fallback() {
 }
 
 #[tokio::test]
-async fn yandere_api_login_collection_continuation_and_all_scores_use_production_dispatch() {
+async fn yandere_api_login_and_all_scores_use_production_dispatch() {
     let directory = Directory::new();
     let f = Fixture::new(&directory);
     let session = f.login().await;
     assert_eq!(f.cleanups.load(Ordering::Relaxed), 1);
-    let first = f
-        .call(
-            "refresh_account_mirror",
-            json!({"site":"yandere","sessionGeneration":session,"generation":null}),
-        )
-        .await
-        .unwrap();
-    assert_eq!(first["progress"]["seen"], 48);
-    assert_eq!(first["canContinue"], true);
-    let rest = f
-        .call(
-            "continue_account_mirror",
-            json!({"site":"yandere","sessionGeneration":session,"generation":null}),
-        )
-        .await
-        .unwrap();
-    assert_eq!(rest["progress"]["seen"], 51);
-    assert_eq!(rest["progress"]["state"], "complete");
     for target in [0, 1, 2, 3] {
-        #[cfg(feature = "account-write")]
-        if target == 1 || target == 2 {
-            continue;
-        }
         let review = f.review(session, target).await;
         let receipt = f.confirm(session, &review).await.unwrap();
         assert_eq!(receipt["outcome"], "confirmed");
@@ -530,27 +524,9 @@ async fn yandere_api_login_collection_continuation_and_all_scores_use_production
         if target == 0 {
             assert_eq!(vote["observation"]["outcome"], "unvotedConfirmed");
         }
-        let mirror = f.mirror(session).await;
-        let item = mirror["page"]["items"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|item| item["postId"] == 999);
-        if target == 3 {
-            assert!(item.is_some());
-        } else {
-            assert!(item.is_none());
-        }
         assert!(f.confirm(session, &review).await.is_err());
     }
-    assert_eq!(
-        f.api.state.lock().unwrap().writes,
-        if cfg!(feature = "account-write") {
-            2
-        } else {
-            4
-        }
-    );
+    assert_eq!(f.api.state.lock().unwrap().writes, 4);
     assert_eq!(f.cleanups.load(Ordering::Relaxed), 1);
 }
 
@@ -579,25 +555,19 @@ async fn yandere_api_lost_write_receipt_recovers_read_only_and_account_switch_ne
     let pending=f.call("get_account_sync_history",json!({"query":{"site":"yandere","sessionGeneration":session,"after":null,"confirmedOnly":false}})).await.unwrap();
     assert_eq!(pending["page"]["items"][0]["operationId"], id);
     assert_eq!(pending["page"]["items"][0]["state"], "unknown");
-    if !cfg!(feature = "account-write") {
-        assert_eq!(f.availability(session, 999).await, "readbackRequired");
-        assert_eq!(f.availability(session, 998).await, "ready");
-    }
+    assert_eq!(f.availability(session, 999).await, "readbackRequired");
+    assert_eq!(f.availability(session, 998).await, "ready");
     let reads = f.api.state.lock().unwrap().reads;
     assert_eq!(f.call("review_account_vote",json!({"query":{"site":"yandere","sessionGeneration":session,"postId":999,"targetVote":3},"generation":null})).await.unwrap_err().code,"sync_unresolved");
     assert_eq!(f.api.state.lock().unwrap().reads, reads);
     assert_eq!(f.api.state.lock().unwrap().submissions, 0);
     let checked=f.call("inspect_account_sync",json!({"query":{"site":"yandere","sessionGeneration":session,"operationId":id},"generation":null})).await.unwrap();
     assert_eq!(checked["outcome"], "confirmed");
-    if !cfg!(feature = "account-write") {
-        assert_eq!(f.availability(session, 999).await, "ready");
-    }
+    assert_eq!(f.availability(session, 999).await, "ready");
     assert_eq!(f.api.state.lock().unwrap().submissions, 0);
     f.api.state.lock().unwrap().user = 8;
     let other = f.login().await;
-    if !cfg!(feature = "account-write") {
-        assert_eq!(f.availability(other, 999).await, "ready");
-    }
+    assert_eq!(f.availability(other, 999).await, "ready");
     assert!(f.call("inspect_account_sync",json!({"query":{"site":"yandere","sessionGeneration":other,"operationId":id},"generation":null})).await.is_err());
     assert!(f.confirm(session, &review).await.is_err());
     assert_eq!(f.api.state.lock().unwrap().submissions, 0);
@@ -627,42 +597,8 @@ async fn yandere_api_write_challenge_keeps_unknown_and_read_only_recovery_never_
     let id = &history["page"]["items"][0]["operationId"];
     let checked=f.call("inspect_account_sync",json!({"query":{"site":"yandere","sessionGeneration":session,"operationId":id},"generation":null})).await.unwrap();
     assert_eq!(checked["outcome"], "retryRequired");
-    if !cfg!(feature = "account-write") {
-        assert_eq!(f.availability(session, 999).await, "ready");
-    }
+    assert_eq!(f.availability(session, 999).await, "ready");
     assert_eq!(f.api.state.lock().unwrap().submissions, 1);
-}
-
-#[tokio::test]
-async fn yandere_api_changed_collection_boundary_preserves_mirror_and_requires_explicit_restart() {
-    let directory = Directory::new();
-    let f = Fixture::new(&directory);
-    let session = f.login().await;
-    f.call(
-        "refresh_account_mirror",
-        json!({"site":"yandere","sessionGeneration":session,"generation":null}),
-    )
-    .await
-    .unwrap();
-    let before = f.mirror(session).await;
-    f.api.state.lock().unwrap().votes.insert(999, 0);
-    let error = f
-        .call(
-            "continue_account_mirror",
-            json!({"site":"yandere","sessionGeneration":session,"generation":null}),
-        )
-        .await
-        .unwrap_err();
-    assert_eq!(error.code, "collection_changed");
-    let after = f.mirror(session).await;
-    assert_eq!(before["page"]["items"], after["page"]["items"]);
-    let status = f
-        .call("get_account_read_status", json!({"site":"yandere"}))
-        .await
-        .unwrap();
-    assert_eq!(status["canContinue"], false);
-    assert!(!status["identity"].is_null());
-    assert_eq!(f.api.state.lock().unwrap().submissions, 0);
 }
 
 #[tokio::test]
@@ -678,8 +614,8 @@ async fn yandere_api_challenge_preserves_identity_expiry_revokes_and_unvoted_req
         f.api.state.lock().unwrap().fault = Some(fault);
         let error = f
             .call(
-                "refresh_account_mirror",
-                json!({"site":"yandere","sessionGeneration":session,"generation":null}),
+                "probe_account_post",
+                json!({"query":{"site":"yandere","sessionGeneration":session,"postId":999},"generation":null}),
             )
             .await
             .unwrap_err();

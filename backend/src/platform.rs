@@ -1,6 +1,5 @@
 pub(crate) mod credentials;
 pub(crate) mod files;
-pub(crate) mod startup;
 
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -179,6 +178,26 @@ pub(crate) fn restore_desktop_environment(
     read: impl Fn(&str) -> Option<std::ffi::OsString>,
 ) {
     if read("ANIMEWALLPAPER_DESKTOP_ENV_V1").as_deref() != Some(OsStr::new("1")) {
+        // Electron AppImage 运行时直接由 AppRun 注入 APPDIR/APPIMAGE；剥离包内路径防止系统 secret-tool/xdg-open 加载错位库。
+        if let Some(appdir) = read("APPDIR") {
+            let prefix = appdir.to_string_lossy();
+            for key in ["APPDIR", "APPIMAGE", "ARGV0", "OWD"] {
+                command.env_remove(key);
+            }
+            if let Some(ld) = read("LD_LIBRARY_PATH")
+                && !prefix.is_empty()
+                && ld.to_string_lossy().contains(prefix.as_ref())
+            {
+                let kept: Vec<_> = std::env::split_paths(&ld)
+                    .filter(|entry| !entry.to_string_lossy().starts_with(prefix.as_ref()))
+                    .collect();
+                if kept.is_empty() {
+                    command.env_remove("LD_LIBRARY_PATH");
+                } else if let Ok(joined) = std::env::join_paths(kept) {
+                    command.env("LD_LIBRARY_PATH", joined);
+                }
+            }
+        }
         return;
     }
     // 隔离目录和WebKit兼容选项只属于应用；系统处理器使用启动前的桌面环境。

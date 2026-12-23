@@ -79,7 +79,8 @@
   export async function restorePostFocus(post: Post, origin: Element | null = null) {
     // 原生返回旧触发卡片时跟随详情当前图；其他主动移焦仍保持不抢焦点。
     if (disposed || !viewport || (document.activeElement !== document.body && document.activeElement !== viewport && document.activeElement !== origin)) return;
-    const index = posts.indexOf(post);
+    const direct = posts.indexOf(post);
+    const index = direct >= 0 ? direct : posts.findIndex(item => item.previewToken === post.previewToken);
     if (index >= 0) {
       const target = viewport.querySelector<HTMLButtonElement>(`[data-grid-index="${index}"]`);
       const bounds = target?.getBoundingClientRect(), visible = viewport.getBoundingClientRect();
@@ -110,7 +111,8 @@
     onposition?.(visible.visibleStart, visible.visibleEnd, viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight <= 1);
   }
   export async function scrollToPost(post: Post) {
-    const index = posts.indexOf(post);
+    const direct = posts.indexOf(post);
+    const index = direct >= 0 ? direct : posts.findIndex(item => item.previewToken === post.previewToken);
     if (disposed || !viewport || index < 0) return;
     ++focusRevision;
     if (measureFrame) { cancelAnimationFrame(measureFrame); measureFrame = 0; }
@@ -155,7 +157,8 @@
         stopMotion();
         const target = Math.floor(nextIndex / columns) * (geometry.height + GRID_GAP) + scrollTop % (geometry.height + GRID_GAP);
         const focusedPost = previousPosts[activeIndex];
-        activeIndex = Math.max(0, next.indexOf(focusedPost));
+        const nextFocused = focusedPost ? next.findIndex(post => post.previewToken === focusedPost.previewToken) : -1;
+        activeIndex = Math.max(0, nextFocused);
         scrollTop = target;
         void tick().then(() => { if (!disposed && viewport) viewport.scrollTop = target; });
       }
@@ -172,6 +175,7 @@
       const geometryChanged = !hasMeasured || nextColumns !== columns || nextStride !== measuredStride;
       if (!geometryChanged) {
         if (nextHeight !== height) {
+          stopMotion();
           height = nextHeight;
           reportPosition();
         }

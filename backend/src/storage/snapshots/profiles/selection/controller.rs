@@ -33,7 +33,7 @@ fn fingerprint(root: &Path) -> Result<Vec<FileProof>, AppError> {
         };
         regular(&path, MAX_BYTES)?;
         total += before.len();
-        if total > 128 * 1024 * 1024 {
+        if total > 1024 * 1024 * 1024 {
             return Err(selection_error("recovery_selection_limit"));
         }
         let file = File::open(&path).map_err(io_error)?;
@@ -111,6 +111,7 @@ pub struct Controller {
     _target: Option<InstanceGuard>,
     active_identities: Vec<Identity>,
     proof: Mutex<Option<Proof>>,
+    prepare_generation: std::sync::atomic::AtomicU64,
 }
 impl Controller {
     pub fn start(root: &Path, app: &str, cache: PathBuf) -> Result<Self, AppError> {
@@ -140,6 +141,7 @@ impl Controller {
             _target: target,
             active_identities,
             proof: Mutex::new(None),
+            prepare_generation: std::sync::atomic::AtomicU64::new(0),
         })
     }
     pub fn bootstrap(&self) -> &Path {
@@ -205,14 +207,15 @@ impl Controller {
         id: Option<&str>,
         discard_pending: bool,
     ) -> Result<ReviewReply, AppError> {
-        // 先在短锁内作废旧审阅令牌，将耗时的磁盘指纹哈希与 SQLite 预检放到锁外执行。
-        {
+        // 先在短锁内递增代次并作废旧审阅令牌，将耗时的磁盘指纹哈希与 SQLite 预检放到锁外执行。
+        let generation = {
             let mut proof = self
                 .proof
                 .lock()
                 .map_err(|_| selection_error("recovery_selection_busy"))?;
             *proof = None;
-        }
+            self.prepare_generation.fetch_add(1, Ordering::AcqRel) + 1
+        };
         let (intent, preserves_invalid_selection, target) = if discard_pending {
             if id.is_some() {
                 return Err(selection_error("invalid_input"));
@@ -286,6 +289,9 @@ impl Controller {
             .proof
             .lock()
             .map_err(|_| selection_error("recovery_selection_busy"))?;
+        if self.prepare_generation.load(Ordering::Acquire) != generation {
+            return Err(selection_error("recovery_selection_changed"));
+        }
         *proof = Some(Proof {
             token: token.clone(),
             created: Instant::now(),

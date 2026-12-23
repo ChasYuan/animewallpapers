@@ -1,4 +1,4 @@
-//! 当前图片的写回能力只读取本地会话／构建边界，不生成审阅许可或发送请求。
+//! 当前图片的写回能力只读取本地会话／站点边界，不生成审阅许可或发送请求。
 use super::{AccountReader, VerifyQuery, current, supported};
 use crate::core::AppError;
 use serde::Serialize;
@@ -9,10 +9,6 @@ pub enum VoteWriteAvailability {
     ContractPending,
     Ready,
     ReadbackRequired,
-    ControlledOnly,
-    OutsideControlledScope,
-    AnchorProtected,
-    ScopeUnavailable,
 }
 
 #[derive(Debug, Serialize)]
@@ -24,11 +20,7 @@ pub struct VoteAvailability {
 }
 
 impl VoteAvailability {
-    pub(crate) fn for_session(
-        query: &VerifyQuery,
-        anchor: u64,
-        controlled_scope: Option<Result<u64, AppError>>,
-    ) -> Result<Self, AppError> {
+    pub(crate) fn for_session(query: &VerifyQuery) -> Result<Self, AppError> {
         supported(query.site)?;
         crate::sites::require_write(query.site)?;
         if !(1..=9_007_199_254_740_991).contains(&query.post_id)
@@ -36,18 +28,10 @@ impl VoteAvailability {
         {
             return Err(AppError::new("invalid_input", "账号会话或图片标识无效"));
         }
-        let availability = match controlled_scope {
-            // 普通能力只允许用户进入审阅；账号／权威基准与单次许可仍由后续入口校验。
-            _ if query.post_id == anchor => VoteWriteAvailability::AnchorProtected,
-            None => VoteWriteAvailability::Ready,
-            Some(Ok(id)) if query.post_id == id => VoteWriteAvailability::ControlledOnly,
-            Some(Ok(_)) => VoteWriteAvailability::OutsideControlledScope,
-            Some(Err(_)) => VoteWriteAvailability::ScopeUnavailable,
-        };
         Ok(Self {
             session_generation: query.session_generation,
             post_id: query.post_id,
-            availability,
+            availability: VoteWriteAvailability::Ready,
         })
     }
 }
@@ -82,18 +66,12 @@ impl AccountReader {
                 availability: VoteWriteAvailability::ContractPending,
             });
         }
-        #[cfg(feature = "account-write")]
-        let scope = Some(super::controlled_vote_scope().map(|scope| scope.post_id));
-        #[cfg(not(feature = "account-write"))]
-        let scope = None;
-        let mut found = VoteAvailability::for_session(&query, session.anchor, scope)?;
-        if matches!(
-            found.availability,
-            VoteWriteAvailability::Ready | VoteWriteAvailability::ControlledOnly
-        ) && self
-            .collections
-            .sync_readback_required(query.site, query.post_id)
-            .await?
+        let mut found = VoteAvailability::for_session(&query)?;
+        if found.availability == VoteWriteAvailability::Ready
+            && self
+                .collections
+                .sync_readback_required(query.site, query.post_id)
+                .await?
         {
             found.availability = VoteWriteAvailability::ReadbackRequired;
         }
@@ -116,31 +94,17 @@ mod tests {
     }
 
     #[test]
-    fn ordinary_scope_protects_anchor_and_controlled_scope_is_not_a_permit() {
-        use VoteWriteAvailability::*;
+    fn ordinary_scope_allows_any_valid_post_without_granting_a_review_permit() {
         for id in [42, 1000, 9_007_199_254_740_991] {
-            assert_eq!(
-                VoteAvailability::for_session(&query(1, id), 42, None)
-                    .unwrap()
-                    .availability,
-                if id == 42 { AnchorProtected } else { Ready }
-            );
-        }
-        for (post, scope, expected) in [
-            (42, Ok(42), AnchorProtected),
-            (1000, Ok(1000), ControlledOnly),
-            (1001, Ok(1000), OutsideControlledScope),
-            (1000, Err(AppError::contract()), ScopeUnavailable),
-        ] {
-            let result = VoteAvailability::for_session(&query(1, post), 42, Some(scope)).unwrap();
-            assert_eq!(result.availability, expected);
+            let result = VoteAvailability::for_session(&query(1, id)).unwrap();
+            assert_eq!(result.availability, VoteWriteAvailability::Ready);
             let json = serde_json::to_value(result).unwrap();
             assert_eq!(json.as_object().unwrap().len(), 3);
             assert!(json.get("reviewId").is_none());
             assert!(json.get("targets").is_none());
         }
         for q in [query(0, 1000), query(1, 0), query(1, 9_007_199_254_740_992)] {
-            assert!(VoteAvailability::for_session(&q, 42, None).is_err());
+            assert!(VoteAvailability::for_session(&q).is_err());
         }
     }
 
@@ -233,14 +197,12 @@ mod tests {
         q.site = Site::Konachan;
         if cfg!(target_os = "linux") {
             assert_eq!(
-                VoteAvailability::for_session(&q, 0, None)
-                    .unwrap()
-                    .availability,
+                VoteAvailability::for_session(&q).unwrap().availability,
                 VoteWriteAvailability::Ready
             );
         } else {
             assert_eq!(
-                VoteAvailability::for_session(&q, 0, None).unwrap_err().code,
+                VoteAvailability::for_session(&q).unwrap_err().code,
                 "auth_unverified"
             );
         }

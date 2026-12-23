@@ -81,15 +81,11 @@ test('登录恢复回执严格绑定站点和有限状态，不将不可能组�
   ]) assert.equal(webpageRecoveryStatus(value,'yandere').state,value.state);
 });
 
-test('网页登录取消按原请求的记住选择分流，内存取消不退出，记住取消绑定原代次并申请更新清理代次', async()=>{
+test('账号取消与退出按站点与代次转发给后端', async()=>{
   const calls:{command:string;args?:Record<string,unknown>}[]=[];
   const client=createAccountSession(async(command,args)=>{calls.push({command,args});return null;});
-  await client.cancelWebpageLogin('konachan',7,false);
+  await client.cancel('konachan',7);
   assert.deepEqual(calls.at(-1),{command:'cancel_account_read',args:{site:'konachan',generation:7}});
-  await client.cancelWebpageLogin('yandere',8,true);
-  assert.equal(calls.at(-1)?.command,'cancel_account_read');
-  assert.equal(calls.at(-1)?.args?.site,'yandere');assert.equal(calls.at(-1)?.args?.generation,8);
-  assert.equal(typeof calls.at(-1)?.args?.cleanupGeneration,'number');
-  assert.ok(Number.isSafeInteger(calls.at(-1)?.args?.cleanupGeneration));
-  assert.ok(Number(calls.at(-1)?.args?.cleanupGeneration)>8);
+  await client.disconnect('yandere',8);
+  assert.deepEqual(calls.at(-1),{command:'disconnect_account_read',args:{site:'yandere',generation:8}});
 });

@@ -5,22 +5,9 @@ import { text } from '../src/lib/text.ts';
 import { SyncHistoryRequests, syncHistoryAnchor, canInspectSync, isUnresolvedSync, syncHistoryError, syncStateLabel, syncInspectionLabel, syncInspectionOutcome } from '../src/lib/sync-history.ts';
 import { mutationCount } from '../src/lib/mutation-receipt.ts';
 import type { SyncHistoryPage, SyncState } from '../src/lib/contracts.ts';
-import { accountSampleId, accountSampleObservation, accountUnvotedObservation } from '../src/lib/account-samples.ts';
+import { accountSampleObservation } from '../src/lib/account-samples.ts';
 
-test('未评分核对须绑定会话／目标和全部正反对照，不保留额外字段或推断0', () => {
-  const report={queryKind:'unvotedPost',targetMatched:true,scoredControlExcluded:true,targetRechecked:true,sessionReconfirmed:true};
-  const good={sessionGeneration:7,postId:42,report};
-  assert.deepEqual(accountUnvotedObservation({...good,privateRaw:'discard'},7,42),good);
-  assert.equal(accountUnvotedObservation(good,8,42),null);
-  assert.equal(accountUnvotedObservation(good,7,43),null);
-  for(const key of ['targetMatched','scoredControlExcluded','targetRechecked','sessionReconfirmed']) {
-    for(const value of [false,undefined,1,'true']) assert.equal(accountUnvotedObservation({...good,report:{...report,[key]:value}},7,42),null);
-  }
-  for(const value of [null,{},[],{...good,report:null},{...good,report:{...report,queryKind:'legacyFav'}},{...good,sessionGeneration:'7'}]) assert.equal(accountUnvotedObservation(value,7,42),null);
-  for(const id of [0,-1,1.5,Number.MAX_SAFE_INTEGER+1,NaN]) {
-    assert.equal(accountUnvotedObservation({...good,postId:id},7,id),null);
-    assert.equal(accountUnvotedObservation({...good,sessionGeneration:id},id,42),null);
-  }
+test('未评分核验错误文案不回显源站正文', () => {
   assert.equal(identityError({code:'collection_unvoted_unverified',message:'privateRaw'}),text.accountUnvotedUnverified);
 });
 
@@ -41,11 +28,6 @@ test('同步核验仅接受当前安全会话／操作号及有限结论，不�
   }
 });
 
-test('只读样本ID只接受安全正整数，查询语法／科学计数／舍入均拒绝', () => {
-  for (const [value,id] of [['665115',665115],[' 1270384 ',1270384],['9007199254740991',Number.MAX_SAFE_INTEGER]] as const) assert.equal(accountSampleId(value),id);
-  for (const value of ['', '0', '-1','01','1.2','1e3','id:42','42 rating:s','9007199254740992','9007199254740993','9'.repeat(1000)]) assert.equal(accountSampleId(value),null);
-  assert.equal(accountSampleId(('665115'+' '.repeat(30)+'invalid').slice(0,33)),null);
-});
 test('样本观测绑定会话与图片，无评分与缺图保持未知，额外内容不进入状态', () => {
   for (const [outcome,score] of [['unvotedConfirmed',0],['highestScoreConfirmed',3],['lowerScoreObserved',2],['lowerScoreObserved',1],['noVoteEvidence',null],['postUnavailable',null]]) {
     const value={sessionGeneration:1,postId:665115,observation:{outcome,score},privateRaw:'must not enter UI'};

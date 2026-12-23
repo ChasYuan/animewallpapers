@@ -34,7 +34,7 @@ impl Resources {
         for token in tokens {
             let entry = entries
                 .get(&token)
-                .filter(|e| e.authority.is_none() && self.current(e.generation))
+                .filter(|e| self.current(e.generation))
                 .ok_or_else(AppError::cancelled)?;
             // 账号图库及单图读取不纳入公开列表历史。
             if !token.starts_with(&format!("{}-", entry.generation)) {
@@ -90,6 +90,9 @@ impl Resources {
                 .1
         };
         let mut entries = self.entries.lock().expect("资源表锁");
+        if !self.current(generation) {
+            return Err(AppError::cancelled());
+        }
         let mut posts = self.posts.lock().expect("图片元数据锁");
         let mut samples = self.samples.lock().expect("高清预览元数据锁");
         let mut jpegs = self.jpegs.lock().expect("JPEG元数据锁");
@@ -107,7 +110,6 @@ impl Resources {
             entries.insert(
                 token.clone(),
                 Arc::new(Entry {
-                    authority: None,
                     generation,
                     source,
                     read_lock: AsyncMutex::new(()),
@@ -150,7 +152,6 @@ mod tests {
         resources.entries.lock().unwrap().insert(
             token.clone(),
             Arc::new(Entry {
-                authority: None,
                 generation,
                 source: Source::Offline(super::super::placeholder(item.post.post_id)),
                 read_lock: AsyncMutex::new(()),

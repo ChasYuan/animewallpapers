@@ -1,7 +1,7 @@
 //! 在独立用户／挂载／网络命名空间的小tmpfs验证真实空间／只读故障；数据库在普通文件系统。
 use super::*;
 use crate::core::{Rating, SearchSpec, Site};
-use std::{io::Write, os::fd::AsRawFd, path::Path, time::Duration};
+use std::{fs::File, io::Write, os::fd::AsRawFd, path::Path, time::Duration};
 
 async fn terminal(manager: &Downloads, id: i64) -> DownloadTask {
     tokio::time::timeout(Duration::from_secs(5), async {

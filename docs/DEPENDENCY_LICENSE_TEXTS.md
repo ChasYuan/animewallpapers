@@ -1,6 +1,6 @@
 # 依赖许可与声明原文归档
 
-依据2026-12-08的[声明清单](DEPENDENCY_LICENSES.md)与输入锁；[机器索引](dependency-license-texts.json)绑定原清单、包清单与原文字节摘要。
+依据2026-12-23的[声明清单](DEPENDENCY_LICENSES.md)与输入锁；[机器索引](dependency-license-texts.json)绑定原清单、包清单与原文字节摘要。
 
 共216条依赖记录；188条找到本地许可原文，1条由匹配包提交或源码明确引用的官方原文补充，0条有读取问题，0条仅有声明，2条已安装但缺原文，25条未安装。
 
@@ -34,7 +34,7 @@
 输入锁或包清单变化时，先重新生成声明清单，再使用同一份Cargo元数据更新本归档。只读核对：
 
 ```bash
-python3 scripts/collect_license_texts.py --cargo-metadata .tools/runtime/1.0.15-license-metadata.json --check
+python3 scripts/collect_license_texts.py --cargo-metadata .tools/runtime/1.0.16-license-metadata.json --check
 ```
 
 工具只读取对应已安装包内的许可／声明候选与显式license-file及显式归档证据；不执行依赖代码，不跟随许可链接，不安装缺失平台包。每文件1MiB、唯一原文32MiB、读取64MiB、遍历20万文件上限；超限或输入不一致不发布完整归档。缺项、仅锁证据与系统库／其他平台增量均保留，未将某个SPDX声明当作已取得原文。

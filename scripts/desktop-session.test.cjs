@@ -60,7 +60,7 @@ test('窗口尺寸关闭后原子保存，重开恢复；最大化不覆盖普�
 
 test('API地址人工验证只开放固定K单条路由，普通窗口不继承许可', async () => {
   const {EventEmitter}=require('node:events');
-  const {createBrowser, API_AUTHORIZATION_URL}=require('../backend/src/site_access/browser_role.cjs');
+  const {createBrowser, API_AUTHORIZATION_URL}=require('../desktop/browser-role.cjs');
   const isolated=storageSession(null);
   class Window extends EventEmitter {
     constructor(options){super();this.webContents=new EventEmitter();this.webContents.session=options.webPreferences.session;
@@ -92,7 +92,7 @@ test('API地址人工验证只开放固定K单条路由，普通窗口不继承�
 test('K人工API对照诊断只请求一次，挑战停止且不读取页面／身份或泄露错误正文', async () => {
   const vm=require('node:vm'),fsSync=require('node:fs'),{EventEmitter}=require('node:events');
   const source=fsSync.readFileSync(join(__dirname,'konachan-session-api-probe.cjs'),'utf8');
-  const {API_AUTHORIZATION_URL}=require('../backend/src/site_access/browser_role.cjs');
+  const {API_AUTHORIZATION_URL}=require('../desktop/browser-role.cjs');
   for(const apiPage of [false,true]) for(const kind of ['ready','challenge']) {
     const app=new EventEmitter(),input=new EventEmitter(),calls=[],logs=[],windows=[];
     let stopped=0,quit=0;
@@ -138,7 +138,7 @@ test('K人工API对照诊断只请求一次，挑战停止且不读取页面／�
 test('K原生响应头诊断只请求固定API且在正文前取消，不创建worker或读取Cookie', async () => {
   const vm=require('node:vm'),fsSync=require('node:fs'),{EventEmitter}=require('node:events');
   const source=fsSync.readFileSync(join(__dirname,'konachan-session-api-probe.cjs'),'utf8');
-  const {API_AUTHORIZATION_URL}=require('../backend/src/site_access/browser_role.cjs');
+  const {API_AUTHORIZATION_URL}=require('../desktop/browser-role.cjs');
   for(const [statusCode,responseHeaders,expected] of [
     [200,{'Content-Type':['application/json; charset=utf-8'],'Content-Length':['42']},'json_headers'],
     [403,{'Cf-Mitigated':['challenge'],'Set-Cookie':['private_fixture_secret']},'challenge'],
@@ -182,7 +182,7 @@ test('K原生响应头诊断只请求固定API且在正文前取消，不创建w
 });
 
 test('原生API下载策略默认拒绝，须宿主显式匹配且未暂停；策略抛错仍拒绝', () => {
-  const {configureSession}=require('../backend/src/site_access/browser_role.cjs');
+  const {configureSession}=require('../desktop/browser-role.cjs');
   const isolated=storageSession(null),item={},contents={};
   let paused=false,calls=0;
   const options={site:'konachan',partition:'download-policy-test',paused:()=>paused};

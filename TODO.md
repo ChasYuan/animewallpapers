@@ -1,10 +1,10 @@
 # 待办
 
-更新于 2026-12-08。当前发布分支为 `codex/1.0.15`（已同步至 `main` 触发 GitHub Actions `Publish AppImage Release` 发布 **v1.0.15**，本地同步打包 `releases/1.0.15/`）。程序身份见[当前状态](STATUS.md)，启动和回退见[试用指南](docs/TRIAL.md)。
+更新于 2026-12-23。分支 `codex/review-hardening` 已完成 **1.0.16** 全部发布材料、离线／Rust／升级回归与本地 AppImage 自检，待确认后提交、合并入 `main` 并推送触发 GitHub Actions `Publish AppImage Release` 发布 **v1.0.16**。程序身份见[当前状态](STATUS.md)，启动和回退见[试用指南](docs/TRIAL.md)。
 
 ## 当前待办
 
-- 待 GitHub Actions `Publish AppImage Release` 完成 **v1.0.15** 上线后，按日常试用反馈跟进，优先处理可复现的交互、显示或稳定性问题；若需源站收藏浏览，待按标签搜索（如 `vote:3:<username>`）方式另行接入。
+- 待确认合并并推送至 `main` 触发 **v1.0.16** 正式发布后，按日常试用反馈跟进，优先处理可复现的交互、显示或稳定性问题；若需源站收藏浏览，待按标签搜索（如 `vote:3:<username>`）方式另行接入。
 
 ## 正式使用后的反馈事项
 

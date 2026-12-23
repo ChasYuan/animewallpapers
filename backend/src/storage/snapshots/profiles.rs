@@ -366,8 +366,6 @@ fn create_with_images(
     }
     verify(root, &id, app)
 }
-#[cfg(target_os = "linux")]
-static LAUNCHES: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
 
 // 首次打开绑定创建基线；之后允许副本在普通应用中产生合法的新数据。
 #[cfg(target_os = "linux")]
@@ -422,47 +420,6 @@ fn activate_checked(
     }
     Ok((outer, guard))
 }
-#[cfg(target_os = "linux")]
-use crate::platform::startup::recovery_launch_command;
-
-pub(super) fn launch(
-    root: &Path,
-    expected: &Manifest,
-    app: &str,
-    executable: &Path,
-) -> Result<(), AppError> {
-    let id = expected.id.as_str();
-    #[cfg(not(target_os = "linux"))]
-    {
-        let _ = (root, id, expected, app, executable);
-        Err(failure("recovery_profile_platform"))
-    }
-    #[cfg(target_os = "linux")]
-    {
-        let permit = LAUNCHES
-            .try_acquire()
-            .map_err(|_| failure("recovery_profile_busy"))?;
-
-        let (outer, guard) = activate_checked(root, id, app, Some(expected))?;
-        let mut command = recovery_launch_command(executable, |key| std::env::var_os(key))?;
-        crate::platform::startup::configure_profile(&mut command, &outer);
-        command
-            .env_remove("ANIMEWALLPAPER_SMOKE")
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null());
-
-        drop(guard);
-        let mut child = command
-            .spawn()
-            .map_err(|_| failure("recovery_profile_launch"))?;
-        std::mem::drop(crate::runtime::spawn_blocking(move || {
-            let _permit = permit;
-            let _ = child.wait();
-        }));
-        Ok(())
-    }
-}
 
 impl Storage {
     pub async fn create_database_recovery_profile(
@@ -473,16 +430,6 @@ impl Storage {
         app: String,
     ) -> Result<Profile, AppError> {
         self.run_preview_task(move || create_with_images(&snapshots, &root, &expected, &app, false))
-            .await
-    }
-    pub async fn launch_recovery_profile(
-        &self,
-        root: PathBuf,
-        expected: Manifest,
-        app: String,
-        executable: PathBuf,
-    ) -> Result<(), AppError> {
-        self.run_preview_task(move || launch(&root, &expected, &app, &executable))
             .await
     }
     pub async fn verify_recovery_profile(
@@ -532,52 +479,6 @@ impl Storage {
 mod tests {
     use super::*;
     const APP: &str = "test.animewallpaper";
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn appimage_recovery_uses_independent_runtime_and_rejects_missing_image() {
-        let fixture = Fixture::new();
-        let appdir = fixture.directory.join("mount");
-        let binary = appdir.join("usr/bin/anime-wallpaper");
-        let image = fixture.directory.join("application.AppImage");
-        fs::write(&image, b"test image path").unwrap();
-        let read = |key: &str| match key {
-            "APPDIR" => Some(appdir.as_os_str().to_owned()),
-            "APPIMAGE" => Some(image.as_os_str().to_owned()),
-            "ANIMEWALLPAPER_DESKTOP_ENV_V1" => Some("1".into()),
-            "ANIMEWALLPAPER_DESKTOP_XDG_DATA_HOME" => Some("/original/desktop-data".into()),
-            _ => None,
-        };
-        let command = recovery_launch_command(&binary, read).unwrap();
-        assert_eq!(command.get_program(), image.as_os_str());
-        let environment = command
-            .get_envs()
-            .collect::<std::collections::BTreeMap<_, _>>();
-        assert_eq!(
-            environment.get(std::ffi::OsStr::new("ANIMEWALLPAPER_DESKTOP_XDG_DATA_HOME")),
-            Some(&Some(std::ffi::OsStr::new("/original/desktop-data")))
-        );
-        assert_eq!(
-            command.get_args().collect::<Vec<_>>(),
-            ["--appimage-extract-and-run"]
-        );
-        fs::remove_file(&image).unwrap();
-        assert!(recovery_launch_command(&binary, read).is_err());
-        assert_eq!(
-            recovery_launch_command(&binary, |key| {
-                (key == "APPDIR").then(|| appdir.as_os_str().to_owned())
-            })
-            .unwrap()
-            .get_program(),
-            binary.as_os_str()
-        );
-        let ordinary = fixture.directory.join("ordinary");
-        assert_eq!(
-            recovery_launch_command(&ordinary, read)
-                .unwrap()
-                .get_program(),
-            ordinary.as_os_str()
-        );
-    }
 
     struct Fixture {
         directory: PathBuf,

@@ -91,8 +91,6 @@ pub(crate) fn list_url(spec: &crate::core::SearchSpec) -> Result<Url, AppError> 
         tags.push(rating.into());
     }
     for (name, value) in [
-        ("width", spec.width.as_ref().map(range_text)),
-        ("height", spec.height.as_ref().map(range_text)),
         ("ratio", spec.aspect_ratio.as_ref().map(range_text)),
         ("score", spec.aggregate_score.as_ref().map(range_text)),
     ] {
@@ -105,11 +103,20 @@ pub(crate) fn list_url(spec: &crate::core::SearchSpec) -> Result<Url, AppError> 
         || spec.aspect_ratio.is_some()
         || matches!(spec.sort, Sort::Area | Sort::Ratio)
     {
-        if spec.width.is_none() {
-            tags.push("width:1..".into());
-        }
-        if spec.height.is_none() {
-            tags.push("height:1..".into());
+        // 与 yande.re 一致：宽高只设上限时仍固定正下界 1..，排除 null/0 占位尺寸。
+        for (name, range) in [("width", &spec.width), ("height", &spec.height)] {
+            let value = match range {
+                Some(range) if range.min.is_some() && range.min == range.max => {
+                    range.min.unwrap().to_string()
+                }
+                Some(range) => format!(
+                    "{}..{}",
+                    range.min.unwrap_or(1),
+                    range.max.map(|v| v.to_string()).unwrap_or_default()
+                ),
+                None => "1..".into(),
+            };
+            tags.push(format!("{name}:{value}"));
         }
         tags.push("-flash".into());
     }

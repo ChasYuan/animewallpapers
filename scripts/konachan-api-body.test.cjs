@@ -20,7 +20,7 @@ const fs = require('node:fs');
 const {join} = require('node:path');
 const {tmpdir} = require('node:os');
 const {EventEmitter} = require('node:events');
-const {API_AUTHORIZATION_URL} = require('../backend/src/site_access/browser_role.cjs');
+const {API_AUTHORIZATION_URL} = require('../desktop/browser-role.cjs');
 const request = {rid:1,site:'konachan',url:API_AUTHORIZATION_URL};
 const headers = (statusCode=200,responseHeaders={'Content-Type':['application/json']}) =>
   ({url:API_AUTHORIZATION_URL,statusCode,responseHeaders});

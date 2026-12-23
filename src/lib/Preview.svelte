@@ -33,26 +33,47 @@
     const requestedToken = token;
     const requestedVariant = viewerVariant ?? (sample ? 'sample' : null);
     let acquiredPriority: PreviewPriority = priority;
+    let acquireInFlight = false;
+    let acquireBarrier: Promise<void> | null = null;
+    let releaseBarrier: (() => void) | null = null;
+    const settleAcquireBarrier = () => {
+      acquireInFlight = false;
+      const done = releaseBarrier;
+      releaseBarrier = null;
+      acquireBarrier = null;
+      done?.();
+    };
     const loader = createPreviewLoader(
       async () => {
         const requestedPriority = priority;
         acquiredPriority = requestedPriority;
-        const value = requestedVariant === null
-          ? await invoke<string>('acquire_preview', { token: requestedToken, priority: requestedPriority })
-          : await invoke<string>(requestedVariant === 'sample' ? 'acquire_viewer_sample' : 'acquire_viewer_image', {
-            token: requestedToken,
-            ...(requestedPriority === 'prefetch' ? { priority: requestedPriority } : {}),
-            ...(requestedVariant === 'sample' ? {} : { variant: requestedVariant }),
-          });
-        priorityDispatch.acquired(requestedPriority);
-        return value;
+        if (requestedVariant !== null) {
+          acquireInFlight = true;
+          acquireBarrier = new Promise<void>(resolve => { releaseBarrier = resolve; });
+        }
+        try {
+          const value = requestedVariant === null
+            ? await invoke<string>('acquire_preview', { token: requestedToken, priority: requestedPriority })
+            : await invoke<string>(requestedVariant === 'sample' ? 'acquire_viewer_sample' : 'acquire_viewer_image', {
+              token: requestedToken,
+              ...(requestedPriority === 'prefetch' ? { priority: requestedPriority } : {}),
+              ...(requestedVariant === 'sample' ? {} : { variant: requestedVariant }),
+            });
+          priorityDispatch.acquired(requestedPriority);
+          return value;
+        } catch (error) {
+          settleAcquireBarrier();
+          throw error;
+        }
       },
       (releasedResource) => {
         const releasing = invoke('release_preview', { resource: releasedResource }).catch(() => {});
         if (requestedVariant !== null) trackViewerLeaseRelease(acquiredPriority, releasing);
-        void releasing;
+        if (acquireInFlight) void releasing.finally(settleAcquireBarrier);
+        else void releasing;
       },
       async (value, signal) => {
+        settleAcquireBarrier();
         resource = value;
         const target = image;
         if (!target) throw new Error('预览卡片已卸载');
@@ -107,6 +128,9 @@
     return () => {
       job?.cancel();
       job = null;
+      if (requestedVariant !== null && acquireInFlight && acquireBarrier) {
+        trackViewerLeaseRelease(acquiredPriority, acquireBarrier);
+      }
       loader.dispose();
       image?.removeAttribute('src');
     };

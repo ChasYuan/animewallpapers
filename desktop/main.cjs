@@ -56,13 +56,22 @@ else {
     window.focus();
   });
   app.whenReady().then(async () => {
+  if (stopping) return;
   Menu.setApplicationMenu(null);
   profileDirectory.verify();
   const lifecycle = await SessionLifecycle.open(join(profile, 'webpage-session-state'));
+  if (stopping) return;
   let cookieEncryption, securityCheck;
   const resolveSecurity = () => securityCheck ??= (async () => {
     cookieEncryption ??= inspectCookieEncryption();
-    return resolveSessionSecurity(safeStorage, await cookieEncryption);
+    const encryption = await cookieEncryption;
+    if (encryption === 'unknown') cookieEncryption = null;
+    const status = await resolveSessionSecurity(safeStorage, encryption);
+    // 瞬时超时或密钥环暂锁不永久锁死本次运行，允许显式重查或下次切站重试。
+    if (status.mode !== 'persistent' && ['storage_unavailable', 'runtime_unverified'].includes(status.reason)) {
+      securityCheck = null;
+    }
+    return status;
   })();
   profileDirectory.verify();
   const profiles = new SessionProfiles({
@@ -90,6 +99,7 @@ else {
   const identity = await verifyIdentity(worker, {
     version: layout.manifest.version, sha256: layout.workerSha, bytes: layout.workerBytes,
   });
+  if (stopping) return;
   if (process.env.ANIMEWALLPAPER_DESKTOP_TIMINGS === '1') console.info('desktop_startup_timing', JSON.stringify({phase:'worker_ready', milliseconds:Date.now()-identityStarted}));
   const accounts = new AccountRecovery({ worker, lifecycle,
     prepare: (...args) => webpages.prepareAccount(...args),
@@ -208,7 +218,13 @@ else {
       : ['connect_account_read', 'restore_account_login', 'disconnect_account_read', 'cancel_account_read'].includes(command)
         ? (await accounts.request(command, args)).result
       : await favorites.request(command, args, () => trusted(event, window)) }; }
-    catch (error) { return { error: { code: error.code ?? 'desktop_unavailable', message: error.message ?? '桌面业务进程不可用' } }; }
+    catch (error) {
+      const structured = error && typeof error === 'object' && !(error instanceof Error)
+        && typeof error.code === 'string' && typeof error.message === 'string';
+      return { error: structured ? { code: error.code, message: error.message }
+        : { code: typeof error?.code === 'string' && /^[a-z0-9_]+$/.test(error.code) ? error.code : 'desktop_unavailable',
+          message: '桌面业务操作失败，请稍后重试' } };
+    }
   });
   await window.loadURL('app://ui/index.html');
 
@@ -220,7 +236,8 @@ else {
 }
 app.on('window-all-closed', () => app.quit());
 app.on('before-quit', event => {
-  if (!worker || readyToQuit) return;
+  if (!worker) { stopping = true; return; }
+  if (readyToQuit) return;
   event.preventDefault();
   if (stopping) return;
   stopping = true;

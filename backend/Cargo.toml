@@ -1,6 +1,6 @@
 [package]
 name = "anime-wallpaper"
-version = "1.0.15"
+version = "1.0.16"
 edition = "2024"
 rust-version = "1.99"
 default-run = "desktop-worker"
@@ -21,8 +21,6 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 tokio = { version = "1", features = ["sync", "time", "macros", "rt-multi-thread"] }
 
 [features]
-# 受控诊断构建额外限制启动器与单图范围；普通版本复用显式审阅／确认链路。
-account-write = []
 resume-probe = []
 
 [[example]]

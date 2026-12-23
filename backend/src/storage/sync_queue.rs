@@ -314,15 +314,22 @@ impl Database {
         } else {
             let (mut total, mut account): (i64, i64) = tx.query_row("SELECT count(*),coalesce(sum(site=?1 AND remote_user_id=?2),0) FROM sync_operations", params![session.account.site.name(),session.account.remote_user_id as i64], |row| Ok((row.get(0)?,row.get(1)?))).map_err(storage_error)?;
             if account >= 800 || total >= 9000 {
-                // 仅维护当前许可账号的已确认记录；未知／失败／冲突与其他账号保持原样。
+                // 常规保留先维护当前许可账号的已确认记录；冲突／失败历史优先保留。
                 let removed = tx.execute("DELETE FROM sync_operations WHERE operation_id IN (SELECT operation_id FROM sync_operations WHERE site=?1 AND remote_user_id=?2 AND state='confirmed' ORDER BY operation_id DESC LIMIT 1000 OFFSET 200)", params![session.account.site.name(),session.account.remote_user_id as i64]).map_err(storage_error)? as i64;
+                total -= removed;
+                account -= removed;
+            }
+            if total >= MAX_OPERATIONS || account >= MAX_ACCOUNT_OPERATIONS {
+                // 满容兜底：同步历史面板下线后，淘汰当前账号最旧的终态（已确认／冲突／失败）记录，
+                // 避免长期积累冲突或失败记录永久锁死评分；未决活动态与其他账号记录绝不删除。
+                let removed = tx.execute("DELETE FROM sync_operations WHERE operation_id IN (SELECT operation_id FROM sync_operations WHERE site=?1 AND remote_user_id=?2 AND state IN ('confirmed','conflict','failed') ORDER BY operation_id DESC LIMIT 1000 OFFSET 200)", params![session.account.site.name(),session.account.remote_user_id as i64]).map_err(storage_error)? as i64;
                 total -= removed;
                 account -= removed;
             }
             if total >= MAX_OPERATIONS || account >= MAX_ACCOUNT_OPERATIONS {
                 return Err(AppError::new(
                     "sync_capacity",
-                    "同步队列达到本地容量上限，未决或失败记录不会自动删除，请先核验处理；其他账号记录保持原样",
+                    "同步队列达到本地容量上限，未决记录不会自动删除，请先核验处理；其他账号记录保持原样",
                 ));
             }
             tx.execute("INSERT INTO sync_operations(site,remote_user_id,post_id,target_vote,base_vote,state) VALUES (?1,?2,?3,?4,?5,'pending')", params![session.account.site.name(),session.account.remote_user_id as i64,post_id as i64,target,base]).map_err(storage_error)?;
@@ -1868,6 +1875,29 @@ mod tests {
         assert_eq!(db.sync_page(other, None, 48).unwrap().items.len(), 10);
         assert!(get(&db.connection, &session, 600).is_err());
         assert!(get(&db.connection, &session, 601).is_ok());
+    }
+
+    #[test]
+    fn capacity_cap_evicts_oldest_terminal_conflict_and_failed_rows_without_touching_active_rows() {
+        let mut db = database();
+        let session = login(&mut db, Site::Yandere, 101);
+        seed_history(&db, &session, 500, "conflict");
+        seed_history(&db, &session, 498, "failed");
+        db.connection
+            .execute_batch("INSERT INTO sync_operations(site,remote_user_id,post_id,target_vote,base_vote,state) VALUES ('yandere',101,5001,3,0,'unknown'),('yandere',101,5002,3,0,'paused');")
+            .unwrap();
+        let next = db.enqueue_sync(session.clone(), 6000, 3, 0).unwrap();
+        assert_eq!(next.state, SyncState::Pending);
+        let (terminal, active): (i64, i64) = db
+            .connection
+            .query_row(
+                "SELECT sum(state IN ('confirmed','conflict','failed')), sum(state IN ('pending','paused','submitting','unknown')) FROM sync_operations WHERE site='yandere' AND remote_user_id=101",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(terminal, 200);
+        assert_eq!(active, 3);
     }
 
     #[test]

@@ -24,20 +24,24 @@ pub(crate) fn identity(body: &[u8], name: &str) -> Result<CheckReport, AppError>
     if !raw.success && raw.response == "credentials_rejected" {
         return Err(AppError::new("credentials_rejected", "源站拒绝账号或密码"));
     }
+    let Some(canonical_name) = raw.name.filter(|returned| {
+        !returned.is_empty() && returned.len() <= 128 && returned.eq_ignore_ascii_case(name)
+    }) else {
+        return Err(AppError::new("identity_unverified", "未能确认稳定账号身份"));
+    };
     if !raw.success
         || raw.response != "success"
         || raw.exists != Some(true)
         || !raw
             .id
             .is_some_and(|id| id > 0 && id <= 9_007_199_254_740_991)
-        || raw.name.as_deref() != Some(name)
     {
         return Err(AppError::new("identity_unverified", "未能确认稳定账号身份"));
     }
     Ok(CheckReport {
         site: Site::Konachan,
         remote_user_id: raw.id.ok_or_else(AppError::contract)?,
-        username: name.into(),
+        username: canonical_name,
         application_login: true,
     })
 }
@@ -72,15 +76,10 @@ fn parse_named(
         .iter()
         .map(|post| post.post.post_id)
         .collect::<Vec<_>>();
-    let votes = if let Query::Score(score) = query {
-        ids.iter().map(|id| (*id, score)).collect()
-    } else {
-        Default::default()
-    };
     collection_check::validate_page(
         Page {
             ids,
-            votes,
+            votes: Default::default(),
             posts: parsed.into_iter().map(|post| post.post.into()).collect(),
         },
         previous,
@@ -121,32 +120,12 @@ fn unique_score(matches: [bool; 4]) -> Result<i32, AppError> {
         .map(|score| score as i32)
         .ok_or_else(AppError::contract)
 }
-pub(super) async fn read_page(
-    source: &dyn AccountWebpage,
-    identity: &CheckReport,
-    number: u32,
-    previous: Option<u64>,
-    limit: u32,
-) -> Result<Page, AppError> {
-    source.reconfirm_session(identity).await?;
-    // K官方cheatsheet将vote:3:username定义为该账号收藏；不套用另一站的Cookie评分映射。
-    let found = page(source, identity, Query::Score(3), number, previous, limit).await?;
-    source.reconfirm_session(identity).await?;
-    Ok(found)
-}
 pub(super) async fn read_post(
     source: &dyn AccountWebpage,
     identity: &CheckReport,
     id: u64,
 ) -> Result<PostObservation, AppError> {
-    source.reconfirm_session(identity).await?;
-    let initial = page(source, identity, Query::Post { id }, 1, None, 1).await?;
-    if initial.ids.is_empty() {
-        return Ok(PostObservation {
-            outcome: PostOutcome::PostUnavailable,
-            score: None,
-        });
-    }
+    source.verify_session_binding(identity)?;
     let mut matches = [false; 4];
     for (index, matched) in matches.iter_mut().enumerate() {
         let query = if index == 0 {
@@ -159,19 +138,19 @@ pub(super) async fn read_post(
         };
         *matched = page(source, identity, query, 1, None, 1).await?.ids == [id];
     }
-    let score = unique_score(matches)?;
-    let query = if score == 0 {
-        Query::UnvotedPost { id }
-    } else {
-        Query::Anchor { id, score }
-    };
-    if page(source, identity, query, 1, None, 1).await?.ids != [id] {
-        return Err(AppError::new(
-            "collection_changed",
-            "个人评分在读取期间发生变化",
-        ));
+    // 四个互斥分桶均未命中时，补查单图本身以区分删图／不可见与筛选失效。
+    if matches.iter().all(|value| !*value) {
+        let initial = page(source, identity, Query::Post { id }, 1, None, 1).await?;
+        if initial.ids.is_empty() {
+            source.verify_session_binding(identity)?;
+            return Ok(PostObservation {
+                outcome: PostOutcome::PostUnavailable,
+                score: None,
+            });
+        }
     }
-    source.reconfirm_session(identity).await?;
+    let score = unique_score(matches)?;
+    source.verify_session_binding(identity)?;
     Ok(PostObservation {
         outcome: match score {
             0 => PostOutcome::UnvotedConfirmed,

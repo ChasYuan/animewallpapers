@@ -24,11 +24,6 @@ def package(output, archive):
         app = target / 'app'
         app.mkdir(parents=True)
         shutil.copytree(ROOT / 'desktop', app / 'desktop', ignore=shutil.ignore_patterns('__pycache__'))
-        # 普通宿主仅需会话／窗口安全策略，不再分发旧DOM提取脚本。
-        for name in ['browser_role.cjs']:
-            dst = app / 'backend/src/site_access' / name
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(ROOT / 'backend/src/site_access' / name, dst)
         shutil.copytree(ROOT / '.tools/electron-ui', app / 'ui')
         (app / 'worker').mkdir()
         shutil.copy2(ROOT / '.tools/target/release/desktop-worker', app / 'worker/desktop-worker')
@@ -40,7 +35,7 @@ def package(output, archive):
         launcher = target / 'animewallpapers'
         launcher.write_text('#!/usr/bin/env bash\nset -euo pipefail\n'
             'bundle_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"\n'
-            'unset ELECTRON_RUN_AS_NODE ANIMEWALLPAPER_DESKTOP_PROFILE ANIMEWALLPAPER_K_API_WRITE_TRIAL\n'
+            'unset ELECTRON_RUN_AS_NODE ANIMEWALLPAPER_DESKTOP_PROFILE\n'
             'export ANIMEWALLPAPER_K_API_WRITE="${ANIMEWALLPAPER_K_API_WRITE:-1}"\n'
             f'exec "$bundle_root/runtime/{RELATIVE}/launch" "$bundle_root/app/desktop/main.cjs" "$@"\n')
         launcher.chmod(0o755)

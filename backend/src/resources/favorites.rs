@@ -22,7 +22,6 @@ struct Registry {
     active: Option<Arc<Session>>,
 }
 struct Session {
-    authority: Option<Arc<crate::accounts::AccountPreviewScope>>,
     id: String,
     generation: u64,
     rating: Rating,
@@ -92,30 +91,7 @@ impl Resources {
                     post_id: item.post_id,
                 })
                 .collect(),
-            None,
         )
-    }
-    pub(crate) fn finish_account_previews(
-        &self,
-        id: &str,
-        generation: u64,
-        rating: Rating,
-        page: &crate::storage::mirror::MirrorPage,
-        authority: Arc<crate::accounts::AccountPreviewScope>,
-    ) -> Result<String, AppError> {
-        if page.items.len() > PAGE_LIMIT {
-            return Err(AppError::contract());
-        }
-        let keys = page
-            .items
-            .iter()
-            .filter(|item| item.post.is_some())
-            .map(|item| FavoriteKey {
-                site: authority.site(),
-                post_id: item.post_id as i64,
-            })
-            .collect();
-        self.finish_preview_keys(id, generation, rating, keys, Some(authority))
     }
     fn finish_preview_keys(
         &self,
@@ -123,7 +99,6 @@ impl Resources {
         generation: u64,
         rating: Rating,
         keys: Vec<FavoriteKey>,
-        authority: Option<Arc<crate::accounts::AccountPreviewScope>>,
     ) -> Result<String, AppError> {
         let _entries = self.entries.lock().expect("资源表锁");
         let mut registry = self
@@ -132,7 +107,6 @@ impl Resources {
             .lock()
             .expect("收藏缩略图会话锁");
         if keys.len() > PAGE_LIMIT
-            || authority.as_ref().is_some_and(|scope| !scope.is_current())
             || !self.current(generation)
             || registry.pending.as_deref() != Some(id)
         {
@@ -141,7 +115,6 @@ impl Resources {
         registry.pending = None;
         let (active, _) = watch::channel(true);
         registry.active = Some(Arc::new(Session {
-            authority,
             id: id.to_owned(),
             generation,
             rating,
@@ -215,13 +188,7 @@ impl Resources {
             .active
             .as_ref()
             .filter(|session| {
-                session.id == id
-                    && self.current(session.generation)
-                    && *session.active.borrow()
-                    && session
-                        .authority
-                        .as_ref()
-                        .is_none_or(|scope| scope.is_current())
+                session.id == id && self.current(session.generation) && *session.active.borrow()
             })
             .ok_or_else(AppError::cancelled)?;
         if !session.keys.iter().any(|allowed| same_key(*allowed, key)) {
@@ -257,10 +224,6 @@ impl Resources {
             .lock()
             .expect("收藏缩略图会话锁");
         if !self.current(session.generation)
-            || session
-                .authority
-                .as_ref()
-                .is_some_and(|scope| !scope.is_current())
             || !registry
                 .active
                 .as_ref()
@@ -273,7 +236,6 @@ impl Resources {
         entries.insert(
             token.clone(),
             Arc::new(Entry {
-                authority: session.authority.clone(),
                 generation: session.generation,
                 source: if offline {
                     Source::Offline(super::placeholder(item.post.post_id))
@@ -331,9 +293,6 @@ impl Resources {
             .try_acquire()
             .map_err(|_| AppError::new("busy", "收藏缩略图读取繁忙，请稍后重新加载"))?;
         let session = self.favorite_session(id, key)?;
-        if offline && session.authority.is_some() {
-            return Err(AppError::cancelled());
-        }
         let mut cancelled = session.active.subscribe();
         let mut generation = self.generation.subscribe();
         if !*cancelled.borrow() || *generation.borrow() != session.generation {
@@ -342,7 +301,6 @@ impl Resources {
         let item = tokio::select! {
             _ = cancelled.changed() => return Err(AppError::cancelled()),
             _ = generation.changed() => return Err(AppError::cancelled()),
-            _ = async {if let Some(scope)=&session.authority{scope.cancelled().await;}else{std::future::pending::<()>().await;}} => return Err(AppError::cancelled()),
             result = async {
                 self.check_preview_key(&session,storage,key).await?;
                 let item = read(session.rating).await?;
@@ -358,12 +316,7 @@ impl Resources {
         storage: &Storage,
         key: FavoriteKey,
     ) -> Result<(), AppError> {
-        if storage.settings().await?.rating != session.rating {
-            return Err(AppError::cancelled());
-        }
-        if let Some(scope) = &session.authority {
-            scope.check_key(storage, key, session.rating).await?;
-        } else if !storage.is_favorite(key).await? {
+        if storage.settings().await?.rating != session.rating || !storage.is_favorite(key).await? {
             return Err(AppError::cancelled());
         }
         Ok(())
@@ -430,242 +383,6 @@ mod tests {
                 .collect(),
             next_before: None,
         }
-    }
-    async fn account_fixture(storage: &Storage) -> crate::accounts::AccountCollections {
-        use crate::{accounts::*, auth::*, storage::mirror::ScanCoverage};
-        let manager = AccountCollections::new(storage.clone());
-        let attempt = manager.begin_login(Site::Yandere, Some(101)).await.unwrap();
-        let identity = AccountIdentity {
-            site: Site::Yandere,
-            remote_user_id: 101,
-        };
-        manager
-            .complete_login(attempt, IdentityEvidence::Authenticated(identity.clone()))
-            .await
-            .unwrap();
-        let scan = manager
-            .begin_scan(Site::Yandere, ScanCoverage::Filtered)
-            .await
-            .unwrap();
-        let rules = VoteSemantics::new(Site::Yandere, vec![2, 3], Some(3)).unwrap();
-        manager
-            .apply_page(
-                &scan,
-                CollectionPageEvidence {
-                    account: identity,
-                    page: 1,
-                    has_next: false,
-                    items: vec![CollectionPostEvidence {
-                        post: item().post.into(),
-                        vote: VoteObservation::Confirmed {
-                            score: 3,
-                            favorite: None,
-                        },
-                    }],
-                },
-                &rules,
-            )
-            .await
-            .unwrap();
-        manager
-    }
-    async fn account_page(
-        manager: &crate::accounts::AccountCollections,
-    ) -> (
-        crate::storage::mirror::MirrorPage,
-        Arc<crate::accounts::AccountPreviewScope>,
-    ) {
-        manager
-            .preview_page(
-                Site::Yandere,
-                crate::storage::mirror::MirrorQuery {
-                    rating: Rating::All,
-                    favorites_only: true,
-                    before: None,
-                    limit: 24,
-                },
-            )
-            .await
-            .unwrap()
-    }
-    #[tokio::test]
-    async fn account_membership_is_independent_and_logout_revokes_existing_lease() {
-        let folder = TestDirectory::new();
-        let storage = Storage::start(folder.0.clone()).unwrap();
-        let manager = account_fixture(&storage).await;
-        let (page, scope) = account_page(&manager).await;
-        assert!(!storage.is_favorite(key(1270237)).await.unwrap());
-        scope
-            .check_key(&storage, key(1270237), Rating::All)
-            .await
-            .unwrap();
-        assert!(
-            scope
-                .check_key(&storage, key(999), Rating::All)
-                .await
-                .is_err()
-        );
-        assert!(
-            scope
-                .check_key(
-                    &storage,
-                    FavoriteKey {
-                        site: Site::Konachan,
-                        post_id: 1270237
-                    },
-                    Rating::All
-                )
-                .await
-                .is_err()
-        );
-        let resources = Resources::new().unwrap();
-        resources.begin(1).unwrap();
-        let id = resources.reserve_favorite_previews(1).unwrap();
-        resources
-            .finish_account_previews(&id, 1, Rating::All, &page, scope.clone())
-            .unwrap();
-        let token = resources
-            .load_favorite_preview_with(&id, key(1270237), false, &storage, |_| async {
-                Ok(item())
-            })
-            .await
-            .unwrap();
-        let lease = resources.acquire_preview(&token).unwrap();
-        manager.logout(Site::Yandere).await.unwrap();
-        assert!(!scope.is_current());
-        assert!(resources.acquire_preview(&token).is_err());
-        assert!(resources.read(&lease).await.is_err());
-        assert!(
-            resources
-                .set_preview_priority(&lease, crate::resources::PreviewPriority::Visible, 1)
-                .is_err()
-        );
-        assert!(resources.preview_failure(&lease).is_err());
-        assert!(!storage.is_favorite(key(1270237)).await.unwrap());
-        assert_eq!(resources.preview_read_stats().network_attempts, 0);
-    }
-    #[tokio::test]
-    async fn account_reconnect_drops_pending_anonymous_lookup_and_releases_slot() {
-        let folder = TestDirectory::new();
-        let storage = Storage::start(folder.0.clone()).unwrap();
-        let manager = account_fixture(&storage).await;
-        let (page, scope) = account_page(&manager).await;
-        let resources = Resources::new().unwrap();
-        resources.begin(1).unwrap();
-        let id = resources.reserve_favorite_previews(1).unwrap();
-        resources
-            .finish_account_previews(&id, 1, Rating::All, &page, scope.clone())
-            .unwrap();
-        let (started, wait) = tokio::sync::oneshot::channel();
-        let reading =
-            resources.load_favorite_preview_with(&id, key(1270237), false, &storage, |_| async {
-                started.send(()).unwrap();
-                std::future::pending().await
-            });
-        let reconnect = async {
-            wait.await.unwrap();
-            manager.begin_login(Site::Yandere, Some(202)).await.unwrap();
-        };
-        let (result, ()) = tokio::time::timeout(std::time::Duration::from_secs(5), async {
-            tokio::join!(reading, reconnect)
-        })
-        .await
-        .unwrap();
-        assert_eq!(result.unwrap_err().code, "cancelled");
-        assert_eq!(resources.favorite_previews.slots.available_permits(), 2);
-        assert!(!scope.is_current());
-        assert!(resources.favorite_session(&id, key(1270237)).is_err());
-        assert!(resources.entries.lock().unwrap().is_empty());
-    }
-    #[tokio::test]
-    async fn account_favorite_removed_during_lookup_discards_late_result() {
-        use crate::auth::{AccountIdentity, VoteEvidence, VoteObservation, VoteSemantics};
-        let folder = TestDirectory::new();
-        let storage = Storage::start(folder.0.clone()).unwrap();
-        let manager = account_fixture(&storage).await;
-        let (page, scope) = account_page(&manager).await;
-        let resources = Resources::new().unwrap();
-        resources.begin(1).unwrap();
-        let id = resources.reserve_favorite_previews(1).unwrap();
-        resources
-            .finish_account_previews(&id, 1, Rating::All, &page, scope)
-            .unwrap();
-        let result = resources
-            .load_favorite_preview_with(&id, key(1270237), false, &storage, |_| async {
-                let check = manager
-                    .begin_verification(Site::Yandere, 1270237)
-                    .await
-                    .unwrap();
-                manager
-                    .apply_verification(
-                        &check,
-                        VoteEvidence {
-                            account: AccountIdentity {
-                                site: Site::Yandere,
-                                remote_user_id: 101,
-                            },
-                            post_id: 1270237,
-                            observation: VoteObservation::Confirmed {
-                                score: 2,
-                                favorite: None,
-                            },
-                        },
-                        &VoteSemantics::new(Site::Yandere, vec![2, 3], Some(3)).unwrap(),
-                    )
-                    .await
-                    .unwrap();
-                Ok(item())
-            })
-            .await;
-        assert_eq!(result.unwrap_err().code, "cancelled");
-        assert!(resources.entries.lock().unwrap().is_empty());
-        assert!(account_page(&manager).await.0.items.is_empty());
-        assert!(!storage.is_favorite(key(1270237)).await.unwrap());
-    }
-    #[tokio::test]
-    async fn account_logout_drops_inflight_image_body_and_shared_member() {
-        let folder = TestDirectory::new();
-        let storage = Storage::start(folder.0.clone()).unwrap();
-        let manager = account_fixture(&storage).await;
-        let (page, scope) = account_page(&manager).await;
-        let resources = Resources::new().unwrap();
-        resources.begin(1).unwrap();
-        let id = resources.reserve_favorite_previews(1).unwrap();
-        resources
-            .finish_account_previews(&id, 1, Rating::All, &page, scope)
-            .unwrap();
-        let token = resources
-            .load_favorite_preview_with(&id, key(1270237), false, &storage, |_| async {
-                Ok(item())
-            })
-            .await
-            .unwrap();
-        let lease = resources.acquire_preview(&token).unwrap();
-        let (started, wait) = tokio::sync::oneshot::channel();
-        let reading = resources.read_with_fetch(
-            &lease,
-            |_| async {
-                started.send(()).unwrap();
-                std::future::pending().await
-            },
-            |_| async { panic!("缩略图不读原图") },
-        );
-        let logout = async {
-            wait.await.unwrap();
-            manager.logout(Site::Yandere).await.unwrap();
-        };
-        let (result, ()) = tokio::time::timeout(std::time::Duration::from_secs(5), async {
-            tokio::join!(reading, logout)
-        })
-        .await
-        .unwrap();
-        assert_eq!(result.unwrap_err().code, "cancelled");
-        let stats = resources.preview_read_stats();
-        // 注册表保留一个不拥有正文的弱引用，活动读取与成员必须为零。
-        assert_eq!(stats.shared_read_registrations, Some(1));
-        assert_eq!(stats.shared_reads_active, Some(0));
-        assert_eq!(stats.shared_read_members, Some(0));
-        assert_eq!(stats.memory_cache_entries, Some(0));
     }
     #[test]
     fn late_database_snapshot_cannot_replace_new_page_and_cancelled_reservation_cannot_finish() {

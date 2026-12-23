@@ -218,7 +218,7 @@ impl Database {
                 if count >= 1000 {
                     return Err(AppError::new(
                         "download_capacity",
-                        "下载记录达到1000条上限，未完成、失败和待核验记录不会自动删除，请先处理这些记录",
+                        "下载记录达到1000条上限，未完成、失败或缺少完整校验信息的记录不会自动删除，请先处理这些记录",
                     ));
                 }
                 let duplicate:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM downloads WHERE destination=?1 AND (state IN ('pending','transferring') OR needs_verification=1))",[&path],|r|r.get(0)).map_err(storage_error)?;

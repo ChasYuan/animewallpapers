@@ -88,11 +88,7 @@ async fn konachan_prepared_api_votes_reuse_queue_readback_and_unknown_recovery_w
     }
     call(&worker,&incoming,&remote,"connect_account_read",json!({"input":{"site":"konachan","username":"fixture","password":"synthetic"},"generation":10,"remember":false})).await.unwrap();
     let mut generation = 11;
-    let targets = if cfg!(feature = "account-write") {
-        vec![3, 0]
-    } else {
-        vec![3, 2, 1, 0]
-    };
+    let targets = vec![3, 2, 1, 0];
     for target in targets {
         let review=call(&worker,&incoming,&remote,"review_account_vote",json!({"query":{"site":"konachan","sessionGeneration":10,"postId":8,"targetVote":target},"generation":generation})).await.unwrap();
         generation += 1;
@@ -219,9 +215,10 @@ async fn yandere_api_pages_keep_tag_types_pagination_and_cancelled_resource_perm
             resources.parsers.clone(),
         )
     };
-    let first = crate::read_list_posts_using(spec.clone(), Mode::Live, 1, None, &resources, fetch)
-        .await
-        .unwrap();
+    let first =
+        crate::read_list_posts_using(spec.clone(), Mode::Live, 1, None, None, &resources, fetch)
+            .await
+            .unwrap();
     assert_eq!(first.connection, ConnectionPath::Api);
     assert_eq!(first.fallback_reason, None);
     assert!(!first.posts[0].tag_types.is_empty());
@@ -229,9 +226,10 @@ async fn yandere_api_pages_keep_tag_types_pagination_and_cancelled_resource_perm
     let mut next_spec = spec.clone();
     next_spec.page = 2;
     let next = crate::read_list_posts_using(
-        next_spec,
+        next_spec.clone(),
         Mode::Live,
         1,
+        Some(2),
         Some(vec![token.clone()]),
         &resources,
         |spec| {
@@ -248,22 +246,53 @@ async fn yandere_api_pages_keep_tag_types_pagination_and_cancelled_resource_perm
     assert_eq!(next.connection, ConnectionPath::Api);
     assert_ne!(next.posts[0].post_id, first.posts[0].post_id);
     assert!(resources.trusted_post(&token).is_ok());
-    resources.cancel_list_request(1).unwrap();
-    assert!(
-        crate::read_list_posts_using(spec.clone(), Mode::Live, 1, None, &resources, |_| async {
-            panic!("取消的代次不能发起API请求")
-        },)
+    // 取消某次续页请求代次(3)不能把原资源代次(1)永久封杀，后续新请求代次(4)仍可继续加载。
+    resources.cancel_list_request(3).unwrap();
+    assert_eq!(
+        crate::read_list_posts_using(
+            next_spec.clone(),
+            Mode::Live,
+            1,
+            Some(3),
+            Some(vec![token.clone()]),
+            &resources,
+            |_| async { panic!("取消的请求代次不能发起API请求") },
+        )
         .await
-        .is_err()
+        .err()
+        .unwrap()
+        .code,
+        "cancelled"
     );
+    let retried = crate::read_list_posts_using(
+        next_spec,
+        Mode::Live,
+        1,
+        Some(4),
+        Some(vec![token.clone()]),
+        &resources,
+        |spec| {
+            crate::providers::parse_body(
+                include_bytes!("../../fixtures/yandere-api-v2-page2.json").to_vec(),
+                spec,
+                ConnectionPath::Api,
+                resources.parsers.clone(),
+            )
+        },
+    )
+    .await
+    .unwrap();
+    assert!(!retried.posts.is_empty());
+    assert!(resources.trusted_post(&token).is_ok());
     let (finish, pending) = tokio::sync::oneshot::channel::<()>();
-    let reading = crate::read_list_posts_using(spec, Mode::Live, 2, None, &resources, |_| async {
-        let _ = pending.await;
-        Err(AppError::network())
-    });
+    let reading =
+        crate::read_list_posts_using(spec, Mode::Live, 5, Some(5), None, &resources, |_| async {
+            let _ = pending.await;
+            Err(AppError::network())
+        });
     let cancelled = async {
         tokio::task::yield_now().await;
-        resources.cancel_list_request(2).unwrap();
+        resources.cancel_list_request(5).unwrap();
         drop(finish);
     };
     let (result, _) = tokio::join!(reading, cancelled);

@@ -68,7 +68,6 @@ impl AccountReader {
                 &checks.client,
                 &session.identity,
                 session.legacy_transport()?,
-                session.anchor,
                 post_id,
             )
             .await

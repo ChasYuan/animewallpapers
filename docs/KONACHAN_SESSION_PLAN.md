@@ -2,7 +2,7 @@
 
 2026-12-08 持久加密会话与隐藏静默预热更新：针对“每次重开应用都要再次验证 Konachan 且难以保留登录态”的反馈，经用户明确授权并在 CachyOS／KDE（`ksecretd`）使用锁定加密版 Electron 43.8.6 完成两阶段跨进程实机验证：首次验证刷盘后 `webpage-profiles/konachan/Cookies` 仅含 1 条 CHIPS Partitioned Cookie（`plaintextNonEmptyRows: 0`、`encryptedPrefixes: {"v11": 1}`）；跨进程重启后全程隐藏窗口（`windowShown: false`）1.3s 内直通 `200 application/json`，隔离世界 `GET /post.json` 与负例 `POST /user/check.json` 均直接 `ready`。基于实测中非标准 `XDG_CURRENT_DESKTOP`（`KWin`）下同步 `safeStorage.getSelectedStorageBackend()` 误报 `basic_text` 而异步 `os_crypt_async` 实为 `v11` 的事实，生产门控（`desktop/session-policy.cjs`）改为先核验 `EnableCookieEncryption=enabled`，再经 `safeStorage.isAsyncEncryptionAvailable()` + `encryptStringAsync` 确认 `v11` 前缀并立即清零探针密文（`v10`、不可用或超时一律降级内存，恢复副本强制内存）。满足门控时，Konachan 默认启用 `webpage-profiles/konachan/` 持久 Session、验证通过与退出前刷盘；首次访问改为隐藏窗口单飞预热，仅在 `onHeadersReceived` 确认 `cf-mitigated: challenge` 或非 `200 application/json` 时显示该挑战窗口（不重复导航），有效期内重启实现零弹窗、钱包无感重认证。前端同步修复 Electron 默认勾选记住登录、Yande.re 启动不提前拉起 Konachan 窗口以及验证后跨站保留自动登录恢复。
 
-当前状态（2026-11-05）：K已接同Session受限API浏览、凭据认证、系统钱包恢复、收藏／个人评分及普通详情星级写回；指定单图普通GUI往返与取消审阅已有有限反馈。普通源码和随包入口默认开放K评分，实际程序身份、只读开关与验证边界见[STATUS](../STATUS.md)，剩余工作见[TODO](../TODO.md#当前待办)。这不扩大真实账号写回测试授权。
+当前状态（2026-12-23）：K已接同Session受限API浏览、凭据认证、系统钱包恢复、单图个人评分（4次互斥分桶查询，零额外公开 `/user.json` 请求）及普通详情星级写回；旧远程收藏镜像扫描命令、`AccountVote`/`SyncHistory` 与 `account-write` 特性已退役。普通源码和随包入口默认开放K评分，实际程序身份、只读开关与验证边界见[STATUS](../STATUS.md)，剩余工作见[TODO](../TODO.md#当前待办)。这不扩大真实账号写回测试授权。
 
 1.0.5五项反馈追加：原有`/jpeg/`同Session隔离流上限按用户要求调整为20MiB；路由、Rust许可、声明大小、逐块限制、取消、超时及失败不换路保持。宿主验证与业务请求使用FrameApi统一递增编号，防止验证编号污染完成水位；以加载完成和停止加载事件去重核验。后续四项反馈修正了隐藏加载：业务API返回challenge以及带challenge暂停状态重新切站，均在请求归还后自动显示官网验证窗口；首次建立API环境同样在页面加载前显示，避免挑战等待人工而窗口隐藏。正常API响应不触发开窗；验证期间不重复导航，不对受限／限流错误自动重试。验证后的自动刷新已获上一轮用户确认，本轮自动开窗仍待新普通GUI。
 

@@ -1,5 +1,5 @@
 // 仅诊断：Rust许可的Safe JPEG，原生主frame请求收到响应头即取消，不读取正文或Cookie。
-const {API_AUTHORIZATION_URL}=require('../backend/src/site_access/browser_role.cjs');
+const {API_AUTHORIZATION_URL}=require('../desktop/browser-role.cjs');
 function validSource(source) {
   if(!source || Object.keys(source).sort().join()!=='bytes,postId,site,url' || source.site!=='konachan'
     || !Number.isSafeInteger(source.postId) || source.postId<1 || !Number.isSafeInteger(source.bytes)

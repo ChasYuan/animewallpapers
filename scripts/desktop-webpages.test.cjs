@@ -71,7 +71,7 @@ function harness(t, {timeout = 1000, lifecycle, profile, security = {mode:'memor
 }
 test('验证完成只读核验一次固定API后通知刷新，已有Session保留',async t=>{
   const events = [], h = harness(t,{onApiReady:site=>events.push(site)});
-  const {API_AUTHORIZATION_URL}=require('../backend/src/site_access/browser_role.cjs');
+  const {API_AUTHORIZATION_URL}=require('../desktop/browser-role.cjs');
   let reads=0;
   h.roles.api.read=async request=>{
     assert.equal(request.url,API_AUTHORIZATION_URL);assert.equal(request.site,'konachan');
@@ -161,7 +161,7 @@ test('API模式拒绝双站业务HTML与DOM写入，不建窗、不排队，仅�
 });
 test('API验证只打开固定官网地址，显式恢复暂停，导航取消迟到结果且不清Session',async t=>{
   const h=harness(t,{isolatedApi:true});
-  const {API_AUTHORIZATION_URL}=require('../backend/src/site_access/browser_role.cjs');
+  const {API_AUTHORIZATION_URL}=require('../desktop/browser-role.cjs');
   h.roles.api.paused.set('konachan','challenge');
   assert.equal(h.roles.prepareApi({site:'konachan',action:'open'}),null);
   const win=h.roles.role('konachan').window,isolated=win.webContents.session;
@@ -204,7 +204,7 @@ test('验证窗口保留沙箱／权限边界，关闭不清Session、另一站�
     ['https://konachan.com/cdn-cgi/challenge-platform/test','subFrame',false],
     ['https://unrelated.invalid/frame','subFrame',false],
   ])session.before({url,resourceType},result=>assert.equal(result.cancel,cancel));
-  const {API_AUTHORIZATION_URL}=require('../backend/src/site_access/browser_role.cjs');
+  const {API_AUTHORIZATION_URL}=require('../desktop/browser-role.cjs');
   for(const url of ['https://evil.invalid/','file:///tmp/test',API_AUTHORIZATION_URL]){
     let prevented=false;win.webContents.emit('will-navigate',{url,preventDefault:()=>prevented=true});
     assert.equal(prevented,url!==API_AUTHORIZATION_URL);
@@ -296,7 +296,7 @@ test('外部撤权立即阻断已有窗口的API读取，另一站保留且显�
 
 test('已有Session真正返回挑战或带暂停状态切站时自动开窗，正常API无需开窗',async t=>{
   const events=[],h=harness(t,{onApiReady:site=>events.push(site)});
-  const {API_AUTHORIZATION_URL}=require('../backend/src/site_access/browser_role.cjs');
+  const {API_AUTHORIZATION_URL}=require('../desktop/browser-role.cjs');
   const win=h.roles.browser(h.roles.role('konachan'));
   win.webContents.url=API_AUTHORIZATION_URL;
   let result='ready';
@@ -317,7 +317,7 @@ test('持久模式下隐藏窗口静默预热拿到200 JSON零弹窗，直通业
   const root = await fs.mkdtemp(join(tmpdir(), 'api-host-warmup-ok-'));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   const profile = require('../desktop/profile.cjs').prepareProfile(join(root, 'trial'));
-  const { API_AUTHORIZATION_URL } = require('../backend/src/site_access/browser_role.cjs');
+  const { API_AUTHORIZATION_URL } = require('../desktop/browser-role.cjs');
   const h = harness(t, { profile, security: { mode: 'persistent' }, isolatedApi: true });
   h.profiles.select('konachan', 'persistent');
   let flushes = 0;
@@ -362,7 +362,7 @@ test('隐藏预热遇到403 challenge时才显示窗口，不重复导航；验�
   const root = await fs.mkdtemp(join(tmpdir(), 'api-host-warmup-cf-'));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   const profile = require('../desktop/profile.cjs').prepareProfile(join(root, 'trial'));
-  const { API_AUTHORIZATION_URL } = require('../backend/src/site_access/browser_role.cjs');
+  const { API_AUTHORIZATION_URL } = require('../desktop/browser-role.cjs');
   const events = [];
   const h = harness(t, { profile, security: { mode: 'persistent' }, isolatedApi: true, onApiReady: site => events.push(site) });
   h.profiles.select('konachan', 'persistent');
@@ -405,7 +405,7 @@ test('隐藏预热遇到限流或网络失败不弹空白窗口，退出账号�
   const root = await fs.mkdtemp(join(tmpdir(), 'api-host-warmup-err-'));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   const profile = require('../desktop/profile.cjs').prepareProfile(join(root, 'trial'));
-  const { API_AUTHORIZATION_URL } = require('../backend/src/site_access/browser_role.cjs');
+  const { API_AUTHORIZATION_URL } = require('../desktop/browser-role.cjs');
   const h = harness(t, { profile, security: { mode: 'persistent' }, isolatedApi: true });
   h.profiles.select('konachan', 'persistent');
   const persistentSession = h.profiles.get('konachan');
@@ -435,7 +435,7 @@ test('隐藏预热遇到502源站错误不弹空白验证窗；401暂停后显�
   const root = await fs.mkdtemp(join(tmpdir(), 'api-host-ha-'));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   const profile = require('../desktop/profile.cjs').prepareProfile(join(root, 'trial'));
-  const { API_AUTHORIZATION_URL } = require('../backend/src/site_access/browser_role.cjs');
+  const { API_AUTHORIZATION_URL } = require('../desktop/browser-role.cjs');
   const h = harness(t, { profile, security: { mode: 'persistent' }, isolatedApi: true });
   h.profiles.select('konachan', 'persistent');
   const persistentSession = h.profiles.get('konachan');

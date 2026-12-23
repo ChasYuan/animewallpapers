@@ -12,7 +12,7 @@
   let error = $state('');
   let busy = $state(false);
   let verificationOpened = $state(false);
-  onMount(() => onSiteApiReady(() => { error = ''; message = compact ? '' : text.konachanApiResumed; onready?.(); }));
+  onMount(() => onSiteApiReady(() => { error = ''; message = compact ? '' : text.konachanApiResumed; if (!compact) onready?.(); }));
   async function verify(action:'open'|'resume') {
     if (busy || disabled) return;
     busy=true;message='';error='';
@@ -32,7 +32,7 @@
 <section class:compact aria-labelledby={compact ? undefined : titleId} aria-label={compact ? text.konachanApiVerifyOpen : undefined}>
   {#if !compact}
     <h3 id={titleId}>{text.konachanAccessTitle}</h3>
-    <p>{isElectron() ? text.webpageWindowHint : text.konachanBrowserHint}</p>
+    <p>{text.webpageWindowHint}</p>
   {/if}
   {#if isElectron() && supportsDesktopAction('prepare_site_api')}
     {#if !compact}<p>{text.konachanApiVerifyHint}</p>{/if}

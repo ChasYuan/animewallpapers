@@ -206,7 +206,6 @@ mod tests {
         resources.entries.lock().unwrap().insert(
             "list".into(),
             Arc::new(Entry {
-                authority: None,
                 generation: 1,
                 source: Source::Offline(Vec::new()),
                 read_lock: tokio::sync::Mutex::new(()),

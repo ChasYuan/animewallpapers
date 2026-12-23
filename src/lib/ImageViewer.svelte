@@ -25,7 +25,7 @@
     ['circle', 'group'], ['style', 'latest'], ['faults', 'flag'],
   ]);
 
-  let { posts, pageWindow, positionText, initialIndex, onclose, onsearch, canSearch, connection = null, fallbackReason = null, onaccountchange, ondownloadqueued, onuploader, onindexchange, onprefetchpage, onboundary, hasNextPage = false, hasPreviousPage = false }: { posts: Post[]; pageWindow?: readonly WindowPage[]; positionText?: string; initialIndex: number; onclose: () => void; onsearch: (tag: string) => void; canSearch: boolean; connection?: ConnectionPath | null; fallbackReason?: string | null; onaccountchange?: () => void; ondownloadqueued?: () => void; onuploader?: (site: Site, name: string) => void; onindexchange?: (index: number) => void; onprefetchpage?: (post: Post) => void; onboundary?: (delta: number) => Promise<Post | null>; hasNextPage?: boolean; hasPreviousPage?: boolean } = $props();
+  let { posts, pageWindow, positionText, initialIndex, onclose, onsearch, canSearch, connection = null, ondownloadqueued, onuploader, onindexchange, onprefetchpage, onboundary, hasNextPage = false, hasPreviousPage = false }: { posts: Post[]; pageWindow?: readonly WindowPage[]; positionText?: string; initialIndex: number; onclose: () => void; onsearch: (tag: string) => void; canSearch: boolean; connection?: ConnectionPath | null; ondownloadqueued?: () => void; onuploader?: (site: Site, name: string) => void; onindexchange?: (index: number) => void; onprefetchpage?: (post: Post) => void; onboundary?: (delta: number) => Promise<Post | null>; hasNextPage?: boolean; hasPreviousPage?: boolean } = $props();
   let index = $state(untrack(() => initialIndex));
   let pendingIndex = $state<number | null>(null);
   let selected = untrack(() => posts[initialIndex]);
@@ -163,10 +163,10 @@
     saveState = 'idle'; saveTask = null;
     try {
       const result = await submitDownload(invoke, {site:selected.site,postId:selected.postId,variant:kind,token});
-      if (!previewClosed && current === saveRevision && post.previewToken === token) {
+      ondownloadqueued?.();
+      if (!previewClosed && current === saveRevision && post?.previewToken === token) {
         saveState = 'queued'; saveTask = result;
         saveMessage = text.viewerDownloadQueued(downloadPreferenceLabel(kind), result.taskId);
-        ondownloadqueued?.();
       }
     }
     catch (cause) { if (!previewClosed && current === saveRevision && post.previewToken === token) {
@@ -178,7 +178,7 @@
         ()=>!previewClosed && current === saveRevision && post?.previewToken === token && !closeRequested && !!saveMessage, viewerDetails);
     }
   }
-  $effect(() => { void post.previewToken; ++saveRevision; saveMessage = ''; saveState = 'idle'; saveTask = null; });
+  $effect(() => { if (!post) return; void post.previewToken; ++saveRevision; saveMessage = ''; saveState = 'idle'; saveTask = null; });
   let linkMessage = $state('');
   async function openLink(target: 'post' | 'source') {
     if (linkBusy) return;
@@ -188,7 +188,7 @@
     catch (cause) { if (!previewClosed && post?.previewToken === token) linkMessage = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : text.linkOpenFailed; }
     finally { if (!previewClosed) linkBusy = null; }
   }
-  $effect(() => { void post.previewToken; linkMessage = ''; });
+  $effect(() => { if (!post) return; void post.previewToken; linkMessage = ''; });
   let favorite = $state<boolean | null>(null);
   let favoriteBusy = $state(false);
   let favoriteReading = $state(false);
@@ -371,10 +371,17 @@
   }
   function navigate(event: KeyboardEvent) {
     if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+    if (!dialog?.open) return;
+    const modalDialogs = Array.from(document.querySelectorAll('dialog:modal'));
+    if (modalDialogs.length > 0 && modalDialogs.at(-1) !== dialog) return;
+    if (document.querySelector(':popover-open')) return;
     const target = event.target;
-    if (target instanceof Element && (target.closest('dialog') !== dialog
-      || target.closest('input, textarea, select, [role="textbox"], [role="combobox"], [role="slider"], [role="spinbutton"]')
-      || target instanceof HTMLElement && target.isContentEditable)) return;
+    if (target instanceof Element) {
+      const targetDialog = target.closest('dialog');
+      if ((targetDialog && targetDialog !== dialog)
+        || target.closest('input, textarea, select, [role="textbox"], [role="combobox"], [role="slider"], [role="spinbutton"]')
+        || target instanceof HTMLElement && target.isContentEditable) return;
+    }
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === 'Escape') { event.preventDefault(); requestClose(); return; }
     if (event.shiftKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
@@ -463,7 +470,9 @@
   });
 </script>
 
-<dialog bind:this={dialog} class="image-viewer" aria-label={text.imageView} onclose={finishClose} onkeydown={navigate} oncancel={(event) => { event.preventDefault(); requestClose(); }}>
+<svelte:window onkeydown={navigate} />
+
+<dialog bind:this={dialog} class="image-viewer" aria-label={text.imageView} onclose={finishClose} oncancel={(event) => { event.preventDefault(); requestClose(); }}>
   <div class="viewer-top">
     <button class="viewer-close circle-button" data-action="close-viewer" data-ui-status={closeRequested ? 'busy' : undefined} aria-label={text.back} title={closeRequested ? text.saving : text.back} onclick={() => requestClose()}><Icon name="back" /></button>
     <span class="visually-hidden" role="status">{closeRequested ? text.saving : ''}</span>
@@ -544,7 +553,7 @@
 
     {#if linkMessage}<StatusTone kind={linkMessage === text.linkHandedOver ? 'success' : 'warning'} label={linkMessage} announce showLabel />{/if}
   </div>
-  {#key `${post.site}:${post.postId}`}<ViewerAccountScore bind:this={accountScore} site={post.site} postId={post.postId} disabled={closeRequested || boundaryBusy} {onaccountchange} />{/key}
+  {#key `${post.site}:${post.postId}`}<ViewerAccountScore bind:this={accountScore} site={post.site} postId={post.postId} disabled={closeRequested || boundaryBusy} />{/key}
   <section class="viewer-variants" aria-label={text.viewerDownloadMenu} data-file-variants>
     <div class="viewer-download-heading">
       <h3>{text.viewerDownloadMenu}</h3>
@@ -606,7 +615,7 @@
   {/key}
   </div>
 </dialog>
-{#if downloadsOpen}<Downloads initialTask={saveTask} mode={connection === 'offline' ? 'offline' : 'live'} connection={connection === 'offline' ? 'auto' : connection ?? 'auto'} onclose={() => { downloadsOpen = false; }} />{/if}
+{#if downloadsOpen}<Downloads initialTask={saveTask} mode={connection === 'offline' ? 'offline' : 'live'} connection={connection === 'offline' ? 'auto' : connection ?? 'auto'} onactivitychange={(active) => { if (active) ondownloadqueued?.(); }} onclose={() => { downloadsOpen = false; }} />{/if}
 
 <style>
   .viewer-top { grid-template-columns: 40px minmax(0, 1fr) auto; }

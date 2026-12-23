@@ -30,58 +30,6 @@ impl AccountReader {
         .await
     }
 
-    pub async fn probe_unvoted(
-        &self,
-        checks: &IdentityChecks,
-        query: VerifyQuery,
-        generation: u64,
-    ) -> Result<super::ReadUnvoted, AppError> {
-        supported(query.site)?;
-        let session = {
-            let mut state = self.state[query.site.index()].lock().await;
-            self.recover_abandoned(&mut state).await?;
-            current(&state, query.session_generation)?
-        };
-        let response = collection_check::probe_unvoted(
-            &checks.client,
-            &session.identity,
-            session.legacy_transport()?,
-            session.anchor,
-            query.post_id,
-        );
-        self.probe_unvoted_with(checks, query, generation, response)
-            .await
-    }
-
-    pub(super) async fn probe_unvoted_with<F>(
-        &self,
-        checks: &IdentityChecks,
-        query: VerifyQuery,
-        generation: u64,
-        response: F,
-    ) -> Result<super::ReadUnvoted, AppError>
-    where
-        F: Future<Output = Result<collection_check::UnvotedReport, AppError>>,
-    {
-        if !(1..=9_007_199_254_740_991).contains(&query.post_id) {
-            return Err(AppError::new("invalid_input", "请输入有效图片ID"));
-        }
-        let report = self
-            .read_only_with(
-                checks,
-                query.site,
-                query.session_generation,
-                generation,
-                response,
-            )
-            .await?;
-        Ok(super::ReadUnvoted {
-            session_generation: query.session_generation,
-            post_id: query.post_id,
-            report,
-        })
-    }
-
     pub async fn probe(
         &self,
         checks: &IdentityChecks,
@@ -98,7 +46,6 @@ impl AccountReader {
             &checks.client,
             &session.identity,
             session.legacy_transport()?,
-            session.anchor,
             query.post_id,
         );
         self.probe_with(checks, query, generation, response).await
@@ -206,33 +153,5 @@ impl AccountReader {
             self.collections.logout(site).await?;
         }
         result
-    }
-
-    pub async fn probe_pagination(
-        &self,
-        checks: &IdentityChecks,
-        site: crate::core::Site,
-        session_generation: u64,
-        generation: u64,
-    ) -> Result<super::ReadPagination, AppError> {
-        supported(site)?;
-        let session = {
-            let mut state = self.state[site.index()].lock().await;
-            self.recover_abandoned(&mut state).await?;
-            current(&state, session_generation)?
-        };
-        let response = collection_check::probe_favorite_pages(
-            &checks.client,
-            &session.identity,
-            session.legacy_transport()?,
-            session.anchor,
-        );
-        let report = self
-            .read_only_with(checks, site, session_generation, generation, response)
-            .await?;
-        Ok(super::ReadPagination {
-            session_generation,
-            report,
-        })
     }
 }

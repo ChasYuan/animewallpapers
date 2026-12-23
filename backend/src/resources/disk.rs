@@ -174,10 +174,10 @@ impl FileCache {
             .busy_timeout(Duration::from_millis(100))
             .map_err(failure)?;
         // 检查版本和迁移共用独占事务，避免等待锁期间另一个版本已更新索引。
-        // 磁盘缓存为可重建加速层（含 SHA-256 校验，损坏自动降级未命中），采用 NORMAL 避免每次命中触发全量 fsync。
+        // 磁盘缓存为可重建加速层（含 SHA-256 校验，损坏自动降级未命中），采用 EXCLUSIVE + WAL + NORMAL 避免每次命中建删回滚日志或全量 fsync。
         connection
             .execute_batch(
-                "PRAGMA locking_mode=EXCLUSIVE; PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY; BEGIN EXCLUSIVE;",
+                "PRAGMA locking_mode=EXCLUSIVE; PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY; BEGIN EXCLUSIVE;",
             )
             .map_err(failure)?;
         let version: i64 = connection
@@ -496,17 +496,17 @@ impl FileCache {
         })();
         match body {
             Ok(body) => {
-                let tick = self.tick()?;
-                self.connection
-                    .execute(
+                // 缓存正文已通过完整性与 SHA-256 校验；更新 LRU 时间戳若因瞬时 ENOSPC 等失败，不应丢弃已命中正文或瘫痪缓存。
+                if let Ok(tick) = self.tick() {
+                    let _ = self.connection.execute(
                         "UPDATE previews SET touched=?1 WHERE url=?2",
                         params![tick, url],
-                    )
-                    .map_err(failure)?;
+                    );
+                }
                 Ok(Some(body))
             }
             Err(_) => {
-                self.remove(url, &checksum)?;
+                let _ = self.remove(url, &checksum);
                 Ok(None)
             }
         }
@@ -599,7 +599,6 @@ impl FileCache {
 }
 
 pub struct WriteValidity {
-    pub authority: Option<std::sync::Arc<crate::accounts::AccountPreviewScope>>,
     pub generation: watch::Receiver<u64>,
     pub expected: u64,
     pub active: watch::Receiver<bool>,
@@ -607,10 +606,6 @@ pub struct WriteValidity {
 impl WriteValidity {
     fn valid(&self) -> bool {
         *self.generation.borrow() == self.expected
-            && self
-                .authority
-                .as_ref()
-                .is_none_or(|scope| scope.is_current())
             && *self.active.borrow()
             && self.generation.has_changed().is_ok()
             && self.active.has_changed().is_ok()
@@ -634,7 +629,7 @@ pub struct DiskCache {
     sender: mpsc::SyncSender<Request>,
     write_budget: Arc<Semaphore>,
     limit: Arc<AtomicUsize>,
-    _worker: Option<std::thread::JoinHandle<()>>,
+    worker: std::sync::Mutex<Option<std::thread::JoinHandle<()>>>,
 }
 impl DiskCache {
     pub fn start(directory: PathBuf, limit_gib: u32) -> CacheResult<Self> {
@@ -719,8 +714,11 @@ impl DiskCache {
             sender,
             write_budget: Arc::new(Semaphore::new(WRITE_BUDGET)),
             limit,
-            _worker: Some(worker),
+            worker: std::sync::Mutex::new(Some(worker)),
         })
+    }
+    pub(crate) fn take_worker_handle(&self) -> Option<std::thread::JoinHandle<()>> {
+        self.worker.lock().ok().and_then(|mut guard| guard.take())
     }
     async fn request(&self, action: Action) -> CacheResult<Option<Vec<u8>>> {
         let (reply, result) = oneshot::channel();
@@ -782,8 +780,9 @@ impl DiskCache {
 
     #[cfg(test)]
     pub(super) fn stop(self) {
+        let worker = self.take_worker_handle();
         drop(self.sender);
-        if let Some(worker) = self._worker {
+        if let Some(worker) = worker {
             worker.join().unwrap();
         }
     }
@@ -1452,7 +1451,7 @@ mod tests {
             sender,
             write_budget: Arc::new(Semaphore::new(WRITE_BUDGET)),
             limit: Arc::new(AtomicUsize::new(5 * GIB_BYTES)),
-            _worker: None,
+            worker: std::sync::Mutex::new(None),
         };
         for _ in 0..QUEUE_LIMIT {
             let (reply, _) = oneshot::channel();
@@ -1485,7 +1484,7 @@ mod tests {
             sender,
             write_budget: Arc::new(Semaphore::new(WRITE_BUDGET)),
             limit: Arc::new(AtomicUsize::new(GIB_BYTES)),
-            _worker: None,
+            worker: std::sync::Mutex::new(None),
         };
         let (generation, current) = watch::channel(1);
         let (active, lease) = watch::channel(true);
@@ -1494,7 +1493,6 @@ mod tests {
                 url(1),
                 &body(1),
                 WriteValidity {
-                    authority: None,
                     generation: current.clone(),
                     expected: 1,
                     active: lease.clone(),
@@ -1526,7 +1524,6 @@ mod tests {
         let (generation, current) = watch::channel(1);
         let (active, session) = watch::channel(true);
         let validity = WriteValidity {
-            authority: None,
             generation: current,
             expected: 1,
             active: session,
@@ -1541,51 +1538,6 @@ mod tests {
         drop(active);
         assert!(!validity.valid());
     }
-    #[tokio::test]
-    async fn queued_account_write_is_invalid_after_logout_even_if_image_lease_is_active() {
-        use crate::{
-            accounts::AccountCollections,
-            auth::{AccountIdentity, IdentityEvidence},
-            core::{Rating, Site},
-            storage::{Storage, mirror::MirrorQuery},
-        };
-        let folder = TestDirectory::new();
-        let manager = AccountCollections::new(Storage::start(folder.0.join("database")).unwrap());
-        let attempt = manager.begin_login(Site::Yandere, Some(101)).await.unwrap();
-        manager
-            .complete_login(
-                attempt,
-                IdentityEvidence::Authenticated(AccountIdentity {
-                    site: Site::Yandere,
-                    remote_user_id: 101,
-                }),
-            )
-            .await
-            .unwrap();
-        let (_, scope) = manager
-            .preview_page(
-                Site::Yandere,
-                MirrorQuery {
-                    rating: Rating::All,
-                    favorites_only: true,
-                    before: None,
-                    limit: 24,
-                },
-            )
-            .await
-            .unwrap();
-        let (_generation, current) = watch::channel(1);
-        let (_active, session) = watch::channel(true);
-        let validity = WriteValidity {
-            authority: Some(scope),
-            generation: current,
-            expected: 1,
-            active: session,
-        };
-        assert!(validity.valid());
-        manager.logout(Site::Yandere).await.unwrap();
-        assert!(!validity.valid());
-    }
 
     #[tokio::test]
     async fn oversized_viewer_entry_is_skipped_without_poisoning_disk_cache() {
@@ -1595,7 +1547,6 @@ mod tests {
         let (generation, current) = watch::channel(1);
         let (active, lease) = watch::channel(true);
         let validity = || WriteValidity {
-            authority: None,
             generation: current.clone(),
             expected: 1,
             active: lease.clone(),

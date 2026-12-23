@@ -7,7 +7,7 @@ const {createInterface} = require('node:readline');
 const {SessionProfiles} = require('../desktop/session-profiles.cjs');
 const {WebpageRoles} = require('../desktop/webpages.cjs');
 const {Worker,verifyIdentity} = require('../desktop/worker.cjs');
-const {API_AUTHORIZATION_URL} = require('../backend/src/site_access/browser_role.cjs');
+const {API_AUTHORIZATION_URL} = require('../desktop/browser-role.cjs');
 const apiPage = process.argv.includes('--api-page');
 const manualSession=process.argv.includes('--manual-session');
 if(manualSession&&process.argv.some(arg=>['--once','--account-login','--account-reads','--native-body','--native-headers','--reads','--typed-api','--jpeg-headers','--jpeg-stream'].includes(arg)))throw new Error('conflicting_manual_session');
@@ -74,7 +74,7 @@ app.whenReady().then(async () => {
   if (win.webContents.session !== profiles.get('konachan')) throw new Error('session_mismatch');
   if (nativeBody) {
     const {KonachanApiBody} = require('./konachan-api-body.cjs');
-    const {configureSession} = require('../backend/src/site_access/browser_role.cjs');
+    const {configureSession} = require('../desktop/browser-role.cjs');
     const {memoryPartition} = require('../desktop/session-policy.cjs');
     bodyTransport = new KonachanApiBody(win,directory);
     roles.api.close(); roles.api = bodyTransport;
@@ -159,30 +159,14 @@ app.whenReady().then(async () => {
             const pending=worker.request('connect_account_read',{input:{site:'konachan',...credential},generation:1,remember:false});credential=undefined;
             const login=(await pending).result;
             if(!login.identity||login.identity.site!=='konachan'||login.identity.applicationLogin!==true)throw {code:'identity_unverified'};
-            if(accountInspection) {
-              const {inspectKonachanVoteTrial}=require('./konachan-vote-trial.cjs');
-              stage='inspect';
-              const result=await inspectKonachanVoteTrial(async(command,args)=>(await worker.request(command,args)).result,
-                {postId:votePost,sessionGeneration:1});
-              console.log(JSON.stringify({...result,sameSession:win.webContents.session===profiles.get('konachan')}));return;
-            }
-            if(accountVote) {
-              const {runKonachanVoteTrial}=require('./konachan-vote-trial.cjs');
-              const result=await runKonachanVoteTrial(async(command,args)=>(await worker.request(command,args)).result,
-                {approved:true,postId:votePost,sessionGeneration:1,steps:voteSteps});
-              const report={...result,sameSession:win.webContents.session===profiles.get('konachan'),dataRetained:true,dataDirectory:relative(join(__dirname,'..'),directory)};
-              writeFileSync(join(directory,'vote-result.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx',mode:0o600});
-              console.log(JSON.stringify(report));return;
-            }
-            stage='favorites';
-            const mirror=(await worker.request('refresh_account_mirror',{site:'konachan',sessionGeneration:1,generation:2})).result;
+            if(accountInspection || accountVote) throw {code:'trial_scope'};
             const page=(await worker.request('list_posts',{spec:{site:'konachan',rating:'safe',page:1,limit:1},mode:'live',connection:'api',generation:1})).result;
             const id=page.posts[0]?.postId;if(!Number.isSafeInteger(id))throw {code:'contract'};
             stage='personal_score';
-            const personal=(await worker.request('probe_account_post',{query:{site:'konachan',sessionGeneration:1,postId:id},generation:3})).result;
+            const personal=(await worker.request('probe_account_post',{query:{site:'konachan',sessionGeneration:1,postId:id},generation:2})).result;
             if(!Number.isInteger(personal.observation?.score)||personal.observation.score<0||personal.observation.score>3)throw {code:'contract'};
             console.log(JSON.stringify({probe:'konachan_account_read',kind:'ready',sameSession:win.webContents.session===profiles.get('konachan'),
-              identityVerified:true,applicationLogin:true,mirrorSeen:mirror.progress?.seen??0,mirrorState:mirror.progress?.state??null,personalScoreRead:true,bodyDiskWrites:0,trace:accountTrace}));
+              identityVerified:true,applicationLogin:true,personalScoreRead:true,bodyDiskWrites:0,trace:accountTrace}));
           }catch(error){console.log(JSON.stringify({probe:accountInspection?'konachan_vote_inspection':accountVote?'konachan_account_vote':'konachan_account_read',kind:['trial_scope','trial_unknown','challenge','network','load_timeout','credentials_rejected','identity_mismatch','login_required','contract','collection_session_unverified','storage_busy'].includes(error?.code)?error.code:'probe_failed',stage,identityVerified:false,applicationLogin:false,...(accountVote?{dataRetained:true,dataDirectory:relative(join(__dirname,'..'),directory)}:{})}));}
           return;
         }

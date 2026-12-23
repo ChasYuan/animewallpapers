@@ -171,23 +171,6 @@ impl crate::providers::webpage_account::AccountWebpage for Webpages {
             {
                 return Err(AppError::contract());
             }
-            #[cfg(all(feature = "account-write", not(test)))]
-            {
-                let scope = crate::providers::account_read::controlled_vote_scope()?;
-                if scope.post_id != post_id
-                    || !scope.targets.contains(&base_vote)
-                    || !scope.targets.contains(&target_vote)
-                {
-                    return Err(AppError::new(
-                        "vote_scope_denied",
-                        "图片或评分不在本次受控范围",
-                    ));
-                }
-                crate::providers::account_read::require_controlled_transition(
-                    base_vote,
-                    target_vote,
-                )?;
-            }
             let body = self
                 .exchange(
                     identity.site,
@@ -223,43 +206,22 @@ impl crate::providers::webpage_account::AccountWebpage for Webpages {
             }
         })
     }
-    fn reconfirm_session<'a>(
-        &'a self,
-        identity: &'a crate::providers::identity::CheckReport,
-    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), AppError>> + Send + 'a>>
-    {
-        Box::pin(async move {
-            {
-                let proof = self
-                    .account_proof
-                    .lock()
-                    .map_err(|_| AppError::contract())?;
-                if !proof.as_ref().is_some_and(|bound| {
-                    bound.identity.site == identity.site
-                        && bound.identity.remote_user_id == identity.remote_user_id
-                        && bound.identity.username == identity.username
-                }) {
-                    return Err(AppError::new("credentials_rejected", "只读账号绑定已失效"));
-                }
-            }
-            // 这里只核对已认证账号的名称仍对应同一ID，不以公开资料建立登录许可。
-            let body = self
-                .read_target_for(
-                    identity.site,
-                    crate::providers::uploader::api_url(identity.site, &identity.username)?,
-                    Some("account_read"),
-                )
-                .await
-                .map_err(session_error)?;
-            let found = crate::providers::uploader::parse(&body, &identity.username)?;
-            if found.id != identity.remote_user_id || found.name != identity.username {
-                return Err(AppError::new(
-                    "credentials_rejected",
-                    "账号名称对应的身份已变化",
-                ));
-            }
-            Ok(())
-        })
+    fn verify_session_binding(
+        &self,
+        identity: &crate::providers::identity::CheckReport,
+    ) -> Result<(), AppError> {
+        let proof = self
+            .account_proof
+            .lock()
+            .map_err(|_| AppError::contract())?;
+        if !proof.as_ref().is_some_and(|bound| {
+            bound.identity.site == identity.site
+                && bound.identity.remote_user_id == identity.remote_user_id
+                && bound.identity.username == identity.username
+        }) {
+            return Err(AppError::new("credentials_rejected", "只读账号绑定已失效"));
+        }
+        Ok(())
     }
 
     fn read(
@@ -306,6 +268,13 @@ impl Drop for Reading<'_> {
 }
 
 impl Webpages {
+    pub fn clear_account_proof(&self, site: Site) {
+        if site == Site::Konachan
+            && let Ok(mut proof) = self.account_proof.lock()
+        {
+            *proof = None;
+        }
+    }
     pub async fn login_session(
         &self,
         input: crate::providers::identity::CheckInput,
@@ -678,7 +647,11 @@ impl Webpages {
         let (sender, receiver) = oneshot::channel();
         {
             let mut pending = self.pending.lock().map_err(|_| AppError::contract())?;
-            if pending.len() >= 2 {
+            let site_pending = pending
+                .values()
+                .filter(|entry| entry.request.site == site)
+                .count();
+            if pending.len() >= 4 || site_pending >= 2 {
                 return Err(AppError::new("busy", "网页读取正在取消，请稍后重试"));
             }
             pending.insert(

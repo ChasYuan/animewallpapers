@@ -1,4 +1,4 @@
-const {ORIGINS} = require('../backend/src/site_access/browser_role.cjs');
+const {ORIGINS} = require('./browser-role.cjs');
 const {validApiRequest, validApiVoteRequest, bodyLimit, KINDS} = require('./session-api.cjs');
 const WORLD = 1002; // 与旧DOM兼容脚本1001及官网主世界隔离；无preload／IPC。
 
@@ -61,16 +61,27 @@ async function apiWorld({request, operation, expiresAt, accountCredential, estab
   if (!Object.getOwnPropertyDescriptor(globalThis,key))
     Object.defineProperty(globalThis,key,{value:new Map(),configurable:false,writable:false});
   const state = globalThis[key];
+  const alreadyCompleted = rid => rid <= (state.completedRid ?? 0) || !!state.completedAhead?.has(rid);
+  const markCompleted = rid => {
+    state.completedAhead ??= new Set();
+    if (rid === (state.completedRid ?? 0) + 1) {
+      state.completedRid = rid;
+      while (state.completedAhead.delete(state.completedRid + 1)) state.completedRid++;
+    } else if (rid > (state.completedRid ?? 0)) {
+      if (state.completedAhead.size >= 8) state.completedAhead.delete(state.completedAhead.values().next().value);
+      state.completedAhead.add(rid);
+    }
+  };
   for (const [id,value] of state) if (!value.controller && value.expiresAt < Date.now()) state.delete(id);
   if (operation === 'cancel') {
     const previous = state.get(request.rid);
     if (previous) previous.controller?.abort('cancelled');
-    else if (request.rid > (state.completedRid ?? 0) && state.size < 8 && expiresAt > Date.now())
+    else if (!alreadyCompleted(request.rid) && state.size < 8 && expiresAt > Date.now())
       state.set(request.rid,{expiresAt,cancelled:true});
     return fail('cancelled');
   }
   if (state.get(request.rid)?.cancelled) { state.delete(request.rid); return fail('cancelled'); }
-  if (request.rid <= (state.completedRid ?? 0)) return fail('cancelled');
+  if (alreadyCompleted(request.rid)) return fail('cancelled');
   if (expiresAt <= Date.now()) return fail('timeout');
   if (expiresAt - Date.now() > 20_000 || state.has(request.rid) || state.size >= 8
     || [...state.values()].filter(value=>value.controller).length >= 2) return fail('busy');
@@ -80,7 +91,7 @@ async function apiWorld({request, operation, expiresAt, accountCredential, estab
   const controller = new AbortController(), {signal} = controller;
   state.set(request.rid,{controller,expiresAt});
   const timer = setTimeout(()=>controller.abort('timeout'),expiresAt-Date.now());
-  let reader, response, cleanup;
+  let reader, response, cleanup, bytes;
   const cancelled = () => fail(signal.reason === 'timeout' ? 'timeout' : 'cancelled');
   const cancelReader = () => cleanup ??= Promise.resolve().then(()=>reader?.cancel()).catch(()=>{});
   const abortReader = () => { void cancelReader(); };
@@ -105,7 +116,7 @@ async function apiWorld({request, operation, expiresAt, accountCredential, estab
     reader = response.body.getReader();
     signal.addEventListener('abort',abortReader,{once:true});
     if (signal.aborted) abortReader();
-    const bytes = new Uint8Array(maxBytes); let size = 0;
+    bytes = new Uint8Array(maxBytes); let size = 0;
     for (;;) {
       const {done,value} = await reader.read();
       if (signal.aborted) return cancelled();
@@ -166,9 +177,10 @@ async function apiWorld({request, operation, expiresAt, accountCredential, estab
   } catch { return signal.aborted ? cancelled() : fail(response ? 'contract' : 'network'); }
   finally {
     clearTimeout(timer); signal.removeEventListener('abort',abortReader);
+    if (accountNegative && bytes) bytes.fill(0);
     if (reader) { await cancelReader(); try { reader.releaseLock(); } catch {} }
     else { try { await response?.body?.cancel(); } catch {} }
-    state.completedRid=Math.max(state.completedRid ?? 0,request.rid);state.delete(request.rid);
+    markCompleted(request.rid); state.delete(request.rid);
   }
 }
 

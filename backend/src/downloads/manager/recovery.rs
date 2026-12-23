@@ -26,9 +26,10 @@ impl Downloads {
         }
         self.recovery.lock().expect("下载恢复状态锁").running = true;
         let manager = self.clone();
-        crate::runtime::spawn(async move {
+        let handle = crate::runtime::spawn(async move {
             manager.run_recovery(Duration::from_millis(250)).await;
         });
+        *self.recovery_task.lock().expect("下载恢复任务锁") = Some(handle);
     }
     async fn run_recovery(&self, delay: Duration) {
         let result = self.recover_pages(delay).await;
@@ -74,6 +75,8 @@ impl Downloads {
         }
         if !delay.is_zero() {
             let shutdown = self.shutdown_notify.notified();
+            tokio::pin!(shutdown);
+            shutdown.as_mut().enable();
             if self.stopping.load(Ordering::Acquire) {
                 return Err(AppError::cancelled());
             }
@@ -88,6 +91,8 @@ impl Downloads {
         }
         let permit = {
             let shutdown = self.shutdown_notify.notified();
+            tokio::pin!(shutdown);
+            shutdown.as_mut().enable();
             if self.stopping.load(Ordering::Acquire) {
                 return Err(AppError::cancelled());
             }

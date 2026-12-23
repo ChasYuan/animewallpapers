@@ -1,21 +1,21 @@
 # 使用指南
 
-更新：2026-11-27。当前正式版为 **1.0.13**（Linux x86_64 AppImage，主要环境为 CachyOS／KDE）。版本身份与验证边界见[当前状态](../STATUS.md)，更新内容见[发行说明](releases/appimage-1.0.13.md)。
+更新：2026-12-23。当前正式版为 **1.0.16**（Linux x86_64 AppImage，主要环境为 CachyOS／KDE）。版本身份与验证边界见[当前状态](../STATUS.md)，更新内容见[发行说明](releases/appimage-1.0.16.md)。
 
-## 1.0.13 正式 AppImage
+## 1.0.16 正式 AppImage
 
-从 [v1.0.13 发布页](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.13) 下载 AppImage 与 `SHA256SUMS`（本机仓库副本位于 `releases/1.0.13/`），在同一目录校验并启动：
+从 [v1.0.16 发布页](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.16) 下载 AppImage 与 `SHA256SUMS`（本机仓库副本位于 `releases/1.0.16/`），在同一目录校验并启动：
 
 ```bash
 sha256sum --ignore-missing -c SHA256SUMS
-chmod +x animewallpapers-1.0.13-x86_64.AppImage
-./animewallpapers-1.0.13-x86_64.AppImage
+chmod +x animewallpapers-1.0.16-x86_64.AppImage
+./animewallpapers-1.0.16-x86_64.AppImage
 ```
 
 - **无 FUSE 环境**：在启动命令末尾加 `--appimage-extract-and-run`。
-- **只读模式（禁用 Konachan 评分提交）**：`ANIMEWALLPAPER_K_API_WRITE=0 ./animewallpapers-1.0.13-x86_64.AppImage`。
+- **只读模式（禁用 Konachan 评分提交）**：`ANIMEWALLPAPER_K_API_WRITE=0 ./animewallpapers-1.0.16-x86_64.AppImage`。
 - **回退系统标题栏**：临时设置 `ANIMEWALLPAPER_SYSTEM_TITLEBAR=1`（仅影响本次启动，不改设置或数据）。
-- **数据目录与回退**：随包版使用 `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，数据库为 SQLite schema 22（与 1.0.6–1.0.12 兼容）。升级前请正常退出并备份完整数据目录与外部下载；如需回退，正常退出 1.0.13 后运行保留的 `releases/1.0.12/animewallpapers-1.0.12-x86_64.AppImage`。备份与跨版本细节见[升级与恢复](UPGRADE_RECOVERY.md)。
+- **数据目录与回退**：随包版使用 `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，数据库沿用 SQLite **schema 23**（与 1.0.15 完全兼容，可直接正常退出回退至 `releases/1.0.15/`；自 1.0.6–1.0.14 schema 22 自动平滑升级，如需回退至 1.0.14 及更早版本请使用升级前快照或完整目录备份）。备份与跨版本细节见[升级与恢复](UPGRADE_RECOVERY.md)。
 
 ## 本机源码启动（开发与试用）
 
@@ -41,7 +41,7 @@ PATH="$PWD/.tools/pinned-node-bin:$PATH" npm run build:desktop
 - **看图与快捷键**：
   - 详情：`←`/`→` 或 `A`/`D` 连续切图（到页边界自动翻页），`F` 切换本地收藏，`S` 或 `↓` 提交源站 3 星评分，滚轮／双击或 `+`/`-` 缩放（切换清晰度保持当前缩放），放大后拖动或 `Shift+方向键` 平移，`0` 适应窗口，`Esc` 返回。
   - 主列表：方向键／`Home`/`End`/`PageUp`/`PageDown` 移动焦点，`Enter`/空格打开详情，`Alt+←`/`→` 前进后退，`/` 或 `Ctrl+K` 聚焦搜索框。
-- **双站账号与验证**：右上角账号入口支持在面板内直接切换两站登录，已登录时带状态指示，勾选「记住登录」将凭据交系统钱包（需 Secret Service 与 `/usr/bin/secret-tool`），不可用时仅本次有效。Konachan 遇访问验证会自动弹出官网窗口，通过后自动核验并刷新；网络或钱包恢复后可在账号面板的「登录遇到问题？」手动恢复已保存登录。
+- **双站账号与验证**：右上角账号入口支持在面板内直接切换两站登录，已登录时带状态指示，勾选「记住登录」将凭据交系统钱包（需 Secret Service 与 `/usr/bin/secret-tool`），不可用时仅本次有效。Konachan 通过真系统密钥环（`v11`）加密门控时启用受控持久 Session 并在重启后静默预热，有效期内免重复弹窗；仅遇访问验证时自动弹出官网窗口，通过后自动核验并刷新；网络或钱包恢复后可在账号面板的「登录遇到问题？」手动恢复已保存登录。
 - **下载与备份**：详情右侧直接按版本下载，不覆盖同名文件；右上角下载面板管理目录、进度、取消与核验重试。设置中的「数据库快照」用于创建／核验快照与独立恢复副本。
 
 ## 历史版本追溯

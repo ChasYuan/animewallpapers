@@ -272,7 +272,7 @@ impl SearchSpec {
                     && self.direction == Direction::Desc => {}
             Discovery::Random {}
                 if self.page == 1
-                    && self.sort == Sort::Latest
+                    && matches!(self.sort, Sort::Latest | Sort::Random)
                     && self.direction == Direction::Desc => {}
             Discovery::Recent { hours: 24 } | Discovery::Calendar { .. }
                 if self.page == 1

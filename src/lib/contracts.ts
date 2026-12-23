@@ -90,11 +90,10 @@ export interface ReopenedPost { post: Post; connection: ConnectionPath; fallback
 export interface AppError { code: string; message: string; apiError?: string }
 export interface ImportReview { digest: string; total: number; existing: number; added: number; }
 export interface AccountVoteReview { sessionGeneration: number; reviewId: number; postId: number; baseVote: 0 | 1 | 2 | 3; targetVote: 0 | 1 | 2 | 3; username: string }
-export interface AccountVoteScope { postId: number; targets: (0 | 1 | 2 | 3)[] }
 export interface AccountVoteAvailability {
   sessionGeneration: number;
   postId: number;
-  availability: 'ready' | 'readbackRequired' | 'contractPending' | 'controlledOnly' | 'outsideControlledScope' | 'anchorProtected' | 'scopeUnavailable';
+  availability: 'ready' | 'readbackRequired' | 'contractPending';
 }
 export interface AccountVoteReceipt { sessionGeneration: number; operationId: LocalInteger; postId: number; outcome: 'confirmed' | 'conflict' | 'unknown' | 'retryRequired' }
 export interface AccountReadStatus {
@@ -107,10 +106,6 @@ export interface AccountReadStatus {
 export interface AccountVerification {
   sessionGeneration: number; postId: number;
   observation: { outcome: 'highestScoreConfirmed' | 'lowerScoreObserved' | 'noVoteEvidence' | 'postUnavailable' | 'unvotedConfirmed'; score: number | null };
-}
-export interface AccountUnvoted {
-  sessionGeneration: number; postId: number;
-  report: { queryKind: 'unvotedPost'; targetMatched: true; scoredControlExcluded: true; targetRechecked: true; sessionReconfirmed: true };
 }
 export type SyncState = 'pending' | 'submitting' | 'unknown' | 'confirmed' | 'failed' | 'conflict' | 'paused';
 export interface SyncOperation { operationId: LocalInteger; postId: number; targetVote: number; baseVote: number | null; revision: LocalInteger; state: SyncState }

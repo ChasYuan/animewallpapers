@@ -107,6 +107,8 @@
   let prependFailed = false;
   let loading = $state(false);
   let pendingList = $state(0);
+  let pendingListAppend = false;
+  let pendingListPrepend = false;
   let listStopped = $state(false);
   let error = $state('');
   let settingsReady = $state(false);
@@ -159,9 +161,10 @@
   async function openBookmarks() {
     if (bookmarksOpen || loading || navigationBusy || clearingPreviews || !settingsReady) return;
     navigationBusy = true; navigationError = '';
+    const current = ++generation;
     try {
       const outgoing = await checkpoint();
-      if (disposed) return;
+      if (disposed || current !== generation) return;
       if (outgoing) backStack = [...backStack, outgoing].slice(-10);
       forwardStack = [];
       filterPanel?.hidePopover(); libraryPanel?.hidePopover();
@@ -198,7 +201,8 @@
         if (bookmarkPanel?.parentElement) bookmarkPanel.parentElement.scrollTop = target.scrollTop;
         return;
       }
-      const restored = target.id ? await invoke<Post[]>('restore_navigation', {id: target.id, generation: current}) : [];
+      const keepSnapshot = target.id !== undefined && discoveryCache.keepIds([]).includes(target.id);
+      const restored = target.id ? await invoke<Post[]>('restore_navigation', {id: target.id, generation: current, ...(keepSnapshot ? { preserve: true } : {})}) : [];
       if (disposed || current !== generation) return;
       const windows = restorePageWindows(target.windows, restored, target.spec.site);
       if (direction === 'back') { backStack = backStack.slice(0, -1); if (outgoing) forwardStack = [...forwardStack, outgoing].slice(-10); }
@@ -402,7 +406,7 @@
         popularPeriod = period;
       }
       catch { searchError = text.popularDateInvalid; return; }
-    } else discovery = { kind: next };
+    } else discovery = { kind: 'latest' };
     queryLimit = 24;
     query = { tags: [], excludedTags: [] }; searchDraft = null; searchError = '';
     restoreScoreRange(null); restoreDimensions({}); restoreAspect(null); restoreDates(null);
@@ -523,8 +527,10 @@
     const viewer = viewerRevision;
     const navigationRequest = ++generation;
     if (!append && (bookmarksOpen || loadedView) && isDesktop()) {
-      try { const previous = await checkpoint(); if (navigationRequest !== generation) return; if (previous) { backStack = [...backStack, previous].slice(-10); forwardStack = []; } }
-      catch { if (navigationRequest !== generation) return; navigationError = '未能保存上一浏览状态'; }
+      navigationBusy = true;
+      try { const previous = await checkpoint(); if (disposed || navigationRequest !== generation) return; if (previous) { backStack = [...backStack, previous].slice(-10); forwardStack = []; } }
+      catch { if (disposed || navigationRequest !== generation) return; navigationError = text.navigationCheckpointFailed; }
+      finally { navigationBusy = false; }
     }
     bookmarksOpen = false;
     if (!keepViewer) selectedIndex = null;
@@ -543,13 +549,13 @@
     fallbackReason = null;
     error = ''; listStopped = false;
     if (!isDesktop()) { error = text.browserNotice; return; }
-    loading = true; pendingList = current;
+    loading = true; pendingList = current; pendingListAppend = append; pendingListPrepend = prepend;
     if (focusOrigin !== undefined) void revealListPending(focusOrigin, () => !disposed && current === generation && loading);
     try {
       const spec: SearchSpec = { ...currentSearch(), page };
       const cacheEpoch = append ? loadedView?.cacheEpoch : discoveryCache.epoch(spec.site);
       const result = await invoke<Page>('list_posts', {
-        spec, mode, generation: resourceGeneration, connection: selectedConnection,
+        spec, mode, generation: resourceGeneration, requestGeneration: current, connection: selectedConnection,
         retainTokens: append ? posts.map(post => post.previewToken) : null,
       });
       if (current === generation) {
@@ -718,8 +724,13 @@
   }
   async function stopList() {
     if (!pendingList) return;
-    const requested = resourceGeneration, current = ++generation, origin = document.activeElement;
-    pendingList = 0; loading = false; listStopped = true; error = '';
+    const requested = pendingList, wasAppend = pendingListAppend, wasPrepend = pendingListPrepend;
+    const current = ++generation, origin = document.activeElement;
+    pendingList = 0; pendingListAppend = false; pendingListPrepend = false; loading = false; listStopped = true; error = '';
+    if (wasAppend) {
+      page = pageWindow.at(-1)?.page ?? 1;
+      appendFailed = true; prependFailed = wasPrepend;
+    }
     try { await invoke('cancel_list_request', { generation: requested }); }
     catch { if (!disposed && current === generation) error = text.stopListFailed; }
     finally { await revealListResult(origin, () => !disposed && current === generation && !loading); }
@@ -870,25 +881,30 @@
       void readCacheStatus();
     }
   }
+  let displayDirty = false;
   function selectDisplay<K extends 'theme' | 'density'>(key: K, value: DisplayPreferences[K]) {
-    if (savingDisplay || display[key] === value) return;
+    if (display[key] === value) return;
     display[key] = value;
     void displayChanged();
   }
-  function guardDisplayToggle(event: MouseEvent) {
-    if (savingDisplay) event.preventDefault();
-  }
+  function guardDisplayToggle(_event: MouseEvent) {}
   async function displayChanged() {
-    if (!isDesktop() || savingDisplay || !settingsReady) return;
-    const requested = { ...display };
+    if (!isDesktop() || !settingsReady) return;
+    if (savingDisplay) { displayDirty = true; return; }
     savingDisplay = true;
-    displayError = ''; displayNotice = '';
-    const result = await confirmPreference(requested, () => invoke('save_display', { display: requested }),
-      () => invoke('get_settings'), savedDisplay, sameDisplay);
-    if (!disposed) {
-      displayError = result === 'different' ? text.displaySaveDifferent : result === 'unknown' ? text.displaySaveFailed : '';
-      displayNotice = result === 'readBack' ? text.settingsReadBack : '';
-      savingDisplay = false;
+    try {
+      do {
+        displayDirty = false;
+        const requested = { ...display };
+        displayError = ''; displayNotice = '';
+        const result = await confirmPreference(requested, () => invoke('save_display', { display: requested }),
+          () => invoke('get_settings'), savedDisplay, sameDisplay);
+        if (disposed) return;
+        displayError = result === 'different' ? text.displaySaveDifferent : result === 'unknown' ? text.displaySaveFailed : '';
+        displayNotice = result === 'readBack' ? text.settingsReadBack : '';
+      } while (displayDirty && !disposed);
+    } finally {
+      if (!disposed) savingDisplay = false;
     }
   }
   function search(event?: SubmitEvent) {
@@ -896,20 +912,20 @@
     if (navigationBusy || clearingPreviews || !settingsReady) return;
     const filterSubmission = event?.currentTarget instanceof HTMLFormElement && event.currentTarget.classList.contains('score-filter');
     try {
-      const syntax = parseSearchSyntax(searchInput, siteCapability(site).query.maxTags);
-      const nextQuery = { tags: syntax.tags, excludedTags: syntax.excludedTags };
-      const nextRange = filterSubmission ? parseScoreRange(scoreMin, scoreMax) : syntax.aggregateScore ?? null;
-      const nextWidth = filterSubmission ? parseDimensionRange(widthMin, widthMax) : syntax.width ?? null, nextHeight = filterSubmission ? parseDimensionRange(heightMin, heightMax) : syntax.height ?? null;
-      const nextDates = filterSubmission ? parseDateRange(dateMin, dateMax) : syntax.dateRange ?? null;
-      const nextAspect = filterSubmission ? parseAspectRange(aspectMin, aspectMax) : syntax.aspectRatio ?? null;
+      const syntax = filterSubmission ? null : parseSearchSyntax(searchInput, siteCapability(site).query.maxTags);
+      const nextQuery = syntax ? { tags: syntax.tags, excludedTags: syntax.excludedTags } : { tags: [...query.tags], excludedTags: [...query.excludedTags] };
+      const nextRange = filterSubmission ? parseScoreRange(scoreMin, scoreMax) : syntax?.aggregateScore ?? null;
+      const nextWidth = filterSubmission ? parseDimensionRange(widthMin, widthMax) : syntax?.width ?? null, nextHeight = filterSubmission ? parseDimensionRange(heightMin, heightMax) : syntax?.height ?? null;
+      const nextDates = filterSubmission ? parseDateRange(dateMin, dateMax) : syntax?.dateRange ?? null;
+      const nextAspect = filterSubmission ? parseAspectRange(aspectMin, aspectMax) : syntax?.aspectRatio ?? null;
       if (filterSubmission && popular) { restoreDiscovery(); queryLimit = 24; sort = 'latest'; direction = 'desc'; }
-      if (!filterSubmission) {
+      if (syntax) {
         restoreDiscovery(syntax.discovery);
         sort = syntax.sort ?? 'latest'; direction = syntax.direction ?? 'desc'; queryLimit = syntax.limit ?? 24;
         if (syntax.discovery) mode = 'live';
         uploader = syntax.uploader ?? null; uploaderProfile = null; void readUploader();
+        if (syntax.rating && syntax.rating !== rating) { rating = syntax.rating; void saveRating(); }
       }
-      if (syntax.rating && syntax.rating !== rating) { rating = syntax.rating; void saveRating(); }
       query = nextQuery; restoreDates(nextDates); restoreAspect(nextAspect); restoreScoreRange(nextRange); restoreDimensions({ width: nextWidth, height: nextHeight });
     }
     catch (cause) {
@@ -923,7 +939,7 @@
   }
   function siteChanged() {
     if (bookmarksOpen) bookmarkSite = site;
-    uploader = null; uploaderProfile = null;
+    uploader = null; uploaderProfile = null; loginNotice = ''; periodOffset = 0;
     if ((connection === 'api' && !siteCapability(site).api)
       || (connection === 'webpage' && !siteCapability(site).webpage)) connection = 'auto';
     if (site === 'konachan') mode = 'live';
@@ -1054,7 +1070,9 @@
     const origin = document.activeElement;
     if (!siteCapability(original.site).browsing) return;
     const spec = restoredSearch(original, rating);
-    site = spec.site; uploader = spec.uploader ?? null; void readUploader();
+    if (spec.site !== site) loginNotice = '';
+    site = spec.site; uploader = spec.uploader ?? null; periodOffset = 0; void readUploader();
+    if (spec.site === 'konachan' || (spec.discovery && spec.discovery.kind !== 'latest')) mode = 'live';
     queryLimit = spec.limit;
     direction = spec.direction ?? 'desc';
     sort = spec.sort ?? 'latest';
@@ -1182,7 +1200,7 @@
   {#if bookmarksOpen}
   <section bind:this={bookmarkPanel} class="saved-tags-page" class:managing={bookmarkManaging} aria-label={text.savedSearches} tabindex="-1" data-status="saved-tags-page">
     <div class="panel-heading"><h2>{text.savedSearches}</h2>
-    <button data-action="manage-saved" aria-pressed={bookmarkManaging} disabled={!isDesktop() || savedSearchesBusy} onclick={() => { bookmarkManaging = !bookmarkManaging; editingBookmark = null; selectedBookmarks = []; }}>{bookmarkManaging ? text.finishBookmarkManagement : text.manageSavedSearches}</button>
+    <button data-action="manage-saved" aria-pressed={bookmarkManaging} disabled={!isDesktop() || savedSearchesBusy} onclick={() => { bookmarkManaging = !bookmarkManaging; editingBookmark = null; selectedBookmarks = []; if (!bookmarkManaging) savedDrafts = Object.fromEntries(savedSearches.map(item => [item.id, item.name])); }}>{bookmarkManaging ? text.finishBookmarkManagement : text.manageSavedSearches}</button>
     <button data-action="reload-saved" disabled={savedSearchesBusy} onclick={readSavedSearches}>{text.refresh}</button></div>
     <p class="notice">{text.savedTagsHint}</p>
     {#if !visibleBookmarks.length && savedSearchesConfirmed && !savedSearchesBusy}<p class="panel-empty" data-status="saved-tags-empty"><Icon name="bookmark" />{text.savedTagsEmpty}</p>{/if}
@@ -1422,7 +1440,7 @@
   {/if}
 
 </dialog>
-{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} {pageWindow} connection={activeConnection} {fallbackReason} initialIndex={selectedIndex} canSearch={siteCapability(site).query.maxTags > 0} onsearch={(tag) => { selectedIndex = null; ++viewerRevision; viewerOrigin = null; applyImageTag(site, tag); }} onuploader={(targetSite, name) => { selectedIndex = null; ++viewerRevision; viewerOrigin = null; openUploader(targetSite, name); }} onindexchange={syncViewerIndex} onprefetchpage={prefetchViewerPages} onboundary={viewerBoundary} ondownloadqueued={() => { activeDownloads = true; }} hasNextPage={forwardAvailable && (pageWindow.at(-1)?.page ?? page) < MAX_PAGE} hasPreviousPage={(pageWindow[0]?.page ?? 1) > 1} onclose={finishGridViewer} />{/if}
+{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} {pageWindow} connection={activeConnection} initialIndex={selectedIndex} canSearch={siteCapability(site).query.maxTags > 0} onsearch={(tag) => { selectedIndex = null; ++viewerRevision; viewerOrigin = null; applyImageTag(site, tag); }} onuploader={(targetSite, name) => { selectedIndex = null; ++viewerRevision; viewerOrigin = null; openUploader(targetSite, name); }} onindexchange={syncViewerIndex} onprefetchpage={prefetchViewerPages} onboundary={viewerBoundary} ondownloadqueued={() => { activeDownloads = true; }} hasNextPage={forwardAvailable && (pageWindow.at(-1)?.page ?? page) < MAX_PAGE} hasPreviousPage={(pageWindow[0]?.page ?? 1) > 1} onclose={finishGridViewer} />{/if}
 {#if accountReadOpen}<AccountLogin initialSite={accountLoginSite ?? site} onclose={(visitedKonachan) => { const closedSite = accountLoginSite ?? site; accountLoginSite = null; accountReadOpen = false; void syncAccountBadge('yandere'); if (visitedKonachan || closedSite === 'konachan' || site === 'konachan' || konachanAccountChecked) void syncAccountBadge('konachan'); if (site === 'konachan' && error && !bookmarksOpen) void load(true); void accountSession.notice(closedSite).then(value => { if (!disposed && site === closedSite) loginNotice = value; }).catch(() => {}); }} />{/if}
 {#if downloadsOpen}<Downloads {mode} {connection} onactivitychange={active => { activeDownloads = active; }} onclose={() => { downloadsOpen = false; }} />{/if}
 {#if snapshotsOpen}<DatabaseSnapshots onclose={()=>{snapshotsOpen=false;}} />{/if}

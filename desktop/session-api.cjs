@@ -1,4 +1,4 @@
-const { ORIGINS } = require('../backend/src/site_access/browser_role.cjs');
+const { ORIGINS } = require('./browser-role.cjs');
 const {validJpegRequest}=require('./frame-jpeg.cjs');
 
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -161,14 +161,14 @@ class SessionApi {
     this.stopped = true;
     for (const active of this.requests.values()) active.controller.abort('cancelled');
   }
-  async read(request, accountCredential) {
+  async read(request, accountCredential, { bypassPause = false } = {}) {
     const voteWrite=validApiVoteRequest(request);
     if (!(validApiRequest(request)||voteWrite&&this.allowVotes) || this.requests.has(request.rid) || this.stopped) return failure('protocol');
     const {site, rid} = request;
     if(accountCredential&&(!this.accountAllowed(site)||request.url!=='https://konachan.com/user/check.json'))return failure('protocol');
     const maxBytes = bodyLimit(request);
     if (this.blocked(site)) return failure('busy');
-    if (this.paused.has(site)) {
+    if (this.paused.has(site) && !bypassPause) {
       if (accountCredential && this.paused.get(site) === 'login') {
         this.paused.delete(site);
       } else {
@@ -194,19 +194,21 @@ class SessionApi {
         return failure('login');
       if (accountRead(request) && !this.accountBinding) return failure('login');
       const work = async () => {
-        entry.warming = true;
-        const preparing = this.prepareSite?.(site, { signal });
-        if (preparing) {
-          const prepared = await preparing;
-          entry.warming = false;
-          if (signal.aborted) return aborted();
-          if (this.stopped || this.blocked(site) || this.paused.has(site)) return failure('cancelled');
-          if (prepared?.kind && prepared.kind !== 'ready') {
-            this.pauseSite(site, rid, prepared.kind);
-            return failure(prepared.kind);
+        if (!bypassPause) {
+          entry.warming = true;
+          const preparing = this.prepareSite?.(site, { signal });
+          if (preparing) {
+            const prepared = await preparing;
+            entry.warming = false;
+            if (signal.aborted) return aborted();
+            if (this.stopped || this.blocked(site) || this.paused.has(site)) return failure('cancelled');
+            if (prepared?.kind && prepared.kind !== 'ready') {
+              this.pauseSite(site, rid, prepared.kind);
+              return failure(prepared.kind);
+            }
+          } else {
+            entry.warming = false;
           }
-        } else {
-          entry.warming = false;
         }
         let isolated;
         try { isolated = this.sessionForSite(site); } catch { return failure('protocol'); }
@@ -214,9 +216,9 @@ class SessionApi {
           ||this.accountIdentity?.id!==request.vote.accountId||this.accountIdentity?.generation!==request.generation))return failure('login');
         if(accountRead(request)&&this.accountBinding!==isolated)return failure('login');
         const current = () => !signal.aborted && !this.stopped && !this.blocked(site)
-          && !this.paused.has(site) && this.sameSession(site, isolated);
+          && (bypassPause || !this.paused.has(site)) && this.sameSession(site, isolated);
         const pause = kind => {
-          if(current())this.pauseSite(site,rid,kind);
+          if(current() && !bypassPause)this.pauseSite(site,rid,kind);
         };
         if ((voteWrite || new URL(request.url).pathname === '/user/check.json') && !this.transport) return failure('protocol');
         if (this.transport && site === 'konachan') {

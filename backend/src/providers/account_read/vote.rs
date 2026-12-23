@@ -1,5 +1,4 @@
 //! 单图0至3评分：复用详情权威观测，以短时单次许可接既有持久同步协调器。
-//! 普通版本绑定当前图片；account-write构建另外限定专用启动器范围。
 use super::*;
 use crate::accounts::sync::{SyncOutcome, SyncReadRequest, SyncWriteRequest};
 use std::time::{Duration, SystemTime};
@@ -15,87 +14,14 @@ pub(super) struct ObservedVote {
     pub issued: Instant,
 }
 
-pub(crate) fn require_controlled_transition(base: i32, target: i32) -> Result<(), AppError> {
-    require_transition(base, target, partial_score_trial())
-}
-
-fn partial_score_trial() -> bool {
-    cfg!(feature = "account-write")
-        && std::env::var("ANIMEWALLPAPER_K_API_VOTE_STEPS").as_deref() == Ok("1-2")
-        && std::env::var("ANIMEWALLPAPER_K_API_WRITE_TRIAL").as_deref() == Ok("1")
-}
-
-fn require_transition(base: i32, target: i32, partial_scores: bool) -> Result<(), AppError> {
-    if (0..=3).contains(&base)
-        && (0..=3).contains(&target)
-        && base != target
-        && (!cfg!(feature = "account-write")
-            || if partial_scores {
-                matches!((base, target), (0, 1) | (1, 2) | (2, 0))
-            } else {
-                matches!((base, target), (0, 3) | (3, 0))
-            })
-    {
+fn require_transition(base: i32, target: i32) -> Result<(), AppError> {
+    if (0..=3).contains(&base) && (0..=3).contains(&target) && base != target {
         Ok(())
     } else {
         Err(AppError::new(
             "vote_base_scope_denied",
             "评分必须为0至3且目标不同于当前评分",
         ))
-    }
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct VoteWriteScope {
-    pub post_id: u64,
-    pub targets: Vec<i32>,
-}
-
-#[cfg(any(test, feature = "account-write"))]
-fn parse_scope(value: Option<&str>) -> Result<VoteWriteScope, AppError> {
-    let post_id = value
-        .and_then(|value| value.parse::<u64>().ok())
-        .filter(|id| (1..=9_007_199_254_740_991).contains(id))
-        .ok_or_else(|| AppError::new("vote_scope_denied", "受控图片范围无效，未准备发送"))?;
-    Ok(VoteWriteScope {
-        post_id,
-        targets: vec![0, 3],
-    })
-}
-
-#[cfg(feature = "account-write")]
-pub fn controlled_vote_scope() -> Result<VoteWriteScope, AppError> {
-    let mut scope = parse_scope(
-        std::env::var("ANIMEWALLPAPER_ACCOUNT_WRITE_POST_ID")
-            .ok()
-            .as_deref(),
-    )?;
-    if partial_score_trial() {
-        scope.targets = vec![0, 1, 2];
-    }
-    Ok(scope)
-}
-
-/// 这里只返回图片范围，不产生账号审阅或发送许可。
-pub fn vote_scope(post_id: Option<u64>) -> Result<VoteWriteScope, AppError> {
-    #[cfg(feature = "account-write")]
-    {
-        let scope = controlled_vote_scope()?;
-        if post_id.is_some_and(|id| id != scope.post_id) {
-            return Err(AppError::new("vote_scope_denied", "图片不在受控范围内"));
-        }
-        Ok(scope)
-    }
-    #[cfg(not(feature = "account-write"))]
-    {
-        let post_id = post_id
-            .filter(|id| (1..=9_007_199_254_740_991).contains(id))
-            .ok_or_else(|| AppError::new("invalid_input", "请从当前图片打开评分操作"))?;
-        Ok(VoteWriteScope {
-            post_id,
-            targets: vec![0, 1, 2, 3],
-        })
     }
 }
 
@@ -168,16 +94,6 @@ fn expired() -> AppError {
 }
 fn validate_query(query: &VoteReviewQuery) -> Result<(), AppError> {
     supported(query.site)?;
-    #[cfg(all(feature = "account-write", not(test)))]
-    {
-        let scope = controlled_vote_scope()?;
-        if scope.post_id != query.post_id || !scope.targets.contains(&query.target_vote) {
-            return Err(AppError::new(
-                "vote_scope_denied",
-                "当前受控验证只允许启动器指定图片的评分0／3，未准备发送",
-            ));
-        }
-    }
     if !(1..=9_007_199_254_740_991).contains(&query.post_id)
         || !(0..=3).contains(&query.target_vote)
     {
@@ -247,7 +163,7 @@ impl AccountReader {
                         .lock()
                         .map_err(|_| AppError::contract())?
                         .ok_or_else(AppError::contract)?;
-                    crate::providers::webpage_account::reconfirm(source, &session.identity).await?;
+                    crate::providers::webpage_account::verify_binding(source, &session.identity)?;
                     source
                         .submit_session_vote(
                             &session.identity,
@@ -257,7 +173,7 @@ impl AccountReader {
                             request.target_vote,
                         )
                         .await?;
-                    crate::providers::webpage_account::reconfirm(source, &session.identity).await
+                    crate::providers::webpage_account::verify_binding(source, &session.identity)
                 }
             },
         )
@@ -312,7 +228,6 @@ impl AccountReader {
                 &checks.client,
                 &session.identity,
                 session.legacy_transport()?,
-                session.anchor,
                 post_id,
             ),
         )
@@ -333,17 +248,10 @@ impl AccountReader {
         let observed = {
             let mut state = self.state[query.site.index()].lock().await;
             self.recover_abandoned(&mut state).await?;
-            let session = current(&state, query.session_generation)?;
+            let _session = current(&state, query.session_generation)?;
             validate_revision(&state, generation)?;
             if state.pending {
                 return Err(AppError::new("busy", "上次账号操作仍在退出"));
-            }
-            // 不能改变用来确认当前会话的既有评分3锚点。
-            if session.anchor == query.post_id {
-                return Err(AppError::new(
-                    "vote_anchor_protected",
-                    "此图片用于确认当前读取会话，请选择另一张图片",
-                ));
             }
             state.vote_review = None;
             if self
@@ -398,7 +306,7 @@ impl AccountReader {
                 "当前个人评分已与目标一致，无需发送",
             ));
         }
-        require_controlled_transition(base, query.target_vote)?;
+        require_transition(base, query.target_vote)?;
         let mut state = self.state[query.site.index()].lock().await;
         let session = current(&state, query.session_generation)?;
         if state.revision != generation || state.pending {
@@ -465,7 +373,6 @@ impl AccountReader {
                         &checks.client,
                         &session.identity,
                         session.legacy_transport()?,
-                        session.anchor,
                         request.post_id,
                     )
                     .await?;
@@ -529,17 +436,15 @@ impl AccountReader {
                 || review.account != account(&session)
                 || review.session_generation != query.session_generation
                 || review.post_id != query.confirmed_post_id
-                || review.post_id == session.anchor
             {
                 return Err(expired());
             }
-            require_controlled_transition(review.base_vote, review.target_vote)?;
+            require_transition(review.base_vote, review.target_vote)?;
             state.revision = generation;
             state.pending = true;
             state.operation = Some(Operation::WriteVote);
             state.operation_owner = Arc::downgrade(&lifetime);
             state.sync_review = None;
-            state.continuation = None;
             let queued = self
                 .collections
                 .queue_sync_vote(
@@ -656,62 +561,12 @@ mod tests {
     use tokio::sync::oneshot;
 
     #[test]
-    fn controlled_scope_is_explicit_bounded_and_only_allows_zero_or_three() {
-        for value in [
-            None,
-            Some(""),
-            Some("0"),
-            Some("-1"),
-            Some("1e3"),
-            Some(" 42"),
-            Some("9007199254740992"),
-        ] {
-            assert_eq!(parse_scope(value).unwrap_err().code, "vote_scope_denied");
-        }
-        let scope = parse_scope(Some("1270384")).unwrap();
-        assert_eq!(scope.post_id, 1_270_384);
-        assert_eq!(scope.targets, [0, 3]);
-    }
-    #[cfg(not(feature = "account-write"))]
-    #[test]
-    fn ordinary_scope_requires_an_explicit_valid_current_post() {
-        for id in [1, 1270384, 9_007_199_254_740_991] {
-            let scope = vote_scope(Some(id)).unwrap();
-            assert_eq!(scope.post_id, id);
-            assert_eq!(scope.targets, [0, 1, 2, 3]);
-        }
-        for id in [None, Some(0), Some(9_007_199_254_740_992), Some(u64::MAX)] {
-            assert!(vote_scope(id).is_err());
-        }
-    }
-
-    #[test]
-    fn controlled_transitions_can_restore_the_observed_baseline() {
-        for base in [-1, 0, 1, 2, 3, 4] {
-            for target in [0, 2, 3] {
-                assert_eq!(
-                    require_controlled_transition(base, target).is_ok(),
-                    (0..=3).contains(&base)
-                        && (0..=3).contains(&target)
-                        && base != target
-                        && (!cfg!(feature = "account-write")
-                            || matches!((base, target), (0, 3) | (3, 0)))
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn partial_score_trial_only_allows_planned_transitions() {
+    fn transitions_only_allow_distinct_scores_in_zero_to_three() {
         for base in -1..=4 {
             for target in -1..=4 {
                 assert_eq!(
-                    require_transition(base, target, true).is_ok(),
-                    (0..=3).contains(&base)
-                        && (0..=3).contains(&target)
-                        && base != target
-                        && (!cfg!(feature = "account-write")
-                            || matches!((base, target), (0, 1) | (1, 2) | (2, 0)))
+                    require_transition(base, target).is_ok(),
+                    (0..=3).contains(&base) && (0..=3).contains(&target) && base != target
                 );
             }
         }
@@ -780,7 +635,6 @@ mod tests {
             .unwrap()
     }
 
-    #[cfg(not(feature = "account-write"))]
     #[tokio::test]
     async fn all_star_transitions_are_persisted_and_read_back_before_confirmation() {
         for base in 0..=3 {
@@ -978,20 +832,19 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn invalid_scope_anchor_unknown_and_unchanged_never_prepare_a_write() {
+    async fn invalid_scope_unknown_and_unchanged_never_prepare_a_write() {
         let directory = Directory::new();
         let reader = directory.reader();
         let checks = IdentityChecks::new().unwrap();
         seed(&reader, &checks).await;
-        for (index, change) in [0, 1, 2, 3, 4, 5].into_iter().enumerate() {
+        for (index, change) in [0, 1, 2, 3, 4].into_iter().enumerate() {
             let mut input = query();
             match change {
                 0 => input.site = Site::Konachan,
                 1 => input.post_id = 0,
                 2 => input.target_vote = -1,
                 3 => input.target_vote = 4,
-                4 => input.target_vote = i32::MAX,
-                _ => input.post_id = 900,
+                _ => input.target_vote = i32::MAX,
             }
             assert!(
                 reader

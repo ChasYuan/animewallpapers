@@ -1,3 +1,12 @@
+## 2026-12-23 — 1.0.16 全仓审查加固、单图评分降噪、去冗余与发布准备
+
+基于 v1.0.15 在分支 `codex/review-hardening` 完成全仓代码、架构与设计审查整改：
+- **核心与并发缺陷修复**：统一随机浏览契约为 `Discovery::Latest + Sort::Random`；分离分页追加与新搜索的 `request_generation`；修复 Konachan JPEG 取消与分片偏移串行、退出排空／WAL 收尾、`verify_file` TOCTOU、下载 500+500 容量死锁、快照 512 MiB／1 GiB 预算对齐及 `prepare_generation` 守卫、带图快照未完成下载目标路径重绑。
+- **登录简化、评分降噪与凭据加固**：移除 Yande.re 登录强制 3 星收藏锚点（支持 0 收藏账号，登录 1 次 `/user/check.json`）；单图个人评分观测降至 Yande.re 1–2 次 HTTP（写回全流程 23→4 次）、Konachan 4 次互斥分桶查询并移除多余公开 `/user.json` 复核（写回确认 11→5 次）；`connect_account_read` 直接反序列化至清零 `Secret`、`secret-tool` 退出后管道排空限 500ms、Electron AppImage 下清理 `APPDIR`/`APPIMAGE`/`LD_LIBRARY_PATH`、修复失败遗留钱包条目与登录代次同步、对齐双站元数据校验与大小写规范用户名。
+- **同步队列冲突闭环与前端修复**：`sync_queue.rs` 在触及单账号 1,000／全局 10,000 容量上限时进一步淘汰最旧终态记录（`confirmed`/`conflict`/`failed`，保留最近 200 条终态，不触碰活动/未决及其他账号记录），配合 `ViewerAccountScore.svelte` 内联同步按钮自愈冲突；修复详情顶层弹窗检测、下载提交即时反馈、关闭收藏查看器取消查询、显示设置脏标记、未提交搜索草稿干扰筛选、登录报错保留用户名与表单、本地收藏忙碌防误触、虚拟网格焦点/缩放重置及 `KonachanAccess` 紧凑模式重复回调。
+- **去冗余与文档同步**：下线 `AccountVote`/`SyncHistory`、`account-write` 特性、7 条零调用远程收藏镜像扫描命令、2 条死下载偏好命令、63 条零引用文案与过时 `toolchain-1.0.{4,6}.json`，将 `browser-role.cjs` 迁入 `desktop/`，保留全部 SQLite 迁移 `001`–`023`（沿用 schema 23）。同步刷新 9 份权威文档。
+- **1.0.16 打包与发布准备**：5 份版本清单升级至 **1.0.16**；完成 `@rolldown/binding-linux-x64-gnu` 针对 1.0.16 锁文件的真实 Sigstore 验签回执（`docs/licenses/upstream/rolldown-1.2.13-verification-1.0.16-2026-12-23.json`）并离线重建全部 216 个依赖许可证清单与原文归档（`--check` 与正反例密码学验签均通过）；补齐 `docs/releases/appimage-1.0.16.md` 与 `docs/releases/publish-1.0.16.json`；本机通过 18 组离线回归（`svelte-check` 0 errors / 0 warnings）、Rust fmt／严格 Clippy／默认与全特性 756 项单测、Release 构建（worker `63163411`，16,385,800 字节）、93 项真实 Release worker 桌面管道与 `1.0.13 → 1.0.16`（schema 22 → 23）／`1.0.15 → 1.0.16`（schema 23 → 23）双升级回归，以及本地 `releases/1.0.16/` AppImage 封装与 8 项 `SHA256SUMS` 自检（124,344,824 字节，SHA-256 `6e15dcfe...`）。普通 GUI 与真实在线源站实测仍留待用户发布后日常试用验收。
+
 ## 2026-12-08 — Konachan 持久加密会话与免重复验证恢复
 
 针对“每次重开应用都要重新验证 Konachan 且无法直接保留已登录态”的问题，先在 CachyOS／KDE（`ksecretd`）使用锁定加密版 Electron 43.8.6 完成独立临时目录两阶段跨进程实机验证：确认 `Cookies` SQLite 仅含 `v11` 系统密钥环加密的 1 条 CHIPS Partitioned Cookie（0 明文），跨进程重开后隐藏窗口（`windowShown: false`）1.3s 内直通 `200 application/json`、`GET /post.json` 与负例 `POST /user/check.json`。同时排查出在 `XDG_CURRENT_DESKTOP=KWin` 下旧同步 `safeStorage.getSelectedStorageBackend()` 误报 `basic_text` 而异步 `os_crypt_async` 实际提供 `v11` 加密。

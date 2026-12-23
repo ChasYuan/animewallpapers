@@ -156,7 +156,7 @@ test('显式单次K认证只出有界身份，哈希／user_info不跨隔离世�
 });
 test('原生JPEG头诊断只接受Rust的固定K JPEG声明，响应头一律取消且不取正文',async()=>{
   const {probe,validSource}=require('./konachan-jpeg-headers.cjs');
-  const {API_AUTHORIZATION_URL}=require('../backend/src/site_access/browser_role.cjs');
+  const {API_AUTHORIZATION_URL}=require('../desktop/browser-role.cjs');
   const source={site:'konachan',postId:7,bytes:100,url:'https://konachan.com/jpeg/0123456789abcdef0123456789abcdef/Konachan.com%20-%207%20fixture.jpg'};
   assert.equal(validSource(source),true);
   for(const patch of [{site:'yandere'},{postId:8},{bytes:0},{bytes:8*1024*1024+1},{url:source.url.replace('/jpeg/','/image/')},

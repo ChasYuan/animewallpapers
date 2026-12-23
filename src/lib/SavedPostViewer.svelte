@@ -11,7 +11,7 @@
   import { revealPanelPage } from './panel-page';
 
   type SavedItemKey = { site: Site; postId: LocalInteger };
-  let { selected, items, mode, connection, onclose, onsearch, onuploader, onaccountchange, ondownloadqueued }: {
+  let { selected, items, mode, connection, onclose, onsearch, onuploader, ondownloadqueued }: {
     selected: SavedItemKey;
     items?: readonly SavedItemKey[];
     mode: Mode;
@@ -19,7 +19,6 @@
     onclose: (viewed: boolean, lastKey?: SavedItemKey) => void;
     onuploader?: (site: Site, name: string) => void;
     onsearch: (site: Site, tag: string) => void;
-    onaccountchange?: () => void;
     ondownloadqueued?: () => void;
   } = $props();
 
@@ -109,7 +108,8 @@
     if (requestGeneration) {
       const previous = requestGeneration;
       requestGeneration = 0;
-      void invoke('cancel_saved_post', { generation: previous }).catch(() => {});
+      await invoke('cancel_saved_post', { generation: previous }).catch(() => {});
+      if (disposed || current !== revision || step !== boundaryRevision) return null;
     }
     const item = list[targetListIndex];
     const loaded = await fetchSavedItem(item);
@@ -181,8 +181,8 @@
 {#if loadedPosts.length}
   <ImageViewer {onuploader} posts={loadedPosts} initialIndex={0} {positionText}
     canSearch={siteCapability(loadedPosts[currentViewerIndex]?.site ?? selected.site).query.maxTags > 0}
-    connection={activeConnection} fallbackReason={activeFallback}
-    {onaccountchange} {ondownloadqueued}
+    connection={activeConnection}
+    {ondownloadqueued}
     onindexchange={indexChanged}
     onboundary={list.length > 1 ? stepBoundary : undefined}
     hasPreviousPage={rangeStart > 0}

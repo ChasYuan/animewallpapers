@@ -65,7 +65,8 @@ export function searchBookmarkSpec(spec: SearchSpec): SearchSpec {
 }
 
 export function searchBookmarkName(spec: SearchSpec): string {
-  const parts = [formatTagSearch({tags: spec.tags ?? [], excludedTags: spec.excludedTags ?? []}),
+  const siteLabel = spec.site === 'konachan' ? 'Konachan' : 'Yande.re';
+  const parts = [siteLabel, formatTagSearch({tags: spec.tags ?? [], excludedTags: spec.excludedTags ?? []}),
     spec.aggregateScore ? scoreRangeLabel(spec.aggregateScore) : '', dimensionsLabel(spec),
     spec.aspectRatio ? aspectRangeLabel(spec.aspectRatio) : '',
     spec.dateRange ? `${formatDate(spec.dateRange.min)}～${formatDate(spec.dateRange.max)}` : '',

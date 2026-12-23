@@ -515,12 +515,18 @@ struct Request {
 #[derive(Clone)]
 pub struct Storage {
     sender: mpsc::SyncSender<Request>,
+    worker: std::sync::Arc<std::sync::Mutex<Option<std::thread::JoinHandle<()>>>>,
     snapshots: std::sync::Arc<tokio::sync::Semaphore>,
     exports: std::sync::Arc<tokio::sync::Semaphore>,
     identity: std::sync::Arc<()>,
 }
 
 impl Storage {
+    /// 取出存储线程句柄，供进程优雅退出在释放全部 `Storage` 克隆后显式 `join`，确保 SQLite WAL checkpoint 完成。
+    pub(crate) fn take_worker_handle(&self) -> Option<std::thread::JoinHandle<()>> {
+        self.worker.lock().ok().and_then(|mut guard| guard.take())
+    }
+
     #[cfg(test)]
     pub(crate) fn hold_requests_for_test(&self) -> (mpsc::Receiver<()>, mpsc::Sender<()>) {
         let (entered, waiting) = mpsc::channel();
@@ -548,7 +554,7 @@ impl Storage {
 
     fn start_with(directory: Result<PathBuf, AppError>) -> Result<Self, AppError> {
         let (sender, receiver) = mpsc::sync_channel::<Request>(32);
-        std::thread::Builder::new()
+        let worker = std::thread::Builder::new()
             .name("wallpaper-storage".into())
             .spawn(move || {
                 let lease = directory.and_then(|directory| {
@@ -688,6 +694,7 @@ impl Storage {
             .map_err(|_| AppError::new("storage", "无法启动本地数据线程"))?;
         Ok(Self {
             sender,
+            worker: std::sync::Arc::new(std::sync::Mutex::new(Some(worker))),
             snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
             exports: std::sync::Arc::new(tokio::sync::Semaphore::new(2)),
             identity: std::sync::Arc::new(()),
@@ -2481,6 +2488,7 @@ mod tests {
         }
         let storage = Storage {
             sender,
+            worker: std::sync::Arc::new(std::sync::Mutex::new(None)),
             snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
             exports: std::sync::Arc::new(tokio::sync::Semaphore::new(2)),
             identity: std::sync::Arc::new(()),

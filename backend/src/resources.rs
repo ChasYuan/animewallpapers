@@ -36,25 +36,10 @@ pub enum Source {
     Offline(Vec<u8>),
 }
 pub struct Entry {
-    pub(crate) authority: Option<Arc<crate::accounts::AccountPreviewScope>>,
     pub generation: u64,
     pub source: Source,
     // 同一标识的请求串行检查共享缓存，不在每个条目永久保留正文。
     pub read_lock: AsyncMutex<()>,
-}
-impl Entry {
-    fn authorized(&self) -> bool {
-        self.authority
-            .as_ref()
-            .is_none_or(|scope| scope.is_current())
-    }
-    async fn revoked(&self) {
-        if let Some(scope) = &self.authority {
-            scope.cancelled().await;
-        } else {
-            std::future::pending::<()>().await;
-        }
-    }
 }
 struct Lease {
     entry: Arc<Entry>,
@@ -259,6 +244,10 @@ impl Resources {
     fn disk_cache(&self) -> Option<Arc<disk::DiskCache>> {
         self.disk.lock().expect("磁盘缓存状态锁").clone()
     }
+    pub(crate) fn take_disk_cache_handle(&self) -> Option<std::thread::JoinHandle<()>> {
+        self.disk_cache()
+            .and_then(|cache| cache.take_worker_handle())
+    }
 
     #[cfg(test)]
     pub fn preview_read_stats(&self) -> PreviewReadStats {
@@ -338,9 +327,9 @@ impl Resources {
         let prefix = format!("{generation}-");
         if tokens.iter().any(|token| {
             !token.starts_with(&prefix)
-                || !entries.get(token).is_some_and(|entry| {
-                    entry.generation == generation && entry.authority.is_none()
-                })
+                || !entries
+                    .get(token)
+                    .is_some_and(|entry| entry.generation == generation)
         }) {
             return Err(AppError::cancelled());
         }
@@ -450,6 +439,18 @@ impl Resources {
             .lock()
             .expect("图片元数据锁")
             .retain(|token, _| !token.starts_with("lookup-"));
+        self.leases
+            .lock()
+            .expect("预览租约锁")
+            .entries
+            .retain(|token, lease| {
+                if token.starts_with("lookup-") {
+                    lease.active.send_replace(false);
+                    false
+                } else {
+                    true
+                }
+            });
         let token = format!(
             "lookup-{revision}-{generation}-{}-{}",
             item.post.site.name(),
@@ -487,7 +488,6 @@ impl Resources {
         entries.insert(
             token.clone(),
             Arc::new(Entry {
-                authority: None,
                 generation,
                 source,
                 read_lock: AsyncMutex::new(()),
@@ -540,9 +540,7 @@ impl Resources {
         let post = self.trusted_post(token)?;
         let entries = self.entries.lock().expect("资源表锁");
         if !entries.get(token).is_some_and(|entry| {
-            self.current(entry.generation)
-                && entry.authorized()
-                && matches!(entry.source, Source::Remote(_))
+            self.current(entry.generation) && matches!(entry.source, Source::Remote(_))
         }) {
             return Err(AppError::new(
                 "link_unavailable",
@@ -642,7 +640,7 @@ impl Resources {
         if token.len() > 128
             || !entries
                 .get(token)
-                .is_some_and(|entry| self.current(entry.generation) && entry.authorized())
+                .is_some_and(|entry| self.current(entry.generation))
         {
             return Err(denied());
         }
@@ -662,7 +660,7 @@ impl Resources {
         let entries = self.entries.lock().expect("资源表锁");
         let entry = entries
             .get(token)
-            .filter(|entry| self.current(entry.generation) && entry.authorized())
+            .filter(|entry| self.current(entry.generation))
             .cloned()
             .ok_or_else(|| AppError::new("resource_denied", "资源标识无效或已过期"))?;
         let mut leases = self.leases.lock().expect("预览租约锁");
@@ -700,7 +698,7 @@ impl Resources {
         let lease = leases
             .entries
             .get(resource)
-            .filter(|lease| self.current(lease.entry.generation) && lease.entry.authorized())
+            .filter(|lease| self.current(lease.entry.generation))
             .ok_or_else(AppError::cancelled)?;
         let mut current_revision = lease.priority_revision.lock().expect("预览优先级版本锁");
         if revision <= *current_revision {
@@ -724,11 +722,7 @@ impl Resources {
         let lease = leases
             .entries
             .get(resource)
-            .filter(|lease| {
-                self.current(lease.entry.generation)
-                    && lease.entry.authorized()
-                    && *lease.active.borrow()
-            })
+            .filter(|lease| self.current(lease.entry.generation) && *lease.active.borrow())
             .ok_or_else(AppError::cancelled)?;
         let failure = *lease.failure.lock().expect("预览失败状态锁");
         Ok(failure)
@@ -807,7 +801,7 @@ impl Resources {
             let entries = self.entries.lock().expect("资源表锁");
             let entry = entries
                 .get(token)
-                .filter(|entry| self.current(entry.generation) && entry.authorized())
+                .filter(|entry| self.current(entry.generation))
                 .ok_or_else(|| AppError::new("resource_denied", "离线测量资源不可用"))?;
             let offline = matches!(&entry.source, Source::Offline(_));
             if !offline {
@@ -863,7 +857,7 @@ impl Resources {
         let entry = &lease.entry;
         let mut changed = self.generation.subscribe();
         let mut released = lease.active.subscribe();
-        if !(self.current(entry.generation) && entry.authorized()) || !*released.borrow() {
+        if !self.current(entry.generation) || !*released.borrow() {
             return Err(AppError::cancelled());
         }
         let _slot = self.slots.try_acquire().map_err(|_| {
@@ -873,7 +867,6 @@ impl Resources {
         let result = tokio::select! {
             _ = changed.changed() => Err(AppError::cancelled()),
             _ = released.changed() => Err(AppError::cancelled()),
-            _ = entry.revoked() => Err(AppError::cancelled()),
             result = async {
                 // 先登记需求，再等待原标识的锁；同标识的可见挂载也能提升共享传输。
                 let shared = match &entry.source {
@@ -929,7 +922,6 @@ impl Resources {
                         self.cache_viewer(&lease, key, &body)?;
                         if let Some(disk) = disk {
                             let validity = disk::WriteValidity {
-                                authority: entry.authority.clone(),
                                 generation: self.generation.subscribe(), expected: entry.generation,
                                 active: lease.active.subscribe(),
                             };
@@ -970,7 +962,6 @@ impl Resources {
                         self.cache_preview(&lease, url, &body)?;
                         if let Some(disk) = disk {
                             let validity = disk::WriteValidity {
-                                authority: entry.authority.clone(),
                                 generation: self.generation.subscribe(), expected: entry.generation,
                                 active: lease.active.subscribe(),
                             };
@@ -983,7 +974,7 @@ impl Resources {
                 Ok((body, mime))
             } => result
         };
-        if !(self.current(entry.generation) && entry.authorized()) || !*lease.active.borrow() {
+        if !self.current(entry.generation) || !*lease.active.borrow() {
             return Err(AppError::cancelled());
         }
         // 只保留当前租约的固定分类，不存正文、URL、账号或任意错误信息。
@@ -997,9 +988,7 @@ impl Resources {
         // 与 begin/cancel 共用锁，确保旧查询不会在换代后回填缓存。
         let _entries = self.entries.lock().expect("资源表锁");
         let _leases = self.leases.lock().expect("预览租约锁");
-        if !(self.current(lease.entry.generation) && lease.entry.authorized())
-            || !*lease.active.borrow()
-        {
+        if !self.current(lease.entry.generation) || !*lease.active.borrow() {
             return Err(AppError::cancelled());
         }
         self.cache
@@ -1141,7 +1130,6 @@ mod tests {
         r.entries.lock().unwrap().insert(
             "offline".into(),
             Arc::new(Entry {
-                authority: None,
                 generation: 1,
                 source: Source::Offline(placeholder(1)),
                 read_lock: AsyncMutex::new(()),
@@ -1452,7 +1440,6 @@ mod tests {
         r.entries.lock().unwrap().insert(
             "1/yandere/1".into(),
             Arc::new(Entry {
-                authority: None,
                 generation: 1,
                 source: Source::Offline(placeholder(1)),
                 read_lock: AsyncMutex::new(()),
@@ -1473,7 +1460,6 @@ mod tests {
             r.entries.lock().unwrap().insert(
                 format!("1-yandere-{id}"),
                 Arc::new(Entry {
-                    authority: None,
                     generation: 1,
                     source: Source::Offline(placeholder(id)),
                     read_lock: AsyncMutex::new(()),
@@ -1505,7 +1491,6 @@ mod tests {
         let r = Arc::new(Resources::new().unwrap());
         r.begin(1).unwrap();
         let entry = Arc::new(Entry {
-            authority: None,
             generation: 1,
             source: Source::Offline(placeholder(1)),
             read_lock: AsyncMutex::new(()),
@@ -1542,7 +1527,6 @@ mod tests {
         r.entries.lock().unwrap().insert(
             token.into(),
             Arc::new(Entry {
-                authority: None,
                 generation,
                 source: Source::Remote(url),
                 read_lock: AsyncMutex::new(()),

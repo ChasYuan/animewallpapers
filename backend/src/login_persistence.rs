@@ -232,7 +232,16 @@ impl LoginPersistence {
         // 先撤销上次保存，失败不能留下会被下次重启自动登录的旧账号。
         let saved = remember.then(|| input.saved_secret(1)).transpose()?;
         let had_saved = self.remembered_user_async(site).await.is_some();
-        let result = login(input).await?;
+        let result = match login(input).await {
+            Ok(status) => status,
+            Err(error) => {
+                // login 回调已删除 .enabled 标记；若之前保存过凭据，失败或取消时同步清除孤立钱包条目。
+                if had_saved {
+                    let _ = self.secret(site, "clear", None).await;
+                }
+                return Err(error);
+            }
+        };
         // 钱包锁定不能吃掉API认证的超时预算；不记住且无旧标记时完全不访问钱包。
         let cleared = if remember || had_saved {
             self.secret(site, "clear", None).await.is_ok()
@@ -278,6 +287,10 @@ impl LoginPersistence {
     ) -> Result<(), AppError> {
         if site != Site::Yandere {
             return Err(AppError::contract());
+        }
+        if let Some(generation) = retry.filter(|value| *value > 1 && *value < 9_007_199_254_740_991)
+        {
+            reader.cancel(checks, site, generation - 1).await?;
         }
         self.restore_via(
             reader,
@@ -382,6 +395,7 @@ impl LoginPersistence {
         };
         if expected_user != expected {
             let _ = self.disable_async(site).await;
+            let _ = self.secret(site, "clear", None).await;
             return Err(AppError::new(
                 "identity_mismatch",
                 "保存的账号身份不一致，请重新登录",
@@ -398,7 +412,9 @@ impl LoginPersistence {
                 Ok(())
             }
             result => {
-                let _ = reader.logout(checks, site, generation + 1).await;
+                if reader.logout(checks, site, generation + 1).await.is_ok() {
+                    state.login_generation = generation + 1;
+                }
                 if result.is_ok()
                     || result.as_ref().is_err_and(|e| {
                         e.code == "credentials_rejected" || e.code == "identity_mismatch"

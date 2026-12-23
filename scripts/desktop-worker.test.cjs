@@ -12,78 +12,6 @@ const { Frames, Worker, trusted } = require('../desktop/worker.cjs');
 const binary = process.env.DESKTOP_WORKER_BINARY;
 if (binary) require('./konachan-product-vote.test.cjs');
 const spec = { site: 'yandere', rating: 'all', page: 1, limit: 24 };
-test('K受控首轮只允许已批准单图0到3再恢复0，未知或基准不符即停且不泄漏异常正文',async()=>{
-  const {runKonachanVoteTrial}=require('./konachan-vote-trial.cjs');
-  for(const fault of [null,'base','submit','restore','receipt']) {
-    const writes=[],calls=[];let score=0;
-    const call=async(command,args)=>{
-      calls.push(command);
-      if(command==='get_account_vote_scope')return {postId:8,targets:[0,3]};
-      if(command==='get_capabilities')return {sites:[{site:'konachan',accountWrite:true}]};
-      if(command==='reopen_saved_post')return {post:{site:'konachan',postId:8,contentRating:'safe'}};
-      if(command==='probe_account_post')return {sessionGeneration:1,postId:8,observation:{outcome:'unvotedConfirmed',score:fault==='base'?1:0}};
-      if(command==='review_account_vote')return {sessionGeneration:1,postId:8,baseVote:score,targetVote:args.query.targetVote,reviewId:args.generation};
-      assert.equal(command,'confirm_account_vote');writes.push(score===0?3:0);score=score===0?3:0;
-      if(fault==='submit'&&writes.length===1||fault==='restore'&&writes.length===2)throw {code:'network',message:'private_raw_do_not_export'};
-      return {sessionGeneration:1,postId:fault==='receipt'?9:8,operationId:writes.length,outcome:'confirmed'};
-    };
-    const result=await runKonachanVoteTrial(call,{approved:true,postId:8,sessionGeneration:1});
-    assert.doesNotMatch(JSON.stringify(result),/private_raw|password|username/);
-    if(fault===null){assert.equal(result.kind,'ready');assert.equal(result.restoreRequired,false);assert.deepEqual(writes,[3,0]);}
-    else if(fault==='base'){assert.equal(result.kind,'trial_base_scope');assert.deepEqual(writes,[]);}
-    else {assert.equal(result.restoreRequired,true);assert.equal(writes.length,fault==='restore'?2:1);}
-    assert.equal(calls.filter(name=>name==='confirm_account_vote').length,writes.length);
-  }
-  await assert.rejects(runKonachanVoteTrial(()=>assert.fail('未批准不得调用worker'),{approved:false,postId:8,sessionGeneration:1}));
-});
-test('K受控1／2分逐步确认并恢复0，每步未知立即停止，旧范围不授权新步骤',async()=>{
-  const {runKonachanVoteTrial}=require('./konachan-vote-trial.cjs');
-  for(const fault of [null,1,2,3,'scope','review']) {
-    const writes=[];let score=0,target;
-    const call=async(command,args)=>{
-      if(command==='get_account_vote_scope')return {postId:8,targets:fault==='scope'?[0,3]:[0,1,2]};
-      if(command==='get_capabilities')return {sites:[{site:'konachan',accountWrite:true}]};
-      if(command==='reopen_saved_post')return {post:{site:'konachan',postId:8,contentRating:'safe'}};
-      if(command==='probe_account_post')return {sessionGeneration:1,postId:8,observation:{outcome:'unvotedConfirmed',score:0}};
-      if(command==='review_account_vote'){
-        target=args.query.targetVote;
-        return {sessionGeneration:1,postId:8,baseVote:fault==='review'?3:score,targetVote:target,reviewId:args.generation};
-      }
-      assert.equal(command,'confirm_account_vote');writes.push(target);score=target;
-      return {sessionGeneration:1,postId:8,operationId:writes.length,outcome:fault===writes.length?'unknown':'confirmed'};
-    };
-    const result=await runKonachanVoteTrial(call,{approved:true,postId:8,sessionGeneration:1,steps:'1-2'});
-    if(fault===null){
-      assert.equal(result.kind,'ready');assert.equal(result.restoreRequired,false);
-      assert.deepEqual(writes,[1,2,0]);assert.equal(result.outcomes.length,3);
-      assert.equal(result.restoreOutcome,'confirmed');
-    } else if(typeof fault==='number'){
-      assert.equal(result.kind,'trial_unknown');assert.equal(result.restoreRequired,true);
-      assert.deepEqual(writes,[1,2,0].slice(0,fault));
-    } else {assert.deepEqual(writes,[]);assert.equal(result.restoreRequired,false);}
-  }
-  for(const steps of ['all',null,[1,2,0]])await assert.rejects(runKonachanVoteTrial(()=>assert.fail('无效步骤不得调用worker'),{approved:true,postId:8,sessionGeneration:1,steps}));
-});
-test('K失败试验恢复仅核验当前账号原队列，不审阅或提交评分',async()=>{
-  const {inspectKonachanVoteTrial}=require('./konachan-vote-trial.cjs');
-  for(const score of [0,1,2,3]){
-    const calls=[];
-    const call=async(command,args)=>{
-      calls.push(command);
-      if(command==='get_account_sync_history')return {page:{items:[{operationId:'1',postId:410399,baseVote:0,targetVote:1,state:'unknown'}],nextAfter:null}};
-      assert.equal(command,'inspect_account_sync');assert.equal(args.query.operationId,'1');
-      return {sessionGeneration:1,operationId:'1',outcome:'retryRequired',observation:{score,outcome:score===0?'unvotedConfirmed':score===3?'highestScoreConfirmed':'lowerScoreObserved'}};
-    };
-    const result=await inspectKonachanVoteTrial(call,{postId:410399,sessionGeneration:1});
-    assert.equal(result.zeroConfirmed,score===0);assert.equal(result.score,score);assert.equal(result.writeRequests,0);
-    assert.deepEqual(calls,['get_account_sync_history','inspect_account_sync']);
-  }
-  for(const items of [[],[{postId:410400}],[{postId:410399,baseVote:0,targetVote:3,state:'unknown'}]]){
-    await assert.rejects(inspectKonachanVoteTrial(async command=>{
-      assert.equal(command,'get_account_sync_history');return {page:{items}};
-    },{postId:410399,sessionGeneration:1}),{code:'trial_scope'});
-  }
-});
 test('普通worker运行固定副本，构建覆盖原路径不改变运行身份，退出清理专属副本',{skip:!binary},async t=>{
   const root=mkdtempSync(join(tmpdir(),'anime-worker-freeze-test-'));const source=join(root,'worker');copyFileSync(binary,source);
   const worker=new Worker(source,join(root,'data'),{freeze:true});const directory=worker.frozenDirectory;
@@ -115,9 +43,9 @@ test('K真实worker经SessionApi和隔离世界组合完成登录及收藏，认
   const worker=await start(t,undefined,{webpages:{api,read:()=>assert.fail('禁止DOM'),cancel:request=>api.cancel(request),close:()=>api.close()},sessionApi:true});
   const login=(await worker.request('connect_account_read',{input:{site:'konachan',username:'fixture',password:'synthetic'},generation:1,remember:false})).result;
   assert.equal(login.identity.remoteUserId,7);
-  assert.equal((await worker.request('refresh_account_mirror',{site:'konachan',sessionGeneration:1,generation:2})).result.progress.seen,1);
+  assert.equal((await worker.request('probe_account_post',{query:{site:'konachan',sessionGeneration:1,postId:8},generation:2})).result.observation.score,3);
 });
-test('K普通API登录复用账号协调器，收藏镜像及0至3个人评分只读，无DOM或源站写入',{skip:!binary},async t=>{
+test('K普通API登录复用账号协调器，0至3个人评分只读，无DOM或源站写入',{skip:!binary},async t=>{
   const post=id=>({id,width:800,height:600,author:'fixture',score:9,rating:'s',tags:'landscape',
     preview_url:'https://konachan.com/data/preview/01/23/0123456789abcdef0123456789abcdef.jpg'});
   let score=3,expired=false,mismatch=false;const calls=[];
@@ -126,8 +54,9 @@ test('K普通API登录复用账号协调器，收藏镜像及0至3个人评分�
     if(url.pathname==='/user/check.json') {assert.deepEqual(credential,{username:'fixture',password:'synthetic_password'});
       return {kind:'ready',body:JSON.stringify({success:true,response:'success',exists:true,id:7,name:'fixture'})};}
     assert.equal(credential,undefined);
-    if(url.pathname==='/user.json')return expired?{kind:'login',body:''}:{kind:'ready',body:JSON.stringify([{id:7,name:'fixture'}])};
-    assert.equal(url.pathname,'/post.json');const tags=url.searchParams.get('tags')??'';
+    assert.equal(url.pathname,'/post.json');
+    if(expired)return {kind:'login',body:''};
+    const tags=url.searchParams.get('tags')??'';
     const matched=/vote:([123]):fixture/.exec(tags);
     const posts=mismatch?[post(8)]:tags.includes('-vote:fixture')?(score===0?[post(8)]:[]):matched?(score===Number(matched[1])?[post(8)]:[]):[post(8)];
     return {kind:'ready',body:JSON.stringify({posts,tags:{landscape:'general'}})};
@@ -135,9 +64,8 @@ test('K普通API登录复用账号协调器，收藏镜像及0至3个人评分�
   const worker=await start(t,undefined,{webpages:pages,sessionApi:true});const call=async(command,args)=>(await worker.request(command,args)).result;
   const login=await call('connect_account_read',{input:{site:'konachan',username:'fixture',password:'synthetic_password'},generation:1,remember:false});
   assert.equal(login.identity.remoteUserId,7);assert.equal(login.identity.applicationLogin,true);
-  const fresh=await call('refresh_account_mirror',{site:'konachan',sessionGeneration:1,generation:2});assert.equal(fresh.progress.seen,1);
   for(const [i,value] of [0,1,2,3].entries()) {score=value;
-    const result=await call('probe_account_post',{query:{site:'konachan',sessionGeneration:1,postId:8},generation:3+i});
+    const result=await call('probe_account_post',{query:{site:'konachan',sessionGeneration:1,postId:8},generation:2+i});
     assert.equal(result.observation.score,value);
   }
   assert.equal((await call('get_account_vote_availability',{query:{site:'konachan',sessionGeneration:1,postId:8}})).availability,'contractPending');
@@ -835,12 +763,7 @@ test('真实API登录先清本站旧绑定，网络失败不读身份DOM或保�
   assert.ok(cleared.length);assert.equal(lifecycle.expected('yandere'),undefined);assert.equal(lifecycle.blocked('yandere'),false);
   assert.equal(lifecycle.expected('konachan'),8);
   assert.equal((await worker.request('get_account_read_status',{site:'yandere'})).result.identity,null);
-  for(const command of ['refresh_account_mirror','continue_account_mirror','probe_account_post','verify_account_mirror','probe_account_unvoted','probe_account_pagination']) {
-    const params=command.includes('account_mirror')&&!command.startsWith('verify')
-      ?{site:'yandere',sessionGeneration:2,generation:3}
-      :{query:{site:'yandere',sessionGeneration:2,...(command==='probe_account_pagination'?{}:{postId:42})},generation:3};
-    await assert.rejects(worker.request(command,params),{code:'login_required'});
-  }
+  await assert.rejects(worker.request('probe_account_post',{query:{site:'yandere',sessionGeneration:2,postId:42},generation:3}),{code:'login_required'});
   for(const name of ['wallpaper.sqlite3','wallpaper.sqlite3-wal']) {
     const path=join(root,'data',name);
     if(existsSync(path))assert.equal(readFileSync(path).includes(Buffer.from(args.input.password)),false);
@@ -1080,8 +1003,8 @@ test('网页收藏缩略图与高清打开使用对应等待预算，普通本�
   const worker=new context.module.exports.Worker('fixture','fixture');
   const requests=[worker.request('load_favorite_preview',{mode:'live'}),worker.request('open_preview',{resource:'fixture'}),
     worker.request('get_settings'),worker.request('load_favorite_preview',{mode:'offline'}),
-    worker.request('refresh_account_mirror'),worker.request('continue_account_mirror'),worker.request('review_account_vote'),worker.request('probe_account_post'),worker.request('verify_account_mirror'),worker.request('inspect_account_sync'),worker.request('confirm_account_vote')];
-  assert.deepEqual(timers,[320000,62000,32000,32000,320000,320000,320000,320000,320000,320000,320000]);
+    worker.request('review_account_vote'),worker.request('probe_account_post'),worker.request('inspect_account_sync'),worker.request('confirm_account_vote')];
+  assert.deepEqual(timers,[320000,62000,32000,32000,320000,320000,320000,320000]);
   for(let id=1;id<=requests.length;id++)child.stdout.emit('data',frame({id,result:null}));
   await Promise.all(requests);assert.equal(worker.pending.size,0);
 });
@@ -2346,7 +2269,6 @@ if (previousBinary) {
     async function state(call) {
       return {
         settings: await call('get_settings'),
-        downloadPreference: await call('get_download_preference'),
         bookmarks: await call('get_saved_searches'),
         favorites: await call('get_local_favorites', { query }),
         viewed: await call('get_view_history', { query }),
@@ -2361,7 +2283,6 @@ if (previousBinary) {
       await call('save_display', { display: { ...display, theme: 'dark', density: 'compact', showInfo: false } });
       await call('save_rating', { rating: 'safe' });
       await call('save_cache_limit', { limitGib: 7 });
-      await call('save_download_preference', { variant: 'original' });
       await call('save_search', { spec: upgradeSpec, generation: 1 });
       const [bookmark] = await call('change_saved_search', {
         action: { kind: 'create', name: '升级测试', spec: { ...upgradeSpec, tags: ['sky'] } },

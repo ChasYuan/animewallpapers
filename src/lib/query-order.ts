@@ -8,7 +8,8 @@ export function browseMode(spec: SearchSpec): 'popular' | 'latest' | 'random' | 
     || spec.direction === 'asc') return 'search';
   const kind = spec.discovery?.kind ?? 'latest';
   if (kind === 'latest' && (!spec.sort || spec.sort === 'latest')) return 'latest';
-  if (kind === 'random' && spec.sort === 'random') return 'random';
+  if ((kind === 'latest' || kind === 'random') && spec.sort === 'random'
+    || kind === 'random' && (!spec.sort || spec.sort === 'latest')) return 'random';
   if (['rankedPeriod', 'calendar', 'recent'].includes(kind) && (!spec.sort || spec.sort === 'score')) return 'popular';
   return 'search';
 }

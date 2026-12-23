@@ -2,7 +2,7 @@
 use crate::{
     core::{AppError, Site},
     providers::{
-        collection_check::{self, Page, Query},
+        collection_check::{self, Query},
         identity::CheckReport,
     },
 };
@@ -26,11 +26,8 @@ pub(crate) trait AccountWebpage: Sync {
         let _ = (identity, generation, post_id, base_vote, target_vote);
         Box::pin(async { Err(AppError::new("vote_unverified", "会话API写回未开放")) })
     }
-    fn reconfirm_session<'a>(
-        &'a self,
-        _identity: &'a CheckReport,
-    ) -> Pin<Box<dyn Future<Output = Result<(), AppError>> + Send + 'a>> {
-        Box::pin(async { Err(AppError::new("identity_unverified", "会话身份未核验")) })
+    fn verify_session_binding(&self, _identity: &CheckReport) -> Result<(), AppError> {
+        Err(AppError::new("identity_unverified", "会话身份未核验"))
     }
     fn read(
         &self,
@@ -72,26 +69,14 @@ pub(super) fn query_url(
     Ok(url)
 }
 
-pub(super) async fn reconfirm(
+pub(super) fn verify_binding(
     source: &dyn AccountWebpage,
     identity: &CheckReport,
 ) -> Result<(), AppError> {
     if !source.session_api(identity.site) {
         return Err(AppError::contract());
     }
-    source.reconfirm_session(identity).await
-}
-pub(super) async fn read_page(
-    source: &dyn AccountWebpage,
-    identity: &CheckReport,
-    page: u32,
-    previous: Option<u64>,
-    limit: u32,
-) -> Result<Page, AppError> {
-    if !source.session_api(identity.site) {
-        return Err(AppError::contract());
-    }
-    super::session_account::read_page(source, identity, page, previous, limit).await
+    source.verify_session_binding(identity)
 }
 pub(super) async fn read_post(
     source: &dyn AccountWebpage,

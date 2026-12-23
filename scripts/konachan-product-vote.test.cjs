@@ -43,8 +43,7 @@ for(const enabled of [false,true])test(`普通K评分入口：显式写回${enab
     executeJavaScriptInIsolatedWorld:async(_world,scripts)=>vm.runInContext(scripts[0].code,context)}};
   const api=new SessionApi({sessionForSite:()=>isolated,allowVotes:enabled,
     transport:new FrameApi({windowForSite:()=>window,allowVotes:enabled})});
-  // 旧受控开关不能解锁默认构建；普通写回使用独立显式入口。
-  const changes={ANIMEWALLPAPER_K_API_WRITE:enabled?'1':'0',ANIMEWALLPAPER_K_API_WRITE_TRIAL:'1'};
+  const changes={ANIMEWALLPAPER_K_API_WRITE:enabled?'1':'0'};
   const previous=Object.fromEntries(Object.keys(changes).map(key=>[key,process.env[key]]));
   let worker;
   try{
@@ -72,7 +71,6 @@ for(const enabled of [false,true])test(`普通K评分入口：显式写回${enab
     const availability=()=>call('get_account_vote_availability',{query});
     assert.equal((await availability()).availability,enabled?'ready':'contractPending');
     if(!enabled){await assert.rejects(review(3),{code:'vote_unverified'});assert.deepEqual(writes,[]);return;}
-    assert.deepEqual((await call('get_account_vote_scope',{postId:410399})).targets,[0,1,2,3]);
     const observation=await call('probe_account_post',{query,generation:generation++});
     assert.equal(observation.observation.score,0);
     for(const target of [1,2,3,0]){
@@ -81,7 +79,7 @@ for(const enabled of [false,true])test(`普通K评分入口：显式写回${enab
       assert.equal(writes.length,before,'审阅只读');
       assert.equal(prepared.baseVote,score);
       assert.equal((await confirm(prepared)).outcome,'confirmed');
-      assert.equal(metadataReads-readBefore,6,'仅保留写后六条互斥与稳定性评分查询，无写前重复读取');
+      assert.equal(metadataReads-readBefore,4,'仅保留写后四条互斥评分查询，无冗余公开资料和写前重复读取');
       assert.equal(score,target);
     }
     const prepared=await review(3);loseReceipt=true;

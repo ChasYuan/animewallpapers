@@ -123,7 +123,7 @@ test('核验摘要只接受完整非负整数计数；旧版本缺摘要不被�
 });
 test('快照DTO限制标识、时间、摘要、长度和路径；非法／重复／越界不冒称可读快照',()=>{
   assert.equal(validSnapshot(item),true);validateSnapshots({items:[item],incompleteCount:1,unreadableCount:1});
-  for(const bad of [{...item,id:'../data'},{...item,createdAt:NaN},{...item,bytes:64*1024*1024+1},{...item,sha256:'secret'},{...item,path:'\0private'},{...item,formatVersion:2}])assert.equal(validSnapshot(bad),false);
+  for(const bad of [{...item,id:'../data'},{...item,createdAt:NaN},{...item,bytes:512*1024*1024+1},{...item,sha256:'secret'},{...item,path:'\0private'},{...item,formatVersion:2}])assert.equal(validSnapshot(bad),false);
   for(const bad of [{items:[item,item],incompleteCount:0,unreadableCount:0},{items:[item],incompleteCount:8,unreadableCount:0},{items:[],incompleteCount:-1,unreadableCount:0}])assert.throws(()=>validateSnapshots(bad));
 });
 test('快照错误只显示受控文案，未知结果和不可读不表示已创建／可覆盖恢复',()=>{

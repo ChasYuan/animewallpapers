@@ -5,7 +5,7 @@ export function validSnapshot(item: DatabaseSnapshot): boolean {
   return typeof item.id==='string' && /^snapshot-\d{1,16}-\d{1,20}$/.test(item.id)
     && item.formatVersion===1 && Number.isSafeInteger(item.createdAt) && item.createdAt>0 && item.createdAt<=8_640_000_000_000_000
     && Number.isSafeInteger(item.schemaVersion) && item.schemaVersion>0 && item.schemaVersion<=1000
-    && Number.isSafeInteger(item.bytes) && item.bytes>0 && item.bytes<=64*1024*1024
+    && Number.isSafeInteger(item.bytes) && item.bytes>0 && item.bytes<=512*1024*1024
     && typeof item.sha256==='string' && /^[0-9a-f]{64}$/.test(item.sha256)
     && typeof item.path==='string' && item.path.length>0 && item.path.length<=4096 && !item.path.includes('\0')
     && (item.summary===undefined || validSummary(item.summary));
@@ -27,7 +27,7 @@ export function validRecoveryProfile(profile:RecoveryProfile):boolean {
     && Number.isSafeInteger(profile.createdAt)&&profile.createdAt>0&&profile.createdAt<=8_640_000_000_000_000
     && typeof profile.appIdentifier==='string'&&/^[A-Za-z0-9_.-]{1,128}$/.test(profile.appIdentifier)&&!['.','..'].includes(profile.appIdentifier)
     && Number.isSafeInteger(profile.schemaVersion)&&profile.schemaVersion>0&&profile.schemaVersion<=1000
-    && Number.isSafeInteger(profile.databaseBytes)&&profile.databaseBytes>0&&profile.databaseBytes<=64*1024*1024
+    && Number.isSafeInteger(profile.databaseBytes)&&profile.databaseBytes>0&&profile.databaseBytes<=512*1024*1024
     && [profile.restoredCount,profile.omittedCount].every(value=>Number.isSafeInteger(value)&&value>=0&&value<=1000)
     && profile.restoredCount+profile.omittedCount<=1000&&validSummary(profile.summary)&&profile.restoredCount+profile.omittedCount===profile.summary.downloadRecords
     && Number.isSafeInteger(profile.imageBytes)&&profile.imageBytes>=0&&profile.imageBytes<=128*1024*1024&&(profile.restoredCount===0?profile.imageBytes===0:profile.imageBytes>0)

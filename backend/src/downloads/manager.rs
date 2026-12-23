@@ -14,7 +14,7 @@ use crate::{
 use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
-    fs::{self, File},
+    fs,
     io::Read,
     path::PathBuf,
     sync::{Arc, Mutex},
@@ -47,6 +47,7 @@ pub struct Downloads {
     openers: Arc<tokio::sync::Semaphore>,
     recovery: Mutex<RecoveryStatus>,
     recovery_started: std::sync::atomic::AtomicBool,
+    recovery_task: Mutex<Option<tokio::task::JoinHandle<()>>>,
     recovery_holding_check: std::sync::atomic::AtomicBool,
     stopping: std::sync::atomic::AtomicBool,
     shutdown_notify: Arc<tokio::sync::Notify>,
@@ -104,6 +105,7 @@ impl Downloads {
             openers: Arc::new(tokio::sync::Semaphore::new(1)),
             recovery: Mutex::new(RecoveryStatus::default()),
             recovery_started: std::sync::atomic::AtomicBool::new(false),
+            recovery_task: Mutex::new(None),
             recovery_holding_check: std::sync::atomic::AtomicBool::new(false),
             stopping: std::sync::atomic::AtomicBool::new(false),
             shutdown_notify: Arc::new(tokio::sync::Notify::new()),
@@ -266,8 +268,14 @@ impl Downloads {
                 task.cancel.send_replace(true);
             }
         }
+        let recovery_task = self.recovery_task.lock().expect("下载恢复任务锁").take();
+        if let Some(handle) = recovery_task {
+            let _ = handle.await;
+        }
         loop {
             let notified = self.active_notify.notified();
+            tokio::pin!(notified);
+            notified.as_mut().enable();
             if self.active.lock().expect("下载状态锁").is_empty() {
                 return;
             }
@@ -851,7 +859,7 @@ impl Downloads {
         };
         drop(sink);
         if let Err(error) = streamed {
-            let _ = file.cancel().await;
+            file.cancel().await?;
             return Err(error);
         }
         progress.body_received(sample.bytes as usize);
@@ -880,7 +888,7 @@ impl Downloads {
         {
             Ok(prepared) => *current = prepared,
             Err(error) => {
-                let _ = file.cancel().await;
+                file.cancel().await?;
                 return Err(error);
             }
         }
@@ -1107,7 +1115,40 @@ fn verify_file(
             "图片尺寸超过限制，已有文件保留",
         ));
     }
-    let file = File::open(path).map_err(|_| file_error())?;
+    let mut options = fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    }
+    let file = match options.open(path) {
+        Ok(file) => file,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(_) => return Err(file_error()),
+    };
+    let opened = file.metadata().map_err(|_| file_error())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if !opened.is_file()
+            || opened.dev() != metadata.dev()
+            || opened.ino() != metadata.ino()
+            || opened.len() != task.expected_bytes
+        {
+            return Err(AppError::new(
+                "download_integrity",
+                "文件类型或长度不符合任务记录，已有文件保留",
+            ));
+        }
+    }
+    #[cfg(not(unix))]
+    if !opened.is_file() || opened.len() != task.expected_bytes {
+        return Err(AppError::new(
+            "download_integrity",
+            "文件类型或长度不符合任务记录，已有文件保留",
+        ));
+    }
     let already_committed = task.state == "completed"
         && task.error_code.is_none()
         && task.expected_bytes > 0

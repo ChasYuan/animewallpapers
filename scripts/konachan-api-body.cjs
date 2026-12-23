@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const {join} = require('node:path');
 const {execFileSync} = require('node:child_process');
-const {API_AUTHORIZATION_URL} = require('../backend/src/site_access/browser_role.cjs');
+const {API_AUTHORIZATION_URL} = require('../desktop/browser-role.cjs');
 const {validApiRequest, MAX_BYTES} = require('../desktop/session-api.cjs');
 const DISK_LIMIT = 8 * 1024 * 1024;
 const failure = kind => ({kind, body:''});

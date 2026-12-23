@@ -49,7 +49,7 @@ function loadLayout(root, profile = 'release') {
   const worker = packaged ? 'worker/desktop-worker' : `.tools/target/${profile}/desktop-worker`;
   const ui = packaged ? 'ui' : profile === 'debug' ? '.tools/electron-debug-ui' : '.tools/electron-ui';
   for (const required of [worker, `${ui}/index.html`, 'desktop/main.cjs', 'desktop/preload.cjs',
-    'backend/src/site_access/browser_role.cjs']) {
+    'desktop/browser-role.cjs']) {
     if (!Object.hasOwn(manifest.files, required)) throw new Error('desktop_build_incomplete');
   }
   for (const [name, digest] of Object.entries(manifest.files)) {

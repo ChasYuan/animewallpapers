@@ -687,8 +687,35 @@ fn prepare_copy_mode(
             }
             restored_updates.push((task.task_id, restored));
         }
+        // 收集未包含在已恢复图片清单中的非完成（paused/failed 等）下载记录，一并重绑定到恢复目录，
+        // 避免带图恢复的独立副本在重试旧暂停任务时写回原生产下载目录。
+        let mut unbacked_updates = Vec::new();
+        if include_images {
+            let restored_ids: std::collections::HashSet<i64> =
+                restored_updates.iter().map(|(id, _)| *id).collect();
+            let mut statement = database
+                .connection
+                .prepare(&format!(
+                    "{} ORDER BY task_id LIMIT 1001",
+                    download_tasks::SELECT
+                ))
+                .map_err(|_| error("snapshot_rehearsal_failed"))?;
+            let all_tasks = statement
+                .query_map([], download_tasks::read)
+                .map_err(|_| error("snapshot_rehearsal_failed"))?
+                .collect::<rusqlite::Result<Vec<_>>>()
+                .map_err(|_| error("snapshot_rehearsal_failed"))?;
+            if all_tasks.len() > MAX_TASKS {
+                return Err(error("snapshot_backup_limit"));
+            }
+            for task in all_tasks {
+                if !restored_ids.contains(&task.task_id) {
+                    unbacked_updates.push((task.task_id, images.path.join(task.filename()?)));
+                }
+            }
+        }
         // 将全部恢复目标路径更新合并进单一事务，消除最高 1000 次串行 autocommit fsync。
-        if !restored_updates.is_empty() {
+        if !restored_updates.is_empty() || !unbacked_updates.is_empty() {
             let transaction = database
                 .connection
                 .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
@@ -701,6 +728,17 @@ fn prepare_copy_mode(
                     update
                         .execute(rusqlite::params![
                             restored.to_str().ok_or_else(|| error("snapshot_path"))?,
+                            task_id
+                        ])
+                        .map_err(|_| error("snapshot_rehearsal_failed"))?;
+                }
+                let mut rebind = transaction
+                    .prepare("UPDATE downloads SET destination=?1, state=CASE WHEN state='completed' THEN 'paused' ELSE state END, error_code=CASE WHEN state='completed' THEN 'file_missing' ELSE error_code END, committed_bytes=0, needs_verification=0, revision=revision+1 WHERE task_id=?2")
+                    .map_err(|_| error("snapshot_rehearsal_failed"))?;
+                for (task_id, destination) in &unbacked_updates {
+                    rebind
+                        .execute(rusqlite::params![
+                            destination.to_str().ok_or_else(|| error("snapshot_path"))?,
                             task_id
                         ])
                         .map_err(|_| error("snapshot_rehearsal_failed"))?;

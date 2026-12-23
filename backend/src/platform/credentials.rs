@@ -113,21 +113,24 @@ pub(crate) async fn scoped_secret(
                     }
                     std::thread::sleep(Duration::from_millis(25));
                 };
-                let remaining = deadline
+                // 进程已退出，管道余量应毫秒级可读；限制至 500ms 避免拉起的密钥环守护进程继承 FD 导致空等 30 秒。
+                let drain = deadline
                     .saturating_duration_since(Instant::now())
-                    .max(Duration::from_millis(250));
+                    .min(Duration::from_millis(500))
+                    .max(Duration::from_millis(100));
                 let output = out_rx
-                    .recv_timeout(remaining)
+                    .recv_timeout(drain)
                     .ok()
                     .flatten()
                     .ok_or_else(unavailable)?;
-                let remaining = deadline
+                let drain = deadline
                     .saturating_duration_since(Instant::now())
-                    .max(Duration::from_millis(250));
+                    .min(Duration::from_millis(500))
+                    .max(Duration::from_millis(100));
                 // libsecret无匹配时返回1且无stderr；真正钱包错误会写stderr。
                 // 错误正文只在有界清零缓冲中判断是否为空，不送入日志或UI。
                 let errors = err_rx
-                    .recv_timeout(remaining)
+                    .recv_timeout(drain)
                     .ok()
                     .flatten()
                     .ok_or_else(unavailable)?;

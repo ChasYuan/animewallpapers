@@ -87,8 +87,6 @@ jobs:
           npm run rust -- clippy --locked --offline --manifest-path backend/Cargo.toml --all-targets --all-features -- -D warnings
           npm run rust -- test --locked --offline --manifest-path backend/Cargo.toml
           npm run rust -- test --locked --offline --manifest-path backend/Cargo.toml --all-features
-          npm run rust -- build --locked --offline --manifest-path backend/Cargo.toml --bin desktop-worker --features account-write
-          KONACHAN_VOTE_WORKER_BINARY="$PWD/.tools/target/debug/desktop-worker" node scripts/konachan-vote-worker.test.cjs
       - name: Fetch verified previous worker for upgrade regression
         env:
           GH_TOKEN: ${{ github.token }}

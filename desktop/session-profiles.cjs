@@ -1,6 +1,6 @@
 const { memoryPartition } = require('./session-policy.cjs');
 const { prepareSiteProfile, hasSiteProfile } = require('./profile.cjs');
-const { configureSession } = require('../backend/src/site_access/browser_role.cjs');
+const { configureSession } = require('./browser-role.cjs');
 
 // 只由宿主创建，主界面和远端页面不能指定模式、目录或Session。
 // 仅在非恢复副本且加密门控通过时允许开启受控持久站点Profile。

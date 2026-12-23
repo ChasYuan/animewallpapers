@@ -172,6 +172,7 @@ fn register(worker: &Worker, site: Site, body: &[u8]) -> Post {
         .register_list(
             &SearchSpec::new(site, Rating::All, 1, 1),
             1,
+            1,
             Mode::Live,
             crate::providers::ProviderPage {
                 posts: vec![parsed],
@@ -284,7 +285,11 @@ async fn both_site_download_media_requires_matching_site_and_post_identity() {
                 .replace_image_for_test(token.clone(), kind, sample);
         }
     }
+    let storage_handle = worker.storage.take_worker_handle();
     drop(worker);
+    if let Some(handle) = storage_handle {
+        let _ = handle.join();
+    }
     fs::remove_dir_all(root).unwrap();
 }
 
@@ -343,7 +348,11 @@ async fn concurrent_same_id_downloads_keep_two_site_scopes_in_shared_slots() {
         assert_eq!(fs::read(task.destination).unwrap(), body);
     }
     worker.downloads.shutdown().await;
+    let storage_handle = worker.storage.take_worker_handle();
     drop(worker);
+    if let Some(handle) = storage_handle {
+        let _ = handle.join();
+    }
     fs::remove_dir_all(root).unwrap();
 }
 
@@ -425,7 +434,11 @@ async fn cached_previews_reuse_download_commands_without_overwrite_and_reject_af
         .code,
         "cancelled"
     );
+    let storage_handle = worker.storage.take_worker_handle();
     drop(worker);
+    if let Some(handle) = storage_handle {
+        let _ = handle.join();
+    }
     fs::remove_dir_all(root).unwrap();
 }
 
@@ -482,7 +495,11 @@ async fn open_commands_recheck_both_site_files_before_system_launch() {
             "download_open_denied"
         );
     }
+    let storage_handle = worker.storage.take_worker_handle();
     drop(worker);
+    if let Some(handle) = storage_handle {
+        let _ = handle.join();
+    }
     fs::remove_dir_all(root).unwrap();
 }
 
@@ -584,7 +601,11 @@ async fn both_site_loopback_download_commands_reuse_media_validation_submission_
         assert_eq!(fs::read(file).unwrap(), body);
     }
     worker.downloads.shutdown().await;
+    let storage_handle = worker.storage.take_worker_handle();
     drop(worker);
+    if let Some(handle) = storage_handle {
+        let _ = handle.join();
+    }
     fs::remove_dir_all(root).unwrap();
 }
 
@@ -690,7 +711,11 @@ async fn both_site_cache_reopen_and_clear_use_original_resource_pipeline_without
     assert_eq!(worker.resources.preview_read_stats().disk_hits, 0);
     assert_eq!(worker.resources.preview_read_stats().network_attempts, 2);
     worker.resources.stop_disk_cache_fixture();
+    let storage_handle = worker.storage.take_worker_handle();
     drop(worker);
+    if let Some(handle) = storage_handle {
+        let _ = handle.join();
+    }
     fs::remove_dir_all(root).unwrap();
 }
 
@@ -739,6 +764,10 @@ async fn failed_disk_cache_keeps_validated_memory_reads_and_foreign_file() {
     }
     assert_eq!(worker.resources.preview_read_stats().disk_hits, 0);
     assert_eq!(fs::read(foreign).unwrap(), b"preserve-user-file");
+    let storage_handle = worker.storage.take_worker_handle();
     drop(worker);
+    if let Some(handle) = storage_handle {
+        let _ = handle.join();
+    }
     fs::remove_dir_all(root).unwrap();
 }

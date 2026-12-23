@@ -6,6 +6,7 @@ impl Resources {
         &self,
         spec: &SearchSpec,
         generation: u64,
+        cancel_generation: u64,
         mode: Mode,
         result: providers::ProviderPage,
     ) -> Result<Page, AppError> {
@@ -13,7 +14,7 @@ impl Resources {
             return Err(AppError::contract());
         }
         let mut entries = self.entries.lock().expect("资源表锁");
-        if !self.current(generation) || self.list_request_cancelled(generation) {
+        if !self.current(generation) || self.list_request_cancelled(cancel_generation) {
             return Err(AppError::cancelled());
         }
         let mut posts = Vec::new();
@@ -60,7 +61,6 @@ impl Resources {
             entries.insert(
                 token.clone(),
                 Arc::new(Entry {
-                    authority: None,
                     generation,
                     source,
                     read_lock: AsyncMutex::new(()),
@@ -121,7 +121,7 @@ mod tests {
         spec: &SearchSpec,
         generation: u64,
     ) -> Result<Page, AppError> {
-        resources.register_list(spec, generation, Mode::Offline, page(spec))
+        resources.register_list(spec, generation, generation, Mode::Offline, page(spec))
     }
     #[tokio::test]
     async fn repeated_list_registration_keeps_active_lease_and_stale_generation_cannot_publish() {

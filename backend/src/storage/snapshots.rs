@@ -14,7 +14,7 @@ use std::{
 };
 pub mod files;
 pub mod profiles;
-const MAX_BYTES: u64 = 64 * 1024 * 1024;
+const MAX_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_SNAPSHOTS: usize = 8;
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
@@ -1296,6 +1296,7 @@ mod tests {
         let (sender, _receiver) = std::sync::mpsc::sync_channel(32);
         let storage = Storage {
             sender,
+            worker: std::sync::Arc::new(std::sync::Mutex::new(None)),
             snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
             exports: std::sync::Arc::new(tokio::sync::Semaphore::new(2)),
             identity: std::sync::Arc::new(()),
@@ -1366,6 +1367,7 @@ mod tests {
         let (sender, receiver) = std::sync::mpsc::sync_channel(32);
         let storage = Storage {
             sender,
+            worker: std::sync::Arc::new(std::sync::Mutex::new(None)),
             snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
             exports: std::sync::Arc::new(tokio::sync::Semaphore::new(2)),
             identity: std::sync::Arc::new(()),

@@ -20,7 +20,7 @@ function fixture(t, packaged = false) {
   const ui = packaged ? 'ui' : '.tools/electron-debug-ui';
   const files = {};
   for (const name of [worker,`${ui}/index.html`,`${ui}/assets/index.js`,`${ui}/assets/brand-tile-fixture.png`,'desktop/main.cjs','desktop/preload.cjs',
-    'backend/src/site_access/browser_role.cjs']) {
+    'desktop/browser-role.cjs']) {
     const path=join(root,name);mkdirSync(join(path,'..'),{recursive:true});writeFileSync(path,name);
     files[name]=createHash('sha256').update(name).digest('hex');
   }

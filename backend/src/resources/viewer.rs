@@ -156,9 +156,7 @@ impl Resources {
         // 高清图可达数十 MiB，在锁外转换为共享切片，避免持全局资源表锁拷贝。
         let shared: std::sync::Arc<[u8]> = std::sync::Arc::from(body);
         let _entries = self.entries.lock().expect("资源表锁");
-        if !(self.current(lease.entry.generation) && lease.entry.authorized())
-            || !*lease.active.borrow()
-        {
+        if !self.current(lease.entry.generation) || !*lease.active.borrow() {
             return Err(AppError::cancelled());
         }
         self.viewer_cache
@@ -253,7 +251,6 @@ impl Resources {
             resource.clone(),
             Arc::new(Lease {
                 entry: Arc::new(Entry {
-                    authority: None,
                     generation: parent.generation,
                     source: Source::ViewerImage {
                         image: sample,
@@ -490,6 +487,7 @@ mod tests {
             .register_list(
                 &spec,
                 1,
+                1,
                 Mode::Live,
                 providers::ProviderPage {
                     posts: vec![parsed],
@@ -692,7 +690,6 @@ mod tests {
             .unwrap()
             .clone();
         let validity = disk::WriteValidity {
-            authority: None,
             generation: r.generation.subscribe(),
             expected: 1,
             active: lease.active.subscribe(),

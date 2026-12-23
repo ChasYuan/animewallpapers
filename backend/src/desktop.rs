@@ -58,6 +58,27 @@ mod jpeg;
 mod webpages;
 
 #[derive(Deserialize)]
+struct RequestPeek {
+    v: u8,
+    id: u64,
+    command: String,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LoginRequest {
+    v: u8,
+    id: u64,
+    command: String,
+    args: LoginArgs,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct LoginArgs {
+    input: crate::providers::identity::CheckInput,
+    generation: u64,
+    remember: bool,
+}
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Request {
     v: u8,
@@ -92,8 +113,6 @@ enum Command {
     ProbeJpegSource { token: String },
     #[serde(rename = "probe_session_jpeg")]
     ProbeSessionJpeg { token: String },
-    #[serde(rename = "get_account_vote_scope")]
-    AccountVoteScope { post_id: Option<u64> },
     #[serde(rename = "review_account_vote")]
     ReviewAccountVote {
         query: crate::providers::account_read::VoteReviewQuery,
@@ -184,17 +203,9 @@ enum Command {
     AccountLogout { site: Site, generation: u64 },
     #[serde(rename = "cancel_account_read")]
     AccountCancel { site: Site, generation: u64 },
-    #[serde(rename = "get_account_mirror")]
-    AccountMirror {
-        query: crate::providers::account_read::ReadQuery,
-    },
     #[serde(rename = "get_account_sync_history")]
     AccountSyncHistory {
         query: crate::providers::account_read::SyncHistoryQuery,
-    },
-    #[serde(rename = "clear_account_sync_history")]
-    ClearAccountSyncHistory {
-        query: crate::providers::account_read::ClearHistoryQuery,
     },
     #[serde(rename = "inspect_account_sync")]
     InspectAccountSync {
@@ -204,33 +215,6 @@ enum Command {
     #[serde(rename = "probe_account_post")]
     AccountProbe {
         query: crate::providers::account_read::VerifyQuery,
-        generation: u64,
-    },
-    #[serde(rename = "probe_account_unvoted")]
-    AccountUnvoted {
-        query: crate::providers::account_read::VerifyQuery,
-        generation: u64,
-    },
-    #[serde(rename = "probe_account_pagination")]
-    AccountPagination {
-        query: crate::providers::account_read::PaginationQuery,
-        generation: u64,
-    },
-    #[serde(rename = "verify_account_mirror")]
-    AccountVerify {
-        query: crate::providers::account_read::VerifyQuery,
-        generation: u64,
-    },
-    #[serde(rename = "refresh_account_mirror")]
-    AccountRefresh {
-        site: Site,
-        session_generation: u64,
-        generation: u64,
-    },
-    #[serde(rename = "continue_account_mirror")]
-    AccountContinue {
-        site: Site,
-        session_generation: u64,
         generation: u64,
     },
     #[serde(rename = "get_login_persistence_notice")]
@@ -279,6 +263,8 @@ enum Command {
     List {
         spec: SearchSpec,
         generation: u64,
+        #[serde(default)]
+        request_generation: Option<u64>,
         mode: Option<Mode>,
         connection: Option<ConnectionPreference>,
         retain_tokens: Option<Vec<String>>,
@@ -332,10 +318,6 @@ enum Command {
     BeginFavorites {
         query: crate::storage::FavoriteQuery,
     },
-    #[serde(rename = "begin_account_previews")]
-    BeginAccountPreviews {
-        query: crate::providers::account_read::ReadQuery,
-    },
     #[serde(rename = "load_favorite_preview")]
     FavoritePreview {
         session: String,
@@ -366,12 +348,6 @@ enum Command {
     Searches { query: crate::storage::HistoryQuery },
     #[serde(rename = "clear_search_history")]
     ClearSearches,
-    #[serde(rename = "get_download_preference")]
-    DownloadPreference,
-    #[serde(rename = "save_download_preference")]
-    SaveDownloadPreference {
-        variant: crate::storage::DownloadPreference,
-    },
     #[serde(rename = "prepare_download_directory")]
     PrepareDownloadDirectory { force: bool },
     #[serde(rename = "complete_download_directory")]
@@ -872,13 +848,17 @@ impl Worker {
                         .persistence
                         .restore(&self.accounts, &self.identity_checks, site, None)
                         .await;
-                } else if site == Site::Konachan && self.webpages.api_reads {
-                    let _ = self
+                } else if site == Site::Konachan
+                    && self.webpages.api_reads
+                    && self
                         .persistence
                         .restore_session(&self.accounts, &self.identity_checks, None, |input| {
                             self.webpages.login_session(input, 1)
                         })
-                        .await;
+                        .await
+                        .is_err()
+                {
+                    self.webpages.clear_account_proof(Site::Konachan);
                 }
                 dto(self.accounts.status(site).await?)?
             }
@@ -901,14 +881,19 @@ impl Worker {
                 site: site @ Site::Konachan,
                 generation,
             } if self.webpages.api_reads => {
-                self.persistence
+                if let Err(error) = self
+                    .persistence
                     .restore_session(
                         &self.accounts,
                         &self.identity_checks,
                         Some(generation),
                         |input| self.webpages.login_session(input, generation),
                     )
-                    .await?;
+                    .await
+                {
+                    self.webpages.clear_account_proof(Site::Konachan);
+                    return Err(error);
+                }
                 dto(self.accounts.status(site).await?)?
             }
             Command::RestoreApiLogin { .. } => return Err(AppError::contract()),
@@ -972,6 +957,7 @@ impl Worker {
                     .await?)?
             }
             Command::AccountLogout { site, generation } => {
+                self.webpages.clear_account_proof(site);
                 let revoked = self
                     .persistence
                     .disconnect(&self.accounts, &self.identity_checks, site, generation)
@@ -988,14 +974,11 @@ impl Worker {
                 Value::Null
             }
             Command::AccountCancel { site, generation } => {
+                self.webpages.clear_account_proof(site);
                 self.persistence
                     .cancel(&self.accounts, &self.identity_checks, site, generation)
                     .await?;
                 Value::Null
-            }
-            Command::AccountMirror { query } => dto(self.accounts.page(query).await?)?,
-            Command::AccountVoteScope { post_id } => {
-                dto(crate::providers::account_read::vote_scope(post_id)?)?
             }
             Command::ReviewAccountVote { query, generation }
                 if self
@@ -1019,9 +1002,6 @@ impl Worker {
             Command::AccountSyncHistory { query } => {
                 dto(self.accounts.sync_history(query).await?)?
             }
-            Command::ClearAccountSyncHistory { query } => {
-                dto(self.accounts.clear_sync_history(query).await?)?
-            }
             Command::InspectAccountSync { query, generation }
                 if self
                     .accounts
@@ -1037,43 +1017,6 @@ impl Worker {
                 .accounts
                 .inspect_webpage_sync(&self.identity_checks, query, generation, &self.webpages)
                 .await?)?,
-            Command::AccountUnvoted { query, generation } => {
-                if !self
-                    .accounts
-                    .uses_api_session(query.site, query.session_generation)
-                    .await?
-                {
-                    return Err(AppError::new(
-                        "api_contract_pending",
-                        "此账号尚未开放未评分API核验",
-                    ));
-                }
-                dto(self
-                    .accounts
-                    .probe_unvoted(&self.identity_checks, query, generation)
-                    .await?)?
-            }
-            Command::AccountPagination { query, generation } => {
-                if !self
-                    .accounts
-                    .uses_api_session(query.site, query.session_generation)
-                    .await?
-                {
-                    return Err(AppError::new(
-                        "api_contract_pending",
-                        "此账号尚未开放收藏分页API核验",
-                    ));
-                }
-                dto(self
-                    .accounts
-                    .probe_pagination(
-                        &self.identity_checks,
-                        query.site,
-                        query.session_generation,
-                        generation,
-                    )
-                    .await?)?
-            }
             Command::AccountProbe { query, generation }
                 if self
                     .accounts
@@ -1088,79 +1031,6 @@ impl Worker {
             Command::AccountProbe { query, generation } => dto(self
                 .accounts
                 .probe_webpage(&self.identity_checks, query, generation, &self.webpages)
-                .await?)?,
-            Command::AccountVerify { query, generation }
-                if self
-                    .accounts
-                    .uses_api_session(query.site, query.session_generation)
-                    .await? =>
-            {
-                dto(self
-                    .accounts
-                    .verify(&self.identity_checks, query, generation)
-                    .await?)?
-            }
-            Command::AccountVerify { query, generation } => dto(self
-                .accounts
-                .verify_webpage(&self.identity_checks, query, generation, &self.webpages)
-                .await?)?,
-            Command::AccountRefresh {
-                site,
-                session_generation,
-                generation,
-            } if self
-                .accounts
-                .uses_api_session(site, session_generation)
-                .await? =>
-            {
-                dto(self
-                    .accounts
-                    .refresh(&self.identity_checks, site, session_generation, generation)
-                    .await?)?
-            }
-            Command::AccountRefresh {
-                site,
-                session_generation,
-                generation,
-            } => dto(self
-                .accounts
-                .read_webpage_chunk(
-                    &self.identity_checks,
-                    site,
-                    session_generation,
-                    generation,
-                    false,
-                    &self.webpages,
-                )
-                .await?)?,
-            Command::AccountContinue {
-                site,
-                session_generation,
-                generation,
-            } if self
-                .accounts
-                .uses_api_session(site, session_generation)
-                .await? =>
-            {
-                dto(self
-                    .accounts
-                    .continue_read(&self.identity_checks, site, session_generation, generation)
-                    .await?)?
-            }
-            Command::AccountContinue {
-                site,
-                session_generation,
-                generation,
-            } => dto(self
-                .accounts
-                .read_webpage_chunk(
-                    &self.identity_checks,
-                    site,
-                    session_generation,
-                    generation,
-                    true,
-                    &self.webpages,
-                )
                 .await?)?,
             Command::LoginNotice { site } => {
                 json!(if site == Site::Yandere || self.webpages.api_reads {
@@ -1352,13 +1222,6 @@ impl Worker {
             Command::BeginFavorites { query } => {
                 dto(crate::read_favorite_previews(query, &self.resources, &self.storage).await?)?
             }
-            Command::BeginAccountPreviews { query } => dto(crate::read_account_previews(
-                query,
-                &self.accounts,
-                &self.resources,
-                &self.storage,
-            )
-            .await?)?,
             Command::FavoritePreview {
                 session,
                 key,
@@ -1466,7 +1329,6 @@ impl Worker {
                 self.storage.clear_search_history().await?;
                 Value::Null
             }
-            Command::DownloadPreference => dto(self.storage.download_preference().await?)?,
             Command::PrepareDownloadDirectory { force } => {
                 json!({"revision": if force || !self.downloads.directory_confirmed() {
                     Some(self.downloads.begin_directory_selection())
@@ -1567,12 +1429,10 @@ impl Worker {
                 self.downloads.cancel_history_review(&review_id)?;
                 Value::Null
             }
-            Command::SaveDownloadPreference { variant } => {
-                dto(self.storage.save_download_preference(variant).await?)?
-            }
             Command::List {
                 spec,
                 generation,
+                request_generation,
                 mode,
                 connection,
                 retain_tokens,
@@ -1591,7 +1451,10 @@ impl Worker {
                         "此入口只使用同站Electron网页，不使用业务API",
                     ));
                 }
-                if !(1..=9_007_199_254_740_991).contains(&generation) {
+                if !(1..=9_007_199_254_740_991).contains(&generation)
+                    || request_generation
+                        .is_some_and(|value| !(1..=9_007_199_254_740_991).contains(&value))
+                {
                     return Err(AppError::new("invalid_input", "列表请求代次无效"));
                 }
                 let spec = if mode == Mode::Live {
@@ -1604,6 +1467,7 @@ impl Worker {
                     spec,
                     mode,
                     generation,
+                    request_generation,
                     retain_tokens,
                     &self.resources,
                     |spec| async move {
@@ -1718,8 +1582,8 @@ impl Worker {
                 };
                 let read = self.resources.read(&resource).await;
                 let mut streams = self.streams.lock().map_err(|_| AppError::contract())?;
-                // 释放可能发生在读取结束和登记流之间。
-                if !self.resources.lease_active(&resource) {
+                // 释放或清理缓存可能发生在读取结束和登记流之间；槽位已移除时不得超上限插回。
+                if !self.resources.lease_active(&resource) || !streams.entries.contains_key(&id) {
                     streams.entries.remove(&id);
                     return Err(read.err().unwrap_or_else(AppError::cancelled));
                 }
@@ -2036,6 +1900,12 @@ impl Outbound {
         queue.eof = true;
         condvar.notify_all();
     }
+
+    fn is_finishing(&self) -> bool {
+        let (lock, _) = &*self.inner;
+        let queue = lock.lock().unwrap_or_else(|p| p.into_inner());
+        queue.eof
+    }
 }
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     if std::env::args_os().len() != 1 {
@@ -2137,11 +2007,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         outbound.clone(),
     )
     .with_api_reads(std::env::var("ANIMEWALLPAPER_DESKTOP_SESSION_API").as_deref() == Ok("1"))
-    .with_api_votes(if cfg!(feature = "account-write") {
-        std::env::var("ANIMEWALLPAPER_K_API_WRITE_TRIAL").as_deref() == Ok("1")
-    } else {
-        std::env::var("ANIMEWALLPAPER_K_API_WRITE").as_deref() == Ok("1")
-    });
+    .with_api_votes(std::env::var("ANIMEWALLPAPER_K_API_WRITE").as_deref() == Ok("1"));
     if webpages.api_reads {
         resources.set_jpeg_transport(webpages.jpeg.clone());
     }
@@ -2189,59 +2055,85 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         if size as u64 > webpages::MAX_REPLY || line.last() != Some(&b'\n') {
             return Err("请求超过边界或未完整结束".into());
         }
-        let request: Request = serde_json::from_slice(&line)?;
-        zeroize::Zeroize::zeroize(&mut *line);
-        if !matches!(request.command.as_str(), "webpage_result" | "api_result")
+        let peek: RequestPeek = serde_json::from_slice(&line)?;
+        if !matches!(peek.command.as_str(), "webpage_result" | "api_result")
             && size as u64 > MAX_REQUEST
         {
+            zeroize::Zeroize::zeroize(&mut *line);
             return Err("请求超过边界".into());
         }
-        if request.v != 1 || request.id <= last_id || request.id > 9_007_199_254_740_991 {
+        if peek.v != 1 || peek.id <= last_id || peek.id > 9_007_199_254_740_991 {
+            zeroize::Zeroize::zeroize(&mut *line);
             return Err("协议版本或请求标识无效".into());
         }
-        last_id = request.id;
-        if request.command == "jpeg_chunk" {
-            let chunk: jpeg::Chunk = serde_json::from_value(request.args.ok_or("JPEG回复缺失")?)?;
-            if chunk.body_bytes > jpeg::CHUNK_BYTES {
-                return Err("JPEG块超过边界".into());
+        last_id = peek.id;
+        // 登录命令直接反序列化进带 Zeroizing 的 CheckInput，避免明文密码落入未清零的 serde_json::Value。
+        let (request_id, timeout, command) = if peek.command == "connect_account_read" {
+            let login: LoginRequest = serde_json::from_slice(&line)?;
+            zeroize::Zeroize::zeroize(&mut *line);
+            if login.v != 1 || login.id != peek.id || login.command != "connect_account_read" {
+                return Err("协议版本或请求标识无效".into());
             }
-            let mut body = vec![0; chunk.body_bytes];
-            input.read_exact(&mut body)?;
-            worker
-                .webpages
-                .jpeg
-                .resolve(chunk, body)
-                .map_err(|_| "JPEG回复范围无效")?;
-            continue;
-        }
-        if request.command == "api_result" {
-            let response: webpages::ApiResponse =
-                serde_json::from_value(request.args.ok_or("API回复缺失")?)?;
-            worker
-                .webpages
-                .resolve_api(response)
-                .map_err(|_| "API回复范围无效")?;
-            continue;
-        }
-        if request.command == "webpage_result" {
-            let response: webpages::Response =
-                serde_json::from_value(request.args.ok_or("网页回复缺失")?)?;
-            worker
-                .webpages
-                .resolve(response)
-                .map_err(|_| "网页回复范围无效")?;
-            continue;
-        }
-        let timeout = command_timeout(&request.command, request.args.as_ref());
-        let mut operation = json!({"command": request.command});
-        if let Some(args) = request.args {
-            operation["args"] = args;
-        }
-        let command: Command = serde_json::from_value(operation)?;
+            (
+                login.id,
+                command_timeout("connect_account_read", None),
+                Command::ApiAccountLogin {
+                    input: login.args.input,
+                    generation: login.args.generation,
+                    remember: login.args.remember,
+                },
+            )
+        } else {
+            let request: Request = serde_json::from_slice(&line)?;
+            zeroize::Zeroize::zeroize(&mut *line);
+            if request.v != 1 || request.id != peek.id {
+                return Err("协议版本或请求标识无效".into());
+            }
+            if request.command == "jpeg_chunk" {
+                let chunk: jpeg::Chunk =
+                    serde_json::from_value(request.args.ok_or("JPEG回复缺失")?)?;
+                if chunk.body_bytes > jpeg::CHUNK_BYTES {
+                    return Err("JPEG块超过边界".into());
+                }
+                let mut body = vec![0; chunk.body_bytes];
+                input.read_exact(&mut body)?;
+                worker
+                    .webpages
+                    .jpeg
+                    .resolve(chunk, body)
+                    .map_err(|_| "JPEG回复范围无效")?;
+                continue;
+            }
+            if request.command == "api_result" {
+                let response: webpages::ApiResponse =
+                    serde_json::from_value(request.args.ok_or("API回复缺失")?)?;
+                worker
+                    .webpages
+                    .resolve_api(response)
+                    .map_err(|_| "API回复范围无效")?;
+                continue;
+            }
+            if request.command == "webpage_result" {
+                let response: webpages::Response =
+                    serde_json::from_value(request.args.ok_or("网页回复缺失")?)?;
+                worker
+                    .webpages
+                    .resolve(response)
+                    .map_err(|_| "网页回复范围无效")?;
+                continue;
+            }
+            let timeout = command_timeout(&request.command, request.args.as_ref());
+            let mut operation = json!({"command": request.command});
+            if let Some(args) = request.args {
+                operation["args"] = args;
+            }
+            let command: Command = serde_json::from_value(operation)?;
+            (request.id, timeout, command)
+        };
         // 释放只更新内存中的租约与流，业务槽位用满也必须执行；通过异步出站队列写出，避免阻塞 stdin 读循环。
         if matches!(command, Command::Release { .. }) {
             outbound.send_reply_sync(
-                request.id,
+                request_id,
                 crate::runtime::block_on(worker.dispatch(command)),
                 false,
             )?;
@@ -2259,6 +2151,9 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                 | Command::ReleaseSaved { .. }
                 | Command::Priority { .. }
                 | Command::CancelDownload { .. }
+                | Command::CancelImport { .. }
+                | Command::CancelSelection { .. }
+                | Command::CancelDownloadReview { .. }
                 | Command::AccountCancel { .. }
                 | Command::CancelAccountVoteReview { .. }
         );
@@ -2267,7 +2162,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             Ok(permit) => permit,
             Err(_) => {
                 outbound.send_reply_sync(
-                    request.id,
+                    request_id,
                     Err(AppError::new("busy", "业务请求繁忙")),
                     false,
                 )?;
@@ -2292,33 +2187,39 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             let result = dispatched
                 .unwrap_or_else(|_| Err(AppError::new("internal", "桌面业务处理异常，请稍后重试")));
             if outbound
-                .send_reply_async(request.id, result, panicked)
+                .send_reply_async(request_id, result, panicked)
                 .await
                 .is_err()
+                && !outbound.is_finishing()
             {
                 std::process::exit(1);
             }
         });
     }
     worker.resources.cancel();
-    // 停止接单、撤销图片许可并有界排空本地操作；未提交事务由SQLite回滚。
-    // 已提交但丢失回执的操作不得因进程重启自动重放。
+    // 停止接单、撤销图片许可并并行有界排空业务与下载恢复（总预算 3s，早于宿主 5s SIGKILL）；
+    // 随后显式析构 worker 驱动 SQLite/缓存线程 join 并完成 WAL checkpoint，保障下次 immutable=1 零拷贝预检。
     crate::runtime::block_on(async {
-        let _ =
-            tokio::time::timeout(std::time::Duration::from_secs(2), slots.acquire_many(16)).await;
-        let _ = tokio::time::timeout(
-            std::time::Duration::from_secs(2),
-            control_slots.acquire_many(16),
-        )
-        .await;
-        let _ = tokio::time::timeout(
-            std::time::Duration::from_secs(2),
-            worker.downloads.shutdown(),
-        )
+        let _ = tokio::time::timeout(std::time::Duration::from_secs(3), async {
+            let _ = tokio::join!(
+                worker.downloads.shutdown(),
+                slots.acquire_many(16),
+                control_slots.acquire_many(16),
+            );
+        })
         .await;
     });
     outbound.finish();
     let _ = writer_handle.join();
+    let storage_handle = worker.storage.take_worker_handle();
+    let cache_handle = worker.resources.take_disk_cache_handle();
+    drop(worker);
+    if let Some(handle) = storage_handle {
+        let _ = handle.join();
+    }
+    if let Some(handle) = cache_handle {
+        let _ = handle.join();
+    }
     Ok(())
 }
 
@@ -2329,7 +2230,6 @@ mod tests {
     fn account_webpage_actions_keep_the_interactive_budget_and_local_actions_stay_bounded() {
         for command in [
             "probe_account_post",
-            "verify_account_mirror",
             "inspect_account_sync",
             "review_account_vote",
             "confirm_account_vote",

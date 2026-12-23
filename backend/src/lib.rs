@@ -55,32 +55,6 @@ async fn read_favorite_previews(
     result
 }
 
-async fn read_account_previews(
-    query: providers::account_read::ReadQuery,
-    reader: &providers::account_read::AccountReader,
-    resources: &Arc<Resources>,
-    storage: &storage::Storage,
-) -> Result<String, AppError> {
-    let generation = *resources.generation.borrow();
-    let id = resources.reserve_favorite_previews(generation)?;
-    let result = async {
-        let rating = storage.settings().await?.rating;
-        if query.rating != rating {
-            return Err(AppError::cancelled());
-        }
-        let (page, scope) = reader.preview_page(query).await?;
-        if storage.settings().await?.rating != rating {
-            return Err(AppError::cancelled());
-        }
-        resources.finish_account_previews(&id, generation, rating, &page, scope)
-    }
-    .await;
-    if result.is_err() {
-        resources.cancel_favorite_previews(&id);
-    }
-    result
-}
-
 async fn read_saved_post(
     key: storage::FavoriteKey,
     mode: Mode,
@@ -169,6 +143,7 @@ async fn read_list_posts_using<F, Fut>(
     spec: SearchSpec,
     mode: Mode,
     generation: u64,
+    request_generation: Option<u64>,
     retain_tokens: Option<Vec<String>>,
     state: &Arc<Resources>,
     fetch: F,
@@ -179,7 +154,8 @@ where
 {
     let spec = spec.normalized()?;
     crate::sites::validate_query(&spec)?;
-    if state.list_request_cancelled(generation) {
+    let cancel_generation = request_generation.unwrap_or(generation);
+    if state.list_request_cancelled(cancel_generation) {
         return Err(AppError::cancelled());
     }
     if let Some(tokens) = &retain_tokens {
@@ -221,12 +197,12 @@ where
     };
     let result = tokio::select! {
         biased;
-        _ = state.wait_for_list_cancellation(generation) => return Err(AppError::cancelled()),
+        _ = state.wait_for_list_cancellation(cancel_generation) => return Err(AppError::cancelled()),
         _ = changed.changed() => return Err(AppError::cancelled()),
         result = reading => result?,
     };
 
-    state.register_list(&spec, generation, mode, result)
+    state.register_list(&spec, generation, cancel_generation, mode, result)
 }
 
 pub fn running_build_info() -> Result<String, AppError> {

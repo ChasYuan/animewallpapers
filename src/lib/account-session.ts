@@ -1,5 +1,4 @@
 import type { AccountReadStatus, Site } from './contracts.ts';
-import { nextIdentityCheck } from './account-check.ts';
 
 export type Invoke = (command: string, args?: Record<string, unknown>) => Promise<unknown>;
 const recoveryStates = ['not_saved','unavailable','blocked','waiting','checking','restored','network','challenge','login_required','identity_mismatch','cancelled','failed'] as const;
@@ -71,12 +70,7 @@ export function createAccountSession(call: Invoke) {
     restore: (site: Site, generation: number) => statusResult('restore_account_login', site, {site,generation}),
     connect: (args: {input: {site: Site; username: string; password: string}; generation: number; remember: boolean}) =>
       statusResult('connect_account_read', args.input.site, args),
-    connectKonachan: (generation: number) => statusResult('connect_konachan_account', 'konachan', {generation}),
     disconnect, cancel,
-    // 宿主先核对原登录代次，再以更新代次复用退出；迟到旧弹窗不能退出新账号。
-    cancelWebpageLogin: (site: Site, generation: number, remember: boolean) => remember
-      ? call('cancel_account_read', {site,generation,cleanupGeneration:nextIdentityCheck()}).then(() => undefined)
-      : cancel(site, generation),
     notice: async (site: Site): Promise<string> => {
       const value = await call('get_login_persistence_notice', {site});
       if (typeof value !== 'string') throw {code:'contract',message:'账号提示回执无效'};

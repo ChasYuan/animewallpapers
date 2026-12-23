@@ -53,7 +53,7 @@ test('随机入口复用发现查询，清除旧筛选并保留内容分级',asy
   const h=discoveryNavigation();h.s.rating='safe';
   await h.openDiscovery('random');await h.settle();
   const request=h.calls.find(call=>call.command==='list_posts').args.spec;
-  assert.equal(request.discovery.kind,'random');assert.equal(request.sort,'random');
+  assert.equal(request.discovery.kind,'latest');assert.equal(request.sort,'random');
   assert.equal(request.rating,'safe');assert.deepEqual(request.tags,[]);
 });
 
@@ -486,7 +486,7 @@ function viewer() {
   const state={index:1,posts:[post(1),post(2)],selected:post(2),pendingIndex:null,pendingWrites:0,favoriteBusy:false,lastNavigationAt:-Infinity,
     closeRequested:false,boundaryDirection:0,boundaryRevision:0,onindexchange:undefined,boundaryError:'',previewClosed:false,hasNextPage:true,hasPreviousPage:false,
     reset:()=>{},imageSize:{},text:{viewerNoNewImages:'empty'},
-    dialog:{},Element:class {},HTMLElement:class {},
+    dialog:{open:true},document:{querySelectorAll:()=>[],querySelector:()=>null},Element:class {},HTMLElement:class {},
     accountScore:{rate:async target=>{state.rating=target;state.rates=(state.rates??0)+1;}},
   };
   Object.defineProperty(state,'boundaryBusy',{get:()=>state.boundaryDirection!==0});

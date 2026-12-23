@@ -1,4 +1,4 @@
-const {ORIGINS}=require('../backend/src/site_access/browser_role.cjs');
+const {ORIGINS}=require('./browser-role.cjs');
 const LIMIT=20*1024*1024,CHUNK=64*1024,WORLD=1002;
 function validJpegRequest(request) {
   if(!request || Object.keys(request).sort().join()!=='bytes,rid,site,url' || request.site!=='konachan'
@@ -27,6 +27,18 @@ async function jpegWorld({request,operation,expiresAt}) {
   const key='__animewallpaperJpegV1';
   if(!Object.getOwnPropertyDescriptor(globalThis,key))Object.defineProperty(globalThis,key,{value:new Map(),writable:false,configurable:false});
   const state=globalThis[key];
+  const alreadyCompleted = rid => rid <= (state.completedRid ?? 0) || !!state.completedAhead?.has(rid);
+  const markCompleted = rid => {
+    state.completedAhead ??= new Set();
+    if (rid === (state.completedRid ?? 0) + 1) {
+      state.completedRid = rid;
+      while (state.completedAhead.delete(state.completedRid + 1)) state.completedRid++;
+    } else if (rid > (state.completedRid ?? 0)) {
+      if (state.completedAhead.size >= 8) state.completedAhead.delete(state.completedAhead.values().next().value);
+      state.completedAhead.add(rid);
+    }
+  };
+  const nowMono = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now());
   for(const [rid,value] of state)if(!value.controller&&value.expiresAt<Date.now())state.delete(rid);
   let entry=state.get(request.rid);
   const finish=async()=>{
@@ -36,23 +48,24 @@ async function jpegWorld({request,operation,expiresAt}) {
     await entry.cleanup;
     try{entry.reader?.releaseLock();}catch{}
     if(state.get(request.rid)===entry)state.delete(request.rid);
-    state.completedRid=Math.max(state.completedRid??0,request.rid);
+    markCompleted(request.rid);
   };
   if(operation==='cancel') {
     if(entry?.controller){entry.controller.abort('cancelled');await finish();}
-    else if(request.rid>(state.completedRid??0)&&state.size<4&&expiresAt>Date.now())state.set(request.rid,{expiresAt,cancelled:true});
+    else if(!alreadyCompleted(request.rid)&&state.size<4&&expiresAt>Date.now())state.set(request.rid,{expiresAt,cancelled:true});
     return fail('cancelled');
   }
   if(entry?.cancelled){state.delete(request.rid);return fail('cancelled');}
-  if(expiresAt<=Date.now()) {if(entry?.controller)entry.controller.abort('timeout');await finish();return fail('timeout');}
-  if(expiresAt-Date.now()>20_000)return fail('protocol');
   if(operation==='open') {
-    if(entry||request.rid<=(state.completedRid??0))return fail('cancelled');
+    if(expiresAt<=Date.now()) return fail('timeout');
+    if(expiresAt-Date.now()>20_000) return fail('protocol');
+    if(entry||alreadyCompleted(request.rid))return fail('cancelled');
     if(state.size>=4||[...state.values()].filter(value=>value.controller).length>=2)return fail('busy');
-    const controller=new AbortController();entry={controller,expiresAt,url:request.url,bytes:request.bytes,received:0,busy:true};state.set(request.rid,entry);
+    const remainingMs = Math.min(20_000, expiresAt - Date.now());
+    const controller=new AbortController();entry={controller,expiresAt,deadline:nowMono()+remainingMs,url:request.url,bytes:request.bytes,received:0,busy:true};state.set(request.rid,entry);
     const cancelReader=()=>{entry.cleanup??=Promise.resolve().then(()=>entry.reader?.cancel()).catch(()=>{});};
     controller.signal.addEventListener('abort',cancelReader,{once:true});
-    entry.timer=setTimeout(()=>controller.abort('timeout'),expiresAt-Date.now());
+    entry.timer=setTimeout(()=>controller.abort('timeout'),remainingMs);
     let response;
     try {
       response=await fetch(request.url,{method:'GET',credentials:'include',redirect:'error',cache:'no-store',headers:{Accept:'image/jpeg'},signal:controller.signal});
@@ -71,19 +84,20 @@ async function jpegWorld({request,operation,expiresAt}) {
     finally{entry.busy=false;}
   }
   if(!entry?.reader||entry.url!==request.url||entry.bytes!==request.bytes||entry.expiresAt!==expiresAt)return fail('protocol');
+  if(nowMono()>=entry.deadline){entry.controller.abort('timeout');await finish();return fail('timeout');}
   if(entry.busy)return fail('busy');entry.busy=true;
   try {
     if(entry.controller.signal.aborted){await finish();return fail(entry.controller.signal.reason==='timeout'?'timeout':'cancelled');}
     while(!entry.piece||entry.offset>=entry.piece.byteLength) {
       const value=await entry.reader.read();
-      if(entry.controller.signal.aborted||Date.now()>=expiresAt){await finish();return fail(entry.controller.signal.reason==='cancelled'?'cancelled':'timeout');}
+      if(entry.controller.signal.aborted||nowMono()>=entry.deadline){await finish();return fail(entry.controller.signal.reason==='cancelled'?'cancelled':'timeout');}
       if(value.done){const valid=entry.received===request.bytes;await finish();return valid?{kind:'ready',done:true,chunk:new Uint8Array(0)}:fail('contract');}
       if(value.value.byteLength>request.bytes-entry.received){await finish();return fail('limit');}
       entry.received+=value.value.byteLength;entry.piece=value.value;entry.offset=0;
     }
     const end=Math.min(entry.offset+64*1024,entry.piece.byteLength),chunk=entry.piece.slice(entry.offset,end);entry.offset=end;
     return {kind:'ready',done:false,chunk};
-  }catch{await finish();return fail(entry.controller.signal.aborted?'cancelled':'network');}
+  }catch{await finish();return fail(entry.controller.signal.aborted?(entry.controller.signal.reason==='timeout'?'timeout':'cancelled'):'network');}
   finally{entry.busy=false;}
 }
 class FrameJpeg {

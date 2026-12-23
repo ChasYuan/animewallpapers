@@ -198,8 +198,9 @@ fn parse_authenticated(body: &[u8], input: &CheckInput) -> Result<(CheckReport, 
     if raw.exists != Some(true)
         || id == 0
         || id > 9_007_199_254_740_991
+        || name.is_empty()
         || name.len() > 128
-        || name != input.username
+        || !name.eq_ignore_ascii_case(&input.username)
         || hash.0.len() != 40
         || !hash.0.bytes().all(|byte| byte.is_ascii_hexdigit())
     {
@@ -329,25 +330,6 @@ impl IdentityChecks {
             self.authenticate(&mut input)
                 .await
                 .map(|(report, _)| report)
-        })
-        .await
-    }
-    pub async fn check_collection(
-        &self,
-        mut input: CheckInput,
-        generation: u64,
-        extended: bool,
-    ) -> Result<super::collection_check::CollectionReport, AppError> {
-        input.validate()?;
-        self.run(input.site, generation, async {
-            let (report, hash) = self.authenticate(&mut input).await?;
-            super::collection_check::inspect(
-                &self.client,
-                &report,
-                super::collection_check::ApiSession::new(&report, hash),
-                extended,
-            )
-            .await
         })
         .await
     }

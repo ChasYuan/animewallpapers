@@ -63,110 +63,6 @@ const BUSINESS: &[&str] = &[
     "local_favorites",
 ];
 
-fn unvoted_report() -> collection_check::UnvotedReport {
-    collection_check::UnvotedReport {
-        query_kind: "unvotedPost",
-        target_matched: true,
-        scored_control_excluded: true,
-        target_rechecked: true,
-        session_reconfirmed: true,
-    }
-}
-
-#[tokio::test]
-async fn unvoted_probe_does_not_change_mirror_scan_queue_or_any_other_business_table() {
-    let directory = Directory::new();
-    let reader = directory.reader();
-    let checks = IdentityChecks::new().unwrap();
-    seed(&reader, &checks).await;
-    let before = snapshot(&directory, BUSINESS);
-    let result = reader
-        .probe_unvoted_with(&checks, query(1, 1270384), 3, async {
-            Ok(unvoted_report())
-        })
-        .await
-        .unwrap();
-    assert_eq!((result.session_generation, result.post_id), (1, 1270384));
-    assert_eq!(snapshot(&directory, BUSINESS), before);
-    let error = reader
-        .probe_unvoted_with(&checks, query(1, 1270384), 4, async {
-            Err(AppError::new("collection_unvoted_unverified", "合成不一致"))
-        })
-        .await
-        .unwrap_err();
-    assert_eq!(error.code, "collection_unvoted_unverified");
-    assert_eq!(snapshot(&directory, BUSINESS), before);
-    assert!(!reader.status(Site::Yandere).await.unwrap().pending);
-}
-
-#[tokio::test]
-async fn invalid_or_old_unvoted_query_never_polls_remote_work() {
-    let directory = Directory::new();
-    let reader = directory.reader();
-    let checks = IdentityChecks::new().unwrap();
-    seed(&reader, &checks).await;
-    let before = snapshot(&directory, BUSINESS);
-    for (mut input, generation) in [
-        (query(1, 0), 3),
-        (query(1, u64::MAX), 3),
-        (query(2, 42), 3),
-        (query(1, 42), 2),
-    ] {
-        assert!(
-            reader
-                .probe_unvoted_with(&checks, input, generation, async {
-                    panic!("无许可不得读取")
-                })
-                .await
-                .is_err()
-        );
-        input = query(1, 42);
-        input.site = Site::Konachan;
-        assert!(
-            reader
-                .probe_unvoted_with(&checks, input, 3, async {
-                    panic!("未支持站点不得读取")
-                })
-                .await
-                .is_err()
-        );
-    }
-    assert_eq!(snapshot(&directory, BUSINESS), before);
-}
-
-#[tokio::test]
-async fn cancel_unvoted_probe_drops_future_and_cannot_publish_late_report() {
-    let directory = Directory::new();
-    let reader = directory.reader();
-    let checks = Arc::new(IdentityChecks::new().unwrap());
-    seed(&reader, &checks).await;
-    let before = snapshot(&directory, BUSINESS);
-    let (started, start) = oneshot::channel();
-    let (finish, response) = oneshot::channel::<()>();
-    let task = {
-        let reader = reader.clone();
-        let checks = checks.clone();
-        tokio::spawn(async move {
-            reader
-                .probe_unvoted_with(&checks, query(1, 42), 3, async {
-                    let _ = started.send(());
-                    let _ = response.await;
-                    Ok(unvoted_report())
-                })
-                .await
-        })
-    };
-    start.await.unwrap();
-    reader.cancel(&checks, Site::Yandere, 3).await.unwrap();
-    assert_eq!(task.await.unwrap().unwrap_err().code, "cancelled");
-    assert!(finish.is_closed());
-    assert_eq!(snapshot(&directory, BUSINESS), before);
-    reader
-        .probe_unvoted_with(&checks, query(1, 42), 4, async { Ok(unvoted_report()) })
-        .await
-        .unwrap();
-}
-
 #[tokio::test]
 async fn arbitrary_sample_observations_preserve_all_persistent_business_state() {
     let directory = Directory::new();
@@ -337,75 +233,34 @@ async fn explicit_authentication_rejection_revokes_session_but_preserves_mirror(
 }
 
 #[tokio::test]
-async fn http_unauthorized_revokes_reader_and_preview_scope_but_preserves_mirror() {
-    for route in ["refresh", "verify", "probe", "unvoted"] {
-        let directory = Directory::new();
-        let reader = directory.reader();
-        let checks = IdentityChecks::new().unwrap();
-        seed(&reader, &checks).await;
-        let before = snapshot(&directory, &["account_mirror"]);
-        let (_, preview) = reader
-            .preview_page(ReadQuery {
-                site: Site::Yandere,
-                session_generation: 1,
-                rating: Rating::All,
-                before: None,
-            })
+async fn http_unauthorized_revokes_reader_and_credentials_but_preserves_mirror() {
+    let directory = Directory::new();
+    let reader = directory.reader();
+    let checks = IdentityChecks::new().unwrap();
+    seed(&reader, &checks).await;
+    let before = snapshot(&directory, &["account_mirror"]);
+    let credentials = Arc::downgrade(
+        reader.state[crate::core::Site::Yandere.index()]
+            .lock()
             .await
-            .unwrap();
-        let credentials = Arc::downgrade(
-            reader.state[crate::core::Site::Yandere.index()]
-                .lock()
-                .await
-                .active
-                .as_ref()
-                .unwrap(),
-        );
-        let rejected = || {
-            collection_check::check_account_status(reqwest::StatusCode::UNAUTHORIZED, "text/html")
-                .unwrap_err()
-        };
-        match route {
-            "refresh" => {
-                reader
-                    .refresh_with(&checks, Site::Yandere, 1, 3, |_| {
-                        std::future::ready(Err(rejected()))
-                    })
-                    .await
-                    .unwrap_err();
-            }
-            "verify" => {
-                reader
-                    .verify_with(&checks, query(1, 1000), 3, async { Err(rejected()) })
-                    .await
-                    .unwrap_err();
-            }
-            "probe" => {
-                reader
-                    .probe_with(&checks, query(1, 900), 3, async { Err(rejected()) })
-                    .await
-                    .unwrap_err();
-            }
-            _ => {
-                reader
-                    .probe_unvoted_with(&checks, query(1, 42), 3, async { Err(rejected()) })
-                    .await
-                    .unwrap_err();
-            }
-        }
-        let status = reader.status(Site::Yandere).await.unwrap();
-        assert!(
-            status.identity.is_none(),
-            "{route}: 401后不可继续声明账号有效"
-        );
-        assert!(!status.pending && !status.can_continue);
-        assert!(!preview.is_current(), "{route}: 已签发缩略图许可必须撤销");
-        assert!(credentials.upgrade().is_none(), "{route}: 内存凭据必须释放");
-        assert_eq!(snapshot(&directory, &["account_mirror"]), before);
-        login(&reader, &checks, 7, 4).await;
-        assert!(!preview.is_current(), "重新认证不能恢复旧缩略图许可");
-        assert_eq!(snapshot(&directory, &["account_mirror"]), before);
-    }
+            .active
+            .as_ref()
+            .unwrap(),
+    );
+    let rejected =
+        collection_check::check_account_status(reqwest::StatusCode::UNAUTHORIZED, "text/html")
+            .unwrap_err();
+    reader
+        .probe_with(&checks, query(1, 900), 3, async { Err(rejected) })
+        .await
+        .unwrap_err();
+    let status = reader.status(Site::Yandere).await.unwrap();
+    assert!(status.identity.is_none(), "401后不可继续声明账号有效");
+    assert!(!status.pending && !status.can_continue);
+    assert!(credentials.upgrade().is_none(), "内存凭据必须释放");
+    assert_eq!(snapshot(&directory, &["account_mirror"]), before);
+    login(&reader, &checks, 7, 4).await;
+    assert_eq!(snapshot(&directory, &["account_mirror"]), before);
 }
 
 #[tokio::test]

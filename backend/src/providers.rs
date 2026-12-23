@@ -476,17 +476,7 @@ fn parse_typed_metadata(
         return Err(AppError::contract());
     }
     let page: RawApiPage = serde_json::from_slice(body).map_err(|_| AppError::contract())?;
-    validate_raw_dates(&page.posts, spec)?;
-    let mut posts = if session_media {
-        parse_raw_metadata(page.posts, spec, true)?
-    } else {
-        parse_posts(page.posts, spec)?
-    };
-    if let Some(name) = &spec.uploader
-        && posts.iter().any(|item| item.post.uploader != *name)
-    {
-        return Err(AppError::contract());
-    }
+    let mut posts = parse_raw_metadata(page.posts, spec, true)?;
     for item in &mut posts {
         item.post.tag_types = item
             .post

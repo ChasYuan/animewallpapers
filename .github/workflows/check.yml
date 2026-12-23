@@ -50,10 +50,6 @@ jobs:
           npm run rust -- clippy --locked --offline --manifest-path backend/Cargo.toml --all-targets --all-features -- -D warnings
           npm run rust -- test --locked --offline --manifest-path backend/Cargo.toml
           npm run rust -- test --locked --offline --manifest-path backend/Cargo.toml --all-features
-      - name: Controlled Konachan worker integration (synthetic API only)
-        run: |
-          npm run rust -- build --locked --offline --manifest-path backend/Cargo.toml --bin desktop-worker --features account-write
-          KONACHAN_VOTE_WORKER_BINARY="$PWD/.tools/target/debug/desktop-worker" node scripts/konachan-vote-worker.test.cjs
       - name: Electron worker integration (default features, no silent skips)
         run: |
           npm run rust -- build --locked --offline --manifest-path backend/Cargo.toml --bin desktop-worker

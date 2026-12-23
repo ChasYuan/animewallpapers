@@ -1,6 +1,5 @@
 //! 账号只读协调基础：复用AuthSessions，给扫描与存储提交施加相同会话边界。
 //! 有界源站接入由providers/account_read提供；这里不处理凭据或源站写回。
-mod preview;
 pub mod sync;
 use crate::auth::{
     AccountIdentity, AccountRead, AuthSessions, IdentityEvidence, LoginAttempt, VoteEvidence,
@@ -14,7 +13,6 @@ use crate::storage::{
         MirrorVerification, ScanCoverage, ScanProgress, ScanState,
     },
 };
-pub(crate) use preview::AccountPreviewScope;
 use std::{future::Future, sync::Arc, time::Duration};
 use tokio::sync::{Mutex, Semaphore, SemaphorePermit, watch};
 

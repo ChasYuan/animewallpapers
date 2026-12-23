@@ -195,7 +195,6 @@ mod tests {
                         read_only_session: false,
                         identity,
                         api: Some(api),
-                        anchor: 1000,
                         generation,
                     })),
                 )
@@ -768,15 +767,18 @@ mod tests {
         assert_eq!(
             fixture
                 .reader
-                .page(super::super::ReadQuery {
-                    site: Site::Yandere,
-                    session_generation: 1,
-                    rating: crate::core::Rating::All,
-                    before: None
-                })
+                .collections
+                .mirror_page(
+                    Site::Yandere,
+                    crate::storage::mirror::MirrorQuery {
+                        rating: crate::core::Rating::All,
+                        favorites_only: true,
+                        before: None,
+                        limit: super::PAGE_LIMIT,
+                    },
+                )
                 .await
                 .unwrap()
-                .page
                 .items
                 .len(),
             1

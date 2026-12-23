@@ -14,13 +14,14 @@ pub(super) fn trim_successful_history(
     ), []).map_err(storage_error)
 }
 
-// 仅在已达 1000 条硬上限且常规裁剪仍无法腾挪时触发：回收最旧的“历史已完整提交、无错、仅因重启待复验”
-// 的外置目录已完成记录（绝不删未完成/失败/异常/无元数据旧行，也不触碰磁盘文件），避免外置目录用户被容量永久死锁。
+// 仅在已达 1000 条硬上限且常规裁剪仍无法腾挪时触发：对全部“历史已完整提交、无错、具备完整元数据”的已完成记录
+// （合并已核验与仅因重启待复验行）按 task_id 保留最近 500 条并淘汰最旧超额行，杜绝 500+500=1000 边界死锁；
+// 绝不删未完成/失败/异常/无元数据旧行，也不触碰磁盘文件。
 pub(super) fn trim_unverified_completed_history(
     connection: &rusqlite::Connection,
 ) -> Result<usize, AppError> {
     connection.execute(&format!(
-        "DELETE FROM downloads WHERE task_id IN (SELECT task_id FROM downloads WHERE {COMPLETED_METADATA} AND needs_verification=1 ORDER BY task_id DESC LIMIT 1000 OFFSET 500)"
+        "DELETE FROM downloads WHERE task_id IN (SELECT task_id FROM downloads WHERE {COMPLETED_METADATA} ORDER BY task_id DESC LIMIT 1000 OFFSET 500)"
     ), []).map_err(storage_error)
 }
 
@@ -360,5 +361,37 @@ mod tests {
             db.download_find(1000).unwrap().is_some(),
             "最近的待复验完整历史应保留"
         );
+    }
+
+    #[test]
+    fn mixed_five_hundred_verified_and_five_hundred_unverified_rows_do_not_deadlock_capacity() {
+        let mut db = database();
+        for post in 1..=500 {
+            db.connection
+                .execute(
+                    "INSERT INTO downloads(site,post_id,destination,state,expected_bytes,committed_bytes,sha256,width,height,needs_verification) VALUES ('yandere',?1,?2,'completed',100,100,?3,32,24,0)",
+                    params![post as i64, format!("/verified/{post}.jpg"), "a".repeat(64)],
+                )
+                .unwrap();
+        }
+        for post in 501..=1000 {
+            db.connection
+                .execute(
+                    "INSERT INTO downloads(site,post_id,destination,state,expected_bytes,committed_bytes,sha256,width,height,needs_verification) VALUES ('yandere',?1,?2,'completed',100,100,?3,32,24,1)",
+                    params![post as i64, format!("/unverified/{post}.jpg"), "b".repeat(64)],
+                )
+                .unwrap();
+        }
+        assert_eq!(count(&db), 1000);
+        let newest = task(
+            &mut db,
+            Action::Create(Site::Yandere, 1001, "/external/1001.jpg".into()),
+        );
+        assert_eq!(newest.task_id, 1001);
+        assert_eq!(count(&db), 501);
+        assert!(db.download_find(1).unwrap().is_none());
+        assert!(db.download_find(500).unwrap().is_none());
+        assert!(db.download_find(501).unwrap().is_some());
+        assert!(db.download_find(1000).unwrap().is_some());
     }
 }

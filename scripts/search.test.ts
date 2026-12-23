@@ -12,15 +12,18 @@ test('默认浏览入口与查询排序分离，标签／纯评分／自选排�
     const latest:SearchSpec={site,rating:'safe',page:1,limit:24,sort:'latest',direction:'desc',discovery:{kind:'latest'}};
     assert.equal(browseMode(latest),'latest');
     assert.equal(browseMode({...latest,page:8,rating:'explicit'}),'latest');
-    for (const expression of ['sky','-monochrome','score:>30','width:>=1920','ratio:>1.5','order:score','order:id','order:random'])
+    for (const expression of ['sky','-monochrome','score:>30','width:>=1920','ratio:>1.5','order:score','order:id'])
       assert.equal(browseMode({...latest,...parseSearchSyntax(expression)}),'search',expression);
+    assert.equal(browseMode({...latest,...parseSearchSyntax('order:random')}),'random');
+    assert.equal(browseMode({...latest,...parseSearchSyntax('sky order:random')}),'search');
     for (const patch of [{uploader:'someone'}, {height:{min:1080}}, {dateRange:{min:{year:2026,month:11,day:7}}}, {limit:48}] satisfies Partial<SearchSpec>[])
       assert.equal(browseMode({...latest,...patch}),'search');
     const popular:SearchSpec={...latest,sort:'score',discovery:{kind:'rankedPeriod',period:'day',date:{year:2026,month:11,day:7}}};
     assert.equal(browseMode(popular),'popular');
     assert.equal(browseMode({...popular,aggregateScore:{min:31}}),'search');
-    const random:SearchSpec={...latest,sort:'random',discovery:{kind:'random'}};
+    const random:SearchSpec={...latest,sort:'random',discovery:{kind:'latest'}};
     assert.equal(browseMode(random),'random');
+    assert.equal(browseMode({...latest,sort:'random',discovery:{kind:'random'}}),'random');
     assert.equal(browseMode({...random,tags:['sky']}),'search');
   }
 });

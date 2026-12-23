@@ -345,7 +345,7 @@
     {/if}
   </section>
   <section class="favorite-export" aria-label={text.importFavorites}>
-    <label title={supportsDesktopAction('preview_favorite_import') ? text.favoriteImportHint : text.desktopActionPending}>{text.importFavorites}<input data-setting="favorite-import-file" type="file" accept=".json,application/json" disabled={importBusy || !supportsDesktopAction('preview_favorite_import')} onchange={chooseImport} /></label>
+    <label title={supportsDesktopAction('preview_favorite_import') ? text.favoriteImportHint : text.desktopActionPending}>{text.importFavorites}<input data-setting="favorite-import-file" type="file" accept=".json,application/json" disabled={busy || importBusy || !supportsDesktopAction('preview_favorite_import')} onchange={chooseImport} /></label>
     {#if importBusy}<p role="status"><StatusTone label={text.loading} /></p>{/if}
     {#if importError}<p role="alert" tabindex="-1" class="error" data-status="favorite-import-error">{importError}</p>{/if}
     {#if importRetry}
@@ -413,8 +413,8 @@
     </li>{/each}
   </ol>
   <footer><span>第 {cursors.length} 页 · {items.length} {text.count}</span><div>
-    <button data-action="favorites-previous" disabled={busy || cursors.length === 1} onclick={() => { cursors.pop(); void load(false, true); }}>{text.previous}</button>
-    <button data-action="favorites-next" disabled={busy || !!error || nextBefore === null || cursors.length >= 1000} onclick={() => { cursors.push(nextBefore); void load(false, true); }}>{text.next}</button>
+    <button data-action="favorites-previous" disabled={busy || importBusy || cursors.length === 1} onclick={() => { cursors.pop(); void load(false, true); }}>{text.previous}</button>
+    <button data-action="favorites-next" disabled={busy || importBusy || !!error || nextBefore === null || cursors.length >= 1000} onclick={() => { cursors.push(nextBefore); void load(false, true); }}>{text.next}</button>
   </div></footer>
 </dialog>
 
