@@ -649,6 +649,33 @@ impl Downloads {
                 )
                 .await;
         }
+        // 发起网络下载前先检查目录许可并确认目标同名文件尚不存在，避免白耗最高 20 MiB 流量或提前污染任务状态。
+        let path = self.task_path(current)?;
+        let directory = path.parent().ok_or_else(file_error)?.to_owned();
+        let precheck_grant = grant.clone();
+        let precheck_dir = directory.clone();
+        let precheck_target = path.clone();
+        crate::runtime::spawn_blocking(move || {
+            if let Some(grant) = precheck_grant {
+                grant.access()?;
+            } else {
+                fs::create_dir_all(&precheck_dir).map_err(super::file_io_error)?;
+            }
+            if fs::symlink_metadata(&precheck_dir)
+                .map_err(super::file_io_error)?
+                .file_type()
+                .is_symlink()
+            {
+                return Err(file_error());
+            }
+            match fs::symlink_metadata(&precheck_target) {
+                Ok(_) => Err(AppError::new("download_exists", "目标文件已存在，未覆盖")),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                Err(error) => Err(super::file_io_error(error)),
+            }
+        })
+        .await
+        .map_err(|_| file_error())??;
         let (body, mime) = if let Some(sample) = &sample {
             let body = tokio::select! {_=cancelled.changed()=>return Err(AppError::cancelled()),result=resources.read_sample_with_progress(sample, |bytes| progress.reading(bytes))=>result?};
             (body, format.mime())
@@ -659,72 +686,17 @@ impl Downloads {
         };
         progress.body_received(body.len());
         let (max_bytes, max_dimension, max_pixels) = current.file_limits()?;
-        if mime != format.mime() || body.len() as u64 > max_bytes {
+        if mime != format.mime() || body.is_empty() || body.len() as u64 > max_bytes {
             return Err(AppError::new(
                 "download_integrity",
                 "仅支持已验证且有界的JPEG或PNG图片",
             ));
         }
-        let path = self.task_path(current)?;
-        let directory = path.parent().ok_or_else(file_error)?.to_owned();
-        let validation_grant = grant.clone();
         let expected_md5 = sample.as_ref().and_then(|image| image.md5.clone());
-        let (body, width, height, hash) = crate::runtime::spawn_blocking(move || {
-            validate_body_digest(variant, expected_md5.as_deref(), &body)?;
-            if let Some(grant) = validation_grant {
-                grant.access()?;
-            } else {
-                fs::create_dir_all(&directory).map_err(super::file_io_error)?;
-            }
-            if fs::symlink_metadata(&directory)
-                .map_err(super::file_io_error)?
-                .file_type()
-                .is_symlink()
-            {
-                return Err(file_error());
-            }
-            let reader = image::ImageReader::with_format(
-                std::io::Cursor::new(&body),
-                format.decoder_format(),
-            );
-            let (w, h) = reader
-                .into_dimensions()
-                .map_err(|_| AppError::new("download_integrity", "JPEG正文无法识别"))?;
-            if w == 0
-                || h == 0
-                || w > max_dimension
-                || h > max_dimension
-                || u64::from(w) * u64::from(h) > max_pixels
-            {
-                return Err(AppError::new("download_integrity", "图片尺寸超过限制"));
-            }
-            if declared.is_some_and(|(width, height)| {
-                width.is_some_and(|expected| expected != w)
-                    || height.is_some_and(|expected| expected != h)
-            }) {
-                return Err(AppError::new(
-                    "download_integrity",
-                    "实际预览尺寸与源站声明不符",
-                ));
-            }
-            let hash = format!("{:x}", Sha256::digest(&body));
-            Ok((body, w, h, hash))
-        })
-        .await
-        .map_err(|_| file_error())??;
-        if *cancelled.borrow() {
-            return Err(AppError::cancelled());
-        }
-        *current = self
-            .storage
-            .prepare_download(
-                current.clone(),
-                body.len() as u64,
-                hash.clone(),
-                width,
-                height,
-            )
-            .await?;
+        let expected_dimensions = match declared {
+            Some((Some(w), Some(h))) => Some((w, h)),
+            _ => None,
+        };
         let spec = FileSpec {
             source_filename: Some(current.filename()?),
             site: current.site,
@@ -732,14 +704,14 @@ impl Downloads {
             variant,
             format,
             expected_bytes: body.len() as u64,
-            expected_sha256: Some(hash),
-            expected_dimensions: Some((width, height)),
+            expected_sha256: None,
+            expected_dimensions,
             task_id: Some(current.task_id),
         };
         let mut file = if let Some(grant) = grant {
             FileTransaction::start_approved(grant, spec).await?
         } else {
-            FileTransaction::start(path.parent().ok_or_else(file_error)?.to_owned(), spec).await?
+            FileTransaction::start(directory, spec).await?
         };
         progress.writing(file.written_counter());
         for chunk in body.chunks(CHUNK_BYTES) {
@@ -753,8 +725,52 @@ impl Downloads {
                 return Err(error);
             }
         }
-        // 全部字节写入临时文件后立即释放原始缓冲，避免与 commit 阶段的整图解码（最高 256 MiB）叠加峰值内存。
+        // 全部字节写入临时文件后立即释放原始缓冲，避免与整图解码叠加峰值内存。
         drop(body);
+        if *cancelled.borrow() {
+            file.cancel().await?;
+            return Err(AppError::cancelled());
+        }
+        let staged = file
+            .finish_staging(
+                matches!(variant, FileVariant::Original),
+                expected_md5,
+                max_dimension,
+                max_pixels,
+            )
+            .await?;
+        if let Some((expected_w, expected_h)) = declared
+            && (expected_w.is_some_and(|w| w != staged.width)
+                || expected_h.is_some_and(|h| h != staged.height))
+        {
+            file.cancel().await?;
+            return Err(AppError::new(
+                "download_integrity",
+                "实际预览尺寸与源站声明不符",
+            ));
+        }
+        if *cancelled.borrow() {
+            file.cancel().await?;
+            return Err(AppError::cancelled());
+        }
+        // 仅在 .part 完整校验落盘、紧邻原子发布前写入 needs_verification=1，杜绝前置失败污染任务记录。
+        match self
+            .storage
+            .prepare_download(
+                current.clone(),
+                staged.bytes,
+                staged.sha256,
+                staged.width,
+                staged.height,
+            )
+            .await
+        {
+            Ok(prepared) => *current = prepared,
+            Err(error) => {
+                file.cancel().await?;
+                return Err(error);
+            }
+        }
         if *cancelled.borrow() {
             file.cancel().await?;
             return Err(AppError::cancelled());
@@ -1058,6 +1074,7 @@ fn verify_and_cleanup(
 fn file_error() -> AppError {
     AppError::new("download_file", "保存目录或文件不可用，已有文件保留")
 }
+#[cfg(test)]
 fn validate_body_digest(
     variant: FileVariant,
     expected: Option<&str>,
@@ -2022,7 +2039,12 @@ mod tests {
         fs::write(&path, bytes).unwrap();
         let storage = Storage::start(data.clone()).unwrap();
         let task = storage
-            .create_original_download(Site::Yandere, 7, path.to_str().unwrap().into())
+            .create_original_download_format(
+                Site::Yandere,
+                7,
+                path.to_str().unwrap().into(),
+                FileFormat::Jpeg,
+            )
             .await
             .unwrap();
         let task = storage

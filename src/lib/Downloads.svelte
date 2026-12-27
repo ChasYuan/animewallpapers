@@ -277,7 +277,7 @@
     }
   }
   $effect(() => {
-    if (listReady) onactivitychange?.(activity.length > 0 || items.some(item => item.state === 'transferring'));
+    if (listReady) onactivitychange?.(activity.length > 0 || items.some(item => item.state === 'transferring' || item.state === 'pending'));
   });
   onMount(() => {
     dialog.showModal(); void load();
@@ -285,7 +285,7 @@
     void readDirectory(current);
     const timer = setInterval(() => {
       if (listError) return;
-      if (activity.length > 0 || recovery?.running === true || (listReady && !activityKnown) || items.some(item => item.state === 'transferring')) void load();
+      if (activity.length > 0 || recovery?.running === true || (listReady && !activityKnown) || items.some(item => item.state === 'transferring' || item.state === 'pending')) void load();
     }, 1000);
     return () => { closed = true; ++revision; ++directoryRevision; clearInterval(timer); if (lookupPending && lookupGeneration) void invoke('cancel_saved_post', {generation:lookupGeneration}).catch(() => {}); if (historyReview?.reviewId != null) void invoke('cancel_download_history_review', { reviewId: historyReview.reviewId }).catch(() => {}); };
   });

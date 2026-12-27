@@ -16,8 +16,8 @@
         "reviewed_provenance": {
           "attestations": "docs/licenses/upstream/rolldown-1.2.13-attestations.json",
           "attestations_sha256": "b99a723cec6e8e9dc6a9e21bc23866d520a79555067bbdb674e60debc9c1e005",
-          "verification": "docs/licenses/upstream/rolldown-1.2.13-verification-1.0.16-2026-12-23.json",
-          "verification_sha256": "8153900c3fb10784d92e1f40b33c15d26914bac4547f3757deab1ab6b646b417"
+          "verification": "docs/licenses/upstream/rolldown-1.2.13-verification-1.0.17-2026-12-27.json",
+          "verification_sha256": "1d6b481e5c00dceabe6b753f80fe44bffa92a91abd4d1575b4a5bf52f82d2cf4"
         }
       },
       "documents": [

@@ -356,3 +356,23 @@ test('窗口销毁时取消调用同步抛错也不逃出协调器，迟到执�
   assert.equal((await pending).kind,'cancelled');reject(new Error('context destroyed'));
   await new Promise(resolve=>setImmediate(resolve));assert.equal(api.requests.size,0);
 });
+test('跨文档导航导致隔离执行永不返回时，取消后先保背压再超时脱钩归还并发槽位',async()=>{
+  const isolated={};let hang=true;
+  const contents={session:isolated,getURL:()=>request().url,isLoadingMainFrame:()=>false,
+    executeJavaScriptInIsolatedWorld(_world,scripts){
+      if(scripts[0].code.includes('"operation":"cancel"'))return Promise.resolve({kind:'cancelled',body:''});
+      if(hang)return new Promise(()=>{});
+      return Promise.resolve({kind:'ready',body:'[]'});
+    }};
+  const transport=new FrameApi({windowForSite:()=>({webContents:contents,isDestroyed:()=>false}),cleanupTimeout:30});
+  const api=new SessionApi({sessionForSite:()=>isolated,transport});
+  const a=api.read(request(1)),b=api.read(request(2));
+  api.cancel(request(1));api.cancel(request(2));
+  assert.equal((await a).kind,'cancelled');assert.equal((await b).kind,'cancelled');
+  assert.equal((await api.read(request(3))).kind,'busy');
+  hang=false;
+  await new Promise(resolve=>setTimeout(resolve,60));
+  assert.equal(api.requests.size,0);
+  assert.equal((await api.read(request(4))).kind,'ready');
+  api.close();
+});

@@ -205,7 +205,10 @@ impl Database {
                 {
                     return Err(invalid());
                 }
-                let tx = self.connection.transaction().map_err(storage_error)?;
+                let tx = self
+                    .connection
+                    .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+                    .map_err(storage_error)?;
                 let mut count: i64 = tx
                     .query_row("SELECT count(*) FROM downloads", [], |r| r.get(0))
                     .map_err(storage_error)?;
@@ -238,17 +241,27 @@ impl Database {
                 if !(1..=48).contains(&limit) || before.is_some_and(|id| id <= 0) {
                     return Err(invalid());
                 }
-                let mut stmt = self
-                    .connection
-                    .prepare(&format!(
-                        "{SELECT} WHERE (?1 IS NULL OR task_id<?1) ORDER BY task_id DESC LIMIT ?2"
-                    ))
-                    .map_err(storage_error)?;
-                let mut items = stmt
-                    .query_map(params![before, limit + 1], read)
-                    .map_err(storage_error)?
-                    .collect::<rusqlite::Result<Vec<_>>>()
-                    .map_err(storage_error)?;
+                let mut items = if let Some(before) = before {
+                    let mut stmt = self
+                        .connection
+                        .prepare(&format!(
+                            "{SELECT} WHERE task_id<?1 ORDER BY task_id DESC LIMIT ?2"
+                        ))
+                        .map_err(storage_error)?;
+                    stmt.query_map(params![before, limit + 1], read)
+                        .map_err(storage_error)?
+                        .collect::<rusqlite::Result<Vec<_>>>()
+                        .map_err(storage_error)?
+                } else {
+                    let mut stmt = self
+                        .connection
+                        .prepare(&format!("{SELECT} ORDER BY task_id DESC LIMIT ?1"))
+                        .map_err(storage_error)?;
+                    stmt.query_map(params![limit + 1], read)
+                        .map_err(storage_error)?
+                        .collect::<rusqlite::Result<Vec<_>>>()
+                        .map_err(storage_error)?
+                };
                 let more = items.len() > limit as usize;
                 items.truncate(limit as usize);
                 let next_before = if more {
@@ -329,20 +342,6 @@ impl Storage {
                 "original".into(),
                 format,
             ))
-            .await?
-        {
-            Response::Task(task) => Ok(task),
-            _ => Err(invalid()),
-        }
-    }
-    pub async fn create_original_download(
-        &self,
-        site: Site,
-        post: u64,
-        path: String,
-    ) -> Result<DownloadTask, AppError> {
-        match self
-            .download_request(Action::CreateVariant(site, post, path, "original".into()))
             .await?
         {
             Response::Task(task) => Ok(task),

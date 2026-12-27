@@ -5,7 +5,8 @@
   import { text } from './text';
   import { CARD_HEIGHT, GRID_GAP, columnsFor, densityGeometry, gridWindow, resizedScrollTop, keyboardIndex, scrollToIndex, wheelPosition } from './grid';
 
-  let { posts, loading, showInfo = true, density = 'standard', resetKey, onnearend, onnearstart, onposition, onselect, onpreviewready }: { posts: Post[]; loading: boolean; resetKey?: number; onnearend?: () => void; onnearstart?: () => void; onposition?: (index: number, end?: number, atEnd?: boolean) => void; showInfo?: boolean; density?: Density; onselect: (post: Post) => void; onpreviewready?: (post: Post, size: {width: number; height: number}, token: string) => void; } = $props();
+  let { posts, loading, appending = false, showInfo = true, density = 'standard', resetKey, onnearend, onnearstart, onposition, onselect, onpreviewready }: { posts: Post[]; loading: boolean; appending?: boolean; resetKey?: number; onnearend?: () => void; onnearstart?: () => void; onposition?: (index: number, end?: number, atEnd?: boolean) => void; showInfo?: boolean; density?: Density; onselect: (post: Post) => void; onpreviewready?: (post: Post, size: {width: number; height: number}, token: string) => void; } = $props();
+  const gridBlocked = $derived(loading && !appending);
   let viewport: HTMLElement;
   let columns = $state(1);
   let height = $state(0);
@@ -19,8 +20,15 @@
     motionFrame = 0;
   }
   function smoothWheel(event: WheelEvent) {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)
-      || reducedMotionQuery?.matches || document.querySelector('dialog[open]')) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    if (document.querySelector('dialog[open]')) return;
+    const atTop = viewport.scrollTop === 0;
+    const nearBottom = viewport.scrollHeight - viewport.scrollTop - height < geometry.height * 2;
+    if (!loading) {
+      if (event.deltaY < 0 && atTop) onnearstart?.();
+      else if (event.deltaY > 0 && nearBottom) onnearend?.();
+    }
+    if (reducedMotionQuery?.matches) return;
     // 小幅像素事件交给触控板的原生惯性；仅平滑离散滚轮。
     if (event.deltaMode === 0 && Math.abs(event.deltaY) < 50) { stopMotion(); return; }
     const delta = event.deltaY * (event.deltaMode === 1 ? 20 : event.deltaMode === 2 ? height : 1);
@@ -91,7 +99,7 @@
   }
 
   function navigate(event: KeyboardEvent) {
-    if (loading || event.isComposing || event.altKey || event.shiftKey || ((event.ctrlKey || event.metaKey) && event.key !== 'Home' && event.key !== 'End')) return;
+    if (gridBlocked || event.isComposing || event.altKey || event.shiftKey || ((event.ctrlKey || event.metaKey) && event.key !== 'Home' && event.key !== 'End')) return;
     const target = event.target;
     if (!(target instanceof HTMLElement) || (target !== viewport && !target.matches('[data-grid-index]'))) return;
     const index = target === viewport ? window.visibleStart : activeIndex;
@@ -130,8 +138,8 @@
       const movingDown = viewport.scrollTop > scrollTop, movingUp = viewport.scrollTop < scrollTop;
       scrollTop = viewport.scrollTop;
       reportPosition();
-      if (movingDown && !loading && !document.querySelector('dialog[open]') && viewport.scrollHeight - scrollTop - height < geometry.height * 2) onnearend?.();
-      if (movingUp && !loading && !document.querySelector('dialog[open]') && scrollTop < geometry.height) onnearstart?.();
+      if (movingDown && !loading && viewport.scrollHeight - scrollTop - height < geometry.height * 2 && !document.querySelector('dialog[open]')) onnearend?.();
+      if (movingUp && !loading && scrollTop < geometry.height && !document.querySelector('dialog[open]')) onnearstart?.();
     });
   }
 
@@ -224,7 +232,7 @@
 <div bind:this={viewport} class="grid-viewport" role="grid" aria-label="图片列表" aria-busy={loading}
   aria-describedby="grid-keyboard-hint"
   aria-rowcount={Math.ceil(posts.length / columns)} aria-colcount={columns}
-  tabindex={posts.length === 0 ? 0 : -1} onkeydown={navigate} onscroll={scrolled} onwheel={(event) => { if (event.deltaY < 0 && !loading && viewport.scrollTop === 0 && !document.querySelector('dialog[open]')) onnearstart?.(); if (event.deltaY > 0 && !loading && !document.querySelector('dialog[open]') && viewport.scrollHeight - viewport.scrollTop - height < geometry.height * 2) onnearend?.(); }} data-total={posts.length} data-start={window.start} data-columns={columns} data-stride={geometry.height + GRID_GAP}>
+  tabindex={posts.length === 0 ? 0 : -1} onkeydown={navigate} onscroll={scrolled} data-total={posts.length} data-start={window.start} data-columns={columns} data-stride={geometry.height + GRID_GAP}>
   <div class="grid-space" style:height={`${window.totalHeight}px`}>
     <div class="grid"
       role="rowgroup"
@@ -238,7 +246,7 @@
         {@const index = window.start + localIndex}
         {@const column = index % columns}
         <div id={`grid-cell-${post.previewToken}`} class="post-card" role="gridcell" aria-colindex={column + 1} style:height={`${geometry.height}px`} data-post-id={post.postId} data-sample-download={post.imageVariants.some(variant=>variant.kind==='sample' && variant.downloadAvailable===true)} data-jpeg-download={post.imageVariants.some(variant=>variant.kind==='jpeg' && variant.downloadAvailable===true)} data-original-download={post.imageVariants.some(variant=>variant.kind==='original' && variant.downloadAvailable===true)} data-original-bytes={post.imageVariants.find(variant=>variant.kind==='original')?.sizeBytes ?? ''} data-original-format={post.imageVariants.find(variant=>variant.kind==='original')?.format ?? ''}>
-          <button class="preview" disabled={loading} data-grid-index={index} tabindex={index === tabIndex ? 0 : -1} onfocus={() => { activeIndex = index; }} title={`${text.contentRating}：${text[post.contentRating]}`} aria-label={`${text.imageView}：${post.site} #${post.postId}，${post.width} × ${post.height}，${text.contentRating}：${text[post.contentRating]}，${text.score}：${post.aggregateScore}`} onclick={() => onselect(post)}>
+          <button class="preview" disabled={gridBlocked} data-grid-index={index} tabindex={index === tabIndex ? 0 : -1} onfocus={() => { activeIndex = index; }} title={`${text.contentRating}：${text[post.contentRating]}`} aria-label={`${text.imageView}：${post.site} #${post.postId}，${post.width} × ${post.height}，${text.contentRating}：${text[post.contentRating]}，${text.score}：${post.aggregateScore}`} onclick={() => onselect(post)}>
             <span class="thumbnail-image">
               <Preview token={post.previewToken} alt=""
                 onready={onpreviewready ? (size, token) => onpreviewready?.(post, size, token) : undefined}

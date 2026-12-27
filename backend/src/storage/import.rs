@@ -140,7 +140,10 @@ impl Database {
         expected: ImportReview,
     ) -> Result<ImportReview, AppError> {
         let archive = parse(json)?;
-        let tx = self.connection.transaction().map_err(storage_error)?;
+        let tx = self
+            .connection
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(storage_error)?;
         let result = review(&tx, &archive, json)?;
         if expected != result {
             return Err(AppError::new(

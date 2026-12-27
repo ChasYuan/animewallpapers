@@ -8,6 +8,7 @@ pub(super) struct SavedRequests {
     latest: u64,
     cancelled: u64,
     current: Option<u64>,
+    current_revision: Option<u64>,
 }
 
 fn validate_generation(generation: Option<u64>) -> Result<(), AppError> {
@@ -39,7 +40,8 @@ impl Resources {
             requests.latest = generation;
         }
         requests.current = generation;
-        self.cancel_lookup();
+        // 仅中断上一条尚未完成的在途重开请求，保留先前已打开供详情回翻的 lookup-* 窗口资源。
+        self.cancel_pending_lookup();
         // 按ID重开可先于主列表；只为尚未初始化的资源建立首个代次，不重置已有资源。
         let _entries = self.entries.lock().expect("资源表锁");
         self.generation.send_if_modified(|current| {
@@ -51,7 +53,9 @@ impl Resources {
             }
         });
         // 与归属检查在同一锁内读取；订阅前到达的取消也会改变这个修订。
-        Ok(*self.lookup.borrow())
+        let revision = *self.lookup.borrow();
+        requests.current_revision = Some(revision);
+        Ok(revision)
     }
 
     pub fn cancel_saved_request(&self, generation: Option<u64>) -> Result<(), AppError> {
@@ -62,8 +66,16 @@ impl Resources {
             if requests.current != Some(generation) {
                 return Ok(());
             }
+            requests.current = None;
+            let revision = requests.current_revision.take();
+            self.cancel_pending_lookup();
+            if let Some(revision) = revision {
+                self.revoke_lookup_revision(revision);
+            }
+            return Ok(());
         }
         requests.current = None;
+        requests.current_revision = None;
         self.cancel_lookup();
         Ok(())
     }

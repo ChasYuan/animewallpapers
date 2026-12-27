@@ -86,40 +86,15 @@ test('K普通API登录复用账号协调器，0至3个人评分只读，无DOM�
   mismatch=true;
   await assert.rejects(worker.request('probe_account_post',{query:{site:'konachan',sessionGeneration:30,postId:8},generation:31}),{code:'collection_session_unverified'});
 });
-test('K成功认证诊断仅核对稳定身份，不升级账号许可，拒绝错名、缺ID或哈希回流',{skip:!binary},async t=>{
-  const good={success:true,response:'success',exists:true,id:7,name:'synthetic'};let value=good;
-  const pages={api:{read:async()=>({kind:'ready',body:JSON.stringify(value)})},read:()=>assert.fail('不读DOM'),cancel(){},close(){}};
+test('历史宿主诊断探针命令已全部迁出生产白名单与worker协议',{skip:!binary},async t=>{
+  const pages={api:{read:async()=>({kind:'ready',body:'[]'})},read:()=>assert.fail('不读DOM'),cancel(){},close(){}};
   const worker=await start(t,undefined,{webpages:pages,sessionApi:true});
-  assert.equal(require('../desktop/worker.cjs').COMMANDS.has('probe_session_account_identity'),false);
-  const args={site:'konachan',name:'synthetic'};
-  assert.deepEqual((await worker.request('probe_session_account_identity',args)).result,{site:'konachan',identityVerified:true,applicationLogin:false});
-  assert.equal((await worker.request('get_account_read_status',{site:'konachan'})).result.identity,null);
-  for(const patch of [{name:'other'},{id:null},{id:0},{pass_hash:'unexpected'},{success:false}]) {
-    value={...good,...patch};await assert.rejects(worker.request('probe_session_account_identity',args));
+  for(const removed of ['probe_session_account_identity','probe_session_account_negative','probe_session_api','probe_session_uploader','probe_session_tag','probe_jpeg_source','probe_session_jpeg']) {
+    assert.equal(require('../desktop/worker.cjs').COMMANDS.has(removed),false,removed);
+    await assert.rejects(worker.request(removed,{site:'konachan'}),/unsupported_command/);
   }
-  value={success:false,response:'credentials_rejected'};
-  await assert.rejects(worker.request('probe_session_account_identity',args),{code:'credentials_rejected'});
 });
-test('K认证负例不接账号输入、不授予许可，严格检查拒绝字段且不读DOM',{skip:!binary},async t=>{
-  let body=JSON.stringify({success:true,response:'unknown-user',exists:false,name:'__animewallpaper_missing_account_probe_20261104__'});
-  let calls=0;
-  const pages={api:{read:async req=>{calls++;assert.equal(req.url,'https://konachan.com/user/check.json');return {kind:'ready',body};}},
-    read:()=>assert.fail('认证不回退DOM'),cancel(){},close(){}};
-  const worker=await start(t,undefined,{webpages:pages,sessionApi:true});
-  assert.equal(require('../desktop/worker.cjs').COMMANDS.has('probe_session_account_negative'),false);
-  assert.deepEqual((await worker.request('probe_session_account_negative',{site:'konachan'})).result,
-    {site:'konachan',credentialsRejected:true,identityVerified:false,applicationLogin:false});
-  assert.equal((await worker.request('get_account_read_status',{site:'konachan'})).result.identity,null);
-  for(const bad of ['{}',JSON.stringify({success:true,response:'success',exists:true,name:'x',id:7,pass_hash:'synthetic_secret'}),' '.repeat(16385)]){
-    body=bad;await assert.rejects(worker.request('probe_session_account_negative',{site:'konachan'}),{code:'contract'});
-  }
-  const count=calls;
-  await assert.rejects(worker.request('probe_session_account_negative',{site:'yandere'}),{code:'api_contract_pending'});
-  assert.equal(calls,count);
-  await assert.rejects(worker.request('probe_session_account_negative',{site:'konachan',username:'x'}));
-  assert.equal(calls,count);
-});
-test('JPEG单次正文诊断走反向64KiB二进制帧，原Rust完整解码，畸形正文不冒称成功',{skip:!binary},async t=>{
+test('K会话JPEG查看与保存走反向64KiB二进制帧，原Rust完整解码，畸形正文不冒称成功',{skip:!binary},async t=>{
   const image=readFileSync(join(__dirname,'../backend/fixtures/session-jpeg-synthetic.jpg'));
   const url='https://konachan.com/jpeg/0123456789abcdef0123456789abcdef/Konachan.com%20-%207%20fixture.jpg';
   let broken=false;const calls=[];
@@ -132,9 +107,7 @@ test('JPEG单次正文诊断走反向64KiB二进制帧，原Rust完整解码，�
       for(let offset=0;offset<body.length;offset+=31)await onChunk(body.subarray(offset,offset+31));
       return {kind:'ready'};},cancel(){}},read:()=>assert.fail('JPEG不回退DOM'),cancel(){},close(){}};
   const worker=await start(t,undefined,{webpages:pages,sessionApi:true});
-  assert.equal(require('../desktop/worker.cjs').COMMANDS.has('probe_session_jpeg'),false);
   const token=(await worker.request('list_posts',{spec:{...spec,site:'konachan',limit:1},mode:'live',generation:1})).result.posts[0].previewToken;
-  assert.deepEqual((await worker.request('probe_session_jpeg',{token})).result,{bytes:image.length,width:8,height:8,jpegDecoded:true,identityVerified:false});
   const resource=(await worker.request('acquire_viewer_image',{token,variant:'jpeg'})).result;
   const opened=(await worker.request('open_preview',{resource})).result,chunks=[];
   for(;;){const part=await worker.request('read_preview',{stream:opened.stream});chunks.push(part.body);if(part.result.done)break;}
@@ -149,47 +122,12 @@ test('JPEG单次正文诊断走反向64KiB二进制帧，原Rust完整解码，�
   }
   assert.equal(saved.state,'completed');assert.equal(saved.committedBytes,image.length);
   assert.deepEqual(readFileSync(saved.destination),image);
-  broken=true;await assert.rejects(worker.request('probe_session_jpeg',{token}),{code:'download_integrity'});
-  assert.equal(calls.length,4);assert.ok((await worker.request('get_settings')).result);
-});
-test('JPEG头诊断只给宿主当前Safe图片的可信JPEG声明，不开放UI或跨代资源',{skip:!binary},async t=>{
-  const url='https://konachan.com/jpeg/0123456789abcdef0123456789abcdef/Konachan.com%20-%207%20fixture.jpg';
-  let rating='s';
-  const post=()=>({id:7,width:32,height:24,author:'fixture',score:0,rating,tags:'landscape',
-    preview_url:'https://konachan.com/data/preview/01/23/0123456789abcdef0123456789abcdef.jpg',
-    jpeg_url:url,jpeg_width:32,jpeg_height:24,jpeg_file_size:100});
-  const pages={api:{read:async()=>({kind:'ready',body:JSON.stringify({posts:[post()],tags:{landscape:'general'}})})},
-    read:()=>assert.fail('不读取DOM'),cancel(){},close(){}};
-  const worker=await start(t,undefined,{webpages:pages,sessionApi:true});
-  assert.equal(require('../desktop/worker.cjs').COMMANDS.has('probe_jpeg_source'),false);
-  const read=async generation=>(await worker.request('list_posts',{spec:{...spec,site:'konachan',limit:1},mode:'live',generation})).result.posts[0].previewToken;
-  const token=await read(1);
-  assert.deepEqual((await worker.request('probe_jpeg_source',{token})).result,{site:'konachan',postId:7,url,bytes:100});
-  rating='q';const other=await read(2);
-  await assert.rejects(worker.request('probe_jpeg_source',{token:other}),{code:'invalid_input'});
-  await assert.rejects(worker.request('probe_jpeg_source',{token}),{code:'resource_denied'});
-});
-
-test('K v2单次诊断复用元数据与标签解析，不签发许可且拒绝缺类型与错误响应',{skip:!binary},async t=>{
-  const raw=postFixture('konachan');
-  const tags=Object.fromEntries(raw.tags.split(' ').filter(Boolean).map(name=>[name,'general']));
-  let body=JSON.stringify({posts:[{...raw,rating:'s'}],tags}),kind='ready';const requests=[];
-  const pages={api:{read:async request=>{requests.push(request);return {kind,body:kind==='ready'?body:''};}},
-    read:()=>assert.fail('v2诊断不回退DOM'),cancel(){},close(){}};
-  const worker=await start(t,undefined,{webpages:pages,sessionApi:true});
-  const probe=(site='konachan')=>worker.request('probe_session_api',{site,typed:true});
-  assert.deepEqual((await probe()).result,{site:'konachan',count:1,tagCount:Object.keys(tags).length,classifiedTags:Object.keys(tags).length,identityVerified:false});
-  assert.equal(requests[0].url,'https://konachan.com/post.json?page=1&limit=1&tags=rating%3Asafe&api_version=2&include_tags=1');
-  const count=requests.length;
-  await assert.rejects(probe('yandere'),{code:'api_contract_pending'});assert.equal(requests.length,count);
-  assert.equal((await worker.request('get_account_read_status',{site:'konachan'})).result.identity,null);
-  for(const value of ['[]','{"posts":[],"tags":{}}',JSON.stringify({posts:[{...raw,rating:'s'}],tags:{}}),
-    JSON.stringify({posts:[{...raw,rating:'s'}],tags,votes:{}})]) {
-    body=value;await assert.rejects(probe(),{code:'contract'});
-  }
-  for(const value of ['challenge','restricted','rate_limited','unexpected_response','cancelled']) {
-    kind=value;await assert.rejects(probe());
-  }
+  await worker.request('clear_preview_cache');
+  const token2=(await worker.request('list_posts',{spec:{...spec,site:'konachan',limit:1},mode:'live',generation:3})).result.posts[0].previewToken;
+  const brokenResource=(await worker.request('acquire_viewer_image',{token:token2,variant:'jpeg'})).result;
+  broken=true;await assert.rejects(worker.request('open_preview',{resource:brokenResource}),{code:'download_integrity'});
+  await worker.request('release_preview',{resource:brokenResource});
+  assert.equal(calls.length,3);assert.ok((await worker.request('get_settings')).result);
 });
 
 test('K读取契约诊断只调用普通读取，首个失败停止，报告不含作品／标签／正文',async()=>{
@@ -250,79 +188,24 @@ test('K高级查询诊断固定七项，空页单列、首错停止并释放详�
   }
 });
 
-test('K精确标签诊断复用原解析与Session，拒绝缺项或模糊匹配，不授予账号或暴露UI',{skip:!binary},async t=>{
-  const requests=[];let body='[{"id":7,"name":"x","count":10,"type":4}]',kind='ready';
+test('K公开投稿者API走普通资料入口，不签发身份且错误不回退DOM',{skip:!binary},async t=>{
+  const requests=[];let body='[{"id":7,"name":"synthetic"}]',kind='ready';
   const pages={api:{read:async request=>{requests.push(request);return {kind,body:kind==='ready'?body:''};}},
     read:()=>assert.fail('不得回退DOM'),cancel(){},close(){}};
   const worker=await start(t,undefined,{webpages:pages,sessionApi:true});
-  const args={site:'konachan',name:'x'};
-  const probe=async input=>(await worker.request('probe_session_tag',input??args)).result;
-  assert.equal(require('../desktop/worker.cjs').COMMANDS.has('probe_session_tag'),false);
-  assert.deepEqual(await probe(),{site:'konachan',matched:true,tagType:4,identityVerified:false});
-  assert.equal(requests[0].url,'https://konachan.com/tag.json?name=x&limit=100&order=count');
-  assert.equal((await worker.request('get_account_read_status',{site:'konachan'})).result.identity,null);
-  body='[{"id":8,"name":"xy","count":11,"type":1},{"id":7,"name":"x","count":10,"type":4}]';
-  assert.equal((await probe()).tagType,4);
-  const count=requests.length;
-  await assert.rejects(probe({...args,site:'yandere'}),{code:'api_contract_pending'});
-  for(const name of ['','x*','x y','rating:s'])await assert.rejects(probe({...args,name}),{code:'invalid_input'});
-  assert.equal(requests.length,count);
-  for(const value of ['[]','[{"id":7,"name":"xy","count":10,"type":4}]',
-    '[{"id":7,"name":"x","count":10}]',' '.repeat(65537)]) {
-    body=value;await assert.rejects(probe(),{code:'tag_contract'});
-  }
-  body='[{"id":7,"name":"x","count":10,"type":99}]';assert.equal((await probe()).tagType,99);
-  for(const value of ['challenge','restricted','rate_limited','unexpected_response','cancelled']) {
-    kind=value;await assert.rejects(probe());
-  }
-  const legacy=await start(t,undefined,{webpages:pages});
-  await assert.rejects(legacy.request('probe_session_tag',args),{code:'api_contract_pending'});
-});
-test('可选精确标签诊断只比对首项补全类型，首错停止并释放详情且报告脱敏',async()=>{
-  const {probe}=require('./konachan-api-reads.cjs');
-  for(const failure of [false,true]) {
-    const calls=[];
-    const worker={request:async(command,args)=>{
-      calls.push(command);
-      if(command==='list_posts')return {result:{connection:'api',fallbackReason:null,posts:[{site:'konachan',contentRating:'safe',postId:args.spec.page}]}};
-      if(command==='suggest_tags')return {result:{connection:'api',fallbackReason:null,items:[{name:'ta_private',tagType:4}]}};
-      if(command==='reopen_saved_post')return {result:{connection:'api',fallbackReason:null,post:{site:'konachan',postId:1,previewToken:'private_token'}}};
-      if(command==='probe_session_tag'){assert.equal(args.name,'ta_private');return {result:{site:'konachan',matched:true,tagType:failure?1:4,identityVerified:false}};}
-      return {result:null};
-    }};
-    const result=await probe(worker,{tagApi:true});assert.equal(result.passed,!failure);
-    assert.equal(result.steps.at(-1).name,'exact_tag');assert.equal(calls.at(-1),'release_saved_post');
-    assert.equal(calls.length,6);assert.equal(JSON.stringify(result).includes('private'),false);
-  }
-});
-test('K公开投稿者API复用普通资料入口，不签发身份；诊断命令不暴露UI',{skip:!binary},async t=>{
-  const requests=[];let body='[{"id":7,"name":"synthetic"}]',kind='ready';
-  const pages={api:{read:async request=>{requests.push(request);return {kind,body:kind==='ready'?body:''};}},
-    read:()=>assert.fail('诊断不得回退DOM'),cancel(){},close(){}};
-  const worker=await start(t,undefined,{webpages:pages,sessionApi:true});
   const args={site:'konachan',name:'synthetic'};
-  const probe=async input=>(await worker.request('probe_session_uploader',input??args)).result;
-  assert.equal(require('../desktop/worker.cjs').COMMANDS.has('probe_session_uploader'),false);
-  assert.deepEqual(await probe(),{site:'konachan',matched:true,identityVerified:false});
-  assert.equal(requests[0].url,'https://konachan.com/user.json?name=synthetic&limit=100');
   const profile=()=>worker.request('get_uploader_profile',args);
   assert.deepEqual((await profile()).result,{id:7,name:'synthetic'});
+  assert.equal(requests[0].url,'https://konachan.com/user.json?name=synthetic&limit=100');
   assert.equal((await worker.request('get_account_read_status',{site:'konachan'})).result.identity,null);
-  let count=requests.length;
-  await assert.rejects(probe({...args,site:'yandere'}),{code:'api_contract_pending'});
-  await assert.rejects(probe({...args,name:'synthetic rating:s'}),{code:'invalid_input'});
-  assert.equal(requests.length,count);
   for(const value of ['[]','[{"id":7,"name":"other"}]','[{"id":7,"name":"synthetic"},{"id":8,"name":"synthetic"}]',' '.repeat(65537)]){
-    body=value;await assert.rejects(probe());
+    body=value;
     await assert.rejects(profile());
   }
   for(const value of ['challenge','restricted','rate_limited','unexpected_response','cancelled']){
-    kind=value;await assert.rejects(probe());
+    kind=value;
     await assert.rejects(profile());
   }
-  const legacy=await start(t,undefined,{webpages:pages});count=requests.length;
-  await assert.rejects(legacy.request('probe_session_uploader',args),{code:'api_contract_pending'});
-  assert.equal(requests.length,count);
 });
 test('公开投稿者诊断首错停止，释放详情资源且报告不泄漏名称或ID',async()=>{
   const {probe}=require('./konachan-api-reads.cjs');const calls=[];
@@ -331,7 +214,7 @@ test('公开投稿者诊断首错停止，释放详情资源且报告不泄漏�
     if(command==='list_posts')return {result:{connection:'api',fallbackReason:null,posts:[{site:'konachan',contentRating:'safe',postId:args.spec.page,uploader:'private_fixture_name'}]}};
     if(command==='suggest_tags')return {result:{connection:'api',fallbackReason:null,items:[{name:'tag'}]}};
     if(command==='reopen_saved_post')return {result:{connection:'api',fallbackReason:null,post:{site:'konachan',postId:1,previewToken:'private_token'}}};
-    if(command==='probe_session_uploader'){assert.equal(args.name,'private_fixture_name');throw {code:'challenge'};}
+    if(command==='get_uploader_profile'){assert.equal(args.name,'private_fixture_name');throw {code:'challenge'};}
     return {result:null};
   }};
   const result=await probe(worker,{uploaderApi:true});assert.equal(result.passed,false);
@@ -709,25 +592,6 @@ test('异常重启诊断先核验，未知结果不重试，已提交只读核�
     assert.equal(calls.filter(command=>command==='retry_download').length,outcome==='missing'?1:0);
     if(outcome==='missing')assert.ok(calls.indexOf('verify_download')<calls.indexOf('reopen_saved_post'));
   }
-});
-test('真实worker的同Session API探测复用生产管道和Rust解析，不加载业务网页或授予账号', {skip:!binary}, async t => {
-  const requests=[];
-  let body=JSON.stringify([{id:42,width:1200,height:900,author:'fixture',score:1,rating:'s',tags:'blue',
-    preview_url:'https://konachan.com/data/preview/aa/bb/aabbccddeeff00112233445566778899.jpg'}]);
-  const webpages={api:{async read(request){requests.push(request);return {kind:'ready',body};}},
-    read(){assert.fail('不得读取DOM');},cancel(){},close(){}};
-  const worker=await start(t,null,{webpages});
-  assert.equal(require('../desktop/worker.cjs').COMMANDS.has('probe_session_api'),false);
-  const result=(await worker.request('probe_session_api',{site:'konachan'})).result;
-  assert.deepEqual(result,{site:'konachan',count:1,identityVerified:false});
-  assert.equal(requests.length,1);assert.equal(requests[0].url,'https://konachan.com/post.json?page=1&limit=1');
-  body='[]'; assert.equal((await worker.request('probe_session_api',{site:'konachan'})).result.count,0);
-  body='[{"id":42}]'; await assert.rejects(worker.request('probe_session_api',{site:'konachan'}),e=>e.code==='contract');
-  for(const kind of ['challenge','restricted','rate_limited','unexpected_response','cancelled','timeout']){
-    webpages.api.read=async()=>({kind,body:''});
-    await assert.rejects(worker.request('probe_session_api',{site:'konachan'}));
-  }
-  await assert.rejects(worker.request('probe_session_api',{site:'yandere'}),e=>e.code==='api_contract_pending');
 });
 test('真实API登录先清本站旧绑定，网络失败不读身份DOM或保存凭据；取消早到封住迟到登录', {skip:!binary}, async t=>{
   const root=mkdtempSync(join(tmpdir(),'desktop-api-login-'));t.after(()=>rmSync(root,{recursive:true,force:true}));

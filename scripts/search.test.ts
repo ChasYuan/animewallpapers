@@ -44,6 +44,10 @@ test('源站语法解析到结构化排序与范围，不作为普通标签发�
     width:{min:1920,max:3840}, height:{min:1080,max:null}, aspectRatio:{min:1.5,max:null}, rating:'safe',
   });
   assert.equal(parseSearchSyntax('order:score_asc').direction,'asc');
+  assert.deepEqual(parseSearchSyntax('Score:>=100 Width:>0 Rating:SAFE Order:SCORE_ASC'), {
+    tags:[], excludedTags:[], sort:'score', direction:'asc', aggregateScore:{min:100,max:null},
+    width:{min:1,max:null}, rating:'safe',
+  });
   assert.deepEqual(parseSearchSyntax('score:-10..-1').aggregateScore,{min:-10,max:-1});
   assert.deepEqual(parseSearchSyntax('ratio:<1.778').aspectRatio,{min:null,max:1.777});
   for (const input of ['order:portrait','order:score order:id','width:0','score:..','rating:invalid','vote:3:user','a b c','-rating:safe','score:1..2..3']) assert.throws(() => parseSearchSyntax(input), input);

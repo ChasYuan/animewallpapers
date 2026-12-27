@@ -40,6 +40,8 @@ jobs:
       CARGO_TARGET_DIR: ${{ github.workspace }}/.tools/target
       CARGO_BUILD_JOBS: '2'
       PYTHONNOUSERSITE: '1'
+      npm_config_cache: ${{ github.workspace }}/.tools/npm-cache
+      PIP_CACHE_DIR: ${{ github.workspace }}/.tools/pip-cache
       INPUT_VERSION: ${{ inputs.version }}
       INPUT_PREVIOUS_VERSION: ${{ inputs.previous_version }}
       INPUT_PREVIOUS_SHA256: ${{ inputs.previous_sha256 }}
@@ -102,8 +104,8 @@ jobs:
         run: |
           mkdir -p .tools/runtime
           npm run rust -- metadata --locked --offline --all-features --filter-platform x86_64-unknown-linux-gnu --format-version 1 --manifest-path backend/Cargo.toml > .tools/runtime/license-metadata.json
-          python3 scripts/collect_licenses.py --cargo-metadata .tools/runtime/license-metadata.json
-          python3 scripts/collect_license_texts.py --cargo-metadata .tools/runtime/license-metadata.json
+          python3 scripts/collect_licenses.py --cargo-metadata .tools/runtime/license-metadata.json --check
+          python3 scripts/collect_license_texts.py --cargo-metadata .tools/runtime/license-metadata.json --check --portable
           npm run build:desktop
           DESKTOP_PREVIOUS_WORKER_BINARY="$PWD/.tools/previous-release/squashfs-root/payload/app/worker/desktop-worker" \
             DESKTOP_WORKER_BINARY="$PWD/.tools/target/release/desktop-worker" npm run test:desktop
@@ -128,11 +130,11 @@ jobs:
             exit 1
           fi
           test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
-          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > .tools/runtime/existing-releases.json
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > .tools/runtime/existing-releases.json
           stale_draft_ids="$(python3 - <<'PY'
           import json, os
           tag = f"v{os.environ['RELEASE_VERSION']}"
-          releases = json.load(open('.tools/runtime/existing-releases.json'))
+          releases = [r for page in json.load(open('.tools/runtime/existing-releases.json')) for r in page]
           published = [r for r in releases if r.get('tag_name') == tag and not r.get('draft')]
           if published:
               raise SystemExit(f'{tag} published release already exists; refusing to overwrite it.')
@@ -149,12 +151,12 @@ jobs:
             --title "animewallpapers ${RELEASE_VERSION}" \
             --notes-file "docs/releases/appimage-${RELEASE_VERSION}.md"
           gh release upload "$tag" "releases/${RELEASE_VERSION}/"* --repo "$GITHUB_REPOSITORY"
-          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" > .tools/runtime/releases-after-upload.json
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > .tools/runtime/releases-after-upload.json
           release_id="$(python3 - <<'PY'
           import json, os
           tag = f"v{os.environ['RELEASE_VERSION']}"
           sha = os.environ['GITHUB_SHA']
-          releases = json.load(open('.tools/runtime/releases-after-upload.json'))
+          releases = [r for page in json.load(open('.tools/runtime/releases-after-upload.json')) for r in page]
           matches = [
               r['id'] for r in releases
               if r.get('tag_name') == tag and r.get('draft') is True and r.get('target_commitish') == sha

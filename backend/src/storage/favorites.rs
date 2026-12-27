@@ -169,7 +169,10 @@ pub(super) fn content_rating(name: &str) -> Result<ContentRating, AppError> {
 impl Database {
     pub fn remove_favorites(&mut self, batch: FavoriteBatch) -> Result<usize, AppError> {
         batch.validate()?;
-        let tx = self.connection.transaction().map_err(storage_error)?;
+        let tx = self
+            .connection
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(storage_error)?;
         let mut removed = 0;
         for id in batch.post_ids {
             let changed = tx
@@ -203,7 +206,10 @@ impl Database {
     }
     pub fn add_favorite(&mut self, post: Post) -> Result<bool, AppError> {
         let id = validate_post(&post)?;
-        let tx = self.connection.transaction().map_err(storage_error)?;
+        let tx = self
+            .connection
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(storage_error)?;
         tx.execute("INSERT INTO posts(site,post_id,width,height,uploader,content_rating,aggregate_score) VALUES (?1,?2,?3,?4,?5,?6,?7) ON CONFLICT(site,post_id) DO UPDATE SET width=excluded.width,height=excluded.height,uploader=excluded.uploader,content_rating=excluded.content_rating,aggregate_score=excluded.aggregate_score", params![post.site.name(),id,post.width,post.height,post.uploader,content_name(post.content_rating),post.aggregate_score]).map_err(storage_error)?;
         tx.execute(
             "DELETE FROM post_tags WHERE site=?1 AND post_id=?2",

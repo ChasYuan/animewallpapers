@@ -1,22 +1,31 @@
 import { sitePolicy } from './capabilities.ts';
-import { literalImageTag } from './search.ts';
-import { parseSearchSyntax } from './search-syntax.ts';
+import { isQueryField, literalImageTag, parseTagSearch } from './search.ts';
 import type { ConnectionPath, ConnectionPreference, Mode, Site } from './contracts';
+
+function tagTokensFrom(input: string): string[] {
+  return input
+    .trim()
+    .split(/\s+/)
+    .filter((token) => token.length > 0 && (!token.includes(':') || !isQueryField(token.replace(/^-/, ''))));
+}
 
 export interface TagSuggestion { name: string; postCount: number | null; tagType: number | null }
 export interface SuggestionPage { items: TagSuggestion[]; connection: ConnectionPath; fallbackReason: string | null }
 export interface CompletionTarget { input: string; start: number; end: number; prefix: string; excluded: boolean }
 export interface CompletionContext { site: Site; mode: Mode; connection: ConnectionPreference; prefix: string }
-export function completionTarget(input: string, caret: number): CompletionTarget | null {
+export function completionTarget(input: string, caret: number, maxTags = 2): CompletionTarget | null {
   if (!Number.isInteger(caret) || caret < 0 || caret > input.length || input.length > 1024) return null;
-  try { parseSearchSyntax(input); } catch { return null; }
   let start = caret, end = caret;
   while (start > 0 && !/\s/u.test(input[start - 1])) start--;
   while (end < input.length && !/\s/u.test(input[end])) end++;
   const token = input.slice(start, end), excluded = token.startsWith('-');
+  if (!token || (token.includes(':') && isQueryField(token.replace(/^-/, '')))) return null;
   const prefix = input.slice(start + (excluded ? 1 : 0), caret).toLowerCase();
   if ([...prefix].length < 2) return null;
-  try { literalImageTag(prefix); } catch { return null; }
+  try {
+    literalImageTag(prefix);
+    parseTagSearch(tagTokensFrom(input).join(' '), maxTags);
+  } catch { return null; }
   return { input, start, end, prefix, excluded };
 }
 export function insertCompletion(input: string, target: CompletionTarget, name: string, maxTags = 2): { value: string; caret: number } {
@@ -26,7 +35,7 @@ export function insertCompletion(input: string, target: CompletionTarget, name: 
   const token = `${target.excluded ? '-' : ''}${name}`;
   const value = input.slice(0, target.start) + token + input.slice(target.end);
   if (value.length > 1024) throw new Error('limit');
-  parseSearchSyntax(value, maxTags);
+  parseTagSearch(tagTokensFrom(value).join(' '), maxTags);
   return { value, caret: target.start + token.length };
 }
 export interface CompletionState { items: TagSuggestion[]; busy: boolean; failed: boolean; connection?: ConnectionPath; fallbackReason?: string | null; errorMessage?: string }

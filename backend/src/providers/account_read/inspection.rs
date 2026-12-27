@@ -98,7 +98,6 @@ impl AccountReader {
             if state.pending {
                 return Err(AppError::new("busy", "上次账号操作仍在退出"));
             }
-            state.sync_review = None;
             state.observed_vote = None;
             state.revision = generation;
             state.pending = true;
@@ -152,7 +151,6 @@ impl AccountReader {
             .is_err_and(|error| error.code == "credentials_rejected")
         {
             state.active = None;
-            state.sync_review = None;
         }
         let outcome = result?;
         Ok(SyncInspection {

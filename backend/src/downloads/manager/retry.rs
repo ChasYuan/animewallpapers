@@ -395,7 +395,12 @@ mod tests {
         let task = fixture
             .manager
             .storage
-            .create_original_download(Site::Yandere, fixture.id, path.to_str().unwrap().into())
+            .create_original_download_format(
+                Site::Yandere,
+                fixture.id,
+                path.to_str().unwrap().into(),
+                crate::downloads::FileFormat::Jpeg,
+            )
             .await
             .unwrap();
         let old = fixture

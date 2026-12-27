@@ -76,7 +76,8 @@ struct LeaseRegistry {
     entries: HashMap<String, Arc<Lease>>,
     next: u64,
 }
-const MAX_PREVIEW_LEASES: usize = 256;
+const MAX_PREVIEW_LEASES: usize = 512;
+const MAX_LOOKUP_ENTRIES: usize = 24;
 // 只供离线测试和 smoke 构建采样，不记录 URL、图片标识或正文。
 #[cfg(test)]
 #[derive(Default, Clone, serde::Deserialize, serde::Serialize)]
@@ -248,6 +249,11 @@ impl Resources {
         self.disk_cache()
             .and_then(|cache| cache.take_worker_handle())
     }
+    pub(crate) fn shutdown_disk_cache(&self) {
+        if let Some(cache) = self.disk_cache() {
+            cache.shutdown();
+        }
+    }
 
     #[cfg(test)]
     pub fn preview_read_stats(&self) -> PreviewReadStats {
@@ -376,9 +382,45 @@ impl Resources {
     pub async fn wait_for_list_cancellation(&self, generation: u64) {
         self.list_requests.cancelled(generation).await;
     }
-    pub fn cancel_lookup(&self) {
+    pub(super) fn cancel_pending_lookup(&self) {
         self.lookup
             .send_modify(|value| *value = value.wrapping_add(1));
+    }
+    pub(super) fn revoke_lookup_revision(&self, revision: u64) {
+        let prefix = format!("lookup-{revision}-");
+        let mut entries = self.entries.lock().expect("资源表锁");
+        entries.retain(|token, _| !token.starts_with(&prefix));
+        self.samples
+            .lock()
+            .expect("高清预览元数据锁")
+            .retain(|token, _| !token.starts_with(&prefix));
+        self.jpegs
+            .lock()
+            .expect("JPEG元数据锁")
+            .retain(|token, _| !token.starts_with(&prefix));
+        self.originals
+            .lock()
+            .expect("原文件元数据锁")
+            .retain(|token, _| !token.starts_with(&prefix));
+        self.posts
+            .lock()
+            .expect("图片元数据锁")
+            .retain(|token, _| !token.starts_with(&prefix));
+        self.leases
+            .lock()
+            .expect("预览租约锁")
+            .entries
+            .retain(|token, lease| {
+                if token.starts_with(&prefix) {
+                    lease.active.send_replace(false);
+                    false
+                } else {
+                    true
+                }
+            });
+    }
+    pub fn cancel_lookup(&self) {
+        self.cancel_pending_lookup();
         let mut entries = self.entries.lock().expect("资源表锁");
         entries.retain(|token, _| !token.starts_with("lookup-"));
         self.samples
@@ -421,46 +463,66 @@ impl Resources {
         if generation == 0 || !self.current(generation) || *self.lookup.borrow() != revision {
             return Err(AppError::cancelled());
         }
-        // 单个额外图片槽；不替换当前列表，也不接受本地存档提供的URL。
-        entries.retain(|token, _| !token.starts_with("lookup-"));
-        self.samples
-            .lock()
-            .expect("高清预览元数据锁")
-            .retain(|token, _| !token.starts_with("lookup-"));
-        self.jpegs
-            .lock()
-            .expect("JPEG元数据锁")
-            .retain(|token, _| !token.starts_with("lookup-"));
-        self.originals
-            .lock()
-            .expect("原文件元数据锁")
-            .retain(|token, _| !token.starts_with("lookup-"));
-        self.posts
-            .lock()
-            .expect("图片元数据锁")
-            .retain(|token, _| !token.starts_with("lookup-"));
-        self.leases
-            .lock()
-            .expect("预览租约锁")
-            .entries
-            .retain(|token, lease| {
-                if token.starts_with("lookup-") {
-                    lease.active.send_replace(false);
-                    false
-                } else {
-                    true
-                }
-            });
+        // 有界额外图片窗口（最多保留 24 张）：支持收藏/历史详情页内回翻，超限时按 revision 淘汰最旧条目，不替换主列表。
         let token = format!(
             "lookup-{revision}-{generation}-{}-{}",
             item.post.site.name(),
             item.post.post_id
         );
-        let source = if offline {
-            Source::Offline(placeholder(item.post.post_id))
-        } else {
-            Source::Remote(item.preview_url)
-        };
+        let mut evicted: Vec<String> = Vec::new();
+        if !entries.contains_key(&token) {
+            let mut existing_lookups: Vec<(u64, String)> = entries
+                .keys()
+                .filter(|key| key.starts_with("lookup-"))
+                .map(|key| {
+                    let rev = key
+                        .strip_prefix("lookup-")
+                        .and_then(|rest| rest.split('-').next())
+                        .and_then(|raw| raw.parse::<u64>().ok())
+                        .unwrap_or(0);
+                    (rev, key.clone())
+                })
+                .collect();
+            if existing_lookups.len() >= MAX_LOOKUP_ENTRIES {
+                existing_lookups.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+                let excess = existing_lookups.len() + 1 - MAX_LOOKUP_ENTRIES;
+                evicted.extend(existing_lookups.into_iter().take(excess).map(|(_, k)| k));
+            }
+        }
+        if !evicted.is_empty() {
+            let evicted_set: std::collections::HashSet<&str> =
+                evicted.iter().map(String::as_str).collect();
+            entries.retain(|k, _| !evicted_set.contains(k.as_str()));
+            self.samples
+                .lock()
+                .expect("高清预览元数据锁")
+                .retain(|k, _| !evicted_set.contains(k.as_str()));
+            self.jpegs
+                .lock()
+                .expect("JPEG元数据锁")
+                .retain(|k, _| !evicted_set.contains(k.as_str()));
+            self.originals
+                .lock()
+                .expect("原文件元数据锁")
+                .retain(|k, _| !evicted_set.contains(k.as_str()));
+            self.posts
+                .lock()
+                .expect("图片元数据锁")
+                .retain(|k, _| !evicted_set.contains(k.as_str()));
+            self.leases
+                .lock()
+                .expect("预览租约锁")
+                .entries
+                .retain(|resource, lease| {
+                    let base = resource.split('~').next().unwrap_or(resource);
+                    if evicted_set.contains(base) {
+                        lease.active.send_replace(false);
+                        false
+                    } else {
+                        true
+                    }
+                });
+        }
         if !offline {
             if let Some(image) = item.original.take() {
                 self.originals
@@ -481,10 +543,24 @@ impl Resources {
                     .insert(token.clone(), sample);
             }
         } else {
+            self.originals
+                .lock()
+                .expect("原文件元数据锁")
+                .remove(&token);
+            self.jpegs.lock().expect("JPEG元数据锁").remove(&token);
+            self.samples
+                .lock()
+                .expect("高清预览元数据锁")
+                .remove(&token);
             for variant in &mut item.post.image_variants {
                 variant.download_available = false;
             }
         }
+        let source = if offline {
+            Source::Offline(placeholder(item.post.post_id))
+        } else {
+            Source::Remote(item.preview_url)
+        };
         entries.insert(
             token.clone(),
             Arc::new(Entry {
@@ -750,8 +826,21 @@ impl Resources {
     }
 
     pub async fn read(&self, token: &str) -> Result<(Vec<u8>, &'static str), AppError> {
-        self.read_with(token, |url| providers::preview(&self.client, url))
+        self.read_shared(token)
             .await
+            .map(|(body, mime)| (body.to_vec(), mime))
+    }
+
+    pub(crate) async fn read_shared(
+        &self,
+        token: &str,
+    ) -> Result<(Arc<[u8]>, &'static str), AppError> {
+        self.read_with_fetch_shared(
+            token,
+            |url| providers::preview(&self.client, url),
+            |sample| async move { self.read_image_body(&sample, |_| {}).await },
+        )
+        .await
     }
 
     #[cfg(test)]
@@ -819,6 +908,7 @@ impl Resources {
         self.read(&resource).await
     }
 
+    #[cfg(test)]
     async fn read_with<F, Fut>(
         &self,
         token: &str,
@@ -834,12 +924,30 @@ impl Resources {
         .await
     }
 
+    #[cfg(test)]
     async fn read_with_fetch<F, Fut, G, GFuture>(
         &self,
         token: &str,
         fetch: F,
         fetch_sample: G,
     ) -> Result<(Vec<u8>, &'static str), AppError>
+    where
+        F: FnOnce(Url) -> Fut,
+        Fut: std::future::Future<Output = Result<Vec<u8>, AppError>>,
+        G: FnOnce(providers::sample::Sample) -> GFuture,
+        GFuture: std::future::Future<Output = Result<Vec<u8>, AppError>>,
+    {
+        self.read_with_fetch_shared(token, fetch, fetch_sample)
+            .await
+            .map(|(body, mime)| (body.to_vec(), mime))
+    }
+
+    async fn read_with_fetch_shared<F, Fut, G, GFuture>(
+        &self,
+        token: &str,
+        fetch: F,
+        fetch_sample: G,
+    ) -> Result<(Arc<[u8]>, &'static str), AppError>
     where
         F: FnOnce(Url) -> Fut,
         Fut: std::future::Future<Output = Result<Vec<u8>, AppError>>,
@@ -878,13 +986,13 @@ impl Resources {
                 let mime = match &entry.source {
                     Source::Remote(_) => "image/jpeg", Source::ViewerImage { image, .. } => image.format.mime(), Source::Offline(_) => "image/svg+xml",
                 };
-                let body = match &entry.source {
+                let body: Arc<[u8]> = match &entry.source {
                     Source::ViewerImage { image: sample, kind } => {
                         // 只在当前有效许可内复用已校验正文；不复活旧租约。
                         let key = viewer::cache_key(sample, *kind);
                         let shared = self.reads.join(&key, lease.priority.clone(), &self.network)?;
                         let _read = shared.shared.lock.lock().await;
-                        let cached = self.viewer_cache.lock().expect("高清缓存锁").get(&key);
+                        let cached = self.viewer_cache.lock().expect("高清缓存锁").get_shared(&key);
                         if let Some(body) = cached {
                             return Ok((body, mime));
                         }
@@ -895,7 +1003,8 @@ impl Resources {
                             let validation = self.viewer_validation_permit(&lease).await?;
                             match viewer::validate_loaded(body, sample.clone(), *kind, validation).await {
                                 Ok(body) => {
-                                    self.cache_viewer(&lease, key, &body)?;
+                                    let body: Arc<[u8]> = Arc::from(body);
+                                    self.cache_viewer_shared(&lease, key, Arc::clone(&body))?;
                                     #[cfg(test)]
                                     { self.read_stats.lock().expect("预览采样锁").disk_hits += 1; }
                                     return Ok((body, mime));
@@ -919,7 +1028,8 @@ impl Resources {
                         { self.read_stats.lock().expect("预览采样锁").network_bytes += body.len() as u64; }
                         let validation = self.viewer_validation_permit(&lease).await?;
                         let body = viewer::validate_loaded(body, sample.clone(), *kind, validation).await?;
-                        self.cache_viewer(&lease, key, &body)?;
+                        let body: Arc<[u8]> = Arc::from(body);
+                        self.cache_viewer_shared(&lease, key, Arc::clone(&body))?;
                         if let Some(disk) = disk {
                             let validity = disk::WriteValidity {
                                 generation: self.generation.subscribe(), expected: entry.generation,
@@ -933,12 +1043,12 @@ impl Resources {
                         #[cfg(test)]
                         { let mut stats = self.read_stats.lock().expect("预览采样锁");
                           if let Some(count) = &mut stats.offline_svg_reads { *count = count.saturating_add(1); } }
-                        body.clone()
+                        Arc::from(body.as_slice())
                     },
                     Source::Remote(url) => {
                         let shared = shared.as_ref().expect("远端共享读取");
                         let _read = shared.shared.lock.lock().await;
-                        let cached = self.cache.lock().expect("预览缓存锁").get(url.as_str());
+                        let cached = self.cache.lock().expect("预览缓存锁").get_shared(url.as_str());
                         if let Some(body) = cached {
                             #[cfg(test)]
                             { self.read_stats.lock().expect("预览采样锁").memory_hits += 1; }
@@ -946,7 +1056,8 @@ impl Resources {
                         }
                         let disk = self.disk_cache();
                         if let Some(disk) = &disk && let Ok(Some(body)) = disk.get(url.to_string()).await {
-                            self.cache_preview(&lease, url, &body)?;
+                            let body: Arc<[u8]> = Arc::from(body);
+                            self.cache_preview_shared(&lease, url, Arc::clone(&body))?;
                             #[cfg(test)]
                             { self.read_stats.lock().expect("预览采样锁").disk_hits += 1; }
                             return Ok((body, mime));
@@ -959,7 +1070,8 @@ impl Resources {
                         };
                         #[cfg(test)]
                         { self.read_stats.lock().expect("预览采样锁").network_bytes += body.len() as u64; }
-                        self.cache_preview(&lease, url, &body)?;
+                        let body: Arc<[u8]> = Arc::from(body);
+                        self.cache_preview_shared(&lease, url, Arc::clone(&body))?;
                         if let Some(disk) = disk {
                             let validity = disk::WriteValidity {
                                 generation: self.generation.subscribe(), expected: entry.generation,
@@ -983,8 +1095,17 @@ impl Resources {
         result
     }
 
+    #[cfg(test)]
     fn cache_preview(&self, lease: &Lease, url: &Url, body: &[u8]) -> Result<(), AppError> {
-        let shared: Arc<[u8]> = Arc::from(body);
+        self.cache_preview_shared(lease, url, Arc::from(body))
+    }
+
+    fn cache_preview_shared(
+        &self,
+        lease: &Lease,
+        url: &Url,
+        shared: Arc<[u8]>,
+    ) -> Result<(), AppError> {
         // 与 begin/cancel 共用锁，确保旧查询不会在换代后回填缓存。
         let _entries = self.entries.lock().expect("资源表锁");
         let _leases = self.leases.lock().expect("预览租约锁");

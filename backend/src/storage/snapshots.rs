@@ -1296,6 +1296,7 @@ mod tests {
         let (sender, _receiver) = std::sync::mpsc::sync_channel(32);
         let storage = Storage {
             sender,
+            stopping: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
             worker: std::sync::Arc::new(std::sync::Mutex::new(None)),
             snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
             exports: std::sync::Arc::new(tokio::sync::Semaphore::new(2)),
@@ -1367,6 +1368,7 @@ mod tests {
         let (sender, receiver) = std::sync::mpsc::sync_channel(32);
         let storage = Storage {
             sender,
+            stopping: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
             worker: std::sync::Arc::new(std::sync::Mutex::new(None)),
             snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
             exports: std::sync::Arc::new(tokio::sync::Semaphore::new(2)),

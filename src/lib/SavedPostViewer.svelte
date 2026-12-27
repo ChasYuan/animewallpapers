@@ -125,12 +125,28 @@
       return existing;
     }
     connectionByToken.set(loaded.post.previewToken, { connection: loaded.connection, fallbackReason: loaded.fallbackReason });
+    // 与后端有界 lookup 窗口对齐（最多保留 24 张），超限时从远端释放旧 token，既支持回翻又防内存膨胀。
+    const MAX_LOADED_POSTS = 24;
     if (delta < 0) {
-      loadedPosts = [loaded.post, ...loadedPosts];
+      let next = [loaded.post, ...loadedPosts];
       rangeStart = targetListIndex;
+      if (next.length > MAX_LOADED_POSTS) {
+        const evicted = next.pop()!;
+        rangeEnd -= 1;
+        connectionByToken.delete(evicted.previewToken);
+        void invoke('release_saved_post', { token: evicted.previewToken }).catch(() => {});
+      }
+      loadedPosts = next;
     } else {
-      loadedPosts = [...loadedPosts, loaded.post];
+      let next = [...loadedPosts, loaded.post];
       rangeEnd = targetListIndex;
+      if (next.length > MAX_LOADED_POSTS) {
+        const evicted = next.shift()!;
+        rangeStart += 1;
+        connectionByToken.delete(evicted.previewToken);
+        void invoke('release_saved_post', { token: evicted.previewToken }).catch(() => {});
+      }
+      loadedPosts = next;
     }
     return loaded.post;
   }

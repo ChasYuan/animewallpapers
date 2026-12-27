@@ -322,7 +322,10 @@ impl Database {
         spec.page = 1;
         let json = serde_json::to_string(&spec)
             .map_err(|_| AppError::new("invalid_input", "无法保存查询条件"))?;
-        let tx = self.connection.transaction().map_err(storage_error)?;
+        let tx = self
+            .connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(storage_error)?;
         history::read(&tx)?;
         let changed = tx
             .execute(
@@ -355,7 +358,10 @@ impl Database {
             Rating::Questionable => "questionable",
             Rating::Explicit => "explicit",
         };
-        let tx = self.connection.transaction().map_err(storage_error)?;
+        let tx = self
+            .connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(storage_error)?;
         if tx
             .execute(
                 "UPDATE settings SET rating=?1 WHERE singleton=1",
@@ -408,7 +414,10 @@ impl Database {
             Density::Standard => "standard",
             Density::Spacious => "spacious",
         };
-        let tx = self.connection.transaction().map_err(storage_error)?;
+        let tx = self
+            .connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(storage_error)?;
         if tx
             .execute(
                 "UPDATE settings SET show_info=?1, theme=?2, density=?3, glass=?4 WHERE singleton=1",
@@ -453,9 +462,8 @@ fn migrate(connection: &mut Connection, migrations: &[&str]) -> Result<(), AppEr
 enum Action {
     #[cfg(test)]
     HoldWorker(mpsc::Sender<()>, mpsc::Receiver<()>),
+    Shutdown,
     ReadDownloadDirectory,
-    ReadDownloadPreference,
-    SaveDownloadPreference(DownloadPreference),
     SaveDownloadDirectory(Option<download_directory::DirectoryIdentity>),
     SnapshotCreate(PathBuf, tokio::sync::OwnedSemaphorePermit),
     Download(download_tasks::Action),
@@ -488,7 +496,6 @@ enum Response {
     #[cfg(test)]
     WorkerReleased,
     DownloadDirectory(Option<download_directory::DirectoryIdentity>),
-    DownloadPreference(DownloadPreference),
     Snapshot(snapshots::SnapshotReceipt),
     Download(download_tasks::Response),
     Sync(sync_queue::Response),
@@ -515,6 +522,7 @@ struct Request {
 #[derive(Clone)]
 pub struct Storage {
     sender: mpsc::SyncSender<Request>,
+    stopping: std::sync::Arc<std::sync::atomic::AtomicBool>,
     worker: std::sync::Arc<std::sync::Mutex<Option<std::thread::JoinHandle<()>>>>,
     snapshots: std::sync::Arc<tokio::sync::Semaphore>,
     exports: std::sync::Arc<tokio::sync::Semaphore>,
@@ -525,6 +533,17 @@ impl Storage {
     /// 取出存储线程句柄，供进程优雅退出在释放全部 `Storage` 克隆后显式 `join`，确保 SQLite WAL checkpoint 完成。
     pub(crate) fn take_worker_handle(&self) -> Option<std::thread::JoinHandle<()>> {
         self.worker.lock().ok().and_then(|mut guard| guard.take())
+    }
+
+    /// 显式通知存储线程立即结束循环并执行 WAL 截断收尾，防止后台孤立任务持有克隆 `Sender` 导致 `join()` 死等。
+    pub(crate) fn shutdown(&self) {
+        self.stopping
+            .store(true, std::sync::atomic::Ordering::Release);
+        let (reply, _) = oneshot::channel();
+        let _ = self.sender.try_send(Request {
+            action: Action::Shutdown,
+            reply,
+        });
     }
 
     #[cfg(test)]
@@ -554,6 +573,8 @@ impl Storage {
 
     fn start_with(directory: Result<PathBuf, AppError>) -> Result<Self, AppError> {
         let (sender, receiver) = mpsc::sync_channel::<Request>(32);
+        let stopping = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let worker_stopping = stopping.clone();
         let worker = std::thread::Builder::new()
             .name("wallpaper-storage".into())
             .spawn(move || {
@@ -569,8 +590,15 @@ impl Storage {
                 // 只比较此actor已成功保存的UI代次；重开／恢复不会沿用旧进程水位。
                 let mut saved_search_generation = 0;
                 while let Ok(request) = receiver.recv() {
+                    if matches!(request.action, Action::Shutdown) {
+                        let _ = request
+                            .reply
+                            .send(Err(AppError::new("storage", "本地数据线程已停止")));
+                        break;
+                    }
                     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                         match request.action {
+                            Action::Shutdown => unreachable!(),
                             #[cfg(test)]
                             Action::HoldWorker(entered, release) => {
                                 let _ = entered.send(());
@@ -579,6 +607,7 @@ impl Storage {
                             }
                             action => match &mut database {
                                 Ok(database) => match action {
+                                    Action::Shutdown => unreachable!(),
                                     #[cfg(test)]
                                     Action::HoldWorker(..) => unreachable!(),
                                     Action::ReadDownloadDirectory => database
@@ -641,12 +670,6 @@ impl Storage {
                                     Action::ReadSettings => database
                                         .settings()
                                         .map(|value| Response::Settings(Box::new(value))),
-                                    Action::ReadDownloadPreference => database
-                                        .download_preference()
-                                        .map(Response::DownloadPreference),
-                                    Action::SaveDownloadPreference(value) => database
-                                        .save_download_preference(value)
-                                        .map(Response::DownloadPreference),
                                     Action::SaveRating(rating) => database
                                         .save_rating(rating)
                                         .map(|value| Response::Settings(Box::new(value))),
@@ -686,14 +709,24 @@ impl Storage {
                         Err(AppError::new("storage", "本地数据操作异常，原数据已保留"))
                     });
                     let _ = request.reply.send(result);
+                    if worker_stopping.load(std::sync::atomic::Ordering::Acquire) {
+                        break;
+                    }
                 }
-                // 最后一个Sender消失不等于SQLite已经关闭；显式析构数据库连接（SQLite 关闭最后连接时会自动截断并清理 WAL/SHM），再释放单实例租约。
+                // 显式执行 PRAGMA wal_checkpoint(TRUNCATE) 复用 busy_timeout 截断合并 WAL，
+                // 避免 sqlite3WalClose 非阻塞拿锁失败残留 -wal/-shm 导致下次启动退化为全库复制预检。
+                if let Ok(ref db) = database {
+                    let _ = db
+                        .connection
+                        .execute_batch("PRAGMA wal_checkpoint(TRUNCATE);");
+                }
                 drop(database);
                 drop(lease);
             })
             .map_err(|_| AppError::new("storage", "无法启动本地数据线程"))?;
         Ok(Self {
             sender,
+            stopping,
             worker: std::sync::Arc::new(std::sync::Mutex::new(Some(worker))),
             snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
             exports: std::sync::Arc::new(tokio::sync::Semaphore::new(2)),
@@ -2488,6 +2521,7 @@ mod tests {
         }
         let storage = Storage {
             sender,
+            stopping: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
             worker: std::sync::Arc::new(std::sync::Mutex::new(None)),
             snapshots: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
             exports: std::sync::Arc::new(tokio::sync::Semaphore::new(2)),

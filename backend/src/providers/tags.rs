@@ -83,121 +83,67 @@ pub fn url(prefix: &str) -> Result<Url, AppError> {
     if prefix.chars().count() < 2 {
         return Err(AppError::new("invalid_input", "至少输入两个字符后补全"));
     }
+    let normalized = prefix.to_ascii_lowercase();
     let mut url = Url::parse("https://yande.re/tag.json").expect("固定源站URL");
     url.query_pairs_mut()
-        .append_pair("name", &format!("{prefix}*"))
+        .append_pair("name", &format!("{normalized}*"))
         .append_pair("limit", "8")
         .append_pair("order", "count");
     Ok(url)
 }
 pub fn parse(body: &[u8], prefix: &str) -> Result<Vec<Suggestion>, AppError> {
-    parse_matching(body, prefix, false)
-}
-pub(crate) fn exact_url(name: &str) -> Result<Url, AppError> {
-    literal(name)?;
-    let mut url = Url::parse("https://yande.re/tag.json").expect("固定源站URL");
-    url.query_pairs_mut()
-        .append_pair("name", name)
-        .append_pair("limit", "1")
-        .append_pair("order", "count");
-    Ok(url)
-}
-pub(crate) fn parse_exact(body: &[u8], name: &str) -> Result<Suggestion, AppError> {
-    parse_matching(body, name, true)?
-        .into_iter()
-        .next()
-        .ok_or_else(contract)
-}
-pub(crate) fn parse_exact_candidates(body: &[u8], name: &str) -> Result<Suggestion, AppError> {
-    exact_url(name)?;
+    url(prefix)?;
     if body.len() > MAX_BYTES {
         return Err(contract());
     }
     let rows: Vec<RawTag> = serde_json::from_slice(body).map_err(|_| contract())?;
-    if rows.len() > 100 {
+    if rows.len() > LIMIT {
         return Err(contract());
     }
-    if rows.len() <= 1 {
-        return parse_exact(body, name);
-    }
+    let normalized = prefix.to_ascii_lowercase();
     let mut ids = HashSet::new();
     let mut names = HashSet::new();
-    let mut found = None;
+    let mut previous = u64::MAX;
+    let mut items = Vec::with_capacity(rows.len());
     for row in rows {
         if row.id == 0
             || row.id > MAX_GENERATION
             || row.count > 1_000_000_000
-            || literal(&row.name).is_err()
+            || row.name.is_empty()
+            || row.name.len() > 256
+            || row
+                .name
+                .chars()
+                .any(|c| c.is_whitespace() || c.is_control())
+            || !row.name.to_ascii_lowercase().starts_with(&normalized)
             || !ids.insert(row.id)
             || !names.insert(row.name.clone())
+            || row.count > previous
         {
             return Err(contract());
         }
-        if row.name == name {
-            found = Some(Suggestion {
-                name: row.name,
-                post_count: Some(row.count),
-                tag_type: Some(row.kind),
-            });
+        previous = row.count;
+        // 源站自动补全常含带 `*`/`~` 或元前缀的作品标签（如 `black*rock_shooter`、`id:invaded`）；
+        // 单条不满足字面提交规则时跳过过滤，不连坐整批候选报错。
+        if literal(&row.name).is_err() {
+            continue;
         }
+        items.push(Suggestion {
+            name: row.name,
+            post_count: Some(row.count),
+            tag_type: Some(row.kind),
+        });
     }
-    found.ok_or_else(|| AppError::new("tag_contract", "精确标签查询未返回记录"))
-}
-fn parse_matching(body: &[u8], prefix: &str, exact: bool) -> Result<Vec<Suggestion>, AppError> {
-    if exact {
-        exact_url(prefix)?;
-    } else {
-        url(prefix)?;
-    }
-    if body.len() > MAX_BYTES {
-        return Err(contract());
-    }
-    let rows: Vec<RawTag> = serde_json::from_slice(body).map_err(|_| contract())?;
-    if exact && rows.is_empty() {
-        return Err(AppError::new("tag_contract", "精确标签查询未返回记录"));
-    }
-    if exact && rows.len() == 1 && rows[0].name != prefix {
-        return Err(AppError::new("tag_contract", "精确标签查询返回了其他名称"));
-    }
-    if rows.len() > if exact { 1 } else { LIMIT } {
-        return Err(contract());
-    }
-    let mut ids = HashSet::new();
-    let mut names = HashSet::new();
-    let mut previous = u64::MAX;
-    rows.into_iter()
-        .map(|row| {
-            if row.id == 0
-                || row.id > MAX_GENERATION
-                || row.count > 1_000_000_000
-                || literal(&row.name).is_err()
-                || if exact {
-                    row.name != prefix
-                } else {
-                    !row.name.starts_with(prefix)
-                }
-                || !ids.insert(row.id)
-                || !names.insert(row.name.clone())
-                || row.count > previous
-            {
-                return Err(contract());
-            }
-            previous = row.count;
-            Ok(Suggestion {
-                name: row.name,
-                post_count: Some(row.count),
-                tag_type: Some(row.kind),
-            })
-        })
-        .collect()
+    Ok(items)
 }
 fn offline(prefix: &str) -> Result<Vec<Suggestion>, AppError> {
+    let normalized = prefix.to_ascii_lowercase();
     let spec = SearchSpec::new(Site::Yandere, Rating::All, 1, 24);
     let posts = super::parse_list(include_bytes!("../../fixtures/yandere-safe.json"), &spec)?;
     let mut names: Vec<_> = posts
         .into_iter()
         .flat_map(|p| p.post.tags)
-        .filter(|name| name.starts_with(prefix) && literal(name).is_ok())
+        .filter(|name| name.to_ascii_lowercase().starts_with(&normalized) && literal(name).is_ok())
         .collect();
     names.sort();
     names.dedup();
@@ -380,65 +326,6 @@ impl Suggestions {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn exact_tag_requires_one_literal_match_and_preserves_unknown_type() {
-        let target = exact_url("x").unwrap();
-        assert_eq!(target.path(), "/tag.json");
-        assert!(target.query_pairs().any(|(k, v)| k == "name" && v == "x"));
-        assert!(target.query_pairs().any(|(k, v)| k == "limit" && v == "1"));
-        for kind in [0, 1, 3, 4, 99] {
-            let body = format!(r#"[{{"id":7,"name":"x","count":10,"type":{kind}}}]"#);
-            let item = parse_exact(body.as_bytes(), "x").unwrap();
-            assert_eq!(item.tag_type, Some(kind));
-            assert_eq!(item.name, "x");
-        }
-        assert_eq!(
-            parse_exact(b"[]", "x").unwrap_err().message,
-            "精确标签查询未返回记录"
-        );
-        assert_eq!(
-            parse_exact(br#"[{"id":7,"name":"xy","count":10,"type":0}]"#, "x")
-                .unwrap_err()
-                .message,
-            "精确标签查询返回了其他名称"
-        );
-        for body in [
-            "[]",
-            r#"[{"id":7,"name":"xy","count":10,"type":0}]"#,
-            r#"[{"id":0,"name":"x","count":10,"type":0}]"#,
-            r#"[{"id":7,"name":"x","count":10}]"#,
-            r#"[{"id":7,"name":"x","count":10,"type":0},{"id":8,"name":"x","count":10,"type":0}]"#,
-        ] {
-            assert!(parse_exact(body.as_bytes(), "x").is_err());
-        }
-        for name in ["", "x*", "~x", "x y", "rating:s"] {
-            assert!(exact_url(name).is_err());
-        }
-        assert!(parse_exact(&vec![b' '; MAX_BYTES + 1], "x").is_err());
-        assert!(parse(b"[]", "x").is_err());
-    }
-    #[test]
-    fn exact_candidates_select_unique_name_and_validate_all_records() {
-        let body = br#"[{"id":8,"name":"xy","count":11,"type":1},{"id":7,"name":"x","count":10,"type":99}]"#;
-        assert_eq!(
-            parse_exact_candidates(body, "x").unwrap().tag_type,
-            Some(99)
-        );
-        assert!(parse_exact_candidates(body, "absent").is_err());
-        for invalid in [
-            r#"[{"id":7,"name":"x","count":10,"type":0},{"id":8,"name":"x","count":1,"type":1}]"#,
-            r#"[{"id":7,"name":"x","count":10,"type":0},{"id":0,"name":"xy","count":1,"type":1}]"#,
-            r#"[{"id":7,"name":"x","count":10,"type":0},{"id":8,"name":"xy","count":1}]"#,
-        ] {
-            assert!(parse_exact_candidates(invalid.as_bytes(), "x").is_err());
-        }
-        assert!(parse_exact_candidates(&vec![b' '; MAX_BYTES + 1], "x").is_err());
-        let too_many = format!(
-            "[{}]",
-            vec![r#"{"id":7,"name":"x","count":1,"type":0}"#; 101].join(",")
-        );
-        assert!(parse_exact_candidates(too_many.as_bytes(), "x").is_err());
-    }
     #[tokio::test]
     async fn cancelling_api_read_releases_slot_and_discards_late_result() {
         let state = Suggestions::default();
@@ -486,7 +373,7 @@ mod tests {
         );
         for (field, value) in [
             ("name", serde_json::json!("unrelated")),
-            ("name", serde_json::json!("tat*")),
+            ("name", serde_json::json!("tat bad")),
             ("id", serde_json::json!(0)),
             ("count", serde_json::json!(-1)),
         ] {
@@ -494,6 +381,34 @@ mod tests {
             row[field] = value;
             assert!(parse(&serde_json::to_vec(&vec![row]).unwrap(), "tat").is_err());
         }
+        // 大写前缀应规范化匹配小写标签；含 `*` 或元标签前缀的作品名应单条过滤而非连坐整批失败。
+        assert_eq!(
+            url("Tat")
+                .unwrap()
+                .query_pairs()
+                .find(|(k, _)| k == "name")
+                .unwrap()
+                .1,
+            "tat*"
+        );
+        assert_eq!(
+            parse(&serde_json::to_vec(&vec![base.clone()]).unwrap(), "Tat").unwrap()[0].name,
+            "tattoo"
+        );
+        let mixed = serde_json::json!([
+            {"id":1,"name":"black*rock_shooter","count":100,"type":3},
+            {"id":2,"name":"black_hair","count":90,"type":0},
+        ]);
+        let filtered = parse(&serde_json::to_vec(&mixed).unwrap(), "Black").unwrap();
+        assert_eq!(filtered.len(), 1);
+        assert_eq!(filtered[0].name, "black_hair");
+        let meta_mixed = serde_json::json!([
+            {"id":1,"name":"id:invaded","count":50,"type":3},
+            {"id":2,"name":"idolmaster","count":40,"type":3},
+        ]);
+        let filtered_meta = parse(&serde_json::to_vec(&meta_mixed).unwrap(), "id").unwrap();
+        assert_eq!(filtered_meta.len(), 1);
+        assert_eq!(filtered_meta[0].name, "idolmaster");
         assert!(
             parse(
                 &serde_json::to_vec(&vec![base.clone(), base.clone()]).unwrap(),

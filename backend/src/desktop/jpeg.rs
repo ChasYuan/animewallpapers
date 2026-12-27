@@ -6,14 +6,17 @@ use crate::{
 };
 use serde::Deserialize;
 use std::{
-    collections::HashMap,
+    collections::{HashMap, VecDeque},
     sync::{
         Arc, Mutex,
         atomic::{AtomicU64, Ordering},
     },
+    time::{Duration, Instant},
 };
-use tokio::sync::{oneshot, watch};
+use tokio::sync::{OwnedSemaphorePermit, Semaphore, oneshot, watch};
 pub(super) const CHUNK_BYTES: usize = 64 * 1024;
+const CANCEL_CLEANUP_TIMEOUT: Duration = Duration::from_secs(30);
+const MAX_EXPIRED_RIDS: usize = 16;
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct Chunk {
@@ -30,14 +33,18 @@ struct Pending {
     expected: usize,
     received: usize,
     cancelled: bool,
+    cancelled_at: Option<Instant>,
     body: Vec<u8>,
     progress: watch::Sender<usize>,
     sender: oneshot::Sender<Result<Vec<u8>, AppError>>,
+    _total_permit: OwnedSemaphorePermit,
 }
 pub(super) struct Broker {
     next: Arc<AtomicU64>,
     events: EventSink,
+    total_slots: Arc<Semaphore>,
     pending: Mutex<HashMap<u64, Pending>>,
+    expired_rids: Mutex<VecDeque<u64>>,
 }
 impl crate::resources::JpegTransport for Broker {
     fn read<'a>(
@@ -60,6 +67,7 @@ impl Drop for Reading<'_> {
             && !value.cancelled
         {
             value.cancelled = true;
+            value.cancelled_at = Some(Instant::now());
             value.body = Vec::new();
             let _ = self.owner.events.send_cancel(Event {
                 login_body: None,
@@ -71,11 +79,43 @@ impl Drop for Reading<'_> {
     }
 }
 impl Broker {
+    #[cfg(test)]
     pub fn new(next: Arc<AtomicU64>, events: impl Into<EventSink>) -> Self {
+        Self::with_total_slots(next, events, Arc::new(Semaphore::new(4)))
+    }
+    pub fn with_total_slots(
+        next: Arc<AtomicU64>,
+        events: impl Into<EventSink>,
+        total_slots: Arc<Semaphore>,
+    ) -> Self {
         Self {
             next,
             events: events.into(),
+            total_slots,
             pending: Mutex::new(HashMap::new()),
+            expired_rids: Mutex::new(VecDeque::new()),
+        }
+    }
+    fn reap_stale_cancelled(&self, pending: &mut HashMap<u64, Pending>) {
+        let mut expired = Vec::new();
+        pending.retain(|rid, value| {
+            let stale = value
+                .cancelled_at
+                .is_some_and(|at| at.elapsed() >= CANCEL_CLEANUP_TIMEOUT);
+            if stale {
+                expired.push(*rid);
+            }
+            !stale
+        });
+        if !expired.is_empty()
+            && let Ok(mut queue) = self.expired_rids.lock()
+        {
+            for rid in expired {
+                if queue.len() >= MAX_EXPIRED_RIDS {
+                    queue.pop_front();
+                }
+                queue.push_back(rid);
+            }
         }
     }
     pub async fn read(
@@ -102,9 +142,15 @@ impl Broker {
         let (updates, mut changed) = watch::channel(0);
         {
             let mut pending = self.pending.lock().expect("JPEG传输锁");
+            self.reap_stale_cancelled(&mut pending);
             if pending.len() >= 2 {
                 return Err(AppError::new("busy", "JPEG传输仍在清理"));
             }
+            let total_permit = self
+                .total_slots
+                .clone()
+                .try_acquire_owned()
+                .map_err(|_| AppError::new("busy", "JPEG传输繁忙，请稍后重试"))?;
             pending.insert(
                 rid,
                 Pending {
@@ -112,9 +158,11 @@ impl Broker {
                     expected: image.bytes as usize,
                     received: 0,
                     cancelled: false,
+                    cancelled_at: None,
                     body: Vec::with_capacity(image.bytes as usize),
                     progress: updates,
                     sender,
+                    _total_permit: total_permit,
                 },
             );
         }
@@ -158,7 +206,17 @@ impl Broker {
             return Err(AppError::contract());
         }
         let mut pending = self.pending.lock().expect("JPEG传输锁");
-        let value = pending.get_mut(&chunk.rid).ok_or_else(AppError::contract)?;
+        let Some(value) = pending.get_mut(&chunk.rid) else {
+            if let Ok(mut expired) = self.expired_rids.lock()
+                && expired.contains(&chunk.rid)
+            {
+                if chunk.done {
+                    expired.retain(|rid| *rid != chunk.rid);
+                }
+                return Ok(());
+            }
+            return Err(AppError::contract());
+        };
         if value.request.site != chunk.site
             || value.request.url != chunk.url
             || value.received != chunk.offset

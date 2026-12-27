@@ -11,10 +11,14 @@
   import Icon from './Icon.svelte';
   import { text } from './text';
 
-  let { site, postId, disabled = false }: { site: Site; postId: number; disabled?: boolean } = $props();
+  let { site, postId, disabled = false, onsubmittingchange }: { site: Site; postId: number; disabled?: boolean; onsubmittingchange?: (active: boolean) => void } = $props();
   let busy = $state(false), error = $state(''), notice = $state('');
   let stopping = $state(false);
   let submitting = $state(false);
+  $effect(() => {
+    onsubmittingchange?.(submitting);
+    return () => { onsubmittingchange?.(false); };
+  });
   let result = $state<AccountVerification | null>(null);
   let writeAvailability = $state<AccountVoteAvailability | null>(null);
   let writeSession = $state<ViewerAccountSession | null>(null);
@@ -222,7 +226,7 @@
         <Icon name="refresh" size={18} />
       </button>
       <button class="rating-clear" aria-label={text.viewerScoreClear} title={text.viewerScoreClear}
-        disabled={!canWrite || busy || disabled || result?.observation.score === 0} onclick={() => rate(0)}><Icon name="close" size={18} /></button>
+        disabled={!canWrite || busy || disabled || result?.observation.score === null || result?.observation.score === 0} onclick={() => rate(0)}><Icon name="close" size={18} /></button>
     </div>
     <span id="viewer-score-status" class:visually-hidden={!error && notice !== text.viewerScoreSyncUnresolved && notice !== text.viewerScoreSyncConflict}
       class="score-status" role="status">{busy || statusDetail ? syncHint : ''}</span>

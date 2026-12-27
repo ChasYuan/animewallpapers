@@ -36,7 +36,7 @@ class DownloadActions {
     if (SAVES.has(command)) {
       // 参数错误不能先弹窗或扩大目录许可。
       if (!args || Object.keys(args).sort().join() !== 'token' || typeof args.token !== 'string'
-        || !/^[\w~-]{1,160}$/.test(args.token)) throw { code: 'invalid_input', message: '图片许可无效' };
+        || !/^[a-zA-Z0-9~-]{1,160}$/.test(args.token)) throw { code: 'invalid_input', message: '图片许可无效' };
       if (await this.choose(false, current) === null) throw { code: 'download_directory_cancelled', message: '已取消目录选择，未开始下载' };
       if (!this.current() || !current()) throw { code: 'cancelled', message: '下载窗口已关闭' };
     }

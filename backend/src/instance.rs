@@ -33,21 +33,41 @@ impl InstanceGuard {
             use std::os::unix::fs::OpenOptionsExt;
             options.mode(0o600);
         }
-        let file = match options.open(&path) {
-            Ok(file) => file,
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
-                let metadata = fs::symlink_metadata(&path).map_err(|_| unavailable())?;
-                if !metadata.file_type().is_file() {
-                    return Err(unavailable());
+        let file = {
+            let mut attempt = 0u8;
+            loop {
+                match options.open(&path) {
+                    Ok(file) => break file,
+                    Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
+                        match fs::symlink_metadata(&path) {
+                            Ok(metadata) => {
+                                if !metadata.file_type().is_file() {
+                                    return Err(unavailable());
+                                }
+                            }
+                            Err(meta_err)
+                                if meta_err.kind() == io::ErrorKind::NotFound && attempt == 0 =>
+                            {
+                                attempt = 1;
+                                continue;
+                            }
+                            Err(_) => return Err(unavailable()),
+                        }
+                        // 不用create或truncate打开既有路径，不改写锁文件内容。
+                        match File::options().read(true).write(true).open(&path) {
+                            Ok(file) => break file,
+                            Err(open_err)
+                                if open_err.kind() == io::ErrorKind::NotFound && attempt == 0 =>
+                            {
+                                attempt = 1;
+                                continue;
+                            }
+                            Err(_) => return Err(unavailable()),
+                        }
+                    }
+                    Err(_) => return Err(unavailable()),
                 }
-                // 不用create或truncate打开既有路径，不改写锁文件内容。
-                File::options()
-                    .read(true)
-                    .write(true)
-                    .open(&path)
-                    .map_err(|_| unavailable())?
             }
-            Err(_) => return Err(unavailable()),
         };
         let metadata = fs::symlink_metadata(&path).map_err(|_| unavailable())?;
         let opened = file.metadata().map_err(|_| unavailable())?;

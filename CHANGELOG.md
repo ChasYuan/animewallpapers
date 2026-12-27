@@ -1,5 +1,13 @@
 # 变更说明
 
+## 1.0.17（2026-12-27）
+
+- **并发背压、协议与启动完整性**：Electron 宿主网页 API 与 JPEG 反向流共享总并发 4 槽与 30s 超时取消回收；`worker.cjs` 拆分普通/控制队列并提前清理终态 `rid`；`frame-api.cjs`/`frame-jpeg.cjs` 补齐 3s 有界中止与水位推进；Rust `lookup-*` 改为 24 槽多槽池，收藏查看器支持 24 图滑动窗口；标签补全与投稿者匹配改为大小写不敏感；SQLite `immutable=1` 启动预检补齐核心表校验，退出前执行显式 `Action::Shutdown` 与 `PRAGMA wal_checkpoint(TRUNCATE)`。
+- **Electron 安全与 Konachan 会话恢复**：屏蔽 `inspect-port`/`js-flags`/`disable-web-security`/`host-resolver-rules`，收紧 `preview://` token 正则，退出先关网页窗再刷盘，移除图片块冗余清零拷贝；区分 `'session_reset'` 与凭证拒绝、挑战后同步暂停、内存会话升级持久 `v11` 时重建窗口、修复 `session-profiles.cjs` 临时失败缓存与内存清理，`KonachanAccess` 紧凑模式常驻手动恢复入口。
+- **Rust 下载、零拷贝缓存与存储**：下载拉取前预检目录许可与目标文件，补齐 `image::Limits` 并将完整校验与 `sync_all()` 前置至 `FinishStaging`；预览/高清租约升至 512 并采用 `Arc<[u8]>` 零拷贝流转，`HasSavedLogin`/`Release` 消除同步阻塞，`restore_via` 跨 I/O 释放锁并核对代次；写事务统一 `Immediate`，拆分 `sync_page_with`/`download_tasks::Page` 索引查询，修复投票缓存一致性、`.jpg`/`.jpeg` 识别、双站 `Sort::Random` 翻页校验与 `.instance.lock` 瞬态竞争重试。
+- **Svelte 5 与 4K 大屏交互**：详情缩放动态上限最高 16×（支持 1:1 原像素），投票在途防护切图/关闭，修复清除评分禁用态与高清晰度回退；预览队列升至 512 且 `urgent` 满队淘汰队尾，虚拟网格追加分页保留交互并合并滚轮监听；修复元语法大小写与 `width:>0`、搜索/筛选双向合并、导航竞态、`<main inert>`、后台下载活动轮询、收藏非首页单删分页游标，以及窄屏设置面板与 `forced-colors` 级联覆盖。
+- **去冗余与 CI／工程对齐**：移除 HTTP Range 续传原型、死远程收藏镜像扫描及 `SyncHistory` 清理链（完整保留 SQLite schema 23 表与钩子），将 7 条诊断探针命令迁出生产 `desktop-worker`；对齐 CI 只读许可证核对、Releases 分页查询、`snapshot_worktree.py` 安全恢复、`build_desktop.py`/`package_desktop.py` 与 `tsconfig.json` 类型隔离。沿用 **SQLite schema 23**（与 1.0.15／1.0.16 完全兼容）。
+
 ## 1.0.16（2026-12-23）
 
 - **登录简化与单图评分降噪**：取消 Yande.re 登录强制 3 星收藏锚点（支持 0 收藏账号，登录仅 1 次 `/user/check.json`）；单图个人评分观测精简为 Yande.re 1–2 次 HTTP（写回全流程 23→4 次）、Konachan 4 次互斥分桶查询并移除多余公开 `/user.json` 复核（写回确认 11→5 次）。

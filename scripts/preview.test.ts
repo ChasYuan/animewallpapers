@@ -265,18 +265,24 @@ test('取消已解码结果会撤销待处理 frame，失败任务不阻塞队�
   assert.equal(h.queue.snapshot().tasks,0);
 });
 
-test('有界任务总数包含解码完成但尚未显示的结果，取消后可恢复', async () => {
+test('有界任务总数包含解码完成但尚未显示的结果，取消后可恢复，紧急查看项满载时淘汰队尾预取', async () => {
   const h = queueHarness();
-  const tasks = Array.from({ length: 256 }, (_, i) => h.add(`${i}`));
+  const tasks = Array.from({ length: 512 }, (_, i) => h.add(`${i}`));
   assert.throws(() => h.add('overflow'), /队列已满/);
   tasks[0].job.cancel();
   assert.throws(() => h.add('still-running'), /队列已满/);
   await setImmediate();
   tasks[0].result.resolve();
   await setImmediate();
-  const recovered = h.add('recovered');
-  tasks.forEach((task) => task.job.cancel()); recovered.job.cancel();
-  tasks.forEach((task) => task.result.resolve()); recovered.result.resolve();
+  const bgPrefetch = h.add('bg-prefetch', 'prefetch');
+  const urgentResult = Promise.withResolvers<void>();
+  const urgentJob = h.queue.enqueue('visible', async () => { h.started.push('urgent-viewer'); await urgentResult.promise; },
+    () => h.published.push('urgent-viewer'), () => h.failed.push('urgent-viewer'), true);
+  assert.ok(h.failed.includes('bg-prefetch'));
+  urgentJob.cancel(); urgentResult.resolve();
+  bgPrefetch.job.cancel(); bgPrefetch.result.resolve();
+  tasks.forEach((task) => task.job.cancel());
+  tasks.forEach((task) => task.result.resolve());
   await setImmediate();
   assert.equal(h.frames.size, 0);
 });

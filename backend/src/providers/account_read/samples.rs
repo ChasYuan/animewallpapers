@@ -65,8 +65,17 @@ impl AccountReader {
         if !(1..=9_007_199_254_740_991).contains(&query.post_id) {
             return Err(AppError::new("invalid_input", "请输入有效图片ID"));
         }
-        // 新读取失败或取消时，不沿用上次详情的评分。
-        self.state[query.site.index()].lock().await.observed_vote = None;
+        // 先校验当前会话代次、递增修订与空闲态，防止迟到或忙态请求越权清空既有有效观测缓存。
+        {
+            let mut state = self.state[query.site.index()].lock().await;
+            self.recover_abandoned(&mut state).await?;
+            current(&state, query.session_generation)?;
+            validate_revision(&state, generation)?;
+            if state.pending {
+                return Err(AppError::new("busy", "上次账号操作仍在退出"));
+            }
+            state.observed_vote = None;
+        }
         let observation = self
             .read_only_with(
                 checks,
@@ -121,7 +130,6 @@ impl AccountReader {
             }
             // 仍须持有协调器当前账号许可；这里只读进度，不创建镜像核验或写入令牌。
             self.collections.progress(site).await?;
-            state.sync_review = None;
             state.revision = generation;
             state.pending = true;
             state.operation = Some(Operation::Probe);
@@ -149,7 +157,6 @@ impl AccountReader {
             .is_err_and(|error| error.code == "credentials_rejected")
         {
             state.active = None;
-            state.sync_review = None;
             self.collections.logout(site).await?;
         }
         result

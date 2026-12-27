@@ -18,7 +18,7 @@ const { prepareWindowState } = require('./window-state.cjs');
 const { overlayStyle, attachTitlebar } = require('./titlebar.cjs');
 const customTitlebar = process.platform === 'linux' && process.env.ANIMEWALLPAPER_SYSTEM_TITLEBAR !== '1';
 
-if (['no-sandbox', 'remote-debugging-port', 'remote-debugging-pipe', 'inspect', 'inspect-brk', 'enable-automation']
+if (['no-sandbox', 'remote-debugging-port', 'remote-debugging-pipe', 'inspect', 'inspect-brk', 'inspect-port', 'enable-automation', 'js-flags', 'disable-web-security', 'host-resolver-rules']
   .some(flag => app.commandLine.hasSwitch(flag))) throw new Error('unsafe_runtime_switches');
 app.enableSandbox();
 
@@ -44,7 +44,7 @@ const profileDirectory = prepareProfile(trial, recoveryProfile?.id ?? null);
 const profile = profileDirectory.path;
 app.setPath('userData', profile);
 app.setPath('sessionData', profile);
-let worker, window, stopping = false, readyToQuit = false, flushOnQuit = null;
+let worker, window, activeWebpages = null, stopping = false, readyToQuit = false, flushOnQuit = null;
 let recoveryReady = false;
 if (recoveryProfile) process.on('disconnect', () => { if (!recoveryReady) app.quit(); });
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -87,13 +87,14 @@ else {
     onApiReady: site => { if (!stopping && window && !window.isDestroyed()) window.webContents.send('desktop:site-api-ready', site); },
     apiVotes: process.env.ANIMEWALLPAPER_K_API_WRITE === '1',
     timings: process.env.ANIMEWALLPAPER_DESKTOP_TIMINGS === '1' });
+  activeWebpages = webpages;
   worker = new Worker(layout.worker, join(trial, 'data'), { webpages: {
     // 双站仅保留撤销本站浏览器绑定；业务统一进入已核验API。
     read: request => validClearRequest(request) ? webpages.read(request) : Promise.resolve({kind:'protocol',html:''}),
     api: webpages.api,
     cancel: request => webpages.cancel(request),
     close: () => webpages.close(),
-  }, recoveryProfile, sessionApi:true, freeze:true });
+  }, recoveryProfile, sessionApi:true, freeze:!layout.packaged });
   worker.on('exit', () => { if (!stopping) app.quit(); });
   const identityStarted = Date.now();
   const identity = await verifyIdentity(worker, {
@@ -133,7 +134,7 @@ else {
   local.protocol.handle('preview', async request => {
     const url = new URL(request.url);
     if (request.method !== 'GET' || url.host !== 'image' || url.search || url.hash
-      || !/^\/[\w~-]{1,160}$/.test(url.pathname) || active >= 4) return new Response(null, { status: 403 });
+      || !/^\/[a-zA-Z0-9~-]{1,160}$/.test(url.pathname) || active >= 4) return new Response(null, { status: 403 });
     if (request.signal.aborted) return new Response(null, { status: 499 });
     active++;
     let stream = null, finished = false, opening = true, cleanup, bodyController;
@@ -242,6 +243,8 @@ app.on('before-quit', event => {
   if (stopping) return;
   stopping = true;
   ipcMain.removeHandler('desktop:invoke');
+  // 先同步停止并销毁隐藏网页窗口，再执行 Cookie 刷盘与 worker 优雅退出，避免漏刷关窗前的最后 Cookie 变更。
+  try { activeWebpages?.close(); } catch {}
   const flushing = (() => { try { return Promise.resolve(flushOnQuit?.()).catch(() => {}); } catch { return Promise.resolve(); } })();
   void Promise.allSettled([flushing, worker.stop()]).finally(() => { readyToQuit = true; app.quit(); });
 });

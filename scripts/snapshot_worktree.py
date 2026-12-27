@@ -17,7 +17,6 @@ import json
 import os
 import subprocess
 import sys
-import tarfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -58,7 +57,6 @@ EXCLUDE_DIRS = {
     "node_modules",
     "target",
     "dist",
-    "gen",
     "__pycache__",
     ".vite",
 }
@@ -160,8 +158,8 @@ def create(label: str, output: Path) -> None:
     (output / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
     )
-    sums = "".join(f"{e['sha256']}  {e['path']}\n" for e in entries)
-    sums += f"{manifest['archive']['sha256']}  {archive.name}\n"
+    artifact_names = [archive.name, "manifest.json", listing.name]
+    sums = "".join(f"{sha256(output / name)}  {name}\n" for name in artifact_names)
     (output / "SHA256SUMS").write_text(sums, encoding="utf-8")
     print(f"快照完成：{output}")
     print(f"文件 {manifest['file_count']} 个 / {manifest['total_bytes']} 字节；归档 {manifest['archive']['bytes']} 字节")
@@ -206,18 +204,82 @@ def verify(directory: Path, strict: bool = False) -> int:
 
 def restore(directory: Path, target: Path) -> int:
     manifest_path = directory / "manifest.json"
+    if not manifest_path.is_file() or manifest_path.is_symlink():
+        print(f"缺少 manifest.json：{directory}", file=sys.stderr)
+        return 2
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    archive = directory / manifest["archive"]["path"]
-    if sha256(archive) != manifest["archive"]["sha256"]:
+    archive_name = Path(manifest["archive"]["path"])
+    if archive_name.is_absolute() or ".." in archive_name.parts or len(archive_name.parts) != 1:
+        print("归档路径不合法，拒绝恢复", file=sys.stderr)
+        return 2
+    archive = directory / archive_name
+    if not archive.is_file() or archive.is_symlink() or sha256(archive) != manifest["archive"]["sha256"]:
         print("归档摘要不符，拒绝恢复", file=sys.stderr)
         return 2
-    if target.exists() and any(target.iterdir()):
-        print(f"目标目录非空，拒绝覆盖：{target}", file=sys.stderr)
+    if target.exists() and (target.is_symlink() or any(target.iterdir())):
+        print(f"目标目录非空或为符号链接，拒绝覆盖：{target}", file=sys.stderr)
+        return 2
+    c_env = {**os.environ, "LC_ALL": "C"}
+    verbose = subprocess.run(
+        ["tar", "--zstd", "--quoting-style=literal", "-tvf", str(archive)],
+        check=True,
+        capture_output=True,
+        text=True,
+        env=c_env,
+    ).stdout.splitlines()
+    members = subprocess.run(
+        ["tar", "--zstd", "--quoting-style=literal", "-tf", str(archive)],
+        check=True,
+        capture_output=True,
+        text=True,
+        env=c_env,
+    ).stdout.splitlines()
+    if len(verbose) != len(members):
+        print("归档条目列表不一致，拒绝恢复", file=sys.stderr)
+        return 2
+    listed_files: set[str] = set()
+    for meta, raw_name in zip(verbose, members):
+        if not meta or meta[0] not in ("-", "d"):
+            print(f"归档包含非普通文件条目（拒绝符号链接/特殊文件）：{meta}", file=sys.stderr)
+            return 2
+        if not raw_name or raw_name.startswith("/") or "\\" in raw_name:
+            print(f"归档包含非法路径：{raw_name}", file=sys.stderr)
+            return 2
+        rel = Path(raw_name)
+        if rel.is_absolute() or ".." in rel.parts:
+            print(f"归档包含越界路径：{raw_name}", file=sys.stderr)
+            return 2
+        if meta[0] == "-":
+            listed_files.add(rel.as_posix())
+    expected = {entry["path"]: entry["sha256"] for entry in manifest["files"]}
+    if listed_files != set(expected):
+        print("归档文件集合与 manifest.json 不符，拒绝恢复", file=sys.stderr)
         return 2
     target.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(archive, "r:zst") as tar:
-        tar.extractall(target, filter="data")
-    print(f"已恢复到：{target}")
+    subprocess.run(
+        [
+            "tar",
+            "--zstd",
+            "-xf",
+            str(archive),
+            "-C",
+            str(target),
+            "--no-same-owner",
+            "--no-same-permissions",
+        ],
+        check=True,
+        env=c_env,
+    )
+    resolved_target = target.resolve()
+    for rel_path, expected_sha in sorted(expected.items()):
+        restored = target / rel_path
+        if restored.is_symlink() or not restored.is_file() or not restored.resolve().is_relative_to(resolved_target):
+            print(f"恢复文件位置异常：{rel_path}", file=sys.stderr)
+            return 2
+        if sha256(restored) != expected_sha:
+            print(f"恢复文件摘要不符：{rel_path}", file=sys.stderr)
+            return 2
+    print(f"已恢复并核验 {len(expected)} 个文件到：{target}")
     return 0
 
 

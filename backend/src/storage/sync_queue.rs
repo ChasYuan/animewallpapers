@@ -61,21 +61,6 @@ pub struct SyncPage {
     pub next_after: Option<i64>,
 }
 
-/// 只审阅当前账号已确认的历史；私有令牌不可由IPC声明或序列化数据构造。
-#[derive(Debug)]
-pub struct SyncHistoryReview {
-    session: MirrorSession,
-    page: SyncPage,
-}
-impl SyncHistoryReview {
-    pub fn page(&self) -> &SyncPage {
-        &self.page
-    }
-    pub fn site(&self) -> Site {
-        self.session.account.site
-    }
-}
-
 /// 读回前生成的不可反序列化令牌；目标合并、切账号或另一回执使它失效。
 #[derive(Clone, Debug)]
 pub struct SyncProbe {
@@ -114,8 +99,6 @@ pub(crate) enum Action {
     UnresolvedPage(MirrorSession, Option<i64>, u32),
     PostPage(MirrorSession, u64, Option<i64>, u32, bool),
     ReadbackRequired(MirrorSession, u64),
-    ReviewHistory(MirrorSession, Option<i64>, u32),
-    ClearHistory(SyncHistoryReview),
     Probe(MirrorSession, i64),
     Reconcile(SyncProbe, RemoteVoteState),
     Inspect(SyncProbe, RemoteVoteState),
@@ -127,8 +110,6 @@ pub(crate) enum Response {
     Operation(SyncOperation),
     Page(SyncPage),
     ReadbackRequired(bool),
-    History(SyncHistoryReview),
-    Cleared(u32),
     Probe(SyncProbe),
     Decision(SyncDecision),
     Saved,
@@ -277,7 +258,10 @@ impl Database {
         if !(1..=MAX_ID).contains(&post_id) {
             return Err(invalid());
         }
-        let tx = self.connection.transaction().map_err(storage_error)?;
+        let tx = self
+            .connection
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(storage_error)?;
         let active: Vec<_> = {
             let mut statement = tx.prepare("SELECT operation_id,post_id,target_vote,base_vote,revision,state FROM sync_operations WHERE site=?1 AND remote_user_id=?2 AND post_id=?3 AND state IN ('pending','paused','submitting','unknown') ORDER BY operation_id LIMIT 2").map_err(storage_error)?;
             statement
@@ -302,17 +286,36 @@ impl Database {
             if matches!(old.state, SyncState::Submitting | SyncState::Unknown) {
                 return Err(busy());
             }
-            if old.base_vote != Some(base) {
-                return Err(AppError::new(
-                    "sync_base_changed",
-                    "原操作基准已变化，请先核验并处理冲突",
-                ));
-            }
             let revision = old.revision.checked_add(1).ok_or_else(corrupt)?;
-            tx.execute("UPDATE sync_operations SET target_vote=?1,state='pending',revision=?2 WHERE operation_id=?3", params![target, revision, old.operation_id]).map_err(storage_error)?;
+            if old.base_vote != Some(base) {
+                // `paused` 严格代表从未发往网络的旧记录；源站外部改分后允许以最新权威基准覆盖重入队，
+                // 而仍处于 `pending` 的队列项仍维持原始基准一致性保护。
+                if old.state == SyncState::Paused {
+                    tx.execute("UPDATE sync_operations SET target_vote=?1,base_vote=?2,state='pending',revision=?3 WHERE operation_id=?4", params![target, base, revision, old.operation_id]).map_err(storage_error)?;
+                } else {
+                    return Err(AppError::new(
+                        "sync_base_changed",
+                        "原操作基准已变化，请先核验并处理冲突",
+                    ));
+                }
+            } else {
+                tx.execute("UPDATE sync_operations SET target_vote=?1,state='pending',revision=?2 WHERE operation_id=?3", params![target, revision, old.operation_id]).map_err(storage_error)?;
+            }
             old.operation_id
         } else {
-            let (mut total, mut account): (i64, i64) = tx.query_row("SELECT count(*),coalesce(sum(site=?1 AND remote_user_id=?2),0) FROM sync_operations", params![session.account.site.name(),session.account.remote_user_id as i64], |row| Ok((row.get(0)?,row.get(1)?))).map_err(storage_error)?;
+            let mut total: i64 = tx
+                .query_row("SELECT count(*) FROM sync_operations", [], |row| row.get(0))
+                .map_err(storage_error)?;
+            let mut account: i64 = tx
+                .query_row(
+                    "SELECT count(*) FROM sync_operations WHERE site=?1 AND remote_user_id=?2",
+                    params![
+                        session.account.site.name(),
+                        session.account.remote_user_id as i64
+                    ],
+                    |row| row.get(0),
+                )
+                .map_err(storage_error)?;
             if account >= 800 || total >= 9000 {
                 // 常规保留先维护当前许可账号的已确认记录；冲突／失败历史优先保留。
                 let removed = tx.execute("DELETE FROM sync_operations WHERE operation_id IN (SELECT operation_id FROM sync_operations WHERE site=?1 AND remote_user_id=?2 AND state='confirmed' ORDER BY operation_id DESC LIMIT 1000 OFFSET 200)", params![session.account.site.name(),session.account.remote_user_id as i64]).map_err(storage_error)? as i64;
@@ -362,23 +365,43 @@ impl Database {
         {
             return Err(invalid());
         }
-        let mut statement = self.connection.prepare("SELECT operation_id,post_id,target_vote,base_vote,revision,state FROM sync_operations WHERE site=?1 AND remote_user_id=?2 AND operation_id>?3 AND (?5=0 OR state='confirmed') AND (?6=0 OR state IN ('pending','submitting','unknown','paused','conflict')) AND (?7 IS NULL OR post_id=?7) ORDER BY operation_id LIMIT ?4").map_err(storage_error)?;
-        let mut items = statement
-            .query_map(
-                params![
-                    session.account.site.name(),
-                    session.account.remote_user_id as i64,
-                    after.unwrap_or(0),
-                    limit + 1,
-                    confirmed_only,
-                    unresolved_only,
-                    post_id.map(|id| id as i64)
-                ],
-                row,
-            )
-            .map_err(storage_error)?
-            .map(|raw| decode(raw.map_err(storage_error)?))
-            .collect::<Result<Vec<_>, _>>()?;
+        // 按 post_id 是否指定拆分 SQL，避免 `(?7 IS NULL OR post_id=?7)` 阻断 sync_operations_post 四列覆盖并引发 TEMP B-TREE。
+        let mut items = if let Some(post_id) = post_id {
+            let mut statement = self.connection.prepare("SELECT operation_id,post_id,target_vote,base_vote,revision,state FROM sync_operations WHERE site=?1 AND remote_user_id=?2 AND post_id=?3 AND operation_id>?4 AND (?5=0 OR state='confirmed') AND (?6=0 OR state IN ('pending','submitting','unknown','paused','conflict')) ORDER BY operation_id LIMIT ?7").map_err(storage_error)?;
+            statement
+                .query_map(
+                    params![
+                        session.account.site.name(),
+                        session.account.remote_user_id as i64,
+                        post_id as i64,
+                        after.unwrap_or(0),
+                        confirmed_only,
+                        unresolved_only,
+                        limit + 1
+                    ],
+                    row,
+                )
+                .map_err(storage_error)?
+                .map(|raw| decode(raw.map_err(storage_error)?))
+                .collect::<Result<Vec<_>, _>>()?
+        } else {
+            let mut statement = self.connection.prepare("SELECT operation_id,post_id,target_vote,base_vote,revision,state FROM sync_operations WHERE site=?1 AND remote_user_id=?2 AND operation_id>?3 AND (?5=0 OR state='confirmed') AND (?6=0 OR state IN ('pending','submitting','unknown','paused','conflict')) ORDER BY operation_id LIMIT ?4").map_err(storage_error)?;
+            statement
+                .query_map(
+                    params![
+                        session.account.site.name(),
+                        session.account.remote_user_id as i64,
+                        after.unwrap_or(0),
+                        limit + 1,
+                        confirmed_only,
+                        unresolved_only
+                    ],
+                    row,
+                )
+                .map_err(storage_error)?
+                .map(|raw| decode(raw.map_err(storage_error)?))
+                .collect::<Result<Vec<_>, _>>()?
+        };
         let more = items.len() > limit as usize;
         items.truncate(limit as usize);
         let next_after = if more {
@@ -387,31 +410,6 @@ impl Database {
             None
         };
         Ok(SyncPage { items, next_after })
-    }
-    fn review_sync_history(
-        &self,
-        session: MirrorSession,
-        after: Option<i64>,
-        limit: u32,
-    ) -> Result<SyncHistoryReview, AppError> {
-        let page = self.sync_page_with(session.clone(), after, limit, true, false, None)?;
-        Ok(SyncHistoryReview { session, page })
-    }
-    fn clear_sync_history(&mut self, review: SyncHistoryReview) -> Result<u32, AppError> {
-        let tx = self.connection.transaction().map_err(storage_error)?;
-        mirror::current(&tx, &review.session)?;
-        // 仅删除用户审阅的原修订；新确认记录不进入本批，任一过期则整批回滚。
-        for operation in &review.page.items {
-            let changed = tx.execute(
-                "DELETE FROM sync_operations WHERE operation_id=?1 AND site=?2 AND remote_user_id=?3 AND revision=?4 AND state='confirmed'",
-                params![operation.operation_id, review.session.account.site.name(), review.session.account.remote_user_id as i64, operation.revision],
-            ).map_err(storage_error)?;
-            if changed != 1 {
-                return Err(AppError::cancelled());
-            }
-        }
-        tx.commit().map_err(storage_error)?;
-        Ok(review.page.items.len() as u32)
     }
     fn sync_probe(&self, session: MirrorSession, id: i64) -> Result<SyncProbe, AppError> {
         let operation = get(&self.connection, &session, id)?;
@@ -442,7 +440,10 @@ impl Database {
         found: RemoteVoteState,
         allow_submit: bool,
     ) -> Result<SyncDecision, AppError> {
-        let tx = self.connection.transaction().map_err(storage_error)?;
+        let tx = self
+            .connection
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(storage_error)?;
         matches(&tx, &probe.session, &probe.operation)?;
         if found.account != probe.session.account || found.post_id != probe.operation.post_id {
             return Err(AppError::new(
@@ -509,10 +510,6 @@ impl Database {
                 ).map_err(storage_error)?;
                 Ok(Response::ReadbackRequired(required))
             }
-            Action::ReviewHistory(session, after, limit) => self
-                .review_sync_history(session, after, limit)
-                .map(Response::History),
-            Action::ClearHistory(review) => self.clear_sync_history(review).map(Response::Cleared),
             Action::Probe(session, id) => self.sync_probe(session, id).map(Response::Probe),
             Action::Reconcile(probe, found) => {
                 self.reconcile_sync(probe, found).map(Response::Decision)
@@ -641,30 +638,6 @@ impl Storage {
             .await?
         {
             Response::Page(value) => Ok(value),
-            _ => Err(corrupt()),
-        }
-    }
-    pub async fn review_confirmed_sync_history(
-        &self,
-        session: MirrorSession,
-        after: Option<i64>,
-        limit: u32,
-    ) -> Result<SyncHistoryReview, AppError> {
-        match self
-            .sync_request(Action::ReviewHistory(session, after, limit))
-            .await?
-        {
-            Response::History(value) => Ok(value),
-            _ => Err(corrupt()),
-        }
-    }
-    /// 后续UI须明确审阅／确认后调用；容量不足、启动与清缓存均不得自动调用。
-    pub async fn clear_confirmed_sync_history(
-        &self,
-        review: SyncHistoryReview,
-    ) -> Result<u32, AppError> {
-        match self.sync_request(Action::ClearHistory(review)).await? {
-            Response::Cleared(value) => Ok(value),
             _ => Err(corrupt()),
         }
     }
@@ -1668,177 +1641,6 @@ mod tests {
             "WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<?1) INSERT INTO sync_operations(site,remote_user_id,post_id,target_vote,base_vote,state) SELECT ?2,?3,x,3,0,?4 FROM n",
             params![count, session.account.site.name(), session.account.remote_user_id as i64, state],
         ).unwrap();
-    }
-
-    #[test]
-    fn history_review_is_bounded_and_cleanup_preserves_unresolved_and_other_accounts() {
-        let mut db = database();
-        let session = login(&mut db, Site::Yandere, 101);
-        seed_mirror(&db, &session);
-        seed_history(&db, &session, 50, "confirmed");
-        db.connection.execute_batch("INSERT INTO sync_operations(site,remote_user_id,post_id,target_vote,base_vote,state) VALUES ('yandere',101,51,3,0,'pending'),('yandere',101,52,3,0,'paused'),('yandere',101,53,3,0,'submitting'),('yandere',101,54,3,0,'unknown'),('yandere',101,55,3,0,'conflict'),('yandere',101,56,3,0,'failed'),('yandere',202,42,3,0,'confirmed'),('konachan',101,42,3,0,'confirmed')").unwrap();
-        let review = db.review_sync_history(session.clone(), None, 48).unwrap();
-        assert_eq!(review.page().items.len(), 48);
-        let cursor = review.page().next_after;
-        assert_eq!(cursor, Some(48));
-        assert!(
-            review
-                .page()
-                .items
-                .iter()
-                .all(|op| op.state == SyncState::Confirmed)
-        );
-        assert_eq!(db.clear_sync_history(review).unwrap(), 48);
-        let tail = db.review_sync_history(session.clone(), cursor, 48).unwrap();
-        assert_eq!(tail.page().items.len(), 2);
-        assert_eq!(tail.page().next_after, None);
-        assert_eq!(db.clear_sync_history(tail).unwrap(), 2);
-        assert_eq!(
-            db.sync_page(session.clone(), None, 48).unwrap().items.len(),
-            6
-        );
-        assert_eq!(
-            db.connection
-                .query_row("SELECT count(*) FROM sync_operations", [], |r| r
-                    .get::<_, i64>(0))
-                .unwrap(),
-            8
-        );
-        assert_eq!(
-            mirror_state(&db, &session),
-            (Some(0), Some(false), false, 0)
-        );
-        let empty = db.review_sync_history(session.clone(), None, 48).unwrap();
-        assert_eq!(db.clear_sync_history(empty).unwrap(), 0);
-        for (after, limit) in [(None, 0), (None, 49), (Some(0), 1), (Some(-1), 1)] {
-            assert_eq!(
-                db.review_sync_history(session.clone(), after, limit)
-                    .unwrap_err()
-                    .code,
-                "invalid_input"
-            );
-        }
-    }
-
-    #[test]
-    fn history_cleanup_never_includes_records_confirmed_after_review() {
-        let mut db = database();
-        let session = login(&mut db, Site::Yandere, 101);
-        seed_history(&db, &session, 1, "confirmed");
-        let review = db.review_sync_history(session.clone(), None, 48).unwrap();
-        let later = db.enqueue_sync(session.clone(), 42, 3, 0).unwrap();
-        let token = probe(&db, &session, later.operation_id);
-        db.reconcile_sync(token, found(&session, 42, Some(3)))
-            .unwrap();
-        assert_eq!(db.clear_sync_history(review).unwrap(), 1);
-        assert_eq!(
-            read(&db, &session, later.operation_id).state,
-            SyncState::Confirmed
-        );
-    }
-
-    #[test]
-    fn history_cleanup_rolls_back_entire_batch_when_any_reviewed_revision_is_stale() {
-        for changed_state in [false, true] {
-            let mut db = database();
-            let session = login(&mut db, Site::Yandere, 101);
-            seed_history(&db, &session, 2, "confirmed");
-            let review = db.review_sync_history(session.clone(), None, 48).unwrap();
-            db.connection.execute("UPDATE sync_operations SET revision=revision+1,state=CASE WHEN ?1 THEN 'unknown' ELSE state END WHERE operation_id=2", [changed_state]).unwrap();
-            assert_eq!(db.clear_sync_history(review).unwrap_err().code, "cancelled");
-            assert_eq!(db.sync_page(session, None, 48).unwrap().items.len(), 2);
-        }
-    }
-
-    #[test]
-    fn history_cleanup_failure_is_atomic_and_retry_requires_a_new_review() {
-        let mut db = database();
-        let session = login(&mut db, Site::Yandere, 101);
-        seed_history(&db, &session, 2, "confirmed");
-        let review = db.review_sync_history(session.clone(), None, 48).unwrap();
-        db.connection.execute_batch("CREATE TRIGGER fail_history BEFORE DELETE ON sync_operations WHEN OLD.operation_id=2 BEGIN SELECT RAISE(ABORT,'synthetic private history error'); END;").unwrap();
-        let error = db.clear_sync_history(review).unwrap_err();
-        assert_eq!(error.code, "storage");
-        assert!(!error.message.contains("synthetic"));
-        assert_eq!(
-            db.sync_page(session.clone(), None, 48).unwrap().items.len(),
-            2
-        );
-        db.connection
-            .execute_batch("DROP TRIGGER fail_history")
-            .unwrap();
-        let review = db.review_sync_history(session, None, 48).unwrap();
-        assert_eq!(db.clear_sync_history(review).unwrap(), 2);
-    }
-
-    #[test]
-    fn history_reviews_are_revoked_on_account_switch_logout_and_restart() {
-        for mode in 0..3 {
-            let mut db = database();
-            let session = login(&mut db, Site::Yandere, 101);
-            seed_history(&db, &session, 2, "confirmed");
-            let review = db.review_sync_history(session, None, 48).unwrap();
-            match mode {
-                0 => {
-                    login(&mut db, Site::Yandere, 202);
-                }
-                1 => {
-                    db.mirror_action(mirror::Action::Pause(Site::Yandere))
-                        .unwrap();
-                }
-                _ => {
-                    mirror::recover(&mut db.connection).unwrap();
-                }
-            }
-            assert_eq!(db.clear_sync_history(review).unwrap_err().code, "cancelled");
-            let restored = login(&mut db, Site::Yandere, 101);
-            assert_eq!(db.sync_page(restored, None, 48).unwrap().items.len(), 2);
-        }
-    }
-
-    #[test]
-    fn reviewed_history_cleanup_recovers_account_and_global_capacity_without_id_reuse() {
-        for global in [false, true] {
-            let mut db = database();
-            let session = login(&mut db, Site::Yandere, 101);
-            seed_history(&db, &session, if global { 1 } else { 1000 }, "confirmed");
-            if global {
-                let other = login(&mut db, Site::Konachan, 202);
-                seed_history(&db, &other, 9999, "confirmed");
-            }
-            if global {
-                assert_eq!(
-                    db.enqueue_sync(session.clone(), 1001, 3, 0)
-                        .unwrap_err()
-                        .code,
-                    "sync_capacity"
-                );
-            } else {
-                let operation = db.enqueue_sync(session.clone(), 1001, 3, 0).unwrap();
-                assert_eq!(operation.operation_id, 1001);
-                let kept: i64 = db
-                    .connection
-                    .query_row(
-                        "SELECT count(*) FROM sync_operations WHERE state='confirmed'",
-                        [],
-                        |row| row.get(0),
-                    )
-                    .unwrap();
-                assert_eq!(kept, 200);
-            }
-            let review = db.review_sync_history(session.clone(), None, 48).unwrap();
-            let last_id = db
-                .connection
-                .query_row("SELECT max(operation_id) FROM sync_operations", [], |r| {
-                    r.get::<_, i64>(0)
-                })
-                .unwrap();
-            let removed = review.page().items.len() as u32;
-            assert_eq!(db.clear_sync_history(review).unwrap(), removed);
-            let next = db.enqueue_sync(session, 1002, 3, 0).unwrap();
-            assert!(next.operation_id > last_id);
-            assert_eq!(next.state, SyncState::Pending);
-        }
     }
 
     #[test]

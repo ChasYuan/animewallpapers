@@ -68,8 +68,13 @@ async function apiWorld({request, operation, expiresAt, accountCredential, estab
       state.completedRid = rid;
       while (state.completedAhead.delete(state.completedRid + 1)) state.completedRid++;
     } else if (rid > (state.completedRid ?? 0)) {
-      if (state.completedAhead.size >= 8) state.completedAhead.delete(state.completedAhead.values().next().value);
+      if (state.completedAhead.size >= 8) {
+        const oldest = Math.min(...state.completedAhead);
+        state.completedAhead.delete(oldest);
+        state.completedRid = Math.max(state.completedRid ?? 0, oldest);
+      }
       state.completedAhead.add(rid);
+      while (state.completedAhead.delete((state.completedRid ?? 0) + 1)) state.completedRid = (state.completedRid ?? 0) + 1;
     }
   };
   for (const [id,value] of state) if (!value.controller && value.expiresAt < Date.now()) state.delete(id);
@@ -186,12 +191,13 @@ async function apiWorld({request, operation, expiresAt, accountCredential, estab
 
 class FrameApi {
   nextRequest = 0;
-  constructor({windowForSite, authorizationRequired = ()=>{}, takeAccountCredential, xhr=false, establishSession=false, diagnostic, allowVotes=false}) {
+  constructor({windowForSite, authorizationRequired = ()=>{}, takeAccountCredential, xhr=false, establishSession=false, diagnostic, allowVotes=false, cleanupTimeout=3000}) {
     this.windowForSite = windowForSite; this.authorizationRequired = authorizationRequired;
     this.takeAccountCredential=takeAccountCredential;
     this.xhr=xhr;this.establishSession=establishSession;
     this.diagnostic=diagnostic;
     this.allowVotes=allowVotes===true;
+    this.cleanupTimeout=cleanupTimeout;
   }
   async read(request,{isolated,signal,accountCredential:providedCredential}) {
     if (!(validApiRequest(request)||this.allowVotes&&validApiVoteRequest(request))) return {kind:'protocol',body:''};
@@ -213,12 +219,22 @@ class FrameApi {
     const execute = operation => contents.executeJavaScriptInIsolatedWorld(WORLD,[{
       code:`(${apiWorld.toString()})(${JSON.stringify({request,operation,expiresAt,xhr:this.xhr,allowVotes:this.allowVotes,...(operation==='read'&&accountCredential?{accountCredential,establishSession:this.establishSession}:{})})})`,
     }],false);
-    let cancellation;
-    const abort = () => { cancellation ??= Promise.resolve().then(()=>execute('cancel')).catch(()=>{}); };
-    signal.addEventListener('abort',abort,{once:true});
+    let cancellation, graceTimer, onAbort;
+    // 取消后先发隔离世界 cancel 并保留短背压等待清理；若跨文档导航导致 execute 永不 settle，超时脱钩归还并发槽位。
+    const abortGrace = new Promise(resolve => {
+      onAbort = () => {
+        cancellation ??= Promise.resolve().then(() => execute('cancel')).catch(() => {});
+        if (!graceTimer) {
+          graceTimer = setTimeout(() => resolve({ __detached: true }), this.cleanupTimeout);
+          graceTimer.unref?.();
+        }
+      };
+      signal.addEventListener('abort', onAbort, { once: true });
+    });
     try {
       if (signal.aborted) return {kind:signal.reason==='timeout'?'timeout':'cancelled',body:''};
-      const result = await execute('read');
+      const result = await Promise.race([execute('read'), abortGrace]);
+      if (result?.__detached) return {kind:signal.reason==='timeout'?'timeout':'cancelled',body:''};
       if (!result || Object.keys(result).sort().join() !== 'body,kind' || !KINDS.has(result.kind)
         || typeof result.body !== 'string' || Buffer.byteLength(result.body)>bodyLimit(request)
         || result.kind !== 'ready' && result.body !== '') return {kind:'protocol',body:''};
@@ -226,7 +242,9 @@ class FrameApi {
       return result;
     } catch { return {kind:signal.aborted?(signal.reason==='timeout'?'timeout':'cancelled'):'network',body:''}; }
     finally {
-      accountCredential=undefined;signal.removeEventListener('abort',abort);
+      accountCredential=undefined;
+      if (onAbort) signal.removeEventListener('abort', onAbort);
+      clearTimeout(graceTimer);
       if (cancellation) {
         let timer;
         await Promise.race([cancellation, new Promise(resolve => { timer = setTimeout(resolve, 1500); timer.unref?.(); })]);

@@ -29,7 +29,7 @@ pub fn parse(body: &[u8], name: &str) -> Result<Profile, AppError> {
     }
     let mut exact = profiles
         .into_iter()
-        .filter(|p| p.name == name && p.id > 0 && p.id <= 9_007_199_254_740_991);
+        .filter(|p| p.name.eq_ignore_ascii_case(name) && p.id > 0 && p.id <= 9_007_199_254_740_991);
     let profile = exact
         .next()
         .ok_or_else(|| AppError::new("uploader_unavailable", "未找到投稿者的公开资料"))?;

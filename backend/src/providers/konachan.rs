@@ -30,20 +30,6 @@ pub(crate) fn api_tags_url(prefix: &str) -> Result<Url, AppError> {
         .map_err(|_| AppError::contract())?;
     Ok(target)
 }
-pub(crate) fn api_tag_url(name: &str) -> Result<Url, AppError> {
-    let mut target = super::tags::exact_url(name)?;
-    // 目标部署的字面name也可能返回其他名称；有界取候选后由Rust唯一精确匹配。
-    target
-        .query_pairs_mut()
-        .clear()
-        .append_pair("name", name)
-        .append_pair("limit", "100")
-        .append_pair("order", "count");
-    target
-        .set_host(Some("konachan.com"))
-        .map_err(|_| AppError::contract())?;
-    Ok(target)
-}
 
 pub(crate) fn list_url(spec: &crate::core::SearchSpec) -> Result<Url, AppError> {
     use crate::core::{
@@ -218,7 +204,10 @@ pub(crate) fn validate_image(
             .bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
         || !parts[3].starts_with(&format!("Konachan.com%20-%20{post_id}%20"))
-        || !parts[3].ends_with(&format!(".{}", format.extension()))
+        || !match format {
+            FileFormat::Jpeg => parts[3].ends_with(".jpg") || parts[3].ends_with(".jpeg"),
+            FileFormat::Png => parts[3].ends_with(".png"),
+        }
         || (kind != VariantKind::Original && format != FileFormat::Jpeg)
         || ["%2f", "%5c", "%00", "%0d", "%0a"]
             .iter()

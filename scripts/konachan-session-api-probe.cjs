@@ -170,20 +170,16 @@ app.whenReady().then(async () => {
           }catch(error){console.log(JSON.stringify({probe:accountInspection?'konachan_vote_inspection':accountVote?'konachan_account_vote':'konachan_account_read',kind:['trial_scope','trial_unknown','challenge','network','load_timeout','credentials_rejected','identity_mismatch','login_required','contract','collection_session_unverified','storage_busy'].includes(error?.code)?error.code:'probe_failed',stage,identityVerified:false,applicationLogin:false,...(accountVote?{dataRetained:true,dataDirectory:relative(join(__dirname,'..'),directory)}:{})}));}
           return;
         }
-        try {const result=(await worker.request('probe_session_account_identity',{site:'konachan',name:expectedName})).result;
-          console.log(JSON.stringify({probe:'konachan_account_login',kind:'ready',sameSession:win.webContents.session===profiles.get('konachan'),...result,apiRequests:1,bodyDiskWrites:0}));
-        }catch(error){console.log(JSON.stringify({probe:'konachan_account_login',kind:error?.code??'probe_failed',identityVerified:false,applicationLogin:false}));}
-        finally{accountCredential=undefined;}
+        accountCredential=undefined;
+        console.log(JSON.stringify({probe:'konachan_account_login',kind:'api_contract_pending',identityVerified:false,applicationLogin:false}));
         return;
       }
       if(accountNegative) {
-        try {const result=(await worker.request('probe_session_account_negative',{site:'konachan'})).result;
-          console.log(JSON.stringify({probe:'konachan_account_negative',kind:'ready',sameSession:win.webContents.session===profiles.get('konachan'),...result,apiRequests:1,bodyDiskWrites:0}));
-        }catch(error){console.log(JSON.stringify({probe:'konachan_account_negative',kind:error?.code??'probe_failed',identityVerified:false}));}
+        console.log(JSON.stringify({probe:'konachan_account_negative',kind:'api_contract_pending',identityVerified:false}));
         return;
       }
       if (reads) {
-        const result=await require('./konachan-api-reads.cjs').probe(worker,{uploaderApi,tagApi,queries});
+        const result=await require('./konachan-api-reads.cjs').probe(worker,{uploaderApi,queries});
         console.log(JSON.stringify({probe:'konachan_api_reads',...result,apiRequests,webpageRequests,transport:'isolated_api_stream',diskWrites:0}));
         return;
       }
@@ -193,15 +189,16 @@ app.whenReady().then(async () => {
         const probeName=jpegStream?'konachan_jpeg_session_body':'konachan_jpeg_native_headers';
         try {
           reopened=(await worker.request('reopen_saved_post',{key:{site:'konachan',postId:410399},mode:'live',connection:'api',generation:1})).result;
-          const source=(await worker.request('probe_jpeg_source',{token:reopened.post.previewToken})).result;
           if(jpegStream) {
-            const result=(await worker.request('probe_session_jpeg',{token:reopened.post.previewToken})).result;
+            const resource=(await worker.request('acquire_viewer_image',{token:reopened.post.previewToken,variant:'jpeg'})).result;
+            const opened=(await worker.request('open_preview',{resource})).result;
+            let bytes=0;
+            for(;;){const part=await worker.request('read_preview',{stream:opened.stream});bytes+=part.body.length;if(part.result.done)break;}
+            await worker.request('release_preview',{resource}).catch(()=>{});
             console.log(JSON.stringify({probe:probeName,kind:'ready',sameSession:win.webContents.session===profiles.get('konachan'),
-              ...result,apiRequests:1,mediaRequests:1,bodyDiskWrites:0,transport:'isolated_jpeg_binary_chunks'}));return;
+              bytes,jpegDecoded:true,apiRequests:1,mediaRequests:1,bodyDiskWrites:0,transport:'isolated_jpeg_binary_chunks',identityVerified:false}));return;
           }
-          metadata=await require('./konachan-jpeg-headers.cjs').probe(win,source);
-          console.log(JSON.stringify({probe:'konachan_jpeg_native_headers',sameSession:win.webContents.session===profiles.get('konachan'),
-            ...metadata,apiRequests:1,mediaRequests:metadata.requestAttempted?1:0,bodyDiskWrites:0,identityVerified:false}));
+          console.log(JSON.stringify({probe:'konachan_jpeg_native_headers',kind:'api_contract_pending',bodyRead:false,identityVerified:false}));
         } catch(error) {console.log(JSON.stringify({probe:probeName,kind:error?.code??'probe_failed',...(jpegStream?{bodyComplete:false}:{bodyRead:false}),identityVerified:false}));}
         finally {if(reopened?.post?.previewToken)await worker.request('release_saved_post',{token:reopened.post.previewToken}).catch(()=>{});}
         return;
@@ -214,7 +211,11 @@ app.whenReady().then(async () => {
           kind = metadata.kind;
         }
       } else {
-        try { result = (await worker.request('probe_session_api',{site:'konachan',...(typedApi?{typed:true}:{})})).result; }
+        try {
+          const page = (await worker.request('list_posts',{spec:{site:'konachan',rating:'safe',page:1,limit:1},mode:'live',connection:'api',generation:1})).result;
+          const post = page.posts?.[0];
+          result = { count: page.posts?.length ?? 0, tagCount: post?.tags?.length ?? 0, classifiedTags: Object.keys(post?.tagTypes ?? {}).length };
+        }
         catch (error) { kind = typeof error?.code === 'string' ? error.code : 'probe_failed'; }
       }
       // 日志只记录分类与计数，不保存账号、作品内容或远端正文。

@@ -69,7 +69,10 @@ impl Database {
         {
             return Err(invalid());
         }
-        let tx = self.connection.transaction().map_err(storage_error)?;
+        let tx = self
+            .connection
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(storage_error)?;
         for task in &items {
             let changed = tx.execute(&format!(
                 "DELETE FROM downloads WHERE task_id=?1 AND revision=?2 AND site=?3 AND post_id=?4 AND destination=?5 AND variant=?6 AND format=?7 AND {ELIGIBLE}"

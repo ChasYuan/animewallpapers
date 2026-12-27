@@ -1,6 +1,6 @@
 # 当前架构与后续边界
 
-更新：2026-12-23。当前应用采用 **Electron 主界面／受限会话传输＋原 Svelte 5 界面＋Rust 业务核心／SQLite（schema 23）**。Yande.re 全部业务走 Rust API；Konachan 走同 Session 隔离世界受限流式 API（含 20 MiB 专用 JPEG），仅保留人工验证窗口与固定本站退出清理；旧 Tauri 外壳、WebKit／GTK／DOM 解析、零调用远程收藏镜像扫描命令、`AccountVote`/`SyncHistory` 与 `account-write` 特性以及专属 smoke 入口均已退役。当前程序身份与验证边界见[STATUS](../STATUS.md)，待办见[TODO](../TODO.md)。
+更新：2026-12-27。当前应用采用 **Electron 主界面／受限会话传输＋原 Svelte 5 界面＋Rust 业务核心／SQLite（schema 23）**。Yande.re 全部业务走 Rust API；Konachan 走同 Session 隔离世界受限流式 API（含 20 MiB 专用 JPEG），仅保留人工验证窗口与固定本站退出清理；旧 Tauri 外壳、WebKit／GTK／DOM 解析、HTTP Range 续传原型、零调用远程收藏镜像扫描命令、`AccountVote`/`SyncHistory` 与 `account-write` 特性以及生产 worker 内的诊断探针命令与专属 smoke 入口均已退役。当前程序身份与验证边界见[STATUS](../STATUS.md)，待办见[TODO](../TODO.md)。
 
 ## 技术与模块
 
@@ -71,7 +71,7 @@ Rust Resources / Downloads / Storage → 许可、缓存、不覆盖写盘、镜
 ### 高清预览、缓存、下载与长期数据维护
 
 - **图片缓存与预取**：内存 LRU 独立缓存已校验高清正文（8 张／64 MiB）；预览与高清共用 `previews-v1` 磁盘 LRU 缓存（默认 5 GiB，设置可调 1–100 GiB，最多 65536 条，独占锁校验迁移），缓存写入走有界后台线程。详情就绪后低优先级预取后续最多 3 张合规高清（限 8 MiB／8 Mi 像素），列表维持 5 页窗口并在页边界合并补页。
-- **下载与淘汰**：变体预算为预览／Sample 8 MiB、专用 JPEG 20 MiB、JPEG／PNG 原图 100 MiB（查看另限单边 16384／32 Mi 像素）；下载使用独占临时文件、完整校验与不覆盖提交，重启暂停并核验。新建下载保留最近 500 条可信完成记录并另留 500 条上限容纳活动／暂停／失败记录（共 1000），同步队列接近 800 条时先淘汰旧 `confirmed` 至 200 条，触及 1000／10000 硬上限时进一步淘汰最旧终态记录（`confirmed`/`conflict`/`failed`）至 200 条，均保留文件、收藏、活动／未决与其他账号记录；取消本地收藏同事务清理仅供收藏使用的孤立元数据。
+- **下载与淘汰**：变体预算为预览 512 KiB、Sample 8 MiB（单边 4096／16 Mi 像素）、专用 JPEG 20 MiB（单边 4096／16 Mi 像素）、JPEG／PNG 原图 100 MiB（查看另限单边 16384／32 Mi 像素）；下载使用独占临时文件、完整校验与不覆盖提交，重启暂停并核验。新建下载保留最近 500 条可信完成记录并另留 500 条上限容纳活动／暂停／失败记录（共 1000），同步队列接近 800 条时先淘汰旧 `confirmed` 至 200 条，触及 1000／10000 硬上限时进一步淘汰最旧终态记录（`confirmed`/`conflict`/`failed`）至 200 条，均保留文件、收藏、活动／未决与其他账号记录；取消本地收藏同事务清理仅供收藏使用的孤立元数据。
 - **数据与安全不变式**：Post 以 `(site, post_id)` 标识；`content_rating`、`aggregate_score`、`my_vote` 分开建模，投稿者不等同画师；本地 64 位整数在 IPC 复用 [local-integer.ts](../src/lib/local-integer.ts)；启动单实例锁、预检、快照与独立恢复副本见[升级与恢复](UPGRADE_RECOVERY.md)。
 
 <a id="103-扩展边界准备"></a>

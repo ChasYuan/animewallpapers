@@ -267,7 +267,10 @@ impl Database {
         Ok(HistoryPage { items, next_before })
     }
     pub fn clear_search_history(&mut self) -> Result<(), AppError> {
-        let tx = self.connection.transaction().map_err(storage_error)?;
+        let tx = self
+            .connection
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(storage_error)?;
         read(&tx)?;
         tx.execute("DELETE FROM search_history", [])
             .map_err(storage_error)?;

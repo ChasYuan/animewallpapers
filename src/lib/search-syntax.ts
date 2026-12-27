@@ -10,16 +10,18 @@ export function parseSearchSyntax(input: string, maxTags = 2): Partial<SearchSpe
   const fields: Partial<SearchSpec> = {}, tags: string[] = [], seen = new Set<string>();
   for (const token of input.trim().split(/\s+/).filter(Boolean)) {
     if (!token.includes(':') || !isQueryField(token.replace(/^-/, ''))) { tags.push(token); continue; }
-    const [key, value, extra] = token.split(':');
+    const [rawKey, value, extra] = token.split(':');
+    const key = rawKey.toLowerCase();
     if (!value || extra !== undefined || seen.has(key)) throw new Error('invalid');
     seen.add(key);
     if (key === 'order') {
-      if (value === 'popular_recent') {
+      const normalized = value.toLowerCase();
+      if (normalized === 'popular_recent') {
         fields.discovery = popularDiscovery('recent', '');
         [fields.sort, fields.direction] = ['latest', 'desc'];
         continue;
       }
-      const ranking = /^popular_(?:(legacy)_)?([^@]+)@(.+)$/.exec(value);
+      const ranking = /^popular_(?:(legacy)_)?([^@]+)@(.+)$/.exec(normalized);
       if (ranking) {
         const [, legacy, period, date] = ranking;
         if (period === 'day' || period === 'week' || period === 'month') {
@@ -33,13 +35,14 @@ export function parseSearchSyntax(input: string, maxTags = 2): Partial<SearchSpe
         random: ['random', 'desc'], score: ['score', 'desc'], score_asc: ['score', 'asc'], id: ['latest', 'asc'], id_desc: ['latest', 'desc'],
         mpixels: ['area', 'desc'], mpixels_asc: ['area', 'asc'], landscape: ['ratio', 'desc'], landscape_asc: ['ratio', 'asc'],
       };
-      const order = orders[value];
+      const order = orders[normalized];
       if (!order) throw new Error('invalid');
       [fields.sort, fields.direction] = order;
     } else if (key === 'rating') {
       const ratings = { s: 'safe', safe: 'safe', q: 'questionable', questionable: 'questionable', e: 'explicit', explicit: 'explicit', all: 'all' } as const;
-      if (!Object.hasOwn(ratings, value)) throw new Error('invalid');
-      fields.rating = ratings[value as keyof typeof ratings];
+      const normalized = value.toLowerCase();
+      if (!Object.hasOwn(ratings, normalized)) throw new Error('invalid');
+      fields.rating = ratings[normalized as keyof typeof ratings];
     } else if (key === 'date') {
       const bounds = value.split('..');
       if (bounds.length > 2 || !bounds[0] && !bounds[1]) throw new Error('discovery_date');
@@ -98,7 +101,7 @@ function parseRange(value: string, parser: (a: string, b: string) => QueryRange 
   const match = /^(>=|<=|>|<|=)?(-?\d+(?:\.\d{1,3})?)$/.exec(value);
   if (!match) throw new Error('invalid');
   const [, operator, number] = match;
-  parser(number, number);
+  if (step === 1 && !/^-?\d+$/.test(number)) throw new Error('invalid');
   const shift = (delta: number) => String(Math.round((Number(number) + delta) * 1000) / 1000);
   if (operator === '>') return parser(shift(step), '');
   if (operator === '<') return parser('', shift(-step));

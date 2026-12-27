@@ -17,6 +17,7 @@ jobs:
       CARGO_HOME: ${{ github.workspace }}/.tools/cargo
       RUSTUP_HOME: ${{ github.workspace }}/.tools/rustup
       CARGO_TARGET_DIR: ${{ github.workspace }}/.tools/target
+      PYTHONNOUSERSITE: '1'
       npm_config_cache: ${{ github.workspace }}/.tools/npm-cache
       PIP_CACHE_DIR: ${{ github.workspace }}/.tools/pip-cache
     steps:
@@ -28,7 +29,6 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       - name: Linux native prerequisites (ephemeral CI only)
-        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential
@@ -55,6 +55,13 @@ jobs:
           npm run rust -- build --locked --offline --manifest-path backend/Cargo.toml --bin desktop-worker
           test -x "$PWD/.tools/target/debug/desktop-worker"
           DESKTOP_WORKER_BINARY="$PWD/.tools/target/debug/desktop-worker" npm run test:desktop
+      - name: Validation index and archived license verification
+        run: |
+          python3 scripts/build_validation_index.py --check
+          mkdir -p .tools/runtime
+          npm run rust -- metadata --locked --offline --all-features --filter-platform x86_64-unknown-linux-gnu --format-version 1 --manifest-path backend/Cargo.toml > .tools/runtime/license-metadata.json
+          python3 scripts/collect_licenses.py --cargo-metadata .tools/runtime/license-metadata.json --check
+          python3 scripts/collect_license_texts.py --cargo-metadata .tools/runtime/license-metadata.json --check --portable
       - name: Unified Electron Release build (GUI validation separate)
         # 构建同版主界面／默认worker及一致性清单；不把构建通过当GUI验收。
         run: npm run build:desktop

@@ -185,7 +185,10 @@ impl Database {
         action: SavedSearchAction,
     ) -> Result<Vec<SavedSearch>, AppError> {
         action.validate()?;
-        let tx = self.connection.transaction().map_err(storage_error)?;
+        let tx = self
+            .connection
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(storage_error)?;
         // 先校验全部旧记录；损坏时不以编辑／删除操作静默重置。
         let mut searches = read(&tx)?;
         let lookup = |id| {

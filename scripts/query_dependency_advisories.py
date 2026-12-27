@@ -80,7 +80,7 @@ def run(project,output):
     report={'schema_version':1,'complete':False,'queried_at_utc':datetime.now(timezone.utc).isoformat(),
             'api':'https://api.osv.dev/v1/querybatch','documentation':'https://google.github.io/osv.dev/post-v1-querybatch/',
             'sampler_sha256':digest(source),**binding,'records':len(rows),
-            'scope':'version query snapshot only; all-features/build/test and lock-only optional packages included; excludes system GTK/WebKit/SQLite native runtime, unpublished vulnerabilities, reachability and other-target Cargo packages'}
+            'scope':'version query snapshot only; all-features/build/test and lock-only optional packages included; excludes system GTK/NSS/graphics/Secret Service native runtime, unpublished vulnerabilities, reachability and other-target Cargo packages'}
     results=[{} for _ in queries];pending=[(i,query) for i,query in enumerate(queries)];responses=[]
     try:
         for page in range(3):

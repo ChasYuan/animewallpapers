@@ -349,16 +349,21 @@ test('详情标签和手动搜索都用同一查询回显，保留生效的分�
   const requests=[];
   Object.assign(s,{
     rating:'safe',widthRange:{min:1920},sort:'score',direction:'asc',discovery:{kind:'latest'},
+    scoreMin:'',scoreMax:'',widthMin:'1920',widthMax:'',heightMin:'',heightMax:'',dateMin:'',dateMax:'',aspectMin:'',aspectMax:'',
+    formatDate:()=>'',
     searchDraft:'未提交的标签',searchError:'',popular:false,imageTagQuery,parseSearchSyntax,
     document:{activeElement:null},HTMLFormElement:class {},siteCapability:()=>({query:{maxTags:2}}),
     restoreDiscovery(value={kind:'latest'}){s.discovery=value;},
-    restoreScoreRange(value){s.scoreRange=value;},restoreDimensions(value){s.widthRange=value.width??null;s.heightRange=value.height??null;},
-    restoreAspect(value){s.aspectRange=value;},restoreDates(value){s.dateRange=value;},
+    restoreScoreRange(value){s.scoreRange=value;s.scoreMin=value?.min==null?'':String(value.min);s.scoreMax=value?.max==null?'':String(value.max);},
+    restoreDimensions(value){s.widthRange=value.width??null;s.heightRange=value.height??null;s.widthMin=s.widthRange?.min==null?'':String(s.widthRange.min);s.widthMax=s.widthRange?.max==null?'':String(s.widthRange.max);s.heightMin=s.heightRange?.min==null?'':String(s.heightRange.min);s.heightMax=s.heightRange?.max==null?'':String(s.heightRange.max);},
+    restoreAspect(value){s.aspectRange=value;s.aspectMin=value?.min==null?'':String(value.min);s.aspectMax=value?.max==null?'':String(value.max);},
+    restoreDates(value){s.dateRange=value;s.dateMin='';s.dateMax='';},
     readUploader(){},revealListPending(){},revealListResult(){},checkpoint:async()=>null,
     load(...args){pending=view.load(...args);},
     invoke:async(command,args)=>{assert.equal(command,'list_posts');requests.push(args.spec);return response(s,[1]);},
   });
-  Object.defineProperty(s,'searchInput',{get:()=>s.searchDraft??formatSearchSyntax(view.currentSearch())});
+  Object.defineProperty(s,'appliedSearchInput',{get:()=>formatSearchSyntax(view.currentSearch())});
+  Object.defineProperty(s,'searchInput',{get:()=>s.searchDraft??s.appliedSearchInput});
   const actions=bind(s,'../src/App.svelte',['applyImageTag','search']);
   actions.applyImageTag('yandere','sky');
   await pending;
@@ -483,7 +488,7 @@ test('五页窗口预加载期间回看淘汰边界，不移除当前图',async(
 });
 
 function viewer() {
-  const state={index:1,posts:[post(1),post(2)],selected:post(2),pendingIndex:null,pendingWrites:0,favoriteBusy:false,lastNavigationAt:-Infinity,
+  const state={index:1,posts:[post(1),post(2)],selected:post(2),pendingIndex:null,pendingWrites:0,favoriteBusy:false,scoreSubmitting:false,maxZoom:4,lastNavigationAt:-Infinity,
     closeRequested:false,boundaryDirection:0,boundaryRevision:0,onindexchange:undefined,boundaryError:'',previewClosed:false,hasNextPage:true,hasPreviousPage:false,
     reset:()=>{},imageSize:{},text:{viewerNoNewImages:'empty'},
     dialog:{open:true},document:{querySelectorAll:()=>[],querySelector:()=>null},Element:class {},HTMLElement:class {},

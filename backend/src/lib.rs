@@ -205,10 +205,6 @@ where
     state.register_list(&spec, generation, cancel_generation, mode, result)
 }
 
-pub fn running_build_info() -> Result<String, AppError> {
-    build_identity::build_info_json()
-}
-
 use core::{AppError, ConnectionPath, ConnectionPreference, Mode, Page, SearchSpec, Site};
 use resources::Resources;
 use std::sync::Arc;

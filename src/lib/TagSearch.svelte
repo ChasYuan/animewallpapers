@@ -25,7 +25,7 @@
     (next) => { completion = next; active = -1; if (next.items.length) ontypes(Object.fromEntries(next.items.map(item => [item.name, tagKind(item.tagType)]))); },
   );
   $effect(() => {
-    const next = focused && !disabled && !composing && siteCapability(site).tags ? completionTarget(value, caret) : null;
+    const next = focused && !disabled && !composing && siteCapability(site).tags ? completionTarget(value, caret, siteCapability(site).query.maxTags) : null;
     target = next;
     controller.update(next ? { site, mode, connection, prefix: next.prefix } : null);
   });

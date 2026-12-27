@@ -84,7 +84,7 @@ pub fn validate_query(spec: &SearchSpec) -> Result<(), AppError> {
     spec.validate()?;
     let capabilities = capabilities(spec.site);
     let query = &capabilities.query;
-    if spec.site == Site::Konachan && spec.sort == Sort::Random && spec.page != 1 {
+    if spec.sort == Sort::Random && spec.page != 1 {
         return Err(AppError::new(
             "invalid_input",
             "随机搜索仅返回一批，请使用换一批",

@@ -264,14 +264,14 @@ def supplements(project, sources, existing_documents, read_budget):
     return digest(original), results
 
 
-def collect(project, inventory_path, metadata_path):
+def collect(project, inventory_path, metadata_path, *, verify_metadata_digest=True):
     project = project.resolve(strict=True)
     inventory_bytes = read_regular(inventory_path, 4 * MAX_FILE_BYTES)
     inventory = json.loads(inventory_bytes)
     metadata_bytes = read_regular(metadata_path, 16 * MAX_FILE_BYTES)
     metadata = json.loads(metadata_bytes)
     inputs = inventory['inputs']
-    if digest(metadata_bytes) != inputs['cargo_metadata_sha256'] or digest(read_regular(project / 'backend/Cargo.lock', 4 * MAX_FILE_BYTES)) != inputs['cargo_lock_sha256'] or digest(read_regular(project / 'package-lock.json', 4 * MAX_FILE_BYTES)) != inputs['package_lock_sha256']:
+    if (verify_metadata_digest and digest(metadata_bytes) != inputs['cargo_metadata_sha256']) or digest(read_regular(project / 'backend/Cargo.lock', 4 * MAX_FILE_BYTES)) != inputs['cargo_lock_sha256'] or digest(read_regular(project / 'package-lock.json', 4 * MAX_FILE_BYTES)) != inputs['package_lock_sha256']:
         raise ValueError('inventory_inputs_changed')
     nodes = {node['id']: node for node in metadata['resolve']['nodes']}
     packages = {package['id']: package for package in metadata['packages']}
@@ -439,9 +439,12 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cargo-metadata',type=Path,required=True)
     parser.add_argument('--check',action='store_true',help='仅核对输入与已归档原文／索引，不写入文件')
+    parser.add_argument('--portable',action='store_true',help='配合 --check 允许在不同路径主机生成的 Cargo 元数据，仍逐包校验锁文件、清单与原文')
     args = parser.parse_args()
+    if args.portable and not args.check:
+        parser.error('--portable 仅可配合 --check 使用')
     project = Path(__file__).resolve().parent.parent
-    report, bundle = collect(project,project/'docs/dependency-licenses.json',args.cargo_metadata)
+    report, bundle = collect(project,project/'docs/dependency-licenses.json',args.cargo_metadata,verify_metadata_digest=not args.portable)
     index = (json.dumps(report,ensure_ascii=False,indent=2)+'\n').encode()
     outputs = [(project/'docs/THIRD_PARTY_LICENSE_TEXTS.txt',bundle),(project/'docs/dependency-license-texts.json',index),(project/'docs/DEPENDENCY_LICENSE_TEXTS.md',render(report).encode())]
     if args.check:

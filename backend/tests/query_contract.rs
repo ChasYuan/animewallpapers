@@ -891,20 +891,12 @@ async fn unverified_filters_never_reach_api_webpage_or_offline_parser() {
                 providers::parse_list(b"[]", &input).err().unwrap().code,
                 "query_unverified"
             );
-            for preference in [
-                anime_wallpaper::core::ConnectionPreference::Auto,
-                anime_wallpaper::core::ConnectionPreference::Api,
-                anime_wallpaper::core::ConnectionPreference::Webpage,
-            ] {
-                let result = providers::route_list(
-                    &input,
-                    preference,
-                    || async { panic!("不能发出未验证 API 查询") },
-                    || async { panic!("不能发出未验证网页查询") },
-                )
-                .await;
-                assert_eq!(result.err().unwrap().code, "query_unverified");
-            }
+            assert_eq!(
+                anime_wallpaper::sites::validate_query(&input)
+                    .unwrap_err()
+                    .code,
+                "query_unverified"
+            );
         }
     }
     let url = providers::list_url(&spec()).unwrap();

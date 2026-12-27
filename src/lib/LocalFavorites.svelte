@@ -301,8 +301,10 @@
     try {
       await invoke('remove_local_favorite', { key: { site: item.site, postId: item.postId } });
       if (current === revision) {
-        items = items.filter(candidate => candidate.site !== item.site || candidate.postId !== item.postId);
-        await load(true);
+        const remaining = items.filter(candidate => candidate.site !== item.site || candidate.postId !== item.postId);
+        items = remaining;
+        if (remaining.length === 0 && cursors.length > 1) cursors.pop();
+        await load(false);
         if (current + 1 === revision) {
           resultNotice = `${text.removedFavorites} · ${item.site} #${item.postId}`;
           await revealMutationResult(current + 1, origin, nextId);
@@ -311,7 +313,7 @@
     } catch {
       if (current === revision) {
         needsMutationReadback = true;
-        await load(true);
+        await load(false);
         if (current + 1 === revision) {
           error = text.favoriteMutationUnknown;
           await revealMutationResult(current + 1, origin, nextId);

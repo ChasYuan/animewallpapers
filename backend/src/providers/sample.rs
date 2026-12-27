@@ -37,9 +37,6 @@ pub fn validate_url(raw: &str, post_id: u64) -> Result<Url, AppError> {
 pub fn validate_jpeg_url(raw: &str, post_id: u64) -> Result<Url, AppError> {
     validate_variant_url(raw, post_id, VariantKind::Jpeg, FileFormat::Jpeg)
 }
-pub fn validate_original_jpeg_url(raw: &str, post_id: u64, md5: &str) -> Result<Url, AppError> {
-    validate_original_url(raw, post_id, md5, FileFormat::Jpeg)
-}
 pub fn validate_original_url(
     raw: &str,
     post_id: u64,
@@ -94,7 +91,10 @@ fn validate_variant_url(
         } else {
             format!("yande.re%20{post_id}%20")
         })
-        || !path[3].ends_with(&format!(".{}", format.extension()))
+        || !match format {
+            FileFormat::Jpeg => path[3].ends_with(".jpg") || path[3].ends_with(".jpeg"),
+            FileFormat::Png => path[3].ends_with(".png"),
+        }
         || kind != VariantKind::Original && format != FileFormat::Jpeg
         || ["%2f", "%5c", "%00", "%0d", "%0a"]
             .iter()
@@ -142,18 +142,6 @@ impl Sample {
             VariantKind::Jpeg,
             FileFormat::Jpeg,
         )
-    }
-    pub fn original_jpeg_from_metadata(
-        site: Site,
-        post_id: u64,
-        raw: Option<&str>,
-        md5: Option<&str>,
-        metadata: &ImageVariant,
-    ) -> Option<Self> {
-        if !matches!(metadata.format.as_deref(), Some("jpg" | "jpeg")) {
-            return None;
-        }
-        Self::original_from_metadata(site, post_id, raw, md5, metadata)
     }
     pub fn original_from_metadata(
         site: Site,
@@ -455,10 +443,6 @@ mod tests {
                 .unwrap();
         assert_eq!(png.format, FileFormat::Png);
         assert_eq!(png.md5.as_deref(), Some(md5));
-        assert!(
-            Sample::original_jpeg_from_metadata(Site::Yandere, 1, Some(&url), Some(md5), &metadata)
-                .is_none()
-        );
         assert!(validate_url(&url, 1).is_err());
         assert!(validate_jpeg_url(&url, 1).is_err());
         assert!(
@@ -469,7 +453,16 @@ mod tests {
     fn original_jpeg_requires_image_route_identity_digest_and_complete_jpeg_metadata() {
         let md5 = "0123456789abcdef0123456789abcdef";
         let valid = format!("https://files.yande.re/image/{md5}/yande.re%201%20tag.jpg");
-        assert!(validate_original_jpeg_url(&valid, 1, md5).is_ok());
+        assert!(validate_original_url(&valid, 1, md5, FileFormat::Jpeg).is_ok());
+        assert!(
+            validate_original_url(
+                &valid.replace("tag.jpg", "tag.jpeg"),
+                1,
+                md5,
+                FileFormat::Jpeg
+            )
+            .is_ok()
+        );
         for invalid in [
             valid.replace("/image/", "/jpeg/"),
             valid.replace("tag.jpg", "tag.png"),
@@ -479,10 +472,10 @@ mod tests {
             format!("{valid}#fragment"),
             valid.replace("tag.jpg", "%2f.jpg"),
         ] {
-            assert!(validate_original_jpeg_url(&invalid, 1, md5).is_err());
+            assert!(validate_original_url(&invalid, 1, md5, FileFormat::Jpeg).is_err());
         }
-        assert!(validate_original_jpeg_url(&valid, 2, md5).is_err());
-        assert!(validate_original_jpeg_url(&valid, 1, &"f".repeat(32)).is_err());
+        assert!(validate_original_url(&valid, 2, md5, FileFormat::Jpeg).is_err());
+        assert!(validate_original_url(&valid, 1, &"f".repeat(32), FileFormat::Jpeg).is_err());
         let mut metadata = ImageVariant {
             kind: VariantKind::Original,
             width: Some(32),
@@ -492,63 +485,33 @@ mod tests {
             download_available: false,
         };
         assert!(
-            Sample::original_jpeg_from_metadata(
-                Site::Yandere,
-                1,
-                Some(&valid),
-                Some(md5),
-                &metadata
-            )
-            .is_some()
+            Sample::original_from_metadata(Site::Yandere, 1, Some(&valid), Some(md5), &metadata)
+                .is_some()
         );
         assert!(
-            Sample::original_jpeg_from_metadata(
-                Site::Konachan,
-                1,
-                Some(&valid),
-                Some(md5),
-                &metadata
-            )
-            .is_none()
+            Sample::original_from_metadata(Site::Konachan, 1, Some(&valid), Some(md5), &metadata)
+                .is_none()
         );
         assert!(
-            Sample::original_jpeg_from_metadata(Site::Yandere, 1, Some(&valid), None, &metadata)
+            Sample::original_from_metadata(Site::Yandere, 1, Some(&valid), None, &metadata)
                 .is_none()
         );
         metadata.format = Some("png".into());
         assert!(
-            Sample::original_jpeg_from_metadata(
-                Site::Yandere,
-                1,
-                Some(&valid),
-                Some(md5),
-                &metadata
-            )
-            .is_none()
+            Sample::original_from_metadata(Site::Yandere, 1, Some(&valid), Some(md5), &metadata)
+                .is_none()
         );
         metadata.format = Some("jpeg".into());
         metadata.size_bytes = Some(MAX_ORIGINAL_BYTES as u64 + 1);
         assert!(
-            Sample::original_jpeg_from_metadata(
-                Site::Yandere,
-                1,
-                Some(&valid),
-                Some(md5),
-                &metadata
-            )
-            .is_none()
+            Sample::original_from_metadata(Site::Yandere, 1, Some(&valid), Some(md5), &metadata)
+                .is_none()
         );
         metadata.size_bytes = Some(100);
         metadata.width = Some(MAX_SAMPLE_DIMENSION + 1);
         assert!(
-            Sample::original_jpeg_from_metadata(
-                Site::Yandere,
-                1,
-                Some(&valid),
-                Some(md5),
-                &metadata
-            )
-            .is_none()
+            Sample::original_from_metadata(Site::Yandere, 1, Some(&valid), Some(md5), &metadata)
+                .is_none()
         );
     }
     #[tokio::test]

@@ -7,7 +7,7 @@ function literalTagName(name) {
     && !/^[-~]/.test(name) && !/[\s*~"\\\p{Cc}]/u.test(name)
     && !/^(ratio|unlocked|deleted|ext|user|sub|vote|fav|md5|rating|width|height|mpixels|score|source|id|date|pool|parent|order|change|holds|pending|shown|limit):/i.test(name);
 }
-const KINDS = new Set(['ready', 'challenge', 'login', 'restricted', 'rate_limited', 'redirect',
+const KINDS = new Set(['ready', 'challenge', 'login', 'session_reset', 'restricted', 'rate_limited', 'redirect',
   'http', 'unexpected_response', 'contract', 'limit', 'busy', 'cancelled', 'timeout', 'network', 'protocol']);
 // 只接受Rust固定元数据接口及宿主账号契约诊断；普通账号许可／写回另行核验。
 function validApiRequest(request) {
@@ -116,11 +116,12 @@ class SessionApi {
           const prepared = await preparing;
           entry.warming = false;
           if (signal.aborted) return aborted();
-          if (this.stopped || this.blocked(site) || this.paused.has(site)) return { kind: 'cancelled' };
+          if (this.stopped || this.blocked(site)) return { kind: 'cancelled' };
           if (prepared?.kind && prepared.kind !== 'ready') {
             this.pauseSite(site, rid, prepared.kind);
             return { kind: prepared.kind };
           }
+          if (this.paused.has(site)) return { kind: 'cancelled' };
         } else {
           entry.warming = false;
         }
@@ -151,8 +152,12 @@ class SessionApi {
     const active = this.requests.get(request?.rid);
     if (active?.site === request.site) active.controller.abort('cancelled');
   }
-  cancelSite(site, { keepWarming = false } = {}) {
-    if(site==='konachan'){this.accountBinding=undefined;this.accountIdentity=undefined;}
+  cancelSite(site, { keepWarming = false, preserveLogin = false } = {}) {
+    if(site==='konachan'){
+      if (preserveLogin && (this.accountBinding || this.accountReset)) this.accountReset = true;
+      else this.accountReset = false;
+      this.accountBinding=undefined;this.accountIdentity=undefined;
+    }
     for (const active of this.requests.values()) {
       if (active.site === site && !(keepWarming && active.warming)) active.controller.abort('cancelled');
     }
@@ -189,10 +194,11 @@ class SessionApi {
       timer = setTimeout(() => controller.abort('timeout'), this.timeout);
     });
     try {
+      const missingAccountKind = this.accountReset ? 'session_reset' : 'login';
       if (voteWrite && (accountCredential || !this.accountBinding
         || this.accountIdentity?.id !== request.vote.accountId || this.accountIdentity?.generation !== request.generation))
-        return failure('login');
-      if (accountRead(request) && !this.accountBinding) return failure('login');
+        return failure(!this.accountBinding ? missingAccountKind : 'login');
+      if (accountRead(request) && !this.accountBinding) return failure(missingAccountKind);
       const work = async () => {
         if (!bypassPause) {
           entry.warming = true;
@@ -201,11 +207,12 @@ class SessionApi {
             const prepared = await preparing;
             entry.warming = false;
             if (signal.aborted) return aborted();
-            if (this.stopped || this.blocked(site) || this.paused.has(site)) return failure('cancelled');
+            if (this.stopped || this.blocked(site)) return failure('cancelled');
             if (prepared?.kind && prepared.kind !== 'ready') {
               this.pauseSite(site, rid, prepared.kind);
               return failure(prepared.kind);
             }
+            if (this.paused.has(site)) return failure('cancelled');
           } else {
             entry.warming = false;
           }
@@ -213,8 +220,10 @@ class SessionApi {
         let isolated;
         try { isolated = this.sessionForSite(site); } catch { return failure('protocol'); }
         if(voteWrite&&(accountCredential||this.accountBinding!==isolated
-          ||this.accountIdentity?.id!==request.vote.accountId||this.accountIdentity?.generation!==request.generation))return failure('login');
-        if(accountRead(request)&&this.accountBinding!==isolated)return failure('login');
+          ||this.accountIdentity?.id!==request.vote.accountId||this.accountIdentity?.generation!==request.generation))
+          return failure(!this.accountBinding && this.accountReset ? 'session_reset' : 'login');
+        if(accountRead(request)&&this.accountBinding!==isolated)
+          return failure(!this.accountBinding && this.accountReset ? 'session_reset' : 'login');
         const current = () => !signal.aborted && !this.stopped && !this.blocked(site)
           && (bypassPause || !this.paused.has(site)) && this.sameSession(site, isolated);
         const pause = kind => {
@@ -227,7 +236,7 @@ class SessionApi {
           if(accountCredential&&result.kind==='ready') {
             const value=JSON.parse(result.body);
             if(value.success===true&&value.response==='success'&&value.exists===true&&Number.isSafeInteger(value.id)&&value.id>0&&value.name===accountCredential.username){
-              this.accountBinding=isolated;this.accountIdentity={id:value.id,generation:request.generation};
+              this.accountBinding=isolated;this.accountIdentity={id:value.id,generation:request.generation};this.accountReset=false;
             }
           }
           pause(result.kind); return result;

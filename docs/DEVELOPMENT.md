@@ -1,6 +1,6 @@
 # 开发与维护指南
 
-更新：2026-11-27。当前源码采用统一 Electron＋原 Svelte 5＋Rust 业务核心／SQLite：Yande.re 走 Rust API；Konachan 走同 Session 隔离世界受限流式 API（含 20 MiB 专用 JPEG），仅保留验证窗口与固定本站退出清理，无业务 HTML／DOM 回退；旧 Tauri 外壳及专属 smoke 入口已退役。应用介绍见[README](../README.md)，当前程序身份见[STATUS](../STATUS.md)，待办见[TODO](../TODO.md)，模块边界见[架构](ARCHITECTURE.md#当前迁移实现与兼容退出条件)。
+更新：2026-12-27。当前源码采用统一 Electron＋原 Svelte 5＋Rust 业务核心／SQLite：Yande.re 走 Rust API；Konachan 走同 Session 隔离世界受限流式 API（含 20 MiB 专用 JPEG），仅保留验证窗口与固定本站退出清理，无业务 HTML／DOM 回退；旧 Tauri 外壳、`account-write` 特性、生产 worker 诊断探针命令及专属 smoke 入口已退役。应用介绍见[README](../README.md)，当前程序身份见[STATUS](../STATUS.md)，待办见[TODO](../TODO.md)，模块边界见[架构](ARCHITECTURE.md#当前迁移实现与兼容退出条件)。
 
 ## 文档更新与事实归属
 
@@ -99,7 +99,6 @@ npm run rust -- test --locked --offline --manifest-path backend/Cargo.toml --all
 
 说明：
 - 默认 worker 的 K 评分写回由 `ANIMEWALLPAPER_K_API_WRITE` 控制（源码启动器默认 1，`--konachan-read-only` 设 0）；`scripts/konachan-product-vote.test.cjs` 在设置 `DESKTOP_WORKER_BINARY` 时随 `test:desktop` 执行。
-- 受控 `account-write` worker 另由 `KONACHAN_VOTE_WORKER_BINARY=<path> node scripts/konachan-vote-worker.test.cjs` 验证；全特性测试可能覆盖共享 target 下的同名二进制，使用前须核对配置。
 - AppImage 封装流程见[scripts/appimage/README.md](../scripts/appimage/README.md)，已发布版本目录见 `releases/`（保持冻结）。
 
 ## 许可、材料与依赖核对
@@ -110,7 +109,8 @@ npm run rust -- test --locked --offline --manifest-path backend/Cargo.toml --all
 npm run rust -- metadata --locked --offline --all-features --filter-platform x86_64-unknown-linux-gnu --format-version 1 --manifest-path backend/Cargo.toml > .tools/runtime/license-metadata.json
 python3 scripts/collect_licenses.py --cargo-metadata .tools/runtime/license-metadata.json
 python3 scripts/collect_license_texts.py --cargo-metadata .tools/runtime/license-metadata.json
-python3 scripts/collect_license_texts.py --cargo-metadata .tools/runtime/license-metadata.json --check
+python3 scripts/collect_licenses.py --cargo-metadata .tools/runtime/license-metadata.json --check
+python3 scripts/collect_license_texts.py --cargo-metadata .tools/runtime/license-metadata.json --check --portable
 ```
 
 前端产物依赖范围审计（先运行 `npm run build` 生成 `dist`）：

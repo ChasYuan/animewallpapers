@@ -111,7 +111,7 @@ test('K人工API对照诊断只请求一次，挑战停止且不读取页面／�
     class Worker {
       async request(command,args){calls.push({command,args});
         if(kind!=='ready')throw {code:kind,message:'private_fixture_secret'};
-        return {result:{site:'konachan',count:1,identityVerified:false}};}
+        return {result:{posts:[{site:'konachan',postId:1,tags:['blue'],tagTypes:{blue:'general'}}]}};}
       async stop(){stopped++;}
     }
     const isolated=storageSession(null);
@@ -127,8 +127,8 @@ test('K人工API对照诊断只请求一次，挑战停止且不读取页面／�
     assert.equal(windows[0].options.webPreferences.sandbox,true);
     input.emit('line','probe');input.emit('line','probe');
     await new Promise(resolve=>setImmediate(resolve));input.emit('line','probe');
-    assert.equal(calls.length,1);assert.equal(calls[0].command,'probe_session_api');
-    assert.equal(calls[0].args.site,'konachan');assert.equal(stopped,1);assert.equal(quit,1);
+    assert.equal(calls.length,1);assert.equal(calls[0].command,'list_posts');
+    assert.equal(calls[0].args.spec.site,'konachan');assert.equal(stopped,1);assert.equal(quit,1);
     const result=logs.filter(line=>line.startsWith('{')).map(line=>JSON.parse(line));
     assert.equal(result.length,1);assert.equal(result[0].kind,kind);assert.equal(result[0].sameSession,true);
     assert.equal(result[0].authorizationTarget,apiPage?'api':'home');assert.equal(result[0].identityVerified,false);
@@ -281,8 +281,9 @@ test('安全资格可用也默认内存；清理旧持久Session必须有安全�
   profiles.select('yandere','memory');assert.equal(profiles.get('yandere').storagePath,null);
   const weak=new SessionProfiles({session,profile,security:{mode:'memory'}}), before=diskOpens;
   await assert.rejects(weak.clear('yandere'),/session_persistence_unavailable/);
-  assert.equal(diskOpens,before);assert.equal(clears,2);
-  await weak.clear('konachan');assert.equal(clears,3);
+  // 降级退出失败前也必须先清掉本次内存会话，且不得打开磁盘持久目录。
+  assert.equal(diskOpens,before);assert.equal(clears,3);
+  await weak.clear('konachan');assert.equal(clears,4);
 });
 test('浏览器Cookie写入等待有上限；超时后的迟到完成不改变已返回结果',async t=>{
   const {root}=await fixture(t),{prepareProfile}=require('../desktop/profile.cjs');

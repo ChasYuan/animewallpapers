@@ -65,8 +65,6 @@ struct ReaderState {
     site: Site,
     vote_review: Option<vote::Review>,
     observed_vote: Option<vote::ObservedVote>,
-    sync_review: Option<history::HistoryReview>,
-    review_revision: u64,
     revision: u64,
     pending: bool,
     operation: Option<Operation>,
@@ -80,8 +78,6 @@ impl ReaderState {
             site,
             vote_review: None,
             observed_vote: None,
-            sync_review: None,
-            review_revision: 0,
             revision: 0,
             pending: false,
             operation: None,
@@ -226,14 +222,12 @@ impl AccountReader {
         if state.operation == Some(Operation::Login) {
             self.collections.logout(state.site).await?;
             state.active = None;
-            state.sync_review = None;
         } else {
             match self.collections.progress(state.site).await {
                 Ok(_) => {}
                 // 明确认证拒绝可能已在协调层撤销许可，读取器收尾却尚未执行。
                 Err(error) if error.code == "login_required" => {
                     state.active = None;
-                    state.sync_review = None;
                 }
                 Err(error) => return Err(error),
             }
@@ -349,7 +343,8 @@ impl AccountReader {
             state.pending = false;
             state.operation = None;
             state.active = None;
-            state.sync_review = None;
+            state.observed_vote = None;
+            state.vote_review = None;
             let attempt = self.collections.begin_login(site, None).await?;
             state.pending = true;
             state.operation = Some(Operation::Login);
@@ -433,7 +428,8 @@ impl AccountReader {
                     .is_some_and(|session| session.generation == generation))
         {
             state.active = None;
-            state.sync_review = None;
+            state.observed_vote = None;
+            state.vote_review = None;
             self.collections.logout(site).await?;
         }
         state.revision = generation;
@@ -452,7 +448,8 @@ impl AccountReader {
         state.revision = generation;
         state.pending = false;
         state.active = None;
-        state.sync_review = None;
+        state.observed_vote = None;
+        state.vote_review = None;
         self.collections.logout(site).await?;
         checks.cancel(site, generation).await
     }
@@ -461,15 +458,6 @@ impl AccountReader {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{
-        accounts::{CollectionPageEvidence, CollectionPageRequest, CollectionPostEvidence},
-        auth::VoteObservation,
-        core::{ContentRating, Rating},
-        storage::{
-            ViewedPost,
-            mirror::{MirrorPage, MirrorQuery, ScanCoverage},
-        },
-    };
     use std::{
         future::ready,
         path::PathBuf,
@@ -647,48 +635,40 @@ mod tests {
             .await
             .unwrap()
     }
-    async fn mirror_favorites(reader: &AccountReader) -> Result<MirrorPage, AppError> {
-        reader
-            .collections
-            .mirror_page(
-                Site::Yandere,
-                MirrorQuery {
-                    rating: Rating::All,
-                    favorites_only: true,
-                    before: None,
-                    limit: PAGE_LIMIT,
-                },
-            )
-            .await
+    fn read_mirror_rows(
+        directory: &Directory,
+        user_id: u64,
+        favorites_only: bool,
+    ) -> Vec<(u64, Option<i32>, Option<bool>, bool)> {
+        let database = rusqlite::Connection::open(directory.0.join("wallpaper.sqlite3")).unwrap();
+        let sql = if favorites_only {
+            "SELECT post_id,my_vote,favorite,needs_verification FROM account_mirror WHERE site='yandere' AND remote_user_id=?1 AND favorite=1 ORDER BY post_id DESC"
+        } else {
+            "SELECT post_id,my_vote,favorite,needs_verification FROM account_mirror WHERE site='yandere' AND remote_user_id=?1 ORDER BY post_id DESC"
+        };
+        let mut stmt = database.prepare(sql).unwrap();
+        stmt.query_map([user_id as i64], |row| {
+            Ok((
+                row.get::<_, i64>(0)? as u64,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+            ))
+        })
+        .unwrap()
+        .map(Result::unwrap)
+        .collect()
     }
-    fn page(request: CollectionPageRequest, count: u32, has_next: bool) -> CollectionPageEvidence {
-        let first = 1000 - (request.page - 1) * 24;
-        CollectionPageEvidence {
-            account: request.account,
-            page: request.page,
-            has_next,
-            items: (0..count)
-                .map(|offset| CollectionPostEvidence {
-                    post: ViewedPost {
-                        site: Site::Yandere,
-                        post_id: (first - offset) as u64,
-                        width: 800,
-                        height: 600,
-                        uploader: "synthetic_uploader".into(),
-                        content_rating: if offset == 0 {
-                            ContentRating::Unknown
-                        } else {
-                            ContentRating::Safe
-                        },
-                        aggregate_score: 21,
-                        tags: vec!["synthetic_tag".into()],
-                    },
-                    vote: VoteObservation::Confirmed {
-                        score: 3,
-                        favorite: Some(true),
-                    },
-                })
-                .collect(),
+    fn seed_mirror_items(directory: &Directory, user_id: u64, count: u32) {
+        let database = rusqlite::Connection::open(directory.0.join("wallpaper.sqlite3")).unwrap();
+        for offset in 0..count {
+            let post_id = 1000 - i64::from(offset);
+            database
+                .execute(
+                    "INSERT INTO account_mirror(site,remote_user_id,post_id,my_vote,favorite,needs_verification) VALUES ('yandere',?1,?2,3,1,0)",
+                    rusqlite::params![user_id as i64, post_id],
+                )
+                .unwrap();
         }
     }
 
@@ -710,7 +690,7 @@ mod tests {
         assert_eq!(status.identity.unwrap().remote_user_id, 7);
         assert_eq!(status.session_generation, Some(1));
         assert!(!status.pending);
-        assert!(mirror_favorites(&reader).await.is_ok());
+        assert!(reader.collections.progress(Site::Yandere).await.is_ok());
         // 本地拒绝没有消费读取器代次，也不撤销旧账号许可。
         let replacement = login(&reader, &checks, 8, 2).await;
         assert_eq!(replacement.identity.unwrap().remote_user_id, 8);
@@ -831,7 +811,12 @@ mod tests {
         assert!(!status.pending);
         assert!(status.identity.is_none());
         assert_eq!(
-            mirror_favorites(&reader).await.unwrap_err().code,
+            reader
+                .collections
+                .progress(Site::Yandere)
+                .await
+                .unwrap_err()
+                .code,
             "login_required"
         );
     }
@@ -860,7 +845,7 @@ mod tests {
                 ),
                 "ReadSession([redacted])"
             );
-            seed_items(&reader, 7, 2).await;
+            seed_mirror_items(&directory, 7, 2);
             // 不先退出，覆盖应用结束时仍有已认证会话的恢复边界。
         }
         let reader = directory.reader();
@@ -873,13 +858,18 @@ mod tests {
                 .is_none()
         );
         assert_eq!(
-            mirror_favorites(&reader).await.unwrap_err().code,
+            reader
+                .collections
+                .progress(Site::Yandere)
+                .await
+                .unwrap_err()
+                .code,
             "login_required"
         );
         login(&reader, &checks, 9, 4).await;
-        assert!(mirror_favorites(&reader).await.unwrap().items.is_empty());
+        assert!(read_mirror_rows(&directory, 9, true).is_empty());
         login(&reader, &checks, 7, 5).await;
-        assert_eq!(mirror_favorites(&reader).await.unwrap().items.len(), 2);
+        assert_eq!(read_mirror_rows(&directory, 7, true).len(), 2);
         for entry in std::fs::read_dir(&directory.0).unwrap() {
             let path = entry.unwrap().path();
             if path.is_file() {
@@ -906,7 +896,7 @@ mod tests {
         let directory = Directory::new();
         let reader = directory.reader();
         let checks = Arc::new(IdentityChecks::new().unwrap());
-        seed(&reader, &checks).await;
+        seed_with_mirror(&directory, &reader, &checks).await;
         let old_session = Arc::downgrade(
             reader.state[crate::core::Site::Yandere.index()]
                 .lock()
@@ -937,7 +927,12 @@ mod tests {
         let status = reader.status(Site::Yandere).await.unwrap();
         assert!(!status.pending && status.identity.is_none());
         assert_eq!(
-            mirror_favorites(&reader).await.unwrap_err().code,
+            reader
+                .collections
+                .progress(Site::Yandere)
+                .await
+                .unwrap_err()
+                .code,
             "login_required"
         );
         let database = rusqlite::Connection::open(directory.0.join("wallpaper.sqlite3")).unwrap();
@@ -950,7 +945,7 @@ mod tests {
             .unwrap();
         assert!(id.is_none());
         login(&reader, &checks, 7, 4).await;
-        assert_eq!(mirror_favorites(&reader).await.unwrap().items.len(), 1);
+        assert_eq!(read_mirror_rows(&directory, 7, true).len(), 1);
     }
 
     fn observation(
@@ -959,38 +954,17 @@ mod tests {
     ) -> collection_check::PostObservation {
         collection_check::PostObservation { outcome, score }
     }
-    async fn seed_items(reader: &AccountReader, user_id: u64, count: u32) {
-        let scan = reader
-            .collections
-            .begin_scan(Site::Yandere, ScanCoverage::Filtered)
-            .await
-            .unwrap();
-        let rules = VoteSemantics::new(Site::Yandere, vec![3], Some(3)).unwrap();
-        reader
-            .collections
-            .apply_page(
-                &scan,
-                page(
-                    CollectionPageRequest {
-                        account: AccountIdentity {
-                            site: Site::Yandere,
-                            remote_user_id: user_id,
-                        },
-                        page: 1,
-                        limit: PAGE_LIMIT,
-                    },
-                    count,
-                    false,
-                ),
-                &rules,
-            )
-            .await
-            .unwrap();
-    }
     pub(super) async fn seed(reader: &AccountReader, checks: &IdentityChecks) {
         login(reader, checks, 7, 1).await;
-        seed_items(reader, 7, 1).await;
         reader.state[Site::Yandere.index()].lock().await.revision = 2;
+    }
+    pub(super) async fn seed_with_mirror(
+        directory: &Directory,
+        reader: &AccountReader,
+        checks: &IdentityChecks,
+    ) {
+        seed(reader, checks).await;
+        seed_mirror_items(directory, 7, 1);
     }
 
     fn seed_sync(directory: &Directory, user: u64, state: &str, target: i32, base: i32) -> i64 {
@@ -1035,7 +1009,7 @@ mod tests {
             let directory = Directory::new();
             let reader = directory.reader();
             let checks = IdentityChecks::new().unwrap();
-            seed(&reader, &checks).await;
+            seed_with_mirror(&directory, &reader, &checks).await;
             let id = seed_sync(&directory, 7, "unknown", 3, 0);
             let result = reader
                 .inspect_sync_with(&checks, inspection_query(1, id), 3, |post| {
@@ -1061,10 +1035,10 @@ mod tests {
                     SyncState::Unknown
                 }
             );
-            let mirror = mirror_favorites(&reader).await.unwrap().items.remove(0);
-            assert_eq!(mirror.my_vote, Some(3));
-            assert_eq!(mirror.favorite, Some(true));
-            assert_eq!(mirror.needs_verification, !confirmed);
+            let mirror = read_mirror_rows(&directory, 7, true).remove(0);
+            assert_eq!(mirror.1, Some(3));
+            assert_eq!(mirror.2, Some(true));
+            assert_eq!(mirror.3, !confirmed);
             assert!(!reader.status(Site::Yandere).await.unwrap().pending);
             let bytes = serde_json::to_string(&result).unwrap();
             assert!(!bytes.contains("synthetic_user") && !bytes.contains(&"a".repeat(40)));
@@ -1184,7 +1158,7 @@ mod tests {
             let directory = Directory::new();
             let reader = directory.reader();
             let checks = IdentityChecks::new().unwrap();
-            seed(&reader, &checks).await;
+            seed_with_mirror(&directory, &reader, &checks).await;
             let id = seed_sync(&directory, 7, "unknown", 3, 0);
             let code = if rejected {
                 "credentials_rejected"
@@ -1204,8 +1178,8 @@ mod tests {
             if rejected {
                 login(&reader, &checks, 7, 4).await;
             }
-            let page = mirror_favorites(&reader).await.unwrap();
-            assert_eq!(page.items[0].my_vote, Some(3));
+            let page = read_mirror_rows(&directory, 7, true);
+            assert_eq!(page[0].1, Some(3));
         }
     }
     #[tokio::test]
@@ -1258,7 +1232,7 @@ mod tests {
             let directory = Directory::new();
             let reader = directory.reader();
             let checks = Arc::new(IdentityChecks::new().unwrap());
-            seed(&reader, &checks).await;
+            seed_with_mirror(&directory, &reader, &checks).await;
             let id = seed_sync(&directory, 7, "unknown", 3, 0);
             let (started, signal) = oneshot::channel();
             let (finish, response) = oneshot::channel::<collection_check::PostObservation>();
@@ -1312,8 +1286,8 @@ mod tests {
                 );
                 login(&reader, &checks, 7, 6).await;
             }
-            let mirror = mirror_favorites(&reader).await.unwrap();
-            assert_eq!(mirror.items[0].my_vote, Some(3));
+            let mirror = read_mirror_rows(&directory, 7, true);
+            assert_eq!(mirror[0].1, Some(3));
         }
     }
 
@@ -1329,7 +1303,7 @@ mod tests {
             let directory = Directory::new();
             let reader = directory.reader();
             let checks = IdentityChecks::new().unwrap();
-            seed(&reader, &checks).await;
+            seed_with_mirror(&directory, &reader, &checks).await;
             let id = seed_sync(&directory, 7, "unknown", target, base);
             let result = reader
                 .inspect_sync_with(&checks, inspection_query(1, id), 3, |_| {
@@ -1339,26 +1313,10 @@ mod tests {
                 .unwrap();
             assert_eq!(result.outcome, expected);
             assert_eq!(queue_state(&reader).await, expected_state);
-            assert!(mirror_favorites(&reader).await.unwrap().items.is_empty());
-            let all = reader
-                .collections
-                .mirror_page(
-                    Site::Yandere,
-                    MirrorQuery {
-                        rating: Rating::All,
-                        favorites_only: false,
-                        before: None,
-                        limit: 24,
-                    },
-                )
-                .await
-                .unwrap();
+            assert!(read_mirror_rows(&directory, 7, true).is_empty());
+            let all = read_mirror_rows(&directory, 7, false);
             assert_eq!(
-                (
-                    all.items[0].my_vote,
-                    all.items[0].favorite,
-                    all.items[0].needs_verification
-                ),
+                (all[0].1, all[0].2, all[0].3),
                 (Some(2), Some(false), false)
             );
         }

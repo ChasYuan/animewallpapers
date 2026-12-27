@@ -147,14 +147,12 @@ impl Resources {
         }
     }
 
-    pub(super) fn cache_viewer(
+    pub(super) fn cache_viewer_shared(
         &self,
         lease: &Lease,
         key: String,
-        body: &[u8],
+        shared: std::sync::Arc<[u8]>,
     ) -> Result<(), AppError> {
-        // 高清图可达数十 MiB，在锁外转换为共享切片，避免持全局资源表锁拷贝。
-        let shared: std::sync::Arc<[u8]> = std::sync::Arc::from(body);
         let _entries = self.entries.lock().expect("资源表锁");
         if !self.current(lease.entry.generation) || !*lease.active.borrow() {
             return Err(AppError::cancelled());

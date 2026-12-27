@@ -23,7 +23,7 @@ use crate::core::{
 };
 use reqwest::{Client, Url};
 use serde::Deserialize;
-use std::{collections::HashSet, future::Future, sync::Arc, time::Duration};
+use std::{collections::HashSet, sync::Arc, time::Duration};
 use tokio::sync::Semaphore;
 
 pub const MAX_METADATA_BYTES: usize = 2 * 1024 * 1024;
@@ -167,30 +167,6 @@ pub struct ProviderPage {
     pub connection: ConnectionPath,
     pub fallback_reason: Option<&'static str>,
     pub has_next: Option<bool>,
-}
-
-// 旧保存偏好仍可读；Y统一API，K在API契约未满足前保留显式网页兼容。
-pub async fn route_list<A, H, AF, HF>(
-    spec: &SearchSpec,
-    preference: ConnectionPreference,
-    api: A,
-    html: H,
-) -> Result<ProviderPage, AppError>
-where
-    A: FnOnce() -> AF,
-    H: FnOnce() -> HF,
-    AF: Future<Output = Result<ProviderPage, AppError>>,
-    HF: Future<Output = Result<ProviderPage, AppError>>,
-{
-    crate::sites::validate_query(spec)?;
-    let _ = (preference, html);
-    if spec.site == Site::Konachan {
-        return Err(AppError::new(
-            "api_unavailable",
-            "Konachan仅使用同Session API",
-        ));
-    }
-    api().await
 }
 
 pub async fn parse_body(
@@ -735,10 +711,10 @@ fn parse_raw_metadata(
         validate_raw_dates(&raw, spec)?;
     }
     if (spec.site == Site::Konachan || media)
-        && spec
-            .uploader
-            .as_ref()
-            .is_some_and(|name| raw.iter().any(|item| item.author != *name))
+        && spec.uploader.as_ref().is_some_and(|name| {
+            raw.iter()
+                .any(|item| !item.author.eq_ignore_ascii_case(name))
+        })
     {
         return Err(AppError::contract());
     }
@@ -1312,140 +1288,5 @@ mod tests {
         s.rating = Rating::Safe;
         let result = parse_list(&serde_json::to_vec(&raw).unwrap(), &s).unwrap();
         assert_eq!(result.len(), 1);
-    }
-    fn empty_page(connection: ConnectionPath) -> ProviderPage {
-        ProviderPage {
-            posts: Vec::new(),
-            connection,
-            fallback_reason: None,
-            has_next: None,
-        }
-    }
-    #[tokio::test]
-    async fn successful_empty_api_does_not_call_webpage() {
-        let calls = std::cell::Cell::new(0);
-        let page = route_list(
-            &spec(),
-            ConnectionPreference::Auto,
-            || async { Ok(empty_page(ConnectionPath::Api)) },
-            || async {
-                calls.set(calls.get() + 1);
-                Ok(empty_page(ConnectionPath::Webpage))
-            },
-        )
-        .await
-        .unwrap();
-        assert_eq!(page.connection, ConnectionPath::Api);
-        assert_eq!(calls.get(), 0);
-    }
-    #[tokio::test]
-    async fn all_yandere_preferences_keep_api_errors_without_html_fallback() {
-        for preference in [
-            ConnectionPreference::Auto,
-            ConnectionPreference::Api,
-            ConnectionPreference::Webpage,
-        ] {
-            for code in [
-                "access_restricted",
-                "endpoint_unavailable",
-                "unexpected_response",
-                "contract",
-                "challenge",
-            ] {
-                let error = route_list(
-                    &spec(),
-                    preference,
-                    || async { Err(AppError::new(code, "API错误")) },
-                    || async { panic!("Y不得请求业务HTML") },
-                )
-                .await
-                .err()
-                .unwrap();
-                assert_eq!(error.code, code);
-                assert_eq!(error.api_error, None);
-            }
-        }
-    }
-    #[tokio::test]
-    async fn network_rate_limit_identity_and_explicit_api_never_fallback() {
-        for (code, preference) in [
-            ("network", ConnectionPreference::Auto),
-            ("rate_limited", ConnectionPreference::Auto),
-            ("login_required", ConnectionPreference::Auto),
-            ("access_restricted", ConnectionPreference::Api),
-        ] {
-            let calls = std::cell::Cell::new(0);
-            let error = route_list(
-                &spec(),
-                preference,
-                || async { Err(AppError::new(code, "读取失败")) },
-                || async {
-                    calls.set(calls.get() + 1);
-                    Ok(empty_page(ConnectionPath::Webpage))
-                },
-            )
-            .await
-            .err()
-            .unwrap();
-            assert_eq!(error.code, code);
-            assert_eq!(calls.get(), 0);
-        }
-    }
-    #[tokio::test]
-    async fn later_yandere_pages_never_switch_path_or_request_a_restart() {
-        let mut later = spec();
-        later.page = 2;
-        let error = route_list(
-            &later,
-            ConnectionPreference::Auto,
-            || async { Err(AppError::contract()) },
-            || async { panic!("后页不能切回HTML") },
-        )
-        .await
-        .err()
-        .unwrap();
-        assert_eq!(error.code, "contract");
-        assert_eq!(error.api_error, None);
-    }
-    #[tokio::test]
-    async fn legacy_yandere_preference_uses_api_and_konachan_stays_explicit() {
-        let calls = std::cell::Cell::new(0);
-        let page = route_list(
-            &spec(),
-            ConnectionPreference::Webpage,
-            || async {
-                calls.set(calls.get() + 1);
-                Ok(empty_page(ConnectionPath::Api))
-            },
-            || async { Ok(empty_page(ConnectionPath::Webpage)) },
-        )
-        .await
-        .unwrap();
-        assert_eq!(page.connection, ConnectionPath::Api);
-        assert_eq!(calls.get(), 1);
-        let mut blocked = spec();
-        blocked.site = Site::Konachan;
-        if cfg!(target_os = "linux") {
-            let error = route_list(
-                &blocked,
-                ConnectionPreference::Auto,
-                || async { panic!("K不得使用Rust HTTP") },
-                || async { panic!("不得恢复HTML") },
-            )
-            .await
-            .err()
-            .unwrap();
-            assert_eq!(error.code, "api_unavailable");
-            let error = route_list(
-                &blocked,
-                ConnectionPreference::Api,
-                || async { panic!("不能请求API") },
-                || async { panic!("显式API错误不应静默切换") },
-            )
-            .await
-            .err()
-            .unwrap();
-            assert_eq!(error.code, "api_unavailable");
-        }
     }
 }

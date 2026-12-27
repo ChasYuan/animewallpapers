@@ -34,8 +34,13 @@ async function jpegWorld({request,operation,expiresAt}) {
       state.completedRid = rid;
       while (state.completedAhead.delete(state.completedRid + 1)) state.completedRid++;
     } else if (rid > (state.completedRid ?? 0)) {
-      if (state.completedAhead.size >= 8) state.completedAhead.delete(state.completedAhead.values().next().value);
+      if (state.completedAhead.size >= 8) {
+        const oldest = Math.min(...state.completedAhead);
+        state.completedAhead.delete(oldest);
+        state.completedRid = Math.max(state.completedRid ?? 0, oldest);
+      }
       state.completedAhead.add(rid);
+      while (state.completedAhead.delete((state.completedRid ?? 0) + 1)) state.completedRid = (state.completedRid ?? 0) + 1;
     }
   };
   const nowMono = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now());

@@ -55,13 +55,29 @@
     const current = ++accountBadgeRevision[targetSite];
     try {
       const value = await accountSession.status(targetSite);
-      if (!disposed && current === accountBadgeRevision[targetSite]) accountUsers[targetSite] = value.identity?.username ?? null;
+      if (!disposed && current === accountBadgeRevision[targetSite]) {
+        const nextUser = value.identity?.username ?? null;
+        const previousUser = accountUsers[targetSite];
+        if (previousUser !== undefined && previousUser !== nextUser) discoveryCache.clear(targetSite);
+        accountUsers[targetSite] = nextUser;
+      }
       if (syncNotice) {
         const notice = await accountSession.notice(targetSite);
         if (!disposed && current === accountBadgeRevision[targetSite] && site === targetSite) loginNotice = notice;
       }
     } catch { /* 状态读取失败不阻塞浏览或弹出误报。 */ }
   }
+  $effect(() => {
+    if (!activeDownloads || downloadsOpen || !isDesktop() || !supportsDesktopAction('get_download_activity')) return;
+    let stopped = false;
+    const poll = () => {
+      void invoke<unknown[]>('get_download_activity')
+        .then(items => { if (!stopped && !disposed && Array.isArray(items)) activeDownloads = items.length > 0; })
+        .catch(() => {});
+    };
+    const timer = setInterval(poll, 3000);
+    return () => { stopped = true; clearInterval(timer); };
+  });
   $effect(() => {
     if (settingsReady && isDesktop() && site === 'konachan' && siteCapability('konachan').accountRead && !konachanAccountChecked) {
       void syncAccountBadge('konachan', true);
@@ -107,7 +123,7 @@
   let prependFailed = false;
   let loading = $state(false);
   let pendingList = $state(0);
-  let pendingListAppend = false;
+  let pendingListAppend = $state(false);
   let pendingListPrepend = false;
   let listStopped = $state(false);
   let error = $state('');
@@ -144,8 +160,9 @@
   let navigationBusy = $state(false), navigationError = $state('');
   let uploader = $state<string | null>(null);
   let uploaderProfile = $state<{id: number; name: string} | null>(null), uploaderError = $state('');
+  let uploaderRevision = 0;
   let loginNotice = $state('');
-  async function checkpoint(): Promise<NavigationEntry | null> {
+  async function checkpoint(preserveId?: number): Promise<NavigationEntry | null> {
     if (bookmarksOpen) return { surface: 'bookmarks', site: bookmarkSite, scrollTop: bookmarkPanel?.parentElement?.scrollTop ?? 0 };
     if (!loadedView) return null;
     const saved = { ...loadedView, position: grid?.position() ?? loadedView.position, visiblePage, selectedIndex: loadedView.selectedIndex };
@@ -154,7 +171,9 @@
       if (!error && !loading) discoveryCache.remember(saved);
       return saved;
     }
-    saved.id = await invoke<number>('checkpoint_navigation', { tokens: posts.map(post => post.previewToken), keep: discoveryCache.keepIds([...backStack, ...forwardStack].flatMap(item => item.id ? [item.id] : [])) });
+    const navIds = [...backStack, ...forwardStack].flatMap(item => item.id ? [item.id] : []);
+    if (preserveId !== undefined) navIds.push(preserveId);
+    saved.id = await invoke<number>('checkpoint_navigation', { tokens: posts.map(post => post.previewToken), keep: discoveryCache.keepIds(navIds) });
     if (!error && !loading) discoveryCache.remember(saved);
     return saved;
   }
@@ -178,7 +197,7 @@
   }
   function applyBrowsingSpec(spec: SearchSpec) {
     site = spec.site; uploader = spec.uploader ?? null; queryLimit = spec.limit; sort = spec.sort ?? 'latest'; direction = spec.direction ?? 'desc';
-    rating = spec.rating; restoreDiscovery(spec.discovery);
+    rating = spec.rating; periodOffset = 0; restoreDiscovery(spec.discovery);
     query = {tags: spec.tags ?? [], excludedTags: spec.excludedTags ?? []};
     restoreScoreRange(spec.aggregateScore); restoreDimensions(spec); restoreAspect(spec.aspectRatio); restoreDates(spec.dateRange);
     searchDraft = null; searchError = '';
@@ -192,6 +211,7 @@
       const outgoing = await checkpoint();
       if ('surface' in target) {
         if (disposed || current !== generation) return;
+        selectedIndex = null; ++viewerRevision;
         if (direction === 'back') { backStack = backStack.slice(0, -1); if (outgoing) forwardStack = [...forwardStack, outgoing].slice(-10); }
         else { forwardStack = forwardStack.slice(0, -1); if (outgoing) backStack = [...backStack, outgoing].slice(-10); }
         site = bookmarkSite = target.site;
@@ -208,7 +228,7 @@
       if (direction === 'back') { backStack = backStack.slice(0, -1); if (outgoing) forwardStack = [...forwardStack, outgoing].slice(-10); }
       else { forwardStack = forwardStack.slice(0, -1); if (outgoing) backStack = [...backStack, outgoing].slice(-10); }
       await adoptBrowsingState(target, restored, windows, current);
-    } catch (cause) { navigationError = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : String(cause); }
+    } catch (cause) { navigationError = typeof cause === 'object' && cause !== null && 'message' in cause && typeof cause.message === 'string' && cause.message ? cause.message : text.navigationCheckpointFailed; }
     finally { navigationBusy = false; }
   }
   async function adoptBrowsingState(target: BrowsingState, restored: Post[], windows: {page: number; posts: Post[]}[], current: number) {
@@ -234,7 +254,7 @@
     navigationBusy = true; navigationError = '';
     const current = ++generation;
     try {
-      const outgoing = await checkpoint();
+      const outgoing = await checkpoint(target.id);
       if (disposed || current !== generation) return true;
       if (!discoveryCache.matches(target, currentSearch(), mode, connection)) return false;
       const restored = target.id ? await invoke<Post[]>('restore_navigation', {id: target.id, generation: current, preserve: true}) : [];
@@ -247,7 +267,6 @@
       await adoptBrowsingState({...target, selectedIndex: null}, restored, windows, current);
       if (target.spec.discovery?.kind === 'latest') { popularPeriod = rememberedPeriod; popularDate = rememberedDate; }
       if (disposed || current !== generation) return true;
-      if (!discoveryCache.matches(target, currentSearch(), mode, connection)) return false;
       if (settingsRestored) {
         querySaveError = '';
         try { await invoke('save_search', {spec: target.spec, generation: current}); }
@@ -285,10 +304,17 @@
     }
   }
   async function readUploader() {
-    const name = uploader, requestedSite = site; uploaderProfile = null; uploaderError = '';
+    const name = uploader, requestedSite = site, current = ++uploaderRevision;
+    uploaderProfile = null; uploaderError = '';
     if (!name || mode === 'offline' || !(siteCapability(requestedSite).api || isElectron() && siteCapability(requestedSite).uploader)) return;
-    try { const value = await invoke<{id: number; name: string}>('get_uploader_profile', {site: requestedSite, name}); if (site === requestedSite && uploader === name) uploaderProfile = value; }
-    catch (cause) { if (site === requestedSite && uploader === name) uploaderError = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : String(cause); }
+    try {
+      const value = await invoke<{id: number; name: string}>('get_uploader_profile', {site: requestedSite, name});
+      if (!disposed && current === uploaderRevision && site === requestedSite && uploader === name) uploaderProfile = value;
+    } catch (cause) {
+      if (!disposed && current === uploaderRevision && site === requestedSite && uploader === name) {
+        uploaderError = typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : String(cause);
+      }
+    }
   }
   function openUploader(selectedSite: Site, name: string) {
     if ((loading && viewerPageRequest?.generation !== resourceGeneration) || clearingPreviews || navigationBusy || !siteCapability(selectedSite).uploader) return;
@@ -316,8 +342,6 @@
   let historyOpen = $state(false);
   let viewHistoryOpen = $state(false);
   let searchDraft = $state<string | null>(null);
-  const appliedSearchInput = $derived(formatSearchSyntax(currentSearch()));
-  const searchInput = $derived(searchDraft ?? appliedSearchInput);
   let query = $state<TagQuery>({ tags: [], excludedTags: [] });
   type FilterKind = 'width' | 'height' | 'aspect' | 'date' | 'score';
   let filters = $state<FilterKind[]>([]);
@@ -372,8 +396,8 @@
     dateMin = formatDate(range?.min); dateMax = formatDate(range?.max);
   }
   let periodOffset = $state(0);
-  function selectPeriod(value: string) { popularDate = value; changePopular(); }
-  function selectPeriodKind() { periodOffset = 0; selectPeriod(periodTabs(popularPeriod === 'recent' ? 'day' : popularPeriod)[0].value); }
+  function selectPeriod(value: string) { if (navigationBusy || clearingPreviews || !settingsReady) return; popularDate = value; changePopular(); }
+  function selectPeriodKind() { if (navigationBusy || clearingPreviews || !settingsReady) return; periodOffset = 0; selectPeriod(periodTabs(popularPeriod === 'recent' ? 'day' : popularPeriod)[0].value); }
   function selectShape(value: string) {
     aspectMin = value === 'landscape' ? '1.001' : value === 'square' ? '1' : '';
     aspectMax = value === 'portrait' ? '0.999' : value === 'square' ? '1' : '';
@@ -382,9 +406,16 @@
   let direction = $state<'asc' | 'desc'>('desc');
   let sort = $state<NonNullable<SearchSpec['sort']>>('score');
   let discovery = $state<Discovery>(rankedDiscovery('day', rankingToday()));
+  const activeSpec = $derived<SearchSpec>({
+    site, uploader, rating, page: 1, limit: queryLimit, dateRange, sort, direction,
+    discovery, aggregateScore: scoreRange, width: widthRange, height: heightRange,
+    aspectRatio: aspectRange, tags: query.tags, excludedTags: query.excludedTags,
+  });
+  const appliedSearchInput = $derived(formatSearchSyntax(activeSpec));
+  const searchInput = $derived(searchDraft ?? appliedSearchInput);
   const legacyPopular = $derived(discovery.kind === 'recent' || discovery.kind === 'calendar');
   const popular = $derived(legacyPopular || discovery.kind === 'rankedPeriod');
-  const browsingMode = $derived(browseMode(currentSearch()));
+  const browsingMode = $derived(browseMode(activeSpec));
   let popularPeriod = $state<PopularPeriod>('day');
   let popularDate = $state(rankingToday());
   const periods = $derived(periodTabs(popularPeriod === 'recent' ? 'day' : popularPeriod, periodOffset));
@@ -398,7 +429,7 @@
   async function openDiscovery(next: 'latest' | 'popular' | 'random') {
     if (!settingsReady || clearingPreviews || navigationBusy) return;
     const pendingKey = loading ? discoveryCacheKey(currentSearch(), mode, connection) : null;
-    uploader = null; uploaderProfile = null;
+    uploader = null; uploaderProfile = null; periodOffset = 0;
     if (next === 'popular') {
       try {
         const period = popularPeriod === 'recent' ? 'day' : popularPeriod;
@@ -416,6 +447,7 @@
     if (!await restoreDiscoveryView()) void load(true);
   }
   function changePopular() {
+    if (navigationBusy || clearingPreviews || !settingsReady) return;
     try { discovery = rankedDiscovery(popularPeriod === 'recent' ? 'day' : popularPeriod, popularDate); }
     catch { searchError = text.popularDateInvalid; return; }
     sort = 'score'; direction = 'desc'; queryLimit = 24;
@@ -453,7 +485,7 @@
     if (savedDrafts[item.id] === item.name) savedDrafts[item.id] = tagBookmarkName(item.spec.site, visibleBookmarks.find(entry => entry.item.id === item.id)?.label ?? item.name);
     void tick().then(() => bookmarkPanel?.querySelector<HTMLInputElement>('[data-setting="saved-rename-name"]')?.focus());
   }
-  const bookmarkSpec = $derived(searchBookmarkSpec(currentSearch()));
+  const bookmarkSpec = $derived(searchBookmarkSpec(activeSpec));
   const bookmarkAlreadySaved = $derived(savedSearches.some(item => isTagBookmark(bookmarkSpec)
     ? isTagBookmark(item.spec) && item.spec.tags?.[0] === bookmarkSpec.tags?.[0]
     : searchBookmarkKey(item.spec) === searchBookmarkKey(bookmarkSpec)));
@@ -498,7 +530,7 @@
     await tick(); tagSearch?.focusInput();
   }
   async function clearSearchFilters() {
-    if (!settingsReady || clearingPreviews || popular || !siteCapability(site).browsing) return;
+    if (!settingsReady || navigationBusy || clearingPreviews || popular || !siteCapability(site).browsing) return;
     query = { tags: [], excludedTags: [] };
     searchDraft = null; searchError = '';
     restoreScoreRange(null); restoreDimensions({}); restoreAspect(null); restoreDates(null);
@@ -606,13 +638,14 @@
         if (typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === 'restart_query') {
           if (!keepViewer) { await load(true, focusOrigin); return; }
         }
+        if (append) page = pageWindow.at(-1)?.page ?? 1;
         appendFailed = append; prependFailed = prepend;
         error = cause instanceof Error && cause.message === 'pagination_contract' ? text.paginationContract
           : typeof cause === 'object' && cause !== null && 'message' in cause
           ? String(cause.message) : String(cause);
       }
     } finally { if (current === generation) {
-      loading = false; pendingList = 0;
+      loading = false; pendingList = 0; pendingListAppend = false; pendingListPrepend = false;
       if (focusOrigin !== undefined) await revealListResult(focusOrigin, () => !disposed && current === generation && !loading);
     } }
   }
@@ -649,7 +682,11 @@
     await load(false, undefined, true, true);
   }
   function retryAppend() {
-    if (!loading && appendFailed) void load(false, undefined, true, prependFailed);
+    if (loading || !appendFailed) return;
+    const target = prependFailed ? (pageWindow[0]?.page ?? 2) - 1 : (pageWindow.at(-1)?.page ?? 0) + 1;
+    if (target < 1 || target > MAX_PAGE) return;
+    page = target;
+    void load(false, undefined, true, prependFailed);
   }
   function gridPosition(index: number, end?: number, atEnd = false) {
     if (selectedIndex !== null) return;
@@ -789,6 +826,7 @@
     } finally { initializing = false; }
   }
   async function ratingChanged() {
+    if (navigationBusy || clearingPreviews || !settingsReady) return;
     // 过滤立即生效；保存与只读核对不改变当前选择或再次发起搜索。
     searchDraft = null; searchError = '';
     void load(true);
@@ -887,7 +925,6 @@
     display[key] = value;
     void displayChanged();
   }
-  function guardDisplayToggle(_event: MouseEvent) {}
   async function displayChanged() {
     if (!isDesktop() || !settingsReady) return;
     if (savingDisplay) { displayDirty = true; return; }
@@ -911,21 +948,31 @@
     event?.preventDefault();
     if (navigationBusy || clearingPreviews || !settingsReady) return;
     const filterSubmission = event?.currentTarget instanceof HTMLFormElement && event.currentTarget.classList.contains('score-filter');
+    const scoreDraftChanged = scoreMin !== String(scoreRange?.min ?? '') || scoreMax !== String(scoreRange?.max ?? '');
+    const widthDraftChanged = widthMin !== String(widthRange?.min ?? '') || widthMax !== String(widthRange?.max ?? '');
+    const heightDraftChanged = heightMin !== String(heightRange?.min ?? '') || heightMax !== String(heightRange?.max ?? '');
+    const dateDraftChanged = dateMin !== formatDate(dateRange?.min) || dateMax !== formatDate(dateRange?.max);
+    const aspectDraftChanged = aspectMin !== String(aspectRange?.min ?? '') || aspectMax !== String(aspectRange?.max ?? '');
+    const textDraftActive = searchDraft !== null && searchDraft !== appliedSearchInput;
     try {
-      const syntax = filterSubmission ? null : parseSearchSyntax(searchInput, siteCapability(site).query.maxTags);
+      const syntax = (!filterSubmission || textDraftActive) ? parseSearchSyntax(searchInput, siteCapability(site).query.maxTags) : null;
       const nextQuery = syntax ? { tags: syntax.tags, excludedTags: syntax.excludedTags } : { tags: [...query.tags], excludedTags: [...query.excludedTags] };
-      const nextRange = filterSubmission ? parseScoreRange(scoreMin, scoreMax) : syntax?.aggregateScore ?? null;
-      const nextWidth = filterSubmission ? parseDimensionRange(widthMin, widthMax) : syntax?.width ?? null, nextHeight = filterSubmission ? parseDimensionRange(heightMin, heightMax) : syntax?.height ?? null;
-      const nextDates = filterSubmission ? parseDateRange(dateMin, dateMax) : syntax?.dateRange ?? null;
-      const nextAspect = filterSubmission ? parseAspectRange(aspectMin, aspectMax) : syntax?.aspectRatio ?? null;
-      if (filterSubmission && popular) { restoreDiscovery(); queryLimit = 24; sort = 'latest'; direction = 'desc'; }
+      const usePanel = (changed: boolean, parsed: unknown, current: unknown) => filterSubmission || (changed && JSON.stringify(parsed ?? null) === JSON.stringify(current ?? null));
+      const nextRange = usePanel(scoreDraftChanged, syntax?.aggregateScore, scoreRange) ? parseScoreRange(scoreMin, scoreMax) : syntax?.aggregateScore ?? null;
+      const nextWidth = usePanel(widthDraftChanged, syntax?.width, widthRange) ? parseDimensionRange(widthMin, widthMax) : syntax?.width ?? null;
+      const nextHeight = usePanel(heightDraftChanged, syntax?.height, heightRange) ? parseDimensionRange(heightMin, heightMax) : syntax?.height ?? null;
+      const nextDates = usePanel(dateDraftChanged, syntax?.dateRange, dateRange) ? parseDateRange(dateMin, dateMax) : syntax?.dateRange ?? null;
+      const nextAspect = usePanel(aspectDraftChanged, syntax?.aspectRatio, aspectRange) ? parseAspectRange(aspectMin, aspectMax) : syntax?.aspectRatio ?? null;
+      if (nextDates && syntax?.discovery) throw new Error('discovery_date');
+      periodOffset = 0;
       if (syntax) {
-        restoreDiscovery(syntax.discovery);
+        restoreDiscovery(filterSubmission && !textDraftActive ? undefined : syntax.discovery);
         sort = syntax.sort ?? 'latest'; direction = syntax.direction ?? 'desc'; queryLimit = syntax.limit ?? 24;
         if (syntax.discovery) mode = 'live';
         uploader = syntax.uploader ?? null; uploaderProfile = null; void readUploader();
         if (syntax.rating && syntax.rating !== rating) { rating = syntax.rating; void saveRating(); }
       }
+      if (filterSubmission && popular) { restoreDiscovery(); queryLimit = 24; sort = 'latest'; direction = 'desc'; }
       query = nextQuery; restoreDates(nextDates); restoreAspect(nextAspect); restoreScoreRange(nextRange); restoreDimensions({ width: nextWidth, height: nextHeight });
     }
     catch (cause) {
@@ -968,7 +1015,7 @@
     void load(true, origin);
   }
   function currentSearch(): SearchSpec { return { site, uploader, rating, page: 1, limit: queryLimit, dateRange, sort, direction, discovery: copyDiscovery(discovery), aggregateScore: scoreRange ? { ...scoreRange } : null, width: widthRange ? { ...widthRange } : null, height: heightRange ? { ...heightRange } : null, aspectRatio: aspectRange ? { ...aspectRange } : null, tags: [...query.tags], excludedTags: [...query.excludedTags] }; }
-  function sortChanged() { if (sort === 'ratio' || sort === 'random') direction = 'desc'; searchDraft = null; void load(true); }
+  function sortChanged() { if (navigationBusy || clearingPreviews || !settingsReady) return; if (sort === 'ratio' || sort === 'random') direction = 'desc'; searchDraft = null; void load(true); }
   function acceptSaved(searches: SavedSearch[], renamedId?: LocalInteger) {
     savedDrafts = savedNameDrafts(savedSearches, savedDrafts, searches, renamedId);
     savedSearches = searches;
@@ -1066,7 +1113,7 @@
     applySearch(appliedBookmark(item, site));
   }
   function applySearch(original: SearchSpec) {
-    if (clearingPreviews || !settingsReady) return;
+    if (navigationBusy || clearingPreviews || !settingsReady) return;
     const origin = document.activeElement;
     if (!siteCapability(original.site).browsing) return;
     const spec = restoredSearch(original, rating);
@@ -1097,7 +1144,6 @@
       .then(result => { if (!disposed && typeof result?.title === 'string') windowTitle = result.title; })
       .catch(() => { /* 原生按钮保持可用；外观失败不阻断业务或关闭窗口。 */ });
   });
-  $effect(() => { if (accountReadOpen) discoveryCache.clear(); });
   $effect(() => { document.documentElement.dataset.glass = display.glass ? 'on' : 'off'; });
   onMount(() => {
     void initialize();
@@ -1160,7 +1206,7 @@
   {@render browsingTools()}
 </header>
 {/if}
-<main>
+<main inert={selectedIndex !== null}>
   <section class="browse-heading" aria-label="发现入口">
     <div class="home-entries">
     <div class="site-switch" role="group" aria-label={text.site}>
@@ -1183,9 +1229,9 @@
     <div class="browse-actions">
     {#if !bookmarksOpen}
     <div class="browse-refinements">
-    <label>{text.contentRating}<select data-setting="rating" bind:value={rating} disabled={!settingsReady || savingRating || clearingPreviews} onchange={ratingChanged}>{#each ratingOptions as value}<option value={value}>{text[value]}</option>{/each}</select></label>
+    <label>{text.contentRating}<select data-setting="rating" bind:value={rating} disabled={!settingsReady || savingRating || clearingPreviews || navigationBusy} onchange={ratingChanged}>{#each ratingOptions as value}<option value={value}>{text[value]}</option>{/each}</select></label>
     {#if popular}
-      <label>{text.popularPeriod}<select data-setting="popular-period" bind:value={popularPeriod} onchange={selectPeriodKind} disabled={clearingPreviews}>
+      <label>{text.popularPeriod}<select data-setting="popular-period" bind:value={popularPeriod} onchange={selectPeriodKind} disabled={clearingPreviews || navigationBusy}>
         {#if discovery.kind === 'recent'}<option value="recent" disabled>{text.popularRecent}</option>{/if}<option value="day">{text.popularDay}</option><option value="week">{text.popularWeek}</option><option value="month">{text.popularMonth}</option><option value="year">{text.popularYear}</option>
       </select></label>
     {/if}
@@ -1253,8 +1299,8 @@
     <div class="filter-controls">
 
     {#if !popular}
-    <label>{text.sortBy}<select data-setting="sort" bind:value={sort} disabled={!settingsReady || clearingPreviews || popular || !siteCapability(site).browsing} onchange={sortChanged}><option value="latest">{text.postOrder}</option><option value="score" disabled={!siteCapability(site).query.score}>{text.score}</option><option value="area" disabled={!siteCapability(site).query.geometry}>{text.pixelArea}</option><option value="ratio" disabled={!siteCapability(site).query.geometry}>{text.aspectRatioOrder}</option><option value="random" disabled={!siteCapability(site).query.random}>{text.random}</option></select></label>
-    {#if sort !== 'random'}<label>{text.sortDirection}<select data-setting="direction" bind:value={direction} disabled={!settingsReady || clearingPreviews || popular || !siteCapability(site).browsing} onchange={() => { searchDraft = null; void load(true); }}><option value="desc">{orderLabel({sort, direction:'desc'})}</option><option value="asc" disabled={!siteCapability(site).query.ascending || (sort === 'ratio' && !siteCapability(site).query.ratioAscending)}>{orderLabel({sort, direction:'asc'})}</option></select></label>{/if}
+    <label>{text.sortBy}<select data-setting="sort" bind:value={sort} disabled={!settingsReady || clearingPreviews || navigationBusy || popular || !siteCapability(site).browsing} onchange={sortChanged}><option value="latest">{text.postOrder}</option><option value="score" disabled={!siteCapability(site).query.score}>{text.score}</option><option value="area" disabled={!siteCapability(site).query.geometry}>{text.pixelArea}</option><option value="ratio" disabled={!siteCapability(site).query.geometry}>{text.aspectRatioOrder}</option><option value="random" disabled={!siteCapability(site).query.random}>{text.random}</option></select></label>
+    {#if sort !== 'random'}<label>{text.sortDirection}<select data-setting="direction" bind:value={direction} disabled={!settingsReady || clearingPreviews || navigationBusy || popular || !siteCapability(site).browsing} onchange={() => { if (navigationBusy || clearingPreviews || !settingsReady) return; searchDraft = null; void load(true); }}><option value="desc">{orderLabel({sort, direction:'desc'})}</option><option value="asc" disabled={!siteCapability(site).query.ascending || (sort === 'ratio' && !siteCapability(site).query.ratioAscending)}>{orderLabel({sort, direction:'asc'})}</option></select></label>{/if}
     {/if}
     </div>
 
@@ -1277,7 +1323,7 @@
 <button type="button" onclick={() => removeFilter("date")} aria-label={`${text.removeFilter}：${filterLabels.date}`}>{text.removeFilter}</button></fieldset>{/if}
     {#if filters.includes("score")}<fieldset class="filter-condition"><legend>{text.filterScore}</legend><label>{text.scoreMinimum}<input data-setting="score-min" inputmode="numeric" bind:value={scoreMin} placeholder={text.unlimited} disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label><label>{text.scoreMaximum}<input data-setting="score-max" inputmode="numeric" bind:value={scoreMax} placeholder={text.unlimited} disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing} /></label><button type="button" onclick={() => removeFilter("score")} aria-label={`${text.removeFilter}：${filterLabels.score}`}>{text.removeFilter}</button></fieldset>{/if}
     {#if searchError}<p role="alert" class="error">{searchError}</p>{/if}
-    <button type="submit" class="primary-button" data-action="apply-dimensions" disabled={!isDesktop() || !settingsReady || clearingPreviews || !siteCapability(site).browsing}>{text.applyFilter}</button>
+    <button type="submit" class="primary-button" data-action="apply-dimensions" disabled={!isDesktop() || !settingsReady || clearingPreviews || navigationBusy || !siteCapability(site).browsing}>{text.applyFilter}</button>
   </form>
   </section>
   {#if appliedFilters.length || searchDraftChanged || searchError}
@@ -1285,7 +1331,7 @@
       {#if searchDraftChanged}<p class="notice" role="status" data-status="search-draft">{text.searchDraftHint}</p>{/if}
       <div class="actions">
         <button data-action="restore-search-draft" disabled={!searchDraftChanged && !searchError || !settingsReady || clearingPreviews} onclick={restoreSearchDraft}>{text.restoreSearchDraft}</button>
-        <button data-action="clear-search-filters" disabled={!settingsReady || clearingPreviews || popular || !siteCapability(site).browsing} onclick={clearSearchFilters}>{text.clearSearchFilters}</button>
+        <button data-action="clear-search-filters" disabled={!settingsReady || clearingPreviews || navigationBusy || popular || !siteCapability(site).browsing} onclick={clearSearchFilters}>{text.clearSearchFilters}</button>
       </div>
     </section>
   {/if}
@@ -1301,11 +1347,11 @@
     </section>
     {:else}
     <nav class="period-tabs" data-period={popularPeriod === 'recent' ? 'day' : popularPeriod} aria-label={text.popularPeriod}>
-      <button disabled={periodOffset === 0 || clearingPreviews} onclick={() => { periodOffset = Math.max(0, periodOffset - 8); }}>{text.newerPeriods}</button>
+      <button disabled={periodOffset === 0 || clearingPreviews || navigationBusy} onclick={() => { periodOffset = Math.max(0, periodOffset - 8); }}>{text.newerPeriods}</button>
       {#each periods as period}
-        <button class="period-tab" class:active={activePeriodValue === period.value} aria-pressed={activePeriodValue === period.value} disabled={clearingPreviews} onclick={() => selectPeriod(period.value)}>{period.label}</button>
+        <button class="period-tab" class:active={activePeriodValue === period.value} aria-pressed={activePeriodValue === period.value} disabled={clearingPreviews || navigationBusy} onclick={() => selectPeriod(period.value)}>{period.label}</button>
       {/each}
-      <button disabled={periods.length < 8 || periods.at(-1)?.value === '1970-01-01' || clearingPreviews} onclick={() => { periodOffset += 8; }}>{text.olderPeriods}</button>
+      <button disabled={periods.length < 8 || periods.at(-1)?.value === '1970-01-01' || clearingPreviews || navigationBusy} onclick={() => { periodOffset += 8; }}>{text.olderPeriods}</button>
     </nav>
     {/if}
     {#if mode === 'offline'}<p class="notice">{text.popularOfflineHint}</p>{/if}
@@ -1335,7 +1381,7 @@
   {#if !loading && !error && !listStopped && received === 0 && !posts.length && pageWindow.length}
     <p class="panel-empty gallery-empty" data-status="empty-list" tabindex="-1"><Icon name="search" size={26} />{sort === 'random' ? text.randomEmpty : text.empty}</p>
   {:else}
-    <VirtualGrid bind:this={grid} {posts} {loading} resetKey={gridRevision} onnearend={loadNext} onnearstart={loadPrevious} onposition={gridPosition} showInfo={display.showInfo} density={display.density} onselect={(post) => { viewerOrigin = document.activeElement; selectedIndex = posts.indexOf(post); }} onpreviewready={gridPreviewReady} />
+    <VirtualGrid bind:this={grid} {posts} {loading} appending={pendingListAppend} resetKey={gridRevision} onnearend={loadNext} onnearstart={loadPrevious} onposition={gridPosition} showInfo={display.showInfo} density={display.density} onselect={(post) => { viewerOrigin = document.activeElement; selectedIndex = posts.indexOf(post); }} onpreviewready={gridPreviewReady} />
   {/if}
   {#if !loading && !error && duplicates > 0}<p class="notice" role="status" data-status="duplicates" tabindex="-1">{text.duplicates}：{duplicates} {text.count}{posts.length === 0 ? ` · ${text.duplicatePage}${canNext ? text.duplicateNext : ''}` : ''}</p>{/if}
   {#if !loading && !error && !listStopped && received === 0 && posts.length}<p class="notice" data-status="empty-list" tabindex="-1">{sort === 'random' ? text.randomEmpty : text.empty}</p>{/if}
@@ -1366,18 +1412,18 @@
 
   <div class="settings-choice"><span>{text.theme}</span><div class="settings-segments" role="group" aria-label={text.theme}>
     {#each themes as [value, label]}
-      <button data-setting="theme" data-value={value} aria-pressed={display.theme === value} disabled={!settingsReady || !isDesktop()} aria-disabled={savingDisplay || undefined} onclick={() => selectDisplay('theme', value)}>
+      <button data-setting="theme" data-value={value} aria-pressed={display.theme === value} disabled={!settingsReady || !isDesktop()} onclick={() => selectDisplay('theme', value)}>
         <span class="theme-swatch" aria-hidden="true"></span>{label}
       </button>
     {/each}
   </div></div>
   <div class="settings-choice"><span>{text.density}</span><div class="settings-segments" role="group" aria-label={text.density}>
     {#each densities as [value, label]}
-      <button data-setting="density" data-value={value} aria-pressed={display.density === value} disabled={!settingsReady || !isDesktop()} aria-disabled={savingDisplay || undefined} onclick={() => selectDisplay('density', value)}>{label}</button>
+      <button data-setting="density" data-value={value} aria-pressed={display.density === value} disabled={!settingsReady || !isDesktop()} onclick={() => selectDisplay('density', value)}>{label}</button>
     {/each}
   </div></div>
-  <label class="checkbox-label settings-switch" title={text.displayPreference}><input data-setting="show-info" type="checkbox" role="switch" bind:checked={display.showInfo} disabled={!settingsReady || !isDesktop()} aria-disabled={savingDisplay || undefined} onclick={guardDisplayToggle} onchange={displayChanged} />{text.showInfo}</label>
-  <label class="checkbox-label settings-switch"><input data-setting="glass" type="checkbox" role="switch" aria-describedby="glass-hint" bind:checked={display.glass} disabled={!settingsReady || !isDesktop()} aria-disabled={savingDisplay || undefined} onclick={guardDisplayToggle} onchange={displayChanged} />{text.glassEffects}</label>
+  <label class="checkbox-label settings-switch" title={text.displayPreference}><input data-setting="show-info" type="checkbox" role="switch" bind:checked={display.showInfo} disabled={!settingsReady || !isDesktop()} onchange={displayChanged} />{text.showInfo}</label>
+  <label class="checkbox-label settings-switch"><input data-setting="glass" type="checkbox" role="switch" aria-describedby="glass-hint" bind:checked={display.glass} disabled={!settingsReady || !isDesktop()} onchange={displayChanged} />{text.glassEffects}</label>
   <p id="glass-hint" class="notice">{text.glassEffectsHint}</p>
   {#if displayError}<p role="alert" class="error" data-status="display-save-error">{displayError}</p><button data-action="retry-save-display" disabled={savingDisplay} onclick={() => { void displayChanged(); }}>{text.settingsRetrySave}</button>{/if}
   {#if displayNotice}<p role="status" class="notice" data-status="display-save-readback"><StatusTone showLabel kind="info" label={displayNotice} /></p>{/if}
@@ -1440,7 +1486,7 @@
   {/if}
 
 </dialog>
-{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} {pageWindow} connection={activeConnection} initialIndex={selectedIndex} canSearch={siteCapability(site).query.maxTags > 0} onsearch={(tag) => { selectedIndex = null; ++viewerRevision; viewerOrigin = null; applyImageTag(site, tag); }} onuploader={(targetSite, name) => { selectedIndex = null; ++viewerRevision; viewerOrigin = null; openUploader(targetSite, name); }} onindexchange={syncViewerIndex} onprefetchpage={prefetchViewerPages} onboundary={viewerBoundary} ondownloadqueued={() => { activeDownloads = true; }} hasNextPage={forwardAvailable && (pageWindow.at(-1)?.page ?? page) < MAX_PAGE} hasPreviousPage={(pageWindow[0]?.page ?? 1) > 1} onclose={finishGridViewer} />{/if}
+{#if selectedIndex !== null && posts[selectedIndex]}<ImageViewer {posts} {pageWindow} connection={activeConnection} initialIndex={selectedIndex} canSearch={siteCapability(site).query.maxTags > 0} onsearch={(tag) => { selectedIndex = null; ++viewerRevision; viewerOrigin = null; if (loadedView) loadedView.selectedIndex = null; applyImageTag(site, tag); }} onuploader={(targetSite, name) => { selectedIndex = null; ++viewerRevision; viewerOrigin = null; if (loadedView) loadedView.selectedIndex = null; openUploader(targetSite, name); }} onindexchange={syncViewerIndex} onprefetchpage={prefetchViewerPages} onboundary={viewerBoundary} ondownloadqueued={() => { activeDownloads = true; }} hasNextPage={forwardAvailable && (pageWindow.at(-1)?.page ?? page) < MAX_PAGE} hasPreviousPage={(pageWindow[0]?.page ?? 1) > 1} onclose={finishGridViewer} />{/if}
 {#if accountReadOpen}<AccountLogin initialSite={accountLoginSite ?? site} onclose={(visitedKonachan) => { const closedSite = accountLoginSite ?? site; accountLoginSite = null; accountReadOpen = false; void syncAccountBadge('yandere'); if (visitedKonachan || closedSite === 'konachan' || site === 'konachan' || konachanAccountChecked) void syncAccountBadge('konachan'); if (site === 'konachan' && error && !bookmarksOpen) void load(true); void accountSession.notice(closedSite).then(value => { if (!disposed && site === closedSite) loginNotice = value; }).catch(() => {}); }} />{/if}
 {#if downloadsOpen}<Downloads {mode} {connection} onactivitychange={active => { activeDownloads = active; }} onclose={() => { downloadsOpen = false; }} />{/if}
 {#if snapshotsOpen}<DatabaseSnapshots onclose={()=>{snapshotsOpen=false;}} />{/if}

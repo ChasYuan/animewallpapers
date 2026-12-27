@@ -613,6 +613,7 @@ impl WriteValidity {
 }
 
 enum Action {
+    Shutdown,
     Check,
     Get(String),
     Put(String, Vec<u8>, WriteValidity, Option<OwnedSemaphorePermit>),
@@ -627,6 +628,7 @@ struct Request {
 
 pub struct DiskCache {
     sender: mpsc::SyncSender<Request>,
+    stopping: Arc<std::sync::atomic::AtomicBool>,
     write_budget: Arc<Semaphore>,
     limit: Arc<AtomicUsize>,
     worker: std::sync::Mutex<Option<std::thread::JoinHandle<()>>>,
@@ -638,6 +640,8 @@ impl DiskCache {
         }
         let initial_limit = limit_gib as usize * GIB_BYTES;
         let (sender, receiver) = mpsc::sync_channel::<Request>(QUEUE_LIMIT);
+        let stopping = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let worker_stopping = stopping.clone();
         let limit = Arc::new(AtomicUsize::new(initial_limit));
         let current_limit = limit.clone();
         let worker = std::thread::Builder::new()
@@ -646,6 +650,9 @@ impl DiskCache {
                 let mut cache = FileCache::open(directory, initial_limit, DISK_ENTRIES);
                 let mut reported = false;
                 while let Ok(request) = receiver.recv() {
+                    if matches!(request.action, Action::Shutdown) {
+                        break;
+                    }
                     let cancelled = || {
                         request
                             .reply
@@ -653,6 +660,9 @@ impl DiskCache {
                             .is_some_and(oneshot::Sender::is_closed)
                     };
                     if cancelled() {
+                        if worker_stopping.load(Ordering::Acquire) {
+                            break;
+                        }
                         continue;
                     }
                     let is_put = matches!(request.action, Action::Put(..));
@@ -666,6 +676,7 @@ impl DiskCache {
                                 Ok(())
                             };
                             resized.and_then(|()| match request.action {
+                                Action::Shutdown => unreachable!(),
                                 Action::Check => {
                                     cache.check_paths()?;
                                     cache
@@ -707,15 +718,32 @@ impl DiskCache {
                     if let Some(reply) = request.reply {
                         let _ = reply.send(result);
                     }
+                    if worker_stopping.load(Ordering::Acquire) {
+                        break;
+                    }
                 }
+                if let Ok(ref db) = cache {
+                    let _ = db
+                        .connection
+                        .execute_batch("PRAGMA wal_checkpoint(TRUNCATE);");
+                }
+                drop(cache);
             })
             .map_err(failure)?;
         Ok(Self {
             sender,
+            stopping,
             write_budget: Arc::new(Semaphore::new(WRITE_BUDGET)),
             limit,
             worker: std::sync::Mutex::new(Some(worker)),
         })
+    }
+    pub(crate) fn shutdown(&self) {
+        self.stopping.store(true, Ordering::Release);
+        let _ = self.sender.try_send(Request {
+            action: Action::Shutdown,
+            reply: None,
+        });
     }
     pub(crate) fn take_worker_handle(&self) -> Option<std::thread::JoinHandle<()>> {
         self.worker.lock().ok().and_then(|mut guard| guard.take())
@@ -1449,6 +1477,7 @@ mod tests {
         let (sender, receiver) = mpsc::sync_channel(QUEUE_LIMIT);
         let cache = DiskCache {
             sender,
+            stopping: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             write_budget: Arc::new(Semaphore::new(WRITE_BUDGET)),
             limit: Arc::new(AtomicUsize::new(5 * GIB_BYTES)),
             worker: std::sync::Mutex::new(None),
@@ -1482,6 +1511,7 @@ mod tests {
         let (sender, receiver) = mpsc::sync_channel(QUEUE_LIMIT);
         let cache = DiskCache {
             sender,
+            stopping: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             write_budget: Arc::new(Semaphore::new(WRITE_BUDGET)),
             limit: Arc::new(AtomicUsize::new(GIB_BYTES)),
             worker: std::sync::Mutex::new(None),

@@ -9,12 +9,6 @@ use reqwest::{Client, Url};
 use std::sync::Arc;
 use tokio::sync::Semaphore;
 
-pub fn detail_url(key: FavoriteKey) -> Result<Url, AppError> {
-    key.validate()?;
-    Url::parse(&format!("{}/post/show/{}", key.site.origin(), key.post_id))
-        .map_err(|_| AppError::contract())
-}
-
 fn validate(key: FavoriteKey) -> Result<(), AppError> {
     key.validate()?;
     if !crate::sites::capabilities(key.site).browsing {

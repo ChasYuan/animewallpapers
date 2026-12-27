@@ -86,5 +86,7 @@ test('回显元条件后仍可补全普通标签，候选替换保留评分与�
   const input='score:>=31 order:score ta',target=completionTarget(input,input.length)!;
   assert.equal(target.prefix,'ta');assert.equal(insertCompletion(input,target,'tattoo').value,'score:>=31 order:score tattoo');
   assert.equal(completionTarget('sky score:>=31',14),null);
+  assert.equal(completionTarget('score: ta',9)?.prefix,'ta');
+  assert.equal(completionTarget('a b ta',6,3)?.prefix,'ta');
   assert.equal(completionTarget('a'.repeat(1025),1025),null);
 });

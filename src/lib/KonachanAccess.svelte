@@ -38,13 +38,11 @@
     {#if !compact}<p>{text.konachanApiVerifyHint}</p>{/if}
     <button data-action="open-konachan-api-verification" title={text.konachanVerifyAutoHint} disabled={busy || disabled} onclick={()=>verify('open')}>{text.konachanApiVerifyOpen}</button>
     {#if compact}
-      {#if verificationOpened || error}
-        <details class="verification-recovery">
-          <summary>{text.konachanVerifyRecovery}</summary>
-          <p class="notice">{text.konachanVerifyRecoveryHint}</p>
-          <button data-action="resume-konachan-api" disabled={busy || disabled} onclick={()=>verify('resume')}>{text.konachanApiVerifyResume}</button>
-        </details>
-      {/if}
+      <details class="verification-recovery" open={verificationOpened || !!error}>
+        <summary>{text.konachanVerifyRecovery}</summary>
+        <p class="notice">{text.konachanVerifyRecoveryHint}</p>
+        <button data-action="resume-konachan-api" disabled={busy || disabled} onclick={()=>verify('resume')}>{text.konachanApiVerifyResume}</button>
+      </details>
     {:else}
       <button data-action="resume-konachan-api" disabled={busy || disabled} onclick={()=>verify('resume')}>{text.konachanApiVerifyResume}</button>
     {/if}

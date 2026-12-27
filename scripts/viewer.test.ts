@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canViewImage, canViewSample, imageViewIssue, clampView, fittedSize, fitView, panBy, wheelZoom, zoomAt } from '../src/lib/viewer.ts';
+import { canViewImage, canViewSample, imageViewIssue, clampView, fittedSize, fitView, maxZoomFor, panBy, wheelZoom, zoomAt } from '../src/lib/viewer.ts';
 import type { ImageVariant } from '../src/lib/contracts.ts';
 
 test('查看不可用原因与既有预算共用判定，不把可保存误判为可查看', () => {
@@ -95,4 +95,14 @@ test('像素／行／页滚轮归一化，极端输入不会越过缩放限额',
   assert.equal(wheelZoom(4, -10000, 0, 600), 4);
   assert.equal(wheelZoom(1, 10000, 0, 600), 1);
   assert.equal(wheelZoom(2, NaN, 0, 600), 2);
+});
+
+test('动态最大缩放允许超长原图放大到 1:1 像素且上限为 16 倍', () => {
+  const viewport = { width: 1200, height: 800 };
+  const tall = { width: 2000, height: 8000 };
+  const fitted = fittedSize(tall, viewport);
+  assert.equal(maxZoomFor(tall, fitted), 10);
+  assert.equal(zoomAt(fitView(), 12, { x: 0, y: 0 }, fitted, viewport, 10).zoom, 10);
+  assert.equal(maxZoomFor({ width: 16000, height: 16000 }, fittedSize({ width: 16000, height: 16000 }, { width: 400, height: 400 })), 16);
+  assert.equal(maxZoomFor({ width: 800, height: 600 }, fittedSize({ width: 800, height: 600 }, viewport)), 4);
 });

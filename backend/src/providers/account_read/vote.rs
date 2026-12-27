@@ -264,16 +264,18 @@ impl AccountReader {
                     "此图提交结果尚未核验，请先在同步记录只读核验",
                 ));
             }
-            state.observed_vote.take().filter(|value| {
-                value.session_generation == query.session_generation
-                    && value.post_id == query.post_id
-                    && value.issued.elapsed() < REVIEW_LIFETIME
-            })
+            state
+                .observed_vote
+                .as_ref()
+                .filter(|value| {
+                    value.session_generation == query.session_generation
+                        && value.post_id == query.post_id
+                        && value.issued.elapsed() < REVIEW_LIFETIME
+                })
+                .map(|value| (value.score, value.issued))
         };
         let observed_base = observed.is_some();
-        let observed_expires = observed
-            .as_ref()
-            .map(|value| value.issued + REVIEW_LIFETIME);
+        let observed_expires = observed.map(|(_, issued)| issued + REVIEW_LIFETIME);
         let found = self
             .read_only_with(
                 checks,
@@ -282,8 +284,8 @@ impl AccountReader {
                 generation,
                 async {
                     match observed {
-                        Some(value) => Ok(VoteObservation::Confirmed {
-                            score: value.score,
+                        Some((score, _)) => Ok(VoteObservation::Confirmed {
+                            score,
                             favorite: None,
                         }),
                         None => response.await,
@@ -444,7 +446,6 @@ impl AccountReader {
             state.pending = true;
             state.operation = Some(Operation::WriteVote);
             state.operation_owner = Arc::downgrade(&lifetime);
-            state.sync_review = None;
             let queued = self
                 .collections
                 .queue_sync_vote(
@@ -468,7 +469,6 @@ impl AccountReader {
         let operation_id = intent.operation().operation_id;
         let post_id = intent.operation().post_id;
         let target_vote = intent.operation().target_vote;
-        let reuse_observation = observed_base.is_some();
         let mut observed_base = observed_base;
         let mut read = read;
         let phase_timeout = if query.site == Site::Konachan {
@@ -523,8 +523,8 @@ impl AccountReader {
         state.pending = false;
         state.operation = None;
         state.operation_owner = Weak::new();
-        state.observed_vote = if reuse_observation && matches!(&result, Ok(SyncOutcome::Confirmed))
-        {
+        // 写后 Confirmed 已经过真实 API 权威回读确认，无条件刷新 5 分钟详情观测缓存，避免连续改分重复打满观测请求。
+        state.observed_vote = if matches!(&result, Ok(SyncOutcome::Confirmed)) {
             Some(ObservedVote {
                 session_generation: query.session_generation,
                 post_id,
@@ -539,7 +539,8 @@ impl AccountReader {
             .is_err_and(|e| e.code == "credentials_rejected")
         {
             state.active = None;
-            state.sync_review = None;
+            state.observed_vote = None;
+            state.vote_review = None;
         }
         Ok(VoteReceipt {
             session_generation: query.session_generation,
@@ -1155,7 +1156,7 @@ mod tests {
         let directory = Directory::new();
         let reader = directory.reader();
         let checks = IdentityChecks::new().unwrap();
-        seed(&reader, &checks).await;
+        super::super::tests::seed_with_mirror(&directory, &reader, &checks).await;
         let remote = AtomicI32::new(0);
         let sends = AtomicUsize::new(0);
         for (review_generation, target) in [(3, 3), (5, 0)] {

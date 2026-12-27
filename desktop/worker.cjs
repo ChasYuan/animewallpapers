@@ -37,7 +37,7 @@ const COMMANDS = new Set([
   'open_download_file', 'open_download_directory',
   'remember_download_directory', 'review_download_history', 'clear_download_history', 'cancel_download_history_review',
 ]);
-const INTERNAL = new Set([...COMMANDS, 'probe_session_account_identity', 'probe_session_account_negative', 'probe_session_api', 'probe_session_uploader', 'probe_session_tag', 'probe_jpeg_source', 'probe_session_jpeg', 'open_preview', 'read_preview', 'close_preview', 'prepare_download_directory', 'complete_download_directory',
+const INTERNAL = new Set([...COMMANDS, 'open_preview', 'read_preview', 'close_preview', 'prepare_download_directory', 'complete_download_directory',
   'prepare_favorite_export_directory', 'complete_favorite_export_directory', 'begin_favorite_import', 'append_favorite_import',
   'review_favorite_import', 'commit_favorite_import', 'cancel_favorite_import']);
 
@@ -49,14 +49,14 @@ class Frames extends EventEmitter {
     if (this.chunks.length === 0) return Buffer.alloc(0);
     return this.chunks.length === 1 ? this.chunks[0] : Buffer.concat(this.chunks, this.buffered);
   }
-  take(length) {
+  take(length, wipe = false) {
     if (this.chunks.length === 1 && this.chunks[0].length === length) {
       const only = this.chunks.pop();
       this.buffered = 0;
       return only;
     }
     const merged = this.chunks.length === 1 ? this.chunks[0] : Buffer.concat(this.chunks, this.buffered);
-    if (this.chunks.length > 1) { for (const part of this.chunks) part.fill(0); }
+    if (wipe && this.chunks.length > 1) { for (const part of this.chunks) part.fill(0); }
     const slice = merged.subarray(0, length);
     if (length === merged.length) {
       this.chunks = [];
@@ -70,15 +70,13 @@ class Frames extends EventEmitter {
   }
   push(chunk) {
     if (!chunk.length) return;
-    // 拷贝一份独立切片，避免调用方 finally 中对原 chunk 清零影响跨包缓冲。
-    this.chunks.push(Buffer.from(chunk));
+    this.chunks.push(chunk);
     this.buffered += chunk.length;
     for (;;) {
       if (!this.pending) {
         if (this.buffered < 4) return;
         if (this.chunks[0].length < 4) {
           const merged = Buffer.concat(this.chunks, this.buffered);
-          for (const part of this.chunks) part.fill(0);
           this.chunks = [merged];
         }
         const size = this.chunks[0].readUInt32BE();
@@ -107,9 +105,14 @@ class Frames extends EventEmitter {
       if (header.bodyBytes === 0) {
         body = Buffer.alloc(0);
       } else {
-        const raw = this.take(header.bodyBytes);
-        body = Buffer.from(raw);
-        if (header.event === 'api_login') raw.fill(0);
+        const isLogin = header.event === 'api_login';
+        const raw = this.take(header.bodyBytes, isLogin);
+        if (isLogin) {
+          body = Buffer.from(raw);
+          raw.fill(0);
+        } else {
+          body = raw.buffer.byteLength === raw.byteLength ? raw : Buffer.from(raw);
+        }
       }
       this.emit('frame', header, body);
     }
@@ -118,7 +121,11 @@ class Frames extends EventEmitter {
 class Worker extends EventEmitter {
   next = 0;
   pending = new Map();
+  ordinaryPending = 0;
+  controlPending = 0;
+  releaseInflight = 0;
   previewReleases = new Map();
+  previewCloses = new Map();
   closed = false;
   stopping = null;
   spawnFailed = false;
@@ -160,12 +167,16 @@ class Worker extends EventEmitter {
       const task = this.pending.get(header.id);
       if (!task) return this.fail(new Error('unexpected_reply'));
       this.pending.delete(header.id);
+      if (task.control) this.controlPending--;
+      else this.ordinaryPending--;
+      if (task.release) this.releaseInflight--;
       clearTimeout(task.timer);
       if (header.error) task.reject(header.error);
       else task.resolve({ result: header.result, body });
       this.drainPreviewReleases();
     });
-    this.child.stdout.on('data', chunk => { try { frames.push(chunk); } catch (error) { this.fail(error); } finally {chunk.fill(0);} });
+    // 仅当存在登录帧时由 Frames 内部清零凭据缓冲，避免对每块 64KiB 图片流执行冗余拷贝与全量清零。
+    this.child.stdout.on('data', chunk => { try { frames.push(chunk); } catch (error) { this.fail(error); } });
     // Rust 只输出固定分类；不把进程环境或业务正文写入桌面日志。
     this.child.stderr.resume();
     this.child.stdin.on('error', () => { if (!this.closed) this.fail(new Error('worker_pipe_closed')); });
@@ -179,8 +190,13 @@ class Worker extends EventEmitter {
     if (!wasClosed) this.webpages?.close();
     for (const task of this.pending.values()) { clearTimeout(task.timer); task.reject(error); }
     this.pending.clear();
+    this.ordinaryPending = 0;
+    this.controlPending = 0;
+    this.releaseInflight = 0;
     for (const task of this.previewReleases.values()) task.reject(error);
     this.previewReleases.clear();
+    for (const task of this.previewCloses.values()) task.reject(error);
+    this.previewCloses.clear();
     this.webRequests.clear();
     this.jpegRequests.clear();
   }
@@ -191,14 +207,27 @@ class Worker extends EventEmitter {
   }
   request(command, args) {
     if (this.closed || !INTERNAL.has(command)) return Promise.reject(new Error('unsupported_command'));
+    if (command === 'close_preview') {
+      const stream = args?.stream;
+      if (!Number.isSafeInteger(stream) || stream < 1)
+        return Promise.reject(new Error('invalid_preview_stream'));
+      const existing = this.previewCloses.get(stream);
+      if (existing) return existing.promise;
+      if (this.previewCloses.size >= 16)
+        return Promise.reject({ code: 'busy', message: '预览流关闭队列已满' });
+      const task = Promise.withResolvers();
+      this.previewCloses.set(stream, task);
+      this.drainPreviewReleases();
+      return task.promise;
+    }
     if (command === 'release_preview') {
       const resource = args?.resource;
       if (typeof resource !== 'string' || !/^[a-zA-Z0-9~-]{1,160}$/.test(resource))
         return Promise.reject(new Error('invalid_preview_resource'));
       const existing = this.previewReleases.get(resource);
       if (existing) return existing.promise;
-      // 与 Rust 的租约上限一致。合并重复释放，等待已发送命令归还槽位。
-      if (this.previewReleases.size >= 256)
+      // 与 Rust 的租约上限一致（512）。合并重复释放，等待已发送命令归还槽位。
+      if (this.previewReleases.size >= 512)
         return Promise.reject({ code: 'busy', message: '预览释放队列已满' });
       const task = Promise.withResolvers();
       this.previewReleases.set(resource, task);
@@ -208,15 +237,24 @@ class Worker extends EventEmitter {
     return this.sendRequest(command, args);
   }
   drainPreviewReleases() {
-    while (!this.closed && this.pending.size < 16 && this.previewReleases.size) {
+    while (!this.closed && this.controlPending < 16 && this.previewCloses.size) {
+      const [stream, task] = this.previewCloses.entries().next().value;
+      this.previewCloses.delete(stream);
+      this.sendRequest('close_preview', { stream }).then(task.resolve, task.reject);
+    }
+    // 限制在途 release_preview 并发为 4，既不挤占普通业务槽，也始终为 close_preview / cancel_* 预留独立控制槽。
+    while (!this.closed && this.releaseInflight < 4 && this.controlPending < 12 && this.previewReleases.size) {
       const [resource, task] = this.previewReleases.entries().next().value;
       this.previewReleases.delete(resource);
       this.sendRequest('release_preview', { resource }).then(task.resolve, task.reject);
     }
   }
   sendRequest(command, args) {
-    // 为取消／释放／优先级保留容量，不让图片读取占满控制请求（与 Rust control_slots 对齐）。
-    if (this.pending.size >= (command.startsWith('cancel_') || command.startsWith('close_') || command.startsWith('release_') || command === 'set_preview_priority' ? 16 : 12))
+    // 普通请求与控制请求独立计数（分别对应 Rust slots=16 与 control_slots=16），避免释放潮引发优先级反转。
+    const control = command.startsWith('cancel_') || command.startsWith('close_')
+      || command.startsWith('release_') || command === 'set_preview_priority';
+    const release = command === 'release_preview';
+    if (control ? this.controlPending >= 16 : this.ordinaryPending >= 12)
       return Promise.reject({ code: 'busy', message: '桌面请求繁忙，请稍后重试' });
     if (process.env.ANIMEWALLPAPER_DESKTOP_TIMINGS === '1'
       && ['get_download_tasks', 'get_download_recovery', 'get_download_activity'].includes(command)) {
@@ -230,7 +268,10 @@ class Worker extends EventEmitter {
       const webpage = budgets.webpageCommands.includes(command) || budgets.liveCommands.includes(command) && args?.mode === 'live';
       const seconds = webpage ? budgets.webpageSeconds + 5 : (command === 'open_preview' ? budgets.streamSeconds : budgets.ordinarySeconds) + 2;
       const timer = setTimeout(() => this.fail(new Error('worker_timeout')), seconds * 1000);
-      this.pending.set(id, { resolve, reject, timer });
+      this.pending.set(id, { resolve, reject, timer, control, release });
+      if (control) this.controlPending++;
+      else this.ordinaryPending++;
+      if (release) this.releaseInflight++;
       this.child.stdin.write(wire, error => { if (error && !this.closed) this.fail(new Error('worker_pipe_closed')); });
     });
   }
@@ -263,6 +304,8 @@ class Worker extends EventEmitter {
         if (!api) throw new Error('webpage_reply_limit');
         wire=encode({kind:'limit',body:''});
       }
+      // 写入完成帧前先释放本地活动登记，避免 Rust 收到回执后先于 JS finally 微任务发来新请求撞上 4 槽硬上限。
+      this.webRequests.delete(request.rid);
       await new Promise((resolve, reject) => this.child.stdin.write(wire, error => error ? reject(error) : resolve()));
     } catch { if (!this.closed) this.fail(new Error('webpage_protocol')); }
     finally { this.webRequests.delete(request.rid); }
@@ -279,7 +322,11 @@ class Worker extends EventEmitter {
         if(!Buffer.isBuffer(chunk)||chunk.length>JPEG_CHUNK||chunk.length>request.bytes-offset)throw new Error('jpeg_chunk_limit');
         const currentOffset=offset;
         offset+=chunk.length;
-        if(done)finalized=true;
+        if(done) {
+          finalized=true;
+          // 发送终态 done 帧前先释放活动槽，防止 Rust 侧收到 done 立即派发新事件引发竞态。
+          if(this.jpegRequests.get(request.rid)===active)this.jpegRequests.delete(request.rid);
+        }
         const header=JSON.stringify({v:1,id:++this.next,command:'jpeg_chunk',args:{rid:request.rid,site:request.site,url:request.url,
           offset:currentOffset,kind,done,bodyBytes:chunk.length}})+'\n';
         await new Promise((resolve,reject)=>this.child.stdin.write(Buffer.concat([Buffer.from(header),chunk]),error=>error?reject(error):resolve()));

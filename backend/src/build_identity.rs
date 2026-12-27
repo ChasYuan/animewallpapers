@@ -23,17 +23,6 @@ pub struct RunningBuild {
 static IDENTITY: OnceLock<RunningBuild> = OnceLock::new();
 static SLOT: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
 
-pub fn build_info_json() -> Result<String, AppError> {
-    let identity = read_running_build()?;
-    serde_json::to_string(&serde_json::json!({
-        "protocol": "ANIMEWALLPAPER_BUILD_INFO_V1",
-        "version": identity.version,
-        "sha256": identity.sha256,
-        "bytes": identity.bytes,
-    }))
-    .map_err(|_| unavailable())
-}
-
 pub async fn running_build() -> Result<RunningBuild, AppError> {
     if let Some(identity) = IDENTITY.get() {
         return Ok(identity.clone());

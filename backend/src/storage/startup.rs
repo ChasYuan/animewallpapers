@@ -300,6 +300,27 @@ fn validate_database<T>(
 ) -> Result<T, AppError> {
     database.settings()?;
     database.download_preference()?;
+    // 校验所有核心业务表及恢复依赖列存在（LIMIT 0 仅做 schema 与列编译校验，避免表缺失绕过只读预检后半途改写原库）。
+    for probe in [
+        "SELECT site, post_id FROM posts LIMIT 0",
+        "SELECT site, post_id, tag FROM post_tags LIMIT 0",
+        "SELECT favorite_id, site, post_id FROM local_favorites LIMIT 0",
+        "SELECT history_id, spec FROM search_history LIMIT 0",
+        "SELECT history_id, site, post_id FROM view_history LIMIT 0",
+        "SELECT search_id, name, position FROM saved_searches LIMIT 0",
+        "SELECT site, remote_user_id, post_id, needs_verification FROM account_mirror LIMIT 0",
+        "SELECT site, remote_user_id, generation FROM account_read_sessions LIMIT 0",
+        "SELECT scan_id, site, state FROM account_scans LIMIT 0",
+        "SELECT scan_id, post_id FROM account_scan_seen LIMIT 0",
+        "SELECT operation_id, site, remote_user_id, post_id, state FROM sync_operations LIMIT 0",
+        "SELECT task_id, site, post_id, state, needs_verification FROM downloads LIMIT 0",
+        "SELECT singleton, identity FROM download_directory_permission LIMIT 0",
+    ] {
+        database
+            .connection
+            .prepare(probe)
+            .map_err(|_| failure("storage_preflight"))?;
+    }
     let check: String = database
         .connection
         .pragma_query_value(None, "quick_check", |row| row.get(0))

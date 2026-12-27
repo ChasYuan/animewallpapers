@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
-  "generated_on": "2026-12-23",
+  "generated_on": "2026-12-27",
   "scope": {
     "cargo": "x86_64-unknown-linux-gnu all-features resolved dependency closure including build/test dependencies",
     "npm": "all lock entries; installed manifests and uninstalled optional packages distinguished",
     "exclusions": [
-      "system WebKitGTK/GTK/graphics libraries",
+      "system GTK/NSS/graphics/Secret Service libraries",
       "other-target Rust dependencies",
       "complete license texts and notices",
       "distribution license selection and legal review"
     ]
   },
   "inputs": {
-    "cargo_lock_sha256": "eddeaf3d7a121cefb89240642e3ab72ff5e4c8bc316de9a150645e286a75c830",
-    "package_lock_sha256": "e18d6d33a6c9ab7356ec998c5294e917710bb2ad38c533d985da62e16c5c0a5b",
-    "cargo_metadata_sha256": "bc881e55dadba6fad737f6db8ca6493e0cd4cf427f16f69ca660969677a24798",
-    "cargo_metadata_filename": "1.0.16-license-metadata.json"
+    "cargo_lock_sha256": "b03861e6116e73f941487837703391d9d12d0304f992d2e33a28b6bc80a13ae5",
+    "package_lock_sha256": "7a92352bce2e3d9b8546b1fad8355e55861c2a4968e59b14476f949efbbb102f",
+    "cargo_metadata_sha256": "3ac558a1ae8b7b14797016934c14cb7aada0b9a11438ca0a801e4523a4af63da",
+    "cargo_metadata_filename": "1.0.17-license-metadata.json"
   },
   "application_declared_license": null,
   "cargo": [

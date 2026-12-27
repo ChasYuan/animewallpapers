@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import collect_license_texts as archive
-from collect_licenses import collect as inventory
+from collect_licenses import check_archived, collect as inventory, render as render_inventory
 
 
 class LicenseTextsTests(unittest.TestCase):
@@ -349,6 +349,32 @@ class LicenseTextsTests(unittest.TestCase):
         value=json.loads(metadata.read_bytes());value['gitHead']='1'*40;metadata.write_text(json.dumps(value))
         manifest['packages'][-1]['published']['metadata_sha256']=archive.digest(metadata.read_bytes());output.write_text(json.dumps(manifest))
         with self.assertRaisesRegex(ValueError,'ambiguous_npm_provenance'):self.collect()
+
+    def test_portable_check_accepts_reformatted_metadata_but_rejects_lock_or_manifest_drift(self):
+        report = inventory(self.project, self.metadata)
+        (self.project / 'docs/DEPENDENCY_LICENSES.md').write_text(render_inventory(report), encoding='utf-8')
+        expected_texts, expected_bundle = self.collect()
+        # 模拟另一台构建机重新生成的 metadata（内容等价但字节摘要不同）
+        self.metadata.write_text(json.dumps(self.meta, indent=2) + '\n', encoding='utf-8')
+        regenerated = inventory(self.project, self.metadata)
+        check_archived(self.project, regenerated)
+        with self.assertRaisesRegex(ValueError, 'inventory_inputs_changed'):
+            self.collect()
+        portable_texts, portable_bundle = archive.collect(
+            self.project, self.index, self.metadata, verify_metadata_digest=False
+        )
+        self.assertEqual((portable_texts, portable_bundle), (expected_texts, expected_bundle))
+        # 锁文件或包清单变化时，portable 核对仍必须失败
+        lock = self.project / 'backend/Cargo.lock'
+        original_lock = lock.read_bytes()
+        lock.write_bytes(original_lock + b'\n')
+        try:
+            with self.assertRaisesRegex(ValueError, 'archived_license_inventory_changed'):
+                check_archived(self.project, inventory(self.project, self.metadata))
+            with self.assertRaisesRegex(ValueError, 'inventory_inputs_changed'):
+                archive.collect(self.project, self.index, self.metadata, verify_metadata_digest=False)
+        finally:
+            lock.write_bytes(original_lock)
 
 
 if __name__=='__main__':

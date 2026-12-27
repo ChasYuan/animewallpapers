@@ -34,17 +34,27 @@ class SessionProfiles {
   async ensure(site) {
     memoryPartition(site);
     if (this.#resolveSecurity && !this.#securityPromise) {
-      this.#securityPromise = Promise.resolve().then(() => this.#resolveSecurity()).then(status => {
-        if (!this.recovery && status?.mode === 'persistent') this.persistent = true;
-        this.#securitySettled = true;
+      const pending = Promise.resolve().then(() => this.#resolveSecurity()).then(status => {
+        if (!this.recovery && status?.mode === 'persistent') {
+          this.persistent = true;
+          this.#securitySettled = true;
+        } else if (['storage_unavailable', 'runtime_unverified'].includes(status?.reason)) {
+          // 瞬时超时或密钥环暂锁不永久锁死本次运行，清空缓存允许下次切站或操作重试。
+          if (this.#securityPromise === pending) this.#securityPromise = null;
+          this.#securitySettled = false;
+        } else {
+          this.#securitySettled = true;
+        }
         return status;
       }).catch(() => {
-        this.#securitySettled = true;
+        if (this.#securityPromise === pending) this.#securityPromise = null;
+        this.#securitySettled = false;
         return { mode: 'memory', reason: 'storage_unavailable' };
       });
+      this.#securityPromise = pending;
     }
     if (this.#securityPromise) await this.#securityPromise;
-    if (this.persistent && this.#defaultPersistentSites.has(site) && !this.#modes.has(site)) {
+    if (this.persistent && this.#defaultPersistentSites.has(site)) {
       this.#modes.set(site, 'persistent');
     }
     return this.mode(site);
@@ -91,19 +101,23 @@ class SessionProfiles {
     memoryPartition(site);
     await this.ensure(site);
     this.profile?.verify();
+    // 无论持久安全资格是否可用，先无条件清理本次运行的内存会话，绝不遗留当前内存 Cookie。
+    const memory = this.open(site, 'memory');
+    await memory.closeAllConnections();
+    await memory.clearStorageData();
+    await memory.clearCache();
+    this.open(site, 'memory');
     // 只检查固定路径元数据；旧持久状态即使本次尚未打开也必须清理。
     const disk = this.#sessions.has(`${site}:persistent`) || this.profile && hasSiteProfile(this.profile,site);
-    const modes = disk ? ['memory','persistent'] : ['memory'];
+    if (!disk) return;
     // 安全条件不足时不尝试打开旧持久目录，也不假称已退出。
-    if (disk && !this.persistent) throw new Error('session_persistence_unavailable');
-    for (const mode of modes) {
-      const isolated = this.open(site, mode);
-      await isolated.closeAllConnections();
-      await isolated.clearStorageData();
-      await isolated.clearCache();
-      if (mode === 'persistent') await this.flush(site, mode);
-      this.open(site, mode);
-    }
+    if (!this.persistent) throw new Error('session_persistence_unavailable');
+    const persistent = this.open(site, 'persistent');
+    await persistent.closeAllConnections();
+    await persistent.clearStorageData();
+    await persistent.clearCache();
+    await this.flush(site, 'persistent');
+    this.open(site, 'persistent');
   }
   async flushOpened(site) {
     memoryPartition(site);

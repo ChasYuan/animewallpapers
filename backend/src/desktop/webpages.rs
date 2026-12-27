@@ -9,7 +9,7 @@ use std::{
         mpsc::SyncSender,
     },
 };
-use tokio::sync::oneshot;
+use tokio::sync::{OwnedSemaphorePermit, Semaphore, oneshot};
 
 pub(super) const MAX_REPLY: u64 = 4 * 1024 * 1024;
 #[derive(Clone, Deserialize, Serialize, PartialEq)]
@@ -73,6 +73,7 @@ pub(super) struct Event {
 struct Pending {
     request: Request,
     sender: oneshot::Sender<Result<Vec<u8>, AppError>>,
+    _total_permit: OwnedSemaphorePermit,
 }
 struct AccountProof {
     identity: crate::providers::identity::CheckReport,
@@ -122,6 +123,7 @@ pub(super) struct Webpages {
     pub api_reads: bool,
     pub api_votes: bool,
     next: std::sync::Arc<AtomicU64>,
+    total_slots: std::sync::Arc<Semaphore>,
     pub jpeg: std::sync::Arc<super::jpeg::Broker>,
     pending: Mutex<HashMap<u64, Pending>>,
     events: EventSink,
@@ -317,137 +319,22 @@ impl Webpages {
         });
         Ok(identity)
     }
-    pub async fn probe_account_identity(&self, site: Site, name: &str) -> Result<(), AppError> {
-        if !self.api_reads
-            || site != Site::Konachan
-            || name.is_empty()
-            || name.len() > 128
-            || name.trim() != name
-            || name.chars().any(char::is_control)
-        {
-            return Err(AppError::new("api_contract_pending", "此认证仅供K会话诊断"));
-        }
-        let target = reqwest::Url::parse("https://konachan.com/user/check.json")
-            .map_err(|_| AppError::contract())?;
-        let body = zeroize::Zeroizing::new(self.read_target(site, target).await?);
-        if body.len() > 16384 {
-            return Err(AppError::contract());
-        }
-        #[derive(Deserialize)]
-        #[serde(deny_unknown_fields)]
-        struct Identity {
-            success: bool,
-            response: String,
-            exists: Option<bool>,
-            id: Option<u64>,
-            name: Option<String>,
-        }
-        let raw: Identity = serde_json::from_slice(&body).map_err(|_| AppError::contract())?;
-        if !raw.success && raw.response == "credentials_rejected" {
-            return Err(AppError::new("credentials_rejected", "源站拒绝账号或密码"));
-        }
-        if !raw.success
-            || raw.response != "success"
-            || raw.exists != Some(true)
-            || !raw
-                .id
-                .is_some_and(|id| id > 0 && id <= 9_007_199_254_740_991)
-            || raw.name.as_deref() != Some(name)
-        {
-            return Err(AppError::new("identity_unverified", "未能确认稳定账号身份"));
-        }
-        Ok(())
-    }
-    pub async fn probe_account_negative(&self, site: Site) -> Result<(), AppError> {
-        if !self.api_reads || site != Site::Konachan {
-            return Err(AppError::new(
-                "api_contract_pending",
-                "此认证负例仅供K会话诊断",
-            ));
-        }
-        let target = reqwest::Url::parse("https://konachan.com/user/check.json")
-            .map_err(|_| AppError::contract())?;
-        let body = zeroize::Zeroizing::new(self.read_target(site, target).await?);
-        #[derive(Deserialize)]
-        #[serde(deny_unknown_fields)]
-        struct Negative {
-            success: bool,
-            response: String,
-            exists: bool,
-            name: String,
-        }
-        if body.len() > 16384 {
-            return Err(AppError::contract());
-        }
-        let raw: Negative = serde_json::from_slice(&body).map_err(|_| AppError::contract())?;
-        if !raw.success
-            || raw.response != "unknown-user"
-            || raw.exists
-            || raw.name != "__animewallpaper_missing_account_probe_20261104__"
-        {
-            return Err(AppError::contract());
-        }
-        Ok(())
-    }
-    // 最小探测复用原有取消／事件管道，不接受渲染器指定URL或认证参数。
-    pub async fn probe_api(&self, site: Site) -> Result<usize, AppError> {
-        if site != Site::Konachan {
-            return Err(AppError::new(
-                "api_contract_pending",
-                "当前同Session探测仅核验Konachan",
-            ));
-        }
-        let target = reqwest::Url::parse("https://konachan.com/post.json?page=1&limit=1")
-            .map_err(|_| AppError::contract())?;
-        let body = self.read_target(site, target).await?;
-        // 只核验公开列表结构；不签发图片／账号许可，不把JSON成功当作身份认证。
-        let spec = SearchSpec::new(site, crate::core::Rating::All, 1, 1);
-        tokio::task::spawn_blocking(move || {
-            crate::providers::parse_list(&body, &spec).map(|posts| posts.len())
-        })
-        .await
-        .map_err(|_| AppError::contract())?
-    }
-    pub async fn probe_typed_api(
-        &self,
-        site: Site,
-        parsers: std::sync::Arc<tokio::sync::Semaphore>,
-    ) -> Result<(usize, usize, usize), AppError> {
-        if !self.api_reads || site != Site::Konachan {
-            return Err(AppError::new(
-                "api_contract_pending",
-                "此标签元数据API尚待会话契约核验",
-            ));
-        }
-        let spec = SearchSpec::new(site, crate::core::Rating::Safe, 1, 1);
-        let target = crate::providers::konachan::api_list_url(&spec)?;
-        let body = self.read_target(site, target).await?;
-        let permit = parsers
-            .try_acquire_owned()
-            .map_err(|_| AppError::new("busy", "解析任务已满，请稍后重试"))?;
-        crate::runtime::spawn_blocking(move || {
-            let _permit = permit;
-            let posts = crate::providers::parse_session_typed_metadata(&body, &spec)?;
-            let tags = posts.iter().map(|p| p.post.tags.len()).sum::<usize>();
-            let classified = posts.iter().map(|p| p.post.tag_types.len()).sum::<usize>();
-            if posts.len() != 1 || tags == 0 || tags != classified {
-                return Err(AppError::contract());
-            }
-            Ok((posts.len(), tags, classified))
-        })
-        .await
-        .map_err(|_| AppError::contract())?
-    }
     pub fn new(enabled: bool, events: impl Into<EventSink>) -> Self {
         let events = events.into();
         let next = std::sync::Arc::new(AtomicU64::new(0));
+        let total_slots = std::sync::Arc::new(Semaphore::new(4));
         Self {
             account_proof: Mutex::new(None),
             enabled,
             api_reads: false,
             api_votes: false,
-            jpeg: std::sync::Arc::new(super::jpeg::Broker::new(next.clone(), events.clone())),
+            jpeg: std::sync::Arc::new(super::jpeg::Broker::with_total_slots(
+                next.clone(),
+                events.clone(),
+                total_slots.clone(),
+            )),
             next,
+            total_slots,
             pending: Mutex::new(HashMap::new()),
             events,
         }
@@ -520,48 +407,6 @@ impl Webpages {
             self.api_reads && site == Site::Konachan,
         )
         .await
-    }
-    // 有界候选内唯一精确匹配已验证，仍只供宿主诊断，不为单图逐标签发出请求。
-    pub async fn probe_tag_api(
-        &self,
-        site: Site,
-        name: &str,
-        parsers: std::sync::Arc<tokio::sync::Semaphore>,
-    ) -> Result<crate::providers::tags::Suggestion, AppError> {
-        if !self.api_reads || site != Site::Konachan {
-            return Err(AppError::new(
-                "api_contract_pending",
-                "此精确标签API尚待会话契约核验",
-            ));
-        }
-        let body = self
-            .read_target(site, crate::providers::konachan::api_tag_url(name)?)
-            .await?;
-        let name = name.to_owned();
-        let permit = parsers
-            .try_acquire_owned()
-            .map_err(|_| AppError::new("busy", "解析任务已满，请稍后重试"))?;
-        tokio::task::spawn_blocking(move || {
-            let _permit = permit;
-            crate::providers::tags::parse_exact_candidates(&body, &name)
-        })
-        .await
-        .map_err(|_| AppError::contract())?
-    }
-    // 目标Session契约待验，只供宿主诊断；不改普通入口，不以失败切回DOM。
-    pub async fn probe_uploader_api(
-        &self,
-        site: Site,
-        name: &str,
-        parsers: std::sync::Arc<tokio::sync::Semaphore>,
-    ) -> Result<crate::providers::uploader::Profile, AppError> {
-        if !self.api_reads || site != Site::Konachan {
-            return Err(AppError::new(
-                "api_contract_pending",
-                "此公开资料API尚待会话契约核验",
-            ));
-        }
-        self.read_uploader(site, name, parsers, true).await
     }
     async fn read_uploader(
         &self,
@@ -654,11 +499,18 @@ impl Webpages {
             if pending.len() >= 4 || site_pending >= 2 {
                 return Err(AppError::new("busy", "网页读取正在取消，请稍后重试"));
             }
+            // 与 JPEG 反向流共享总上限 4，与宿主 worker.cjs 合并配额严格对齐，避免跨站并发触发 SIGKILL。
+            let total_permit = self
+                .total_slots
+                .clone()
+                .try_acquire_owned()
+                .map_err(|_| AppError::new("busy", "网页与图片通道繁忙，请稍后重试"))?;
             pending.insert(
                 rid,
                 Pending {
                     request: request.clone(),
                     sender,
+                    _total_permit: total_permit,
                 },
             );
         }
@@ -760,6 +612,10 @@ impl Webpages {
                 "login_required",
                 "源站要求登录，此结果不是空列表",
             )),
+            "session_reset" if api => Err(AppError::new(
+                "access_session_closed",
+                "本站网页窗口已关闭或重新导航，登录绑定需刷新恢复",
+            )),
             "network" => Err(AppError::network()),
             "restricted" if api => Err(AppError::new(
                 "access_restricted",
@@ -810,9 +666,10 @@ mod tests {
     #[tokio::test]
     async fn api_replies_are_scoped_and_cannot_complete_through_dom_channel() {
         let (sender, receiver) = std::sync::mpsc::sync_channel(8);
-        let pages = std::sync::Arc::new(Webpages::new(true, sender));
+        let pages = std::sync::Arc::new(Webpages::new(true, sender).with_api_reads(true));
         let owned = pages.clone();
-        let task = tokio::spawn(async move { owned.probe_api(Site::Konachan).await });
+        let spec = SearchSpec::new(Site::Konachan, crate::core::Rating::All, 1, 1);
+        let task = tokio::spawn(async move { owned.read(&spec).await });
         let read = tokio::task::spawn_blocking(move || {
             receiver
                 .recv_timeout(std::time::Duration::from_secs(2))
@@ -859,15 +716,17 @@ mod tests {
         pages
             .resolve_api(response(Site::Konachan, "ready", "[]"))
             .unwrap();
-        assert_eq!(task.await.unwrap().unwrap(), 0);
-        assert!(pages.probe_api(Site::Yandere).await.is_err());
+        assert_eq!(task.await.unwrap().unwrap(), b"[]");
+        let yandere = SearchSpec::new(Site::Yandere, crate::core::Rating::All, 1, 1);
+        assert!(pages.read(&yandere).await.is_err());
     }
     #[tokio::test]
     async fn cancelled_api_emits_api_cancel_and_late_json_does_not_restore_request() {
         let (sender, receiver) = std::sync::mpsc::sync_channel(8);
-        let pages = Webpages::new(true, sender);
+        let pages = Webpages::new(true, sender).with_api_reads(true);
+        let spec = SearchSpec::new(Site::Konachan, crate::core::Rating::All, 1, 1);
         {
-            let reading = pages.probe_api(Site::Konachan);
+            let reading = pages.read(&spec);
             tokio::pin!(reading);
             assert!(
                 tokio::time::timeout(std::time::Duration::from_millis(1), &mut reading)

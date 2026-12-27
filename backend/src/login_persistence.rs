@@ -142,10 +142,11 @@ impl LoginPersistence {
             .await
             .map_err(|_| std::io::Error::other("enable_task_failed"))?
     }
+    #[cfg(test)]
     fn remembered_user(&self, site: Site) -> Option<u64> {
         remembered_user_path(&self.enabled[site.index()])
     }
-    async fn remembered_user_async(&self, site: Site) -> Option<u64> {
+    pub(crate) async fn remembered_user_async(&self, site: Site) -> Option<u64> {
         let path = self.enabled[site.index()].clone();
         tokio::task::spawn_blocking(move || remembered_user_path(&path))
             .await
@@ -332,6 +333,7 @@ impl LoginPersistence {
         )
         .await
     }
+    #[cfg(test)]
     pub(crate) fn remembered(&self, site: Site) -> bool {
         self.remembered_user(site).is_some()
     }
@@ -373,27 +375,47 @@ impl LoginPersistence {
             };
         };
         state.login_generation = generation;
+        // 释放站点状态锁后再访问系统钱包，避免 KWallet 解锁弹窗阻塞用户手动登录或退出长达 30s。
+        drop(state);
         let value = match self.secret(site, "lookup", None).await {
             Ok(value) => value,
             Err(_) => {
+                let mut state = self.state[site.index()].lock().await;
+                if state.login_generation != generation {
+                    return Err(AppError::cancelled());
+                }
                 state.notice = unavailable().message.into();
                 return Err(unavailable());
             }
         };
-        if value.is_empty() {
-            let _ = self.disable_async(site).await;
-            state.notice = "保存的登录已不存在，请重新登录".into();
-            return Err(AppError::new(
-                "login_not_saved",
-                "保存的登录已不存在，请重新登录",
-            ));
+        {
+            let mut state = self.state[site.index()].lock().await;
+            if state.login_generation != generation {
+                return Err(AppError::cancelled());
+            }
+            if value.is_empty() {
+                let _ = self.disable_async(site).await;
+                state.notice = "保存的登录已不存在，请重新登录".into();
+                return Err(AppError::new(
+                    "login_not_saved",
+                    "保存的登录已不存在，请重新登录",
+                ));
+            }
         }
         let Ok((expected, input)) = CheckInput::from_saved(&value, site) else {
+            let state = self.state[site.index()].lock().await;
+            if state.login_generation != generation {
+                return Err(AppError::cancelled());
+            }
             let _ = self.disable_async(site).await;
             let _ = self.secret(site, "clear", None).await;
             return Err(AppError::contract());
         };
         if expected_user != expected {
+            let state = self.state[site.index()].lock().await;
+            if state.login_generation != generation {
+                return Err(AppError::cancelled());
+            }
             let _ = self.disable_async(site).await;
             let _ = self.secret(site, "clear", None).await;
             return Err(AppError::new(
@@ -401,7 +423,12 @@ impl LoginPersistence {
                 "保存的账号身份不一致，请重新登录",
             ));
         }
-        match login(input, generation, expected).await {
+        let result = login(input, generation, expected).await;
+        let mut state = self.state[site.index()].lock().await;
+        if state.login_generation != generation {
+            return Err(AppError::cancelled());
+        }
+        match result {
             Ok(status)
                 if status
                     .identity

@@ -181,26 +181,7 @@ fn ranked_response_checks_all_dates_and_order_before_rating_filter() {
 #[tokio::test]
 async fn ranked_api_failure_never_falls_back_and_offline_never_fakes_ranking() {
     let spec = spec(CalendarPeriod::Day);
-    let error = route_list(
-        &spec,
-        ConnectionPreference::Auto,
-        || async { Err(AppError::network()) },
-        || async { panic!("不能回退未验的网页日期契约") },
-    )
-    .await
-    .err()
-    .unwrap();
-    assert_eq!(error.code, "network");
-    let error = route_list(
-        &spec,
-        ConnectionPreference::Webpage,
-        || async { Err(AppError::network()) },
-        || async { panic!("不能请求未验网页") },
-    )
-    .await
-    .err()
-    .unwrap();
-    assert_eq!(error.code, "network");
+    assert!(crate::sites::api_only(&spec));
     let error = parse_body(
         serde_json::to_vec(&body()).unwrap(),
         spec,

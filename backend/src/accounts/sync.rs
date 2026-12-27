@@ -7,7 +7,7 @@ use crate::{
     core::{AppError, Site},
     storage::{
         mirror::MirrorSession,
-        sync_queue::{SyncDecision, SyncHistoryReview, SyncOperation, SyncPage, SyncProbe},
+        sync_queue::{SyncDecision, SyncOperation, SyncPage, SyncProbe},
     },
 };
 use std::{
@@ -156,29 +156,6 @@ impl AccountCollections {
         } else {
             self.storage.sync_operations(session, after, limit).await
         }
-    }
-    pub async fn review_sync_history(
-        &self,
-        site: Site,
-        after: Option<i64>,
-        limit: u32,
-    ) -> Result<SyncHistoryReview, AppError> {
-        let mut active = self.sync_active.lock().await;
-        self.recover_sync_locked(&mut active[index(site)]).await?;
-        let sessions = self.sessions.lock().await;
-        self.storage
-            .review_confirmed_sync_history(Self::mirror_session(&sessions, site)?, after, limit)
-            .await
-    }
-    /// 本地明确清理，无网络副作用；存活同步先退出，丢弃调用先恢复。
-    pub async fn clear_sync_history(&self, review: SyncHistoryReview) -> Result<u32, AppError> {
-        let site = review.site();
-        let mut active = self.sync_active.lock().await;
-        self.recover_sync_locked(&mut active[index(site)]).await?;
-        let sessions = self.sessions.lock().await;
-        // 存储令牌再检查会话代次；这里同时要求本协调器具有当前认证。
-        Self::mirror_session(&sessions, site)?;
-        self.storage.clear_confirmed_sync_history(review).await
     }
     pub async fn cancel_sync(&self, cancel: &SyncCancellation) -> Result<(), AppError> {
         if !Arc::ptr_eq(&self.owner, &cancel.owner) {
@@ -824,100 +801,6 @@ mod tests {
         let intent = pending.await.unwrap();
         assert!(intent.expires < released + INTENT_LIFETIME);
         assert!(intent.issued_wall <= released_wall);
-    }
-
-    #[tokio::test]
-    async fn history_cleanup_waits_for_sync_exit_recovers_abandonment_and_rejects_old_session() {
-        let dir = Directory::new();
-        let manager = dir.manager();
-        login(&manager, Site::Yandere, 101).await;
-        let rules = rules(Site::Yandere);
-        let confirmed = manager
-            .queue_sync_vote(Site::Yandere, 41, 3, 0, &rules)
-            .await
-            .unwrap();
-        manager
-            .run_sync(
-                confirmed,
-                &rules,
-                |request| std::future::ready(Ok(evidence(request, Some(3)))),
-                |_| async { panic!("已达目标不发送") },
-            )
-            .await
-            .unwrap();
-        let review = manager
-            .review_sync_history(Site::Yandere, None, 48)
-            .await
-            .unwrap();
-        assert_eq!(review.page().items.len(), 1);
-        let pending = manager
-            .queue_sync_vote(Site::Yandere, 42, 3, 0, &rules)
-            .await
-            .unwrap();
-        let (tx, rx) = oneshot::channel();
-        let tx = std::sync::Mutex::new(Some(tx));
-        let mut run = Box::pin(manager.run_sync(
-            pending,
-            &rules,
-            |_| async {
-                tx.lock().unwrap().take().unwrap().send(()).unwrap();
-                std::future::pending().await
-            },
-            |_| async { panic!("未决前置不发送") },
-        ));
-        started(run.as_mut(), rx).await;
-        assert_eq!(
-            manager.clear_sync_history(review).await.unwrap_err().code,
-            "sync_busy"
-        );
-        assert_eq!(
-            manager
-                .review_sync_history(Site::Yandere, None, 48)
-                .await
-                .unwrap_err()
-                .code,
-            "sync_busy"
-        );
-        drop(run);
-        let review = manager
-            .review_sync_history(Site::Yandere, None, 48)
-            .await
-            .unwrap();
-        assert_eq!(manager.clear_sync_history(review).await.unwrap(), 1);
-        assert_eq!(state(&manager, Site::Yandere).await, SyncState::Paused);
-        let confirmed = manager
-            .queue_sync_vote(Site::Yandere, 43, 3, 0, &rules)
-            .await
-            .unwrap();
-        manager
-            .run_sync(
-                confirmed,
-                &rules,
-                |request| std::future::ready(Ok(evidence(request, Some(3)))),
-                |_| async { panic!("已达目标不发送") },
-            )
-            .await
-            .unwrap();
-        let old = manager
-            .review_sync_history(Site::Yandere, None, 48)
-            .await
-            .unwrap();
-        login(&manager, Site::Yandere, 202).await;
-        assert_eq!(
-            manager.clear_sync_history(old).await.unwrap_err().code,
-            "cancelled"
-        );
-        login(&manager, Site::Yandere, 101).await;
-        assert_eq!(
-            manager
-                .review_sync_history(Site::Yandere, None, 48)
-                .await
-                .unwrap()
-                .page()
-                .items
-                .len(),
-            1
-        );
     }
 
     #[tokio::test]

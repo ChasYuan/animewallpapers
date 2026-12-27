@@ -9,9 +9,6 @@ use serde::{
 use std::{collections::BTreeMap, fmt, future::Future};
 use zeroize::Zeroizing;
 pub(super) mod vote;
-// 写入部署及授权尚未验收；候选适配器只参与离线契约／协调器测试。
-#[cfg(test)]
-mod vote_candidate;
 
 const MAX_BODY: usize = 256 * 1024;
 

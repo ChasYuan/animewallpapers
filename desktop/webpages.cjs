@@ -158,6 +158,7 @@ class WebpageRoles {
                 || ([403, 503].includes(details.statusCode) && contentType !== 'application/json');
               if (challenged) {
                 role.verification = { document: role.document, remaining: 4, busy: false };
+                this.api.paused.set(role.site, 'challenge');
                 if (win && !win.isDestroyed()) { win.show(); win.focus(); }
                 this.finishWarmup(role, { kind: 'challenge' });
               } else if ([421, 429].includes(details.statusCode)) {
@@ -248,6 +249,7 @@ class WebpageRoles {
         return;
       }
       role.verification = { document: role.document, remaining: 4, busy: false };
+      this.api.paused.set(role.site, 'challenge');
       if (!win.isDestroyed()) { win.show(); win.focus(); }
       this.finishWarmup(role, { kind: 'challenge' });
       return;
@@ -255,21 +257,27 @@ class WebpageRoles {
     void this.verificationFinished(role, win);
   }
   browser(role, { verified = false } = {}) {
-    // 已有窗口同样复核目录和Session，不能只在首次创建时核验。
-    if (!verified) this.profiles?.get(role.site);
-    if (role.window) return role.window;
+    // 已有窗口同样复核目录和Session；若安全门控重试后从内存升级到持久Session，先销毁旧窗再重建避免 session 错配。
+    const expectedSession = !verified ? this.profiles?.get(role.site) : this.profiles?.current?.(role.site);
+    if (role.window) {
+      if (expectedSession && !role.window.isDestroyed() && role.window.webContents.session !== expectedSession) {
+        this.destroy(role, { preserveLogin: true });
+      } else {
+        return role.window;
+      }
+    }
     const mode = this.profiles?.mode(role.site);
     const win = createBrowser({ BrowserWindow: this.BrowserWindow, session: this.session, site: role.site,
       sessionForSite: this.profiles ? site => this.profiles.get(site) : undefined,
       partition: memoryPartition(role.site), paused: () => role.paused || this.profiles?.mode(role.site) !== mode,
       apiAuthorization: (this.apiAuthorization || this.isolatedApi) && role.site === 'konachan',
       onNavigation: event => { if (event.isMainFrame && !event.isSameDocument) {
-        role.document++; if (this.isolatedApi) this.api.cancelSite(role.site, { keepWarming: !!role.warmup });
+        role.document++; if (this.isolatedApi) this.api.cancelSite(role.site, { keepWarming: !!role.warmup, preserveLogin: true });
       } },
-      onGone: () => { this.destroy(role); },
+      onGone: () => { this.destroy(role, { preserveLogin: true }); },
       onClosed: () => {
         if (role.window === win) { role.window = null; role.verification = null; this.finishWarmup(role, { kind: 'cancelled' }); }
-        this.api.cancelSite(role.site);
+        this.api.cancelSite(role.site, { preserveLogin: true });
       } });
     role.window = win;
     this.hookHeaders(role, win.webContents.session);
@@ -310,11 +318,11 @@ class WebpageRoles {
       if (role.verification === check && role.document !== document) void this.verificationFinished(role, win);
     }
   }
-  destroy(role) {
+  destroy(role, { preserveLogin = false } = {}) {
     role.verification = null;
     this.finishWarmup(role, { kind: 'cancelled' });
     clearTimeout(role.authorizationTimer);role.authorizationTimer=null;
-    this.api.cancelSite(role.site);
+    this.api.cancelSite(role.site, { preserveLogin });
     const win = role.window;
     role.window = null; role.paused = true; role.lastMainResponse = null;
     if (win && !win.isDestroyed()) {
@@ -391,7 +399,7 @@ class WebpageRoles {
     }
     this.finishWarmup(role, { kind: 'cancelled' });
     role.verification = { document: -1, remaining: 4, busy: false };
-    this.api.cancelSite(args.site);
+    this.api.cancelSite(args.site, { preserveLogin: true });
     // 仅需建立访问环境或API已返回挑战时自动进入；页面加载前即显示以供人工验证。
     win.show();win.focus();
     // 显式打开也刷新已显示的固定API，不能拿过期JSON页面冒充本次验证。
@@ -406,10 +414,9 @@ class WebpageRoles {
     const role = this.roles.get(args.site);
     if (!role) return null;
     if (role.clearing || role.blocked) throw { code: 'busy', message: '本站登录状态仍在清理，请完成后重试' };
-    // 只中止本站队列并回收窗口；关闭窗口与退出账号分开，不清隔离分区。
+    // 只中止本站队列并回收窗口；关闭窗口与退出账号分开，不清隔离分区，也不把会话重置误报为凭据拒绝。
     for (const active of this.requests.values()) if (active.site === role.site) active.controller.abort('cancelled');
-    this.api.cancelSite(role.site);
-    this.destroy(role);
+    this.destroy(role, { preserveLogin: true });
     return null;
   }
   close() {

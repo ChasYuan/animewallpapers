@@ -12,7 +12,7 @@ function queryCases() {
     ['random',{sort:'random'}],
   ];
 }
-async function probe(worker,{uploaderApi=false,tagApi=false,queries=false}={}) {
+async function probe(worker,{uploaderApi=false,queries=false}={}) {
   const report={passed:false,steps:[],identityVerified:false};
   const spec={site:'konachan',rating:'safe',page:1,limit:2};
   const check=value=>{if(!value)throw {code:'contract'};};
@@ -46,13 +46,8 @@ async function probe(worker,{uploaderApi=false,tagApi=false,queries=false}={}) {
     reopened=await step('detail_by_id','reopen_saved_post',{key:{site:'konachan',postId:first.posts[0].postId},mode:'live',connection:'api',generation:1},value=>{
       check(value?.connection==='api'&&value.fallbackReason===null&&value.post?.site==='konachan'&&value.post.postId===first.posts[0].postId);
     });
-    if(tagApi)await step('exact_tag','probe_session_tag',{site:'konachan',name:suggestions.items[0].name},value=>{
-      check(value?.site==='konachan'&&value.matched===true&&value.identityVerified===false
-        && Number.isInteger(value.tagType)&&value.tagType>=0&&value.tagType<=0xffffffff
-        && value.tagType===suggestions.items[0].tagType);
-    });
-    if(uploaderApi)await step('public_uploader','probe_session_uploader',{site:'konachan',name:first.posts[0].uploader},value=>{
-      check(value?.site==='konachan'&&value.matched===true&&value.identityVerified===false);
+    if(uploaderApi)await step('public_uploader','get_uploader_profile',{site:'konachan',name:first.posts[0].uploader},value=>{
+      check(typeof value?.name==='string'&&value.name.toLowerCase()===first.posts[0].uploader.toLowerCase()&&Number.isSafeInteger(value.id)&&value.id>0);
     });
     if(queries) {
       report.queryCoverage={completed:0,empty:[]};

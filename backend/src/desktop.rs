@@ -94,25 +94,6 @@ struct Request {
     deny_unknown_fields
 )]
 enum Command {
-    #[serde(rename = "probe_session_account_identity")]
-    ProbeSessionAccountIdentity { site: Site, name: String },
-    #[serde(rename = "probe_session_account_negative")]
-    ProbeSessionAccountNegative { site: Site },
-    // 仅宿主诊断，不在主界面IPC白名单中；公开读取不能授予账号许可。
-    #[serde(rename = "probe_session_api")]
-    ProbeSessionApi {
-        site: Site,
-        #[serde(default)]
-        typed: bool,
-    },
-    #[serde(rename = "probe_session_uploader")]
-    ProbeSessionUploader { site: Site, name: String },
-    #[serde(rename = "probe_session_tag")]
-    ProbeSessionTag { site: Site, name: String },
-    #[serde(rename = "probe_jpeg_source")]
-    ProbeJpegSource { token: String },
-    #[serde(rename = "probe_session_jpeg")]
-    ProbeSessionJpeg { token: String },
     #[serde(rename = "review_account_vote")]
     ReviewAccountVote {
         query: crate::providers::account_read::VoteReviewQuery,
@@ -442,7 +423,7 @@ enum Command {
     Close { stream: u64 },
 }
 struct Stream {
-    body: Vec<u8>,
+    body: Arc<[u8]>,
     offset: usize,
     resource: String,
 }
@@ -553,6 +534,16 @@ impl Worker {
         .await
         .map_err(|_| AppError::contract())?
     }
+    fn release_preview_sync(&self, resource: &str) -> Reply {
+        token(resource)?;
+        self.resources.release_preview(resource);
+        self.streams
+            .lock()
+            .map_err(|_| AppError::contract())?
+            .entries
+            .retain(|_, entry| entry.as_ref().is_none_or(|s| s.resource != resource));
+        Ok((Value::Null, Vec::new()))
+    }
     fn require_download_directory(&self, value: &str) -> Result<(), AppError> {
         token(value)?;
         // 主进程完成原生选择后仍复核许可，不能绕过首次目录确认直接保存。
@@ -639,78 +630,6 @@ impl Worker {
         let profiles = self.bootstrap.join("recovery-profiles");
         let app = APP_IDENTIFIER.to_owned();
         let result = match command {
-            Command::ProbeSessionAccountIdentity { site, name } => {
-                self.webpages.probe_account_identity(site, &name).await?;
-                json!({"site":site,"identityVerified":true,"applicationLogin":false})
-            }
-            Command::ProbeSessionAccountNegative { site } => {
-                self.webpages.probe_account_negative(site).await?;
-                json!({"site":site,"credentialsRejected":true,"identityVerified":false,"applicationLogin":false})
-            }
-            Command::ProbeSessionApi { site, typed: true } => {
-                let (count, tags, classified) = self
-                    .webpages
-                    .probe_typed_api(site, self.resources.parsers.clone())
-                    .await?;
-                json!({"site":site,"count":count,"tagCount":tags,"classifiedTags":classified,"identityVerified":false})
-            }
-            Command::ProbeSessionApi { site, typed: false } => json!({
-                "site": site,
-                "count": self.webpages.probe_api(site).await?,
-                "identityVerified": false,
-            }),
-            Command::ProbeSessionTag { site, name } => {
-                let tag = self
-                    .webpages
-                    .probe_tag_api(site, &name, self.resources.parsers.clone())
-                    .await?;
-                json!({"site":site,"matched":true,"tagType":tag.tag_type,"identityVerified":false})
-            }
-            Command::ProbeJpegSource { token } => {
-                let post = self.resources.trusted_live_post(&token)?;
-                if post.site != Site::Konachan
-                    || post.content_rating != crate::core::ContentRating::Safe
-                {
-                    return Err(AppError::new(
-                        "invalid_input",
-                        "仅核验当前Safe图片的JPEG响应头",
-                    ));
-                }
-                let image = self.resources.trusted_jpeg(&token)?;
-                json!({"site":image.site,"postId":image.post_id,"url":image.request_key(),"bytes":image.bytes})
-            }
-            Command::ProbeSessionJpeg { token } => {
-                let post = self.resources.trusted_live_post(&token)?;
-                if !self.webpages.api_reads
-                    || post.site != Site::Konachan
-                    || post.content_rating != crate::core::ContentRating::Safe
-                {
-                    return Err(AppError::new(
-                        "invalid_input",
-                        "仅核验当前Safe JPEG会话正文",
-                    ));
-                }
-                let image = self.resources.trusted_jpeg(&token)?;
-                let body = self.resources.read_sample(&image).await?;
-                self.resources.trusted_live_post(&token)?;
-                let permit = self
-                    .resources
-                    .parsers
-                    .clone()
-                    .try_acquire_owned()
-                    .map_err(|_| AppError::new("busy", "JPEG验证繁忙"))?;
-                crate::runtime::spawn_blocking(move||{
-                    let _permit=permit;
-                    crate::downloads::validate_image_bytes(&body,crate::downloads::FileFormat::Jpeg,(image.width,image.height))?;
-                    Ok(json!({"bytes":body.len(),"width":image.width,"height":image.height,"jpegDecoded":true,"identityVerified":false}))
-                }).await.map_err(|_|AppError::contract())??
-            }
-            Command::ProbeSessionUploader { site, name } => {
-                self.webpages
-                    .probe_uploader_api(site, &name, self.resources.parsers.clone())
-                    .await?;
-                json!({"site":site,"matched":true,"identityVerified":false})
-            }
             Command::OpenPostLink { token, target } => {
                 self.resources
                     .open_post_link(&token, target, self.storage.settings().await?.rating)
@@ -862,7 +781,9 @@ impl Worker {
                 }
                 dto(self.accounts.status(site).await?)?
             }
-            Command::HasSavedLogin { site } => json!(self.persistence.remembered(site)),
+            Command::HasSavedLogin { site } => {
+                json!(self.persistence.remembered_user_async(site).await.is_some())
+            }
             Command::RestoreApiLogin {
                 site: Site::Yandere,
                 generation,
@@ -1533,16 +1454,7 @@ impl Worker {
                     None => self.resources.acquire_viewer_image(&value, variant)?,
                 })?
             }
-            Command::Release { resource } => {
-                token(&resource)?;
-                self.resources.release_preview(&resource);
-                self.streams
-                    .lock()
-                    .map_err(|_| AppError::contract())?
-                    .entries
-                    .retain(|_, entry| entry.as_ref().is_none_or(|s| s.resource != resource));
-                Value::Null
-            }
+            Command::Release { resource } => return self.release_preview_sync(&resource),
             Command::Failure { resource } => {
                 token(&resource)?;
                 json!(self.resources.preview_failure(&resource)?)
@@ -1580,7 +1492,7 @@ impl Worker {
                     id,
                     active: true,
                 };
-                let read = self.resources.read(&resource).await;
+                let read = self.resources.read_shared(&resource).await;
                 let mut streams = self.streams.lock().map_err(|_| AppError::contract())?;
                 // 释放或清理缓存可能发生在读取结束和登记流之间；槽位已移除时不得超上限插回。
                 if !self.resources.lease_active(&resource) || !streams.entries.contains_key(&id) {
@@ -2130,13 +2042,9 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             let command: Command = serde_json::from_value(operation)?;
             (request.id, timeout, command)
         };
-        // 释放只更新内存中的租约与流，业务槽位用满也必须执行；通过异步出站队列写出，避免阻塞 stdin 读循环。
-        if matches!(command, Command::Release { .. }) {
-            outbound.send_reply_sync(
-                request_id,
-                crate::runtime::block_on(worker.dispatch(command)),
-                false,
-            )?;
+        // 释放只更新内存中的租约与流，业务槽位用满也必须执行；直接同步执行避免 block_on 调度开销。
+        if let Command::Release { resource } = command {
+            outbound.send_reply_sync(request_id, worker.release_preview_sync(&resource), false)?;
             continue;
         }
         // 取消、关闭与优先级调整使用独立控制槽，防止慢业务占满 16 槽后出现“无法取消”的优先级反转。
@@ -2213,6 +2121,8 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let _ = writer_handle.join();
     let storage_handle = worker.storage.take_worker_handle();
     let cache_handle = worker.resources.take_disk_cache_handle();
+    worker.storage.shutdown();
+    worker.resources.shutdown_disk_cache();
     drop(worker);
     if let Some(handle) = storage_handle {
         let _ = handle.join();

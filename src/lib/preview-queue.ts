@@ -50,7 +50,24 @@ export class PreviewQueue {
   }
 
   enqueue(priority: PreviewPriority, run: Task['run'], publish: Task['publish'], failed: Task['failed'], urgent = false): PreviewJob {
-    if (this.tasks.size >= 256) throw new Error('预览任务队列已满');
+    if (this.tasks.size >= 512) {
+      if (urgent) {
+        let victimIndex = -1;
+        for (let i = this.waiting.length - 1; i >= 0; i--) {
+          if (this.waiting[i].priority === 'prefetch' && !this.waiting[i].urgent) {
+            victimIndex = i;
+            break;
+          }
+        }
+        if (victimIndex >= 0) {
+          const [victim] = this.waiting.splice(victimIndex, 1);
+          this.tasks.delete(victim);
+          victim.controller.abort();
+          victim.failed({ code: 'busy' });
+        }
+      }
+      if (this.tasks.size >= 512) throw new Error('预览任务队列已满');
+    }
     const task: Task = { priority, urgent, run, publish, failed, controller: new AbortController() };
     this.tasks.add(task);
     this.waiting.push(task);

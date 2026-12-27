@@ -16,9 +16,6 @@ use std::{
 use tokio::sync::{Semaphore, mpsc, oneshot};
 pub(crate) mod directory;
 pub mod manager;
-// 隔离恢复协议原型只供Linux离线测试／独立探针；生产下载入口不链接。
-#[cfg(all(target_os = "linux", any(test, feature = "resume-probe")))]
-pub mod resume;
 
 // 原型传输预算，不能当作已测得的内存／下载竞争预算。
 pub const MAX_FILE_BYTES: u64 = 256 * 1024 * 1024;
@@ -636,6 +633,7 @@ fn stage(
     let mut tail = Vec::with_capacity(12);
     let mut staged_checksum: Option<String> = None;
     let mut staged_dimensions: Option<(u32, u32)> = None;
+    let mut staged_validated = false;
     while let Some(message) = receiver.blocking_recv() {
         if cancelled.load(Ordering::Acquire) {
             return Err(AppError::cancelled());
@@ -740,10 +738,15 @@ fn stage(
                         .try_clone()
                         .map_err(file_io_error)?;
                     cloned.seek(SeekFrom::Start(0)).map_err(|_| io_error())?;
-                    let reader = image::ImageReader::with_format(
+                    let mut reader = image::ImageReader::with_format(
                         std::io::BufReader::new(cloned),
                         spec.format.decoder_format(),
                     );
+                    let mut limits = image::Limits::default();
+                    limits.max_image_width = Some(max_dimension);
+                    limits.max_image_height = Some(max_dimension);
+                    limits.max_alloc = Some(256 * 1024 * 1024);
+                    reader.limits(limits);
                     let (w, h) = reader
                         .into_dimensions()
                         .map_err(|_| AppError::new("download_integrity", "图片正文尺寸无法识别"))?;
@@ -764,8 +767,27 @@ fn stage(
                             "实际预览尺寸与源站声明不符",
                         ));
                     }
+                    // 在 prepare_download 写入 needs_verification=1 之前完成全图解码校验与刷盘，
+                    // 避免损坏图片或磁盘空间不足在尚未发布目标文件前污染下载任务状态。
+                    validate_image(
+                        partial
+                            .file
+                            .as_ref()
+                            .ok_or_else(io_error)?
+                            .try_clone()
+                            .map_err(file_io_error)?,
+                        spec.format,
+                        (w, h),
+                    )?;
+                    partial
+                        .file
+                        .as_mut()
+                        .ok_or_else(io_error)?
+                        .sync_all()
+                        .map_err(file_io_error)?;
                     staged_checksum = Some(checksum.clone());
                     staged_dimensions = Some((w, h));
+                    staged_validated = true;
                     Ok(StagedFile {
                         bytes,
                         sha256: checksum,
@@ -811,24 +833,26 @@ fn stage(
                     }
                     (checksum, spec.expected_dimensions)
                 };
-                if let Some(dimensions) = dimensions {
-                    validate_image(
-                        partial
-                            .file
-                            .as_ref()
-                            .ok_or_else(io_error)?
-                            .try_clone()
-                            .map_err(file_io_error)?,
-                        spec.format,
-                        dimensions,
-                    )?;
+                if !staged_validated {
+                    if let Some(dimensions) = dimensions {
+                        validate_image(
+                            partial
+                                .file
+                                .as_ref()
+                                .ok_or_else(io_error)?
+                                .try_clone()
+                                .map_err(file_io_error)?,
+                            spec.format,
+                            dimensions,
+                        )?;
+                    }
+                    partial
+                        .file
+                        .as_mut()
+                        .ok_or_else(io_error)?
+                        .sync_all()
+                        .map_err(file_io_error)?;
                 }
-                partial
-                    .file
-                    .as_mut()
-                    .ok_or_else(io_error)?
-                    .sync_all()
-                    .map_err(file_io_error)?;
                 if cancelled.load(Ordering::Acquire) {
                     return Err(AppError::cancelled());
                 }

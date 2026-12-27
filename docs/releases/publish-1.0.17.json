@@ -1,0 +1,9 @@
+{
+  "version": "1.0.17",
+  "tag": "v1.0.17",
+  "publish": true,
+  "visibility": "existing-private-repository",
+  "previous_version": "1.0.13",
+  "previous_sha256": "acfefd09abbc80072cef24eb2419421a0ac8f286d5a1f38f6f4fb687fec5ac0e",
+  "authorization": "2026-12-27 user explicitly authorized committing, merging to main, packaging 1.0.17 AppImage, and pushing to trigger GitHub Actions release."
+}

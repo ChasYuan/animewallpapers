@@ -159,7 +159,10 @@ impl Database {
         if json.len() > 131072 {
             return Err(AppError::new("invalid_input", "查看历史快照超出上限"));
         }
-        let tx = self.connection.transaction().map_err(storage_error)?;
+        let tx = self
+            .connection
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(storage_error)?;
         read(&tx)?;
         tx.execute(
             "DELETE FROM view_history WHERE site=?1 AND post_id=?2",
@@ -235,7 +238,10 @@ impl Database {
         Ok(ViewPage { items, next_before })
     }
     pub fn clear_view_history(&mut self) -> Result<(), AppError> {
-        let tx = self.connection.transaction().map_err(storage_error)?;
+        let tx = self
+            .connection
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(storage_error)?;
         read(&tx)?;
         tx.execute("DELETE FROM view_history", [])
             .map_err(storage_error)?;

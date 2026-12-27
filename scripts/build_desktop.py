@@ -23,9 +23,9 @@ def inputs(root):
     for folder, pattern in [('src', '*'), ('desktop', '*'), ('backend/src', '*'),
                             ('backend/fixtures', '*'), ('backend/migrations', '*')]:
         files.extend(p for p in (root / folder).rglob(pattern) if p.is_file())
-    files.extend(root / p for p in ['package.json', 'package-lock.json', 'vite.config.ts',
-        'svelte.config.js', 'tsconfig.json', 'backend/Cargo.toml', 'backend/Cargo.lock',
-        'desktop/app.json', 'scripts/build_desktop.py',
+    files.extend(root / p for p in ['index.html', 'package.json', 'package-lock.json', 'vite.config.ts',
+        'svelte.config.js', 'tsconfig.json', 'rust-toolchain.toml', 'backend/Cargo.toml', 'backend/Cargo.lock',
+        'desktop/app.json', 'scripts/build_desktop.py', 'scripts/release-info.mjs',
         'scripts/verify-desktop-worker.cjs'])
     return {str(p.relative_to(root)): digest(p) for p in sorted(set(files))}
 
