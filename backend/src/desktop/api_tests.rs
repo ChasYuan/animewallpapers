@@ -120,7 +120,7 @@ async fn konachan_prepared_api_votes_reuse_queue_readback_and_unknown_recovery_w
         "未知回执只读恢复不得重发"
     );
     drop(worker);
-    std::fs::remove_dir_all(root).unwrap();
+    crate::platform::files::remove_test_dir(&root);
 }
 
 #[tokio::test]
@@ -196,7 +196,7 @@ async fn konachan_wallet_dispatch_restores_only_through_session_api_and_rechecks
     }
     assert!(!worker.persistence.remembered(Site::Konachan));
     assert!(incoming.try_recv().is_err());
-    std::fs::remove_dir_all(root).unwrap();
+    crate::platform::files::remove_test_dir(&root);
 }
 
 fn fixture() -> Vec<u8> {
@@ -428,5 +428,5 @@ async fn yandere_http_failures_never_start_dom_requests_or_grant_account_permiss
             .is_none()
     );
     drop(worker);
-    std::fs::remove_dir_all(root).unwrap();
+    crate::platform::files::remove_test_dir(&root);
 }

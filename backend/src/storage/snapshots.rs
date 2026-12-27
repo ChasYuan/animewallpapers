@@ -838,7 +838,12 @@ mod tests {
                 database
                     .save_download_directory_permission(Some(
                         super::super::download_directory::DirectoryIdentity {
-                            path: "/never/access/directory".into(),
+                            path: if cfg!(windows) {
+                                r"C:\never\access\directory"
+                            } else {
+                                "/never/access/directory"
+                            }
+                            .into(),
                             device: 1,
                             inode: 2,
                         },

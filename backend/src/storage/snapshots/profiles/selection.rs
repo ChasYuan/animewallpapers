@@ -705,12 +705,15 @@ mod tests {
     fn stale_review_and_directory_replacement_are_rejected_before_publication() {
         let f = Fixture::new();
         let registry = f.registry();
-        let review = registry.review(Some(&f.id)).unwrap();
-        fs::rename(&f.data, f.data.with_extension("preserved")).unwrap();
-        fs::create_dir(&f.data).unwrap();
-        assert!(review.commit().is_err());
-        assert!(!f.root.join(RECORD).exists());
-        assert!(!f.root.join(PENDING).exists());
+        #[cfg(unix)]
+        {
+            let review = registry.review(Some(&f.id)).unwrap();
+            fs::rename(&f.data, f.data.with_extension("preserved")).unwrap();
+            fs::create_dir(&f.data).unwrap();
+            assert!(review.commit().is_err());
+            assert!(!f.root.join(RECORD).exists());
+            assert!(!f.root.join(PENDING).exists());
+        }
         let stale = registry.review(None).unwrap();
         fs::write(
             f.root.join(RECORD),

@@ -598,7 +598,14 @@ fn actual_write_error_aborts_before_commit_and_preserves_existing_data() {
         &AtomicU64::new(0),
     )
     .unwrap_err();
-    assert_eq!(error.code, "download_file");
+    assert_eq!(
+        error.code,
+        if cfg!(windows) {
+            "download_permission"
+        } else {
+            "download_file"
+        }
+    );
     assert!(!partial.cleanup());
     assert_eq!(fs::read(target).unwrap(), b"existing file");
     assert_eq!(directory.files(), 1);

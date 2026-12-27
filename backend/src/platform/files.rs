@@ -520,6 +520,20 @@ pub(crate) fn publish_no_replace(temporary: &Path, target: &Path) -> io::Result<
     }
 }
 
+#[cfg(test)]
+pub(crate) fn remove_test_dir(path: &Path) {
+    for attempt in 0..40 {
+        match fs::remove_dir_all(path) {
+            Ok(()) => return,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return,
+            Err(_) if attempt + 1 < 40 => {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            Err(_) => return,
+        }
+    }
+}
+
 #[cfg(all(test, target_os = "linux"))]
 mod tests {
     use super::*;

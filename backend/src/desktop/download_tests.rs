@@ -85,6 +85,7 @@ fn serve(body: Vec<u8>) -> (reqwest::Url, std::thread::JoinHandle<()>) {
                 Err(error) => panic!("{error}"),
             }
         };
+        stream.set_nonblocking(false).unwrap();
         stream
             .set_read_timeout(Some(Duration::from_secs(3)))
             .unwrap();
@@ -290,7 +291,7 @@ async fn both_site_download_media_requires_matching_site_and_post_identity() {
     if let Some(handle) = storage_handle {
         let _ = handle.join();
     }
-    fs::remove_dir_all(root).unwrap();
+    crate::platform::files::remove_test_dir(&root);
 }
 
 #[tokio::test]
@@ -353,7 +354,7 @@ async fn concurrent_same_id_downloads_keep_two_site_scopes_in_shared_slots() {
     if let Some(handle) = storage_handle {
         let _ = handle.join();
     }
-    fs::remove_dir_all(root).unwrap();
+    crate::platform::files::remove_test_dir(&root);
 }
 
 #[tokio::test]
@@ -439,7 +440,7 @@ async fn cached_previews_reuse_download_commands_without_overwrite_and_reject_af
     if let Some(handle) = storage_handle {
         let _ = handle.join();
     }
-    fs::remove_dir_all(root).unwrap();
+    crate::platform::files::remove_test_dir(&root);
 }
 
 #[tokio::test]
@@ -500,7 +501,7 @@ async fn open_commands_recheck_both_site_files_before_system_launch() {
     if let Some(handle) = storage_handle {
         let _ = handle.join();
     }
-    fs::remove_dir_all(root).unwrap();
+    crate::platform::files::remove_test_dir(&root);
 }
 
 #[tokio::test]
@@ -606,7 +607,7 @@ async fn both_site_loopback_download_commands_reuse_media_validation_submission_
     if let Some(handle) = storage_handle {
         let _ = handle.join();
     }
-    fs::remove_dir_all(root).unwrap();
+    crate::platform::files::remove_test_dir(&root);
 }
 
 #[tokio::test]
@@ -716,7 +717,7 @@ async fn both_site_cache_reopen_and_clear_use_original_resource_pipeline_without
     if let Some(handle) = storage_handle {
         let _ = handle.join();
     }
-    fs::remove_dir_all(root).unwrap();
+    crate::platform::files::remove_test_dir(&root);
 }
 
 #[tokio::test]
@@ -769,5 +770,5 @@ async fn failed_disk_cache_keeps_validated_memory_reads_and_foreign_file() {
     if let Some(handle) = storage_handle {
         let _ = handle.join();
     }
-    fs::remove_dir_all(root).unwrap();
+    crate::platform::files::remove_test_dir(&root);
 }

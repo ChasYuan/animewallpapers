@@ -2372,7 +2372,7 @@ mod tests {
             );
         }
         drop(worker);
-        std::fs::remove_dir_all(root).unwrap();
+        crate::platform::files::remove_test_dir(&root);
     }
     #[test]
     fn oversized_metadata_returns_bounded_error_instead_of_ending_the_process() {

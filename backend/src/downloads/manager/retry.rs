@@ -107,6 +107,7 @@ mod tests {
                     .as_nanos()
             ));
             fs::create_dir_all(&root).unwrap();
+            let root = crate::platform::files::canonical_path(&root).unwrap();
             let storage = Storage::start(root.join("data")).unwrap();
             let directory = root.join("saved-previews");
             fs::create_dir(&directory).unwrap();

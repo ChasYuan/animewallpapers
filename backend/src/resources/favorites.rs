@@ -347,7 +347,7 @@ mod tests {
     }
     impl Drop for TestDirectory {
         fn drop(&mut self) {
-            std::fs::remove_dir_all(&self.0).unwrap();
+            crate::platform::files::remove_test_dir(&self.0);
         }
     }
     fn key(id: i64) -> FavoriteKey {

@@ -1591,7 +1591,7 @@ mod tests {
         ));
         // 存储工作线程退出由sender释放驱动；临时目录只包含本测试创建的数据。
         drop(storage);
-        std::fs::remove_dir_all(directory).unwrap();
+        crate::platform::files::remove_test_dir(&directory);
     }
 
     #[test]

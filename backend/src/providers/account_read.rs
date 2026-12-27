@@ -703,7 +703,7 @@ mod tests {
         let reader = directory.reader();
         let checks = IdentityChecks::new().unwrap();
         reader.cancel(&checks, Site::Yandere, 1).await.unwrap();
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         reader.cancel(&checks, Site::Konachan, 2).await.unwrap();
         let polled = AtomicBool::new(false);
         for (site, generation) in [(Site::Yandere, 1), (Site::Konachan, 2)] {

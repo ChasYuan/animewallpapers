@@ -96,6 +96,8 @@ impl Drop for Api {
 }
 
 fn serve(mut stream: TcpStream, state: &Mutex<State>) {
+    // Windows Winsock2 下 accept 返回的套接字会继承监听套接字的非阻塞标志，须显式切回阻塞模式。
+    stream.set_nonblocking(false).unwrap();
     stream
         .set_read_timeout(Some(Duration::from_secs(3)))
         .unwrap();

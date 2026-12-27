@@ -504,9 +504,10 @@ impl LoginPersistence {
 
 fn disable_path(path: &std::path::Path) -> Result<(), AppError> {
     match std::fs::remove_file(path) {
-        Ok(()) => std::fs::File::open(path.parent().ok_or_else(AppError::contract)?)
-            .and_then(|directory| directory.sync_all())
-            .map_err(|_| AppError::new("storage", "无法持久关闭自动登录，请检查数据目录权限")),
+        Ok(()) => {
+            crate::platform::files::sync_directory(path.parent().ok_or_else(AppError::contract)?)
+                .map_err(|_| AppError::new("storage", "无法持久关闭自动登录，请检查数据目录权限"))
+        }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(_) => Err(AppError::new(
             "storage",
@@ -527,11 +528,11 @@ fn enable_path(path: &std::path::Path, user_id: u64) -> std::io::Result<()> {
     let mut file = options.open(path)?;
     file.write_all(user_id.to_string().as_bytes())?;
     file.sync_all()?;
-    std::fs::File::open(
+    drop(file);
+    crate::platform::files::sync_directory(
         path.parent()
             .ok_or_else(|| std::io::Error::other("missing_login_directory"))?,
-    )?
-    .sync_all()
+    )
 }
 
 fn remembered_user_path(path: &std::path::Path) -> Option<u64> {

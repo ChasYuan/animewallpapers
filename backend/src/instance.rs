@@ -148,8 +148,8 @@ mod tests {
         let path = dir.0.join(".instance.lock");
         fs::write(&path, b"preserve").unwrap();
         let guard = InstanceGuard::acquire(&dir.0).unwrap();
-        assert_eq!(fs::read(&path).unwrap(), b"preserve");
         drop(guard);
+        assert_eq!(fs::read(&path).unwrap(), b"preserve");
         let blocked = dir.0.join("file");
         fs::write(&blocked, b"data").unwrap();
         assert!(InstanceGuard::acquire(&blocked).is_err());

@@ -1116,7 +1116,12 @@ mod tests {
         database
             .save_download_directory_permission(Some(
                 crate::storage::download_directory::DirectoryIdentity {
-                    path: "/never/access/external".into(),
+                    path: if cfg!(windows) {
+                        r"C:\never\access\external"
+                    } else {
+                        "/never/access/external"
+                    }
+                    .into(),
                     device: 1,
                     inode: 2,
                 },

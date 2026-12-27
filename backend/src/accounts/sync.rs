@@ -609,7 +609,7 @@ mod tests {
     }
     impl Drop for Directory {
         fn drop(&mut self) {
-            std::fs::remove_dir_all(&self.0).unwrap();
+            crate::platform::files::remove_test_dir(&self.0);
         }
     }
     struct Dropped<'a>(&'a AtomicUsize);
@@ -660,11 +660,12 @@ mod tests {
         let start = Instant::now();
         let expires = start + INTENT_LIFETIME;
         assert!(fresh_at(issued, expires, start, issued));
+        // Windows SystemTime 精度为 100ns（FILETIME 刻度），1µs 在全平台均能精确区分未过期边界。
         assert!(fresh_at(
             issued,
             expires,
             start,
-            issued + INTENT_LIFETIME - Duration::from_nanos(1)
+            issued + INTENT_LIFETIME - Duration::from_micros(1)
         ));
         assert!(!fresh_at(issued, expires, expires, issued));
         assert!(!fresh_at(issued, expires, start, issued + INTENT_LIFETIME));
