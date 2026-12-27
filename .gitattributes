@@ -1,0 +1,6 @@
+# 保持项目源码、清单与锁文件统一使用 LF（禁止 Windows core.autocrlf 改写导致跨平台 SHA-256 漂移）。
+* text=auto eol=lf
+
+# 上游原始许可证原文及汇总文本按原字节保留，禁止任何换行转换。
+docs/THIRD_PARTY_LICENSE_TEXTS.txt -text
+docs/licenses/** -text

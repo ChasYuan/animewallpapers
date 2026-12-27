@@ -88,6 +88,8 @@ jobs:
       npm_config_cache: ${{ github.workspace }}\.tools\npm-cache
       PIP_CACHE_DIR: ${{ github.workspace }}\.tools\pip-cache
     steps:
+      - name: Preserve repository line endings on Windows checkout
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5，2026-10-10 核验
         with:
           persist-credentials: false
