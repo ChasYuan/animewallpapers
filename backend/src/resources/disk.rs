@@ -114,7 +114,7 @@ struct FileCache {
     max_bytes: usize,
     max_entries: usize,
     // SQLite连接与文件清理结束后才关闭目录FD。
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     grant: std::sync::Arc<crate::platform::files::DirectoryGrant>,
 }
 
@@ -124,13 +124,13 @@ fn private_regular(path: &Path) -> CacheResult<Option<fs::Metadata>> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(failure(error)),
     };
-    if !metadata.is_file() {
+    if !metadata.is_file() || crate::platform::files::is_symlink_or_reparse(&metadata) {
         return Err(failure(()));
     }
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     {
-        use std::os::unix::fs::MetadataExt;
-        if metadata.nlink() != 1 {
+        let id = crate::platform::files::path_identity(path).map_err(failure)?;
+        if id.links != 1 {
             return Err(failure(()));
         }
     }
@@ -155,9 +155,9 @@ impl FileCache {
         if !fs::symlink_metadata(&directory).map_err(failure)?.is_dir() {
             return Err(failure(()));
         }
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         let grant = crate::platform::files::DirectoryGrant::open(&directory).map_err(failure)?;
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         let directory = grant.access().map_err(failure)?;
         check_index_files(&directory)?;
         let journal = directory.join("index.sqlite3-journal");
@@ -255,7 +255,7 @@ impl FileCache {
             .map_err(failure)?;
         let mut cache = Self {
             directory,
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "windows"))]
             grant,
             index,
             connection,
@@ -269,11 +269,11 @@ impl FileCache {
     }
 
     fn check_paths(&self) -> CacheResult<()> {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         self.grant.access().map_err(failure)?;
         check_index_files(&self.directory)?;
-        let current =
-            private_regular(&self.directory.join("index.sqlite3"))?.ok_or_else(|| failure(()))?;
+        let index_path = self.directory.join("index.sqlite3");
+        let current = private_regular(&index_path)?.ok_or_else(|| failure(()))?;
         let opened = &self.index;
         #[cfg(unix)]
         {

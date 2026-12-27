@@ -87,13 +87,14 @@ fn regular(path: &Path) -> Result<fs::Metadata, AppError> {
             "storage_preflight"
         })
     })?;
-    if !metadata.file_type().is_file() {
+    if !metadata.file_type().is_file() || crate::platform::files::is_symlink_or_reparse(&metadata) {
         return Err(failure("storage_preflight"));
     }
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     {
-        use std::os::unix::fs::MetadataExt;
-        if metadata.nlink() != 1 {
+        let id = crate::platform::files::path_identity(path)
+            .map_err(|_| failure("storage_preflight"))?;
+        if id.links != 1 {
             return Err(failure("storage_preflight"));
         }
     }
@@ -339,17 +340,30 @@ fn validate_database<T>(
 
 fn immutable_readonly_uri(path: &Path) -> Option<String> {
     let raw = path.to_str()?;
-    if raw.starts_with("//") {
+    let normalized = raw.strip_prefix(r"\\?\").unwrap_or(raw);
+    if normalized.starts_with("//")
+        || normalized.starts_with(r"\\")
+        || normalized.starts_with("UNC\\")
+        || normalized.starts_with("unc\\")
+    {
         return None;
     }
-    let mut encoded = String::with_capacity(raw.len() + 24);
-    if raw.starts_with('/') {
+    let bytes = normalized.as_bytes();
+    let is_windows_drive = bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && matches!(bytes[2], b'\\' | b'/');
+    let mut encoded = String::with_capacity(normalized.len() + 24);
+    if is_windows_drive {
+        encoded.push_str("file:///");
+    } else if normalized.starts_with('/') {
         encoded.push_str("file://");
     } else {
         encoded.push_str("file:");
     }
-    for ch in raw.chars() {
+    for ch in normalized.chars() {
         match ch {
+            '\\' if is_windows_drive => encoded.push('/'),
             '%' => encoded.push_str("%25"),
             '?' => encoded.push_str("%3F"),
             '#' => encoded.push_str("%23"),
@@ -972,6 +986,26 @@ mod tests {
             regular(&f.0.join("oversize")).unwrap_err().code,
             "storage_preflight_limit"
         );
+    }
+    #[test]
+    fn immutable_readonly_uri_handles_posix_and_windows_drive_paths_while_rejecting_unc() {
+        assert_eq!(
+            immutable_readonly_uri(Path::new("/tmp/data#1/db?v=100%.sqlite3")).as_deref(),
+            Some("file:///tmp/data%231/db%3Fv=100%25.sqlite3?immutable=1")
+        );
+        assert_eq!(
+            immutable_readonly_uri(Path::new(r"C:\Users\me\data#1\wallpaper.sqlite3")).as_deref(),
+            Some("file:///C:/Users/me/data%231/wallpaper.sqlite3?immutable=1")
+        );
+        assert_eq!(
+            immutable_readonly_uri(Path::new(r"\\?\D:\anime\wallpaper.sqlite3")).as_deref(),
+            Some("file:///D:/anime/wallpaper.sqlite3?immutable=1")
+        );
+        assert!(immutable_readonly_uri(Path::new(r"\\server\share\wallpaper.sqlite3")).is_none());
+        assert!(
+            immutable_readonly_uri(Path::new(r"\\?\UNC\server\share\wallpaper.sqlite3")).is_none()
+        );
+        assert!(immutable_readonly_uri(Path::new("//server/share/wallpaper.sqlite3")).is_none());
     }
     #[cfg(unix)]
     #[test]

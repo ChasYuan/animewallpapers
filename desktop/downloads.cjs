@@ -1,4 +1,5 @@
 // 只有本地主窗口可发起选择；路径来自原生对话框，经私有管道交给Rust复核。
+const { isValidAbsolutePath } = require('./platform.cjs');
 const SAVES = new Set(['save_post_preview', 'save_post_sample', 'save_post_jpeg', 'save_post_original']);
 class DownloadActions {
   busy = false;
@@ -11,8 +12,7 @@ class DownloadActions {
     try {
       if (!this.current() || !current()) throw { code: 'cancelled', message: '下载窗口已关闭' };
       const { result: selection } = await this.worker.request('prepare_download_directory', { force });
-      if (!selection || typeof selection.path !== 'string' || !selection.path.startsWith('/')
-        || selection.path.includes('\0') || selection.path.length > 4096
+      if (!selection || !isValidAbsolutePath(selection.path)
         || selection.revision !== null && (!Number.isSafeInteger(selection.revision) || selection.revision < 1))
         throw { code: 'download_directory_failed', message: '下载目录状态无效' };
       if (!this.current() || !current()) throw { code: 'cancelled', message: '下载窗口已关闭' };
@@ -21,8 +21,7 @@ class DownloadActions {
       if (!this.current() || !current()) throw { code: 'cancelled', message: '下载窗口已关闭' };
       if (selected.canceled) return null;
       if (!Array.isArray(selected.filePaths) || selected.filePaths.length !== 1
-        || typeof selected.filePaths[0] !== 'string' || !selected.filePaths[0].startsWith('/')
-        || selected.filePaths[0].includes('\0') || selected.filePaths[0].length > 4096)
+        || !isValidAbsolutePath(selected.filePaths[0]))
         throw { code: 'download_directory_failed', message: '未取得有效下载目录' };
       return (await this.worker.request('complete_download_directory', { revision: selection.revision, path: selected.filePaths[0] })).result;
     } finally { this.busy = false; }

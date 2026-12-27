@@ -127,13 +127,109 @@ impl FileSpec {
     }
 }
 
+#[cfg(any(target_os = "windows", test))]
+fn is_windows_forbidden_char(c: char) -> bool {
+    matches!(c, '<' | '>' | ':' | '"' | '|' | '?' | '*')
+}
+
+#[cfg(any(target_os = "windows", test))]
+fn is_windows_reserved_stem(stem: &str) -> bool {
+    let first = stem.split('.').next().unwrap_or("").trim_end();
+    matches!(
+        first.to_ascii_uppercase().as_str(),
+        "CON"
+            | "PRN"
+            | "AUX"
+            | "NUL"
+            | "COM1"
+            | "COM2"
+            | "COM3"
+            | "COM4"
+            | "COM5"
+            | "COM6"
+            | "COM7"
+            | "COM8"
+            | "COM9"
+            | "LPT1"
+            | "LPT2"
+            | "LPT3"
+            | "LPT4"
+            | "LPT5"
+            | "LPT6"
+            | "LPT7"
+            | "LPT8"
+            | "LPT9"
+    )
+}
+
+/// Windows 源站文件名确定性安全清洗：替换 NTFS/exFAT 禁字符 `< > : " | ? *`、
+/// 规避设备保留名与尾随点/空格，保持扩展名与最大长度约束（不改变 Linux 行为）。
+#[cfg(any(target_os = "windows", test))]
+pub(crate) fn sanitize_windows_filename(
+    name: &str,
+    format: FileFormat,
+) -> Result<String, AppError> {
+    let suffix = format!(".{}", format.extension());
+    if name.is_empty()
+        || name
+            .chars()
+            .any(|c| c.is_control() || c == '/' || c == '\\')
+        || !name.ends_with(&suffix)
+    {
+        return Err(AppError::new(
+            "download_filename",
+            "源站文件名无法完整保存，请检查文件名或文件系统限制",
+        ));
+    }
+    let raw_stem = &name[..name.len() - suffix.len()];
+    let mut stem: String = raw_stem
+        .chars()
+        .map(|c| if is_windows_forbidden_char(c) { '_' } else { c })
+        .collect();
+    if is_windows_reserved_stem(&stem) {
+        stem.insert(0, '_');
+    }
+    if stem.is_empty() || stem.trim().is_empty() || stem.chars().all(|c| c == '.') {
+        return Err(AppError::new(
+            "download_filename",
+            "源站文件名无法完整保存，请检查文件名或文件系统限制",
+        ));
+    }
+    let cleaned = format!("{stem}{suffix}");
+    if cleaned.len() > 255 || cleaned.encode_utf16().count() > 255 {
+        return Err(AppError::new(
+            "download_filename",
+            "源站文件名无法完整保存，请检查文件名或文件系统限制",
+        ));
+    }
+    Ok(cleaned)
+}
+
 pub(crate) fn validate_filename(name: &str, format: FileFormat) -> Result<(), AppError> {
+    let suffix = format!(".{}", format.extension());
+    let invalid_platform = {
+        #[cfg(target_os = "windows")]
+        {
+            let stem = name.strip_suffix(&suffix).unwrap_or("");
+            name.chars().any(is_windows_forbidden_char)
+                || name.encode_utf16().count() > 255
+                || is_windows_reserved_stem(stem)
+                || stem.is_empty()
+                || stem.trim().is_empty()
+                || stem.chars().all(|c| c == '.')
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            false
+        }
+    };
     if name.is_empty()
         || name.len() > 255
         || name
             .chars()
             .any(|c| c.is_control() || c == '/' || c == '\\')
-        || !name.ends_with(&format!(".{}", format.extension()))
+        || !name.ends_with(&suffix)
+        || invalid_platform
     {
         return Err(AppError::new(
             "download_filename",
@@ -166,6 +262,8 @@ pub(crate) fn source_filename(url: &str, format: FileFormat) -> Result<String, A
     }
     let name = String::from_utf8(bytes)
         .map_err(|_| AppError::new("download_filename", "源站文件名编码无效"))?;
+    #[cfg(target_os = "windows")]
+    let name = sanitize_windows_filename(&name, format)?;
     validate_filename(&name, format)?;
     Ok(name)
 }
@@ -506,12 +604,12 @@ fn worker(
     let initialize = || -> Result<(Partial, PathBuf, File), AppError> {
         // 不接受符号链接目录，不创建任意父目录；后续目录选择由平台层授权。
         let metadata = fs::symlink_metadata(&directory).map_err(file_io_error)?;
-        if !metadata.is_dir() || metadata.file_type().is_symlink() {
+        if !metadata.is_dir() || directory::is_symlink_or_reparse(&metadata) {
             return Err(io_error());
         }
         let directory = match &grant {
             Some(grant) => grant.access()?,
-            None => fs::canonicalize(&directory).map_err(file_io_error)?,
+            None => directory::canonical_path(&directory).map_err(file_io_error)?,
         };
         let target = directory.join(filename);
         target.to_str().ok_or_else(io_error)?;
@@ -544,7 +642,7 @@ fn worker(
             use std::os::unix::fs::OpenOptionsExt;
             options.mode(0o600);
         }
-        let directory_file = File::open(directory).map_err(file_io_error)?;
+        let directory_file = directory::open_directory_handle(&directory).map_err(file_io_error)?;
         let file = options.open(&path).map_err(file_io_error)?;
         Ok((
             Partial {
@@ -602,7 +700,7 @@ fn finish(
         Ok(mut receipt) => {
             receipt.temporary_cleanup_failed = cleanup_failed;
             // 最终文件已提交；清理／目录同步失败不能误报为“未提交”。
-            if directory_file.sync_all().is_err() {
+            if directory::sync_directory_handle(directory_file).is_err() {
                 return Err(AppError::new(
                     "download_commit_unknown",
                     "完整文件已提交，但目录持久性未确认，请核验后再重试",
@@ -930,4 +1028,39 @@ fn validate_image_reader(
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod windows_filename_tests {
+    use super::*;
+
+    #[test]
+    fn windows_filename_sanitization_replaces_forbidden_chars_and_prefixes_reserved_names() {
+        assert_eq!(
+            sanitize_windows_filename(
+                "Konachan.com - 42 re:zero a?b*c|d\"e<f>g.jpg",
+                FileFormat::Jpeg
+            )
+            .unwrap(),
+            "Konachan.com - 42 re_zero a_b_c_d_e_f_g.jpg"
+        );
+        assert_eq!(
+            sanitize_windows_filename("CON.jpg", FileFormat::Jpeg).unwrap(),
+            "_CON.jpg"
+        );
+        assert_eq!(
+            sanitize_windows_filename("nul.extra.png", FileFormat::Png).unwrap(),
+            "_nul.extra.png"
+        );
+        assert_eq!(
+            sanitize_windows_filename("com1 .jpg", FileFormat::Jpeg).unwrap(),
+            "_com1 .jpg"
+        );
+        assert!(sanitize_windows_filename("bad/path.jpg", FileFormat::Jpeg).is_err());
+        assert!(sanitize_windows_filename("bad\\path.jpg", FileFormat::Jpeg).is_err());
+        assert!(sanitize_windows_filename("....jpg", FileFormat::Jpeg).is_err());
+        assert!(sanitize_windows_filename("ok.png", FileFormat::Jpeg).is_err());
+        let too_long = format!("{}.jpg", "a".repeat(252));
+        assert!(sanitize_windows_filename(&too_long, FileFormat::Jpeg).is_err());
+    }
 }

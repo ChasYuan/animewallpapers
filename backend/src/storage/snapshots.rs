@@ -158,13 +158,16 @@ fn new_file(path: &Path) -> Result<File, AppError> {
 }
 fn regular(path: &Path, limit: u64) -> Result<(), AppError> {
     let metadata = fs::symlink_metadata(path).map_err(|_| error("snapshot_file"))?;
-    if !metadata.file_type().is_file() || metadata.len() > limit {
+    if !metadata.file_type().is_file()
+        || crate::platform::files::is_symlink_or_reparse(&metadata)
+        || metadata.len() > limit
+    {
         return Err(error("snapshot_path"));
     }
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     {
-        use std::os::unix::fs::MetadataExt;
-        if metadata.nlink() != 1 {
+        let id = crate::platform::files::path_identity(path).map_err(|_| error("snapshot_path"))?;
+        if id.links != 1 {
             return Err(error("snapshot_path"));
         }
     }
@@ -627,18 +630,18 @@ impl Database {
                 .write_all(&serde_json::to_vec(&manifest).map_err(|_| error("snapshot_file"))?)
                 .map_err(|_| error("snapshot_file"))?;
             output.sync_all().map_err(|_| error("snapshot_file"))?;
-            fs::hard_link(&pending, &published).map_err(|_| error("snapshot_file"))?;
+            drop(output);
+            crate::platform::files::publish_no_replace(&pending, &published)
+                .map_err(|_| error("snapshot_file"))?;
             // 成功发布后只删本次临时名字；不删除或覆盖既有快照。
-            fs::remove_file(&pending).map_err(|_| error("snapshot_unknown"))?;
-            #[cfg(unix)]
-            {
-                File::open(&folder)
-                    .and_then(|f| f.sync_all())
-                    .map_err(|_| error("snapshot_unknown"))?;
-                File::open(root)
-                    .and_then(|f| f.sync_all())
-                    .map_err(|_| error("snapshot_unknown"))?;
+            match fs::remove_file(&pending) {
+                Ok(()) => (),
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => (),
+                Err(_) => return Err(error("snapshot_unknown")),
             }
+            crate::platform::files::sync_directory(&folder)
+                .map_err(|_| error("snapshot_unknown"))?;
+            crate::platform::files::sync_directory(root).map_err(|_| error("snapshot_unknown"))?;
             receipt(root, &id)
         })();
         if result.is_err() && fs::symlink_metadata(&published).is_err() {

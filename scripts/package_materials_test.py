@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib
 import json
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -20,6 +21,7 @@ class MaterialsTests(unittest.TestCase):
         path.write_bytes(b'changed after capture')
         self.assertEqual(material, {'guide.md':original})
 
+    @unittest.skipIf(sys.platform == 'win32', 'dir_fd/O_NOFOLLOW 替换竞争测试仅在 POSIX 运行')
     def test_parent_swap_after_open_uses_pinned_original_directory(self):
         docs = self.root/'docs'; docs.mkdir(); (docs/'guide.md').write_bytes(b'original guide')
         outside = self.root/'outside'; outside.mkdir(); (outside/'guide.md').write_bytes(b'private outside fixture')

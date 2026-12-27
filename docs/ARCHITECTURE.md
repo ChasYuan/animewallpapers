@@ -9,7 +9,7 @@
 | 层 | 权威入口与职责 | 修改与复用原则 |
 | --- | --- | --- |
 | UI | [App.svelte](../src/App.svelte)、[src/lib](../src/lib)：标题栏、搜索与发现、虚拟网格、详情查看器、本地图库、账号、下载与快照面板 | 复用现有组件、`text.ts` 文案、分页／回执／代次／组合输入工具；UI 不作为业务权威状态 |
-| Desktop Host | [desktop/main.cjs](../desktop/main.cjs) 及 `desktop/*.cjs`（含已迁入的 `desktop/browser-role.cjs`）：窗口状态、标题栏主题、清单校验、私有管道、按站隔离 Session、受限 API／JPEG 流与恢复副本启动 | 启用 `sandbox`＋`contextIsolation`、禁用远端 Node；核验 IPC 发送者与 frame，固定 HTTPS 路由与正文上限 |
+| Desktop Host | [desktop/main.cjs](../desktop/main.cjs) 及 `desktop/*.cjs`（含 `desktop/platform.cjs`、`desktop/browser-role.cjs`）：跨平台路径/标题栏/权限适配、窗口状态、清单校验、私有管道、按站隔离 Session、受限 API／JPEG 流与恢复副本启动 | 启用 `sandbox`＋`contextIsolation`、禁用远端 Node；OS 差异集中在 `desktop/platform.cjs`，核验 IPC 发送者与 frame，固定 HTTPS 路由与正文上限 |
 | Commands | [desktop.rs](../backend/src/desktop.rs)、[lib.rs](../backend/src/lib.rs)：命令分派、作用域与代次校验、预览／详情生命周期 | 仅扩展所需命令，事务／HTTP／状态机留在业务层 |
 | Core | [core.rs](../backend/src/core.rs)、[core/](../backend/src/core)、[sites.rs](../backend/src/sites.rs)：模型、`SearchSpec`、分级、变体查看预算、站点能力与错误分类 | 通用校验归 Core，站点契约能力归 `sites.rs`，原始字段解析归 Provider |
 | Providers | [providers/](../backend/src/providers)：Yande.re Rust API、Konachan Session API、标签补全／类型、排行、投稿者与账号读取／写回适配 | 站点差异留在适配层；缺失字段不当空集合或 0 分，不从 HTML 补数据 |
@@ -17,7 +17,7 @@
 | Storage | [storage.rs](../backend/src/storage.rs)、[storage/](../backend/src/storage)、[migrations/](../backend/migrations)：专用线程、短事务、schema 23 迁移、收藏／历史／镜像／同步队列／下载／快照 | 新增持久化变化须追加版本化迁移，保留旧枚举可读性 |
 | Auth／Sync | [auth.rs](../backend/src/auth.rs)、[accounts.rs](../backend/src/accounts.rs)、[accounts/sync.rs](../backend/src/accounts/sync.rs)、[login_persistence.rs](../backend/src/login_persistence.rs)：双站会话隔离、钱包持久化、持久写队列与权威回读 | 同图写串行、写前持久化、写后权威读回；超时按未知处理，先核验再决定操作 |
 | Downloads | [downloads.rs](../backend/src/downloads.rs)、[downloads/](../backend/src/downloads)：有界传输、完整解码校验、目录许可、不覆盖写盘、重启核验与记录淘汰 | 复用图片与目录许可，不从历史 URL 或任意路径重放 |
-| Platform | [platform.rs](../backend/src/platform.rs)、[platform/](../backend/src/platform)、[instance.rs](../backend/src/instance.rs)：原生文件／目录操作、Linux Secret Service 凭据、单实例锁与启动预检 | 下载、缓存、导出与备份共用平台文件层 |
+| Platform | [platform.rs](../backend/src/platform.rs)、[platform/](../backend/src/platform)、[instance.rs](../backend/src/instance.rs)：跨平台文件／目录原语（Linux `linkat`/`O_NOFOLLOW` 与 Windows `MoveFileExW` 不覆盖、Reparse Point 拒绝、Windows 非法文件名安全清洗）、Linux Secret Service／Windows Credential Manager 凭据、`xdg-open`/`ShellExecuteW`、单实例锁与父进程看门狗 | 下载、缓存、导出、备份与恢复选择共用平台层，不在业务模块复制分叉实现 |
 
 ### 按用户动作接通已有链路
 
@@ -53,7 +53,7 @@ Rust Resources / Downloads / Storage → 许可、缓存、不覆盖写盘、镜
 ### 持久会话与账号生命周期
 
 - 两站仅各持一个活动账号，按 `(site, remote_user_id)` 隔离状态、镜像、同步队列、锁与钱包作用域（数据目录 SHA-256 绑定）。
-- 两站均通过 `login_persistence.rs` 与系统钱包（Secret Service／`secret-tool`）保存记住的凭据，凭据经管道传输并在内存清零，不降级明文。Konachan 浏览器 Session 仅在通过 `EnableCookieEncryption=enabled`＋异步 `os_crypt_async`（`v11` 前缀核验）＋`0700` 私有目录＋非恢复副本门控时，持久化至 `profile/webpage-profiles/konachan/` 以在有效期内免重复挑战；弱后端（`v10`/不可用）自动退回内存。
+- 两站均通过 `login_persistence.rs` 与系统凭据库（Linux Secret Service／`secret-tool`，Windows Credential Manager `CredReadW`/`CredWriteW`）保存记住的凭据，凭据经管道传输并在内存清零，不降级明文。Konachan 浏览器 Session 仅在通过 `EnableCookieEncryption=enabled`＋异步 `os_crypt_async`（Linux 限 `v11` 真密钥环，Windows 核验 DPAPI `v10`/App-Bound `v20` 密文与解密回环）＋私有目录＋非恢复副本门控时，持久化至 `profile/webpage-profiles/konachan/` 以在有效期内免重复挑战；弱后端（Linux `v10`/不可用）自动退回内存。
 - 启动按需检查当前站点，切入 Konachan 或打开账号面板时经隐藏静默预热后最多自动重认证一次并核对稳定远端 ID；遇挑战或网络失败保留钱包条目但不授予许可，验证通过后自动恢复，用户亦可经 `restore_account_login` 手动重试。明确退出先撤权并持久禁用自动恢复再清钱包与本站浏览器状态，清理失败不复活旧账号，也不影响另一站或本地数据。
 
 ## 关键子系统约定

@@ -55,8 +55,7 @@ impl LoginPersistence {
     }
     pub fn electron(directory: PathBuf) -> Self {
         use sha2::Digest;
-        let identity = directory
-            .canonicalize()
+        let identity = crate::platform::files::canonical_path(&directory)
             .unwrap_or_else(|_| directory.clone());
         let scope = format!(
             "electron-api-login-v1-{:x}",

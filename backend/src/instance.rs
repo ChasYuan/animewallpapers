@@ -24,7 +24,8 @@ impl InstanceGuard {
         }
         #[cfg(not(unix))]
         fs::create_dir_all(directory).map_err(|_| unavailable())?;
-        let directory = directory.canonicalize().map_err(|_| unavailable())?;
+        let directory =
+            crate::platform::files::canonical_path(directory).map_err(|_| unavailable())?;
         let path = directory.join(".instance.lock");
         let mut options = File::options();
         options.read(true).write(true).create_new(true);
@@ -41,7 +42,9 @@ impl InstanceGuard {
                     Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
                         match fs::symlink_metadata(&path) {
                             Ok(metadata) => {
-                                if !metadata.file_type().is_file() {
+                                if !metadata.file_type().is_file()
+                                    || crate::platform::files::is_symlink_or_reparse(&metadata)
+                                {
                                     return Err(unavailable());
                                 }
                             }
@@ -71,15 +74,21 @@ impl InstanceGuard {
         };
         let metadata = fs::symlink_metadata(&path).map_err(|_| unavailable())?;
         let opened = file.metadata().map_err(|_| unavailable())?;
-        if !metadata.file_type().is_file() || !opened.is_file() {
+        if !metadata.file_type().is_file()
+            || crate::platform::files::is_symlink_or_reparse(&metadata)
+            || !opened.is_file()
+        {
             return Err(unavailable());
         }
-        #[cfg(unix)]
+        #[cfg(any(unix, windows))]
         {
-            use std::os::unix::fs::MetadataExt;
-            if metadata.dev() != opened.dev()
-                || metadata.ino() != opened.ino()
-                || opened.nlink() != 1
+            let path_id =
+                crate::platform::files::path_identity(&path).map_err(|_| unavailable())?;
+            let open_id =
+                crate::platform::files::file_identity(&file).map_err(|_| unavailable())?;
+            if path_id.device != open_id.device
+                || path_id.inode != open_id.inode
+                || open_id.links != 1
             {
                 return Err(unavailable());
             }

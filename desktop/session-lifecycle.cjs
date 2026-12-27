@@ -1,8 +1,14 @@
 const fs = require('node:fs/promises');
-const { constants } = require('node:fs');
 const { join, dirname } = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { memoryPartition } = require('./session-policy.cjs');
+const {
+  isPrivateDirectoryStat,
+  isPrivateFileStat,
+  sameCanonicalPath,
+  openReadOnlyFlags,
+  syncDirectoryAsync,
+} = require('./platform.cjs');
 
 // 只保存撤权状态及待核对的稳定账号ID；不保存Cookie、凭据或浏览器profile。
 class SessionLifecycle {
@@ -14,22 +20,21 @@ class SessionLifecycle {
   static async open(directory) {
     const lifecycle = new SessionLifecycle(directory);
     const parentPath = dirname(directory);
-    const parentStat = await fs.lstat(parentPath, {bigint:true});
-    if (!parentStat.isDirectory() || parentStat.uid !== BigInt(process.getuid())
-      || (parentStat.mode & 0o7777n) !== 0o700n || await fs.realpath(parentPath) !== parentPath)
+    const parentStat = await fs.lstat(parentPath, { bigint: true });
+    if (!isPrivateDirectoryStat(parentStat, true) || !sameCanonicalPath(await fs.realpath(parentPath), parentPath))
       throw new Error('unsafe_session_state_directory');
     try { await fs.mkdir(directory, { mode: 0o700 }); }
     catch (error) { if (error.code !== 'EEXIST') throw error; }
     await lifecycle.checkDirectory();
-    const parent = await fs.open(dirname(directory), constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW);
-    try { await parent.sync(); } finally { await parent.close(); }
+    await syncDirectoryAsync(dirname(directory));
     for (const site of ['yandere', 'konachan']) {
       let file;
       try {
-        file = await fs.open(lifecycle.path(site), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+        const entryStat = await fs.lstat(lifecycle.path(site));
+        if (!isPrivateFileStat(entryStat)) throw new Error('invalid_session_state');
+        file = await fs.open(lifecycle.path(site), openReadOnlyFlags({ nonblock: true }));
         const stat = await file.stat();
-        if (!stat.isFile() || stat.uid !== process.getuid() || stat.nlink !== 1
-          || (stat.mode & 0o777) !== 0o600 || stat.size > 128) throw new Error('invalid_session_state');
+        if (!isPrivateFileStat(stat) || stat.size > 128) throw new Error('invalid_session_state');
         const buffer = Buffer.alloc(129);
         const { bytesRead } = await file.read(buffer, 0, buffer.length, 0);
         if (bytesRead > 128) throw new Error('invalid_session_state');
@@ -55,12 +60,12 @@ class SessionLifecycle {
     await this.write(site, 'remembered', remoteUserId);
   }
   async checkDirectory() {
-    const stat = await fs.lstat(this.directory, {bigint:true});
-    if (!stat.isDirectory() || stat.uid !== BigInt(process.getuid()) || (stat.mode & 0o7777n) !== 0o700n
-      || await fs.realpath(this.directory) !== this.directory
+    const stat = await fs.lstat(this.directory, { bigint: true });
+    if (!isPrivateDirectoryStat(stat, true)
+      || !sameCanonicalPath(await fs.realpath(this.directory), this.directory)
       || (this.directoryIdentity && (stat.dev !== this.directoryIdentity.dev || stat.ino !== this.directoryIdentity.ino)))
       throw new Error('unsafe_session_state_directory');
-    this.directoryIdentity ??= {dev:stat.dev,ino:stat.ino};
+    this.directoryIdentity ??= { dev: stat.dev, ino: stat.ino };
   }
   write(site, state, remoteUserId) {
     this.path(site);
@@ -87,8 +92,7 @@ class SessionLifecycle {
       await this.checkDirectory();
       await fs.rename(temporary, path); renamed = true;
       await this.checkDirectory();
-      const directory = await fs.open(this.directory, constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW);
-      try { await directory.sync(); } finally { await directory.close(); }
+      await syncDirectoryAsync(this.directory);
       if (state !== 'remembered' || this.states.get(site) !== 'cleanup_pending') {
         this.states.set(site, state);
         if (state === 'remembered') this.identities.set(site, remoteUserId);

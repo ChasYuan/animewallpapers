@@ -3,5 +3,10 @@
   "archive": "electron-v43.8.6-linux-x64.zip",
   "url": "https://github.com/electron/electron/releases/download/v43.8.6/electron-v43.8.6-linux-x64.zip",
   "checksums_url": "https://github.com/electron/electron/releases/download/v43.8.6/SHASUMS256.txt",
-  "sha256": "1c657678e0701c5d55b18a3fe18cd9e8a0a375c976292fbfb8406ab13a763402"
+  "sha256": "1c657678e0701c5d55b18a3fe18cd9e8a0a375c976292fbfb8406ab13a763402",
+  "win32_x64": {
+    "archive": "electron-v43.8.6-win32-x64.zip",
+    "url": "https://github.com/electron/electron/releases/download/v43.8.6/electron-v43.8.6-win32-x64.zip",
+    "sha256": "e4b7f67b4205e13780088e07b29d5c7d2decc10f2331fd62927f8ea7750e9ba8"
+  }
 }

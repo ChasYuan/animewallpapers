@@ -16,7 +16,8 @@ const { inspectCookieEncryption } = require('./runtime-security.cjs');
 const { SessionProfiles } = require('./session-profiles.cjs');
 const { prepareWindowState } = require('./window-state.cjs');
 const { overlayStyle, attachTitlebar } = require('./titlebar.cjs');
-const customTitlebar = process.platform === 'linux' && process.env.ANIMEWALLPAPER_SYSTEM_TITLEBAR !== '1';
+const platform = require('./platform.cjs');
+const customTitlebar = platform.customTitlebarEnabled(process.platform, process.env);
 
 if (['no-sandbox', 'remote-debugging-port', 'remote-debugging-pipe', 'inspect', 'inspect-brk', 'inspect-port', 'enable-automation', 'js-flags', 'disable-web-security', 'host-resolver-rules']
   .some(flag => app.commandLine.hasSwitch(flag))) throw new Error('unsafe_runtime_switches');
@@ -34,9 +35,7 @@ app.setName('animewallpapers');
 if (process.platform === 'linux') app.setDesktopName('animewallpapers.desktop');
 if (process.env.ANIMEWALLPAPER_DESKTOP_TIMINGS === '1') console.info('desktop_startup_timing', JSON.stringify({phase:'layout', milliseconds:Date.now()-layoutStarted}));
 // 随包候选仍使用独立试用身份，不直接打开原正式程序的数据库。
-const trial = layout.packaged
-  ? join(process.env.XDG_DATA_HOME?.startsWith('/') ? process.env.XDG_DATA_HOME
-    : join(app.getPath('home'), '.local', 'share'), layout.manifest.identifier) : join(root, '.tools', 'electron-d1');
+const trial = platform.appDataRoot(app, layout, root, process.platform, process.env);
 const recoveryProfile = process.env.ANIMEWALLPAPER_ELECTRON_RECOVERY === undefined ? null
   : manifest({ expected: JSON.parse(process.env.ANIMEWALLPAPER_ELECTRON_RECOVERY) });
 delete process.env.ANIMEWALLPAPER_ELECTRON_RECOVERY;
@@ -85,7 +84,7 @@ else {
   const webpages = new WebpageRoles({ BrowserWindow, session,
     lifecycle, profiles, isolatedApi:true,
     onApiReady: site => { if (!stopping && window && !window.isDestroyed()) window.webContents.send('desktop:site-api-ready', site); },
-    apiVotes: process.env.ANIMEWALLPAPER_K_API_WRITE === '1',
+    apiVotes: layout.packaged ? process.env.ANIMEWALLPAPER_K_API_WRITE !== '0' : process.env.ANIMEWALLPAPER_K_API_WRITE === '1',
     timings: process.env.ANIMEWALLPAPER_DESKTOP_TIMINGS === '1' });
   activeWebpages = webpages;
   worker = new Worker(layout.worker, join(trial, 'data'), { webpages: {
@@ -195,7 +194,7 @@ else {
   const favorites = new FavoriteActions({ worker, dialog, window, current: () => !stopping && !window.isDestroyed(),
     fallback: (...args) => downloads.request(...args) });
   const recovery = new RecoveryWindows({ executable: process.execPath, entry: __filename,
-    runtimeArgs: app.commandLine.hasSwitch('disable-setuid-sandbox') ? ['--disable-setuid-sandbox'] : [],
+    runtimeArgs: process.platform === 'linux' && app.commandLine.hasSwitch('disable-setuid-sandbox') ? ['--disable-setuid-sandbox'] : [],
     current: () => !stopping && !window.isDestroyed() });
   ipcMain.handle('desktop:invoke', async (event, command, args) => {
     if (!trusted(event, window) || !(COMMANDS.has(command) || ['set_window_theme', 'prepare_site_api', 'get_webpage_account_recovery', 'get_webpage_session_security', 'close_webpage_window', 'launch_recovery_profile', 'choose_download_directory', 'choose_favorite_export_directory', 'preview_favorite_import', 'import_local_favorites'].includes(command))) return { error: { code: 'access_denied', message: '桌面请求被拒绝' } };

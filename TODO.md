@@ -4,7 +4,8 @@
 
 ## 当前待办
 
-- 待 **v1.0.17** 正式发布后，按日常试用反馈跟进普通 GUI（双站登录恢复、Konachan 持久 `v11` 验证与 4K 高刷大屏体验），优先处理可复现的交互、显示或稳定性问题。
+- 待 **v1.0.17** 正式发布后，按日常试用反馈跟进 Linux 普通 GUI（双站登录恢复、Konachan 持久 `v11` 验证与 4K 高刷大屏体验），优先处理可复现的交互、显示或稳定性问题。
+- **`codex/windows-port`（W1–W3 已完成本机实现，待授权提交推送）**：推送分支以在 GitHub Actions `windows-2022` 执行原生 Rust 编译、Clippy、单测、`build:desktop` 与真实 `desktop-worker.exe` 桌面管道回归；可选通过 `workflow_dispatch`（`package_windows=true`）生成 Windows 便携 ZIP 试用包并在 Windows 实机完成 W4 GUI 验收（无边框标题栏、Credential Manager 记住登录、Konachan DPAPI/App-Bound 免重复验证、下载与中文/特殊字符清洗、资源打开及升级重启）。
 - 若后续需要源站收藏列表浏览，按标签搜索（如 `vote:3:<username>`）方式另行接入。
 
 ## 正式使用后的反馈事项
@@ -18,4 +19,4 @@
 
 ## 待明确需求
 
-其他桌面平台、自动设置壁纸、更多图片格式、官网投稿／管理、长期压力／掉电测试、公开发行与签名，均待明确需求后再定范围与验收。版本方向见[路线图](ROADMAP.md)。
+macOS、GNOME、自动设置壁纸、更多图片格式、官网投稿／管理、长期压力／掉电测试、公开发行与商业签名，均待明确需求后再定范围与验收。版本方向见[路线图](ROADMAP.md)。

@@ -1,6 +1,7 @@
-const { constants, openSync, fstatSync, fsyncSync, readSync, closeSync, writeFileSync, renameSync, unlinkSync } = require('node:fs');
+const { openSync, fstatSync, fsyncSync, readSync, closeSync, writeFileSync, renameSync, unlinkSync } = require('node:fs');
 const { randomUUID } = require('node:crypto');
 const { join } = require('node:path');
+const { openReadOnlyFlags, assertNotSymlinkSync } = require('./platform.cjs');
 
 const MAX_STATE_BYTES = 4096;
 
@@ -29,7 +30,8 @@ function prepareWindowState({ screen, profile, wayland = false, warn = console.w
     profile.verify();
     let fd;
     try {
-      fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+      assertNotSymlinkSync(path, 'file');
+      fd = openSync(path, openReadOnlyFlags({ nonblock: true }));
       const stat = fstatSync(fd);
       if (!stat.isFile()) throw new Error('invalid_window_state_file');
       if (stat.size > MAX_STATE_BYTES) return { value: null, writable: false };

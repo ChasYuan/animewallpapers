@@ -515,7 +515,7 @@ test('Y下载重启诊断先等待本地恢复、重新授予未记住的目录�
   await verifyRestart(worker,1,'/tmp/owned-probe');
   assert.deepEqual(calls.map(c=>c.command),['get_download_recovery','get_download_tasks',
     'prepare_download_directory','complete_download_directory','verify_download']);
-  assert.deepEqual(calls[3].args,{path:'/tmp/owned-probe/probe-downloads',revision:7});
+  assert.deepEqual(calls[3].args,{path:join('/tmp/owned-probe','probe-downloads'),revision:7});
 });
 test('变体诊断缺少有界合法样本时明确限制，下载失败即停，不探测备用媒体', async t=>{
   const {variantDownloads}=require('./yandere-api-read-probe.cjs');
@@ -1144,6 +1144,7 @@ async function host(flags = [], { recoveryProfile = null, settingsFailure = fals
   vm.runInNewContext(readFileSync(resolve(__dirname, '../desktop/main.cjs'), 'utf8'), {
     require: name => name === 'electron' ? electron : name === './worker.cjs' ? { Worker: FakeWorker, trusted, COMMANDS: require('../desktop/worker.cjs').COMMANDS, verifyIdentity: require('../desktop/worker.cjs').verifyIdentity }
       : name === './titlebar.cjs' ? require('../desktop/titlebar.cjs')
+      : name === './platform.cjs' ? require('../desktop/platform.cjs')
       : name === './window-state.cjs' ? {prepareWindowState:()=>({options:{width:1358,height:764},attach(){}})}
       : name === './downloads.cjs' ? require('../desktop/downloads.cjs')
       : name === './favorites.cjs' ? require('../desktop/favorites.cjs')
@@ -1773,8 +1774,8 @@ test('Rust 异常退出终结在途请求，不自动重启或重放', { skip: !
 test('父进程强杀后业务进程释放数据库锁', { skip: !binary, timeout: 10000 }, async t => {
   const root = mkdtempSync(join(tmpdir(), 'anime-desktop-parent-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const source = `import subprocess,os,time,struct,json\np=subprocess.Popen([${JSON.stringify(resolve(binary ?? '.'))}],stdin=subprocess.PIPE,stdout=subprocess.PIPE,env={**os.environ,'ANIMEWALLPAPER_DESKTOP_DATA':${JSON.stringify(root)}})\np.stdin.write(b'{"v":1,"id":1,"command":"get_settings"}\\n');p.stdin.flush()\nsize=struct.unpack('>I',p.stdout.read(4))[0];p.stdout.read(size)\nprint(p.pid,flush=True)\ntime.sleep(30)\n`;
-  const parent = spawn('python3', ['-c', source], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const source = `import subprocess,os,time,struct,json\np=subprocess.Popen([${JSON.stringify(resolve(binary ?? '.'))}],stdin=subprocess.PIPE,stdout=subprocess.PIPE,env={**os.environ,'ANIMEWALLPAPER_DESKTOP_DATA':${JSON.stringify(root)},'ANIMEWALLPAPER_PARENT_PID':str(os.getpid())})\np.stdin.write(b'{"v":1,"id":1,"command":"get_settings"}\\n');p.stdin.flush()\nsize=struct.unpack('>I',p.stdout.read(4))[0];p.stdout.read(size)\nprint(p.pid,flush=True)\ntime.sleep(30)\n`;
+  const parent = spawn(process.platform === 'win32' ? 'python' : 'python3', ['-c', source], { stdio: ['ignore', 'pipe', 'inherit'] });
   t.after(() => parent.kill('SIGKILL'));
   await once(parent.stdout, 'data');
   const exited = once(parent, 'exit'); parent.kill('SIGKILL'); await exited;
@@ -1837,7 +1838,7 @@ test('真实快照管道：双站数据、清单变更拒绝、隔离演练、�
   assert.equal((await call('get_local_favorites',{query:{...query,site:'yandere'}})).items.length,1);
 });
 
-test('真实启动选择：审阅取消／替换、确认未知只读核对、重启副本隔离与切回原库', {skip:!binary||process.platform!=='linux'}, async t=>{
+test('真实启动选择：审阅取消／替换、确认未知只读核对、重启副本隔离与切回原库', {skip:!binary||!['linux','win32'].includes(process.platform)}, async t=>{
   const root=mkdtempSync(join(tmpdir(),'anime-desktop-selection-'));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
   let worker=await start(t,root);
@@ -1905,7 +1906,7 @@ test('真实启动选择：审阅取消／替换、确认未知只读核对、�
   assert.equal((await call('get_settings')).rating,'questionable');
 });
 
-test('真实选择损坏／遗留提交：不打开业务库，只读材料、显式审阅修复及重启', {skip:!binary||process.platform!=='linux'}, async t=>{
+test('真实选择损坏／遗留提交：不打开业务库，只读材料、显式审阅修复及重启', {skip:!binary||!['linux','win32'].includes(process.platform)}, async t=>{
   const root=mkdtempSync(join(tmpdir(),'anime-desktop-selection-invalid-'));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
   const webCalls=[];
@@ -1995,7 +1996,7 @@ test('真实缓存失败可读业务：外来路径不覆盖、状态未知与�
 });
 
 
-test('真实损坏选择不创建缓存、业务库或下载恢复目录', {skip:!binary||process.platform!=='linux'}, async t=>{
+test('真实损坏选择不创建缓存、业务库或下载恢复目录', {skip:!binary||!['linux','win32'].includes(process.platform)}, async t=>{
   const root=mkdtempSync(join(tmpdir(),'anime-desktop-cache-blocked-'));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
   writeFileSync(join(root,'recovery-selection.json'),'invalid-preserve');
@@ -2043,33 +2044,45 @@ test('首屏不扫描运行时，按需诊断共享一次检查且不能解锁�
   for(const value of [undefined,null,true,'future'])assert.equal(sessionSecurity(wallet,value).reason,'runtime_unverified');
   assert.equal(sessionSecurity({getSelectedStorageBackend(){throw new Error('must_not_call');}},'disabled').reason,'runtime_unprotected');
 
-  // 真实 Electron 43 os_crypt_async 提供 v11 密文时解锁受控持久化，v10 弱后端保持内存降级。
-  const v11State = await host([], {
+  // Linux 上 v11 密文解锁受控持久化、v10 弱后端退回内存；Windows 上 DPAPI v10 回环核验解锁、未知前缀退回内存。
+  const isWin = process.platform === 'win32';
+  const verifiedState = await host([], {
     cookieEncryption: 'enabled',
-    safeStorageOverride: {
+    safeStorageOverride: isWin ? {
+      isAsyncEncryptionAvailable: async () => true,
+      encryptStringAsync: async () => Buffer.from('v10-dpapi-verified'),
+      decryptStringAsync: async () => 'animewallpapers-storage-probe',
+    } : {
       getSelectedStorageBackend: () => 'basic_text',
       isAsyncEncryptionAvailable: async () => true,
       encryptStringAsync: async () => Buffer.from('v11-verified'),
     },
   });
-  const v11Invoke = v11State.handlers.get('desktop:invoke');
-  const v11Event = { sender: v11State.window.webContents, senderFrame: v11State.window.webContents.mainFrame };
-  assert.equal(v11State.calls.some(c => c.command === 'inspectCookieEncryption'), false);
-  const v11Status = (await v11Invoke(v11Event, 'get_webpage_session_security')).result;
-  assert.deepEqual(v11Status, { mode: 'persistent', reason: 'verified' });
-  assert.equal(webpageSecurityReason(v11Status), 'webpageStorageVerified');
+  const verifiedInvoke = verifiedState.handlers.get('desktop:invoke');
+  const verifiedEvent = { sender: verifiedState.window.webContents, senderFrame: verifiedState.window.webContents.mainFrame };
+  assert.equal(verifiedState.calls.some(c => c.command === 'inspectCookieEncryption'), false);
+  const verifiedStatus = (await verifiedInvoke(verifiedEvent, 'get_webpage_session_security')).result;
+  assert.deepEqual(verifiedStatus, { mode: 'persistent', reason: 'verified' });
+  assert.equal(webpageSecurityReason(verifiedStatus), 'webpageStorageVerified');
 
-  const v10State = await host([], {
+  const rejectedState = await host([], {
     cookieEncryption: 'enabled',
-    safeStorageOverride: {
+    safeStorageOverride: isWin ? {
+      isAsyncEncryptionAvailable: async () => true,
+      encryptStringAsync: async () => Buffer.from('v99-unknown'),
+      decryptStringAsync: async () => 'animewallpapers-storage-probe',
+    } : {
       getSelectedStorageBackend: () => 'kwallet6',
       isAsyncEncryptionAvailable: async () => true,
       encryptStringAsync: async () => Buffer.from('v10-peanuts'),
     },
   });
-  const v10Invoke = v10State.handlers.get('desktop:invoke');
-  const v10Event = { sender: v10State.window.webContents, senderFrame: v10State.window.webContents.mainFrame };
-  assert.deepEqual((await v10Invoke(v10Event, 'get_webpage_session_security')).result, { mode: 'memory', reason: 'weak_backend' });
+  const rejectedInvoke = rejectedState.handlers.get('desktop:invoke');
+  const rejectedEvent = { sender: rejectedState.window.webContents, senderFrame: rejectedState.window.webContents.mainFrame };
+  assert.deepEqual((await rejectedInvoke(rejectedEvent, 'get_webpage_session_security')).result, {
+    mode: 'memory',
+    reason: isWin ? 'backend_unknown' : 'weak_backend',
+  });
 });
 
 test('真实Rust管道标签批量删除与完整排序保持原子性，删除主页同步清理引用', {skip:!binary},async t=>{

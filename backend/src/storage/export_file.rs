@@ -2,7 +2,7 @@ use super::export::{FavoriteArchive, MAX_BYTES};
 use crate::core::AppError;
 use serde::Serialize;
 use std::{
-    fs::{self, File, OpenOptions},
+    fs::{self, OpenOptions},
     io::Write,
     path::Path,
     sync::atomic::{AtomicU64, Ordering},
@@ -87,13 +87,13 @@ fn save_named(
         }
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
             let metadata = fs::symlink_metadata(directory).map_err(|_| unavailable())?;
-            if !metadata.is_dir() || metadata.file_type().is_symlink() {
+            if !metadata.is_dir() || crate::platform::files::is_symlink_or_reparse(&metadata) {
                 return Err(unavailable());
             }
         }
         Err(_) => return Err(unavailable()),
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     {
         let grant =
             crate::platform::files::DirectoryGrant::open(directory).map_err(|_| unavailable())?;
@@ -112,7 +112,7 @@ fn save_named(
         }
         Ok(receipt)
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     write_named(directory, name, archive)
 }
 fn write_named(
@@ -126,7 +126,8 @@ fn write_named(
             "收藏导出超过16MiB上限，未生成文件",
         ));
     }
-    let directory_file = File::open(directory).map_err(|_| unavailable())?;
+    let directory_file =
+        crate::platform::files::open_directory_handle(directory).map_err(|_| unavailable())?;
     let target = directory.join(format!("{name}.json"));
     let temporary = directory.join(format!("{name}.part"));
     let path = target.to_str().ok_or_else(unavailable)?.to_owned();
@@ -150,7 +151,7 @@ fn write_named(
         Err(error) if error.kind() != std::io::ErrorKind::NotFound
     );
     committed.map_err(|_| unavailable())?;
-    directory_file.sync_all().map_err(|_| {
+    crate::platform::files::sync_directory_handle(&directory_file).map_err(|_| {
         AppError::new(
             "export_commit_unknown",
             "导出文件已提交，但目录持久性未确认，请先检查目录；未自动重试",

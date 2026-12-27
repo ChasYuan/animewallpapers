@@ -1,6 +1,7 @@
 """当前Electron运行时的来源、fuse和安全提取边界回归。"""
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -20,6 +21,7 @@ class RuntimeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'electron_fuse_'):
                 electron_runtime.encrypted_cookie_binary(invalid)
 
+    @unittest.skipIf(sys.platform == 'win32', 'Linux AppImage ELF/POSIX 权限校验仅在 Linux 运行')
     def test_encrypted_runtime_is_verified_against_archive_not_manifest(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -56,6 +58,7 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(electron_runtime.sha(archive), digest)
             self.assertEqual(source.read_bytes(), binary)
 
+    @unittest.skipIf(sys.platform == 'win32', 'Linux AppImage ELF/POSIX 权限校验仅在 Linux 运行')
     def test_electron_archive_is_locked_and_runtime_tampering_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -96,6 +99,47 @@ class RuntimeTests(unittest.TestCase):
                     bundle.writestr(entry, 'fixture')
                 with self.assertRaisesRegex(ValueError, 'path_or_limit'):
                     electron_runtime.archive_files(archive, {'sha256': electron_runtime.sha(archive)})
+
+    def test_windows_runtime_staging_flips_cookie_fuse_and_rejects_tampering(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archive = root / 'electron-win.zip'
+            binary = b'MZ' + electron_runtime.SENTINEL + b'\x01\x09101100011' + b'PE'
+            with zipfile.ZipFile(archive, 'w') as bundle:
+                for name, body in [
+                    ('electron.exe', binary),
+                    ('version', b'43.8.6'),
+                    ('LICENSE', b'MIT'),
+                    ('LICENSES.chromium.html', b'chromium'),
+                    ('icudtl.dat', b'icu'),
+                    ('resources.pak', b'pak'),
+                    ('d3dcompiler_47.dll', b'd3d'),
+                    ('ffmpeg.dll', b'ffmpeg'),
+                    ('resources/default_app.asar', b'should-be-skipped'),
+                ]:
+                    bundle.writestr(name, body)
+            digest = electron_runtime.sha(archive)
+            lock = {'version': '43.8.6', 'sha256': '0' * 64, 'win32_x64': {'sha256': digest}}
+            (root / 'electron-runtime.json').write_text(json.dumps(lock), encoding='utf-8')
+            target = root / 'win-portable'
+            with patch.object(electron_runtime, 'HERE', root):
+                electron_runtime.stage_windows(archive, target, encrypt_cookies=True, exe_name='animewallpapers.exe')
+                self.assertTrue((target / 'animewallpapers.exe').is_file())
+                self.assertFalse((target / 'electron.exe').exists())
+                self.assertFalse((target / 'resources/default_app.asar').exists())
+                self.assertIn(b'\x01\x09111100011', (target / 'animewallpapers.exe').read_bytes())
+                electron_runtime.verified_windows_files(archive, target, encrypt_cookies=True, exe_name='animewallpapers.exe')
+                with self.assertRaisesRegex(ValueError, 'content'):
+                    electron_runtime.verified_windows_files(archive, target, encrypt_cookies=False, exe_name='animewallpapers.exe')
+                with self.assertRaisesRegex(ValueError, 'new_output'):
+                    electron_runtime.stage_windows(archive, target, encrypt_cookies=True, exe_name='animewallpapers.exe')
+                (target / 'animewallpapers.exe').write_bytes(binary)
+                with self.assertRaisesRegex(ValueError, 'content'):
+                    electron_runtime.verified_windows_files(archive, target, encrypt_cookies=True, exe_name='animewallpapers.exe')
+                archive.write_bytes(b'corrupted')
+                with self.assertRaisesRegex(ValueError, 'checksum'):
+                    electron_runtime.stage_windows(archive, root / 'other', encrypt_cookies=True)
+                self.assertFalse((root / 'other').exists())
 
 if __name__ == '__main__':
     unittest.main()

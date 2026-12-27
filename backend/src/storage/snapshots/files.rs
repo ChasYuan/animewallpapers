@@ -205,19 +205,25 @@ fn image(path: &Path, entry: &Entry, task: &DownloadTask) -> Result<Vec<u8>, App
         Ok(metadata) => metadata,
     };
     regular(path, task.file_limits()?.0)?;
+    #[cfg(any(unix, windows))]
+    let before_id = crate::platform::files::path_identity(path)
+        .map_err(|_| error("snapshot_backup_corrupt"))?;
     let file = File::open(path).map_err(|_| error("snapshot_backup_file"))?;
     let opened = file.metadata().map_err(|_| error("snapshot_backup_file"))?;
     if !opened.is_file() || opened.len() != entry.bytes {
         return Err(error("snapshot_backup_corrupt"));
     }
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     {
-        use std::os::unix::fs::MetadataExt;
-        if initial.dev() != opened.dev() || initial.ino() != opened.ino() || opened.nlink() != 1 {
+        let open_id = crate::platform::files::file_identity(&file)
+            .map_err(|_| error("snapshot_backup_corrupt"))?;
+        if before_id.device != open_id.device
+            || before_id.inode != open_id.inode
+            || open_id.links != 1
+        {
             return Err(error("snapshot_backup_corrupt"));
         }
     }
-    #[cfg(not(unix))]
     let _ = initial;
     let mut bytes = Vec::with_capacity(entry.bytes as usize);
     file.take(entry.bytes + 1)
@@ -394,17 +400,17 @@ fn create_authorized(
         file.write_all(&bytes)
             .and_then(|()| file.sync_all())
             .map_err(|_| error("snapshot_backup_file"))?;
-        fs::hard_link(&pending, &published).map_err(|_| error("snapshot_backup_file"))?;
-        fs::remove_file(&pending).map_err(|_| error("snapshot_unknown"))?;
-        #[cfg(unix)]
-        {
-            File::open(&folder)
-                .and_then(|file| file.sync_all())
-                .map_err(|_| error("snapshot_unknown"))?;
-            File::open(root.join(id))
-                .and_then(|file| file.sync_all())
-                .map_err(|_| error("snapshot_unknown"))?;
+        drop(file);
+        crate::platform::files::publish_no_replace(&pending, &published)
+            .map_err(|_| error("snapshot_backup_file"))?;
+        match fs::remove_file(&pending) {
+            Ok(()) => (),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => (),
+            Err(_) => return Err(error("snapshot_unknown")),
         }
+        crate::platform::files::sync_directory(&folder).map_err(|_| error("snapshot_unknown"))?;
+        crate::platform::files::sync_directory(&root.join(id))
+            .map_err(|_| error("snapshot_unknown"))?;
         check(root, selected)
     })();
     if result.is_err() && fs::symlink_metadata(&published).is_err() {

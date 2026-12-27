@@ -9,25 +9,42 @@ MAX_DOCUMENT_BYTES = 4 * 1024 * 1024
 MAX_DOCUMENT_TOTAL_BYTES = 16 * 1024 * 1024
 
 def read_document(root, relative, limit):
-    directory = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-    try:
-        for component in relative.parts[:-1]:
-            child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
-            os.close(directory); directory = child
-        descriptor = os.open(relative.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
-        with os.fdopen(descriptor, 'rb') as source:
-            before = os.fstat(source.fileno())
-            if not stat.S_ISREG(before.st_mode) or not 0 <= before.st_size <= limit:
-                raise ValueError('unsafe_document_type_or_size')
-            body = source.read(limit + 1)
-            after = os.fstat(source.fileno())
-        final = os.stat(relative.name, dir_fd=directory, follow_symlinks=False)
-        identity = lambda value: (value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns)
-        if len(body) != before.st_size or identity(before) != identity(after) or identity(after) != identity(final):
+    if hasattr(os, 'O_DIRECTORY') and hasattr(os, 'O_NOFOLLOW'):
+        directory = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            for component in relative.parts[:-1]:
+                child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+                os.close(directory); directory = child
+            descriptor = os.open(relative.name, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, 'O_NONBLOCK', 0), dir_fd=directory)
+            with os.fdopen(descriptor, 'rb') as source:
+                before = os.fstat(source.fileno())
+                if not stat.S_ISREG(before.st_mode) or not 0 <= before.st_size <= limit:
+                    raise ValueError('unsafe_document_type_or_size')
+                body = source.read(limit + 1)
+                after = os.fstat(source.fileno())
+            final = os.stat(relative.name, dir_fd=directory, follow_symlinks=False)
+            identity = lambda value: (value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns)
+            if len(body) != before.st_size or identity(before) != identity(after) or identity(after) != identity(final):
+                raise ValueError('document_changed_during_read')
+            return body
+        finally:
+            os.close(directory)
+    # Windows：无 POSIX dir_fd/O_DIRECTORY，先逐层拒绝符号链接再以非跟踪 lstat + 打开前后元数据一致性核验。
+    source_path = root / relative
+    before = source_path.lstat()
+    if not stat.S_ISREG(before.st_mode) or not 0 <= before.st_size <= limit:
+        raise ValueError('unsafe_document_type_or_size')
+    with source_path.open('rb') as source:
+        opened = os.fstat(source.fileno())
+        if not stat.S_ISREG(opened.st_mode) or opened.st_size != before.st_size:
             raise ValueError('document_changed_during_read')
-        return body
-    finally:
-        os.close(directory)
+        body = source.read(limit + 1)
+        after = os.fstat(source.fileno())
+    final = source_path.lstat()
+    identity = lambda value: (value.st_size, value.st_mtime_ns)
+    if len(body) != before.st_size or identity(before) != identity(after) or identity(after) != identity(final):
+        raise ValueError('document_changed_during_read')
+    return body
 
 
 def document_materials(root, relatives):

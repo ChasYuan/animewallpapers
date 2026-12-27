@@ -1,15 +1,18 @@
-//! 只读当前Linux进程的实际可执行文件；不接受路径，也不依赖启动路径仍指向原文件。
+//! 只读当前进程的实际可执行文件；不接受路径，也不依赖启动路径仍指向原文件。
 use crate::core::AppError;
 use std::sync::OnceLock;
 
-#[cfg(any(target_os = "linux", test))]
+#[cfg(any(target_os = "linux", target_os = "windows", test))]
 use {sha2::Digest, std::io::Read};
 
-#[cfg(any(target_os = "linux", test))]
+#[cfg(any(target_os = "linux", target_os = "windows", test))]
 #[cfg(not(debug_assertions))]
 const MAX_BINARY_BYTES: u64 = 256 * 1024 * 1024;
 // 开发worker包含调试符号；普通Release仍保留原256MiB上限。
-#[cfg(all(any(target_os = "linux", test), debug_assertions))]
+#[cfg(all(
+    any(target_os = "linux", target_os = "windows", test),
+    debug_assertions
+))]
 const MAX_BINARY_BYTES: u64 = 512 * 1024 * 1024;
 
 #[derive(Clone, serde::Serialize)]
@@ -49,8 +52,20 @@ fn unavailable() -> AppError {
 
 fn read_running_build() -> Result<RunningBuild, AppError> {
     #[cfg(target_os = "linux")]
+    let file = std::fs::File::open("/proc/self/exe").map_err(|_| unavailable())?;
+    #[cfg(target_os = "windows")]
+    let file = {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows_sys::Win32::Storage::FileSystem::{FILE_SHARE_DELETE, FILE_SHARE_READ};
+        let exe = std::env::current_exe().map_err(|_| unavailable())?;
+        std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(FILE_SHARE_READ | FILE_SHARE_DELETE)
+            .open(exe)
+            .map_err(|_| unavailable())?
+    };
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     {
-        let file = std::fs::File::open("/proc/self/exe").map_err(|_| unavailable())?;
         let before = file.metadata().map_err(|_| unavailable())?;
         if !before.is_file() {
             return Err(unavailable());
@@ -66,11 +81,11 @@ fn read_running_build() -> Result<RunningBuild, AppError> {
             bytes: before.len(),
         })
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     Err(unavailable())
 }
 
-#[cfg(any(target_os = "linux", test))]
+#[cfg(any(target_os = "linux", target_os = "windows", test))]
 fn digest_exact(reader: impl Read, expected: u64) -> Result<String, AppError> {
     if !(1..=MAX_BINARY_BYTES).contains(&expected) {
         return Err(unavailable());

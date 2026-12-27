@@ -1,8 +1,15 @@
-name: Linux checks
+name: Cross-platform checks
 on:
   pull_request:
   push:
     branches: [main, 'codex/**']
+  workflow_dispatch:
+    inputs:
+      package_windows:
+        description: Build and upload Windows x64 portable ZIP trial artifact (opt-in)
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -10,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   check:
-    # 当前仅维护 Linux；AppImage 的 Bash／ELF 检查不在 macOS 上执行。
+    # Linux x86_64 完整基线检查（含 AppImage 打包与许可归档验证）。
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -65,3 +72,96 @@ jobs:
       - name: Unified Electron Release build (GUI validation separate)
         # 构建同版主界面／默认worker及一致性清单；不把构建通过当GUI验收。
         run: npm run build:desktop
+
+  check-windows:
+    # Windows x86_64 原生交叉验证（共用前端/宿主/Rust 业务核心，无独立重复功能）。
+    runs-on: windows-2022
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    env:
+      CARGO_HOME: ${{ github.workspace }}\.tools\cargo
+      RUSTUP_HOME: ${{ github.workspace }}\.tools\rustup
+      CARGO_TARGET_DIR: ${{ github.workspace }}\.tools\target
+      PYTHONNOUSERSITE: '1'
+      npm_config_cache: ${{ github.workspace }}\.tools\npm-cache
+      PIP_CACHE_DIR: ${{ github.workspace }}\.tools\pip-cache
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5，2026-10-10 核验
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6，2026-10-10 核验
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Prepare isolated Windows toolchain (Python 3.11+, npm 12.2.0, Rust 1.99.0)
+        run: |
+          set -euo pipefail
+          python_exe="$(
+            for candidate in /c/hostedtoolcache/windows/Python/3.1[1-9]*/x64/python.exe /c/hostedtoolcache/windows/Python/3.[2-9]*/x64/python.exe; do
+              [ -x "$candidate" ] && echo "$candidate"
+            done | sort -V | tail -n 1
+          )"
+          if [ -z "$python_exe" ]; then
+            python_exe="$(command -v python)"
+          fi
+          python_win="$(cygpath -w "$python_exe")"
+          "$python_exe" -c 'import sys; assert sys.version_info >= (3, 11), sys.version; print(sys.version)'
+          mkdir -p .tools/bin .tools/downloads
+          printf '@"%s" %%*\r\n' "$python_win" > .tools/bin/python3.cmd
+          printf '#!/usr/bin/env bash\nexec "%s" "$@"\n' "$python_exe" > .tools/bin/python3
+          chmod +x .tools/bin/python3
+          cygpath -w "$PWD/.tools/bin" >> "$GITHUB_PATH"
+
+          npm install --prefix .tools/npm-cli --ignore-scripts --no-audit --no-fund npm@12.2.0
+          cygpath -w "$PWD/.tools/npm-cli/node_modules/.bin" >> "$GITHUB_PATH"
+
+          installer_url="https://static.rust-lang.org/rustup/archive/1.29.1/x86_64-pc-windows-msvc/rustup-init.exe"
+          curl --fail --location --max-time 120 "$installer_url" -o .tools/downloads/rustup-init.exe
+          curl --fail --location --max-time 30 "$installer_url.sha256" -o .tools/downloads/rustup-init.exe.sha256
+          "$python_exe" - <<'PY'
+          import hashlib, pathlib
+          p = pathlib.Path('.tools/downloads/rustup-init.exe')
+          expected = pathlib.Path('.tools/downloads/rustup-init.exe.sha256').read_text().split()[0]
+          if hashlib.sha256(p.read_bytes()).hexdigest() != expected:
+              raise SystemExit('Rust Windows 安装器校验失败，停止安装')
+          PY
+          .tools/downloads/rustup-init.exe -y --no-modify-path --profile minimal --default-toolchain 1.99.0 --component rustfmt,clippy
+          cygpath -w "$PWD/.tools/cargo/bin" >> "$GITHUB_PATH"
+      - name: Frontend checks and offline tests (Windows)
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run check:offline
+      - name: Rust format, static checks and offline tests (Windows)
+        run: |
+          set -euo pipefail
+          cargo fetch --locked --manifest-path backend/Cargo.toml
+          cargo fmt --check --manifest-path backend/Cargo.toml
+          cargo clippy --locked --offline --manifest-path backend/Cargo.toml --all-targets --all-features -- -D warnings
+          cargo test --locked --offline --manifest-path backend/Cargo.toml
+          cargo test --locked --offline --manifest-path backend/Cargo.toml --all-features
+      - name: Unified Electron Release build and Windows worker integration
+        run: |
+          set -euo pipefail
+          npm run build:desktop
+          worker_win="$(cygpath -w "$PWD/.tools/target/release/desktop-worker.exe")"
+          test -f "$PWD/.tools/target/release/desktop-worker.exe"
+          DESKTOP_WORKER_BINARY="$worker_win" npm run test:desktop
+          python3 scripts/build_validation_index.py --check
+      - name: Optional Windows portable ZIP packaging (workflow_dispatch only)
+        if: github.event_name == 'workflow_dispatch' && inputs.package_windows == true
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          python3 scripts/package_windows.py --download-runtime --output "releases/${version}-windows"
+          echo "WINDOWS_RELEASE_VERSION=${version}" >> "$GITHUB_ENV"
+      - name: Upload optional Windows portable ZIP trial artifact
+        if: github.event_name == 'workflow_dispatch' && inputs.package_windows == true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2, official tag verified
+        with:
+          name: windows-portable-trial-${{ env.WINDOWS_RELEASE_VERSION }}
+          path: releases/${{ env.WINDOWS_RELEASE_VERSION }}-windows/
+          if-no-files-found: error
+          retention-days: 7

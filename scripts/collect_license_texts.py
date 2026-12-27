@@ -27,16 +27,31 @@ def read_regular(path, limit=MAX_FILE_BYTES):
     before = path.lstat()
     if not stat.S_ISREG(before.st_mode) or not 0 <= before.st_size <= limit:
         raise ValueError('unsafe_or_oversized_file')
-    descriptor = os.open(path, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0))
+    descriptor = os.open(
+        path,
+        os.O_RDONLY
+        | getattr(os, 'O_BINARY', 0)
+        | getattr(os, 'O_NOFOLLOW', 0)
+        | getattr(os, 'O_NONBLOCK', 0),
+    )
     with os.fdopen(descriptor, 'rb') as source:
         opened = os.fstat(source.fileno())
-        if (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino):
+        if opened.st_ino and (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino):
             raise ValueError('source_changed')
         body = source.read(limit + 1)
         after = os.fstat(source.fileno())
     final = path.lstat()
-    identity = lambda value: (value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns)
-    if len(body) > limit or len(body) != before.st_size or identity(before) != identity(after) or identity(after) != identity(final):
+    identity = lambda value: (
+        (value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns)
+        if value.st_ino
+        else (value.st_size, value.st_mtime_ns)
+    )
+    same = (
+        identity(before) == identity(after) == identity(final)
+        if before.st_ino and after.st_ino and final.st_ino
+        else (before.st_size, before.st_mtime_ns) == (after.st_size, after.st_mtime_ns) == (final.st_size, final.st_mtime_ns)
+    )
+    if len(body) > limit or len(body) != before.st_size or not same:
         raise ValueError('source_changed')
     return body
 

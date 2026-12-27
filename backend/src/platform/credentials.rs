@@ -47,10 +47,19 @@ pub(crate) async fn scoped_secret(
     if !matches!(operation, "lookup" | "store" | "clear") {
         return Err(unavailable());
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     {
         let _ = (site, value, purpose);
         Err(unavailable())
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let operation = operation.to_owned();
+        let purpose = purpose.to_owned();
+        let value = value.map(|bytes| Zeroizing::new(bytes.to_vec()));
+        tokio::task::spawn_blocking(move || windows_secret(site, &operation, value, &purpose))
+            .await
+            .map_err(|_| unavailable())?
     }
     #[cfg(target_os = "linux")]
     {
@@ -155,6 +164,113 @@ pub(crate) async fn scoped_secret(
         })
         .await
         .map_err(|_| unavailable())?
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn windows_secret(
+    site: Site,
+    operation: &str,
+    value: Option<Zeroizing<Vec<u8>>>,
+    purpose: &str,
+) -> Result<Zeroizing<Vec<u8>>, AppError> {
+    use std::ffi::OsStr;
+    use windows_sys::Win32::{
+        Foundation::{ERROR_NOT_FOUND, GetLastError},
+        Security::Credentials::{
+            CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC, CREDENTIALW, CredDeleteW, CredFree,
+            CredReadW, CredWriteW,
+        },
+    };
+    // Windows 通用凭据 blob 上限为 CRED_MAX_CREDENTIAL_BLOB_SIZE (5 * 512 = 2560 字节)。
+    const MAX_WIN_CRED_BYTES: usize = 2560;
+    let target_str = format!(
+        "io.github.ChasYuan.animewallpaper/{purpose}/{}",
+        site.name()
+    );
+    let mut target =
+        crate::platform::files::to_wide_null(OsStr::new(&target_str)).map_err(|_| unavailable())?;
+    match operation {
+        "lookup" => {
+            let mut ptr: *mut CREDENTIALW = std::ptr::null_mut();
+            // SAFETY: target 为 NUL 结尾 UTF-16，ptr 接收系统分配的 CREDENTIALW 指针，下方用 CredFree 释放。
+            let ok = unsafe { CredReadW(target.as_ptr(), CRED_TYPE_GENERIC, 0, &mut ptr) };
+            if ok == 0 {
+                let code = unsafe { GetLastError() };
+                return if code == ERROR_NOT_FOUND {
+                    Ok(Zeroizing::new(Vec::new()))
+                } else {
+                    Err(unavailable())
+                };
+            }
+            if ptr.is_null() {
+                return Err(unavailable());
+            }
+            // SAFETY: CredReadW 成功且 ptr 非空，CredentialBlob 在 CredentialBlobSize 字节内可读可写，结束前清零并释放。
+            let copied = unsafe {
+                let cred = &*ptr;
+                let len = cred.CredentialBlobSize as usize;
+                let result = if len == 0 {
+                    Ok(Zeroizing::new(Vec::new()))
+                } else if len > MAX_WIN_CRED_BYTES || cred.CredentialBlob.is_null() {
+                    Err(unavailable())
+                } else {
+                    let slice = std::slice::from_raw_parts_mut(cred.CredentialBlob, len);
+                    let data = Zeroizing::new(slice.to_vec());
+                    zeroize::Zeroize::zeroize(slice);
+                    Ok(data)
+                };
+                CredFree(ptr.cast());
+                result
+            };
+            copied
+        }
+        "store" => {
+            let mut payload = value.ok_or_else(unavailable)?;
+            if payload.len() > MAX_WIN_CRED_BYTES {
+                return Err(unavailable());
+            }
+            let mut username = crate::platform::files::to_wide_null(OsStr::new(site.name()))
+                .map_err(|_| unavailable())?;
+            let mut comment = crate::platform::files::to_wide_null(OsStr::new("animewallpapers"))
+                .map_err(|_| unavailable())?;
+            let cred = CREDENTIALW {
+                Flags: 0,
+                Type: CRED_TYPE_GENERIC,
+                TargetName: target.as_mut_ptr(),
+                Comment: comment.as_mut_ptr(),
+                LastWritten: unsafe { std::mem::zeroed() },
+                CredentialBlobSize: payload.len() as u32,
+                CredentialBlob: payload.as_mut_ptr(),
+                Persist: CRED_PERSIST_LOCAL_MACHINE,
+                AttributeCount: 0,
+                Attributes: std::ptr::null_mut(),
+                TargetAlias: std::ptr::null_mut(),
+                UserName: username.as_mut_ptr(),
+            };
+            // SAFETY: 所有指针在本调用期间保持有效，payload 在函数返回时经 Zeroizing 自动清零。
+            let ok = unsafe { CredWriteW(&cred, 0) };
+            if ok != 0 {
+                Ok(Zeroizing::new(Vec::new()))
+            } else {
+                Err(unavailable())
+            }
+        }
+        "clear" => {
+            // SAFETY: target 为有效的 NUL 结尾 UTF-16 字符串。
+            let ok = unsafe { CredDeleteW(target.as_ptr(), CRED_TYPE_GENERIC, 0) };
+            if ok != 0 {
+                Ok(Zeroizing::new(Vec::new()))
+            } else {
+                let code = unsafe { GetLastError() };
+                if code == ERROR_NOT_FOUND {
+                    Ok(Zeroizing::new(Vec::new()))
+                } else {
+                    Err(unavailable())
+                }
+            }
+        }
+        _ => Err(unavailable()),
     }
 }
 

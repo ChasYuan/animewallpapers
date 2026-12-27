@@ -33,9 +33,11 @@ def sha(path):
     return value.hexdigest()
 
 
-def archive_files(archive, lock, *, encrypt_cookies=False):
-    if sha(archive) != lock['sha256']:
+def archive_files(archive, lock, *, encrypt_cookies=False, platform='linux-x64'):
+    expected_sha = lock['sha256'] if platform == 'linux-x64' else lock[platform.replace('-', '_')]['sha256']
+    if sha(archive) != expected_sha:
         raise ValueError('electron_archive_checksum')
+    binary_name = 'electron.exe' if platform == 'win32-x64' else 'electron'
     files = {}
     total = 0
     with zipfile.ZipFile(archive) as bundle:
@@ -53,12 +55,17 @@ def archive_files(archive, lock, *, encrypt_cookies=False):
             if str(path) in files or stat.S_IFMT(mode) not in (0, stat.S_IFREG):
                 raise ValueError('electron_archive_duplicate_or_type')
             data = bundle.read(entry)
-            if encrypt_cookies and str(path) == 'electron':
+            if encrypt_cookies and str(path) == binary_name:
                 data = encrypted_cookie_binary(data)
             files[str(path)] = (hashlib.sha256(data).hexdigest(),
                                 0o755 if mode & 0o111 else 0o644)
-        required = {'electron', 'version', 'LICENSE', 'LICENSES.chromium.html',
-                    'icudtl.dat', 'resources.pak', 'chrome_crashpad_handler'}
+        required = (
+            {'electron.exe', 'version', 'LICENSE', 'LICENSES.chromium.html',
+             'icudtl.dat', 'resources.pak', 'd3dcompiler_47.dll', 'ffmpeg.dll'}
+            if platform == 'win32-x64'
+            else {'electron', 'version', 'LICENSE', 'LICENSES.chromium.html',
+                  'icudtl.dat', 'resources.pak', 'chrome_crashpad_handler'}
+        )
         if not required <= files.keys() or bundle.read('version').decode().strip() != lock['version']:
             raise ValueError('electron_archive_contract')
     return files
@@ -108,6 +115,49 @@ def verified_files(archive, appdir, *, encrypt_cookies=False):
                 or stat.S_IMODE(path.stat().st_mode) != mode):
             raise ValueError('electron_runtime_content_or_mode: ' + relative)
     return {str(RELATIVE / name) for name in files}, lock
+
+
+def stage_windows(archive, target, *, encrypt_cookies=True, exe_name='animewallpapers.exe'):
+    """解包并核验 Windows x64 Electron 43.8.6 运行时，翻转 CookieEncryption fuse 并重命名主程序。"""
+    lock = json.loads((HERE / 'electron-runtime.json').read_text())
+    files = archive_files(archive, lock, encrypt_cookies=encrypt_cookies, platform='win32-x64')
+    if target.exists() or target.is_symlink():
+        raise ValueError('electron_new_output_required')
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='.electron-win-', dir=target.parent) as name:
+        temporary = Path(name)
+        with zipfile.ZipFile(archive) as bundle:
+            for relative in files:
+                if relative == 'resources/default_app.asar':
+                    continue
+                dst_rel = exe_name if relative == 'electron.exe' else relative
+                path = temporary / dst_rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with bundle.open(relative) as source, path.open('wb') as output:
+                    shutil.copyfileobj(source, output)
+        if encrypt_cookies:
+            binary = temporary / exe_name
+            binary.write_bytes(encrypted_cookie_binary(binary.read_bytes()))
+            if sha(binary) != files['electron.exe'][0]:
+                raise ValueError('electron_fuse_write_verification')
+        temporary.rename(target)
+    return {'version': lock['version'], 'archive_sha256': lock['win32_x64']['sha256'], 'files': len(files)}
+
+
+def verified_windows_files(archive, root, *, encrypt_cookies=True, exe_name='animewallpapers.exe'):
+    """重新绑定 Windows Electron 运行时档案字节，确认无缺漏或篡改。"""
+    lock = json.loads((HERE / 'electron-runtime.json').read_text())
+    files = archive_files(archive, lock, encrypt_cookies=encrypt_cookies, platform='win32-x64')
+    expected = {
+        (exe_name if rel == 'electron.exe' else rel): digest
+        for rel, (digest, _) in files.items()
+        if rel != 'resources/default_app.asar'
+    }
+    for relative, digest in expected.items():
+        path = root / relative
+        if path.is_symlink() or not path.is_file() or sha(path) != digest:
+            raise ValueError('electron_runtime_content_or_mode: ' + relative)
+    return set(expected), lock
 
 
 if __name__ == '__main__':

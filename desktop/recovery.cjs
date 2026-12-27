@@ -1,4 +1,5 @@
 const { spawn } = require('node:child_process');
+const { allowedRuntimeArgs } = require('./platform.cjs');
 
 function manifest(args) {
   if (!args || Object.keys(args).join() !== 'expected' || !args.expected
@@ -17,8 +18,7 @@ function failure(code = 'recovery_profile_launch') {
 class RecoveryWindows {
   children = new Map();
   constructor({ executable, entry, current, runtimeArgs = [], spawnProcess = spawn, timeout = 35_000 }) {
-    if (!Array.isArray(runtimeArgs) || !(runtimeArgs.length === 0
-      || runtimeArgs.length === 1 && runtimeArgs[0] === '--disable-setuid-sandbox')) throw failure();
+    if (!allowedRuntimeArgs(runtimeArgs)) throw failure();
     Object.assign(this, { executable, entry, current, runtimeArgs: [...runtimeArgs], spawnProcess, timeout });
   }
   async launch(args, valid = this.current) {

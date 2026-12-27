@@ -1,7 +1,8 @@
 // 复用原收藏审阅／确认界面；大文件分片进入Rust，不扩大普通业务请求边界。
+const { isValidAbsolutePath } = require('./platform.cjs');
 const IMPORTS = new Set(['preview_favorite_import', 'import_local_favorites']);
 const MAX_BYTES = 16 * 1024 * 1024;
-const validPath = path => typeof path === 'string' && path.startsWith('/') && !path.includes('\0') && path.length <= 4096;
+const validPath = path => isValidAbsolutePath(path);
 const validReview = value => value && Object.keys(value).sort().join() === 'added,digest,existing,total'
   && typeof value.digest === 'string' && /^[a-f0-9]{64}$/.test(value.digest)
   && ['added', 'existing', 'total'].every(key => Number.isSafeInteger(value[key]) && value[key] >= 0 && value[key] <= 5000)

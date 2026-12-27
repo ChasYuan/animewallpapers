@@ -1,18 +1,19 @@
 const { open } = require('node:fs/promises');
-const { constants } = require('node:fs');
+const { openReadOnlyFlags, defaultExecutablePath } = require('./platform.cjs');
 
 const SENTINEL = Buffer.from('dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX');
 const WIRE_BYTES = SENTINEL.length + 11;
 const MAX_BYTES = 512 * 1024 * 1024;
 
-// Linux proc句柄绑定正在执行的文件，不由环境变量、构建清单或IPC指定路径。
+// Linux 使用 /proc/self/exe，Windows 使用内核锁定的当前可执行映像 process.execPath，均不由外部输入指定。
 // 只读fuse，不将CookieEncryption开关当作钱包或整个profile保护的证明。
-async function inspectCookieEncryption(executable = '/proc/self/exe') {
+async function inspectCookieEncryption(executable = defaultExecutablePath()) {
   let expired = false, timer;
   const inspection = (async () => {
     let file;
     try {
-      file = await open(executable, constants.O_RDONLY | constants.O_NONBLOCK);
+      // Linux /proc/self/exe 本身为 procfs 魔术符号链接，禁止加 O_NOFOLLOW。
+      file = await open(executable, openReadOnlyFlags({ nofollow: false, nonblock: true }));
       if (expired) return 'unknown';
       const before = await file.stat({bigint:true});
       if (!before.isFile() || before.size < BigInt(WIRE_BYTES) || before.size > BigInt(MAX_BYTES)) return 'unknown';

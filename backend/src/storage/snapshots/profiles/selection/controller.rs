@@ -32,13 +32,15 @@ fn fingerprint(root: &Path) -> Result<Vec<FileProof>, AppError> {
             Err(error) => return Err(io_error(error)),
         };
         regular(&path, MAX_BYTES)?;
+        let before_id = path_identity(&path).map_err(io_error)?;
         total += before.len();
         if total > 1024 * 1024 * 1024 {
             return Err(selection_error("recovery_selection_limit"));
         }
         let file = File::open(&path).map_err(io_error)?;
-        let opened = file.metadata().map_err(io_error)?;
-        if (before.dev(), before.ino()) != (opened.dev(), opened.ino()) || opened.nlink() != 1 {
+        let opened = file_identity(&file).map_err(io_error)?;
+        if (before_id.device, before_id.inode) != (opened.device, opened.inode) || opened.links != 1
+        {
             return Err(selection_error("recovery_selection_changed"));
         }
         let mut digest = Sha256::new();
@@ -57,18 +59,17 @@ fn fingerprint(root: &Path) -> Result<Vec<FileProof>, AppError> {
             digest.update(&buffer[..count]);
         }
         let after = fs::symlink_metadata(&path).map_err(io_error)?;
+        let after_id = path_identity(&path).map_err(io_error)?;
         if (
-            before.dev(),
-            before.ino(),
+            before_id.device,
+            before_id.inode,
             before.len(),
-            before.mtime(),
-            before.mtime_nsec(),
+            before.modified().ok(),
         ) != (
-            after.dev(),
-            after.ino(),
+            after_id.device,
+            after_id.inode,
             after.len(),
-            after.mtime(),
-            after.mtime_nsec(),
+            after.modified().ok(),
         ) || bytes != before.len()
         {
             return Err(selection_error("recovery_selection_changed"));
@@ -76,8 +77,8 @@ fn fingerprint(root: &Path) -> Result<Vec<FileProof>, AppError> {
         result.push(FileProof {
             name,
             key: DirectoryKey {
-                device: before.dev(),
-                inode: before.ino(),
+                device: before_id.device,
+                inode: before_id.inode,
             },
             bytes,
             sha256: format!("{:x}", digest.finalize()),
@@ -122,7 +123,7 @@ impl Controller {
             Err(error) => return Err(io_error(error)),
         }
         // Tauri/XDG的原根允许合法目录别名；固定到真实根后再加锁，副本仍逐层拒绝链接。
-        let root = root.canonicalize().map_err(io_error)?;
+        let root = canonical_path(root).map_err(io_error)?;
         let registry = Registry::open(&root, app, cache)?;
         let active = registry.selected_id().and_then(|id| {
             registry
@@ -599,6 +600,7 @@ mod tests {
         );
         assert!(InstanceGuard::acquire(&f.data).is_err());
     }
+    #[cfg(unix)]
     #[test]
     fn bootstrap_alias_resolves_once_and_shares_original_lock_without_loosening_profile_checks() {
         let f = Fixture::new();

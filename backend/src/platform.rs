@@ -12,11 +12,15 @@ pub struct PlatformCapabilities {
 }
 pub fn capabilities() -> PlatformCapabilities {
     PlatformCapabilities {
-        directory_picker: cfg!(target_os = "linux"),
-        persistent_directory: cfg!(target_os = "linux"),
-        secure_storage: cfg!(target_os = "linux"),
-        recovery_selection: cfg!(target_os = "linux"),
-        system_open: cfg!(any(target_os = "linux", target_os = "macos")),
+        directory_picker: cfg!(any(target_os = "linux", target_os = "windows")),
+        persistent_directory: cfg!(any(target_os = "linux", target_os = "windows")),
+        secure_storage: cfg!(any(target_os = "linux", target_os = "windows")),
+        recovery_selection: cfg!(any(target_os = "linux", target_os = "windows")),
+        system_open: cfg!(any(
+            target_os = "linux",
+            target_os = "windows",
+            target_os = "macos"
+        )),
     }
 }
 use crate::core::{AppError, Post, image::FileFormat, links::external_url};
@@ -56,7 +60,13 @@ pub fn open_browser(url: &str) -> Result<(), AppError> {
     let command = Command::new("xdg-open");
     #[cfg(target_os = "macos")]
     let command = Command::new("/usr/bin/open");
-    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    #[cfg(target_os = "windows")]
+    return shell_open_windows(
+        OsStr::new(&url),
+        "browser_open_failed",
+        "未能交给系统浏览器，请检查默认浏览器设置",
+    );
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
     return Err(AppError::new(
         "platform_unavailable",
         "此平台尚未支持打开网页",
@@ -93,10 +103,14 @@ pub(crate) fn local_path(path: &Path, target: LocalTarget) -> Result<PathBuf, Ap
         return Err(denied());
     }
     let metadata = std::fs::symlink_metadata(path).map_err(|_| denied())?;
-    if metadata.file_type().is_symlink()
+    if files::is_symlink_or_reparse(&metadata)
         || match target {
             LocalTarget::File(format) => {
-                !metadata.is_file() || path.extension() != Some(OsStr::new(format.extension()))
+                !metadata.is_file()
+                    || path
+                        .extension()
+                        .and_then(OsStr::to_str)
+                        .is_none_or(|ext| !ext.eq_ignore_ascii_case(format.extension()))
             }
             LocalTarget::Directory => !metadata.is_dir(),
         }
@@ -104,11 +118,11 @@ pub(crate) fn local_path(path: &Path, target: LocalTarget) -> Result<PathBuf, Ap
         return Err(denied());
     }
     if path.parent().is_some_and(|parent| {
-        std::fs::symlink_metadata(parent).is_ok_and(|m| m.file_type().is_symlink())
+        std::fs::symlink_metadata(parent).is_ok_and(|m| files::is_symlink_or_reparse(&m))
     }) {
         return Err(denied());
     }
-    std::fs::canonicalize(path).map_err(|_| denied())
+    files::canonical_path(path).map_err(|_| denied())
 }
 
 /// 仅供Rust下载协调器传入已核验任务路径，IPC不接收自由路径或URL。
@@ -118,7 +132,13 @@ pub fn open_local(path: &Path, target: LocalTarget) -> Result<(), AppError> {
     let command = Command::new("xdg-open");
     #[cfg(target_os = "macos")]
     let command = Command::new("/usr/bin/open");
-    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    #[cfg(target_os = "windows")]
+    return shell_open_windows(
+        path.as_os_str(),
+        "download_open_failed",
+        "未能交给系统默认应用，请检查文件关联",
+    );
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
     return Err(AppError::new(
         "platform_unavailable",
         "此平台尚未支持打开本地图片",
@@ -130,6 +150,34 @@ pub fn open_local(path: &Path, target: LocalTarget) -> Result<(), AppError> {
         "download_open_failed",
         "未能交给系统默认应用，请检查文件关联",
     )
+}
+
+#[cfg(target_os = "windows")]
+fn shell_open_windows(
+    target: &OsStr,
+    code: &'static str,
+    message: &'static str,
+) -> Result<(), AppError> {
+    use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+    let failed = || AppError::new(code, message);
+    let verb = files::to_wide_null(OsStr::new("open")).map_err(|_| failed())?;
+    let file = files::to_wide_null(target).map_err(|_| failed())?;
+    // SAFETY: 仅传入经白名单（https:// 或已核验本地图片/目录）校验后的 UTF-16 NUL 结尾字符串，不经 cmd.exe。
+    let result = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            verb.as_ptr(),
+            file.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    if (result as isize) > 32 {
+        Ok(())
+    } else {
+        Err(failed())
+    }
 }
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]

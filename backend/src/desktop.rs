@@ -42,9 +42,9 @@ fn command_timeout(command: &str, args: Option<&Value>) -> u64 {
     }
 }
 const APP_IDENTIFIER: &str = "io.github.ChasYuan.animewallpaper";
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 use crate::storage::snapshots::profiles::selection::controller::Controller as RecoverySelection;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 static SELECTION_SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
 static SNAPSHOT_OPEN_SLOT: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
 #[cfg(all(test, target_os = "linux"))]
@@ -448,9 +448,9 @@ impl Drop for StreamReservation<'_> {
 }
 struct Worker {
     bootstrap: std::path::PathBuf,
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     selection: Option<Arc<RecoverySelection>>,
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     _profile_guard: Option<crate::instance::InstanceGuard>,
     webpages: webpages::Webpages,
     accounts: crate::providers::account_read::AccountReader,
@@ -497,8 +497,8 @@ fn capabilities(webpages: bool, api_reads: bool, api_votes: bool) -> Value {
     value.platform = crate::platform::PlatformCapabilities {
         directory_picker: true,
         persistent_directory: true,
-        secure_storage: cfg!(target_os = "linux"),
-        recovery_selection: cfg!(target_os = "linux"),
+        secure_storage: cfg!(any(target_os = "linux", target_os = "windows")),
+        recovery_selection: cfg!(any(target_os = "linux", target_os = "windows")),
         system_open: crate::platform::capabilities().system_open,
     };
     let mut value = json!(value);
@@ -518,7 +518,7 @@ fn token(value: &str) -> Result<(), AppError> {
     Ok(())
 }
 impl Worker {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     async fn selection_work<T: Send + 'static>(
         &self,
         work: impl FnOnce(&RecoverySelection) -> Result<T, AppError> + Send + 'static,
@@ -598,7 +598,7 @@ impl Worker {
 
     async fn dispatch_inner(&self, command: Command) -> Reply {
         // 选择损坏时只开放既有恢复材料与审阅；不加载官网或改变业务状态。
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         if let Some(error) = self
             .selection
             .as_ref()
@@ -637,7 +637,7 @@ impl Worker {
                 Value::Null
             }
             Command::SelectionStatus => {
-                #[cfg(target_os = "linux")]
+                #[cfg(any(target_os = "linux", target_os = "windows"))]
                 {
                     match &self.selection {
                         Some(_) => dto(self.selection_work(RecoverySelection::status).await?)?,
@@ -652,7 +652,7 @@ impl Worker {
                         })?,
                     }
                 }
-                #[cfg(not(target_os = "linux"))]
+                #[cfg(not(any(target_os = "linux", target_os = "windows")))]
                 {
                     dto(crate::core::recovery::SelectionStatus {
                         supported: false,
@@ -669,7 +669,7 @@ impl Worker {
                 profile_id,
                 discard_pending,
             } => {
-                #[cfg(target_os = "linux")]
+                #[cfg(any(target_os = "linux", target_os = "windows"))]
                 {
                     dto(self
                         .selection_work(move |selection| {
@@ -677,7 +677,7 @@ impl Worker {
                         })
                         .await?)?
                 }
-                #[cfg(not(target_os = "linux"))]
+                #[cfg(not(any(target_os = "linux", target_os = "windows")))]
                 {
                     let _ = (profile_id, discard_pending);
                     return Err(AppError::new(
@@ -687,10 +687,10 @@ impl Worker {
                 }
             }
             Command::ConfirmSelection { token } => {
-                #[cfg(target_os = "linux")]
+                #[cfg(any(target_os = "linux", target_os = "windows"))]
                 self.selection_work(move |selection| selection.confirm(&token))
                     .await?;
-                #[cfg(not(target_os = "linux"))]
+                #[cfg(not(any(target_os = "linux", target_os = "windows")))]
                 {
                     let _ = token;
                     return Err(AppError::new(
@@ -701,10 +701,10 @@ impl Worker {
                 Value::Null
             }
             Command::CancelSelection { token } => {
-                #[cfg(target_os = "linux")]
+                #[cfg(any(target_os = "linux", target_os = "windows"))]
                 self.selection_work(move |selection| selection.cancel(&token))
                     .await?;
-                #[cfg(not(target_os = "linux"))]
+                #[cfg(not(any(target_os = "linux", target_os = "windows")))]
                 {
                     let _ = token;
                     return Err(AppError::new(
@@ -1011,7 +1011,7 @@ impl Worker {
                     self.webpages.api_reads,
                     self.webpages.api_votes,
                 );
-                #[cfg(target_os = "linux")]
+                #[cfg(any(target_os = "linux", target_os = "windows"))]
                 {
                     value["platform"]["recoverySelection"] = json!(self.selection.is_some());
                 }
@@ -1834,11 +1834,40 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             return Err("无法绑定父进程生命周期".into());
         }
     }
+    #[cfg(target_os = "windows")]
+    if let Ok(raw_pid) = std::env::var("ANIMEWALLPAPER_PARENT_PID") {
+        let parent_pid: u32 = raw_pid
+            .parse()
+            .ok()
+            .filter(|&pid| pid > 0)
+            .ok_or("无效父进程标识")?;
+        use windows_sys::Win32::{
+            Foundation::CloseHandle,
+            System::Threading::{INFINITE, OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject},
+        };
+        // SAFETY: 仅申请 SYNCHRONIZE 权限监听父进程退出；父进程被强杀时立即终止 worker 释放库锁。
+        let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, 0, parent_pid) };
+        if handle.is_null() {
+            return Err("无法绑定父进程生命周期".into());
+        }
+        let raw_handle = handle as usize;
+        std::thread::Builder::new()
+            .name("parent-watchdog".into())
+            .spawn(move || {
+                let handle = raw_handle as windows_sys::Win32::Foundation::HANDLE;
+                // SAFETY: handle 为本线程独占持有的有效进程同步句柄，等待结束后立即关闭并退出。
+                unsafe {
+                    WaitForSingleObject(handle, INFINITE);
+                    CloseHandle(handle);
+                }
+                std::process::exit(1);
+            })?;
+    }
     let root = std::env::var_os("ANIMEWALLPAPER_DESKTOP_DATA")
         .map(std::path::PathBuf::from)
         .filter(|p| p.is_absolute())
         .ok_or("缺少独立数据目录")?;
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     let independent = std::env::var("ANIMEWALLPAPER_DESKTOP_RECOVERY")
         .ok()
         .map(|raw| -> Result<_, Box<dyn std::error::Error>> {
@@ -1854,7 +1883,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             .map_err(|error| std::io::Error::other(error.message).into())
         })
         .transpose()?;
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     let selection = if independent.is_none() {
         Some(Arc::new(
             RecoverySelection::start(&root, APP_IDENTIFIER, root.join("preview-cache"))
@@ -1863,21 +1892,21 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         None
     };
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     let _guard = crate::instance::InstanceGuard::acquire(&root)?;
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     let routes = independent.as_ref().map(|(routes, _)| routes).or_else(|| {
         selection
             .as_ref()
             .and_then(|selection| selection.routes.as_ref())
     });
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     let directory = routes
         .map(|routes| routes.data.clone())
         .unwrap_or_else(|| selection.as_ref().expect("普通启动").bootstrap().to_owned());
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     let directory = root.clone();
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     let storage = match selection
         .as_ref()
         .and_then(|selection| selection.startup_error.as_ref())
@@ -1886,16 +1915,16 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         None => Storage::start(directory.clone()),
     }
     .map_err(|error| std::io::Error::other(error.message))?;
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     let storage =
         Storage::start(directory.clone()).map_err(|error| std::io::Error::other(error.message))?;
     let settings = crate::runtime::block_on(storage.settings());
     let resources = Arc::new(Resources::new()?);
     // 复用原缓存线程与配额；恢复选择无效或业务库不可读时不创建缓存。
     if let Ok(settings) = &settings {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         let cache = routes.map(|routes| routes.cache.clone());
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         let cache = Some(root.join("preview-cache"));
         if cache.is_some_and(|cache| {
             resources
@@ -1924,16 +1953,16 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         resources.set_jpeg_transport(webpages.jpeg.clone());
     }
     let worker = Arc::new(Worker {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         bootstrap: selection
             .as_ref()
             .map(|selection| selection.bootstrap().to_owned())
             .unwrap_or_else(|| directory.clone()),
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         bootstrap: root,
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         selection,
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         _profile_guard: independent.map(|(_, guard)| guard),
         webpages,
         accounts: crate::providers::account_read::AccountReader::new(storage.clone()),

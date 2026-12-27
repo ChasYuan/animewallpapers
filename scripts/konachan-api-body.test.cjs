@@ -1,3 +1,8 @@
+if (process.platform !== 'linux') {
+  const { test } = require('node:test');
+  test('原生正文 RLIMIT_FSIZE 边界实验（仅 Linux）', { skip: 'Windows 无 /proc/self/limits 与 RLIMIT_FSIZE' }, () => {});
+  return;
+}
 const {spawnSync} = require('node:child_process');
 const {KonachanApiBody, limitedFiles, fileLimit, responseKind, DISK_LIMIT} = require('./konachan-api-body.cjs');
 // 只限制专用测试子进程，不修改npm或宿主的限制。

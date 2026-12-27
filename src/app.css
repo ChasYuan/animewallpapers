@@ -1,5 +1,5 @@
 :root {
-  font-family: system-ui, sans-serif; font-size: 14px; line-height: 1.5;
+  font-family: system-ui, "Segoe UI", "Microsoft YaHei UI", sans-serif; font-size: 14px; line-height: 1.5;
   color: var(--ink); background: var(--canvas); font-synthesis: none; color-scheme: light dark;
   --canvas: light-dark(#e6edf5, #2b3442);
   --surface: var(--canvas);

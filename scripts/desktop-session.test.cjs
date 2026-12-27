@@ -9,6 +9,7 @@ const { SessionLifecycle } = require('../desktop/session-lifecycle.cjs');
 const { AccountRecovery } = require('../desktop/account-recovery.cjs');
 const { SessionProfiles } = require('../desktop/session-profiles.cjs');
 const { prepareWindowState, windowOptions } = require('../desktop/window-state.cjs');
+const isWin = process.platform === 'win32';
 
 test('窗口首次保持屏幕比例和半屏面积，恢复尺寸适配缩屏与高DPI逻辑尺寸', () => {
   const display = { id: 1, bounds: {x:0,y:0,width:1920,height:1080}, workArea:{x:0,y:0,width:1920,height:1040} };
@@ -226,7 +227,7 @@ test('安全条件替身下双站profile固定隔离且私有，路径错配／S
   const y = profiles.select('yandere','persistent'), k = profiles.select('konachan','persistent');
   assert.notEqual(y,k); assert.equal(profiles.get('yandere'),y);
   assert.deepEqual(paths,['yandere','konachan'].map(site=>join(profile.path,'webpage-profiles',site)));
-  for(const path of [join(profile.path,'webpage-profiles'),...paths]) assert.equal((await fs.stat(path)).mode&0o777,0o700);
+  if (!isWin) for(const path of [join(profile.path,'webpage-profiles'),...paths]) assert.equal((await fs.stat(path)).mode&0o777,0o700);
   y.storagePath=k.storagePath; assert.throws(()=>profiles.get('yandere'),/session_storage_mismatch/);
   const shared=storageSession(null);
   const memory = new SessionProfiles({session:{fromPartition:()=>shared},profile,security:{mode:'memory'}});
@@ -244,8 +245,10 @@ test('持久profile链接／权限错误及使用后目录替换拒绝，不修�
   const directory=join(profile.path,'webpage-profiles');
   await fs.symlink(root,directory); assert.throws(()=>create().select('yandere','persistent'),/unsafe_desktop_profile/);
   assert.equal(opens,0); await fs.unlink(directory);
-  await fs.mkdir(directory,{mode:0o755}); assert.throws(()=>create().select('yandere','persistent'),/unsafe_desktop_profile/);
-  assert.equal((await fs.stat(directory)).mode&0o777,0o755); await fs.chmod(directory,0o700);
+  if (!isWin) {
+    await fs.mkdir(directory,{mode:0o755}); assert.throws(()=>create().select('yandere','persistent'),/unsafe_desktop_profile/);
+    assert.equal((await fs.stat(directory)).mode&0o777,0o755); await fs.chmod(directory,0o700);
+  }
   const profiles=create(), selected=profiles.select('yandere','persistent'), path=selected.storagePath;
   await fs.writeFile(join(path,'retained'),'original');
   await fs.rename(path,path+'-preserved'); await fs.mkdir(path,{mode:0o700});
@@ -335,7 +338,7 @@ test('异步密钥环门控仅在EnableCookieEncryption=enabled且v11密文时�
     getSelectedStorageBackend: () => 'basic_text',
     isAsyncEncryptionAvailable: async () => true,
     encryptStringAsync: async () => v11,
-  }, 'enabled');
+  }, 'enabled', { platform: 'linux' });
   assert.deepEqual(verified, { mode: 'persistent', reason: 'verified' });
   assert.equal(v11.every(byte => byte === 0), true, '探针密文须在核验后立即清零');
 
@@ -344,7 +347,7 @@ test('异步密钥环门控仅在EnableCookieEncryption=enabled且v11密文时�
     getSelectedStorageBackend: () => 'kwallet6',
     isAsyncEncryptionAvailable: async () => true,
     encryptStringAsync: async () => v10,
-  }, 'enabled');
+  }, 'enabled', { platform: 'linux' });
   assert.deepEqual(weak, { mode: 'memory', reason: 'weak_backend' });
   assert.equal(v10.every(byte => byte === 0), true);
 
@@ -352,13 +355,13 @@ test('异步密钥环门控仅在EnableCookieEncryption=enabled且v11密文时�
     getSelectedStorageBackend: () => 'kwallet6',
     isAsyncEncryptionAvailable: async () => false,
     encryptStringAsync: async () => assert.fail('不可用时不得调用加密'),
-  }, 'enabled');
+  }, 'enabled', { platform: 'linux' });
   assert.deepEqual(unavailable, { mode: 'memory', reason: 'storage_unavailable' });
 
   const timedOut = await resolveSessionSecurity({
     isAsyncEncryptionAvailable: () => new Promise(() => {}),
     encryptStringAsync: async () => Buffer.from('v11-never'),
-  }, 'enabled', { timeoutMs: 10 });
+  }, 'enabled', { timeoutMs: 10, platform: 'linux' });
   assert.deepEqual(timedOut, { mode: 'memory', reason: 'storage_unavailable' });
 
   for (const [fuse, reason] of [['disabled', 'runtime_unprotected'], ['unknown', 'runtime_unverified']]) {
@@ -427,8 +430,10 @@ test('两站撤权与清理状态独立落盘，只含有限状态，正常重�
   reopened = await SessionLifecycle.open(directory);
   assert.equal(reopened.states.get('yandere'), 'revoked'); assert.equal(reopened.blocked('konachan'), true);
   assert.deepEqual(JSON.parse(await fs.readFile(join(directory, 'yandere.json'), 'utf8')), { v: 1, state: 'revoked' });
-  assert.equal((await fs.stat(directory)).mode & 0o777, 0o700);
-  assert.equal((await fs.stat(join(directory, 'yandere.json'))).mode & 0o777, 0o600);
+  if (!isWin) {
+    assert.equal((await fs.stat(directory)).mode & 0o777, 0o700);
+    assert.equal((await fs.stat(join(directory, 'yandere.json'))).mode & 0o777, 0o600);
+  }
   assert.deepEqual((await fs.readdir(directory)).sort(), ['konachan.json', 'yandere.json']);
   for (const site of ['other', '../yandere', null]) {
     assert.throws(() => lifecycle.blocked(site)); await assert.rejects(lifecycle.revoke(site));
@@ -466,8 +471,9 @@ test('拒绝不安全目录；记录符号链接／硬链接／宽权限不跟�
   const { root, directory } = await fixture(t);
   const external = join(root, 'external'); await fs.writeFile(external, 'unchanged', { mode: 0o600 });
   const path = join(directory, 'yandere.json');
-  for (const create of [() => fs.symlink(external, path), () => fs.link(external, path),
-    () => fs.writeFile(path, '{"v":1,"state":"revoked"}', { mode: 0o644 })]) {
+  const creators = [() => fs.symlink(external, path), () => fs.link(external, path)];
+  if (!isWin) creators.push(() => fs.writeFile(path, '{"v":1,"state":"revoked"}', { mode: 0o644 }));
+  for (const create of creators) {
     await create(); const state = await SessionLifecycle.open(directory);
     assert.equal(state.blocked('yandere'), true);
     await state.revoke('yandere'); await state.cleaned('yandere');
@@ -475,8 +481,10 @@ test('拒绝不安全目录；记录符号链接／硬链接／宽权限不跟�
   }
   const alias = join(root, 'alias'); await fs.symlink(directory, alias);
   await assert.rejects(SessionLifecycle.open(alias), /unsafe_session_state_directory/);
-  await fs.chmod(directory, 0o755);
-  await assert.rejects(SessionLifecycle.open(directory), /unsafe_session_state_directory/);
+  if (!isWin) {
+    await fs.chmod(directory, 0o755);
+    await assert.rejects(SessionLifecycle.open(directory), /unsafe_session_state_directory/);
+  }
 });
 
 test('恢复状态是本地有限投影，安全条件和清理阻断优先，不暴露稳定ID或触发网页', async t => {
@@ -502,7 +510,7 @@ test('普通与恢复窗口profile固定隔离，首次创建私有目录，重�
   assert.equal(normal.path,join(trial,'profile'));
   assert.equal(recovery.path,join(trial,'recovery-ui','recovered-1-2'));
   const retained=join(normal.path,'retained');await fs.writeFile(retained,'preserve-user-state');
-  for(const path of [trial,normal.path,join(trial,'recovery-ui'),recovery.path])
+  if (!isWin) for(const path of [trial,normal.path,join(trial,'recovery-ui'),recovery.path])
     assert.equal((await fs.stat(path)).mode&0o7777,0o700);
   assert.equal(prepareProfile(trial).path,normal.path);normal.verify();recovery.verify();
   assert.equal(await fs.readFile(retained,'utf8'),'preserve-user-state');
@@ -524,9 +532,12 @@ test('profile或任一已有祖先为链接、普通文件或宽权限私有目�
     assert.equal(await fs.readFile(join(external,'retained'),'utf8'),'preserve-external');
   }
   const trial=join(root,'wide');await fs.mkdir(trial,{mode:0o755});
-  assert.throws(()=>prepareProfile(trial),/unsafe_desktop_profile/);
-  assert.equal((await fs.stat(trial)).mode&0o777,0o755);
-  await fs.chmod(trial,0o700);await fs.writeFile(join(trial,'profile'),'preserve-file');
+  if (!isWin) {
+    assert.throws(()=>prepareProfile(trial),/unsafe_desktop_profile/);
+    assert.equal((await fs.stat(trial)).mode&0o777,0o755);
+    await fs.chmod(trial,0o700);
+  }
+  await fs.writeFile(join(trial,'profile'),'preserve-file');
   assert.throws(()=>prepareProfile(trial),/unsafe_desktop_profile/);
   assert.equal(await fs.readFile(join(trial,'profile'),'utf8'),'preserve-file');
 });
@@ -540,12 +551,15 @@ test('profile私有目录身份固定，替换／移动／宽权限后拒绝复�
   assert.throws(()=>profile.verify(),/unsafe_desktop_profile/);
   assert.equal(await fs.readFile(join(profile.path+'-preserved','retained'),'utf8'),'original-profile');
   await fs.rm(profile.path,{recursive:true});await fs.rename(profile.path+'-preserved',profile.path);
-  profile.verify();await fs.chmod(profile.path,0o755);
-  assert.throws(()=>profile.verify(),/unsafe_desktop_profile/);
-  assert.equal((await fs.stat(profile.path)).mode&0o777,0o755);
+  profile.verify();
+  if (!isWin) {
+    await fs.chmod(profile.path,0o755);
+    assert.throws(()=>profile.verify(),/unsafe_desktop_profile/);
+    assert.equal((await fs.stat(profile.path)).mode&0o777,0o755);
+  }
 });
 
-test('profile已有目录归属不是当前用户时拒绝，不以权限位代替归属检查', async t=>{
+test('profile已有目录归属不是当前用户时拒绝，不以权限位代替归属检查', { skip: isWin }, async t=>{
   const {root}=await fixture(t), trial=join(root,'trial');prepareProfile(trial);
   const vm=require('node:vm'), fsSync=require('node:fs'), module={exports:{}};
   vm.runInNewContext(fsSync.readFileSync(join(__dirname,'../desktop/profile.cjs'),'utf8'),{
@@ -553,7 +567,7 @@ test('profile已有目录归属不是当前用户时拒绝，不以权限位代�
       const stat=fsSync.lstatSync(path,options);
       if(path===trial)stat.uid+=1n;
       return stat;
-    }}:require(name),
+    }}:name==='./platform.cjs'?require('../desktop/platform.cjs'):require(name),
   });
   assert.throws(()=>module.exports.prepareProfile(trial),/unsafe_desktop_profile/);
   assert.equal((await fs.stat(trial)).uid,process.getuid());
@@ -598,9 +612,11 @@ test('创建会话记录目录之前拒绝链接或宽权限父目录，不向�
   await fs.mkdir(external,{mode:0o700});await fs.symlink(external,alias);
   await assert.rejects(SessionLifecycle.open(join(alias,'new-state')),/unsafe_session_state_directory/);
   assert.deepEqual(await fs.readdir(external),[]);
-  await fs.chmod(external,0o755);
-  await assert.rejects(SessionLifecycle.open(join(external,'new-state')),/unsafe_session_state_directory/);
-  assert.deepEqual(await fs.readdir(external),[]);
+  if (!isWin) {
+    await fs.chmod(external,0o755);
+    await assert.rejects(SessionLifecycle.open(join(external,'new-state')),/unsafe_session_state_directory/);
+    assert.deepEqual(await fs.readdir(external),[]);
+  }
 });
 
 const {inspectCookieEncryption}=require('../desktop/runtime-security.cjs');
@@ -633,7 +649,7 @@ test('重复、截断、未知版本／长度／字节、缺失或超量运行�
 function runtimeReader(open, timers={setTimeout,clearTimeout}) {
   const vm=require('node:vm'), fsSync=require('node:fs'), module={exports:{}};
   vm.runInNewContext(fsSync.readFileSync(join(__dirname,'../desktop/runtime-security.cjs'),'utf8'),{
-    module,Buffer,...timers,require:name=>name==='node:fs/promises'?{open}:require(name),
+    module,Buffer,...timers,require:name=>name==='node:fs/promises'?{open}:name==='./platform.cjs'?require('../desktop/platform.cjs'):require(name),
   });
   return module.exports.inspectCookieEncryption;
 }
@@ -648,10 +664,11 @@ test('运行时文件读取中变化或失败不报告开启，句柄始终释�
   assert.equal(await runtimeReader(async()=>{throw new Error('private_error');})(),'unknown');
 });
 test('运行时检查超时先返回未知，迟到读取不会变为成功且最终关闭句柄，默认只读当前执行文件',async()=>{
+  const { defaultExecutablePath, openReadOnlyFlags } = require('../desktop/platform.cjs');
   let release,closed=false;
   const inspect=runtimeReader(async(path,flags)=>{
-    assert.equal(path,'/proc/self/exe');
-    assert.equal(flags,require('node:fs').constants.O_RDONLY|require('node:fs').constants.O_NONBLOCK);
+    assert.equal(path,defaultExecutablePath());
+    assert.equal(flags,openReadOnlyFlags({ nofollow: false, nonblock: true }));
     return {stat:async()=>({isFile:()=>true,size:43n,mtimeNs:1n,ctimeNs:1n}),
       read:async()=>new Promise(resolve=>release=resolve),close:async()=>{closed=true;}};
   },{setTimeout:(callback,delay)=>{assert.equal(delay,3000);return setTimeout(callback,5);},clearTimeout});
@@ -721,4 +738,42 @@ test('显式恢复已保存登录使用新代次及内存Session，不接受界�
   assert.deepEqual(invalidated,[['konachan',4]]);
   for(const extra of [{password:'synthetic'},{remoteUserId:7},{remember:true}])
     await assert.rejects(recovery.request('restore_account_login',{site:'konachan',generation:5,...extra}),{code:'invalid_input'});
+});
+
+test('跨平台宿主适配层按平台区分路径、标题栏、运行时参数与 Windows DPAPI/App-Bound 会话门控', async () => {
+  const plat = require('../desktop/platform.cjs');
+  const { resolveSessionSecurity } = require('../desktop/session-policy.cjs');
+  assert.equal(plat.workerFilename('linux'), 'desktop-worker');
+  assert.equal(plat.workerFilename('win32'), 'desktop-worker.exe');
+  assert.equal(plat.customTitlebarEnabled('linux', {}), true);
+  assert.equal(plat.customTitlebarEnabled('win32', {}), true);
+  assert.equal(plat.customTitlebarEnabled('win32', { ANIMEWALLPAPER_SYSTEM_TITLEBAR: '1' }), false);
+  assert.equal(plat.isValidAbsolutePath('C:\\Users\\demo\\Pictures', 'win32'), true);
+  assert.equal(plat.isValidAbsolutePath('\\\\server\\share\\pics', 'win32'), false);
+  assert.equal(plat.isValidAbsolutePath('\\\\?\\C:\\Users\\demo', 'win32'), false);
+  assert.equal(plat.isValidAbsolutePath('/tmp/pics', 'win32'), false);
+  assert.equal(plat.isValidAbsolutePath('/home/demo/pics', 'linux'), true);
+  assert.equal(plat.isValidAbsolutePath('//server/share', 'linux'), false);
+  assert.equal(plat.sameCanonicalPath('c:\\Users\\Demo', 'C:\\users\\demo', 'win32'), true);
+  assert.equal(plat.sameCanonicalPath('\\\\?\\C:\\Users\\Demo', 'C:\\Users\\Demo', 'win32'), true);
+  assert.equal(plat.allowedRuntimeArgs(['--disable-setuid-sandbox'], 'linux'), true);
+  assert.equal(plat.allowedRuntimeArgs(['--disable-setuid-sandbox'], 'win32'), false);
+  assert.equal(plat.allowedRuntimeArgs([], 'win32'), true);
+  assert.equal(
+    plat.appDataRoot({ getPath: () => 'C:\\Users\\u\\AppData\\Roaming' }, { packaged: true, manifest: { identifier: 'id' } }, 'C:\\app', 'win32', { LOCALAPPDATA: 'C:\\Users\\u\\AppData\\Local' }),
+    join('C:\\Users\\u\\AppData\\Local', 'id')
+  );
+  // Windows DPAPI v10 与 App-Bound v20 在加密开关启用且解密回环一致时放行持久模式；非对称密文或禁用 fuse 退回内存。
+  const winStorage = (prefix, decrypted = 'animewallpapers-storage-probe') => ({
+    isAsyncEncryptionAvailable: async () => true,
+    encryptStringAsync: async () => Buffer.from(`${prefix}opaque-ciphertext`),
+    decryptStringAsync: async () => decrypted,
+  });
+  assert.deepEqual(await resolveSessionSecurity(winStorage('v10'), 'enabled', { platform: 'win32' }), { mode: 'persistent', reason: 'verified' });
+  assert.deepEqual(await resolveSessionSecurity(winStorage('v20'), 'enabled', { platform: 'win32' }), { mode: 'persistent', reason: 'verified' });
+  assert.deepEqual(await resolveSessionSecurity(winStorage('v10', 'wrong'), 'enabled', { platform: 'win32' }), { mode: 'memory', reason: 'storage_unavailable' });
+  assert.deepEqual(await resolveSessionSecurity(winStorage('v99'), 'enabled', { platform: 'win32' }), { mode: 'memory', reason: 'backend_unknown' });
+  assert.deepEqual(await resolveSessionSecurity(winStorage('v10'), 'disabled', { platform: 'win32' }), { mode: 'memory', reason: 'runtime_unprotected' });
+  // Linux 上 v10 仍是弱后端 peanuts，继续拒绝。
+  assert.deepEqual(await resolveSessionSecurity(winStorage('v10'), 'enabled', { platform: 'linux' }), { mode: 'memory', reason: 'weak_backend' });
 });

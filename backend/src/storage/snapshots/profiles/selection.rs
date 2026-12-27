@@ -1,7 +1,8 @@
-//! Linux受控恢复选择；不交换数据目录，只在下次启动应用明确确认的选择。
+//! 受控恢复选择（Linux/Windows 共用）；不交换数据目录，只在下次启动应用明确确认的选择。
 use super::*;
 use crate::instance::InstanceGuard;
-use std::{io::ErrorKind, os::unix::fs::MetadataExt};
+use crate::platform::files::{canonical_path, file_identity, path_identity, sync_directory};
+use std::io::ErrorKind;
 pub mod controller;
 
 const RECORD: &str = "recovery-selection.json";
@@ -50,14 +51,14 @@ struct Identity {
 impl Identity {
     fn capture(path: &Path) -> Result<Self, AppError> {
         directory(path)?;
-        if path.canonicalize().map_err(io_error)? != path {
+        if canonical_path(path).map_err(io_error)? != path {
             return Err(selection_error("recovery_selection_path"));
         }
-        let metadata = fs::symlink_metadata(path).map_err(io_error)?;
+        let id = path_identity(path).map_err(io_error)?;
         Ok(Self {
             path: path.into(),
-            device: metadata.dev(),
-            inode: metadata.ino(),
+            device: id.device,
+            inode: id.inode,
         })
     }
     fn check(&self) -> Result<(), AppError> {
@@ -112,13 +113,10 @@ fn bind(
             )
             .and_then(|()| output.sync_all())
             .map_err(io_error)?;
+        drop(output);
         // 绑定发布早于选择提交；部分绑定失败时保留材料并拒绝该目标。
-        File::open(&bindings)
-            .and_then(|file| file.sync_all())
-            .map_err(io_error)?;
-        File::open(root)
-            .and_then(|file| file.sync_all())
-            .map_err(io_error)?;
+        sync_directory(&bindings).map_err(io_error)?;
+        sync_directory(root).map_err(io_error)?;
     }
     regular(&path, 4096)?;
     let mut bytes = Vec::new();
@@ -140,15 +138,15 @@ fn bind(
 }
 fn raw_selection(root: &Path) -> Result<Option<Vec<u8>>, AppError> {
     let path = root.join(RECORD);
-    let before = match fs::symlink_metadata(&path) {
-        Ok(metadata) => metadata,
+    let before = match path_identity(&path) {
+        Ok(id) => id,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(io_error(error)),
     };
     regular(&path, 64 * 1024)?;
     let mut file = File::open(&path).map_err(io_error)?;
-    let opened = file.metadata().map_err(io_error)?;
-    if (before.dev(), before.ino()) != (opened.dev(), opened.ino()) || opened.nlink() != 1 {
+    let opened = file_identity(&file).map_err(io_error)?;
+    if (before.device, before.inode) != (opened.device, opened.inode) || opened.links != 1 {
         return Err(selection_error("recovery_selection_changed"));
     }
     let mut bytes = Vec::new();
@@ -296,15 +294,14 @@ impl PendingReview<'_> {
         self.registry.root.check()?;
         let path = self.registry.root.path.join(PENDING);
         regular(&path, LIMIT)?;
-        let metadata = fs::symlink_metadata(&path).map_err(io_error)?;
-        if (metadata.dev(), metadata.ino()) != (self.device, self.inode)
+        let id = path_identity(&path).map_err(io_error)?;
+        if (id.device, id.inode) != (self.device, self.inode)
             || fs::read(&path).map_err(io_error)? != self.bytes
         {
             return Err(selection_error("recovery_selection_changed"));
         }
         fs::remove_file(path).map_err(io_error)?;
-        File::open(&self.registry.root.path)
-            .and_then(|file| file.sync_all())
+        sync_directory(&self.registry.root.path)
             .map_err(|_| selection_error("recovery_selection_unknown"))
     }
 }
@@ -411,15 +408,15 @@ impl Registry {
     pub fn pending(&self) -> Result<Option<PendingReview<'_>>, AppError> {
         self.root.check()?;
         let path = self.root.path.join(PENDING);
-        let metadata = match fs::symlink_metadata(&path) {
-            Ok(metadata) => metadata,
+        let before = match path_identity(&path) {
+            Ok(id) => id,
             Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
             Err(error) => return Err(io_error(error)),
         };
         regular(&path, LIMIT)?;
         let file = File::open(path).map_err(io_error)?;
-        let opened = file.metadata().map_err(io_error)?;
-        if (metadata.dev(), metadata.ino()) != (opened.dev(), opened.ino()) || opened.nlink() != 1 {
+        let opened = file_identity(&file).map_err(io_error)?;
+        if (before.device, before.inode) != (opened.device, opened.inode) || opened.links != 1 {
             return Err(selection_error("recovery_selection_changed"));
         }
         let mut bytes = Vec::new();
@@ -432,8 +429,8 @@ impl Registry {
         Ok(Some(PendingReview {
             registry: self,
             bytes,
-            device: metadata.dev(),
-            inode: metadata.ino(),
+            device: before.device,
+            inode: before.inode,
         }))
     }
     pub fn resolve(self) -> Result<Opened, AppError> {
@@ -491,9 +488,7 @@ impl Review<'_> {
                     .and_then(|()| output.sync_all())
                     .map_err(io_error)?;
             }
-            File::open(root)
-                .and_then(|file| file.sync_all())
-                .map_err(io_error)?;
+            sync_directory(root).map_err(io_error)?;
         }
         let pending = root.join(PENDING);
         let mut file = new_file(&pending)?;
@@ -512,9 +507,7 @@ impl Review<'_> {
         }
         fs::rename(&pending, root.join(RECORD)).map_err(io_error)?;
         checkpoint(CommitStage::Published)?;
-        File::open(root)
-            .and_then(|file| file.sync_all())
-            .map_err(|_| selection_error("recovery_selection_unknown"))?;
+        sync_directory(root).map_err(|_| selection_error("recovery_selection_unknown"))?;
         checkpoint(CommitStage::Durable)
     }
 }
@@ -671,6 +664,7 @@ mod tests {
         assert!(!outer.exists());
         assert!(f.root.join(RECORD).exists());
     }
+    #[cfg(unix)]
     #[test]
     fn record_symlink_and_hardlink_are_rejected_without_rewriting_other_file() {
         let f = Fixture::new();
@@ -722,6 +716,7 @@ mod tests {
         .unwrap();
         assert!(stale.commit().is_err());
     }
+    #[cfg(unix)]
     #[test]
     fn replaced_target_symlink_and_root_alias_are_rejected() {
         let f = Fixture::new();
@@ -786,11 +781,16 @@ mod tests {
         fs::remove_file(&path).unwrap();
         assert!(f.registry().resolve().is_err());
         assert!(!path.exists());
-        let other = f.root.join("other-binding");
-        fs::write(&other, bytes).unwrap();
-        std::os::unix::fs::symlink(&other, &path).unwrap();
-        assert!(f.registry().resolve().is_err());
-        assert!(path.is_symlink());
+        #[cfg(unix)]
+        {
+            let other = f.root.join("other-binding");
+            fs::write(&other, bytes).unwrap();
+            std::os::unix::fs::symlink(&other, &path).unwrap();
+            assert!(f.registry().resolve().is_err());
+            assert!(path.is_symlink());
+        }
+        #[cfg(not(unix))]
+        let _ = bytes;
     }
     #[test]
     #[ignore = "仅由下方父测试以受控临时目录启动，验证无析构退出"]

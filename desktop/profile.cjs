@@ -1,18 +1,18 @@
 const { mkdirSync, lstatSync, realpathSync } = require('node:fs');
 const { join, dirname, isAbsolute, resolve } = require('node:path');
+const { isPrivateDirectoryStat, sameCanonicalPath } = require('./platform.cjs');
 
 function failure() { return new Error('unsafe_desktop_profile'); }
 
 // 只检查目录元数据，不读取Cookie、Local Storage或其他浏览器正文。
 function directory(path, privatePath = false) {
-  const stat = lstatSync(path, {bigint:true});
-  if (!stat.isDirectory() || stat.isSymbolicLink()
-    || (privatePath && (stat.uid !== BigInt(process.getuid()) || (stat.mode & 0o7777n) !== 0o700n))) throw failure();
+  const stat = lstatSync(path, { bigint: true });
+  if (!isPrivateDirectoryStat(stat, privatePath)) throw failure();
   return stat;
 }
 
 function prepareProfile(trial, recoveryId = null) {
-  if (typeof trial !== 'string' || !isAbsolute(trial) || resolve(trial) !== trial || dirname(trial) === trial
+  if (typeof trial !== 'string' || !isAbsolute(trial) || !sameCanonicalPath(resolve(trial), trial) || dirname(trial) === trial
     || (recoveryId !== null && (typeof recoveryId !== 'string' || !/^recovered-\d{1,16}-\d{1,20}$/.test(recoveryId)))) throw failure();
   const privatePaths = recoveryId === null ? [trial, join(trial, 'profile')]
     : [trial, join(trial, 'recovery-ui'), join(trial, 'recovery-ui', recoveryId)];
@@ -39,9 +39,9 @@ function preparePrivateDirectories(privatePaths) {
   const pins = privatePaths.map(path => ({path, stat:directory(path, true)}));
   const verify = () => {
     try {
-      for (const {path, stat:previous} of pins) {
+      for (const { path, stat: previous } of pins) {
         const current = directory(path, true);
-        if (realpathSync(path) !== path || current.dev !== previous.dev || current.ino !== previous.ino) throw failure();
+        if (!sameCanonicalPath(realpathSync(path), path) || current.dev !== previous.dev || current.ino !== previous.ino) throw failure();
       }
     } catch { throw failure(); }
   };
@@ -58,10 +58,10 @@ function prepareSiteProfile(profile, site) {
 function hasSiteProfile(profile, site) {
   if (!['yandere', 'konachan'].includes(site)) throw failure();
   profile.verify();
-  for (const path of [join(profile.path,'webpage-profiles'), join(profile.path,'webpage-profiles',site)]) {
+  for (const path of [join(profile.path, 'webpage-profiles'), join(profile.path, 'webpage-profiles', site)]) {
     try {
       directory(path, true);
-      if (realpathSync(path) !== path) throw failure();
+      if (!sameCanonicalPath(realpathSync(path), path)) throw failure();
     } catch (error) {
       if (error.code === 'ENOENT') return false;
       throw failure();

@@ -1,6 +1,6 @@
 //! 已核验快照的持久恢复副本；只创建新目录，以完整收据发布，不覆盖当前数据。
 use super::*;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 pub mod selection;
 const MAX_PROFILES: usize = 4;
 fn default_include_images() -> bool {
@@ -340,35 +340,35 @@ fn create_with_images(
         .and_then(|()| output.sync_all())
         .map_err(|_| failure("recovery_profile_file"))?;
     drop(output);
-    fs::hard_link(&pending, &published).map_err(|_| failure("recovery_profile_file"))?;
+    crate::platform::files::publish_no_replace(&pending, &published)
+        .map_err(|_| failure("recovery_profile_file"))?;
     build.published = true;
     prepared.retain();
-    fs::remove_file(pending).map_err(|_| failure("snapshot_unknown"))?;
-    #[cfg(unix)]
-    {
-        for folder in [
-            &path.join("saved-previews"),
-            &path,
-            &outer.join("data"),
-            &outer.join("cache"),
-            &outer.join("config"),
-            &outer,
-            &root.to_path_buf(),
-            &root
-                .parent()
-                .ok_or_else(|| failure("recovery_profile_path"))?
-                .to_path_buf(),
-        ] {
-            File::open(folder)
-                .and_then(|f| f.sync_all())
-                .map_err(|_| failure("snapshot_unknown"))?;
-        }
+    match fs::remove_file(pending) {
+        Ok(()) => (),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => (),
+        Err(_) => return Err(failure("snapshot_unknown")),
+    }
+    for folder in [
+        &path.join("saved-previews"),
+        &path,
+        &outer.join("data"),
+        &outer.join("cache"),
+        &outer.join("config"),
+        &outer,
+        &root.to_path_buf(),
+        &root
+            .parent()
+            .ok_or_else(|| failure("recovery_profile_path"))?
+            .to_path_buf(),
+    ] {
+        crate::platform::files::sync_directory(folder).map_err(|_| failure("snapshot_unknown"))?;
     }
     verify(root, &id, app)
 }
 
 // 首次打开绑定创建基线；之后允许副本在普通应用中产生合法的新数据。
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 fn activate(
     root: &Path,
     id: &str,
@@ -376,7 +376,7 @@ fn activate(
 ) -> Result<(PathBuf, crate::instance::InstanceGuard), AppError> {
     activate_checked(root, id, app, None)
 }
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 fn activate_checked(
     root: &Path,
     id: &str,
@@ -411,9 +411,8 @@ fn activate_checked(
             .write_all(expected.as_bytes())
             .and_then(|()| output.sync_all())
             .map_err(|_| failure("recovery_profile_file"))?;
-        File::open(&outer)
-            .and_then(|f| f.sync_all())
-            .map_err(|_| failure("snapshot_unknown"))?;
+        drop(output);
+        crate::platform::files::sync_directory(&outer).map_err(|_| failure("snapshot_unknown"))?;
     }
     if read(root, id, app)?.manifest != profile.manifest {
         return Err(failure("recovery_profile_changed"));

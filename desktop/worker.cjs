@@ -5,7 +5,8 @@ const {join}=require('node:path');
 const {tmpdir}=require('node:os');
 const { validClearRequest: validRequest, KINDS } = require('./webpages.cjs');
 const { validApiRequest, validApiVoteRequest, KINDS: API_KINDS, MAX_BYTES } = require('./session-api.cjs');
-const {validJpegRequest,CHUNK:JPEG_CHUNK}=require('./frame-jpeg.cjs');
+const { validJpegRequest, CHUNK: JPEG_CHUNK } = require('./frame-jpeg.cjs');
+const { workerFilename, isWindows } = require('./platform.cjs');
 const budgets = require('./protocol.json');
 
 const MAX_HEADER = 1024 * 1024;
@@ -140,15 +141,20 @@ class Worker extends EventEmitter {
   constructor(binary, data, { webpages = null, recoveryProfile = null, sessionApi = false, freeze = false } = {}) {
     super();
     this.webpages = webpages;
-    if(freeze) {
-      const stat=statSync(binary);if(!stat.isFile()||stat.size<1||stat.size>512*1024*1024)throw new Error('invalid_worker');
-      this.frozenDirectory=mkdtempSync(join(tmpdir(),'animewallpaper-worker-'));
-      try {const fixed=join(this.frozenDirectory,'desktop-worker');copyFileSync(binary,fixed);chmodSync(fixed,0o700);binary=fixed;}
-      catch(error){rmSync(this.frozenDirectory,{recursive:true,force:true});throw error;}
+    if (freeze) {
+      const stat = statSync(binary); if (!stat.isFile() || stat.size < 1 || stat.size > 512 * 1024 * 1024) throw new Error('invalid_worker');
+      this.frozenDirectory = mkdtempSync(join(tmpdir(), 'animewallpaper-worker-'));
+      try {
+        const fixed = join(this.frozenDirectory, workerFilename());
+        copyFileSync(binary, fixed);
+        if (!isWindows()) chmodSync(fixed, 0o700);
+        binary = fixed;
+      } catch (error) { rmSync(this.frozenDirectory, { recursive: true, force: true }); throw error; }
     }
     this.child = spawn(binary, [], { stdio: ['pipe', 'pipe', 'pipe'], env: {
       ...process.env, ANIMEWALLPAPER_DESKTOP_DATA: data, ANIMEWALLPAPER_DESKTOP_WEBPAGES: webpages ? '1' : '0',
       ANIMEWALLPAPER_DESKTOP_SESSION_API: webpages && sessionApi ? '1' : undefined,
+      ANIMEWALLPAPER_PARENT_PID: isWindows() ? String(process.pid) : undefined,
       // 不继承启动器环境中的副本选择；只有主进程核定的清单可传给worker。
       ANIMEWALLPAPER_DESKTOP_RECOVERY: recoveryProfile === null ? undefined : JSON.stringify(recoveryProfile),
     } });

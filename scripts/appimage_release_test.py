@@ -3,6 +3,7 @@ import hashlib
 import copy
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -40,6 +41,7 @@ class AppImageReleaseTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     verify_checksums(root)
 
+    @unittest.skipIf(sys.platform == 'win32', 'POSIX 权限位测试仅在 Linux 运行')
     def test_packaged_directories_are_readable_without_changing_external_links(self):
         with tempfile.TemporaryDirectory() as temporary:
             outer = Path(temporary)

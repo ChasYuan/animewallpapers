@@ -1,10 +1,12 @@
 // 构建清单绑定宿主、界面和worker；拒绝混用旧二进制或部分构建。
-const { readFileSync, lstatSync, realpathSync, readdirSync, openSync, closeSync, readSync, fstatSync, constants } = require('node:fs');
+const { readFileSync, lstatSync, realpathSync, readdirSync, openSync, closeSync, readSync, fstatSync } = require('node:fs');
 const { join, resolve, relative, isAbsolute } = require('node:path');
 const { createHash } = require('node:crypto');
+const { workerFilename, sameCanonicalPath, openReadOnlyFlags, assertNotSymlinkSync } = require('./platform.cjs');
 const MAX_BUILD_FILE_BYTES = 512 * 1024 * 1024;
 function digestFile(path) {
-  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW);
+  assertNotSymlinkSync(path, 'file');
+  const fd = openSync(path, openReadOnlyFlags());
   try {
     const before = fstatSync(fd);
     if (!before.isFile() || !Number.isSafeInteger(before.size) || before.size > MAX_BUILD_FILE_BYTES)
@@ -28,7 +30,7 @@ function checkedPath(root, name) {
   if (typeof name !== 'string' || !name || name.includes('\\') || name.split('/').some(p => !p || p === '.' || p === '..'))
     throw new Error('desktop_build_path');
   const path = resolve(root, name), rel = relative(root, path);
-  if (isAbsolute(rel) || rel.startsWith('..') || realpathSync(path) !== path || !lstatSync(path).isFile()) throw new Error('desktop_build_path');
+  if (isAbsolute(rel) || rel.startsWith('..') || !sameCanonicalPath(realpathSync(path), path) || !lstatSync(path).isFile()) throw new Error('desktop_build_path');
   return path;
 }
 function loadLayout(root, profile = 'release') {
@@ -46,7 +48,8 @@ function loadLayout(root, profile = 'release') {
     || typeof manifest.version !== 'string' || !manifest.files || typeof manifest.files !== 'object'
     || Array.isArray(manifest.files) || Object.keys(manifest.files).length > 4096) throw new Error('desktop_build_manifest');
   // app内只允许固定布局；主界面／worker不能由环境变量或清单指向任意位置。
-  const worker = packaged ? 'worker/desktop-worker' : `.tools/target/${profile}/desktop-worker`;
+  const workerName = workerFilename();
+  const worker = packaged ? `worker/${workerName}` : `.tools/target/${profile}/${workerName}`;
   const ui = packaged ? 'ui' : profile === 'debug' ? '.tools/electron-debug-ui' : '.tools/electron-ui';
   for (const required of [worker, `${ui}/index.html`, 'desktop/main.cjs', 'desktop/preload.cjs',
     'desktop/browser-role.cjs']) {

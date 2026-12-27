@@ -7,16 +7,22 @@ const { createHash } = require('node:crypto');
 const { loadLayout, digestFile, MAX_BUILD_FILE_BYTES } = require('../desktop/layout.cjs');
 const { verifyIdentity } = require('../desktop/worker.cjs');
 const { RecoveryWindows } = require('../desktop/recovery.cjs');
-test('随包恢复窗口只继承用户命名空间沙箱启动方式，不接受禁用沙箱或调试参数',()=>{
+const { workerFilename, allowedRuntimeArgs } = require('../desktop/platform.cjs');
+test('随包恢复窗口只继承本平台允许的安全沙箱参数，不接受禁用沙箱或调试参数',()=>{
   const options={executable:'/fixed/electron',entry:'/fixed/main.cjs',current:()=>true};
-  assert.deepEqual(new RecoveryWindows({...options,runtimeArgs:['--disable-setuid-sandbox']}).runtimeArgs,['--disable-setuid-sandbox']);
-  for(const runtimeArgs of [['--no-sandbox'],['--remote-debugging-port=9222'],['--disable-setuid-sandbox','--no-sandbox'],null])
+  const allowed = process.platform === 'linux' ? ['--disable-setuid-sandbox'] : [];
+  assert.deepEqual(new RecoveryWindows({...options,runtimeArgs:allowed}).runtimeArgs,allowed);
+  assert.equal(allowedRuntimeArgs(['--disable-setuid-sandbox'], 'linux'), true);
+  assert.equal(allowedRuntimeArgs(['--disable-setuid-sandbox'], 'win32'), false);
+  const forbidden = [['--no-sandbox'],['--remote-debugging-port=9222'],['--disable-setuid-sandbox','--no-sandbox'],null];
+  if (process.platform !== 'linux') forbidden.push(['--disable-setuid-sandbox']);
+  for(const runtimeArgs of forbidden)
     assert.throws(()=>new RecoveryWindows({...options,runtimeArgs}));
 });
 function fixture(t, packaged = false) {
   const root = mkdtempSync(join(tmpdir(), 'desktop-delivery-'));
   t.after(() => rmSync(root, {recursive:true,force:true}));
-  const worker = packaged ? 'worker/desktop-worker' : '.tools/target/debug/desktop-worker';
+  const worker = packaged ? `worker/${workerFilename()}` : `.tools/target/debug/${workerFilename()}`;
   const ui = packaged ? 'ui' : '.tools/electron-debug-ui';
   const files = {};
   for (const name of [worker,`${ui}/index.html`,`${ui}/assets/index.js`,`${ui}/assets/brand-tile-fixture.png`,'desktop/main.cjs','desktop/preload.cjs',

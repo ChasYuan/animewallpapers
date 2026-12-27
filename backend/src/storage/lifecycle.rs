@@ -31,7 +31,7 @@ impl Lease {
         Self::acquire_with_timeout(directory, Duration::from_secs(1))
     }
     fn acquire_with_timeout(directory: &Path, timeout: Duration) -> Result<Self, AppError> {
-        let directory = directory.canonicalize().map_err(|_| failure())?;
+        let directory = crate::platform::files::canonical_path(directory).map_err(|_| failure())?;
         let gate = {
             let mut gates = GATES
                 .get_or_init(Default::default)

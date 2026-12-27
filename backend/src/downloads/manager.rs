@@ -1132,25 +1132,24 @@ fn verify_file(
             "图片尺寸超过限制，已有文件保留",
         ));
     }
-    let mut options = fs::OpenOptions::new();
-    options.read(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
-    }
-    let file = match options.open(path) {
+    #[cfg(any(unix, windows))]
+    let before_id = match crate::platform::files::path_identity(path) {
+        Ok(id) => id,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(_) => return Err(file_error()),
+    };
+    let file = match crate::platform::files::open_regular_readonly(path) {
         Ok(file) => file,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
         Err(_) => return Err(file_error()),
     };
     let opened = file.metadata().map_err(|_| file_error())?;
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     {
-        use std::os::unix::fs::MetadataExt;
+        let open_id = crate::platform::files::file_identity(&file).map_err(|_| file_error())?;
         if !opened.is_file()
-            || opened.dev() != metadata.dev()
-            || opened.ino() != metadata.ino()
+            || open_id.device != before_id.device
+            || open_id.inode != before_id.inode
             || opened.len() != task.expected_bytes
         {
             return Err(AppError::new(
@@ -1159,7 +1158,7 @@ fn verify_file(
             ));
         }
     }
-    #[cfg(not(unix))]
+    #[cfg(not(any(unix, windows)))]
     if !opened.is_file() || opened.len() != task.expected_bytes {
         return Err(AppError::new(
             "download_integrity",

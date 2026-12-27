@@ -12,9 +12,9 @@
     ]
   },
   "inputs": {
-    "cargo_lock_sha256": "b03861e6116e73f941487837703391d9d12d0304f992d2e33a28b6bc80a13ae5",
+    "cargo_lock_sha256": "65a569caea3589fac08bd18787f6266894c2909a0f714e22b30c7a179a57ebb1",
     "package_lock_sha256": "7a92352bce2e3d9b8546b1fad8355e55861c2a4968e59b14476f949efbbb102f",
-    "cargo_metadata_sha256": "3ac558a1ae8b7b14797016934c14cb7aada0b9a11438ca0a801e4523a4af63da",
+    "cargo_metadata_sha256": "e96d1665e9d1d5f4980f67f460dd41c988a60da0415fe3f6dc41501bb1305776",
     "cargo_metadata_filename": "1.0.17-license-metadata.json"
   },
   "application_declared_license": null,

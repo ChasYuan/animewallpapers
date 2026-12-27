@@ -49,7 +49,7 @@ bash scripts/run-electron-trial.sh --debug
 | `npm run build:desktop:debug` | `.tools/electron-debug-ui/`＋debug worker；日常管道与源码集成 |
 | `npm run build:desktop` | `.tools/electron-ui/`＋普通 Release worker；用于集中试用、优化产物验证或交付 |
 | `bash scripts/run-electron-trial.sh [--debug]` | 依赖本机 `/usr/lib/electron43/electron`；支持 `--encrypted-runtime`、`--konachan-read-only` |
-| 随包目录／AppImage | 自带锁定 Electron 43.8.6，不依赖全局 Electron／Node；仍依赖 `native-requirements.txt` 系统库，记住登录需 Secret Service 与 `secret-tool` |
+| 随包目录／AppImage／Windows 便携 ZIP | 自带锁定 Electron 43.8.6（均翻转 `EnableCookieEncryption` fuse），不依赖全局 Electron／Node；Linux 仍依赖 `native-requirements.txt` 系统库与 `secret-tool`，Windows 经 `scripts/package_windows.py` 输出免安装 `animewallpapers-<版本>-win32-x64.zip` 并使用 Credential Manager 与 DPAPI/App-Bound |
 
 两个构建入口成功后分别写入 `.tools/desktop-build-<profile>.json`，绑定前端、宿主、Rust 源码与实际 worker 身份（版本、SHA-256、字节数）；单独运行 Vite／Cargo 不会更新清单。准备独立目录包示例（目标目录须尚不存在）：
 
@@ -61,7 +61,7 @@ cd .tools/desktop-packages/animewallpapers-next-trial && sha256sum -c SHA256SUMS
 
 ### 数据隔离与诊断开关
 
-- 源码入口数据在 `.tools/electron-d1/{data,profile}`，debug／Release 共用，启动前关闭其他实例；随包版使用 `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`。两者独立，业务快照不含浏览器 profile 或系统钱包凭据。
+- 源码入口数据在 `.tools/electron-d1/{data,profile}`，debug／Release 共用，启动前关闭其他实例；Linux 随包版使用 `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，Windows 便携版使用 `%LOCALAPPDATA%\io.github.ChasYuan.animewallpaper.electron-trial\`（解压新版便携 ZIP 即可无损延续原数据）。源码与随包数据彼此独立，业务快照不含浏览器 profile 或系统凭据。
 - `ANIMEWALLPAPER_DESKTOP_TIMINGS=1`：输出启动布局／worker 耗时（`desktop_startup_timing`）、下载读取计数（`desktop_download_read`，最多 60 条）与 K 会话分类计时，均不记录 URL、账号、Cookie 或正文。
 - `ANIMEWALLPAPER_SYSTEM_TITLEBAR=1`：临时回退系统标题栏。
 - 主界面首次收到网格预览就绪时记录 Performance mark `anime:first-grid-preview`。
@@ -80,7 +80,7 @@ cd .tools/desktop-packages/animewallpapers-next-trial && sha256sum -c SHA256SUMS
 | 验证／打包脚本 | 脚本语法与相关 `test:validation`／`test:appimage`／`test:desktop-delivery` |
 | 跨模块集成／正式发行 | 完整离线回归＋Rust 默认及全特性测试＋实际 worker 管道＋上一正式版升级回归＋普通 Release 与产物校验 |
 
-测试组定义统一在 [package.json](../package.json)，CI（`.github/workflows/check.yml`，`ubuntu-24.04`，仅使用标准库 Python）调用同一入口：
+测试组定义统一在 [package.json](../package.json)，CI（`.github/workflows/check.yml`，并行运行 `ubuntu-24.04` 与 `windows-2022`，仅使用标准库 Python）调用同一入口；发版流水线（`.github/workflows/release-appimage.yml`）并行产出 Linux AppImage 与 Windows 便携 ZIP 并统一核验 `SHA256SUMS` 与资产摘要后发布：
 
 ```bash
 # 前端与工具离线回归（支持 --list / frontend / tools）
