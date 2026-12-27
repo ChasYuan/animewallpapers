@@ -712,13 +712,13 @@ test('真实进程就绪管道：父启动器退出后已确认的独立子进�
   const root=mkdtempSync(join(tmpdir(),'anime-recovery-process-'));
   const entry=join(root,'child.cjs'),launcher=join(root,'launcher.cjs'),receipt=join(root,'receipt'),stop=join(root,'stop'),finished=join(root,'finished'),opened=join(root,'opened');
   t.after(async()=>{writeFileSync(stop,'stop');for(let attempt=0;!existsSync(finished)&&attempt<220;attempt++)await delay(25);
-    rmSync(root,{recursive:true,force:true});});
+    rmSync(root,{recursive:true,force:true,maxRetries:5,retryDelay:50});});
   writeFileSync(entry,`const fs=require('node:fs');
 const expected=JSON.parse(process.env.ANIMEWALLPAPER_ELECTRON_RECOVERY);
-let ready=false,ticks=0;
+let ready=false;
 process.on('exit',()=>fs.writeFileSync(${JSON.stringify(finished)},'finished'));
 process.on('disconnect',()=>{if(!ready)process.exit(1);});
-setInterval(()=>{if(fs.existsSync(${JSON.stringify(stop)}))process.exit(0);fs.writeFileSync(${JSON.stringify(receipt)},String(++ticks));},20);
+setInterval(()=>{if(fs.existsSync(${JSON.stringify(stop)}))process.exit(0);fs.appendFileSync(${JSON.stringify(receipt)},'1');},20);
 ready=true;process.send({v:1,event:'recovery_ready',id:expected.id},error=>{if(error)process.exit(1);});
 setTimeout(()=>process.exit(0),5000);
 `);
@@ -729,9 +729,11 @@ windows.launch({expected:{id:'recovered-1-2'}}).then(()=>{require('node:fs').wri
   const parent=spawn(process.execPath,[launcher],{stdio:'ignore'});
   const [code]=await once(parent,'close');assert.equal(code,0);
   assert.equal(readFileSync(opened,'utf8'),'ready');
-  for(let attempt=0;!existsSync(receipt)&&attempt<20;attempt++)await delay(20);
-  const before=Number(readFileSync(receipt,'utf8'));await delay(70);
-  assert.ok(Number(readFileSync(receipt,'utf8'))>before);
+  for(let attempt=0;(!existsSync(receipt)||readFileSync(receipt,'utf8').length===0)&&attempt<40;attempt++)await delay(20);
+  const before=readFileSync(receipt,'utf8').length;
+  let after=before;
+  for(let attempt=0;attempt<40&&after<=before;attempt++){await delay(25);after=readFileSync(receipt,'utf8').length;}
+  assert.ok(after>before);
   writeFileSync(stop,'stop');
   for(let attempt=0;!existsSync(finished)&&attempt<40;attempt++)await delay(25);
   assert.equal(existsSync(finished),true);

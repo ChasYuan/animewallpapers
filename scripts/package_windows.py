@@ -143,13 +143,13 @@ def package_directory(target, archive, build, *, verify_runtime=True):
     shutil.copy2(ROOT / WORKER_REL, app / 'worker/desktop-worker.exe')
     (app / 'package.json').write_text(
         json.dumps({'name': 'animewallpapers', 'version': build['version'], 'main': 'desktop/main.cjs'}, indent=2) + '\n',
-        encoding='utf-8',
+        encoding='utf-8', newline='\n',
     )
     files = {p.relative_to(app).as_posix(): digest(p) for p in sorted(app.rglob('*')) if p.is_file()}
     (app / 'desktop-distribution.json').write_text(
         json.dumps(dict(v=1, profile='release', identifier=IDENTIFIER, version=build['version'], files=files),
                    ensure_ascii=False, indent=2) + '\n',
-        encoding='utf-8',
+        encoding='utf-8', newline='\n',
     )
     verified_windows_files(archive, target, encrypt_cookies=True, exe_name=EXE_NAME)
     names = ['APPLICATION_LICENSE.md', 'THIRD_PARTY_NOTICES.md', 'DEPENDENCY_LICENSES.md',
@@ -181,7 +181,7 @@ def package_directory(target, archive, build, *, verify_runtime=True):
         encoding='utf-8',
     )
     manifest = {p.relative_to(target).as_posix(): digest(p) for p in sorted(target.rglob('*')) if p.is_file()}
-    (target / 'SHA256SUMS').write_text(''.join(f'{sha}  {name}\n' for name, sha in manifest.items()), encoding='utf-8')
+    (target / 'SHA256SUMS').write_text(''.join(f'{sha}  {name}\n' for name, sha in manifest.items()), encoding='utf-8', newline='\n')
     if verify_runtime:
         subprocess.run(['node', '-e', 'require(process.argv[1]).loadLayout(process.argv[2])',
                         str(app / 'desktop/layout.cjs'), str(app)], check=True)
@@ -300,9 +300,9 @@ def build(output, archive, *, download_runtime=False):
                 ordinary_gui=False,
             ),
         )
-        (result / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        (result / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
         sums = {p.name: digest(p) for p in sorted(result.iterdir())}
-        (result / 'SHA256SUMS').write_text(''.join(f'{sha}  {name}\n' for name, sha in sums.items()), encoding='utf-8')
+        (result / 'SHA256SUMS').write_text(''.join(f'{sha}  {name}\n' for name, sha in sums.items()), encoding='utf-8', newline='\n')
         subprocess.run(['node', '-e', "require('./desktop/layout.cjs').loadLayout(process.cwd())"], cwd=ROOT, check=True)
         output.mkdir(mode=0o700)
         for path in result.iterdir():
