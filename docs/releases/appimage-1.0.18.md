@@ -36,7 +36,7 @@ Get-FileHash .\animewallpapers-1.0.18-win32-x64-portable.exe -Algorithm SHA256
 ```
 
 - **免安装、零注册表写入**：直接双击运行；首次运行约 1–2 秒完成完整性校验与运行时释放，之后每次启动直接秒开。
-- **SmartScreen 提示**：本私有版本未购买商业代码签名，首次运行出现 Windows SmartScreen 提示时点击「更多信息 → 仍要运行」即可。
+- **SmartScreen 提示**：个人构建未购买商业代码签名，首次运行出现 Windows SmartScreen 提示时点击「更多信息 → 仍要运行」即可。
 - **常用开关**：命令行设置 `ANIMEWALLPAPER_K_API_WRITE=0` 以只读模式启动；设置 `ANIMEWALLPAPER_SYSTEM_TITLEBAR=1` 回退原生系统标题栏。
 - **验证边界提示**：Windows 便携 EXE 已在 GitHub Actions `windows-2022` 完成原生 Rust/Clippy/单测、真实 `desktop-worker.exe` 集成及便携 EXE 首次自解压/二次缓存命中端到端自检；**Windows 真实桌面 GUI 验收（W4：自绘标题栏、Credential Manager 记住登录、Konachan 持久预热与下载打开）留待发布后实机试跑确认**。
 

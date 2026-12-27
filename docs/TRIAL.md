@@ -6,7 +6,7 @@
 
 ### Linux x86_64（AppImage）
 
-从 [v1.0.18 发布页](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.18) 下载 AppImage 与 `SHA256SUMS`，在同一目录校验并启动：
+从 [v1.0.18 发布页](https://github.com/ChasYuan/animewallpapers/releases/tag/v1.0.18) 下载 AppImage 与 `SHA256SUMS`，在同一目录校验并启动：
 
 ```bash
 sha256sum --ignore-missing -c SHA256SUMS
@@ -21,7 +21,7 @@ chmod +x animewallpapers-1.0.18-x86_64.AppImage
 
 ### Windows x86_64（单文件免安装便携 EXE）
 
-从 [v1.0.18 发布页](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.18) 下载 `animewallpapers-1.0.18-win32-x64-portable.exe` 与 `SHA256SUMS-windows`：
+从 [v1.0.18 发布页](https://github.com/ChasYuan/animewallpapers/releases/tag/v1.0.18) 下载 `animewallpapers-1.0.18-win32-x64-portable.exe` 与 `SHA256SUMS-windows`：
 
 ```powershell
 Get-FileHash .\animewallpapers-1.0.18-win32-x64-portable.exe -Algorithm SHA256

@@ -29,7 +29,7 @@ concurrency:
 
 jobs:
   build-linux:
-    if: github.repository == 'ChasYuan/animewallpaper'
+    if: github.repository == 'ChasYuan/animewallpapers'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -127,7 +127,7 @@ jobs:
           retention-days: 7
 
   build-windows:
-    if: github.repository == 'ChasYuan/animewallpaper'
+    if: github.repository == 'ChasYuan/animewallpapers'
     runs-on: windows-2022
     timeout-minutes: 45
     permissions:
@@ -228,7 +228,7 @@ jobs:
           retention-days: 7
 
   publish:
-    if: github.repository == 'ChasYuan/animewallpaper'
+    if: github.repository == 'ChasYuan/animewallpapers'
     needs: [build-linux, build-windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -256,7 +256,7 @@ jobs:
           cp ".tools/release-windows/animewallpapers-${RELEASE_VERSION}-win32-x64-portable.exe" .tools/release-upload/
           cp .tools/release-windows/manifest.json .tools/release-upload/manifest-windows.json
           (cd .tools/release-upload && sha256sum "animewallpapers-${RELEASE_VERSION}-win32-x64-portable.exe" manifest-windows.json > SHA256SUMS-windows)
-      - name: Publish private repository release after asset verification
+      - name: Publish repository release after asset verification
         run: |
           set -euo pipefail
           tag="v${RELEASE_VERSION}"
@@ -264,7 +264,6 @@ jobs:
             echo "$tag tag already exists; refusing to change it." >&2
             exit 1
           fi
-          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > .tools/runtime/existing-releases.json
           stale_draft_ids="$(python3 - <<'PY'
           import json, os

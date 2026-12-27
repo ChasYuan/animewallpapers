@@ -7,16 +7,16 @@
   {
     "source": "README.md",
     "archive": "README.before-iteration.md.txt",
-    "sha256": "76d8407fa61cfac99688bac4ab264a578ab2ecfe6fe30f83908ab80b119bb93f"
+    "sha256": "5fd30e2aa4f74d2dd7c6a4cc4347fa8fe7ccd7e7ed8663d0af430ff59798ad6d"
   },
   {
     "source": "TODO.md",
     "archive": "TODO.before-iteration.md.txt",
-    "sha256": "e1472b3341ba5810715089c1a4b9e14aaeae2352162c66ec8dd45c3d2f577dc9"
+    "sha256": "da9e658aa7d18b7b683ac529e11f9ab3f1ce38081574ff9d50dfce481b5ec821"
   },
   {
     "source": "STATUS.md",
     "archive": "STATUS.before-iteration.md.txt",
-    "sha256": "9dc07b6df7f9b075af1b2aaec8dd4cf28a277045c2a04214e4a25e7c7c279352"
+    "sha256": "b13ed91a20145451a5d9675664b7f110186d991d25ec96ad672eb2ef7d6237b5"
   }
 ]
