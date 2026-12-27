@@ -157,7 +157,7 @@ jobs:
           set -euo pipefail
           python_exe="$(
             for candidate in /c/hostedtoolcache/windows/Python/3.1[1-9]*/x64/python.exe /c/hostedtoolcache/windows/Python/3.[2-9]*/x64/python.exe; do
-              [ -x "$candidate" ] && echo "$candidate"
+              if [ -x "$candidate" ]; then echo "$candidate"; fi
             done | sort -V | tail -n 1
           )"
           if [ -z "$python_exe" ]; then
