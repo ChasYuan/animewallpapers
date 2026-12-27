@@ -2,13 +2,13 @@
 
 证据日期：2026-12-27。原始结构化记录见 [dependency-licenses.json](dependency-licenses.json)。
 
-Rust范围为Linux x86_64、全部特性的已解析依赖闭包（含构建／测试依赖）；npm列出锁文件全部条目，区分已安装包清单与仅锁文件声明。按原文记录，未替项目选择双重许可，不表示所有依赖都会进入运行产物。
+Rust范围为Linux x86_64与Windows x86_64、全部特性的已解析依赖并集（含构建／测试依赖）；npm列出锁文件全部条目，区分已安装包清单与仅锁文件声明。按原文记录，未替项目选择双重许可，不表示所有依赖都会进入运行产物。
 
-不包含系统GTK／NSS／图形驱动／Secret Service、其他目标Rust增量、完整许可全文与声明、发行许可选择或法律审视。应用Cargo清单当前未声明许可证；图标ISC只覆盖图标。完整发行审视仍待完成。
+不包含系统GTK／NSS／图形驱动／Secret Service与Windows系统运行库、其他非目标平台Rust增量、完整许可全文与声明、发行许可选择或法律审视。应用Cargo清单当前未声明许可证；图标ISC只覆盖图标。完整发行审视仍待完成。
 
-复现：先运行README中的离线元数据命令，再执行 `python3 scripts/collect_licenses.py --cargo-metadata .tools/runtime/license-metadata.json`；输入锁摘要和包清单摘要保留。
+复现：先按 [开发指南](DEVELOPMENT.md#许可材料与依赖核对) 生成离线元数据，再执行 `python3 scripts/collect_licenses.py --cargo-metadata .tools/runtime/license-metadata-linux.json --cargo-metadata .tools/runtime/license-metadata-windows.json`；输入锁摘要和包清单摘要保留。
 
-## Rust（143条）
+## Rust（145条）
 
 | 包 | 版本 | 原声明 | 证据 |
 | --- | --- | --- | --- |
@@ -142,6 +142,8 @@ Rust范围为Linux x86_64、全部特性的已解析依赖闭包（含构建／�
 | version_check | 0.9.5 | MIT/Apache-2.0 | 本地包清单 |
 | want | 0.3.2 | MIT | 本地包清单 |
 | webpki-roots | 1.0.10 | CDLA-Permissive-2.0 | 本地包清单 |
+| windows-link | 0.2.1 | MIT OR Apache-2.0 | 本地包清单 |
+| windows-sys | 0.61.2 | MIT OR Apache-2.0 | 本地包清单 |
 | writeable | 0.6.4 | Unicode-3.0 | 本地包清单 |
 | yoke | 0.8.3 | Unicode-3.0 | 本地包清单 |
 | yoke-derive | 0.8.4 | Unicode-3.0 | 本地包清单 |

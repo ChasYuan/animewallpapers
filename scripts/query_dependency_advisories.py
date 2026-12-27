@@ -20,14 +20,18 @@ def prepare(project):
     inventory_body=(project/'docs/dependency-licenses.json').read_bytes();inventory=json.loads(inventory_body)
     for path,key in [('backend/Cargo.lock','cargo_lock_sha256'),('package-lock.json','package_lock_sha256')]:
         if digest((project/path).read_bytes())!=inventory['inputs'][key]:raise ValueError('inventory_lock_changed')
-    metadata=project/'.tools/runtime'/inventory['inputs']['cargo_metadata_filename']
-    body=metadata.read_bytes()
-    if digest(body)!=inventory['inputs']['cargo_metadata_sha256']:raise ValueError('inventory_metadata_changed')
-    packages=json.loads(body)['packages']
-    if any(item.get('source') is None and item['name'] != 'anime-wallpaper' for item in packages):
-        raise ValueError('local_dependency_requires_review')
-    cargo={(item['name'],item['version']) for item in packages
-           if item.get('source')=='registry+https://github.com/rust-lang/crates.io-index'}
+    inputs=inventory['inputs']
+    metadata_entries=inputs['cargo_metadata_files'] if 'cargo_metadata_files' in inputs else [{'filename':inputs['cargo_metadata_filename'],'sha256':inputs['cargo_metadata_sha256']}]
+    cargo=set()
+    for entry in metadata_entries:
+        metadata=project/'.tools/runtime'/entry['filename']
+        body=metadata.read_bytes()
+        if digest(body)!=entry['sha256']:raise ValueError('inventory_metadata_changed')
+        packages=json.loads(body)['packages']
+        if any(item.get('source') is None and item['name'] != 'anime-wallpaper' for item in packages):
+            raise ValueError('local_dependency_requires_review')
+        cargo.update((item['name'],item['version']) for item in packages
+                     if item.get('source')=='registry+https://github.com/rust-lang/crates.io-index')
     lock=json.loads((project/'package-lock.json').read_bytes())['packages']
     rows=[];skipped=0
     for ecosystem,key in [('crates.io','cargo'),('npm','npm')]:
@@ -80,7 +84,7 @@ def run(project,output):
     report={'schema_version':1,'complete':False,'queried_at_utc':datetime.now(timezone.utc).isoformat(),
             'api':'https://api.osv.dev/v1/querybatch','documentation':'https://google.github.io/osv.dev/post-v1-querybatch/',
             'sampler_sha256':digest(source),**binding,'records':len(rows),
-            'scope':'version query snapshot only; all-features/build/test and lock-only optional packages included; excludes system GTK/NSS/graphics/Secret Service native runtime, unpublished vulnerabilities, reachability and other-target Cargo packages'}
+            'scope':'version query snapshot only; Linux/Windows x86_64 Cargo union (all-features/build/test) and lock-only optional npm packages included; excludes system GTK/NSS/graphics/Secret Service and Windows OS native runtime, unpublished vulnerabilities, reachability and non-Linux/Windows Cargo targets'}
     results=[{} for _ in queries];pending=[(i,query) for i,query in enumerate(queries)];responses=[]
     try:
         for page in range(3):

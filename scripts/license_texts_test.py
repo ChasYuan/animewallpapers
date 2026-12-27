@@ -376,6 +376,47 @@ class LicenseTextsTests(unittest.TestCase):
         finally:
             lock.write_bytes(original_lock)
 
+    def test_multi_target_metadata_unions_linux_and_windows_crates_and_checks_portable(self):
+        win_crate = self.project / '.tools/cargo/registry/src/test/win-fixture-0.61.2'
+        win_crate.mkdir(parents=True)
+        (win_crate / 'Cargo.toml').write_text('[package]\nname="win-fixture"\nversion="0.61.2"\nlicense="MIT OR Apache-2.0"\n')
+        win_license = b'Windows fixture MIT license\n'
+        (win_crate / 'license-mit').write_bytes(win_license)
+        win_meta = copy.deepcopy(self.meta)
+        win_meta['resolve']['nodes'][0]['deps'].append({'pkg': 'win-fixture'})
+        win_meta['resolve']['nodes'].append({'id': 'win-fixture', 'deps': []})
+        win_meta['packages'].append({
+            'id': 'win-fixture',
+            'name': 'win-fixture',
+            'version': '0.61.2',
+            'manifest_path': str(win_crate / 'Cargo.toml'),
+            'license': 'MIT OR Apache-2.0',
+            'license_file': None,
+            'source': 'registry+https://github.com/rust-lang/crates.io-index',
+        })
+        linux_path = self.project / 'license-metadata-linux.json'
+        win_path = self.project / 'license-metadata-windows.json'
+        linux_path.write_text(json.dumps(self.meta), encoding='utf-8')
+        win_path.write_text(json.dumps(win_meta), encoding='utf-8')
+        report = inventory(self.project, [linux_path, win_path])
+        self.assertEqual([item['name'] for item in report['cargo']], ['fixture', 'win-fixture'])
+        self.assertEqual(len(report['inputs']['cargo_metadata_files']), 2)
+        self.index.write_text(json.dumps(report), encoding='utf-8')
+        (self.project / 'docs/DEPENDENCY_LICENSES.md').write_text(render_inventory(report), encoding='utf-8')
+        texts_report, bundle = archive.collect(self.project, self.index, [linux_path, win_path])
+        self.assertEqual(texts_report['coverage']['license-text-collected'], 3)
+        self.assertIn(win_license, bundle)
+        # 任一目标元数据缺失时拒绝核对
+        with self.assertRaisesRegex(ValueError, 'inventory_inputs_changed'):
+            archive.collect(self.project, self.index, [linux_path])
+        # portable 核对允许元数据重排，但仍核对双目标完整集合
+        win_path.write_text(json.dumps(win_meta, indent=2) + '\n', encoding='utf-8')
+        check_archived(self.project, inventory(self.project, [linux_path, win_path]))
+        portable_report, portable_bundle = archive.collect(
+            self.project, self.index, [linux_path, win_path], verify_metadata_digest=False
+        )
+        self.assertEqual((portable_report, portable_bundle), (texts_report, bundle))
+
 
 if __name__=='__main__':
     unittest.main()

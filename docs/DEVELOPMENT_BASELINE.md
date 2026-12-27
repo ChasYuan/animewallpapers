@@ -1,7 +1,7 @@
 # 开发环境、工具链与数据目录
 
 <a id="gtk隔离构建原型2026-10-28"></a>
-更新：2026-11-27。本文件记录当前项目的锁定工具链、专用目录归属、隔离边界与清理恢复方法；日常运行与检查命令见[开发指南](DEVELOPMENT.md)，当前程序身份见[STATUS](../STATUS.md)。旧 Tauri／WebKitGTK 测量脚本、容器构建与历史采集原文保留于 Git 历史（提交 `2e77f0f` 及以前）与[验证索引](validation/README.md)，不再作为现行手册。
+更新：2026-12-27。本文件记录当前项目的锁定工具链、专用目录归属、隔离边界与清理恢复方法；日常运行与检查命令见[开发指南](DEVELOPMENT.md)，当前程序身份见[STATUS](../STATUS.md)。旧 Tauri／WebKitGTK 测量脚本、容器构建与历史采集原文保留于 Git 历史（提交 `2e77f0f` 及以前）与[验证索引](validation/README.md)，不再作为现行手册。
 
 ## 当前项目锁定版本
 
@@ -10,11 +10,11 @@
 | 工具／核心依赖 | 当前版本与来源 |
 | --- | --- |
 | Node／npm | `26.11.1`／`12.2.0`（`.node-version`、`package.json`；项目专用 `.tools/pinned-node-bin`） |
-| Rust 工具链 | `1.99.0`（`minimal`＋`rustfmt`＋`clippy`，`rust-toolchain.toml`、`scripts/setup-rust.sh`） |
-| Electron 运行时 | 随包锁定 `43.8.6`（`scripts/appimage/electron-runtime.json`）；源码启动器复用本机 `/usr/lib/electron43/electron` |
+| Rust 工具链 | `1.99.0`（`minimal`＋`rustfmt`＋`clippy`，`rust-toolchain.toml`、`scripts/setup-rust.sh`；Windows CI 使用 `x86_64-pc-windows-msvc`） |
+| Electron 运行时 | 随包锁定 `43.8.6`（`scripts/appimage/electron-runtime.json`，覆盖 `linux_x64` 与 `win32_x64`）；Linux 源码启动器复用本机 `/usr/lib/electron43/electron` |
 | 前端框架 | `svelte 5.57.2`、`typescript 6.0.3`、`vite 8.3.4`、`svelte-check 4.7.6`、`@sveltejs/vite-plugin-svelte 7.3.1` |
-| Rust 核心依赖 | `rusqlite 0.40.2 (bundled)`、`reqwest 0.12 (rustls-tls)`、`tokio 1`、`image 0.25.10 (jpeg/png)`、`sha2 0.10.9`、`md-5 0.10.6`、`zeroize 1.9.1`、`libc 0.2.190` |
-| 打包与验证脚本 | 系统 Python 3 标准库；AppImage 工具锁定于 `scripts/appimage/toolchain-1.0.7.json`（appimagetool 1.9.1、type2-runtime） |
+| Rust 核心依赖 | `rusqlite 0.40.2 (bundled)`、`reqwest 0.12 (rustls-tls)`、`tokio 1`、`image 0.25.10 (jpeg/png)`、`sha2 0.10.9`、`md-5 0.10.6`、`zeroize 1.9.1`、`flate2 1.1.10 (zlib-rs)`、`libc 0.2.190`；Windows 目标新增 `windows-sys 0.61.2` |
+| 打包与验证脚本 | 系统 Python 3 标准库；Linux AppImage 工具锁定于 `scripts/appimage/toolchain-1.0.7.json`（appimagetool 1.9.1、type2-runtime）；Windows 单文件便携 EXE 由 `scripts/package_windows.py` 封装原生 `portable-launcher`（CI `windows-2022` 构建与自解压校验） |
 
 ## 安装与日常运行
 
@@ -48,7 +48,9 @@ npm run rust -- fetch --locked --manifest-path backend/Cargo.toml
 | `.tools/runtime/desktop-encrypted-43.8.6`、`electron-v43.8.6-*`、`sigstore-tuf-1.0.12-2026-11-18`、`pinned-node-2026-10-28` | `--encrypted-runtime` 加密运行时、锁定 Electron 压缩包、最新离线 TUF 缓存与固定 Node 回执；保留 |
 | `.tools/target/{release,debug}/desktop-worker`、`.tools/electron-ui`、`.tools/electron-debug-ui`、`.tools/desktop-build-*.json` | 现行桌面构建产物与启动清单；仅在重建后更新 |
 | `.tools/electron-d1/{data,profile}` | 本机源码试用数据库与 Electron 配置；**用户数据，禁止按缓存清理** |
-| `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/` | 正式 AppImage 日常数据目录；**用户数据，不随工具清理** |
+| `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/` | Linux 正式 AppImage 日常数据目录；**用户数据，不随工具清理** |
+| `%LOCALAPPDATA%\io.github.ChasYuan.animewallpaper.electron-trial\` | Windows 单文件便携版日常数据目录；**用户数据，升级保留、不随运行时缓存清理** |
+| `%LOCALAPPDATA%\io.github.ChasYuan.animewallpaper.portable-runtime\` | Windows 单文件便携版自解压运行时缓存；仅含版本校验运行时，升级新版自动回收旧版 |
 | `releases/<版本>/` | 冻结的正式 AppImage 交付目录（Git 忽略）；至少保留当前版与回退版 |
 | `.tools/snapshots/`、`.tools/trial-data/`、`.tools/trials/`、`.tools/manual/`、`.tools/account-write/`、`.tools/ordinary/`、`.tools/cleanup/` | 历史源码快照、早期试用／受控测试数据与清理审计记录；按需经明确授权后再清理 |
 

@@ -177,7 +177,7 @@ def package_directory(target, archive, build, *, verify_runtime=True):
         '账号与安全：双站凭据由 Windows 凭据管理器（Credential Manager）保存；Konachan 通过 EnableCookieEncryption 与 DPAPI/App-Bound 加密门控后跨重启保留加密访问会话，弱后端自动降级内存。\n'
         '只读模式（禁用 Konachan 评分写回）：命令行设置 ANIMEWALLPAPER_K_API_WRITE=0 后启动。\n'
         '回退系统标题栏：命令行设置 ANIMEWALLPAPER_SYSTEM_TITLEBAR=1 后启动。\n'
-        '首次运行提示：本私有版本未购买商业代码签名，Windows SmartScreen 首次提示时点击“更多信息 → 仍要运行”即可。\n',
+        '首次运行提示：当前版本未购买商业代码签名，Windows SmartScreen 首次提示时点击“更多信息 → 仍要运行”即可。\n',
         encoding='utf-8',
     )
     manifest = {p.relative_to(target).as_posix(): digest(p) for p in sorted(target.rglob('*')) if p.is_file()}

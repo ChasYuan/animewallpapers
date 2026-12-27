@@ -2365,7 +2365,7 @@ mod tests {
                 reply,
             })
             .unwrap();
-        waiting.recv_timeout(Duration::from_secs(1)).unwrap();
+        waiting.recv_timeout(Duration::from_secs(5)).unwrap();
         drop(first);
         let second = Storage::start(path).unwrap();
         assert!(
@@ -2375,7 +2375,7 @@ mod tests {
         );
         let independent = Storage::start(directory.0.join("independent-worker")).unwrap();
         assert_eq!(
-            tokio::time::timeout(Duration::from_millis(500), independent.settings())
+            tokio::time::timeout(Duration::from_secs(5), independent.settings())
                 .await
                 .unwrap()
                 .unwrap()

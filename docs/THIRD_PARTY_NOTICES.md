@@ -1,6 +1,12 @@
 # 第三方依赖声明
 
-## 当前1.0.4普通Release（2026-11-05）
+## 当前 1.0.18 跨平台基线（2026-12-27）
+
+当前统一 Electron 43.8.6＋Svelte 5＋Rust worker 覆盖 **Linux x86_64（AppImage）与 Windows x86_64（单文件便携 EXE）**，无 Tauri／WebKit／GTK／DOM 解析器或 MPL 本地补丁。离线许可声明与原文归档合并双目标 Cargo 解析并集（145 条，含 Windows 目标的 `windows-sys 0.61.2` 与 `windows-link 0.2.1`）与 npm 锁全部条目（73 条），共 218 条：190 条本地许可原文、1 条上游证明补充、2 条既有已安装缺独立原文、25 条未安装可选包仅锁证据（详见[依赖清单](DEPENDENCY_LICENSES.md)与[原文归档](DEPENDENCY_LICENSE_TEXTS.md)）。
+
+双平台打包产物均随运行时保留 Electron 原档案 `LICENSE`／Chromium 声明，系统动态库／Windows 系统运行库不随包复制。仓库已公开可见，应用自有代码继续按[保留版权说明](APPLICATION_LICENSE.md)保留所有权利（All Rights Reserved），图标 ISC 许可仅覆盖图标本身；下方较早日期段落保留对应历史产物范围。
+
+## 历史记录：1.0.4 普通 Release（2026-11-05）
 
 当前Electron＋Rust worker已退出Tauri／WebKit／GTK／dom_query及其专属依赖，Linux Cargo闭包143条、npm锁73条。许可原文已随新锁重新生成；rolldown来源／发布证明使用既有项目专属TUF缓存离线重新验签并保存新回执，没有联网或修改共享工具。原文覆盖188条本地、1条上游补充；2条既有已安装缺独立原文、25条未安装包仅锁证据继续明确保留。
 

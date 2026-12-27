@@ -1,17 +1,25 @@
 {
   "schema_version": 2,
   "source_inventory_generated_on": "2026-12-27",
-  "source_inventory_sha256": "32d7a281aac36888201a76c2f7611c54cdc6355851dd454741460c99cfed91bd",
+  "source_inventory_sha256": "f9628ac97841e8cef0573106e706901c63de9feaa88dd13a09d484f2c1c7a387",
   "source_supplements_sha256": "27a81cbe36d281b8cad4baac41b413b4e652bcb311b5366dc728e98f25bbf600",
   "source_inputs": {
     "cargo_lock_sha256": "52b8102720cec917885fcd16c376104a3e075af33b41d2977a2dbf4487f66b54",
     "package_lock_sha256": "2d3307e53b1e94c589a7c90aeaae03815e49778ce14cb084631552f8e0b8b155",
-    "cargo_metadata_sha256": "22b7f368b9a6b058beea5d8e6b56f446e73060f27623a7dfa80b084a7ff1c3fe",
-    "cargo_metadata_filename": "license-metadata.json"
+    "cargo_metadata_files": [
+      {
+        "filename": "license-metadata-linux.json",
+        "sha256": "22b7f368b9a6b058beea5d8e6b56f446e73060f27623a7dfa80b084a7ff1c3fe"
+      },
+      {
+        "filename": "license-metadata-windows.json",
+        "sha256": "253a0b1ac375bc7c0b3dd5c5feec5b44379978c73eaada1f6f23562ecb8a600e"
+      }
+    ]
   },
   "bundle": "THIRD_PARTY_LICENSE_TEXTS.txt",
-  "bundle_bytes": 570321,
-  "bundle_sha256": "780c7c4a42be1c91ccf1b8bcf5f565f0c6efef25aefc91514b2ca538dba2773c",
+  "bundle_bytes": 581773,
+  "bundle_sha256": "b96beefdedcd00db58c7c010da4f53779919f6f0edc5277639c8d3aefce10c9d",
   "texts": [
     {
       "sha256": "005fc765ddc5115da796cca915baa9557abae13ff35e0a47c47affc56f6c414d",
@@ -664,169 +672,174 @@
       "offset": 467840
     },
     {
+      "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+      "bytes": 11351,
+      "offset": 469008
+    },
+    {
       "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
       "bytes": 1141,
-      "offset": 469007
+      "offset": 480459
     },
     {
       "sha256": "c30152c94a6d75e021adbc52b3a52470366a46edb917e17deae3259251af244c",
       "bytes": 1742,
-      "offset": 470248
+      "offset": 481700
     },
     {
       "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
       "bytes": 11358,
-      "offset": 472091
+      "offset": 483543
     },
     {
       "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
       "bytes": 11357,
-      "offset": 483550
+      "offset": 495002
     },
     {
       "sha256": "c77a4cf9da729987d0fe7ccd811e3bd27393914ddf3d23467c18cc22954513b3",
       "bytes": 1036,
-      "offset": 495007
+      "offset": 506459
     },
     {
       "sha256": "c816a0749cdc6bf062a5111c159723de51b2bfac66a1dac2655abd9e6b1583eb",
       "bytes": 1096,
-      "offset": 496143
+      "offset": 507595
     },
     {
       "sha256": "c8df456c7ccba74b959087dff494d4ac2a12dfb0400c08b46b2494a08a000567",
       "bytes": 10236,
-      "offset": 497340
+      "offset": 508792
     },
     {
       "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566",
       "bytes": 1338,
-      "offset": 507676
+      "offset": 519128
     },
     {
       "sha256": "cc117d90b498b32b11a886f279b359da16a73c3b01efbb2f5cc004b20262334e",
       "bytes": 10832,
-      "offset": 509115
+      "offset": 520567
     },
     {
       "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
       "bytes": 11358,
-      "offset": 520048
+      "offset": 531500
     },
     {
       "sha256": "d0cd141b0c322fded5dfad1d4645bb2fedfc05b7321fe1009469638190d59ef9",
       "bytes": 1091,
-      "offset": 531506
+      "offset": 542958
     },
     {
       "sha256": "d1fc1bc0d155df60b2e7705b6b2ae02a05c96f948e1cec6e2fb86360b09f346b",
       "bytes": 1582,
-      "offset": 532697
+      "offset": 544149
     },
     {
       "sha256": "d201d14804d3bcd3b944147173175e4abfbd838b7c8069b6bd3452496bf13e6c",
       "bytes": 859,
-      "offset": 534378
+      "offset": 545830
     },
     {
       "sha256": "d30047bca3b516639339a3c279bb84c3483124fb5a9dafe3c75056a85090e745",
       "bytes": 1073,
-      "offset": 535337
+      "offset": 546789
     },
     {
       "sha256": "d5c22aa3118d240e877ad41c5d9fa232f9c77d757d4aac0c2f943afc0a95e0ef",
       "bytes": 1082,
-      "offset": 536510
+      "offset": 547962
     },
     {
       "sha256": "da4db1480d9beea3483a2eda5c53b22238d0827d57da162b48f122e04d2d9987",
       "bytes": 1095,
-      "offset": 537692
+      "offset": 549144
     },
     {
       "sha256": "db11fec9946737df39ca3898d9cd8c10ec6f6c3a884a6802b0ad0b81b4e8f23a",
       "bytes": 17,
-      "offset": 538885
+      "offset": 550337
     },
     {
       "sha256": "dc91f8200e4b2a1f9261035d4c18c33c246911a6c0f7b543d75347e61b249cff",
       "bytes": 1059,
-      "offset": 539002
+      "offset": 550454
     },
     {
       "sha256": "dffec71d93f273d2af7b54c6c7e7e70b3289c632ec0d7253210ec21ac336d5ac",
       "bytes": 1114,
-      "offset": 540161
+      "offset": 551613
     },
     {
       "sha256": "e1919b3b98b8bf6c1b99fcc60a0ed46027c97ac947432e1278446c9606f50161",
       "bytes": 1106,
-      "offset": 541375
+      "offset": 552827
     },
     {
       "sha256": "e20fa2b8e0a2565f24a792b94b4bf4b6c2b9d36f781d8a9516e218a036e6677a",
       "bytes": 1056,
-      "offset": 542581
+      "offset": 554033
     },
     {
       "sha256": "e271993808fec50ab29350b39539cdec611a9103f827e0aa26d61da70e2d33f8",
       "bytes": 2371,
-      "offset": 543737
+      "offset": 555189
     },
     {
       "sha256": "e399db7e952e45cae84f1b53d72ba8dbad2daaa7ab8cd1f0ab72fea5ab73b225",
       "bytes": 1121,
-      "offset": 546208
+      "offset": 557660
     },
     {
       "sha256": "e3ba223bb1423f0aad8c3dfce0fe3148db48926d41e6fbc3afbbf5ff9e1c89cb",
       "bytes": 10398,
-      "offset": 547430
+      "offset": 558882
     },
     {
       "sha256": "e72111c52b7d96ebe25348dee19f0744f444d3c95ae6b1ecb6ccaecc5bce05ba",
       "bytes": 856,
-      "offset": 557927
+      "offset": 569379
     },
     {
       "sha256": "ea4fcb309f14a22065e1ea45362d494d320012249ed865fe9c7c0946db754131",
       "bytes": 1467,
-      "offset": 558883
+      "offset": 570335
     },
     {
       "sha256": "eaf40297c75da471f7cda1f3458e8d91b4b2ec866e609527a13acfa93b638652",
       "bytes": 1048,
-      "offset": 560450
+      "offset": 571902
     },
     {
       "sha256": "ed0b4f44d335645e243ff856c66b5ca7b353ed58d10307e6d4dbfb35658a7814",
       "bytes": 1074,
-      "offset": 561598
+      "offset": 573050
     },
     {
       "sha256": "ee48679d379ca6b4493d5e231094d85f818dd9be40b1a4f234fb7ff657ee35d9",
       "bytes": 1205,
-      "offset": 562772
+      "offset": 574224
     },
     {
       "sha256": "f025ccfb7dfb6bdfedc75ca0f67acc69e6fb4998143d834f7c2f38a29989680f",
       "bytes": 731,
-      "offset": 564076
+      "offset": 575528
     },
     {
       "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
       "bytes": 2195,
-      "offset": 564907
+      "offset": 576359
     },
     {
       "sha256": "f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1",
       "bytes": 1995,
-      "offset": 567202
+      "offset": 578654
     },
     {
       "sha256": "fd80a26fbb3f644af1fa994134446702932968519797227e07a1368dea80f0bc",
       "bytes": 1023,
-      "offset": 569297
+      "offset": 580749
     }
   ],
   "packages": [
@@ -3868,6 +3881,54 @@
     },
     {
       "ecosystem": "cargo",
+      "name": "windows-link",
+      "version": "0.2.1",
+      "declared_license": "MIT OR Apache-2.0",
+      "evidence": "installed-package-manifest",
+      "manifest_sha256": "abf0b74b168ec7d7c600f44eb90502c47e44480a199b9adc9ec74ea990605707",
+      "documents": [
+        {
+          "path": "license-apache-2.0",
+          "kind": "license",
+          "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+          "bytes": 11351
+        },
+        {
+          "path": "license-mit",
+          "kind": "license",
+          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+          "bytes": 1141
+        }
+      ],
+      "issues": [],
+      "status": "license-text-collected"
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "windows-sys",
+      "version": "0.61.2",
+      "declared_license": "MIT OR Apache-2.0",
+      "evidence": "installed-package-manifest",
+      "manifest_sha256": "1adbc955d5460fa64dc16e6c8198b25672e8d4b97d45ecfb262eb2693ce08422",
+      "documents": [
+        {
+          "path": "license-apache-2.0",
+          "kind": "license",
+          "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+          "bytes": 11351
+        },
+        {
+          "path": "license-mit",
+          "kind": "license",
+          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+          "bytes": 1141
+        }
+      ],
+      "issues": [],
+      "status": "license-text-collected"
+    },
+    {
+      "ecosystem": "cargo",
       "name": "writeable",
       "version": "0.6.4",
       "declared_license": "Unicode-3.0",
@@ -5374,7 +5435,7 @@
     }
   ],
   "coverage": {
-    "license-text-collected": 188,
+    "license-text-collected": 190,
     "upstream-text-collected": 1,
     "partial": 0,
     "notice-only": 0,
@@ -5386,5 +5447,5 @@
     "max_unique_text_bytes": 33554432,
     "max_visited_files": 200000
   },
-  "scope": "仅当前Linux Cargo解析闭包与npm锁；上游原文绑定安装包清单、Cargo VCS或npm发布元数据与锁内完整性，以及归档／原Git blob摘要。npm原生包可经精确可选依赖主包或已审阅的Sigstore来源／发布证明回执绑定提交；离线归档只检查证据绑定，不重新验签／刷新TUF，不证明二进制可复现。源码明确引用的MPL官方正文另标source-referenced-official-license，保留固定提交、安装源码与引用原件摘要，不冒充仓库内独立许可文件。未推断声明的全部条款覆盖或选择双重许可；系统库／其他目标、未安装包原文与发行审视仍须完成。应用自身已于2026-10-20决定[暂不公开授权、保留版权](APPLICATION_LICENSE.md)，不改变本归档的第三方许可范围。"
+  "scope": "覆盖Linux x86_64与Windows x86_64 Cargo解析闭包并集及npm锁；上游原文绑定安装包清单、Cargo VCS或npm发布元数据与锁内完整性，以及归档／原Git blob摘要。npm原生包可经精确可选依赖主包或已审阅的Sigstore来源／发布证明回执绑定提交；离线归档只检查证据绑定，不重新验签／刷新TUF，不证明二进制可复现。源码明确引用的MPL官方正文另标source-referenced-official-license，保留固定提交、安装源码与引用原件摘要，不冒充仓库内独立许可文件。未推断声明的全部条款覆盖或选择双重许可；系统库／其他非目标平台、未安装包原文与发行审视仍须完成。应用自身已于2026-10-20决定[暂不公开授权、保留版权](APPLICATION_LICENSE.md)，不改变本归档的第三方许可范围。"
 }

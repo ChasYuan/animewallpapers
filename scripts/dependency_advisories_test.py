@@ -36,5 +36,26 @@ class AdvisoryTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'local_dependency_requires_review'):
                 prepare(project)
 
+    def test_multi_target_cargo_metadata_files_are_merged_and_verified(self):
+        with tempfile.TemporaryDirectory(prefix='animewallpaper-advisory-multi-') as temporary:
+            project=Path(temporary);(project/'backend').mkdir();(project/'docs').mkdir()
+            runtime=project/'.tools/runtime';runtime.mkdir(parents=True)
+            (project/'backend/Cargo.lock').write_bytes(b'fixture-lock')
+            npm=b'{"packages":{}}';(project/'package-lock.json').write_bytes(npm)
+            src='registry+https://github.com/rust-lang/crates.io-index'
+            linux_meta=json.dumps({'packages':[{'name':'libc','version':'0.2.190','source':src}]}).encode()
+            win_meta=json.dumps({'packages':[{'name':'windows-sys','version':'0.61.2','source':src}]}).encode()
+            (runtime/'linux.json').write_bytes(linux_meta)
+            (runtime/'windows.json').write_bytes(win_meta)
+            sha=lambda body:hashlib.sha256(body).hexdigest()
+            inventory={'inputs':{'cargo_lock_sha256':sha(b'fixture-lock'),'package_lock_sha256':sha(npm),
+                'cargo_metadata_files':[{'filename':'linux.json','sha256':sha(linux_meta)},
+                                        {'filename':'windows.json','sha256':sha(win_meta)}]},
+                'cargo':[{'name':'libc','version':'0.2.190'},{'name':'windows-sys','version':'0.61.2'}],'npm':[]}
+            (project/'docs/dependency-licenses.json').write_text(json.dumps(inventory))
+            rows,binding=prepare(project)
+            self.assertEqual({row['package']['name'] for row in rows},{'libc','windows-sys'})
+            self.assertEqual(binding['skipped_non_public_or_unbound'],0)
+
 
 if __name__=='__main__':unittest.main()

@@ -2,11 +2,11 @@
 
 依据2026-12-27的[声明清单](DEPENDENCY_LICENSES.md)与输入锁；[机器索引](dependency-license-texts.json)绑定原清单、包清单与原文字节摘要。
 
-共216条依赖记录；188条找到本地许可原文，1条由匹配包提交或源码明确引用的官方原文补充，0条有读取问题，0条仅有声明，2条已安装但缺原文，25条未安装。
+共218条依赖记录；190条找到本地许可原文，1条由匹配包提交或源码明确引用的官方原文补充，0条有读取问题，0条仅有声明，2条已安装但缺原文，25条未安装。
 
-[原文合集](THIRD_PARTY_LICENSE_TEXTS.txt)按SHA-256去重保留163份原始文本，共570321字节。机器索引按包记录文件名／来源，offset与bytes指向合集内未经换行转换的原文字节。
+[原文合集](THIRD_PARTY_LICENSE_TEXTS.txt)按SHA-256去重保留164份原始文本，共581773字节。机器索引按包记录文件名／来源，offset与bytes指向合集内未经换行转换的原文字节。
 
-仅当前Linux Cargo解析闭包与npm锁；上游原文绑定安装包清单、Cargo VCS或npm发布元数据与锁内完整性，以及归档／原Git blob摘要。npm原生包可经精确可选依赖主包或已审阅的Sigstore来源／发布证明回执绑定提交；离线归档只检查证据绑定，不重新验签／刷新TUF，不证明二进制可复现。源码明确引用的MPL官方正文另标source-referenced-official-license，保留固定提交、安装源码与引用原件摘要，不冒充仓库内独立许可文件。未推断声明的全部条款覆盖或选择双重许可；系统库／其他目标、未安装包原文与发行审视仍须完成。应用自身已于2026-10-20决定[暂不公开授权、保留版权](APPLICATION_LICENSE.md)，不改变本归档的第三方许可范围。
+覆盖Linux x86_64与Windows x86_64 Cargo解析闭包并集及npm锁；上游原文绑定安装包清单、Cargo VCS或npm发布元数据与锁内完整性，以及归档／原Git blob摘要。npm原生包可经精确可选依赖主包或已审阅的Sigstore来源／发布证明回执绑定提交；离线归档只检查证据绑定，不重新验签／刷新TUF，不证明二进制可复现。源码明确引用的MPL官方正文另标source-referenced-official-license，保留固定提交、安装源码与引用原件摘要，不冒充仓库内独立许可文件。未推断声明的全部条款覆盖或选择双重许可；系统库／其他非目标平台、未安装包原文与发行审视仍须完成。应用自身已于2026-10-20决定[暂不公开授权、保留版权](APPLICATION_LICENSE.md)，不改变本归档的第三方许可范围。
 
 ## 已安装但缺独立原文
 
@@ -31,10 +31,10 @@
 
 ## 可复现核对
 
-输入锁或包清单变化时，先重新生成声明清单，再使用同一份Cargo元数据更新本归档。只读核对：
+输入锁或包清单变化时，先重新生成声明清单，再使用同一批Cargo元数据更新本归档。只读核对：
 
 ```bash
-python3 scripts/collect_license_texts.py --cargo-metadata .tools/runtime/license-metadata.json --check
+python3 scripts/collect_license_texts.py --cargo-metadata .tools/runtime/license-metadata-linux.json --cargo-metadata .tools/runtime/license-metadata-windows.json --check
 ```
 
-工具只读取对应已安装包内的许可／声明候选与显式license-file及显式归档证据；不执行依赖代码，不跟随许可链接，不安装缺失平台包。每文件1MiB、唯一原文32MiB、读取64MiB、遍历20万文件上限；超限或输入不一致不发布完整归档。缺项、仅锁证据与系统库／其他平台增量均保留，未将某个SPDX声明当作已取得原文。
+工具只读取对应已安装包内的许可／声明候选与显式license-file及显式归档证据；不执行依赖代码，不跟随许可链接，不安装缺失平台包。每文件1MiB、唯一原文32MiB、读取64MiB、遍历20万文件上限；超限或输入不一致不发布完整归档。缺项、仅锁证据与系统库／其他非目标平台增量均保留，未将某个SPDX声明当作已取得原文。

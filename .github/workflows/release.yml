@@ -12,11 +12,15 @@ on:
         required: false
         type: string
       previous_version:
-        description: Verified previous release version for Linux upgrade regression (defaults to publish manifest)
+        description: Verified previous release version for cross-platform upgrade regression (defaults to publish manifest)
         required: false
         type: string
       previous_sha256:
         description: Expected SHA-256 of previous Linux AppImage (defaults to publish manifest)
+        required: false
+        type: string
+      previous_windows_sha256:
+        description: Expected SHA-256 of previous Windows portable EXE (defaults to publish manifest)
         required: false
         type: string
 
@@ -60,11 +64,11 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, re
-          pkg = json.load(open('package.json'))
+          pkg = json.load(open('package.json', encoding='utf-8'))
           version = os.environ.get('INPUT_VERSION', '').strip() or pkg['version']
           assert re.fullmatch(r'\d+\.\d+\.\d+', version), f'invalid version: {version}'
           assert pkg['version'] == version, f"package.json version {pkg['version']} != {version}"
-          request = json.load(open(f'docs/releases/publish-{version}.json'))
+          request = json.load(open(f'docs/releases/publish-{version}.json', encoding='utf-8'))
           assert request['version'] == version and request['tag'] == f'v{version}' and request['publish'] is True
           prev = os.environ.get('INPUT_PREVIOUS_VERSION', '').strip() or request.get('previous_version', '')
           prev_sha = os.environ.get('INPUT_PREVIOUS_SHA256', '').strip() or request.get('previous_sha256', '')
@@ -108,9 +112,16 @@ jobs:
       - name: Build ordinary runtime, licenses and AppImage
         run: |
           mkdir -p .tools/runtime
-          npm run rust -- metadata --locked --offline --all-features --filter-platform x86_64-unknown-linux-gnu --format-version 1 --manifest-path backend/Cargo.toml > .tools/runtime/license-metadata.json
-          python3 scripts/collect_licenses.py --cargo-metadata .tools/runtime/license-metadata.json --check
-          python3 scripts/collect_license_texts.py --cargo-metadata .tools/runtime/license-metadata.json --check --portable
+          npm run rust -- metadata --locked --offline --all-features --filter-platform x86_64-unknown-linux-gnu --format-version 1 --manifest-path backend/Cargo.toml > .tools/runtime/license-metadata-linux.json
+          npm run rust -- metadata --locked --offline --all-features --filter-platform x86_64-pc-windows-msvc --format-version 1 --manifest-path backend/Cargo.toml > .tools/runtime/license-metadata-windows.json
+          python3 scripts/collect_licenses.py \
+            --cargo-metadata .tools/runtime/license-metadata-linux.json \
+            --cargo-metadata .tools/runtime/license-metadata-windows.json \
+            --check
+          python3 scripts/collect_license_texts.py \
+            --cargo-metadata .tools/runtime/license-metadata-linux.json \
+            --cargo-metadata .tools/runtime/license-metadata-windows.json \
+            --check --portable
           npm run build:desktop
           DESKTOP_PREVIOUS_WORKER_BINARY="$PWD/.tools/previous-release/squashfs-root/payload/app/worker/desktop-worker" \
             DESKTOP_WORKER_BINARY="$PWD/.tools/target/release/desktop-worker" npm run test:desktop
@@ -144,6 +155,8 @@ jobs:
       npm_config_cache: ${{ github.workspace }}\.tools\npm-cache
       PIP_CACHE_DIR: ${{ github.workspace }}\.tools\pip-cache
       INPUT_VERSION: ${{ inputs.version }}
+      INPUT_PREVIOUS_VERSION: ${{ inputs.previous_version }}
+      INPUT_PREVIOUS_WINDOWS_SHA256: ${{ inputs.previous_windows_sha256 }}
     steps:
       - name: Preserve repository line endings on Windows checkout
         run: git config --global core.autocrlf false
@@ -199,9 +212,41 @@ jobs:
           assert pkg['version'] == version, f"package.json version {pkg['version']} != {version}"
           request = json.load(open(f'docs/releases/publish-{version}.json', encoding='utf-8'))
           assert request['version'] == version and request['tag'] == f'v{version}' and request['publish'] is True
+          prev = os.environ.get('INPUT_PREVIOUS_VERSION', '').strip() or request.get('previous_version', '')
+          prev_win_sha = os.environ.get('INPUT_PREVIOUS_WINDOWS_SHA256', '').strip() or request.get('previous_windows_sha256', '')
+          assert re.fullmatch(r'\d+\.\d+\.\d+', prev), f'invalid previous_version: {prev}'
+          assert re.fullmatch(r'[0-9a-f]{64}', prev_win_sha), f'invalid previous_windows_sha256: {prev_win_sha}'
           with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as env:
               env.write(f'RELEASE_VERSION={version}\n')
-          print(f'Verified Windows release request: v{version}')
+              env.write(f'PREVIOUS_VERSION={prev}\n')
+              env.write(f'PREVIOUS_WINDOWS_SHA256={prev_win_sha}\n')
+          print(f'Verified Windows release request: v{version} (Windows upgrade regression from v{prev})')
+          PY
+      - name: Fetch verified previous Windows worker for upgrade regression
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p .tools/previous-release/runtime
+          portable="animewallpapers-${PREVIOUS_VERSION}-win32-x64-portable.exe"
+          (
+            cd .tools/previous-release
+            gh release download "v${PREVIOUS_VERSION}" --repo "$GITHUB_REPOSITORY" --pattern "$portable"
+            printf '%s  %s\n' "$PREVIOUS_WINDOWS_SHA256" "$portable" | sha256sum -c
+          )
+          runtime_win="$(cygpath -w "$PWD/.tools/previous-release/runtime")"
+          report_win="$(cygpath -w "$PWD/.tools/previous-release/verify.json")"
+          ANIMEWALLPAPER_PORTABLE_RUNTIME_DIR="$runtime_win" \
+            ".tools/previous-release/${portable}" "--portable-verify-only=${report_win}"
+          python3 - <<'PY'
+          import json, os, pathlib
+          report = json.loads(pathlib.Path('.tools/previous-release/verify.json').read_text(encoding='utf-8'))
+          assert report.get('version') == os.environ['PREVIOUS_VERSION'], f"unexpected previous version: {report.get('version')}"
+          worker = pathlib.Path(report['workerExe'])
+          assert worker.is_file(), f'missing previous windows worker: {worker}'
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as env:
+              env.write(f'PREVIOUS_WINDOWS_WORKER={worker}\n')
+          print(f'Verified previous Windows worker: {worker}')
           PY
       - name: Run offline checks and package Windows portable EXE
         run: |
@@ -215,7 +260,8 @@ jobs:
           cargo test --locked --offline --manifest-path backend/Cargo.toml --all-features
           npm run build:desktop
           worker_win="$(cygpath -w "$PWD/.tools/target/release/desktop-worker.exe")"
-          DESKTOP_WORKER_BINARY="$worker_win" npm run test:desktop
+          DESKTOP_PREVIOUS_WORKER_BINARY="$PREVIOUS_WINDOWS_WORKER" \
+            DESKTOP_WORKER_BINARY="$worker_win" npm run test:desktop
           python3 scripts/package_windows.py --download-runtime --output "releases/${RELEASE_VERSION}-windows"
           cd "releases/${RELEASE_VERSION}-windows"
           sha256sum -c SHA256SUMS

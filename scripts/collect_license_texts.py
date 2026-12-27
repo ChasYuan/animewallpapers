@@ -279,28 +279,60 @@ def supplements(project, sources, existing_documents, read_budget):
     return digest(original), results
 
 
-def collect(project, inventory_path, metadata_path, *, verify_metadata_digest=True):
+def normalize_metadata_paths(metadata_paths):
+    if isinstance(metadata_paths, (Path, str)):
+        return [Path(metadata_paths)]
+    paths = [Path(path) for path in metadata_paths]
+    if not paths:
+        raise ValueError('missing_cargo_metadata')
+    return paths
+
+
+def metadata_cli_args(inputs):
+    if 'cargo_metadata_files' in inputs:
+        return ' '.join(f"--cargo-metadata .tools/runtime/{item['filename']}" for item in inputs['cargo_metadata_files'])
+    return f"--cargo-metadata .tools/runtime/{inputs['cargo_metadata_filename']}"
+
+
+def collect(project, inventory_path, metadata_paths, *, verify_metadata_digest=True):
     project = project.resolve(strict=True)
     inventory_bytes = read_regular(inventory_path, 4 * MAX_FILE_BYTES)
     inventory = json.loads(inventory_bytes)
-    metadata_bytes = read_regular(metadata_path, 16 * MAX_FILE_BYTES)
-    metadata = json.loads(metadata_bytes)
+    paths = normalize_metadata_paths(metadata_paths)
     inputs = inventory['inputs']
-    if (verify_metadata_digest and digest(metadata_bytes) != inputs['cargo_metadata_sha256']) or digest(read_regular(project / 'backend/Cargo.lock', 4 * MAX_FILE_BYTES)) != inputs['cargo_lock_sha256'] or digest(read_regular(project / 'package-lock.json', 4 * MAX_FILE_BYTES)) != inputs['package_lock_sha256']:
+    if digest(read_regular(project / 'backend/Cargo.lock', 4 * MAX_FILE_BYTES)) != inputs['cargo_lock_sha256'] or digest(read_regular(project / 'package-lock.json', 4 * MAX_FILE_BYTES)) != inputs['package_lock_sha256']:
         raise ValueError('inventory_inputs_changed')
-    nodes = {node['id']: node for node in metadata['resolve']['nodes']}
-    packages = {package['id']: package for package in metadata['packages']}
-    root = metadata['resolve']['root']
-    if root not in nodes or Path(packages[root]['manifest_path']) != project / 'backend/Cargo.toml':
-        raise ValueError('foreign_metadata')
-    selected, pending = set(), [root]
-    while pending:
-        identity = pending.pop()
-        if identity in selected:
-            continue
-        selected.add(identity)
-        pending.extend(dependency['pkg'] for dependency in nodes[identity]['deps'])
-    cargo = [packages[identity] for identity in selected - {root}]
+    multi_target = 'cargo_metadata_files' in inputs
+    expected_metadata = inputs['cargo_metadata_files'] if multi_target else [{'filename': inputs['cargo_metadata_filename'], 'sha256': inputs['cargo_metadata_sha256']}]
+    if len(paths) != len(expected_metadata):
+        raise ValueError('inventory_inputs_changed')
+    cargo_by_id = {}
+    for metadata_path, expected_entry in zip(paths, expected_metadata):
+        metadata_bytes = read_regular(metadata_path, 16 * MAX_FILE_BYTES)
+        if verify_metadata_digest and digest(metadata_bytes) != expected_entry['sha256']:
+            raise ValueError('inventory_inputs_changed')
+        metadata = json.loads(metadata_bytes)
+        nodes = {node['id']: node for node in metadata['resolve']['nodes']}
+        packages = {package['id']: package for package in metadata['packages']}
+        root = metadata['resolve']['root']
+        if root not in nodes or Path(packages[root]['manifest_path']) != project / 'backend/Cargo.toml':
+            raise ValueError('foreign_metadata')
+        selected, pending = set(), [root]
+        while pending:
+            identity = pending.pop()
+            if identity in selected:
+                continue
+            selected.add(identity)
+            pending.extend(dependency['pkg'] for dependency in nodes[identity]['deps'])
+        for identity in selected - {root}:
+            package = packages[identity]
+            existing = cargo_by_id.get(identity)
+            if existing is not None:
+                if (existing['name'], existing['version'], existing.get('license'), existing['manifest_path'], existing.get('license_file'), existing.get('source')) != (package['name'], package['version'], package.get('license'), package['manifest_path'], package.get('license_file'), package.get('source')):
+                    raise ValueError('cargo_manifests_changed')
+            else:
+                cargo_by_id[identity] = package
+    cargo = list(cargo_by_id.values())
     expected = sorted((item['name'], item['version'], item['manifest_sha256']) for item in inventory['cargo'])
     sources = []
     actual = []
@@ -414,7 +446,9 @@ def collect(project, inventory_path, metadata_path, *, verify_metadata_digest=Tr
         index.append({'sha256':sha,'bytes':len(body),'offset':len(bundle)})
         bundle.extend(body)
         bundle.extend(b'\n')
-    report = {'schema_version':2,'source_inventory_generated_on':inventory['generated_on'],'source_inventory_sha256':digest(inventory_bytes),'source_supplements_sha256':supplement_sha,'source_inputs':inputs,'bundle':'THIRD_PARTY_LICENSE_TEXTS.txt','bundle_bytes':len(bundle),'bundle_sha256':digest(bundle),'texts':index,'packages':rows,'coverage':{status:sum(row['status']==status for row in rows) for status in ('license-text-collected','upstream-text-collected','partial','notice-only','text-missing','not-installed')},'limits':{'max_file_bytes':MAX_FILE_BYTES,'max_unique_text_bytes':MAX_TOTAL_BYTES,'max_visited_files':MAX_VISITED},'scope':'仅当前Linux Cargo解析闭包与npm锁；上游原文绑定安装包清单、Cargo VCS或npm发布元数据与锁内完整性，以及归档／原Git blob摘要。npm原生包可经精确可选依赖主包或已审阅的Sigstore来源／发布证明回执绑定提交；离线归档只检查证据绑定，不重新验签／刷新TUF，不证明二进制可复现。源码明确引用的MPL官方正文另标source-referenced-official-license，保留固定提交、安装源码与引用原件摘要，不冒充仓库内独立许可文件。未推断声明的全部条款覆盖或选择双重许可；系统库／其他目标、未安装包原文与发行审视仍须完成。应用自身已于2026-10-20决定[暂不公开授权、保留版权](APPLICATION_LICENSE.md)，不改变本归档的第三方许可范围。'}
+    scope_prefix = '覆盖Linux x86_64与Windows x86_64 Cargo解析闭包并集及npm锁' if multi_target else '仅当前Linux Cargo解析闭包与npm锁'
+    scope_gap = '系统库／其他非目标平台、未安装包原文与发行审视仍须完成' if multi_target else '系统库／其他目标、未安装包原文与发行审视仍须完成'
+    report = {'schema_version':2,'source_inventory_generated_on':inventory['generated_on'],'source_inventory_sha256':digest(inventory_bytes),'source_supplements_sha256':supplement_sha,'source_inputs':inputs,'bundle':'THIRD_PARTY_LICENSE_TEXTS.txt','bundle_bytes':len(bundle),'bundle_sha256':digest(bundle),'texts':index,'packages':rows,'coverage':{status:sum(row['status']==status for row in rows) for status in ('license-text-collected','upstream-text-collected','partial','notice-only','text-missing','not-installed')},'limits':{'max_file_bytes':MAX_FILE_BYTES,'max_unique_text_bytes':MAX_TOTAL_BYTES,'max_visited_files':MAX_VISITED},'scope':f'{scope_prefix}；上游原文绑定安装包清单、Cargo VCS或npm发布元数据与锁内完整性，以及归档／原Git blob摘要。npm原生包可经精确可选依赖主包或已审阅的Sigstore来源／发布证明回执绑定提交；离线归档只检查证据绑定，不重新验签／刷新TUF，不证明二进制可复现。源码明确引用的MPL官方正文另标source-referenced-official-license，保留固定提交、安装源码与引用原件摘要，不冒充仓库内独立许可文件。未推断声明的全部条款覆盖或选择双重许可；{scope_gap}。应用自身已于2026-10-20决定[暂不公开授权、保留版权](APPLICATION_LICENSE.md)，不改变本归档的第三方许可范围。'}
     return report, bytes(bundle)
 
 
@@ -432,7 +466,7 @@ def render(report):
             links = '、'.join(f"[{document['source_path']}]({document['source_url']})" for document in package['documents'] if document.get('evidence') in ('upstream-vcs-commit','upstream-npm-publish','upstream-npm-attestation-reviewed','source-referenced-official-license'))
             links += ''.join(f"、[固定源码引用]({document['reference']['source_url']})" for document in package['documents'] if document.get('evidence') == 'source-referenced-official-license')
             rows.append(f"| {cell(package['name'])} | {cell(package['version'])} | {links} |")
-    rows += ['', '源码明确引用的官方正文以source-referenced-official-license独立标记；记录中的reference绑定固定提交源文件、安装源码、归档源文件与其明确许可URL，正文绑定Mozilla官方纯文本URL及摘要。此方式只适用于已审阅的MPL2.0引用，不自动跟随任意URL，不替代源码提供与完整发行义务核验。', '', '## 缺项调查证据', '', '固定版本的补充调查见[验证索引](validation/README.md)，当前缺项以上表及机器索引为准。不把同名通用SPDX文本或未绑定提交的主包许可冒充该包原文。', '', '## 可复现核对', '', '输入锁或包清单变化时，先重新生成声明清单，再使用同一份Cargo元数据更新本归档。只读核对：', '', '```bash', f"python3 scripts/collect_license_texts.py --cargo-metadata .tools/runtime/{report['source_inputs']['cargo_metadata_filename']} --check", '```', '', '工具只读取对应已安装包内的许可／声明候选与显式license-file及显式归档证据；不执行依赖代码，不跟随许可链接，不安装缺失平台包。每文件1MiB、唯一原文32MiB、读取64MiB、遍历20万文件上限；超限或输入不一致不发布完整归档。缺项、仅锁证据与系统库／其他平台增量均保留，未将某个SPDX声明当作已取得原文。', '']
+    rows += ['', '源码明确引用的官方正文以source-referenced-official-license独立标记；记录中的reference绑定固定提交源文件、安装源码、归档源文件与其明确许可URL，正文绑定Mozilla官方纯文本URL及摘要。此方式只适用于已审阅的MPL2.0引用，不自动跟随任意URL，不替代源码提供与完整发行义务核验。', '', '## 缺项调查证据', '', '固定版本的补充调查见[验证索引](validation/README.md)，当前缺项以上表及机器索引为准。不把同名通用SPDX文本或未绑定提交的主包许可冒充该包原文。', '', '## 可复现核对', '', '输入锁或包清单变化时，先重新生成声明清单，再使用同一批Cargo元数据更新本归档。只读核对：', '', '```bash', f"python3 scripts/collect_license_texts.py {metadata_cli_args(report['source_inputs'])} --check", '```', '', '工具只读取对应已安装包内的许可／声明候选与显式license-file及显式归档证据；不执行依赖代码，不跟随许可链接，不安装缺失平台包。每文件1MiB、唯一原文32MiB、读取64MiB、遍历20万文件上限；超限或输入不一致不发布完整归档。缺项、仅锁证据与系统库／其他非目标平台增量均保留，未将某个SPDX声明当作已取得原文。', '']
     return '\n'.join(rows)
 
 
@@ -454,7 +488,7 @@ def write_output(path, body):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--cargo-metadata',type=Path,required=True)
+    parser.add_argument('--cargo-metadata',type=Path,action='append',required=True)
     parser.add_argument('--check',action='store_true',help='仅核对输入与已归档原文／索引，不写入文件')
     parser.add_argument('--portable',action='store_true',help='配合 --check 允许在不同路径主机生成的 Cargo 元数据，仍逐包校验锁文件、清单与原文')
     args = parser.parse_args()

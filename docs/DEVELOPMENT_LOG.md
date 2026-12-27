@@ -1,3 +1,11 @@
+## 2026-12-27 — 公开跨平台基线收口（双平台许可归档、Windows CI 稳定性与规则口径对齐）
+
+在分支 `codex/cross-platform-baseline` 完成公开跨平台基线收口：
+- **修复 Windows CI 偶发超时单测**：放宽 `backend/src/storage.rs` 中 `next_actor_waits_for_old_connection_close_without_blocking_other_directories` 独立目录建库及线程就绪等待预算（`500ms`/`1s` → `5s`，保留 `50ms` 同目录阻塞负向断言），消除 `windows-2022` 高并发 NTFS I/O 下的超时抖动。
+- **双平台 Rust 依赖许可与原文归档闭环**：扩展 `scripts/collect_licenses.py`、`scripts/collect_license_texts.py` 与 `scripts/query_dependency_advisories.py` 支持多目标 `--cargo-metadata` 并集合并，将 `x86_64-unknown-linux-gnu` 与 `x86_64-pc-windows-msvc` 解析并集（145 条 Rust 依赖，补入 `windows-sys 0.61.2` 与 `windows-link 0.2.1`）与 73 条 npm 锁条目共 218 条全部归档并通过 `--check` / `--check --portable` 校验，补充双平台单元测试并接入 `.github/workflows/check.yml` 与 `.github/workflows/release.yml`。
+- **发版流水线与 Windows 跨版本升级回归对齐**：将 `.github/workflows/release-appimage.yml` 更名为 `.github/workflows/release.yml`，为 `build-windows` 接入基于上一版便携 EXE（`--portable-verify-only`）的 `DESKTOP_PREVIOUS_WORKER_BINARY` 跨版本升级回归，与 Linux 发版链路保持对等；同步更新 `scripts/package_windows.py` 随包 `README.txt` 公开口径文案。
+- **规则与核心文档双平台＋公开口径统一**：同步更新 `AGENTS.md`、`ROADMAP.md`、`STATUS.md`、`TODO.md`、`docs/DEVELOPMENT.md`、`docs/DEVELOPMENT_BASELINE.md`、`docs/PRIVACY.md`、`docs/UI_ALIGNMENT.md` 与 `docs/THIRD_PARTY_NOTICES.md`，修正旧 Windows 便携 ZIP／私有仓库措辞并补齐 Windows Credential Manager、DPAPI/App-Bound 与 `PerMonitorV2` 说明。
+
 ## 2026-12-27 — 1.0.17 全仓深度审查整改、诊断迁出、CI 对齐与发布
 
 基于 v1.0.16（`66ffbdc`）在分支 `codex/1.0.17-hardening` 完成新一轮全仓审查整改并升级发布 **1.0.17**：

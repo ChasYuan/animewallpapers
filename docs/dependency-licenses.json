@@ -2,11 +2,11 @@
   "schema_version": 1,
   "generated_on": "2026-12-27",
   "scope": {
-    "cargo": "x86_64-unknown-linux-gnu all-features resolved dependency closure including build/test dependencies",
+    "cargo": "x86_64-unknown-linux-gnu and x86_64-pc-windows-msvc all-features resolved dependency union including build/test dependencies",
     "npm": "all lock entries; installed manifests and uninstalled optional packages distinguished",
     "exclusions": [
-      "system GTK/NSS/graphics/Secret Service libraries",
-      "other-target Rust dependencies",
+      "system GTK/NSS/graphics/Secret Service and Windows OS libraries",
+      "non-Linux/Windows target Rust dependencies",
       "complete license texts and notices",
       "distribution license selection and legal review"
     ]
@@ -14,8 +14,16 @@
   "inputs": {
     "cargo_lock_sha256": "52b8102720cec917885fcd16c376104a3e075af33b41d2977a2dbf4487f66b54",
     "package_lock_sha256": "2d3307e53b1e94c589a7c90aeaae03815e49778ce14cb084631552f8e0b8b155",
-    "cargo_metadata_sha256": "22b7f368b9a6b058beea5d8e6b56f446e73060f27623a7dfa80b084a7ff1c3fe",
-    "cargo_metadata_filename": "license-metadata.json"
+    "cargo_metadata_files": [
+      {
+        "filename": "license-metadata-linux.json",
+        "sha256": "22b7f368b9a6b058beea5d8e6b56f446e73060f27623a7dfa80b084a7ff1c3fe"
+      },
+      {
+        "filename": "license-metadata-windows.json",
+        "sha256": "253a0b1ac375bc7c0b3dd5c5feec5b44379978c73eaada1f6f23562ecb8a600e"
+      }
+    ]
   },
   "application_declared_license": null,
   "cargo": [
@@ -1058,6 +1066,22 @@
       "license_file_present": false,
       "license_file_sha256": null,
       "manifest_sha256": "de646fd479c785c735b30fa970d95d0b883688b9edc817aed5e6a6a3eac39013"
+    },
+    {
+      "name": "windows-link",
+      "version": "0.2.1",
+      "declared_license": "MIT OR Apache-2.0",
+      "license_file_present": false,
+      "license_file_sha256": null,
+      "manifest_sha256": "abf0b74b168ec7d7c600f44eb90502c47e44480a199b9adc9ec74ea990605707"
+    },
+    {
+      "name": "windows-sys",
+      "version": "0.61.2",
+      "declared_license": "MIT OR Apache-2.0",
+      "license_file_present": false,
+      "license_file_sha256": null,
+      "manifest_sha256": "1adbc955d5460fa64dc16e6c8198b25672e8d4b97d45ecfb262eb2693ce08422"
     },
     {
       "name": "writeable",

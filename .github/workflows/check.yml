@@ -66,9 +66,16 @@ jobs:
         run: |
           python3 scripts/build_validation_index.py --check
           mkdir -p .tools/runtime
-          npm run rust -- metadata --locked --offline --all-features --filter-platform x86_64-unknown-linux-gnu --format-version 1 --manifest-path backend/Cargo.toml > .tools/runtime/license-metadata.json
-          python3 scripts/collect_licenses.py --cargo-metadata .tools/runtime/license-metadata.json --check
-          python3 scripts/collect_license_texts.py --cargo-metadata .tools/runtime/license-metadata.json --check --portable
+          npm run rust -- metadata --locked --offline --all-features --filter-platform x86_64-unknown-linux-gnu --format-version 1 --manifest-path backend/Cargo.toml > .tools/runtime/license-metadata-linux.json
+          npm run rust -- metadata --locked --offline --all-features --filter-platform x86_64-pc-windows-msvc --format-version 1 --manifest-path backend/Cargo.toml > .tools/runtime/license-metadata-windows.json
+          python3 scripts/collect_licenses.py \
+            --cargo-metadata .tools/runtime/license-metadata-linux.json \
+            --cargo-metadata .tools/runtime/license-metadata-windows.json \
+            --check
+          python3 scripts/collect_license_texts.py \
+            --cargo-metadata .tools/runtime/license-metadata-linux.json \
+            --cargo-metadata .tools/runtime/license-metadata-windows.json \
+            --check --portable
       - name: Unified Electron Release build (GUI validation separate)
         # 构建同版主界面／默认worker及一致性清单；不把构建通过当GUI验收。
         run: npm run build:desktop
