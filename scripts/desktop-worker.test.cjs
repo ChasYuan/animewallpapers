@@ -949,15 +949,16 @@ test('仅主窗口的明确启动标记启用标题栏主题桥接，系统标�
     assert.equal(exposed.supports('launch_recovery_profile'),!argv.includes('--animewallpaper-recovery-window'));
   }
 });
+const absPath = name => process.platform === 'win32' ? `C:\\fixture\\${name}` : `/${name}`;
 test('下载目录来自原生选择，取消不提交；已确认目录直接保存，拒绝渲染器路径', async()=>{
   const { DownloadActions }=require('../desktop/downloads.cjs');
   const calls=[];let cancelled=true,confirmed=false;
   const worker={request:async(command,args)=>{
     calls.push({command,args});
-    return {result:command==='prepare_download_directory'?{revision:confirmed?null:7,path:'/default'}
+    return {result:command==='prepare_download_directory'?{revision:confirmed?null:7,path:absPath('default')}
       :command==='complete_download_directory'?args.path:{taskId:1}};
   }};
-  const dialog={showOpenDialog:async(_window,options)=>{calls.push({command:'dialog',options});return {canceled:cancelled,filePaths:cancelled?[]:['/chosen']};}};
+  const dialog={showOpenDialog:async(_window,options)=>{calls.push({command:'dialog',options});return {canceled:cancelled,filePaths:cancelled?[]:[absPath('chosen')]};}};
   const actions=new DownloadActions({worker,dialog,window:{},current:()=>true});
   await assert.rejects(actions.request('choose_download_directory',{path:'/renderer'}),{code:'invalid_input'});
   assert.equal(calls.length,0);
@@ -967,8 +968,8 @@ test('下载目录来自原生选择，取消不提交；已确认目录直接�
   cancelled=false;calls.length=0;
   assert.deepEqual(await actions.request('save_post_sample',{token:'1-yandere-9'}),{taskId:1});
   assert.deepEqual(calls.map(c=>c.command),['prepare_download_directory','dialog','complete_download_directory','save_post_sample']);
-  assert.deepEqual(calls[1].options,{properties:['openDirectory'],defaultPath:'/default'});
-  assert.deepEqual(calls[2].args,{revision:7,path:'/chosen'});
+  assert.deepEqual(calls[1].options,{properties:['openDirectory'],defaultPath:absPath('default')});
+  assert.deepEqual(calls[2].args,{revision:7,path:absPath('chosen')});
   confirmed=true;calls.length=0;
   await actions.request('save_post_original',{token:'1-konachan-9'});
   assert.deepEqual(calls.map(c=>c.command),['prepare_download_directory','save_post_original']);
@@ -976,22 +977,22 @@ test('下载目录来自原生选择，取消不提交；已确认目录直接�
 test('目录选择串行且窗口／原frame失效后拒绝迟到路径；失败后可显式重试', async()=>{
   const { DownloadActions }=require('../desktop/downloads.cjs');
   let finish,frame=true;const calls=[];
-  const actions=new DownloadActions({worker:{request:async(command)=>{calls.push(command);return {result:{revision:1,path:'/default'}};}},
+  const actions=new DownloadActions({worker:{request:async(command)=>{calls.push(command);return {result:{revision:1,path:absPath('default')}};}},
     dialog:{showOpenDialog:()=>new Promise(resolve=>finish=resolve)},window:{},current:()=>true});
   const pending=actions.request('choose_download_directory',undefined,()=>frame);
   for(let i=0;i<10&&!finish;i++)await delay(1);
   await assert.rejects(actions.request('save_post_preview',{token:'lease'}),{code:'download_busy'});
   const rejected=assert.rejects(pending,{code:'cancelled'});frame=false;
-  finish({canceled:false,filePaths:['/late']});await rejected;
+  finish({canceled:false,filePaths:[absPath('late')]});await rejected;
   assert.deepEqual(calls,['prepare_download_directory']);
   frame=true;const retry=actions.request('choose_download_directory');
   await delay(1);finish({canceled:true,filePaths:[]});assert.equal(await retry,null);
 });
 test('异常原生目录响应不落库、不启动任务，也不保留忙状态',async()=>{
   const { DownloadActions }=require('../desktop/downloads.cjs');
-  for(const filePaths of [[],['/a','/b'],['relative'],['/bad\0path']]) {
+  for(const filePaths of [[],[absPath('a'),absPath('b')],['relative'],[absPath('bad\0path')]]) {
     const calls=[];
-    const actions=new DownloadActions({worker:{request:async command=>{calls.push(command);return {result:{revision:1,path:'/default'}};}},
+    const actions=new DownloadActions({worker:{request:async command=>{calls.push(command);return {result:{revision:1,path:absPath('default')}};}},
       dialog:{showOpenDialog:async()=>({canceled:false,filePaths})},window:{},current:()=>true});
     await assert.rejects(actions.request('save_post_jpeg',{token:'lease'}),{code:'download_directory_failed'});
     assert.deepEqual(calls,['prepare_download_directory']);assert.equal(actions.busy,false);
@@ -1045,7 +1046,7 @@ test('真实worker未加载主列表也可按ID重开；旧取消不影响新图
 test('收藏导出只提交原生选择，取消保留原许可；并发、失效frame及错误后可重试', async()=>{
   const {FavoriteActions}=require('../desktop/favorites.cjs');
   const calls=[];let finish,active=true;
-  const worker={request:async(command,args)=>{calls.push({command,args});return {result:command==='prepare_favorite_export_directory'?{revision:3,path:'/default'}:{external:args?.path!==null}};}};
+  const worker={request:async(command,args)=>{calls.push({command,args});return {result:command==='prepare_favorite_export_directory'?{revision:3,path:absPath('default')}:{external:args?.path!==null}};}};
   const actions=new FavoriteActions({worker,dialog:{showOpenDialog:()=>new Promise(resolve=>finish=resolve)},window:{},current:()=>true});
   await assert.rejects(actions.request('choose_favorite_export_directory',{path:'/renderer'}),{code:'invalid_input'});
   const pending=actions.request('choose_favorite_export_directory',undefined,()=>active);
@@ -1054,12 +1055,12 @@ test('收藏导出只提交原生选择，取消保留原许可；并发、失�
   finish({canceled:true});await pending;
   assert.deepEqual(calls.at(-1),{command:'complete_favorite_export_directory',args:{revision:3,path:null}});
   const late=actions.request('choose_favorite_export_directory',undefined,()=>active);
-  await delay(1);active=false;finish({canceled:false,filePaths:['/late']});
+  await delay(1);active=false;finish({canceled:false,filePaths:[absPath('late')]});
   await assert.rejects(late,{code:'cancelled'});
   assert.equal(calls.filter(c=>c.command==='complete_favorite_export_directory').length,1);
   active=true;const retry=actions.request('choose_favorite_export_directory');await delay(1);
-  finish({canceled:false,filePaths:['/chosen']});assert.equal((await retry).external,true);
-  assert.deepEqual(calls.at(-1).args,{revision:3,path:'/chosen'});
+  finish({canceled:false,filePaths:[absPath('chosen')]});assert.equal((await retry).external,true);
+  assert.deepEqual(calls.at(-1).args,{revision:3,path:absPath('chosen')});
 });
 test('收藏文件分片保持Unicode与16KiB请求边界，失败不重放提交且始终释放传输',async()=>{
   const {FavoriteActions}=require('../desktop/favorites.cjs');
@@ -1227,8 +1228,8 @@ test('普通IPC的钱包恢复经账号代次协调，重复或附带身份的�
 });
 test('宿主启动先载入独立profile撤权记录，状态目录不安全时不启业务或网页',async()=>{
   const normal=await host(),recovery=await host([],{recoveryProfile:{id:'recovered-1-2'}});
-  assert.match(normal.calls.find(c=>c.command==='sessionLifecycle').directory,/profile\/webpage-session-state$/);
-  assert.match(recovery.calls.find(c=>c.command==='sessionLifecycle').directory,/recovery-ui\/recovered-1-2\/webpage-session-state$/);
+  assert.match(normal.calls.find(c=>c.command==='sessionLifecycle').directory,/profile[\\/]webpage-session-state$/);
+  assert.match(recovery.calls.find(c=>c.command==='sessionLifecycle').directory,/recovery-ui[\\/]recovered-1-2[\\/]webpage-session-state$/);
   assert.ok(normal.calls.findIndex(c=>c.command==='sessionLifecycle')<normal.calls.findIndex(c=>c.command==='workerOptions'));
   const failed=await host([],{lifecycleFailure:true});
   assert.equal(failed.worker,undefined);assert.equal(failed.window,undefined);
@@ -1241,7 +1242,7 @@ test('恢复宿主先核对业务启动才显示同一界面和确认就绪，�
   assert.equal(state.handlers.get('options').title,`animewallpapers 1.0.3 · 恢复副本 ${profile.id}`);
   assert.equal(state.handlers.get('options').webPreferences.sandbox,true);
   assert.deepEqual(Array.from(state.handlers.get('options').webPreferences.additionalArguments),
-    ['--animewallpaper-recovery-window', ...(process.platform === 'linux' ? ['--animewallpaper-custom-titlebar'] : [])]);
+    ['--animewallpaper-recovery-window', ...(['linux', 'win32'].includes(process.platform) ? ['--animewallpaper-custom-titlebar'] : [])]);
   const ready=state.calls.find(c=>c.command==='ready');assert.equal(ready.value.id,profile.id);
   const event={sender:state.window.webContents,senderFrame:state.window.webContents.mainFrame};
   assert.equal((await state.handlers.get('desktop:invoke')(event,'launch_recovery_profile',{expected:profile})).error.code,'recovery_profile_platform');
@@ -1333,7 +1334,7 @@ test('Electron 资源协议按需拉取、限制并发、传播取消且拒绝�
     assert.equal(calls.find(c=>c.command==='setDesktopName').name,'animewallpapers.desktop');
     assert.ok(calls.findIndex(c=>c.command==='setDesktopName') < calls.findIndex(c=>c.command==='whenReady'));
   }
-  assert.match(handlers.get('options').icon,/electron-ui\/assets\/brand-tile-fixture\.png$/);
+  assert.match(handlers.get('options').icon,/electron-ui[\\/]assets[\\/]brand-tile-fixture\.png$/);
   for (const flag of ['no-sandbox','remote-debugging-port','remote-debugging-pipe','inspect']) await assert.rejects(host([flag]), /unsafe_runtime_switches/);
   assert.equal(handlers.get('options').webPreferences.sandbox, true);
   assert.equal(handlers.get('options').webPreferences.contextIsolation, true);
@@ -2027,13 +2028,15 @@ test('首屏不扫描运行时，按需诊断共享一次检查且不能解锁�
   const {sessionSecurity}=require('../desktop/session-policy.cjs');
   const {webpageSecurityReason}=await import('../src/lib/account-session.ts');
   const wallet={getSelectedStorageBackend:()=> 'kwallet6'};
+  const isWin = process.platform === 'win32';
   for(const [cookieEncryption,reason] of [['disabled','runtime_unprotected'],['unknown','runtime_unverified'],['enabled','profile_unverified']]) {
+    const expectedReason = isWin && cookieEncryption === 'enabled' ? 'storage_unavailable' : reason;
     const state=await host([],{cookieEncryption}),invoke=state.handlers.get('desktop:invoke');
     const event={sender:state.window.webContents,senderFrame:state.window.webContents.mainFrame};
     assert.equal(state.calls.some(c=>c.command==='inspectCookieEncryption'),false);
     const responses=await Promise.all(Array.from({length:3},()=>invoke(event,'get_webpage_session_security')));
     for(const {result:status} of responses) {
-      assert.equal(status.reason,reason);assert.equal(status.mode,'memory');assert.ok(webpageSecurityReason(status));
+      assert.equal(status.reason,expectedReason);assert.equal(status.mode,'memory');assert.ok(webpageSecurityReason(status));
     }
     assert.equal(state.calls.filter(c=>c.command==='inspectCookieEncryption').length,1);
     for(const args of [{executable:'/renderer'},{cookieEncryption:'enabled'},{profileVerified:true}])
@@ -2046,7 +2049,6 @@ test('首屏不扫描运行时，按需诊断共享一次检查且不能解锁�
   assert.equal(sessionSecurity({getSelectedStorageBackend(){throw new Error('must_not_call');}},'disabled').reason,'runtime_unprotected');
 
   // Linux 上 v11 密文解锁受控持久化、v10 弱后端退回内存；Windows 上 DPAPI v10 回环核验解锁、未知前缀退回内存。
-  const isWin = process.platform === 'win32';
   const verifiedState = await host([], {
     cookieEncryption: 'enabled',
     safeStorageOverride: isWin ? {
