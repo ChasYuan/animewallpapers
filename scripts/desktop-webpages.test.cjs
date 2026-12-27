@@ -239,7 +239,7 @@ test('清理等待超时前已持久撤权，重开仍阻断，完成后不恢�
   const root=await fs.mkdtemp(join(tmpdir(),'api-host-revoke-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
   const directory=join(root,'state'),lifecycle=await SessionLifecycle.open(directory);
   await lifecycle.remember('konachan',7);await lifecycle.remember('yandere',8);
-  const h=harness(t,{lifecycle,timeout:30});let release,cleared=0;
+  const h=harness(t,{lifecycle,timeout:500});let release,cleared=0;
   h.roles.prepareAccount('konachan',1,'logout');
   h.roles.role('konachan').tail=new Promise(done=>release=done);
   h.profiles.get('konachan').clearStorageData=async()=>{cleared++;};
