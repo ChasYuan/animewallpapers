@@ -74,12 +74,12 @@ impl FavoriteExportDirectory {
         Ok(Preferences {
             directory,
             external: grant.is_some(),
-            can_choose: cfg!(target_os = "linux"),
+            can_choose: cfg!(any(target_os = "linux", target_os = "windows")),
         })
     }
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(test, any(target_os = "linux", target_os = "windows")))]
 mod tests {
     use super::*;
     #[test]
@@ -89,6 +89,7 @@ mod tests {
             std::process::id()
         ));
         std::fs::create_dir(&path).unwrap();
+        let path = crate::platform::files::canonical_path(&path).unwrap();
         let state = FavoriteExportDirectory::default();
         let grant = DirectoryGrant::open(&path).unwrap();
         let revision = state.begin().unwrap();

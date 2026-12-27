@@ -15,7 +15,7 @@ pub(super) fn worker(root: &std::path::Path) -> Worker {
     Worker {
         bootstrap: root.to_owned(),
         selection: None,
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         _profile_guard: None,
         webpages: webpages::Webpages::new(false, events),
         accounts: crate::providers::account_read::AccountReader::new(storage.clone()),

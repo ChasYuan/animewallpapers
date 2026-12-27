@@ -195,7 +195,7 @@ mod tests {
         );
         let mut q = query(1, 42);
         q.site = Site::Konachan;
-        if cfg!(target_os = "linux") {
+        if cfg!(any(target_os = "linux", target_os = "windows")) {
             assert_eq!(
                 VoteAvailability::for_session(&q).unwrap().availability,
                 VoteWriteAvailability::Ready

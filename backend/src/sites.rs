@@ -33,7 +33,7 @@ pub struct QueryCapabilities {
 }
 pub fn capabilities(site: Site) -> SiteCapabilities {
     let verified = site == Site::Yandere;
-    let native = cfg!(target_os = "linux") && site == Site::Konachan;
+    let native = cfg!(any(target_os = "linux", target_os = "windows")) && site == Site::Konachan;
     SiteCapabilities {
         site,
         browsing: verified || native,

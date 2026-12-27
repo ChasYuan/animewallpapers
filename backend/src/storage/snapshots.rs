@@ -449,13 +449,7 @@ pub(super) fn rehearse(
         std::process::id(),
         NEXT.fetch_add(1, Ordering::Relaxed)
     ));
-    let mut builder = fs::DirBuilder::new();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::DirBuilderExt;
-        builder.mode(0o700);
-    }
-    builder
+    crate::platform::files::private_dir_builder()
         .create(&folder)
         .map_err(|_| error("snapshot_file"))?;
     let mut temporary = RehearsalCopy {
@@ -591,13 +585,7 @@ impl Database {
             NEXT.fetch_add(1, Ordering::Relaxed)
         );
         let folder = root.join(&id);
-        let mut builder = fs::DirBuilder::new();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::DirBuilderExt;
-            builder.mode(0o700);
-        }
-        builder
+        crate::platform::files::private_dir_builder()
             .create(&folder)
             .map_err(|_| error("snapshot_file"))?;
         let database = folder.join("database.sqlite3");

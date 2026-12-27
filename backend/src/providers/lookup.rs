@@ -280,7 +280,7 @@ mod tests {
             },
             Rating::All,
         );
-        if cfg!(target_os = "linux") {
+        if cfg!(any(target_os = "linux", target_os = "windows")) {
             assert_eq!(native.unwrap_err().code, "api_unavailable");
         } else {
             assert_eq!(native.unwrap_err().code, "lookup_unverified");

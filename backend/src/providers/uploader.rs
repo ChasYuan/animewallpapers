@@ -85,7 +85,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             error.code,
-            if cfg!(target_os = "linux") {
+            if cfg!(any(target_os = "linux", target_os = "windows")) {
                 "uploader_unavailable"
             } else {
                 "query_unverified"

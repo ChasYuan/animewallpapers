@@ -287,12 +287,7 @@ fn create_with_images(
         NEXT.fetch_add(1, Ordering::Relaxed)
     );
     let outer = root.join(&id);
-    let mut builder = fs::DirBuilder::new();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::DirBuilderExt;
-        builder.mode(0o700);
-    }
+    let builder = crate::platform::files::private_dir_builder();
     builder
         .create(&outer)
         .map_err(|_| failure("recovery_profile_file"))?;

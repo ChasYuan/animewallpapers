@@ -70,7 +70,7 @@ fn ranked_period_routes_use_date_score_and_real_paging() {
     invalid.site = Site::Konachan;
     assert_eq!(
         crate::sites::validate_query(&invalid).is_ok(),
-        cfg!(target_os = "linux")
+        cfg!(any(target_os = "linux", target_os = "windows"))
     );
 }
 

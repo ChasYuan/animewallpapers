@@ -363,9 +363,9 @@ async fn yandere_http_failures_never_start_dom_requests_or_grant_account_permiss
         .unwrap();
     let worker = Worker {
         bootstrap: root.clone(),
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         selection: None,
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         _profile_guard: None,
         webpages: webpages::Webpages::new(true, events),
         accounts: crate::providers::account_read::AccountReader::new(storage.clone()),

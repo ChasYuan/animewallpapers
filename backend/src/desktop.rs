@@ -47,11 +47,11 @@ use crate::storage::snapshots::profiles::selection::controller::Controller as Re
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 static SELECTION_SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
 static SNAPSHOT_OPEN_SLOT: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(test, any(target_os = "linux", target_os = "windows")))]
 mod account_api_tests;
 #[cfg(test)]
 mod api_tests;
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(test, any(target_os = "linux", target_os = "windows")))]
 mod download_tests;
 mod favorites;
 mod jpeg;
@@ -2202,9 +2202,9 @@ mod tests {
         let storage = Storage::start(root.clone()).unwrap();
         let worker = Worker {
             bootstrap: root.clone(),
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "windows"))]
             selection: None,
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "windows"))]
             _profile_guard: None,
             webpages: webpages::Webpages::new(false, events),
             accounts: crate::providers::account_read::AccountReader::new(storage.clone()),

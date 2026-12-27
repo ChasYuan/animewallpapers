@@ -133,7 +133,7 @@ async fn invalid_ids_sessions_generations_and_sites_never_poll_the_read() {
                 .await
                 .unwrap_err()
                 .code,
-            if cfg!(target_os = "linux") {
+            if cfg!(any(target_os = "linux", target_os = "windows")) {
                 "login_required"
             } else {
                 "auth_unverified"

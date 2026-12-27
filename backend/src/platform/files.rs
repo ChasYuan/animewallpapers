@@ -88,6 +88,21 @@ pub(crate) fn canonical_path(path: &Path) -> io::Result<PathBuf> {
     normalize_canonical_path(fs::canonicalize(path)?)
 }
 
+/// 跨平台私有目录构建器：POSIX 设置 `0700`，Windows 继承当前用户私有 ACL。
+pub(crate) fn private_dir_builder() -> fs::DirBuilder {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        let mut builder = fs::DirBuilder::new();
+        builder.mode(0o700);
+        builder
+    }
+    #[cfg(not(unix))]
+    {
+        fs::DirBuilder::new()
+    }
+}
+
 /// 确认路径本身及全部祖先不含符号链接/重解析点；在 Windows 上允许 8.3 短路径名（如 `RUNNER~1`）
 /// 在无重解析点、目标身份 `(device, inode)` 一致且路径段数相同时通过。
 pub(crate) fn is_canonical_non_symlink(path: &Path) -> io::Result<bool> {

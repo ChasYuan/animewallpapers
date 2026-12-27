@@ -339,19 +339,15 @@ fn create_authorized(
     let snapshot = verify(root, selected)?;
     let (records, omitted) = tasks(&snapshot)?;
     let folder = root.join(id).join("preview-backup");
-    let mut builder = fs::DirBuilder::new();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::DirBuilderExt;
-        builder.mode(0o700);
-    }
-    builder.create(&folder).map_err(|cause| {
-        error(if cause.kind() == std::io::ErrorKind::AlreadyExists {
-            "snapshot_backup_exists"
-        } else {
-            "snapshot_backup_file"
-        })
-    })?;
+    crate::platform::files::private_dir_builder()
+        .create(&folder)
+        .map_err(|cause| {
+            error(if cause.kind() == std::io::ErrorKind::AlreadyExists {
+                "snapshot_backup_exists"
+            } else {
+                "snapshot_backup_file"
+            })
+        })?;
     let mut created = Vec::new();
     let published = folder.join("receipt.json");
     let pending = folder.join(".receipt.pending");
@@ -583,12 +579,7 @@ fn prepare_copy_mode(
     if !folder.is_absolute() || !matches!(database_name, "database.sqlite3" | "wallpaper.sqlite3") {
         return Err(error("snapshot_path"));
     }
-    let mut builder = fs::DirBuilder::new();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::DirBuilderExt;
-        builder.mode(0o700);
-    }
+    let builder = crate::platform::files::private_dir_builder();
     builder
         .create(&folder)
         .map_err(|_| error("snapshot_backup_file"))?;

@@ -204,13 +204,9 @@ impl Temporary {
             std::process::id(),
             NEXT_TEMP.fetch_add(1, Ordering::Relaxed)
         ));
-        let mut builder = fs::DirBuilder::new();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::DirBuilderExt;
-            builder.mode(0o700);
-        }
-        builder.create(&path).unwrap();
+        crate::platform::files::private_dir_builder()
+            .create(&path)
+            .unwrap();
         Self(path)
     }
 }

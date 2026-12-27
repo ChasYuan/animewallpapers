@@ -44,13 +44,7 @@ impl Scratch {
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
-        let mut builder = fs::DirBuilder::new();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::DirBuilderExt;
-            builder.mode(0o700);
-        }
-        builder
+        crate::platform::files::private_dir_builder()
             .create(&path)
             .map_err(|_| failure("storage_preflight"))?;
         Ok(Self {
@@ -218,7 +212,7 @@ pub(crate) fn self_contained_journal(path: &Path) -> Result<(), AppError> {
 pub(super) fn preflight_sidecars(path: &Path) -> Result<(), AppError> {
     preflight_with(path, &|_| Ok(())).map(|_| ())
 }
-#[cfg(any(target_os = "linux", test))]
+#[cfg(any(target_os = "linux", target_os = "windows", test))]
 pub(super) fn review_summary(path: &Path) -> Result<Option<snapshots::SnapshotSummary>, AppError> {
     preflight_with(path, &|database| snapshots::summary(&database.connection))
 }
