@@ -207,7 +207,7 @@ fn windows_secret(
                 return Err(unavailable());
             }
             // SAFETY: CredReadW 成功且 ptr 非空，CredentialBlob 在 CredentialBlobSize 字节内可读可写，结束前清零并释放。
-            let copied = unsafe {
+            unsafe {
                 let cred = &*ptr;
                 let len = cred.CredentialBlobSize as usize;
                 let result = if len == 0 {
@@ -222,8 +222,7 @@ fn windows_secret(
                 };
                 CredFree(ptr.cast());
                 result
-            };
-            copied
+            }
         }
         "store" => {
             let mut payload = value.ok_or_else(unavailable)?;

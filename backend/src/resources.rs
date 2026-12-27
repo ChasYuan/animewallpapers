@@ -858,7 +858,7 @@ impl Resources {
         .map(|_| ())
     }
 
-    #[cfg(all(test, target_os = "linux"))]
+    #[cfg(all(test, any(target_os = "linux", target_os = "windows")))]
     pub(crate) async fn prime_preview_fixture(
         &self,
         token: &str,
