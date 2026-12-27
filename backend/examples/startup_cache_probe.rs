@@ -71,13 +71,15 @@ fn run() -> Result<Value, Box<dyn std::error::Error>> {
     let mut elapsed = None;
     match args[1].as_str() {
         "prepare" => {
-            let mut builder = fs::DirBuilder::new();
             #[cfg(unix)]
             {
                 use std::os::unix::fs::DirBuilderExt;
-                builder.mode(0o700);
+                fs::DirBuilder::new().mode(0o700).create(&folder)?;
             }
-            builder.create(&folder)?;
+            #[cfg(not(unix))]
+            {
+                fs::create_dir(&folder)?;
+            }
             drop(Database::open(&path).map_err(|error| std::io::Error::other(error.code))?);
             let mut connection = Connection::open(&path)?;
             connection.execute_batch("PRAGMA journal_mode=WAL; CREATE TABLE startup_payload(id INTEGER PRIMARY KEY,body BLOB NOT NULL); UPDATE settings SET rating='safe';")?;

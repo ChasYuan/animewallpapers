@@ -6,13 +6,15 @@ use std::{fs, io::Write, path::PathBuf, time::Instant};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let output = PathBuf::from(std::env::args().nth(1).ok_or("需要全新输出目录")?);
-    let mut builder = fs::DirBuilder::new();
     #[cfg(unix)]
     {
         use std::os::unix::fs::DirBuilderExt;
-        builder.mode(0o700);
+        fs::DirBuilder::new().mode(0o700).create(&output)?;
     }
-    builder.create(&output)?;
+    #[cfg(not(unix))]
+    {
+        fs::create_dir(&output)?;
+    }
     let mut cases = Vec::new();
     for mib in [1, 32, 61] {
         let folder = output.join(format!("payload-{mib}MiB"));

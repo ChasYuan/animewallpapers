@@ -278,13 +278,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if post_id <= 0 {
         return Err("invalid_post".into());
     }
-    let mut builder = fs::DirBuilder::new();
     #[cfg(unix)]
     {
         use std::os::unix::fs::DirBuilderExt;
-        builder.mode(0o700);
+        fs::DirBuilder::new().mode(0o700).create(&output)?;
     }
-    builder.create(&output)?;
+    #[cfg(not(unix))]
+    {
+        fs::create_dir(&output)?;
+    }
     let mut report = json!({"schemaVersion":1,"postId":post_id,"fullBodyVerified":false,"cases":[],"productionResumeEnabled":false,"noCredentials":true});
     if let Err(error) = investigate(post_id, &mut report, &output).await {
         report["error"] = json!(error);
