@@ -172,6 +172,9 @@ impl LoginPersistence {
         if options.0 > 1 && options.0 <= 9_007_199_254_740_991 {
             // 与 Konachan 路径保持一致：不等钱包锁先使旧自动恢复失效，避免手动登录被卡住。
             reader.cancel(checks, site, options.0 - 1).await?;
+            checks
+                .wait_idle(site, std::time::Duration::from_millis(100))
+                .await;
         }
         self.connect_via(reader, input, options, |input| {
             reader.login_after_cleanup(checks, input, options.0, None, async {
@@ -197,6 +200,9 @@ impl LoginPersistence {
         if options.0 > 1 && options.0 <= 9_007_199_254_740_991 {
             // 不等钱包锁：先使旧自动恢复失效，避免切换期间迟到认证发布旧账号。
             reader.cancel(checks, Site::Konachan, options.0 - 1).await?;
+            checks
+                .wait_idle(Site::Konachan, std::time::Duration::from_millis(100))
+                .await;
         }
         self.connect_via(reader, input, options, |input| {
             reader.login_session(checks, options.0, async {
@@ -291,6 +297,9 @@ impl LoginPersistence {
         if let Some(generation) = retry.filter(|value| *value > 1 && *value < 9_007_199_254_740_991)
         {
             reader.cancel(checks, site, generation - 1).await?;
+            checks
+                .wait_idle(site, std::time::Duration::from_millis(100))
+                .await;
         }
         self.restore_via(
             reader,
@@ -320,6 +329,9 @@ impl LoginPersistence {
             reader
                 .cancel(checks, Site::Konachan, generation - 1)
                 .await?;
+            checks
+                .wait_idle(Site::Konachan, std::time::Duration::from_millis(100))
+                .await;
         }
         self.restore_via(
             reader,

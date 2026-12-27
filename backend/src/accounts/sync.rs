@@ -607,6 +607,14 @@ mod tests {
             AccountCollections::new(Storage::start(self.0.clone()).unwrap())
         }
     }
+    fn stop_manager(manager: AccountCollections) {
+        let handle = manager.storage.take_worker_handle();
+        manager.storage.shutdown();
+        drop(manager);
+        if let Some(handle) = handle {
+            let _ = handle.join();
+        }
+    }
     impl Drop for Directory {
         fn drop(&mut self) {
             crate::platform::files::remove_test_dir(&self.0);
@@ -679,7 +687,7 @@ mod tests {
             issued,
             expires,
             start,
-            issued - Duration::from_nanos(1)
+            issued - Duration::from_micros(1)
         ));
     }
 
@@ -998,7 +1006,7 @@ mod tests {
         assert_eq!(db.query_row("SELECT my_vote,favorite,needs_verification FROM account_mirror WHERE site='yandere' AND remote_user_id=101 AND post_id=42",[],|r|Ok((r.get::<_,i32>(0)?,r.get::<_,bool>(1)?,r.get::<_,bool>(2)?))).unwrap(),(0,false,true));
         assert_eq!(dropped.load(Ordering::SeqCst), 1);
         // 模拟旧程序曾漏标记；真正重开数据库后，新协调器只能只读核验旧未知记录。
-        drop(manager);
+        stop_manager(manager);
         db.execute("UPDATE account_mirror SET needs_verification=0 WHERE site='yandere' AND remote_user_id=101 AND post_id=42",[]).unwrap();
         drop(crate::storage::Database::open(&dir.0.join("wallpaper.sqlite3")).unwrap());
         let manager = dir.manager();
@@ -1087,7 +1095,7 @@ mod tests {
         assert_eq!(error.code, "network");
         assert_eq!(state(&manager, Site::Yandere).await, SyncState::Unknown);
         preserved();
-        drop(manager);
+        stop_manager(manager);
         drop(crate::storage::Database::open(&dir.0.join("wallpaper.sqlite3")).unwrap());
         let manager = dir.manager();
         login(&manager, Site::Yandere, 101).await;

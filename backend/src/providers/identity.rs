@@ -266,6 +266,10 @@ impl IdentityChecks {
         }
         Ok(())
     }
+    /// 取消旧身份检查后短暂等待被取消的槽位实际释放，避免紧随其后的新登录误报 busy。
+    pub(crate) async fn wait_idle(&self, site: Site, budget: Duration) {
+        let _ = tokio::time::timeout(budget, self.slots[index(site)].acquire()).await;
+    }
     pub(super) async fn run<F, T>(
         &self,
         site: Site,
