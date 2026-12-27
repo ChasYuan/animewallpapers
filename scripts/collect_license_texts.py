@@ -439,14 +439,16 @@ def render(report):
 def write_output(path, body):
     if path.is_symlink():
         raise ValueError('unsafe_output_path')
-    with tempfile.NamedTemporaryFile(dir=path.parent, prefix='.license-texts-', delete=False) as output:
-        temporary = Path(output.name)
-        try:
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix='.license-texts-', delete=False) as output:
+            temporary = Path(output.name)
             output.write(body)
             output.flush()
             os.fsync(output.fileno())
-            os.replace(temporary,path)
-        finally:
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None:
             temporary.unlink(missing_ok=True)
 
 
