@@ -5,7 +5,7 @@ const { memoryPartition } = require('./session-policy.cjs');
 const {
   isPrivateDirectoryStat,
   isPrivateFileStat,
-  sameCanonicalPath,
+  isSafeRealPath,
   openReadOnlyFlags,
   syncDirectoryAsync,
 } = require('./platform.cjs');
@@ -21,7 +21,7 @@ class SessionLifecycle {
     const lifecycle = new SessionLifecycle(directory);
     const parentPath = dirname(directory);
     const parentStat = await fs.lstat(parentPath, { bigint: true });
-    if (!isPrivateDirectoryStat(parentStat, true) || !sameCanonicalPath(await fs.realpath(parentPath), parentPath))
+    if (!isPrivateDirectoryStat(parentStat, true) || !(await isSafeRealPath(parentPath)))
       throw new Error('unsafe_session_state_directory');
     try { await fs.mkdir(directory, { mode: 0o700 }); }
     catch (error) { if (error.code !== 'EEXIST') throw error; }
@@ -62,7 +62,7 @@ class SessionLifecycle {
   async checkDirectory() {
     const stat = await fs.lstat(this.directory, { bigint: true });
     if (!isPrivateDirectoryStat(stat, true)
-      || !sameCanonicalPath(await fs.realpath(this.directory), this.directory)
+      || !(await isSafeRealPath(this.directory))
       || (this.directoryIdentity && (stat.dev !== this.directoryIdentity.dev || stat.ino !== this.directoryIdentity.ino)))
       throw new Error('unsafe_session_state_directory');
     this.directoryIdentity ??= { dev: stat.dev, ino: stat.ino };

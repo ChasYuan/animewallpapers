@@ -1,6 +1,6 @@
-const { mkdirSync, lstatSync, realpathSync } = require('node:fs');
+const { mkdirSync, lstatSync } = require('node:fs');
 const { join, dirname, isAbsolute, resolve } = require('node:path');
-const { isPrivateDirectoryStat, sameCanonicalPath } = require('./platform.cjs');
+const { isPrivateDirectoryStat, sameCanonicalPath, isSafeRealPathSync } = require('./platform.cjs');
 
 function failure() { return new Error('unsafe_desktop_profile'); }
 
@@ -41,7 +41,7 @@ function preparePrivateDirectories(privatePaths) {
     try {
       for (const { path, stat: previous } of pins) {
         const current = directory(path, true);
-        if (!sameCanonicalPath(realpathSync(path), path) || current.dev !== previous.dev || current.ino !== previous.ino) throw failure();
+        if (!isSafeRealPathSync(path) || current.dev !== previous.dev || current.ino !== previous.ino) throw failure();
       }
     } catch { throw failure(); }
   };
@@ -61,7 +61,7 @@ function hasSiteProfile(profile, site) {
   for (const path of [join(profile.path, 'webpage-profiles'), join(profile.path, 'webpage-profiles', site)]) {
     try {
       directory(path, true);
-      if (!sameCanonicalPath(realpathSync(path), path)) throw failure();
+      if (!isSafeRealPathSync(path)) throw failure();
     } catch (error) {
       if (error.code === 'ENOENT') return false;
       throw failure();

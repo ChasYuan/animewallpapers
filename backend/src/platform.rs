@@ -28,6 +28,9 @@ use serde::Deserialize;
 use std::{
     ffi::OsStr,
     path::{Path, PathBuf},
+};
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+use std::{
     process::{Command, Stdio},
     time::{Duration, Instant},
 };
@@ -438,6 +441,7 @@ mod tests {
                 .as_nanos()
         ));
         std::fs::create_dir(&path).unwrap();
+        let path = files::canonical_path(&path).unwrap();
         let jpg = path.join("preview $(literal).jpg");
         std::fs::write(&jpg, b"synthetic").unwrap();
         let png = path.join("preview.png");

@@ -88,6 +88,48 @@ pub(crate) fn canonical_path(path: &Path) -> io::Result<PathBuf> {
     normalize_canonical_path(fs::canonicalize(path)?)
 }
 
+/// 确认路径本身及全部祖先不含符号链接/重解析点；在 Windows 上允许 8.3 短路径名（如 `RUNNER~1`）
+/// 在无重解析点、目标身份 `(device, inode)` 一致且路径段数相同时通过。
+pub(crate) fn is_canonical_non_symlink(path: &Path) -> io::Result<bool> {
+    let canonical = canonical_path(path)?;
+    #[cfg(not(target_os = "windows"))]
+    {
+        Ok(canonical == path)
+    }
+    #[cfg(target_os = "windows")]
+    {
+        if !path.is_absolute()
+            || path.components().any(|component| {
+                matches!(
+                    component,
+                    std::path::Component::CurDir | std::path::Component::ParentDir
+                )
+            })
+        {
+            return Ok(false);
+        }
+        if canonical == path {
+            let metadata = fs::symlink_metadata(path)?;
+            return Ok(!is_symlink_or_reparse(&metadata));
+        }
+        for ancestor in path.ancestors() {
+            if ancestor.as_os_str().is_empty() {
+                continue;
+            }
+            let metadata = fs::symlink_metadata(ancestor)?;
+            if is_symlink_or_reparse(&metadata) {
+                return Ok(false);
+            }
+        }
+        let target_id = path_identity(path)?;
+        let canonical_id = path_identity(&canonical)?;
+        Ok(
+            (target_id.device, target_id.inode) == (canonical_id.device, canonical_id.inode)
+                && path.components().count() == canonical.components().count(),
+        )
+    }
+}
+
 pub(crate) fn file_identity(file: &File) -> io::Result<FileIdentity> {
     #[cfg(unix)]
     {

@@ -1,7 +1,7 @@
 // 跨平台桌面宿主薄适配层：集中收口 Linux/Windows 路径、权限、文件标志与运行时差异。
-const { constants, lstatSync } = require('node:fs');
+const { constants, lstatSync, realpathSync } = require('node:fs');
 const fs = require('node:fs/promises');
-const { join } = require('node:path');
+const { dirname, join, resolve } = require('node:path');
 
 function isWindows(platform = process.platform) {
   return platform === 'win32';
@@ -47,6 +47,40 @@ function normalizePathForCompare(value, platform = process.platform) {
 
 function sameCanonicalPath(a, b, platform = process.platform) {
   return normalizePathForCompare(a, platform) === normalizePathForCompare(b, platform);
+}
+
+function isSafeRealPathSync(targetPath, platform = process.platform) {
+  const real = realpathSync(targetPath);
+  if (!isWindows(platform)) return sameCanonicalPath(real, targetPath, platform);
+  if (!sameCanonicalPath(resolve(targetPath), targetPath, 'win32')) return false;
+  if (sameCanonicalPath(real, targetPath, 'win32')) return !lstatSync(targetPath).isSymbolicLink();
+  // Windows 8.3 短路径名（如 RUNNER~1）经 GetFinalPathNameByHandleW 展开后与原字面不同，
+  // 仅当整条祖先链无符号链接/联接点、目标 (dev, ino) 一致且目录层数相同时才放行。
+  for (let current = targetPath; ; current = dirname(current)) {
+    if (lstatSync(current).isSymbolicLink()) return false;
+    const parent = dirname(current);
+    if (parent === current) break;
+  }
+  const targetStat = lstatSync(targetPath, { bigint: true });
+  const realStat = lstatSync(real, { bigint: true });
+  return targetStat.dev === realStat.dev && targetStat.ino === realStat.ino
+    && normalizePathForCompare(real, 'win32').split('\\').length === normalizePathForCompare(targetPath, 'win32').split('\\').length;
+}
+
+async function isSafeRealPath(targetPath, platform = process.platform) {
+  const real = await fs.realpath(targetPath);
+  if (!isWindows(platform)) return sameCanonicalPath(real, targetPath, platform);
+  if (!sameCanonicalPath(resolve(targetPath), targetPath, 'win32')) return false;
+  if (sameCanonicalPath(real, targetPath, 'win32')) return !(await fs.lstat(targetPath)).isSymbolicLink();
+  for (let current = targetPath; ; current = dirname(current)) {
+    if ((await fs.lstat(current)).isSymbolicLink()) return false;
+    const parent = dirname(current);
+    if (parent === current) break;
+  }
+  const targetStat = await fs.lstat(targetPath, { bigint: true });
+  const realStat = await fs.lstat(real, { bigint: true });
+  return targetStat.dev === realStat.dev && targetStat.ino === realStat.ino
+    && normalizePathForCompare(real, 'win32').split('\\').length === normalizePathForCompare(targetPath, 'win32').split('\\').length;
 }
 
 function openReadOnlyFlags({ nofollow = true, nonblock = false, platform = process.platform } = {}) {
@@ -110,6 +144,8 @@ module.exports = {
   isValidAbsolutePath,
   appDataRoot,
   sameCanonicalPath,
+  isSafeRealPathSync,
+  isSafeRealPath,
   openReadOnlyFlags,
   assertNotSymlinkSync,
   isPrivateDirectoryStat,

@@ -1,7 +1,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { mkdtempSync, mkdirSync, rmSync, readFileSync, writeFileSync, renameSync, existsSync,copyFileSync } = require('node:fs');
-const { tmpdir } = require('node:os');
+const { mkdtempSync, mkdirSync, rmSync, readFileSync, writeFileSync, renameSync, existsSync, copyFileSync, realpathSync } = require('node:fs');
+const { tmpdir: rawTmpdir } = require('node:os');
+const tmpdir = () => realpathSync.native(rawTmpdir());
 const { join, resolve } = require('node:path');
 const { once } = require('node:events');
 const { spawn } = require('node:child_process');

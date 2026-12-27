@@ -1,7 +1,9 @@
 //! 受控恢复选择（Linux/Windows 共用）；不交换数据目录，只在下次启动应用明确确认的选择。
 use super::*;
 use crate::instance::InstanceGuard;
-use crate::platform::files::{canonical_path, file_identity, path_identity, sync_directory};
+use crate::platform::files::{
+    canonical_path, file_identity, is_canonical_non_symlink, path_identity, sync_directory,
+};
 use std::io::ErrorKind;
 pub mod controller;
 
@@ -51,7 +53,7 @@ struct Identity {
 impl Identity {
     fn capture(path: &Path) -> Result<Self, AppError> {
         directory(path)?;
-        if canonical_path(path).map_err(io_error)? != path {
+        if !is_canonical_non_symlink(path).map_err(io_error)? {
             return Err(selection_error("recovery_selection_path"));
         }
         let id = path_identity(path).map_err(io_error)?;
@@ -529,6 +531,7 @@ mod tests {
                 NEXT.fetch_add(1, Ordering::Relaxed)
             ));
             fs::create_dir(&root).unwrap();
+            let root = canonical_path(&root).unwrap();
             let mut database = Database::open(&root.join("wallpaper.sqlite3")).unwrap();
             database.save_rating(crate::core::Rating::Safe).unwrap();
             let snapshots = root.join("database-snapshots");
@@ -796,7 +799,10 @@ mod tests {
     #[ignore = "仅由下方父测试以受控临时目录启动，验证无析构退出"]
     fn selection_crash_child() {
         let root = PathBuf::from(std::env::var_os("ANIMEWALLPAPER_SELECTION_TEST_ROOT").unwrap());
-        assert_eq!(root.parent().unwrap(), std::env::temp_dir());
+        assert_eq!(
+            root.parent().unwrap(),
+            canonical_path(&std::env::temp_dir()).unwrap()
+        );
         assert!(
             root.file_name()
                 .unwrap()

@@ -1,8 +1,8 @@
 // 构建清单绑定宿主、界面和worker；拒绝混用旧二进制或部分构建。
-const { readFileSync, lstatSync, realpathSync, readdirSync, openSync, closeSync, readSync, fstatSync } = require('node:fs');
+const { readFileSync, lstatSync, readdirSync, openSync, closeSync, readSync, fstatSync } = require('node:fs');
 const { join, resolve, relative, isAbsolute } = require('node:path');
 const { createHash } = require('node:crypto');
-const { workerFilename, sameCanonicalPath, openReadOnlyFlags, assertNotSymlinkSync } = require('./platform.cjs');
+const { workerFilename, isSafeRealPathSync, openReadOnlyFlags, assertNotSymlinkSync } = require('./platform.cjs');
 const MAX_BUILD_FILE_BYTES = 512 * 1024 * 1024;
 function digestFile(path) {
   assertNotSymlinkSync(path, 'file');
@@ -30,7 +30,7 @@ function checkedPath(root, name) {
   if (typeof name !== 'string' || !name || name.includes('\\') || name.split('/').some(p => !p || p === '.' || p === '..'))
     throw new Error('desktop_build_path');
   const path = resolve(root, name), rel = relative(root, path);
-  if (isAbsolute(rel) || rel.startsWith('..') || !sameCanonicalPath(realpathSync(path), path) || !lstatSync(path).isFile()) throw new Error('desktop_build_path');
+  if (isAbsolute(rel) || rel.startsWith('..') || !isSafeRealPathSync(path) || !lstatSync(path).isFile()) throw new Error('desktop_build_path');
   return path;
 }
 function loadLayout(root, profile = 'release') {
