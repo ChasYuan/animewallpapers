@@ -595,7 +595,7 @@ test('异常重启诊断先核验，未知结果不重试，已提交只读核�
   }
 });
 test('真实API登录先清本站旧绑定，网络失败不读身份DOM或保存凭据；取消早到封住迟到登录', {skip:!binary}, async t=>{
-  const root=mkdtempSync(join(tmpdir(),'desktop-api-login-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const root=mkdtempSync(join(tmpdir(),'desktop-api-login-'));cleanupDir(t,root);
   const {SessionLifecycle}=require('../desktop/session-lifecycle.cjs'),{AccountRecovery}=require('../desktop/account-recovery.cjs');
   const {SessionProfiles}=require('../desktop/session-profiles.cjs'),{prepareProfile}=require('../desktop/profile.cjs');
   const {WebpageRoles}=require('../desktop/webpages.cjs');
@@ -739,7 +739,7 @@ windows.launch({expected:{id:'recovered-1-2'}}).then(()=>{require('node:fs').wri
 
 test('真实独立恢复worker与原库并存，目标互斥、关闭原库后可用并保留副本修改', {skip:!binary||process.platform!=='linux'}, async t=>{
   const root=mkdtempSync(join(tmpdir(),'anime-desktop-independent-'));
-  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  cleanupDir(t,root);
   let original=await start(t,root);
   const call=async(command,args)=>(await original.request(command,args)).result;
   await call('save_rating',{rating:'safe'});
@@ -1444,10 +1444,30 @@ test('预览打开失败归还额度，读取取消后的迟到错误不重复�
   worker.request=original;
   assert.equal(await (await open()).text(),'svg');
 });
+const testWorkers = new WeakMap();
+function cleanupDir(t, root) {
+  t.after(async () => {
+    const workers = testWorkers.get(t);
+    if (workers) {
+      await Promise.allSettled(workers.map(worker => worker.stop()));
+      workers.length = 0;
+    }
+    rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  });
+}
 async function start(t, data, options) {
   const root = data ?? mkdtempSync(join(tmpdir(), 'anime-desktop-test-'));
   const worker = new Worker(resolve(binary), root, options);
-  t.after(async () => { await worker.stop(); if (!data) rmSync(root, { recursive: true, force: true }); });
+  let workers = testWorkers.get(t);
+  if (!workers) {
+    workers = [];
+    testWorkers.set(t, workers);
+  }
+  workers.push(worker);
+  t.after(async () => {
+    await worker.stop();
+    if (!data) rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  });
   return worker;
 }
 test('普通worker即使收到K受控环境开关也不能开放API写回',{skip:!binary},async t=>{
@@ -1467,7 +1487,7 @@ test('普通worker即使收到K受控环境开关也不能开放API写回',{skip
 });
 test('真实下载目录打开只传Rust选定路径，系统失败可重试，拒绝路径注入与非法任务', {skip: !binary || process.platform !== 'linux'}, async t => {
   const root = mkdtempSync(join(tmpdir(), 'desktop-open $(literal) '));
-  t.after(() => rmSync(root, {recursive:true, force:true}));
+  cleanupDir(t, root);
   const launcher = join(root, 'xdg-open'), receipt = join(root, 'opened.json'), fail = join(root, 'fail');
   writeFileSync(launcher, `#!/usr/bin/python3
 import json, pathlib, sys
@@ -1538,7 +1558,7 @@ test('yande.re匿名API入口不再拒绝API连接；非法请求不加载DOM或
 });
 test('真实下载管道：目录许可、迟到选择、记住／忘记与重启；本地操作不请求网页', {skip:!binary}, async t=>{
   const root=mkdtempSync(join(tmpdir(),'anime-desktop-download-')),chosen=join(root,'chosen');mkdirSync(chosen);
-  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  cleanupDir(t,root);
   const pages={read:()=>{throw new Error('unexpected_webpage');},cancel(){},close(){}};
   let worker=await start(t,root,{webpages:pages});
   const call=async(command,args)=>(await worker.request(command,args)).result;
@@ -1618,7 +1638,7 @@ test('真实 Rust 管道：取消先到、迟到代次、重试和流容量回�
 });
 test('原主界面的启动参数、设置／书签／收藏／历史与返回重签发走真实业务进程', { skip: !binary }, async t => {
   const root = mkdtempSync(join(tmpdir(), 'anime-original-ui-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  cleanupDir(t, root);
   const worker = await start(t, root);
   const call = async (command, args) => (await worker.request(command, args)).result;
   const capabilities = await call('get_capabilities');
@@ -1672,7 +1692,7 @@ test('原主界面的启动参数、设置／书签／收藏／历史与返回�
 });
 test('真实 Rust 收藏传输：双站审阅与合并、变化拒绝、导出隔离、不覆盖与重启默认目录', {skip:!binary}, async t=>{
   const root=mkdtempSync(join(tmpdir(),'anime-desktop-favorites-'));
-  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  cleanupDir(t,root);
   const external=join(root,'external');mkdirSync(external);
   const worker=await start(t,join(root,'data'));
   const call=async(command,args)=>(await worker.request(command,args)).result;
@@ -1722,7 +1742,7 @@ test('真实 Rust 收藏传输：双站审阅与合并、变化拒绝、导出�
 });
 test('真实 Rust 进程：单实例、EOF 退出及重启恢复设置', { skip: !binary }, async t => {
   const root = mkdtempSync(join(tmpdir(), 'anime-desktop-lock-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  cleanupDir(t, root);
   const first = await start(t, root);
   await first.request('get_settings');
   const duplicate = await start(t, root);
@@ -1775,10 +1795,10 @@ test('Rust 异常退出终结在途请求，不自动重启或重放', { skip: !
 });
 test('父进程强杀后业务进程释放数据库锁', { skip: !binary, timeout: 10000 }, async t => {
   const root = mkdtempSync(join(tmpdir(), 'anime-desktop-parent-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
   const source = `import subprocess,os,time,struct,json\np=subprocess.Popen([${JSON.stringify(resolve(binary ?? '.'))}],stdin=subprocess.PIPE,stdout=subprocess.PIPE,env={**os.environ,'ANIMEWALLPAPER_DESKTOP_DATA':${JSON.stringify(root)},'ANIMEWALLPAPER_PARENT_PID':str(os.getpid())})\np.stdin.write(b'{"v":1,"id":1,"command":"get_settings"}\\n');p.stdin.flush()\nsize=struct.unpack('>I',p.stdout.read(4))[0];p.stdout.read(size)\nprint(p.pid,flush=True)\ntime.sleep(30)\n`;
   const parent = spawn(process.platform === 'win32' ? 'python' : 'python3', ['-c', source], { stdio: ['ignore', 'pipe', 'inherit'] });
   t.after(() => parent.kill('SIGKILL'));
+  cleanupDir(t, root);
   await once(parent.stdout, 'data');
   const exited = once(parent, 'exit'); parent.kill('SIGKILL'); await exited;
   const next = await start(t, root);
@@ -1787,7 +1807,7 @@ test('父进程强杀后业务进程释放数据库锁', { skip: !binary, timeou
 
 test('真实快照管道：双站数据、清单变更拒绝、隔离演练、副本与重启核验', {skip:!binary}, async t=>{
   const root=mkdtempSync(join(tmpdir(),'anime-desktop-snapshot-'));
-  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  cleanupDir(t,root);
   let worker=await start(t,root);
   const call=async(command,args)=>(await worker.request(command,args)).result;
   const {FavoriteActions}=require('../desktop/favorites.cjs');
@@ -1842,7 +1862,7 @@ test('真实快照管道：双站数据、清单变更拒绝、隔离演练、�
 
 test('真实启动选择：审阅取消／替换、确认未知只读核对、重启副本隔离与切回原库', {skip:!binary||!['linux','win32'].includes(process.platform)}, async t=>{
   const root=mkdtempSync(join(tmpdir(),'anime-desktop-selection-'));
-  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  cleanupDir(t,root);
   let worker=await start(t,root);
   const call=async(command,args)=>(await worker.request(command,args)).result;
   const selection=await import('../src/lib/recovery-selection.ts');
@@ -1910,7 +1930,7 @@ test('真实启动选择：审阅取消／替换、确认未知只读核对、�
 
 test('真实选择损坏／遗留提交：不打开业务库，只读材料、显式审阅修复及重启', {skip:!binary||!['linux','win32'].includes(process.platform)}, async t=>{
   const root=mkdtempSync(join(tmpdir(),'anime-desktop-selection-invalid-'));
-  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  cleanupDir(t,root);
   const webCalls=[];
   const webpages={read:async request=>{webCalls.push(request);return {kind:'challenge',html:''};},cancel(){},close(){}};
   let worker=await start(t,root,{webpages});
@@ -1953,7 +1973,7 @@ test('真实选择损坏／遗留提交：不打开业务库，只读材料、�
 
 test('真实磁盘缓存启动：状态核对、配额持久化、重启及清理不触及业务文件', {skip:!binary}, async t=>{
   const root=mkdtempSync(join(tmpdir(),'anime-desktop-cache-'));
-  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  cleanupDir(t,root);
   let worker=await start(t,root);
   const call=async(command,args)=>(await worker.request(command,args)).result;
   assert.deepEqual(await call('get_preview_cache_status'),{persistent:true});
@@ -1974,15 +1994,24 @@ test('真实磁盘缓存启动：状态核对、配额持久化、重启及清�
   assert.equal((await call('get_view_history',{query:{site:'yandere',rating:'all',before:null,limit:24}})).items.length,1);
   for(const file of files)assert.equal(readFileSync(file,'utf8'),'preserve-user-data');
   const cache=join(root,'preview-cache','previews-v1'),preserved=join(root,'preview-cache','preserved-cache');
-  renameSync(cache,preserved);mkdirSync(cache);writeFileSync(join(cache,'foreign.txt'),'preserve-replacement');
-  await assert.rejects(call('get_preview_cache_status'),{code:'preview_cache'});
-  assert.equal((await call('get_settings')).cacheLimitGib,7);
-  assert.equal(readFileSync(join(cache,'foreign.txt'),'utf8'),'preserve-replacement');
+  if(process.platform==='win32') {
+    await worker.stop();
+    renameSync(cache,preserved);writeFileSync(cache,'preserve-replacement');
+    worker=await start(t,root);
+    await assert.rejects(call('get_preview_cache_status'),{code:'preview_cache'});
+    assert.equal((await call('get_settings')).cacheLimitGib,7);
+    assert.equal(readFileSync(cache,'utf8'),'preserve-replacement');
+  } else {
+    renameSync(cache,preserved);mkdirSync(cache);writeFileSync(join(cache,'foreign.txt'),'preserve-replacement');
+    await assert.rejects(call('get_preview_cache_status'),{code:'preview_cache'});
+    assert.equal((await call('get_settings')).cacheLimitGib,7);
+    assert.equal(readFileSync(join(cache,'foreign.txt'),'utf8'),'preserve-replacement');
+  }
 });
 
 test('真实缓存失败可读业务：外来路径不覆盖、状态未知与清理失败明确回执', {skip:!binary}, async t=>{
   const root=mkdtempSync(join(tmpdir(),'anime-desktop-cache-failed-'));
-  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  cleanupDir(t,root);
   writeFileSync(join(root,'preview-cache'),'preserve-foreign-file');
   let worker=await start(t,root);
   const call=async(command,args)=>(await worker.request(command,args)).result;
@@ -2000,7 +2029,7 @@ test('真实缓存失败可读业务：外来路径不覆盖、状态未知与�
 
 test('真实损坏选择不创建缓存、业务库或下载恢复目录', {skip:!binary||!['linux','win32'].includes(process.platform)}, async t=>{
   const root=mkdtempSync(join(tmpdir(),'anime-desktop-cache-blocked-'));
-  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  cleanupDir(t,root);
   writeFileSync(join(root,'recovery-selection.json'),'invalid-preserve');
   const worker=await start(t,root);
   const call=async(command,args)=>(await worker.request(command,args)).result;
