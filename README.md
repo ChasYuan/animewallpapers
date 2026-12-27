@@ -4,19 +4,18 @@
 
 # animewallpapers
 
-**面向 Linux 桌面的 Yande.re &amp; Konachan 双站动漫壁纸图库**
+**面向 Linux 与 Windows 桌面的 Yande.re &amp; Konachan 双站动漫壁纸图库**
 
 从标签发现到高清细看，从本地收藏到流式原图下载，把喜欢的作品安心留在手边。
 
 <p>
-  <a href="https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.17"><img alt="Release v1.0.17" src="https://img.shields.io/badge/release-v1.0.17-3d78b2?style=flat-square" /></a>
-  <img alt="Platform Linux x86_64" src="https://img.shields.io/badge/platform-Linux%20x86__64%20(AppImage)-4b6b8a?style=flat-square" />
-  <img alt="Desktop CachyOS / KDE" src="https://img.shields.io/badge/desktop-CachyOS%20%2F%20KDE-547fa8?style=flat-square" />
+  <a href="https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.18"><img alt="Release v1.0.18" src="https://img.shields.io/badge/release-v1.0.18-3d78b2?style=flat-square" /></a>
+  <img alt="Platform Linux & Windows x86_64" src="https://img.shields.io/badge/platform-Linux%20AppImage%20%7C%20Windows%20Portable%20EXE-4b6b8a?style=flat-square" />
   <img alt="Stack Electron · Svelte 5 · Rust · SQLite" src="https://img.shields.io/badge/stack-Electron%20%C2%B7%20Svelte%205%20%C2%B7%20Rust%20%C2%B7%20SQLite-2c4d6e?style=flat-square" />
 </p>
 
 <p>
-  <a href="https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.17"><strong>下载 v1.0.17</strong></a>
+  <a href="https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.18"><strong>下载 v1.0.18</strong></a>
   &nbsp;·&nbsp;
   <a href="#核心功能">核心功能</a>
   &nbsp;·&nbsp;
@@ -128,25 +127,32 @@ flowchart LR
 
 ## 快速开始
 
-当前提供 **Linux x86_64 AppImage**（内置启用 Cookie 加密的 Electron 43.8.6 运行时，无需宿主安装 Node 或 Electron），重点测试环境为 **CachyOS／KDE**。
+当前通过 GitHub Release 提供 **Linux x86_64 AppImage**（重点测试环境为 CachyOS／KDE）与 **Windows x86_64 单文件免安装便携 EXE**（均内置启用 Cookie 加密的 Electron 43.8.6 运行时，无需宿主安装 Node 或 Electron）。
 
-1. 前往 [v1.0.17 发布页](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.17) 下载 `animewallpapers-1.0.17-x86_64.AppImage` 与 `SHA256SUMS` 至同一目录（仓库与 Release 当前为私有，需对应访问权限）。
+### Linux x86_64（AppImage）
+
+1. 前往 [v1.0.18 发布页](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.18) 下载 `animewallpapers-1.0.18-x86_64.AppImage` 与 `SHA256SUMS` 至同一目录（仓库与 Release 当前为私有，需对应访问权限）。
 2. 校验完整性并启动：
 
 ```bash
 sha256sum --ignore-missing -c SHA256SUMS
-chmod +x animewallpapers-1.0.17-x86_64.AppImage
-./animewallpapers-1.0.17-x86_64.AppImage
+chmod +x animewallpapers-1.0.18-x86_64.AppImage
+./animewallpapers-1.0.18-x86_64.AppImage
 ```
 
+### Windows x86_64（单文件便携 EXE）
+
+1. 前往 [v1.0.18 发布页](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.18) 下载 `animewallpapers-1.0.18-win32-x64-portable.exe` 与 `SHA256SUMS-windows`。
+2. 校验 SHA-256 后直接双击运行（免安装、不写注册表，首次校验释放运行时约 1–2 秒，二次启动秒开；未签名私有版本遇 SmartScreen 点击「更多信息 → 仍要运行」）。
+
 > [!TIP]
-> - 系统未启用 FUSE 时，追加 `--appimage-extract-and-run` 即可免挂载运行。
-> - 使用「记住登录」与 Konachan 加密持久会话需宿主提供 Secret Service（如 `ksecretd`／`gnome-keyring`）与 `/usr/bin/secret-tool`；缺失或锁定时自动降级为内存会话。
+> - Linux 未启用 FUSE 时，追加 `--appimage-extract-and-run` 即可免挂载运行。
+> - 使用「记住登录」与 Konachan 加密持久会话：Linux 需 Secret Service（如 `ksecretd`／`gnome-keyring`）与 `/usr/bin/secret-tool`；Windows 使用系统 Credential Manager 与 DPAPI/App-Bound 加密，不可用时自动降级为内存会话。
 
 > [!IMPORTANT]
 > - **内容分级提示**：首次启动默认内容分级为 **`All`**，源站包含成人内容；可在顶部栏随时切换为 `Safe` 等级别，选择将持久保存并立即生效。
-> - **v1.0.17 升级与回退提示**：1.0.17 沿用正式数据目录（`${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`）与 SQLite **schema 23**（与 1.0.15／1.0.16 完全兼容，可直接回退）；从 1.0.6–1.0.14（schema 22）升级会自动迁移至 schema 23，升级前请正常退出旧版并在设置中创建快照或备份完整数据目录，回退至 1.0.14 及更早版本请使用升级前备份恢复（详见 [升级与恢复指南](docs/UPGRADE_RECOVERY.md)）。
-> - **当前范围边界**：暂不提供 Windows／macOS 版本，亦不包含自动设置桌面壁纸功能。
+> - **v1.0.18 升级与回退提示**：双平台共用 SQLite **schema 23**（Linux 沿用 `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，与 1.0.15–1.0.17 完全兼容可直接回退；Windows 数据存于 `%LOCALAPPDATA%\io.github.ChasYuan.animewallpaper.electron-trial\`，替换新版便携 EXE 即无缝延续）。从 Linux 1.0.6–1.0.14（schema 22）升级会自动迁移，回退请使用升级前备份恢复（详见 [升级与恢复指南](docs/UPGRADE_RECOVERY.md)）。
+> - **当前范围边界**：暂不提供 macOS 版本，亦不包含自动设置桌面壁纸功能；Windows 实机 GUI 验收随 v1.0.18 发布跟进。
 
 ---
 
@@ -181,8 +187,8 @@ python3 scripts/package_appimage.py
 | 文档 | 内容说明 |
 | --- | --- |
 | [使用指南](docs/TRIAL.md) | AppImage 与源码入口启动、日常使用与回退步骤 |
-| [发行说明 (1.0.17)](docs/releases/appimage-1.0.17.md) | 本版完整变更、运行依赖与升级注意事项 |
-| [更新记录](CHANGELOG.md) | 从 1.0.0 至 1.0.17 的版本演进历史 |
+| [发行说明 (1.0.18)](docs/releases/appimage-1.0.18.md) | 本版完整变更、双平台启动、运行依赖与升级注意事项 |
+| [更新记录](CHANGELOG.md) | 从 1.0.0 至 1.0.18 的版本演进历史 |
 | [当前状态](STATUS.md) | 现行交付基线、程序身份与已确认的验证边界 |
 | [架构说明](docs/ARCHITECTURE.md) | 模块职责、安全边界与调用链说明 |
 | [升级与恢复](docs/UPGRADE_RECOVERY.md) | Schema 迁移兼容、数据备份与快照恢复流程 |

@@ -34,7 +34,7 @@
 输入锁或包清单变化时，先重新生成声明清单，再使用同一份Cargo元数据更新本归档。只读核对：
 
 ```bash
-python3 scripts/collect_license_texts.py --cargo-metadata .tools/runtime/1.0.17-license-metadata.json --check
+python3 scripts/collect_license_texts.py --cargo-metadata .tools/runtime/license-metadata.json --check
 ```
 
 工具只读取对应已安装包内的许可／声明候选与显式license-file及显式归档证据；不执行依赖代码，不跟随许可链接，不安装缺失平台包。每文件1MiB、唯一原文32MiB、读取64MiB、遍历20万文件上限；超限或输入不一致不发布完整归档。缺项、仅锁证据与系统库／其他平台增量均保留，未将某个SPDX声明当作已取得原文。

@@ -45,14 +45,44 @@ class DeliveryTests(unittest.TestCase):
     def test_windows_package_refuses_to_overwrite_existing_output(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            marker = root / 'existing.zip'
+            marker = root / 'existing.exe'
             marker.write_text('retained')
-            with patch.object(package_windows, 'release_info', return_value={'version': '1.0.17'}), \
+            with patch.object(package_windows, 'release_info', return_value={'version': '1.0.18'}), \
                  patch.object(package_windows, 'ensure_runtime_archive') as ensure:
                 with self.assertRaisesRegex(ValueError, 'new_release_directory_required'):
                     package_windows.build(root, root / 'absent.zip')
                 ensure.assert_not_called()
             self.assertEqual(marker.read_text(), 'retained')
+
+    def test_windows_portable_archive_and_trailer_contract(self):
+        import struct
+        import zlib
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            staged = root / 'staged'
+            (staged / 'resources/app/worker').mkdir(parents=True)
+            (staged / 'animewallpapers.exe').write_bytes(b'MZ-electron-fixture')
+            (staged / 'resources/app/worker/desktop-worker.exe').write_bytes(b'MZ-worker-fixture')
+            launcher = root / 'portable-launcher.exe'
+            launcher.write_bytes(b'MZ-launcher-stub')
+            payload = root / 'payload.zlib'
+            sha, compressed_bytes, unpacked_bytes = package_windows.write_portable_archive(staged, payload)
+            self.assertEqual(compressed_bytes, payload.stat().st_size)
+            self.assertEqual(unpacked_bytes, len(b'MZ-electron-fixture') + len(b'MZ-worker-fixture'))
+            out_exe = root / 'animewallpapers-1.0.18-win32-x64-portable.exe'
+            package_windows.assemble_portable_exe(
+                launcher, payload, out_exe, payload_sha256=sha, unpacked_bytes=unpacked_bytes
+            )
+            data = out_exe.read_bytes()
+            trailer = data[-package_windows.TRAILER_SIZE:]
+            self.assertEqual(trailer[:8], package_windows.TRAILER_MAGIC)
+            offset, size, unpacked = struct.unpack('<QQQ', trailer[8:32])
+            self.assertEqual(offset, launcher.stat().st_size)
+            self.assertEqual(size, compressed_bytes)
+            self.assertEqual(unpacked, unpacked_bytes)
+            self.assertEqual(trailer[32:].hex(), sha)
+            raw = zlib.decompress(data[offset:offset + size])
+            self.assertTrue(raw.startswith(package_windows.ARCHIVE_MAGIC))
 
 
 if __name__ == '__main__':

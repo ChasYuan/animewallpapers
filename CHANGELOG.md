@@ -1,5 +1,11 @@
 # 变更说明
 
+## 1.0.18（2026-12-27）
+
+- **跨平台 Windows x86_64 支持（零重复业务逻辑）**：基于 1.0.17 Linux 基线抽取最小跨平台适配层（`backend/src/platform/*` 与 `desktop/platform.cjs`），在 Windows 复用同一套 Svelte 5 界面、Electron 43.8.6 宿主与 Rust/SQLite 业务核心；接入 Windows Credential Manager 凭据存储、`ShellExecuteW` 资源打开、Win32 文件/目录身份与 `MoveFileExW` 无覆盖落盘、Windows 非法下载文件名确定性安全清洗、父进程看门狗以及 Windows DPAPI（`v10`）/App-Bound（`v20`）Konachan 会话加密门控。
+- **Windows 单文件免安装便携 EXE**：新增原生 Rust Win32 GUI 引导器（`portable-launcher.exe`，无控制台黑框、内嵌 256×256 图标与 `PerMonitorV2` / `asInvoker` 清单）与流式 zlib/SHA-256 自解压封装（`animewallpapers-1.0.18-win32-x64-portable.exe`）；首次校验并原子释放至 `%LOCALAPPDATA%\io.github.ChasYuan.animewallpaper.portable-runtime\`，二次启动秒开，升级自动回收旧缓存；业务数据保存在 `%LOCALAPPDATA%\io.github.ChasYuan.animewallpaper.electron-trial\`。
+- **跨平台稳定性与双平台 CI/发布**：修复 `login_persistence` 目录同步在 Windows 上的权限问题、`cancel` 后立即登录触发 `busy` 竞态及 Windows 侧 Konachan/导出能力开关；GitHub Actions 升级为 `ubuntu-24.04`＋`windows-2022` 双平台检查与发布流水线，单次 GitHub Release 同时发布 Linux AppImage 与 Windows 便携 EXE。双平台沿用 **SQLite schema 23**（与 Linux 1.0.15–1.0.17 完全兼容）。
+
 ## 1.0.17（2026-12-27）
 
 - **并发背压、协议与启动完整性**：Electron 宿主网页 API 与 JPEG 反向流共享总并发 4 槽与 30s 超时取消回收；`worker.cjs` 拆分普通/控制队列并提前清理终态 `rid`；`frame-api.cjs`/`frame-jpeg.cjs` 补齐 3s 有界中止与水位推进；Rust `lookup-*` 改为 24 槽多槽池，收藏查看器支持 24 图滑动窗口；标签补全与投稿者匹配改为大小写不敏感；SQLite `immutable=1` 启动预检补齐核心表校验，退出前执行显式 `Action::Shutdown` 与 `PRAGMA wal_checkpoint(TRUNCATE)`。

@@ -1,0 +1,9 @@
+{
+  "version": "1.0.18",
+  "tag": "v1.0.18",
+  "publish": true,
+  "visibility": "existing-private-repository",
+  "previous_version": "1.0.17",
+  "previous_sha256": "3a3995258215dcf8e709747dabde8f137bed5ef073e0695c1c63318cbe7d7e41",
+  "authorization": "2026-12-27 user explicitly authorized Windows single-file portable EXE, merging codex/windows-port into main, and publishing cross-platform v1.0.18 via GitHub Actions Release without local packaging."
+}

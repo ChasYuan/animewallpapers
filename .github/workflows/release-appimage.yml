@@ -201,7 +201,7 @@ jobs:
               env.write(f'RELEASE_VERSION={version}\n')
           print(f'Verified Windows release request: v{version}')
           PY
-      - name: Run offline checks and package Windows portable ZIP
+      - name: Run offline checks and package Windows portable EXE
         run: |
           set -euo pipefail
           npm ci --ignore-scripts --no-audit --no-fund
@@ -251,9 +251,9 @@ jobs:
           (cd .tools/release-linux && sha256sum -c SHA256SUMS)
           (cd .tools/release-windows && sha256sum -c SHA256SUMS)
           cp .tools/release-linux/* .tools/release-upload/
-          cp ".tools/release-windows/animewallpapers-${RELEASE_VERSION}-win32-x64.zip" .tools/release-upload/
+          cp ".tools/release-windows/animewallpapers-${RELEASE_VERSION}-win32-x64-portable.exe" .tools/release-upload/
           cp .tools/release-windows/manifest.json .tools/release-upload/manifest-windows.json
-          cp .tools/release-windows/SHA256SUMS .tools/release-upload/SHA256SUMS-windows
+          (cd .tools/release-upload && sha256sum "animewallpapers-${RELEASE_VERSION}-win32-x64-portable.exe" manifest-windows.json > SHA256SUMS-windows)
       - name: Publish private repository release after asset verification
         run: |
           set -euo pipefail

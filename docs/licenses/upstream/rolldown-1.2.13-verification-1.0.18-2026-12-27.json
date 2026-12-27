@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "verified_at": "2026-12-27T10:29:16.616Z",
+  "name": "@rolldown/binding-linux-x64-gnu",
+  "version": "1.2.13",
+  "integrity": "sha512-J4cm80Pc6wEwV5AZ42o62sIQgDk+Y7R2s646jIwuvO+4V46QB58N4vVuMPWCBaNgursXLpmUWJV//WQAkPvHBQ==",
+  "repository": "https://github.com/rolldown/rolldown",
+  "commit": "f7de35f45bcd4cb8e4b6d8d11e74fbfb20b03127",
+  "certificate_identity": "https://github.com/rolldown/rolldown/.github/workflows/publish-to-npm.yml@refs/heads/main",
+  "certificate_issuer": "https://token.actions.githubusercontent.com",
+  "registry_key_id": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+  "registry_keys_sha256": "160677eb6e1c7083c89b166b20f8fe4e837fb71181506aff1991b80b89184f7d",
+  "sigstore_version": "5.0.0",
+  "npm_version": "12.2.0",
+  "verifier_script_sha256": "a43436f63130b5049976222713daa0559bb9373bd3a6c51ae1a5f56d422c16a3",
+  "ctlog_threshold": 1,
+  "tlog_threshold": 1,
+  "provenance_and_publish_verified": true,
+  "attestations_sha256": "b99a723cec6e8e9dc6a9e21bc23866d520a79555067bbdb674e60debc9c1e005",
+  "lock_sha256": "2d3307e53b1e94c589a7c90aeaae03815e49778ce14cb084631552f8e0b8b155"
+}

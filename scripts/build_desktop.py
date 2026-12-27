@@ -43,7 +43,7 @@ def inputs(root):
         files.extend(p for p in (root / folder).rglob(pattern) if p.is_file())
     files.extend(root / p for p in ['index.html', 'package.json', 'package-lock.json', 'vite.config.ts',
         'svelte.config.js', 'tsconfig.json', 'rust-toolchain.toml', 'backend/Cargo.toml', 'backend/Cargo.lock',
-        'desktop/app.json', 'scripts/build_desktop.py', 'scripts/release-info.mjs',
+        'backend/build.rs', 'desktop/app.json', 'scripts/build_desktop.py', 'scripts/release-info.mjs',
         'scripts/verify-desktop-worker.cjs'])
     return {p.relative_to(root).as_posix(): digest(p) for p in sorted(set(files))}
 

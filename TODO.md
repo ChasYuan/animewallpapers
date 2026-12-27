@@ -1,11 +1,11 @@
 # 待办
 
-更新于 2026-12-27。**1.0.17** 已完成全仓审查深度加固、发布材料准备、完整离线／Rust／双版本升级回归与本地 AppImage 自检，合入 `main` 并推送触发 GitHub Actions `Publish AppImage Release` 正式发布 **v1.0.17**。程序身份见[当前状态](STATUS.md)，启动和回退见[试用指南](docs/TRIAL.md)。
+更新于 2026-12-27。**1.0.18** 已在 GitHub Actions 完成 Linux AppImage 与 Windows 单文件便携 EXE 双平台构建发布（**v1.0.18**）。程序身份见[当前状态](STATUS.md)，启动和回退见[试用指南](docs/TRIAL.md)。
 
 ## 当前待办
 
-- 待 **v1.0.17** 正式发布后，按日常试用反馈跟进 Linux 普通 GUI（双站登录恢复、Konachan 持久 `v11` 验证与 4K 高刷大屏体验），优先处理可复现的交互、显示或稳定性问题。
-- **`codex/windows-port`（W1–W3 已完成本机实现，待授权提交推送）**：推送分支以在 GitHub Actions `windows-2022` 执行原生 Rust 编译、Clippy、单测、`build:desktop` 与真实 `desktop-worker.exe` 桌面管道回归；可选通过 `workflow_dispatch`（`package_windows=true`）生成 Windows 便携 ZIP 试用包并在 Windows 实机完成 W4 GUI 验收（无边框标题栏、Credential Manager 记住登录、Konachan DPAPI/App-Bound 免重复验证、下载与中文/特殊字符清洗、资源打开及升级重启）。
+- **W4 Windows 实机 GUI 验收（v1.0.18 便携 EXE）**：在真实 Windows 桌面试用 `animewallpapers-1.0.18-win32-x64-portable.exe`，核对首次释放与二次秒开、无边框自绘标题栏/DPI 恢复、Windows Credential Manager 记住登录、Konachan DPAPI/App-Bound 免重复验证、下载非法文件名清洗、`ShellExecuteW` 打开文件/目录及升级数据保留。
+- 按日常试用反馈跟进 Linux 与 Windows 桌面体验（双站登录恢复、Konachan 持久加密会话与 4K 高刷大屏交互），优先处理可复现的交互、显示或稳定性问题。
 - 若后续需要源站收藏列表浏览，按标签搜索（如 `vote:3:<username>`）方式另行接入。
 
 ## 正式使用后的反馈事项

@@ -1,21 +1,36 @@
 # 使用指南
 
-更新：2026-12-27。当前正式版为 **1.0.17**（Linux x86_64 AppImage，主要环境为 CachyOS／KDE）。版本身份与验证边界见[当前状态](../STATUS.md)，更新内容见[发行说明](releases/appimage-1.0.17.md)。
+更新：2026-12-27。当前正式版为 **1.0.18**（Linux x86_64 AppImage 与 Windows x86_64 单文件便携 EXE）。版本身份与验证边界见[当前状态](../STATUS.md)，更新内容见[发行说明](releases/appimage-1.0.18.md)。
 
-## 1.0.17 正式 AppImage
+## 1.0.18 正式下载与启动
 
-从 [v1.0.17 发布页](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.17) 下载 AppImage 与 `SHA256SUMS`（本机仓库副本位于 `releases/1.0.17/`），在同一目录校验并启动：
+### Linux x86_64（AppImage）
+
+从 [v1.0.18 发布页](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.18) 下载 AppImage 与 `SHA256SUMS`，在同一目录校验并启动：
 
 ```bash
 sha256sum --ignore-missing -c SHA256SUMS
-chmod +x animewallpapers-1.0.17-x86_64.AppImage
-./animewallpapers-1.0.17-x86_64.AppImage
+chmod +x animewallpapers-1.0.18-x86_64.AppImage
+./animewallpapers-1.0.18-x86_64.AppImage
 ```
 
 - **无 FUSE 环境**：在启动命令末尾加 `--appimage-extract-and-run`。
-- **只读模式（禁用 Konachan 评分提交）**：`ANIMEWALLPAPER_K_API_WRITE=0 ./animewallpapers-1.0.17-x86_64.AppImage`。
+- **只读模式（禁用 Konachan 评分提交）**：`ANIMEWALLPAPER_K_API_WRITE=0 ./animewallpapers-1.0.18-x86_64.AppImage`。
 - **回退系统标题栏**：临时设置 `ANIMEWALLPAPER_SYSTEM_TITLEBAR=1`（仅影响本次启动，不改设置或数据）。
-- **数据目录与回退**：随包版使用 `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，数据库沿用 SQLite **schema 23**（与 1.0.15／1.0.16 完全兼容，可直接正常退出回退至 `releases/1.0.16/` 或 `releases/1.0.15/`；自 1.0.6–1.0.14 schema 22 自动平滑升级，如需回退至 1.0.14 及更早版本请使用升级前快照或完整目录备份）。备份与跨版本细节见[升级与恢复](UPGRADE_RECOVERY.md)。
+- **数据目录与回退**：随包版使用 `${XDG_DATA_HOME:-~/.local/share}/io.github.ChasYuan.animewallpaper.electron-trial/`，数据库沿用 SQLite **schema 23**（与 1.0.15–1.0.17 完全兼容，可直接正常退出回退；自 1.0.6–1.0.14 schema 22 自动平滑升级，如需回退至 1.0.14 及更早版本请使用升级前快照或完整目录备份）。备份与跨版本细节见[升级与恢复](UPGRADE_RECOVERY.md)。
+
+### Windows x86_64（单文件免安装便携 EXE）
+
+从 [v1.0.18 发布页](https://github.com/ChasYuan/animewallpaper/releases/tag/v1.0.18) 下载 `animewallpapers-1.0.18-win32-x64-portable.exe` 与 `SHA256SUMS-windows`：
+
+```powershell
+Get-FileHash .\animewallpapers-1.0.18-win32-x64-portable.exe -Algorithm SHA256
+```
+
+- 校验一致后直接双击运行（免安装、不写注册表；首次运行约 1–2 秒释放并校验运行时，二次启动秒开）。
+- 首次遇未签名 Windows SmartScreen 提示时，点击「更多信息 → 仍要运行」即可。
+- **数据与缓存目录**：业务数据位于 `%LOCALAPPDATA%\io.github.ChasYuan.animewallpaper.electron-trial\`（与便携运行时缓存 `%LOCALAPPDATA%\io.github.ChasYuan.animewallpaper.portable-runtime\` 物理隔离）；升级新版便携 EXE 直接运行即可延续数据并自动清理旧运行时缓存。
+- **只读模式／系统标题栏**：命令行分别设置 `ANIMEWALLPAPER_K_API_WRITE=0` 或 `ANIMEWALLPAPER_SYSTEM_TITLEBAR=1` 后启动。
 
 ## 本机源码启动（开发与试用）
 

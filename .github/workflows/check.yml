@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       package_windows:
-        description: Build and upload Windows x64 portable ZIP trial artifact (opt-in)
+        description: Build and upload Windows x64 single-file portable EXE trial artifact (opt-in)
         required: false
         type: boolean
         default: false
@@ -146,18 +146,20 @@ jobs:
         run: |
           set -euo pipefail
           npm run build:desktop
+          cargo build --locked --offline --manifest-path backend/Cargo.toml --bin portable-launcher --release
+          test -f "$PWD/.tools/target/release/portable-launcher.exe"
           worker_win="$(cygpath -w "$PWD/.tools/target/release/desktop-worker.exe")"
           test -f "$PWD/.tools/target/release/desktop-worker.exe"
           DESKTOP_WORKER_BINARY="$worker_win" npm run test:desktop
           python3 scripts/build_validation_index.py --check
-      - name: Optional Windows portable ZIP packaging (workflow_dispatch only)
+      - name: Optional Windows portable EXE packaging (workflow_dispatch only)
         if: github.event_name == 'workflow_dispatch' && inputs.package_windows == true
         run: |
           set -euo pipefail
           version="$(node -p "require('./package.json').version")"
           python3 scripts/package_windows.py --download-runtime --output "releases/${version}-windows"
           echo "WINDOWS_RELEASE_VERSION=${version}" >> "$GITHUB_ENV"
-      - name: Upload optional Windows portable ZIP trial artifact
+      - name: Upload optional Windows portable EXE trial artifact
         if: github.event_name == 'workflow_dispatch' && inputs.package_windows == true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2, official tag verified
         with:
