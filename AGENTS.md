@@ -72,6 +72,7 @@
 
 - 常规代码开发使用 `codex/<主题>` 分支；main 保持稳定。编辑前核对状态，不覆盖用户修改，不自动 stash、reset、clean 或 rebase。纯文档整理不要求额外分支操作。
 - 提交、推送、合并、标签和发布须有对应授权；未获授权不妨碍本地实现。暂存只选明确路径，避免秘密、业务数据和构建产物入库；PR 说明行为变化、验证及限制，已有任务 ID 可继续引用。
+- 由 Gemini AI Agent 参与协作的提交，在提交信息正文末尾空一行后附带署名 trailer：`Co-authored-by: Gemini <200291788+gemini-code-assist@users.noreply.github.com>`（对应 Google 官方账号 `gemini-code-assist`），以便在 Git 历史与 GitHub 贡献者列表中准确归属；不为此改写已发布历史或标签。
 - CI 使用锁文件、最小权限和核验过的 action 固定 SHA，不依赖真实账号或真实写入；外部 PR 不同时执行不可信代码并提供秘密／写权限。
 - 需要用户试用时提供普通 Release、明确启动入口、程序身份、变化与限制、数据位置和回退方法。受控或 smoke 程序不能充作日常版本；未变代码不反复出包。
 - 文档归属见[开发指南](docs/DEVELOPMENT.md#文档更新与事实归属)：TODO管当前执行，ROADMAP管版本方向，STATUS管当前交付，TRIAL管操作，领域文档管契约。只更新变化的事实，不每轮复制整套待办或堆叠“最新候选”；旧过程保留日志／历史。验证索引有新增证据时由`scripts/build_validation_index.py`生成，不手改。

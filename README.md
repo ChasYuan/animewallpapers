@@ -315,6 +315,29 @@ python3 scripts/package_appimage.py
 
 ---
 
+## 贡献者
+
+<table>
+  <tr>
+    <td align="center" width="180">
+      <a href="https://github.com/ChasYuan">
+        <img src="https://avatars.githubusercontent.com/u/11503296?v=4&s=128" width="64" height="64" alt="ChasYuan" /><br />
+        <sub><strong>ChasYuan</strong></sub>
+      </a><br />
+      <sub>项目作者与维护者</sub>
+    </td>
+    <td align="center" width="180">
+      <a href="https://github.com/gemini-code-assist">
+        <img src="https://avatars.githubusercontent.com/u/200291788?v=4&s=128" width="64" height="64" alt="Gemini" /><br />
+        <sub><strong>Gemini</strong></sub>
+      </a><br />
+      <sub>AI Agent Contributor</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## 许可与声明
 
 - **自有源码**：仓库公开可见，保留所有权利（All Rights Reserved），未授予复制、修改或再分发许可，详见 [应用许可](docs/APPLICATION_LICENSE.md)。
